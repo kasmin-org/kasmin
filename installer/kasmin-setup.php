@@ -444,13 +444,19 @@ function ks_remove_tree(string $path): void
     @rmdir($path);
 }
 
-/** @param array<string, string> $db */
-function ks_test_database(array $db): void
+/**
+ * $address (02f): connect to this address instead of resolving the host name again – the address that ks_database_locality()
+ * found local. Otherwise a name whose DNS answer changes between the check and the connection (DNS rebinding) could pass the
+ * check with a local address and then lead to a database on the internet.
+ *
+ * @param  array<string, string>  $db
+ */
+function ks_test_database(array $db, ?string $address = null): void
 {
     // 02f: a path is a Unix socket of a database on this server.
     $dsn = str_starts_with($db['host'], '/')
         ? sprintf('mysql:unix_socket=%s;dbname=%s;charset=utf8mb4', $db['host'], $db['name'])
-        : sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $db['host'], (int) $db['port'], $db['name']);
+        : sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $address ?? $db['host'], (int) $db['port'], $db['name']);
     $pdo = new PDO($dsn, $db['user'], $db['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10]);
     // Kasmin needs InnoDB (transactions, row locks, foreign keys); stop before anything is downloaded.
     $support = $pdo->query("select SUPPORT from information_schema.ENGINES where ENGINE = 'InnoDB'");
@@ -580,8 +586,9 @@ function ks_write_env(string $target, array $db, string $appUrl, ?array $mail = 
  * @param  array<string, string>  $db
  * @param  array<string, string>|null  $mail
  * @param  list<string>  $keep
+ * @param  ?string  $address  the database server is tested at this address (ks_test_database())
  */
-function ks_install(string $source, ?string $sha, string $target, array $db, string $appUrl, ?array $mail = null, bool $testMail = true, array $keep = []): string
+function ks_install(string $source, ?string $sha, string $target, array $db, string $appUrl, ?array $mail = null, bool $testMail = true, array $keep = [], ?string $address = null): string
 {
     // Before the database is asked or anything downloaded (ks_write_env() checks all values again).
     ks_check_env_values(array_combine(KASMIN_ENTERED_ENV, [$appUrl, $db['driver'], $db['host'], $db['port'], $db['name'], $db['user'], $db['password']]) + ($mail === null ? [] : ks_mail_env($mail)));
@@ -598,7 +605,7 @@ function ks_install(string $source, ?string $sha, string $target, array $db, str
         throw new RuntimeException("The folder {$target} cannot be written. / Der Ordner {$target} ist nicht beschreibbar.");
     }
     try {
-        ks_test_database($db);
+        ks_test_database($db, $address);
         if ($mail !== null && $testMail) {
             ks_smtp_test($mail);
         }
@@ -1384,7 +1391,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
             $mail = ks_mail_settings(['host' => $_POST['smtp_host'] ?? '', 'port' => $_POST['smtp_port'] ?? '', 'encryption' => $_POST['smtp_encryption'] ?? '', 'username' => $_POST['smtp_username'] ?? '',
                 'password' => $_POST['smtp_password'] ?? '', 'from_address' => $_POST['mail_from_address'] ?? '', 'from_name' => $_POST['mail_from_name'] ?? '', 'admin_email' => $_POST['admin_email'] ?? '']);
             $mailTest = $mail === null ? null : (empty($_POST['mail_skip_test']) ? 'passed' : 'skipped');
-            $token = ks_install($release['zip'], $release['sha'], $target, $db, $appUrl, $mail, $mailTest === 'passed', [basename(__FILE__)]);
+            // Without the code, a host name is tested at the address that was found local (no second DNS answer).
+            $address = $locality !== null && $locality['kind'] === 'name' ? (string) array_key_first($locality['addresses']) : null;
+            $token = ks_install($release['zip'], $release['sha'], $target, $db, $appUrl, $mail, $mailTest === 'passed', [basename(__FILE__)], $address);
             // 02f: the script and its code file go (the .htaccess of Kasmin no longer lets anybody call them anyway), and so does
             // the session of the script; the token goes to /install in a POST request, never in an address.
             $left = ks_cleanup(__DIR__, __FILE__);

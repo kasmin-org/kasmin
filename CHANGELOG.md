@@ -107,7 +107,8 @@ done – no access code with a local database, no "/public" in any address, /ins
   link-local (fe80::/10) address, an address of the web server itself, or a host name whose every IPv4 and IPv6 address is one
   of these. Otherwise – later, another public address, a mixed or an unresolvable name – the code is needed as before (with its
   delays), and the page explains in plain words which host and addresses, why that is a risk, what counts as local and where the
-  code is ([Common installation problems](docs/admin/installation-problems.md)).
+  code is ([Common installation problems](docs/admin/installation-problems.md)). Without the code a host name is tested at the
+  address that was found local (no second DNS answer).
 - **The one-time token is handed over to /install by itself:** the script sends it in a POST request to the new route
   `/install/handover`, which keeps it in the session and opens `/install` – never in an address (access log, history,
   Referer). The token page sends a typed token the same way.

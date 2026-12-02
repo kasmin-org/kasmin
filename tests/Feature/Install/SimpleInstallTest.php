@@ -135,6 +135,20 @@ class SimpleInstallTest extends TestCase
         $this->assertFalse($this->locality('198.51.100.20', [])['local'], 'the address of the web server counts only when it is one');
     }
 
+    public function test_without_the_code_the_database_is_tested_at_the_address_found_local(): void
+    {
+        // DNS rebinding: a name that is local when it is checked and leads to the internet when the script connects. The test
+        // connection goes to the address that was checked – here nothing listens on port 1, so the error is "refused", not a
+        // failed look-up of the name.
+        try {
+            \ks_test_database(['host' => 'db.nowhere.invalid', 'port' => '1', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'], '127.0.0.1');
+            $this->fail('connected');
+        } catch (\PDOException $e) {
+            $this->assertStringContainsString('[2002]', $e->getMessage());
+            $this->assertStringNotContainsString('getaddrinfo', $e->getMessage());
+        }
+    }
+
     public function test_the_own_addresses_of_the_web_server(): void
     {
         $resolve = self::resolve(...);
@@ -297,7 +311,8 @@ class SimpleInstallTest extends TestCase
         $this->assertLessThan((int) strpos($web, 'ks_release_list($development, null, $githubReleases), fn'), $locality);
         $this->assertLessThan((int) strpos($web, 'ks_install('), $locality);
         $this->assertStringContainsString('$locality = $unlocked ? null :', $web);
-        $this->assertStringContainsString("ks_install(\$release['zip'], \$release['sha'], \$target, \$db, \$appUrl, \$mail, \$mailTest === 'passed', [basename(__FILE__)]);", $web);
+        $this->assertStringContainsString("ks_install(\$release['zip'], \$release['sha'], \$target, \$db, \$appUrl, \$mail, \$mailTest === 'passed', [basename(__FILE__)], \$address);", $web);
+        $this->assertStringContainsString("\$address = \$locality !== null && \$locality['kind'] === 'name' ? (string) array_key_first(\$locality['addresses']) : null;", $web);
         $this->assertMatchesRegularExpression('/ks_install\(.*?\$left = ks_cleanup\(__DIR__, __FILE__\);\s*\$handover = ks_handover_form\(\$appUrl, \$token, \$lang\);\s*\$_SESSION = \[\];\s*session_destroy\(\);/s', $web);
     }
 

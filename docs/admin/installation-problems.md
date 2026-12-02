@@ -87,6 +87,8 @@ its addresses does –, and a host name that **cannot be resolved** at all (then
 Which addresses count as "this web server": the address the web server answers on (`SERVER_ADDR`), the addresses of the name
 of the computer, and – when one of them is already among these – the addresses of the host name of the site (e.g. its IPv6
 address next to the IPv4 address). The host name of the site alone does not count: whoever calls the page chooses it.
+Without the code, the script tests the database at exactly the address it found local – a name whose answer changes between
+the check and the connection cannot lead it to a database on the internet.
 
 What the page says (example with a database on another server):
 

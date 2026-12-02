@@ -267,9 +267,10 @@ class SetupScriptTest extends TestCase
         $this->assertSame(1, substr_count($web, 'ks_check_access_code('));
         $this->assertLessThan(strpos($web, 'ks_web_releases('), strpos($web, 'ks_check_access_code('), 'the code before the list');
         $this->assertMatchesRegularExpression('/ks_check_access_code\(.*?session_regenerate_id\(true\);\s*ks_unlock\(\$_SESSION, \$accessCode\);/s', $web);
-        $this->assertStringContainsString('elseif (! ks_unlocked($_SESSION, $accessCode)) {', $web);
+        // 02f: without the code only in the first 60 minutes after the upload – then also the database must be local.
+        $this->assertStringContainsString('elseif (($_POST[\'step\'] ?? \'\') === \'code\' || ($window === 0 && ! ks_unlocked($_SESSION, $accessCode))) {', $web);
         $this->assertSame(substr_count($web, 'ks_unlocked($_SESSION'), substr_count($web, 'ks_unlocked($_SESSION, $accessCode)'), 'every check with the current code');
-        $this->assertStringContainsString('ks_web_releases($_SESSION, $lang, $accessCode)', $web);
+        $this->assertStringContainsString('ks_web_releases($_SESSION, $lang, $accessCode, null, null, $window > 0)', $web);
     }
 
     public function test_the_release_list_is_not_cached_in_the_temporary_folder_and_takes_only_kasmin_downloads(): void

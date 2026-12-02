@@ -223,6 +223,9 @@ return [
         'pending_manual' => 'Messung angefordert: läuft mit dem nächsten Aufruf des Cronjobs.',
         'pending_stopped' => 'Ein Aufruf wurde unerwartet abgebrochen: Der nächste misst neu.',
     ],
+    'javascript_48' => [
+        'portal' => 'Das Portal für Erziehungsberechtigte und Teilnehmende und die öffentlichen Formulare funktionieren größtenteils ohne JavaScript; die Selbstregistrierung, Formulare mit E-Mail-Feld und Felder wie „Keine / Text“ oder „Andere Person“ brauchen es.',
+    ],
     'requirements_48' => [
         'proc_open' => 'damit startet der Cronjob jede Aufgabe als eigenen PHP-Befehl, mit frischem Speicher für jede; ohne sie laufen alle Aufgaben nacheinander im Aufruf selbst, im gemeinsamen Zeitbudget (seit 0.48; vorher lief dann nur das Lebenszeichen)',
     ],

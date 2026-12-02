@@ -12,7 +12,7 @@
         <div style="max-width:34rem;background:#fff;border-radius:1rem;padding:2rem;box-shadow:0 1px 3px rgba(0,0,0,.12);border-top:6px solid #b42318;">
             <h1 style="margin:0 0 .75rem;font-size:1.4rem;line-height:1.3;">{{ __('system.javascript.title') }}</h1>
             <p style="margin:0 0 .75rem;line-height:1.5;">{{ __('system.javascript.admin') }}</p>
-            <p style="margin:0;line-height:1.5;color:#3d5a43;">{{ __('system.javascript.portal') }}</p>
+            <p style="margin:0;line-height:1.5;color:#3d5a43;">{{ __('system.javascript_48.portal') }}</p>
         </div>
     </div>
 </noscript>

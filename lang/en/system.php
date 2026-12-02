@@ -223,6 +223,9 @@ return [
         'pending_manual' => 'Measurement asked for: runs with the next call of the cron job.',
         'pending_stopped' => 'A call was stopped unexpectedly: the next one measures again.',
     ],
+    'javascript_48' => [
+        'portal' => 'The portal for legal guardians and participants and the public forms work mostly without JavaScript; self-registration, forms with an e-mail field and fields such as "None / text" or "Another person" need it.',
+    ],
     'requirements_48' => [
         'proc_open' => 'the cron job starts every task as its own PHP command with it, with fresh memory for each; without it all tasks run one after the other in the call itself, within the shared time budget (since 0.48; before, only the heartbeat ran then)',
     ],

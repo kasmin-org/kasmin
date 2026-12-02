@@ -29,6 +29,7 @@ class EnvFileTest extends TestCase
     protected function tearDown(): void
     {
         EnvFile::$beforeReplace = null;
+        EnvFile::$ownerUsing = null;
         @chmod($this->dir, 0750);
         File::deleteDirectory($this->dir);
         parent::tearDown();
@@ -37,6 +38,11 @@ class EnvFileTest extends TestCase
     private static function mode(string $file): string
     {
         return substr(sprintf('%o', fileperms($file)), -4);
+    }
+
+    private static function root(): bool
+    {
+        return function_exists('posix_geteuid') && posix_geteuid() === 0;
     }
 
     public function test_the_secrets_are_never_in_a_file_that_more_people_may_read(): void
@@ -55,6 +61,50 @@ class EnvFileTest extends TestCase
         }
         $this->assertSame(['0600', "APP_KEY=base64:c2VjcmV0\n"], $seen, 'the content goes only into a file with the permissions of .env');
         $this->assertSame('0600', self::mode($this->env));
+        $this->assertSame([], glob($this->dir.'/.env.kasmin-*'));
+    }
+
+    public function test_a_linked_env_file_stays_a_link_and_its_target_is_changed(): void
+    {
+        File::ensureDirectoryExists($this->dir.'/shared');
+        file_put_contents($this->dir.'/shared/kasmin.env', "APP_KEY=base64:c2VjcmV0\nLOG_LEVEL=debug\n");
+        symlink($this->dir.'/shared/kasmin.env', $this->env);
+
+        $this->assertSame([['name' => 'LOG_LEVEL', 'from' => 'debug', 'to' => 'warning']], (new EnvFile($this->env))->replaceExact(['LOG_LEVEL' => ['debug', 'warning']]));
+        $this->assertTrue(is_link($this->env), 'the link of a deployment stays');
+        $this->assertSame("APP_KEY=base64:c2VjcmV0\nLOG_LEVEL=warning\n", file_get_contents($this->dir.'/shared/kasmin.env'));
+        $this->assertSame([], glob($this->dir.'/.env.kasmin-*'));
+        $this->assertSame([], glob($this->dir.'/shared/kasmin.env.kasmin-*'));
+    }
+
+    public function test_a_read_only_env_file_is_left_alone_even_in_a_writable_folder(): void
+    {
+        if (self::root()) {
+            $this->markTestSkipped('root may write any file');
+        }
+        file_put_contents($this->env, "LOG_LEVEL=debug\nKASMIN_INSTALL_TOKEN=abc\n");
+        chmod($this->env, 0440); // made read-only on purpose; the folder stays writable
+        $file = new EnvFile($this->env);
+
+        $this->assertSame([], $file->replaceExact(['LOG_LEVEL' => ['debug', 'warning']]));
+        $this->assertFalse($file->remove('KASMIN_INSTALL_TOKEN'));
+        $this->assertSame("LOG_LEVEL=debug\nKASMIN_INSTALL_TOKEN=abc\n", file_get_contents($this->env));
+        $this->assertSame('0440', self::mode($this->env));
+    }
+
+    public function test_a_file_of_another_owner_is_written_in_place_so_that_owner_and_group_stay(): void
+    {
+        file_put_contents($this->env, "APP_KEY=base64:c2VjcmV0\nKASMIN_INSTALL_TOKEN=abc\n");
+        chmod($this->env, 0660);
+        $inode = fileinode($this->env);
+        $real = (string) realpath($this->env);
+        // As if .env belonged to the FTP user and PHP ran as another user of its group: a new file would belong to PHP.
+        EnvFile::$ownerUsing = fn (string $file): array => $file === $real ? [(int) fileowner($file) + 1, (int) filegroup($file)] : [(int) fileowner($file), (int) filegroup($file)];
+
+        $this->assertTrue((new EnvFile($this->env))->remove('KASMIN_INSTALL_TOKEN'));
+        $this->assertSame("APP_KEY=base64:c2VjcmV0\n", file_get_contents($this->env));
+        $this->assertSame($inode, fileinode($this->env), 'the same file (owner and group stay), not a new one');
+        $this->assertSame('0660', self::mode($this->env));
         $this->assertSame([], glob($this->dir.'/.env.kasmin-*'));
     }
 }

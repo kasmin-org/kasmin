@@ -9,12 +9,17 @@ use Closure;
  * of one variable are touched; every other byte of the file stays as it was (comments, order, empty lines, line endings,
  * the other values). The file is written to a new file next to it and renamed over the old one, so that a request that
  * reads it in the same moment gets either the old or the new file, never half of one; its permissions are kept – the new
- * file has them before the content is written into it, so the secrets of .env are never readable for more people.
+ * file has them before the content is written into it, so the secrets of .env are never readable for more people. A link
+ * stays a link, a read-only file stays unchanged, and a file of another user (or group) is written in place, so that its
+ * owner stays.
  */
 class EnvFile
 {
     /** Tests: called with the new file while it holds the new content, right before it replaces .env. */
     public static ?Closure $beforeReplace = null;
+
+    /** Tests: user and group of a file, [uid, gid] (otherwise fileowner() and filegroup()). */
+    public static ?Closure $ownerUsing = null;
 
     public function __construct(private readonly string $path) {}
 
@@ -90,25 +95,45 @@ class EnvFile
 
     private function write(string $content): bool
     {
-        $mode = @fileperms($this->path);
-        $temp = $this->path.'.kasmin-'.bin2hex(random_bytes(8));
-        // Review before 0.47.1: the new file gets the permissions of .env while it is still empty – created with the umask
-        // of the web host (often readable by everybody) and filled at once, the secrets in it were readable by others for a
-        // moment, and for good if the request ended before the rename. 'x': never a file that is there already.
+        // Review before 0.47.1: a link (a deployment that keeps .env in a shared folder) stays a link – the file it points to
+        // is changed; and a file made read-only on purpose stays as it is (the rename below would replace it all the same).
+        $path = realpath($this->path);
+        if ($path === false || ! is_writable($path)) {
+            return false;
+        }
+        $mode = @fileperms($path);
+        $temp = $path.'.kasmin-'.bin2hex(random_bytes(8));
+        // The new file gets the permissions of .env while it is still empty – created with the umask of the web host (often
+        // readable by everybody) and filled at once, the secrets in it were readable by others for a moment, and for good if
+        // the request ended before the rename. 'x': never a file that is there already.
         $handle = $mode === false ? false : @fopen($temp, 'x');
         if ($handle !== false) {
-            $written = @chmod($temp, $mode & 0777) && @fwrite($handle, $content) === strlen($content) && @fflush($handle);
+            // Owner and group stay: a new file belongs to the user of PHP. Where .env belongs to another one (the FTP user, a
+            // group through which the web server reads it), the file itself is written below.
+            $owner = $this->owner($path);
+            if ($this->owner($temp)[1] !== $owner[1] && $owner[1] !== false) {
+                @chgrp($temp, $owner[1]);
+            }
+            $written = $this->owner($temp) === $owner && @chmod($temp, $mode & 0777) && @fwrite($handle, $content) === strlen($content) && @fflush($handle);
             @fclose($handle);
             if ($written && self::$beforeReplace !== null) {
                 (self::$beforeReplace)($temp);
             }
-            if ($written && @rename($temp, $this->path)) {
+            if ($written && @rename($temp, $path)) {
                 return true;
             }
             @unlink($temp);
         }
 
-        // The folder may not be writable while the file is: then the file itself, under a lock.
-        return is_writable($this->path) && @file_put_contents($this->path, $content, LOCK_EX) === strlen($content);
+        // The folder may not be writable while the file is, or the file belongs to another user: the file itself, under a lock.
+        return @file_put_contents($path, $content, LOCK_EX) === strlen($content);
+    }
+
+    /** @return array{0: int|false, 1: int|false} user and group of a file */
+    private function owner(string $file): array
+    {
+        clearstatcache(true, $file);
+
+        return self::$ownerUsing !== null ? (self::$ownerUsing)($file) : [@fileowner($file), @filegroup($file)];
     }
 }

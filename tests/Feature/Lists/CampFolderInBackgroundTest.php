@@ -18,6 +18,7 @@ use App\Models\Role;
 use App\Support\Auth\Permissions;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\Lists\CampFolder;
 use App\Support\Lists\CampFolderJobs;
 use App\Support\Mail\PrintJobs;
 use App\Support\People\Guardianships;
@@ -26,6 +27,7 @@ use App\Support\Settings;
 use App\Support\System\SystemStatus;
 use App\Support\System\TimeBudget;
 use Filament\Notifications\Notification;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
@@ -34,6 +36,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Illuminate\View\ViewException;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -387,6 +390,21 @@ class CampFolderInBackgroundTest extends TestCase
         Storage::disk('local')->assertMissing($file);
         $this->assertSame(['failed', 'A person of this camp folder was anonymised; make the camp folder again.'], [PrintJob::query()->findOrFail($again)->status, PrintJob::query()->findOrFail($again)->error]);
         $this->assertSame('done', PrintJob::query()->findOrFail($own)->status);
+    }
+
+    /**
+     * Review before 0.49: a database error in the template of a block comes wrapped (ViewException) and repeats the SQL with
+     * its values. The job kept that message as its error – on the lists page, in REST and MCP –; now only the SQLSTATE, as for
+     * a database error that comes by itself (letters PDF, 0.46).
+     */
+    public function test_a_wrapped_database_error_fails_the_job_without_the_values(): void
+    {
+        $query = new QueryException('sqlite', 'select * from form_responses where note = ?', ['Nuts of Ann'], new \PDOException('SQLSTATE[HY000]: General error: disk I/O error'));
+        $this->partialMock(CampFolder::class, fn ($mock) => $mock->shouldReceive('block')->andThrow(new ViewException($query->getMessage().' (View: camp-folder.blade.php)', 0, 1, __FILE__, __LINE__, $query)));
+        $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
+        $answer = $this->withToken($token)->postJson($this->url('/jobs'))->assertCreated()->assertJsonPath('data.status', 'failed');
+        $this->assertStringNotContainsString('Nuts', (string) $answer->json('data.error'));
+        $this->assertStringContainsString('Database error (SQLSTATE', (string) PrintJob::query()->sole()->error);
     }
 
     public function test_a_block_stopped_three_times_without_an_end_fails(): void

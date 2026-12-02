@@ -863,4 +863,35 @@ class LettersInBackgroundTest extends TestCase
         $this->actAs($this->admin);
         Livewire::test(PrintJobsWidget::class)->assertDontSeeHtml('wire:click="markPrinted(');
     }
+
+    public function test_old_letters_pdfs_cost_the_page_one_query_not_one_each(): void
+    {
+        // Review after 0.47.1: every finished letters PDF of 30 days – also those of others – was checked with a query of its
+        // own, on every poll of the page (every 5 seconds while a PDF is made).
+        $other = $this->role('letter_writer', ['mailings' => 'edit']);
+        $mine = $this->letters(2);
+        foreach ([$this->admin, $other] as $person) {
+            for ($i = 0; $i < 15; $i++) {
+                PrintJob::query()->create(['kind' => 'letters', 'status' => 'expired', 'mail_ids' => $mine, 'stats' => ['printed' => $mine, 'letters' => 2], 'blocks' => 1, 'done' => 1,
+                    'channel' => 'page', 'created_by_id' => $person->id, 'watchers' => [$person->id], 'finished_at' => now()->subDays(2)]);
+            }
+        }
+        $marked = PrintJob::query()->where('created_by_id', $this->admin->id)->orderBy('id')->firstOrFail();
+        $marked->forceFill(['stats' => ['printed' => $mine, 'letters' => 2, 'marked_at' => now()->toIso8601String()]])->save();
+        $gone = $this->letters(1);
+        $done = PrintJob::query()->create(['kind' => 'letters', 'status' => 'expired', 'mail_ids' => $gone, 'stats' => ['printed' => $gone, 'letters' => 1], 'blocks' => 1, 'done' => 1,
+            'channel' => 'page', 'created_by_id' => $this->admin->id, 'finished_at' => now()->subDays(2)]);
+        app(Letters::class)->markPrinted($gone, $this->admin);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $jobs = PrintJobs::forPerson($this->admin, true);
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
+        $this->assertLessThanOrEqual(4, $queries, 'the jobs, the letters still waiting, the jobs shown (and the rights)');
+        $this->assertCount(14, $jobs, 'the own unmarked ones; not the marked one, not the one whose letters are all printed, none of others');
+        $this->assertNotContains($marked->id, $jobs->pluck('id')->all());
+        $this->assertNotContains($done->id, $jobs->pluck('id')->all());
+        $this->assertSame([], $jobs->filter(fn (PrintJob $job) => $job->created_by_id !== $this->admin->id)->all());
+    }
 }

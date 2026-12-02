@@ -577,8 +577,15 @@ class PrintJobs
             ->orWhere(fn ($q) => $q->where('kind', 'letters')->whereIn('status', ['done', 'expired'])))
             ->where(fn ($q) => $q->where('created_by_id', $person->id)->orWhereNotNull('watchers'))
             ->latest('id')->get(['id', 'kind', 'status', 'stats', 'finished_at', 'created_by_id', 'watchers'])
-            ->filter(fn (PrintJob $job) => $job->status === self::RUNNING || ($job->finished_at !== null && $job->finished_at->gte(now()->subHours(self::KEEP_HOURS))) || self::awaitsMarking($job))
             ->filter(fn (PrintJob $job) => $job->created_by_id === $person->id || in_array($person->id, array_map('intval', (array) $job->watchers), true))
+            // Review after 0.47.1: the person first, then one query for all older files (before one per file, also for the
+            // files of others – every 5 seconds while a PDF ran).
+            ->pipe(function (Collection $jobs) {
+                $recent = fn (PrintJob $job) => $job->status === self::RUNNING || ($job->finished_at !== null && $job->finished_at->gte(now()->subHours(self::KEEP_HOURS)));
+                $waiting = self::awaitingMarking($jobs->reject($recent));
+
+                return $jobs->filter(fn (PrintJob $job) => $recent($job) || ($waiting[$job->id] ?? false));
+            })
             ->take(20)
             ->pipe(fn (Collection $mine) => PrintJob::query()->whereIntegerInRaw('id', $mine->pluck('id')->map(fn ($id) => (int) $id)->all())->latest('id')->get())
             ->filter(fn (PrintJob $job) => self::maySee($job, $everything))
@@ -600,6 +607,31 @@ class PrintJobs
         $ids = array_values(array_unique(array_map('intval', (array) ($stats['printed'] ?? []))));
 
         return $ids !== [] && Letters::waiting()->whereIntegerInRaw('id', $ids)->exists();
+    }
+
+    /**
+     * awaitsMarking() for many jobs with one query: job id => whether its letters still wait for the mark.
+     *
+     * @param  Collection<int, PrintJob>  $jobs
+     * @return array<int, bool>
+     */
+    public static function awaitingMarking(Collection $jobs): array
+    {
+        $printed = [];
+        foreach ($jobs as $job) {
+            $stats = (array) $job->stats;
+            if ($job->kind === 'letters' && in_array($job->status, ['done', 'expired'], true) && ! isset($stats['marked_at'])) {
+                $printed[$job->id] = array_values(array_unique(array_map('intval', (array) ($stats['printed'] ?? []))));
+            }
+        }
+        $all = array_values(array_unique(array_merge(...array_values($printed ?: [[]]))));
+        $waiting = $all === [] ? [] : array_flip(Letters::waiting()->whereIntegerInRaw('id', $all)->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $result = [];
+        foreach ($printed as $id => $ids) {
+            $result[$id] = array_intersect_key(array_flip($ids), $waiting) !== [];
+        }
+
+        return $result;
     }
 
     /** Whether the finished file can still be downloaded (it is deleted KEEP_HOURS after it was finished). */

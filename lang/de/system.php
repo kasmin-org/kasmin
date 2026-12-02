@@ -107,6 +107,7 @@ return [
     'debug' => [
         'label' => 'Fehlerdetails (APP_DEBUG)',
         'on' => 'APP_DEBUG ist eingeschaltet: Ein Fehler zeigt allen seine Details – mit dem SQL und Daten von Personen. Setzen Sie APP_DEBUG=false in der Datei .env der Installation (per FTP oder im Dateimanager Ihres Hostings).',
+        'notification_title' => 'Fehlerdetails sind eingeschaltet (APP_DEBUG)',
     ],
     'log' => [
         'label' => 'Protokoll',

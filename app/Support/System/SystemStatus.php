@@ -70,10 +70,10 @@ class SystemStatus
             'status' => $this->php->isUnsupported() ? 'error' : ($this->php->isLowestSupported() ? 'warning' : 'ok'),
             'detail' => $eol ? __('system.status.php_eol', ['date' => $eol->isoFormat('LL')]) : __('system.status.php_unknown'),
         ];
-        // P20 (0.46.2): error pages with details show data of people (and the SQL of database errors) to anybody – in
-        // production, and wherever the installation is not only reachable on this computer (a copied .env.example says local).
-        if (config('app.debug') && (app()->isProduction() || ! in_array(parse_url((string) config('app.url'), PHP_URL_HOST), ['localhost', '127.0.0.1', '::1', '[::1]'], true))) {
-            $checks[] = ['key' => 'debug', 'label' => __('system.debug.label'), 'status' => 'warning', 'detail' => __('system.debug.on'), 'url' => self::docsUrl('admin/system')];
+        // P20 (0.46.2): error pages with details show data of people (and the SQL of database errors) to anybody. An error
+        // since 0.47.1 (review 0.46.2 / 2B), with a system notification (notify()).
+        if (self::debugExposed()) {
+            $checks[] = ['key' => 'debug', 'label' => __('system.debug.label'), 'status' => 'error', 'detail' => __('system.debug.on'), 'url' => self::docsUrl('admin/system')];
         }
         // P08 (0.46.2): in production one log file per day and only warnings and errors.
         if (app()->isProduction() && ($problem = self::logProblem()) !== null) {
@@ -202,6 +202,16 @@ class SystemStatus
             $notifications->resolve('php_lowest:');
         }
 
+        // 0.47.1 (review 0.46.2 / 2B): error details for everybody. Raised every hour while it lasts, mailed once (SN01).
+        if (self::debugExposed()) {
+            $notifications->raise('app_debug', 'danger',
+                ['de' => (string) __('system.debug.notification_title', [], 'de'), 'en' => (string) __('system.debug.notification_title', [], 'en')],
+                ['de' => (string) __('system.debug.on', [], 'de'), 'en' => (string) __('system.debug.on', [], 'en')],
+                self::docsUrl('admin/system'));
+        } else {
+            $notifications->resolve('app_debug');
+        }
+
         // S1: reminded until the key is saved; a new key has to be saved again.
         if (app(KeyBackup::class)->isSaved()) {
             $notifications->resolve('app_key_not_saved');
@@ -243,6 +253,15 @@ class SystemStatus
                 $latest['url']);
         }
         FieldLabels::notify($notifications); // R14
+    }
+
+    /**
+     * Whether error pages show their details to people who must not see them (P20): APP_DEBUG on in production, or wherever
+     * the installation is not only reachable on this computer (a copied .env.example says local).
+     */
+    public static function debugExposed(): bool
+    {
+        return (bool) config('app.debug') && (app()->isProduction() || ! in_array(parse_url((string) config('app.url'), PHP_URL_HOST), ['localhost', '127.0.0.1', '::1', '[::1]'], true));
     }
 
     /** Why the log of a production installation is set up badly: "single" (one file that grows), "level" (more than warnings), or null. */

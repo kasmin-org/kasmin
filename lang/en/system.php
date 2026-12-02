@@ -107,6 +107,7 @@ return [
     'debug' => [
         'label' => 'Error details (APP_DEBUG)',
         'on' => 'APP_DEBUG is switched on: an error shows its details to everybody – with the SQL and data of people. Set APP_DEBUG=false in the file .env of the installation (via FTP or the file manager of your hoster).',
+        'notification_title' => 'Error details are switched on (APP_DEBUG)',
     ],
     'log' => [
         'label' => 'Log',

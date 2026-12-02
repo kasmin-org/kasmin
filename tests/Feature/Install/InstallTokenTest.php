@@ -78,6 +78,12 @@ class InstallTokenTest extends TestCase
         try {
             $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertOk()->assertSee('Kasmin is installed');
             $this->assertSame("APP_ENV=production\nDB_DATABASE=kasmin\n", (string) file_get_contents($dir.'/.env'));
+
+            // The same on the command line (set-up script with --target, then kasmin:install).
+            Schema::dropAllTables();
+            file_put_contents($dir.'/.env', "APP_ENV=production\nKASMIN_INSTALL_TOKEN=".self::INSTALL_TOKEN."\n");
+            $this->artisan('kasmin:install', ['--organisation' => 'Example Camp', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--no-interaction' => true])->assertSuccessful(); // @phpstan-ignore method.nonObject
+            $this->assertSame("APP_ENV=production\n", (string) file_get_contents($dir.'/.env'));
         } finally {
             File::deleteDirectory($dir);
         }

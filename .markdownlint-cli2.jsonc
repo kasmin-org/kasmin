@@ -1,0 +1,31 @@
+// Markdown lint of the documentation: CI job "Documentation" (docs/development/ci.md). Locally:
+//   npx markdownlint-cli2@0.24.1
+// The rules that stay on catch what renders wrong: a German date after a list marker or at the start of a line that
+// becomes a list ("1. 1. Juli"), a placeholder in angle brackets that disappears as an HTML tag ("<event>"), missing
+// blank lines around lists, headings and code blocks. Rules about style only are off, so the existing pages pass.
+{
+  "config": {
+    "default": true,
+    // Lines are wrapped at about 120 characters by hand; tables, links and code may be longer.
+    "MD013": false,
+    // Text diagrams and short shell snippets have no language.
+    "MD040": false,
+    // Tables are aligned by hand or not at all.
+    "MD060": false,
+    // The changelog repeats "### Added", "### Fixed" … under every version.
+    "MD024": { "siblings_only": true },
+    // Style only: README starts with the logo, the pull request template with its first section; a page may have a
+    // second part with its own title (hosting); a heading may skip a level; two blank lines; e-mail addresses and
+    // local addresses (http://127.0.0.1:8000) without angle brackets; "`## `" as code.
+    "MD041": false,
+    "MD025": false,
+    "MD001": false,
+    "MD012": false,
+    "MD034": false,
+    "MD038": false,
+    // HTML is allowed for the README logo and a few layout elements; anything else is usually a placeholder.
+    "MD033": { "allowed_elements": ["p", "img", "a", "br", "details", "summary", "sup", "sub", "kbd"] }
+  },
+  "globs": ["*.md", "docs/**/*.md", ".github/**/*.md"],
+  "ignores": ["node_modules/**", "vendor/**", "storage/**"]
+}

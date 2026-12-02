@@ -90,6 +90,7 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
   Antwort nach                    2 s   3 s   4 s   5 s     10 s      sofort, Zähler zurückgesetzt
   andere Adresse                  nicht gebremst durch die falschen Codes von 203.0.113.9
   ```
+
 - Ein neuer Code: Löschen Sie `kasmin-setup-code.php` über FTP; der nächste Aufruf des Skripts erzeugt einen neuen.
 - Ältere Versionen schrieben den Code in `kasmin-setup-code.txt`, eine Datei, die der Webserver jeder Person auslieferte,
   die danach fragte. Das Skript löscht eine solche Datei, wenn es startet.

@@ -86,6 +86,7 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
   answered after                2 s   3 s   4 s   5 s     10 s              at once, count cleared
   another address               not slowed down by the wrong codes of 203.0.113.9
   ```
+
 - A new code: delete `kasmin-setup-code.php` via FTP; the next call of the script creates a new one.
 - Older versions wrote the code into `kasmin-setup-code.txt`, a file the web server delivered to anybody who asked for
   it. The script deletes such a file when it starts.

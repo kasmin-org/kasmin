@@ -374,10 +374,13 @@ Schritt die Datenbank.
 
 **GitHub nach neuen Versionen fragen (seit 0.47.1).** GitHub beantwortet ohne Anmeldung höchstens **60 Abfragen pro Stunde
 von einer IP-Adresse**, und bei Shared Hosting gehen die Installationen vieler Kundinnen und Kunden über dieselbe Adresse
-hinaus. Kasmin fragt deshalb sparsam – Einzelheiten unter
+hinaus. Kasmin fragt deshalb sparsam: Seit 0.47.2 fragt der Cronjob **einmal täglich, wenige Minuten vor der Uhrzeit des
+automatischen Updates** (05:00 bei neuen Installationen) – Einzelheiten unter
 [Aktualisieren → Nach neuen Versionen fragen](upgrading.md#nach-neuen-versionen-fragen-seit-0471). Der Systemstatus zeigt es
-als *Update-Prüfung (GitHub)*: *Zuletzt gefragt vor 12 Minuten. 3 Abfragen in den letzten 24 Stunden. GitHub erlaubt von
-dieser Adresse in dieser Stunde noch 41. Nächste Prüfung um 15:00.* – oder als Warnung *GitHub-Limit erreicht (gemeinsame
+als *Update-Prüfung (GitHub)*: *Zuletzt gefragt vor 9 Stunden. 1 Abfrage in den letzten 24 Stunden. GitHub erlaubt von
+dieser Adresse in dieser Stunde noch 59. Nächste Prüfung um 04.03.2027 04:47 (einmal täglich, kurz vor der Uhrzeit der
+automatischen Updates 05:00).* – nach einem Fehlschlag ist die nächste Prüfung eine Stunde später (am selben Tag noch einmal) –,
+oder als Warnung *GitHub-Limit erreicht (gemeinsame
 IP-Adresse des Hosters), nächste Prüfung um 15:10.*
 
 **Docker:** Die Aktualisierung an Ort und Stelle ist abgeschaltet. Holen Sie das neue Image (z. B. `ghcr.io/kasmin-org/kasmin:latest`) und

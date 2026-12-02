@@ -28,6 +28,12 @@ Every other line stays as it is. From then on GitHub is asked for new versions a
 ([below](#checking-for-new-versions-since-0471)); right after the update the list of versions is empty until the cron job
 has asked once (within a minute).
 
+**Upgrade to 0.47.2.** Nothing to do. The cron job asks GitHub for new versions **once a day** instead of once per hour, a
+few minutes before the time of the automatic update ([below](#checking-for-new-versions-since-0471)). That time is now
+**05:00 for new installations**; an existing installation keeps the time it had (04:00, unless you chose another one) – you
+can change it in *Global settings → Automatic updates*. An old database server is now a red error with a notification
+([Hosting → Database versions](hosting.md#database-versions-since-0462)).
+
 **Upgrade to 0.46.2: security patch.** Nothing to do in the browser besides *Upgrade now*. What changes for an
 installation that exists:
 
@@ -55,8 +61,10 @@ restart PHP after an update if errors appear.
 ## Automatic updates
 
 *Administration → Global settings → Automatic updates* (administrators, not in Docker; **on by default**, can be switched off): a new version is installed by
-the cron job once it has been out for the configured number of days (default 10), at the configured time of day (default 04:00, in the time
-zone of the settings). A backup of the database and the program files is made first.
+the cron job once it has been out for the configured number of days (default 10), at the configured time of day (default **05:00** for
+installations since 0.47.2, 04:00 before; in the time zone of the settings). A few minutes before that time the cron job asks
+GitHub for new versions (once a day, also when automatic updates are switched off – the notification about a new version
+needs it as well). A backup of the database and the program files is made first.
 
 - Two days before, all administrators get a notice with the date.
 - If a newer version is released in between, the planned update is cancelled, the administrators are told, and the waiting time starts
@@ -71,8 +79,12 @@ one IP address** without a login – and on shared hosting the sites of many cus
 the others use up the same 60. Until 0.47.0 a failed request was not remembered: once the limit was reached, every run of
 the cron job asked again, every minute, and the limit never recovered. Now:
 
-- **The cron job asks at most once per hour** – one request for the whole list, also after a failure (no answer, an
-  error of GitHub). The system status, the update page, the automatic update and the notifications only read the list of
+- **The cron job asks once a day** (since 0.47.2; at most once per hour in 0.47.1) – one request for the whole list, **a few
+  minutes before the time of the automatic update** (see below), so that the automatic update right after it works with a
+  fresh list. A failure (no answer, an error of GitHub, a reached limit, an answer that is no list of
+  releases – e.g. the login page of a proxy; the last list then stays) is tried **once more that day**, an hour later
+  (or when GitHub's limit ends, if that is later); then not again before the next night. An installation that has never
+  asked (just installed, or just updated from before 0.47.1) asks at the next run of the cron job. The system status, the update page, the automatic update and the notifications only read the list of
   the last successful check, which is stored in the database; opening a page never asks GitHub.
 - **GitHub's limit headers are read** (`X-RateLimit-Remaining`, `X-RateLimit-Reset`). When no request is left, nobody asks
   again before the time GitHub names – not the cron job, not *Check for updates*, not the update hook of a pipeline.
@@ -81,22 +93,37 @@ the cron job asked again, every minute, and the limit never recovered. Now:
 - **Every request is counted** for 24 hours. The system status shows the count, how many requests GitHub still allows,
   and when the next check is; when the limit is reached, a **warning** *GitHub limit reached (IP address shared with other
   customers of the hoster), next check at 15:10*.
-- ***Check for updates*** on the update page and the update hook (`POST /system/hooks/update`) ask once more – one request,
-  counted, at most once a minute (a double click asks once), never while the limit is reached; the page then says so and
-  shows the versions of the last check.
+- ***Check for updates*** on the update page asks once more – one request, counted, at most once a minute (a double click
+  asks once), never while the limit is reached; the page then says so and shows the versions of the last check. An
+  answered check by hand also counts as the check of that night.
+- **The update hook** (`POST /system/hooks/update`, used by deployment pipelines) **always asks** (since 0.47.2; before at
+  most once a minute) – one request, counted –, so a release published a minute ago is found even if the cron job asked
+  just before. Only a reached limit of GitHub stops it; then it uses the list of the last check and its answer says so
+  (`"github": "GitHub rate limit reached until …"`).
+
+**When exactly (since 0.47.2).** The nightly check starts **20 minutes before the time of the automatic update, plus an
+offset of 0 to 14 minutes** that is fixed for each installation (it is derived from the key of the installation, so it never
+changes, and it differs between installations). With the default 05:00 an installation asks between 04:40 and 04:54 – always
+at the same minute, e.g. 04:47 –, and the cron job (every 5 minutes) does it at its first run from that minute on. So the
+installations of many customers behind the same address of a hoster do not all ask GitHub in the same minute. If you change
+the time of the automatic update, the check moves with it (22:30 → between 22:10 and 22:24). It also runs when automatic
+updates are switched off: the system status and the notification about a new version need the list as well.
 
 ```text
-          12:00        13:00        14:00  14:10        15:10        16:10
-cron job    ask ─ 1 h ──► ask ─ 1 h ──► ask      ✗ limit 0 ───────► ask ─ 1 h ──► …
-            200          500 (kept)   200      (403, reset 14:52)
-page        reads the stored list – never asks
-"Check"                                  ask (counted, ≥ 1 min apart; not while the limit lasts)
+               04:47              05:00                       next day 04:47
+cron job       ask GitHub ──────► automatic update (if due) ── … ──► ask GitHub …
+               │ failed?
+               └──► 05:47 once more ──► (failed again: next night)
+page           reads the stored list – never asks
+"Check"        ask (counted, ≥ 1 min apart; not while the limit lasts)
+update hook    ask (counted, every call; not while the limit lasts)
 ```
 
-Example: a hoster whose address is shared by 200 sites, 30 of them running Kasmin – each asks 24 times a day, 720 requests
-in 24 hours, about 30 per hour: well below the 60. Before 0.47.1 one installation alone asked up to 60 times an hour after
-the first failure. The automatic update does not wait for a check: it installs the newest version of the last successful
-check once its days are over.
+Example: a hoster whose address is shared by 200 sites, 30 of them running Kasmin – each asks once a day, 30 requests in
+24 hours (at most 60 with a retry each), spread over 15 minutes: far below the 60 per hour. With 0.47.1 it was 720 requests
+a day, before 0.47.1 one installation alone asked up to 60 times an hour after the first failure. The automatic update does
+not wait for a check: it installs the newest version of the last successful check once its days are over. A new release is
+therefore known at the latest the night after it was published (or at once with *Check for updates*).
 
 ## Why Kasmin refuses to start after a downgrade
 

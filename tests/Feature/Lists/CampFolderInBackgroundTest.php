@@ -361,6 +361,34 @@ class CampFolderInBackgroundTest extends TestCase
         $this->assertSame(['failed', 'A person of this camp folder was anonymised; make the camp folder again.'], [PrintJob::query()->findOrFail($again)->status, PrintJob::query()->findOrFail($again)->error]);
     }
 
+    /**
+     * Review before 0.49: every page of a child names its legal guardian with phone and e-mail (and their emergency
+     * contacts). Anonymising only the guardian left them in the finished file for a day, and a running folder printed them
+     * on the blocks made before.
+     */
+    public function test_anonymising_a_legal_guardian_ends_the_folders_with_their_name_and_phone(): void
+    {
+        $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
+        $id = (int) $this->withToken($token)->postJson($this->url('/jobs'))->assertStatus(202)->json('data.id');
+        $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$id.'/continue');
+        $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$id.'/continue')->assertOk()->assertJsonPath('data.status', 'done');
+        $file = (string) PrintJob::query()->findOrFail($id)->file;
+        $again = (int) $this->withToken($token)->postJson($this->url('/jobs'))->assertStatus(202)->json('data.id');
+        // A camp folder without this guardian stays.
+        $other = Event::query()->create(['title' => 'Autumn camp', 'starts_at' => '2027-10-01 09:00', 'ends_at' => '2027-10-03 16:00', 'status' => 'open']);
+        $stranger = Person::factory()->create(['first_name' => 'Zoe', 'last_name' => 'Zed', 'birth_date' => '2015-01-01']);
+        Participation::query()->create(['event_id' => $other->id, 'person_id' => $stranger->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $stranger, ['diet' => 'none', 'allergies' => ':none', 'intolerances' => ':none', 'medical_needs' => ':none', 'swimmer' => 'yes'], null);
+        $own = (int) $this->withToken($token)->postJson('/api/v1/events/'.$other->public_id.'/camp-folder/jobs')->assertCreated()->json('data.id');
+
+        $this->actAs($this->admin);
+        app(Privacy::class)->anonymise(Person::query()->where('first_name', 'Alex')->firstOrFail(), 'request');
+        $this->assertSame('expired', PrintJob::query()->findOrFail($id)->status);
+        Storage::disk('local')->assertMissing($file);
+        $this->assertSame(['failed', 'A person of this camp folder was anonymised; make the camp folder again.'], [PrintJob::query()->findOrFail($again)->status, PrintJob::query()->findOrFail($again)->error]);
+        $this->assertSame('done', PrintJob::query()->findOrFail($own)->status);
+    }
+
     public function test_a_block_stopped_three_times_without_an_end_fails(): void
     {
         $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];

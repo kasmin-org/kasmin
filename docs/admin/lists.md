@@ -173,8 +173,8 @@ folder: *could not be made*.
 **Where the file is, and for how long:** in the **private storage** of Kasmin (`storage/app/private/print-jobs/`), not
 reachable from the web. The blocks are deleted as soon as they are joined; the file **24 hours** after it was finished (it
 holds health data); the line then goes from the page and the API answers *deleted* (`410`); the job is forgotten after 30
-days. When a child of the file is **anonymised**, the camp folders with their page end at once: a finished file is deleted,
-one being made fails. **Every download** is in the audit log (`camp_folder.exported`, area *Safety*: who, which event, which
+days. When a child of the file is **anonymised** – or their **legal guardian**, whose name, phone and e-mail are on the
+child's page –, the camp folders with that page end at once: a finished file is deleted, one being made fails. **Every download** is in the audit log (`camp_folder.exported`, area *Safety*: who, which event, which
 file and how many pages – no names, no values).
 
 **When it fails:** a block that the server stops three times without an end (its time or memory limit) ends the camp folder as

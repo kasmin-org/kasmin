@@ -62,7 +62,7 @@ restart PHP after an update if errors appear.
 
 *Administration → Global settings → Automatic updates* (administrators, not in Docker; **on by default**, can be switched off): a new version is installed by
 the cron job once it has been out for the configured number of days (default 10), at the configured time of day (default **05:00** for
-installations since 0.47.2, 04:00 before; in the time zone of the settings). A few minutes before that time the cron job asks
+all installations since 0.48 that never chose another one; in the time zone of the settings). A few minutes before that time the cron job asks
 GitHub for new versions (once a day, also when automatic updates are switched off – the notification about a new version
 needs it as well). A backup of the database and the program files is made first.
 
@@ -101,7 +101,18 @@ the cron job asked again, every minute, and the limit never recovered. Now:
 - **The update hook** (`POST /system/hooks/update`, used by deployment pipelines) **always asks** (since 0.47.2; before at
   most once a minute) – one request, counted –, so a release published a minute ago is found even if the cron job asked
   just before. Only a reached limit of GitHub stops it; then it uses the list of the last check and its answer says so
-  (`"github": "GitHub rate limit reached until …"`).
+  (`"github": "GitHub rate limit reached until …"`). Since 0.48 the field `github` names **every** check that brought no
+  fresh list, so that a pipeline sees why nothing newer was found:
+
+  | `github` in the answer | Meaning |
+  |---|---|
+  | `GitHub rate limit reached until 2027-03-01T13:20:00+00:00; …` | not asked: GitHub's limit for the address of the server is used up |
+  | `Check of GitHub failed: GitHub answered with HTTP 500; …` | GitHub answered with an error (any HTTP status, e.g. 502, 503) |
+  | `Check of GitHub failed: no answer from GitHub (timeout or no connection: ConnectionException); …` | no answer within 10 seconds, or the server cannot reach GitHub (firewall of the hoster, DNS) |
+  | `Check of GitHub failed: GitHub answered with something that is no list of releases …; …` | an answer that is no list – a proxy or a login portal of the network in between |
+  | `GitHub was not asked (another check was running at the same time); …` | the cron job asked at the same moment and did not finish within 15 seconds |
+
+  Every text ends with "the list of the last check was used"; the field is missing when the check worked.
 
 **When exactly (since 0.47.2).** The nightly check starts **20 minutes before the time of the automatic update, plus an
 offset of 0 to 14 minutes** that is fixed for each installation (it is derived from the key of the installation, so it never

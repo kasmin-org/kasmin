@@ -44,8 +44,15 @@ keine Bedingung.
    genau so zurückliest) – außer dem, was Kasmin aus `.env` anders lesen würde: Zeilenumbrüche und andere Steuerzeichen,
    die Wörter `true`, `false`, `empty` und `null` (auch in Klammern, in beliebiger Schreibung) und ein Wert in passenden
    Anführungszeichen (`'geheim'`). Das Skript lehnt sie ab, bevor es sich mit der Datenbank verbindet (seit 0.47.2; vorher
-   bestand die Datenbankprüfung, und Kasmin konnte sich danach nicht verbinden – Fehler 500): Wählen Sie ein anderes
-   Passwort bzw. einen anderen Benutzernamen.
+   bestand die Datenbankprüfung, und Kasmin konnte sich danach nicht verbinden – Fehler 500), und seit 0.48 sagt seine
+   Meldung, was zu tun ist:
+   - **Passwort:** Ändern Sie das Passwort der Datenbank bei Ihrem Hoster – in der **Datenbank-Verwaltung im Kundenmenü
+     Ihres Webhostings** (bei all-inkl.com: KAS → *Datenbanken* → Stift bei der Datenbank; anderswo meist *Datenbanken*
+     oder *MySQL*) – auf eines ohne Zeilenumbrüche, nicht `true`, `false`, `empty` oder `null` und nicht in
+     Anführungszeichen; starten Sie dann die Einrichtung erneut und geben Sie das neue Passwort ein. Gut geeignet sind 20
+     oder mehr zufällige Buchstaben und Ziffern aus einem Passwort-Manager.
+   - **Benutzername oder Name der Datenbank:** Legen Sie dort eine Datenbank (oder einen Benutzer) mit einem anderen Namen an
+     und starten Sie die Einrichtung damit erneut.
 6. Richten Sie das Wurzelverzeichnis Ihrer Domain auf den Ordner `public` im Zielverzeichnis (siehe
    [Hosting → Der Ordner der Domain](hosting.md#der-ordner-der-domain-public), falls Ihr Hosting das nicht kann) und
    öffnen Sie die Adresse mit dem Token:

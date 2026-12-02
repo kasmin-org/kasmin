@@ -42,7 +42,14 @@ accounting and mailings. Clubs without children's camps use it as well – the c
    exactly) – except what Kasmin would read differently from `.env`: line breaks and other control characters, the words
    `true`, `false`, `empty` and `null` (also in brackets, in any case) and a value in matching quotes (`'secret'`). The
    script refuses them before it connects to the database (since 0.47.2; before, the database check passed and Kasmin then
-   could not connect – error 500): choose another password, or another user name.
+   could not connect – error 500), and since 0.48 its message says what to do:
+   - **password:** change the password of the database at your hoster – in the **database administration of the panel of
+     your web hosting** (at all-inkl.com: KAS → *Datenbanken* → the pencil at the database; elsewhere usually
+     *Databases* or *MySQL*) – to one without line breaks, other than `true`, `false`, `empty` and `null` and not in
+     quotes; then run the setup again and enter the new password. A password manager that makes 20 or more random letters
+     and digits is a good choice.
+   - **user name or name of the database:** create a database (or a user) with another name there, and run the setup again
+     with it.
 6. Point the document root of your domain to the `public` folder of the target directory (see
    [Hosting → The folder of the domain](hosting.md#the-folder-of-the-domain-public) if your hoster cannot do that) and
    open the address with the token:

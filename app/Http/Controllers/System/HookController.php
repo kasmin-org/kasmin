@@ -62,8 +62,10 @@ class HookController extends Controller
         // most once a minute, so a check of the cron job in the minute before hid the new release). Only a reached limit of
         // GitHub stops it; then the list of the last check answers, and the answer says so.
         $asked = $releases->check(Releases::BY_HOOK);
-        $limited = $asked ? null : $releases->checks()['limited_until'];
-        $github = $limited === null ? [] : ['github' => 'GitHub rate limit reached until '.$limited->toIso8601String().'; the list of the last check was used.'];
+        // 0.48 (review 0.47.2 / 6B): every check that did not bring a fresh list is named – a reached limit, an error of
+        // GitHub (HTTP 500), no answer (timeout, no connection), an answer that is no list –, so that a pipeline sees why
+        // nothing newer was found.
+        $github = $asked ? [] : ['github' => self::githubProblem($releases)];
         $target = $version !== '' ? $version : (string) ($releases->latest()['version'] ?? '');
         if ($target === '' || ! version_compare($target, $installed, '>')) {
             return response()->json(['ok' => true, 'updated' => false, 'installed' => $installed, 'message' => 'Nothing newer to install.'] + $github);
@@ -78,6 +80,28 @@ class HookController extends Controller
         }
 
         return response()->json(['ok' => true, 'updated' => true, 'from' => $installed, 'version' => $target, 'finish' => $finish] + $github);
+    }
+
+    /** Why the check of GitHub of this call brought no fresh list (the answer of the update hook, for pipelines). */
+    private static function githubProblem(Releases $releases): string
+    {
+        $checks = $releases->checks();
+        $used = '; the list of the last check was used.';
+        if ($checks['limited_until'] !== null) {
+            return 'GitHub rate limit reached until '.$checks['limited_until']->toIso8601String().$used;
+        }
+        $error = (string) $checks['error'];
+        if ($checks['at'] === null || $checks['ok'] || $error === '' || $checks['at']->lt(now()->subMinute())) {
+            return 'GitHub was not asked (another check was running at the same time)'.$used;
+        }
+        $why = match (true) {
+            str_starts_with($error, 'HTTP ') => 'GitHub answered with '.$error,
+            $error === 'invalid answer' => 'GitHub answered with something that is no list of releases (a proxy or a portal of the network?)',
+            $error === 'ConnectionException' => 'no answer from GitHub (timeout or no connection: '.$error.')',
+            default => 'the request to GitHub failed ('.$error.')',
+        };
+
+        return 'Check of GitHub failed: '.$why.$used;
     }
 
     public function demo(Request $request, Installer $installer, DemoData $demo): JsonResponse

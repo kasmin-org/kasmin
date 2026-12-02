@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-02
+
 Camp folder in the background (review 0.48 / 1A).
 
 ### Added
@@ -2600,7 +2602,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.48.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.49.0...develop
+[0.49.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.49.0
 [0.48.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.48.0
 [0.47.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.2
 [0.47.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.1

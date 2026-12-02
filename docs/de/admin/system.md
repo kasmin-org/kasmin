@@ -242,8 +242,16 @@ Database error (SQLSTATE 23000, error 1062): Duplicate entry '?' for key '?' in:
 ```
 
 – der Code des Fehlers, die Meldung des Servers mit `?` statt jedes Werts in Anführungszeichen, die Abfrage mit ihren
-Platzhaltern und die Stelle in Kasmin. Vertrauliche Felder standen ohnehin nie im Klartext im Protokoll (sie sind in der
-Datenbank verschlüsselt).
+Platzhaltern und die Stelle in Kasmin. Dasselbe gilt, wenn ein anderer Fehler den Datenbankfehler umschließt – z. B. einer
+in einer Seitenvorlage, dessen Meldung die Abfrage mit ihren Werten wiederholen würde (seit 0.46.3): Das Protokoll nennt den
+äußeren Fehler und seine Meldung, mit dem Datenbankfehler wie oben beschrieben. Vertrauliche Felder standen ohnehin nie im
+Klartext im Protokoll (sie sind in der Datenbank verschlüsselt).
+
+**Eine fehlgeschlagene Buchung** (Buchhaltung) zeigt Kasmin der Administration als Systemmeldung *Eine Buchung ist
+fehlgeschlagen*, die auch in der Sammelmail steht. Sie nennt den Grund, wenn eine Regel der Buchhaltung die Buchung
+verhindert hat (z. B. *die Periode ist abgeschlossen*); bei jedem anderen Fehler sagt sie nur *Ein technischer Fehler ist
+aufgetreten* (seit 0.46.3) – die Einzelheiten stehen im Protokoll, das den Beleg mit Art und Nummer nennt (z. B.
+`payment id 7`) und nicht mit der zahlenden Person.
 
 **Das Protokoll (`storage/logs/`).** Im Echtbetrieb schreibt Kasmin **eine Datei pro Tag** (`laravel-2027-03-01.log`),
 bewahrt sie **14 Tage** auf und schreibt nur **Warnungen und Fehler**. Das Setup-Skript schreibt diese Werte seit 0.46.2 in
@@ -317,8 +325,9 @@ neuere Version** auf – gibt es mehrere, wählen Sie, auf welche aktualisiert w
 dazwischen müssen nicht zuerst installiert werden, und eine ältere Version lässt sich nicht wieder installieren). Unter der Auswahl zeigt die Seite
 **alles, was sich** zwischen der installierten und der gewählten Version **ändert**, aus dem Changelog, sowie die
 Voraussetzungen dieser Version (PHP-Version, Erweiterungen, Funktionen, Schreibrechte, Speicherplatz und seit 0.46.2 die
-Version des Datenbankservers, die die neue Version braucht). *Jetzt auf … aktualisieren* lädt das Paket herunter und prüft
-seine Prüfsumme, sichert die Datenbank und die Programmdateien, ersetzt die Dateien (und stellt die alten wieder her, wenn
+Version des Datenbankservers, die die neue Version braucht). *Jetzt auf … aktualisieren* lädt das Paket herunter – nur aus
+den Releases von Kasmin auf GitHub (`https://github.com/kasmin-org/kasmin/releases/download/…`) und nur über HTTPS, auch
+wenn GitHub den Download weiterleitet (seit 0.46.3, wie das Setup-Skript) – und prüft seine Prüfsumme, sichert die Datenbank und die Programmdateien, ersetzt die Dateien (und stellt die alten wieder her, wenn
 etwas fehlschlägt), leert OPcache ([warum](upgrading.md#opcache-nach-einem-update)) und aktualisiert dann in einem zweiten
 Schritt die Datenbank.
 

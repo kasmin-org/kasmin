@@ -65,7 +65,9 @@ class Updater
             $checks[] = ['label' => $server['kind'].' '.$server['version'].' >= '.($minimum ?? '?'), 'ok' => $minimum === null || version_compare($server['version'], $minimum, '>=')];
         }
         $checks[] = ['label' => 'not running in Docker', 'ok' => $this->available()];
-        $checks[] = ['label' => 'release package available', 'ok' => ($release['zip'] ?? null) !== null && ($release['sha256'] ?? null) !== null];
+        // A package and its checksum, both files of this release of the Kasmin repository (after 0.46.2).
+        $checks[] = ['label' => 'release package available', 'ok' => $release !== null && Releases::isDownload((string) ($release['zip'] ?? ''), $release['tag'])
+            && Releases::isDownload((string) ($release['sha256'] ?? ''), $release['tag'])];
 
         return ['release' => $release, 'checks' => $checks, 'passes' => collect($checks)->every(fn ($c) => $c['ok'])];
     }
@@ -90,10 +92,16 @@ class Updater
         $dir = storage_path('app/updates');
         File::ensureDirectoryExists($dir, 0700);
 
+        // Only from the releases of the Kasmin repository, over HTTPS (also every redirect) – as the set-up script (after 0.46.2).
+        foreach ([(string) $release['zip'], (string) $release['sha256']] as $url) {
+            if (! Releases::isDownload($url, (string) $release['tag'])) {
+                throw new RuntimeException((string) __('system.update.precheck_failed'));
+            }
+        }
         $zip = $dir.'/kasmin-'.$release['tag'].'.zip';
         // Written to the file while it arrives: the package is larger than the memory PHP may use on many servers.
-        Http::timeout(300)->withHeaders(['User-Agent' => 'kasmin'])->sink($zip)->get((string) $release['zip'])->throw();
-        $expected = strtolower((string) strtok(trim(Http::timeout(30)->withHeaders(['User-Agent' => 'kasmin'])->get((string) $release['sha256'])->throw()->body()), " \t"));
+        Http::timeout(300)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->sink($zip)->get((string) $release['zip'])->throw();
+        $expected = strtolower((string) strtok(trim(Http::timeout(30)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->get((string) $release['sha256'])->throw()->body()), " \t"));
         if (! hash_equals($expected, (string) hash_file('sha256', $zip))) {
             @unlink($zip);
             throw new RuntimeException((string) __('system.update.checksum'));
@@ -179,11 +187,11 @@ class Updater
     private function targetRequirements(?array $release): array
     {
         $fallback = ['php' => Requirements::MIN_PHP, 'extensions' => Requirements::EXTENSIONS, 'database' => []];
-        if (empty($release['requirements'])) {
+        if (empty($release['requirements']) || ! Releases::isDownload((string) $release['requirements'], (string) ($release['tag'] ?? ''))) {
             return $fallback;
         }
         try {
-            $data = Http::timeout(15)->withHeaders(['User-Agent' => 'kasmin'])->get((string) $release['requirements'])->throw()->json();
+            $data = Http::timeout(15)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->get((string) $release['requirements'])->throw()->json();
 
             return ['php' => (string) ($data['php'] ?? $fallback['php']), 'extensions' => array_values(array_map('strval', (array) ($data['extensions'] ?? $fallback['extensions']))),
                 'database' => array_map('strval', array_filter((array) ($data['database'] ?? []), 'is_scalar'))];

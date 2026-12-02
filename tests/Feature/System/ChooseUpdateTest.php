@@ -11,6 +11,7 @@ use App\Support\System\Changelog;
 use App\Support\System\Releases;
 use App\Support\System\Updater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -72,7 +73,7 @@ class ChooseUpdateTest extends TestCase
         config(['kasmin.version' => '1.0.0', 'kasmin.runtime' => null]);
         $this->token = str_repeat('a1B2', 10);
         $release = fn (string $version, array $more = []) => $more + ['tag_name' => 'v'.$version, 'html_url' => 'https://example.org/'.$version, 'published_at' => '2027-02-01T10:00:00Z',
-            'assets' => [['name' => "kasmin-v{$version}.zip", 'browser_download_url' => "https://example.org/{$version}.zip"], ['name' => "kasmin-v{$version}.zip.sha256", 'browser_download_url' => "https://example.org/{$version}.sha256"]]];
+            'assets' => [['name' => "kasmin-v{$version}.zip", 'browser_download_url' => "https://github.com/kasmin-org/kasmin/releases/download/v{$version}/kasmin-v{$version}.zip"], ['name' => "kasmin-v{$version}.zip.sha256", 'browser_download_url' => "https://github.com/kasmin-org/kasmin/releases/download/v{$version}/kasmin-v{$version}.zip.sha256"]]];
         Http::fake([
             'api.github.com/repos/kasmin-org/kasmin/releases/latest' => Http::response($release('1.2.0')),
             'api.github.com/repos/kasmin-org/kasmin/releases?*' => Http::response([$release('1.1.0'), $release('1.2.0'), $release('1.3.0-rc1', ['prerelease' => true]), $release('1.4.0', ['draft' => true]), $release('1.1.1'), $release('1.0.0'), $release('0.9.0')]),
@@ -92,7 +93,7 @@ class ChooseUpdateTest extends TestCase
     {
         $releases = app(Releases::class);
         $this->assertSame(['1.2.0', '1.1.1', '1.1.0'], array_column($releases->newer(), 'version'));
-        $this->assertSame('https://example.org/1.1.1.zip', $releases->find('v1.1.1')['zip'] ?? null);
+        $this->assertSame('https://github.com/kasmin-org/kasmin/releases/download/v1.1.1/kasmin-v1.1.1.zip', $releases->find('v1.1.1')['zip'] ?? null);
         $this->assertNull($releases->find('0.9.0'), 'Kasmin only goes forward');
         $this->assertNull($releases->find('1.3.0-rc1'));
         config(['kasmin.version' => '1.1.1-dev']);
@@ -145,6 +146,44 @@ class ChooseUpdateTest extends TestCase
         Livewire::test(SystemUpdate::class)->call('check')->assertSee('Kasmin is up to date.')->assertDontSee('Update to');
         $this->expectException(RuntimeException::class);
         app(Updater::class)->run('1.1.0');
+    }
+
+    /**
+     * Review after 0.46.2: the self-update takes the package, its checksum and the requirements only from the releases of
+     * the Kasmin repository over HTTPS – the rule the set-up script has had since 0.46.2. A release list that points
+     * anywhere else (another repository, plain HTTP, another release) offers no package, and nothing is downloaded.
+     */
+    public function test_the_update_downloads_only_from_the_releases_of_kasmin(): void
+    {
+        $asset = fn (string $name, string $url) => ['name' => $name, 'browser_download_url' => $url];
+        foreach ([
+            'https://github.com/someone/kasmin/releases/download/v1.2.0/',
+            'http://github.com/kasmin-org/kasmin/releases/download/v1.2.0/',
+            'https://github.com/kasmin-org/kasmin/releases/download/v1.1.0/',
+            'https://github.com/kasmin-org/kasmin/releases/download/v1.2.0/../../v1.1.0/',
+            'https://example.org/',
+        ] as $base) {
+            Cache::flush();
+            Http::swap(new Factory);
+            Http::fake([
+                'api.github.com/repos/kasmin-org/kasmin/releases/latest' => Http::response(['tag_name' => 'v1.2.0', 'html_url' => 'https://example.org/1.2.0', 'assets' => [
+                    $asset('kasmin-v1.2.0.zip', $base.'kasmin-v1.2.0.zip'), $asset('kasmin-v1.2.0.zip.sha256', $base.'kasmin-v1.2.0.zip.sha256'), $asset('requirements.json', $base.'requirements.json'),
+                ]]),
+                'api.github.com/repos/kasmin-org/kasmin/releases?*' => Http::response([]),
+                '*' => Http::response('not expected', 500),
+            ]);
+            $release = app(Releases::class)->find('1.2.0');
+            $this->assertSame([null, null, null], [$release['zip'] ?? null, $release['sha256'] ?? null, $release['requirements'] ?? null], $base);
+            $this->assertContains(['label' => 'release package available', 'ok' => false], app(Updater::class)->precheck('1.2.0')['checks'], $base);
+            try {
+                app(Updater::class)->run('1.2.0');
+                $this->fail('updated from '.$base);
+            } catch (RuntimeException) {
+            }
+            Http::assertNotSent(fn ($request) => ! str_starts_with($request->url(), 'https://api.github.com/'));
+        }
+        $this->assertTrue(Releases::isDownload('https://github.com/kasmin-org/kasmin/releases/download/v1.2.0/kasmin-v1.2.0.zip', 'v1.2.0'));
+        $this->assertSame(['https'], Releases::HTTPS_ONLY['allow_redirects']['protocols'], 'no redirect to plain HTTP');
     }
 
     public function test_a_pipeline_lets_the_installation_update_itself_and_gets_the_address_that_finishes_it(): void

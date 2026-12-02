@@ -6,6 +6,47 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.46.3] - 2026-12-02
+
+Fixes of the review after 0.46.2.
+
+### Security
+
+- **Restoring a backup: a second storage engine is refused in any spelling.** The check of 0.46.2 counted only
+  `ENGINE=`, but MariaDB and MySQL also take `ENGINE 'CONNECT'`, `ENGINE CONNECT` or ``ENGINE `CONNECT` `` and use the last
+  engine named: `CREATE TABLE … ENGINE=InnoDB ENGINE 'CONNECT' …` passed the check and created a table of the second
+  engine (found by fuzzing the check against MariaDB 10.11 and MySQL 8.4; with the CONNECT engine a table can read and
+  write files of the database server). The word `ENGINE` may now appear once outside texts and names; a NUL byte outside a
+  text is refused, too. Real backups are unaffected.
+- **Self-update: downloads only from the releases of Kasmin, only over HTTPS.** The set-up script has taken the package,
+  its checksum and the requirements only from `https://github.com/kasmin-org/kasmin/releases/download/<version>/` since
+  0.46.2; the self-update took any address the release list named and followed redirects to plain HTTP. It now applies the
+  same rule (a release with files elsewhere offers no package), checks the addresses again before it downloads, and follows
+  redirects to HTTPS addresses only.
+- **Database errors wrapped in another error are logged without values (P08).** An error in a page template reaches the
+  error handler as a `ViewException` whose message repeats the SQL with every value put in; 0.46.2 masked only a database
+  error that arrived as itself. Every error with a database error in its chain is now logged with its class, its message
+  with the database error described without values, and where it happened.
+- **A failed booking puts no values into its notification.** The system notification *A booking failed*, which is also
+  part of the mail digest, contained the raw message of the error – for a database error the SQL with its values. It now
+  gives the reason only for a rule of the accounting (e.g. *the period is closed*) and says *A technical error occurred*
+  otherwise; the log names the document by its kind and id instead of the payer or the person.
+- **`.htaccess` protection on OpenLiteSpeed and Apache 2.2 (P02).** OpenLiteSpeed reads only rewrite rules from `.htaccess`
+  files: with the domain on the folder of Kasmin and without Kasmin's own `.htaccess` there, `storage/` and `vendor/` were
+  delivered. The deny files now also refuse with a rewrite rule. On Apache 2.2 without `mod_rewrite` the `.htaccess` of the
+  folder of Kasmin delivered `.env`; it now has the `Deny from all` fallback the other files have. Kasmin replaces its own
+  older files (those with the line `kasmin-managed`, and the deny files of 0.46.2) when a new version arrives; files of the
+  hoster stay as they are. Tested with Apache 2.4 and 2.2 and OpenLiteSpeed 1.9.
+
+### Fixed
+
+- **System status, *Files outside public/*: no false "OK" behind a redirect.** With `http://` in `APP_URL` most servers
+  answer with a redirect to `https://`, and the check counted the redirect as "not delivered". It now follows up to three
+  redirects of the same host (also to or from `www.`); a redirect to another host still counts as not delivered.
+- **Encrypted backups need no extra memory for the integrity check.** The format of 0.46.2 copied the whole file for its
+  HMAC and decrypting copied the encrypted part once more – three times the size of the backup instead of two, on servers
+  with 128 MB for PHP. The HMAC is now computed in parts; the format is unchanged.
+
 ## [0.46.2] - 2026-12-02
 
 Security patch after the review of Kasmin against *PHP The Right Way* (findings P01–P31; this release fixes those about
@@ -2279,7 +2320,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.46.2...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.46.3...develop
+[0.46.3]: https://github.com/kasmin-org/kasmin/releases/tag/v0.46.3
 [0.46.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.46.2
 [0.46.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.46.1
 [0.46.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.46.0

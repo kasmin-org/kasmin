@@ -191,7 +191,7 @@ absenden, solange das eingeschaltet ist.
 | Was | Wofür |
 |---|---|
 | PHP 8.3 oder neuer (8.3–8.6) | die unterstützten Versionen stehen im README |
-| **MariaDB 10.11** oder **MySQL 8.4** oder neuer ([warum](#datenbank-versionen-seit-0462)) | die Daten. Die Installer lehnen einen älteren Server ab; eine bestehende Installation bekommt eine Warnung im Systemstatus |
+| **MariaDB 10.11** oder **MySQL 8.4** oder neuer ([warum](#datenbank-versionen-seit-0462)) | die Daten. Die Installer lehnen einen älteren Server ab; eine bestehende Installation bekommt einen roten Fehler und eine Benachrichtigung im Systemstatus |
 | MariaDB oder MySQL mit der Speicher-Engine **InnoDB** | die Daten. InnoDB ist der Standard beider; Kasmin braucht seine Transaktionen, Zeilensperren und Fremdschlüssel. Die Installer lehnen einen Server ohne InnoDB ab, und der Systemstatus meldet Tabellen, die nicht InnoDB sind (siehe [System → InnoDB](system.md#innodb-die-speicher-engine-der-tabellen)) |
 | **128 MB** Speicher für PHP (`memory_limit`), **256 MB empfohlen** | genug für alle Seiten und jeden schweren Vorgang (siehe [oben](#warum-128-mb-und-30-sekunden-reichen)). Nur große PDFs (eine Lagermappe für mehr als etwa 60 Personen) brauchen mehr; Kasmin verlangt dann für diese eine Anfrage 256 MB, was die meisten Hoster erlauben. Eine `.user.ini` ist nicht nötig. |
 | **30 Sekunden** je Anfrage (`max_execution_time`) | lange Aufgaben arbeiten in Blöcken zu 20 Sekunden ([oben](#lange-aufgaben-arbeiten-in-blöcken)) |
@@ -269,8 +269,11 @@ Was Kasmin dagegen tut:
   Definition jeder Spalte und ändert nur die, die es brauchen; auf einem gesunden Server ändert es nichts).
 - **Eine neue Installation** auf einem älteren Server wird mit einer klaren Meldung abgelehnt: vom Setup-Skript
   `kasmin-setup.php`, von `/install` und von `php artisan kasmin:install`; `php artisan kasmin:requirements` scheitert.
-- **Eine bestehende Installation** auf einem älteren Server läuft weiter. Der Systemstatus zeigt eine **Warnung**
-  *Version des Datenbankservers* mit der Meldung unten. Bitten Sie Ihr Hosting, die Datenbank auf
+- **Eine bestehende Installation** auf einem älteren Server läuft weiter. Der Systemstatus zeigt einen roten **Fehler**
+  *Version des Datenbankservers* mit der Meldung unten (seit 0.47.2; vorher eine gelbe Warnung – aber ein solcher Server
+  bekommt keine Sicherheitsupdates, und Kasmin dort auch nicht mehr, siehe unten), und die Administrator:innen bekommen eine
+  **Systembenachrichtigung** mit demselben Text: an der Glocke und einmal per Mail. Sie erledigt sich von selbst bei der
+  nächsten stündlichen Prüfung, nachdem die Datenbank auf einen neueren Server umgezogen ist. Bitten Sie Ihr Hosting, die Datenbank auf
   einen neueren Server zu verschieben (die meisten bieten MariaDB 10.11 oder 11.x); eine Sicherung von Kasmin lässt sich
   dort wiederherstellen ([Aktualisieren → Sicherung wiederherstellen](upgrading.md)).
   **Updates halten dort an:** Das Selbst-Update prüft den Datenbankserver, den eine neuere Version braucht (ihre
@@ -281,7 +284,7 @@ Was Kasmin dagegen tut:
 
 **Die Meldung für das Hosting (seit 0.47.1).** Lösen kann das nur das Hosting, deshalb sagt Kasmin es so, dass Sie es
 unverändert weiterleiten können – die Update-Seite zeigt es in einem roten Kasten statt des Knopfs *Jetzt auf … aktualisieren*
-(gut für einen Screenshot), der Systemstatus zeigt denselben Text, und ein abgelehntes automatisches Update mailt ihn an die
+(gut für einen Screenshot), der Systemstatus und die Systembenachrichtigung (seit 0.47.2) zeigen denselben Text, und ein abgelehntes automatisches Update mailt ihn an die
 Administrator:innen:
 
 ```text

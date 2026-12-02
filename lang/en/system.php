@@ -134,6 +134,7 @@ return [
     ],
     'database_version' => [
         'label' => 'Version of the database server',
+        'notification_title' => 'The database server is too old',
         'old' => ':server is no longer supported: Kasmin needs MariaDB :mariadb or MySQL :mysql or newer. Kasmin keeps working, but older servers no longer receive security updates and newer versions of Kasmin are not tested with them; the self-update installs a newer version only once the server is new enough. Ask your hoster to move the database to a newer server.',
         'update_title' => 'The update is not possible: the database server is too old',
         'too_old' => 'The database server is too old for new versions of Kasmin. Database server: :server. Needed: at least MariaDB :mariadb or MySQL :mysql.',

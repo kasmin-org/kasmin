@@ -40,9 +40,10 @@ zu zwei Stunden früher oder später ablaufen.
 - ob der Cronjob läuft (letzter Lauf des Schedulers; ein **Fehler nach 15 Minuten** ohne Lauf, siehe
   [Hosting → Der Cronjob](hosting.md#der-cronjob-erforderlich))
 - alte Mails, die in der Warteschlange warten
-- Datenbank: Produkt und Version des Servers (zum Beispiel „MariaDB 11.4“) und die Schemaversion; eine **Warnung** bei einem
-  Server älter als MariaDB 10.11 oder MySQL 8.4 (Kasmin läuft dort weiter, siehe
-  [Hosting → Datenbank-Versionen](hosting.md#datenbank-versionen-seit-0462))
+- Datenbank: Produkt und Version des Servers (zum Beispiel „MariaDB 11.4“) und die Schemaversion; ein **Fehler** (rot, seit
+  0.47.2; vorher eine Warnung) bei einem Server älter als MariaDB 10.11 oder MySQL 8.4, mit einer Systembenachrichtigung an
+  die Administrator:innen – Kasmin läuft dort weiter, bekommt aber keine Updates mehr, siehe
+  [Hosting → Datenbank-Versionen](hosting.md#datenbank-versionen-seit-0462)
 - **Speicher-Engine der Tabellen** (nur MariaDB/MySQL): ein **Fehler**, wenn eine Tabelle nicht InnoDB verwendet –
   siehe [InnoDB](#innodb-die-speicher-engine-der-tabellen) unten
 - **der Schlüssel der Installation**: eine Warnung, solange er noch nie gesichert wurde – siehe [Schlüssel sichern](#schlüssel-sichern)

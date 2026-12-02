@@ -124,11 +124,13 @@ class SystemStatus
         $queued = DB::table('outgoing_mails')->where('status', 'queued')->where('created_at', '<', now()->subMinutes(30))->count();
         $checks[] = ['key' => 'queue', 'label' => __('system.status.queue'), 'status' => $queued > 0 ? 'warning' : 'ok', 'detail' => __('system.status.queue_old', ['count' => $queued])];
         $checks[] = ['key' => 'database', 'label' => __('system.status.database'), 'status' => $this->schema->status(fresh: true) === SchemaStatus::Ok ? 'ok' : 'error', 'detail' => self::databaseVersion().' · '.__('system.schema.versions', ['code' => $this->schema->codeVersion(), 'database' => $this->schema->databaseVersion() ?? '–'])];
-        // 0.46.2: MariaDB 10.11 / MySQL 8.4 or newer; an older server keeps working, but is no longer supported.
+        // 0.46.2: MariaDB 10.11 / MySQL 8.4 or newer; an older server keeps working, but is no longer supported. 0.47.2 (review
+        // 0.47.1 / 4B): a red error – it gets no security updates, and the self-update installs nothing newer (also no
+        // security patch of Kasmin) –, with a system notification (notify()).
         $server = app(DatabaseServer::class)->detect();
         if ($server !== null && ! DatabaseServer::isSupported($server)) {
             $checks[] = [
-                'key' => 'database_version', 'label' => __('system.database_version.label'), 'status' => 'warning', 'url' => self::docsUrl('admin/hosting'),
+                'key' => 'database_version', 'label' => __('system.database_version.label'), 'status' => 'error', 'url' => self::docsUrl('admin/hosting'),
                 'detail' => DatabaseServer::tooOldMessage($server), // 0.47.1: the text of the update page, to forward to the hoster
             ];
         }
@@ -225,6 +227,18 @@ class SystemStatus
                 self::docsUrl('admin/system'));
         } else {
             $notifications->resolve('app_debug');
+        }
+
+        // 0.47.2 (review 0.47.1 / 4B): an old database server. One notification (mailed once, SN01) with the text to forward to
+        // the hoster; resolved once the server is new enough. SQLite, or a server that cannot be asked, changes nothing.
+        $server = app(DatabaseServer::class)->detect();
+        if ($server !== null && ! DatabaseServer::isSupported($server)) {
+            $notifications->raise('database_version', 'danger',
+                ['de' => (string) __('system.database_version.notification_title', [], 'de'), 'en' => (string) __('system.database_version.notification_title', [], 'en')],
+                ['de' => DatabaseServer::tooOldMessage($server, [], 'de'), 'en' => DatabaseServer::tooOldMessage($server, [], 'en')],
+                self::docsUrl('admin/hosting'));
+        } elseif ($server !== null) {
+            $notifications->resolve('database_version');
         }
 
         // S1: reminded until the key is saved; a new key has to be saved again.

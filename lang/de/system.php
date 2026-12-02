@@ -134,6 +134,7 @@ return [
     ],
     'database_version' => [
         'label' => 'Version des Datenbankservers',
+        'notification_title' => 'Der Datenbankserver ist zu alt',
         'old' => ':server wird nicht mehr unterstützt: Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer. Kasmin läuft weiter, aber ältere Server erhalten keine Sicherheitsupdates mehr und neuere Kasmin-Versionen werden nicht mit ihnen getestet; das Selbst-Update installiert eine neuere Version erst, wenn der Server neu genug ist. Bitten Sie Ihr Hosting, die Datenbank auf einen neueren Server zu verschieben.',
         'update_title' => 'Das Update ist nicht möglich: Der Datenbankserver ist zu alt',
         'too_old' => 'Der Datenbankserver ist für neue Versionen von Kasmin zu alt. Datenbankserver: :server. Nötig: mindestens MariaDB :mariadb oder MySQL :mysql.',

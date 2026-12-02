@@ -133,7 +133,7 @@ guardian, the invoices of a member, the admin interface of a role (see [The port
  administrative role? ── yes ──► second factor (where switched on), mail to all administrators, never remembered
           │ no
           ▼
- portal (remembered on the device if the person wants)
+ portal (the device is remembered until the person logs out)
 ```
 
 **Examples** (minimum age 14, *Use children and legal guardians* on):

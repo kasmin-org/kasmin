@@ -138,7 +138,7 @@ erziehungsberechtigten Person, die Rechnungen eines Mitglieds, die Verwaltung ü
  Verwaltungsrolle? ── ja ──► zweiter Faktor (wo eingeschaltet), Mail an alle Administrator:innen, nie gemerkt
           │ nein
           ▼
- Portal (auf dem Gerät gemerkt, wenn die Person das möchte)
+ Portal (das Gerät wird gemerkt, bis sich die Person abmeldet)
 ```
 
 **Beispiele** (Mindestalter 14, *Kinder und Erziehungsberechtigte verwenden* an):

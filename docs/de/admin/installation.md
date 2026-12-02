@@ -33,7 +33,7 @@ keine Bedingung.
    Skript geschrieben hat: Lesen Sie ihn über FTP oder den Dateimanager Ihres Hostings. So kann nur installieren, wer
    Zugriff auf den Webspace hat. Siehe [Der Zugangscode](#der-zugangscode-des-setup-skripts) unten.
 4. Wählen Sie eine Version (die letzten 10 Versionen werden mit Datum und Änderungen angeführt) – oder, nur zum Testen, haken Sie den
-   *Entwicklungsmodus* an und wählen Sie einen Branch.
+   *Entwicklungsmodus* an und wählen Sie die Entwicklungsversion eines Branches (seit 0.47 hat nur `develop` eine).
 5. Geben Sie das Zielverzeichnis und die Daten der Datenbank ein. Das Skript prüft die Datenbank (InnoDB, **MariaDB 10.11
    oder MySQL 8.4** oder neuer), lädt das Paket **nur über HTTPS und nur aus den Versionen von Kasmin auf GitHub**
    herunter, **prüft seine SHA-256-Prüfsumme** (ein Paket ohne Prüfsumme wird nie installiert), entpackt es und schreibt

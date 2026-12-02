@@ -31,7 +31,7 @@ accounting and mailings. Clubs without children's camps use it as well – the c
    next to the script: read it via FTP or the file manager of your hoster. This makes sure only someone with access to
    the web space can install. See [The access code](#the-access-code-of-the-set-up-script) below.
 4. Choose a version (the latest 10 releases are listed with date and changelog) – or, for testing only, tick
-   *development mode* and choose a branch.
+   *development mode* and choose the development release of a branch (since 0.47 only `develop` has one).
 5. Enter the target directory and the database data. The script checks the database (InnoDB, **MariaDB 10.11 or MySQL
    8.4** or newer), downloads the package **over HTTPS only and only from the releases of Kasmin on GitHub**, **verifies
    its SHA-256 checksum** (a package without a checksum is never installed), unpacks it and writes the configuration

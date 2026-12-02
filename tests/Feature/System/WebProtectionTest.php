@@ -63,11 +63,11 @@ class WebProtectionTest extends TestCase
      */
     public function test_files_of_the_hoster_in_well_known_are_not_passed_to_public(): void
     {
-        $lines = array_map('trim', explode("\n", WebProtection::ROOT));
-        $passThrough = array_search('RewriteRule ^\.well-known/ - [L]', $lines, true);
-        $this->assertIsInt($passThrough);
-        $this->assertSame('RewriteCond %{REQUEST_FILENAME} -f', $lines[$passThrough - 1], 'only files that exist');
-        $this->assertLessThan(array_search('RewriteRule ^(?!public/)(.*)$ public/$1 [L]', $lines, true), $passThrough);
+        $root = WebProtection::ROOT;
+        // Only files that exist, and before the rule that passes everything to public/.
+        $this->assertMatchesRegularExpression('#RewriteCond %\{REQUEST_FILENAME\} -f\n\s*RewriteRule \^\\\\\.well-known/ - \[L\]\n#', $root);
+        $this->assertLessThan((int) strpos($root, 'RewriteRule ^(?!public/)(.*)$ public/$1 [L]'), (int) strpos($root, 'RewriteRule ^\.well-known/ - [L]'));
+        $this->assertNotFalse(strpos($root, 'RewriteRule ^\.well-known/ - [L]'));
     }
 
     public function test_missing_files_are_written_and_a_file_of_the_hoster_is_kept(): void

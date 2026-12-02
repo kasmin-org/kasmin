@@ -71,6 +71,24 @@ class Docs
         'resources.bad-addresses' => 'admin/mail',
     ];
 
+    /**
+     * Portal pages by their route name: the name itself or a name below it ("portal.child" also covers
+     * "portal.child.answers"); the first match counts, so the more specific names come first.
+     */
+    public const PORTAL_PAGES = [
+        'portal.profile' => 'portal/my-data',
+        'portal.child.create' => 'portal/children',
+        'portal.child.register' => 'portal/registrations',
+        'portal.child.answers' => 'portal/registrations',
+        'portal.child' => 'portal/children',
+        'portal.form' => 'portal/forms',
+        'portal.emergency' => 'portal/emergency-contacts',
+        'portal.expenses' => 'portal/expenses',
+        'portal.team' => 'portal/team',
+        'portal.mail' => 'portal/messages',
+        'portal' => 'portal/overview',
+    ];
+
     /** The page in the language the interface is shown in: German readers get the German documentation. */
     public static function url(string $page, ?string $locale = null): string
     {
@@ -93,6 +111,19 @@ class Docs
         $name = preg_replace('/^filament\.admin\./', '', (string) $route);
         foreach (self::PAGES as $prefix => $page) {
             if (str_starts_with((string) $name, $prefix)) {
+                return self::url($page);
+            }
+        }
+
+        return null;
+    }
+
+    /** The documentation page for a portal route (help link of the portal pages), or null for any other route. */
+    public static function forPortalRoute(?string $route): ?string
+    {
+        $route = (string) $route;
+        foreach (self::PORTAL_PAGES as $name => $page) {
+            if ($route === $name || str_starts_with($route, $name.'.')) {
                 return self::url($page);
             }
         }

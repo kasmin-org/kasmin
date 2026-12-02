@@ -17,7 +17,7 @@ class OpenApiTest extends TestCase
 
     public function test_openapi_document_lists_every_api_route_with_bearer_security(): void
     {
-        $doc = $this->getJson('/docs/api.json')->assertOk()->json();
+        $doc = OpenApiDocument::of($this);
         $this->assertSame('3.1.0', substr((string) $doc['openapi'], 0, 3).'.0');
         $documented = [];
         foreach ($doc['paths'] as $path => $operations) {

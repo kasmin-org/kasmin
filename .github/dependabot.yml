@@ -1,0 +1,39 @@
+# Dependency updates (0.47). Once a week, minor and patch updates of each ecosystem in one pull request; a major update
+# comes in a pull request of its own (it may need code changes). See docs/development/guidelines.md, "Dependencies".
+#
+# Target branch: main. Until 1.0 the maintainers release from main (pull request to main, then a tag), and develop is
+# brought up to every release automatically – as long as develop has no commits of its own. Updates merged into develop
+# would make it diverge from main every week and would reach a release only through an extra develop -> main merge.
+# Security updates of Dependabot always go to the default branch (main) anyway. From 1.0 (feature -> develop ->
+# development releases -> release to main) the target becomes develop.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    target-branch: main
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Vienna }
+    open-pull-requests-limit: 5
+    groups:
+      composer-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message: { prefix: "Composer" }
+
+  - package-ecosystem: npm
+    directory: /
+    target-branch: main
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Vienna }
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message: { prefix: "npm" }
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: main
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Vienna }
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message: { prefix: "GitHub Actions" }

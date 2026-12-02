@@ -110,7 +110,7 @@ class DocumentBookings
         // The opening of the open items first: once the start day has come (R21).
         $opening = app(Opening::class);
         $before = JournalEntry::query()->count();
-        $this->safely(['opening', []], function () use ($opening) {
+        $this->safely(['opening', [], 'opening'], function () use ($opening) {
             $opening->ensure();
 
             return null;
@@ -821,7 +821,8 @@ class DocumentBookings
     /**
      * Runs a booking; a failure is logged and shown to the administrators instead of stopping the finance part.
      *
-     * @param  array{0: string, 1: array<string, string>}  $document  text key of accounting.bookings.document and its values
+     * @param  array{0: string, 1: array<string, string>, 2: string}  $document  text key of accounting.bookings.document, its
+     *                                                                       values, and a reference without personal data
      * @param  Closure(): ?JournalEntry  $book
      */
     private function safely(array $document, Closure $book): ?JournalEntry
@@ -835,36 +836,41 @@ class DocumentBookings
         }
     }
 
-    /** @param  array{0: string, 1: array<string, string>}  $document */
+    /** @param  array{0: string, 1: array<string, string>, 2: string}  $document */
     private function failed(array $document, Throwable $e): void
     {
         $name = fn (string $locale) => (string) trans('accounting.bookings.document.'.$document[0], $document[1], $locale);
         $this->failures[] = $name(app()->getLocale()).': '.DatabaseErrors::describe($e);
-        Log::warning('Accounting: '.$name('en').' could not be booked: '.DatabaseErrors::describe($e)); // P08: no values of a query
+        // P08: the log names the document by its kind and number only (no payer, no name) and the error without the values
+        // of a query.
+        Log::warning('Accounting: '.$document[2].' could not be booked: '.DatabaseErrors::describe($e));
         if (! $e instanceof AccountingException) {
             report($e); // not a rule of the accounting: a bug, with its trace
         }
+        // The notification is also sent by mail (digest): a rule of the accounting says what is wrong in Kasmin's own words;
+        // any other error (a database error repeats the values of its query) only says that it is technical (after 0.46.2).
+        $reason = fn (string $locale) => $e instanceof AccountingException ? $e->getMessage() : (string) trans('accounting.bookings.technical_error', [], $locale);
         try {
             // One notification until the backfill has booked everything; it names the last failure and says what to do
             // when the period of the date is missing or closed, with a link to the periods.
             app(SystemNotifications::class)->raise(self::NOTIFICATION, 'warning',
                 ['de' => (string) trans('accounting.bookings.failed_title', [], 'de'), 'en' => (string) trans('accounting.bookings.failed_title', [], 'en')],
-                ['de' => (string) trans('accounting.bookings.not_booked', ['document' => $name('de'), 'error' => $e->getMessage()], 'de'),
-                    'en' => (string) trans('accounting.bookings.not_booked', ['document' => $name('en'), 'error' => $e->getMessage()], 'en')],
+                ['de' => (string) trans('accounting.bookings.not_booked', ['document' => $name('de'), 'error' => $reason('de')], 'de'),
+                    'en' => (string) trans('accounting.bookings.not_booked', ['document' => $name('en'), 'error' => $reason('en')], 'en')],
                 url('/admin/periods'));
         } catch (Throwable $notify) {
             report($notify);
         }
     }
 
-    /** @return array{0: string, 1: array<string, string>} */
+    /** @return array{0: string, 1: array<string, string>, 2: string} */
     private function describe(Invoice|Payment|Refund|ExpenseClaim $document): array
     {
         return match (true) {
-            $document instanceof Invoice => [$document->type === 'credit_note' ? 'credit_note' : 'invoice', ['number' => (string) ($document->number ?? $document->id)]],
-            $document instanceof Payment => ['payment', ['date' => $document->paid_on->isoFormat('L'), 'payer' => (string) ($document->payer_name ?? '–')]],
-            $document instanceof ExpenseClaim => ['expense_claim', ['purpose' => $document->purpose, 'name' => $document->person->fullName()]],
-            default => ['refund', ['date' => $document->done_on?->isoFormat('L') ?? '', 'payer' => (string) ($document->payer_name ?? '–')]],
+            $document instanceof Invoice => [$document->type === 'credit_note' ? 'credit_note' : 'invoice', ['number' => (string) ($document->number ?? $document->id)], ($document->type === 'credit_note' ? 'credit note' : 'invoice').' id '.$document->id],
+            $document instanceof Payment => ['payment', ['date' => $document->paid_on->isoFormat('L'), 'payer' => (string) ($document->payer_name ?? '–')], 'payment id '.$document->id],
+            $document instanceof ExpenseClaim => ['expense_claim', ['purpose' => $document->purpose, 'name' => $document->person->fullName()], 'expense claim id '.$document->id],
+            default => ['refund', ['date' => $document->done_on?->isoFormat('L') ?? '', 'payer' => (string) ($document->payer_name ?? '–')], 'refund id '.$document->id],
         };
     }
 }

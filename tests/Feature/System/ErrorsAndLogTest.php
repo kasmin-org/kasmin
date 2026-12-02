@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\System;
 
+use App\Models\SystemNotification;
+use App\Support\Accounting\DocumentBookings;
 use App\Support\Install\Defaults;
 use App\Support\System\DatabaseErrors;
 use App\Support\System\SystemStatus;
@@ -119,6 +121,33 @@ class ErrorsAndLogTest extends TestCase
         foreach ($messages as $message) {
             $this->assertStringNotContainsString(self::SECRET, $message->message.' '.json_encode($message->context));
         }
+    }
+
+    /**
+     * Review after 0.46.2: a booking that fails on a database error put the message of the error – the SQL with its values
+     * – into the system notification, which is also sent by mail (digest), and the log named the payer. The notification
+     * now gives a technical reason only, the log the kind and id of the document and the error without values.
+     */
+    public function test_a_failed_booking_names_no_values_in_the_notification_or_the_log(): void
+    {
+        $e = $this->failingQuery();
+        $bookings = app(DocumentBookings::class);
+        $document = ['payment', ['date' => '01.03.2027', 'payer' => 'Robin Secret'], 'payment id 7'];
+        $messages = $this->logged(fn () => (fn () => $this->safely($document, fn () => throw $e))->call($bookings));
+
+        $notice = SystemNotification::query()->where('key', 'accounting_booking')->sole();
+        foreach (['de', 'en'] as $locale) {
+            $this->assertStringNotContainsString(self::SECRET, $notice->text('message', $locale), $locale);
+            $this->assertStringNotContainsString('table_that_does_not_exist', $notice->text('message', $locale), $locale);
+        }
+        $this->assertStringContainsString('A technical error occurred', $notice->text('message', 'en'));
+        $this->assertStringContainsString('Ein technischer Fehler ist aufgetreten', $notice->text('message', 'de'));
+
+        $this->assertNotSame([], $messages);
+        $log = implode("\n", array_map(fn (MessageLogged $m) => $m->message.' '.json_encode($m->context), $messages));
+        $this->assertStringNotContainsString(self::SECRET, $log);
+        $this->assertStringNotContainsString('Robin Secret', $log, 'no name of a person in the log');
+        $this->assertStringContainsString('Accounting: payment id 7 could not be booked: Database error (SQLSTATE', $log);
     }
 
     public function test_the_log_of_a_production_installation_rotates_daily_at_level_warning(): void

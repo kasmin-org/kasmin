@@ -5,6 +5,7 @@ namespace Tests\Feature\System;
 use App\Support\System\EnvFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /**
@@ -106,5 +107,24 @@ class EnvFileTest extends TestCase
         $this->assertSame($inode, fileinode($this->env), 'the same file (owner and group stay), not a new one');
         $this->assertSame('0660', self::mode($this->env));
         $this->assertSame([], glob($this->dir.'/.env.kasmin-*'));
+    }
+
+    public function test_a_change_made_at_the_same_time_is_not_lost(): void
+    {
+        file_put_contents($this->env, "APP_KEY=base64:c2VjcmV0\nKASMIN_INSTALL_TOKEN=abc\n");
+        $ready = $this->dir.'/ready';
+        // Another request (the cron job, the installer) that changes .env under the same lock: it reads, waits, writes.
+        $other = new Process([PHP_BINARY, '-r', '$l = fopen($argv[1], "c"); flock($l, LOCK_EX); $c = file_get_contents($argv[2]); touch($argv[3]);'
+            .' usleep(1500000); file_put_contents($argv[2], $c."MAIL_PASSWORD=x\n"); flock($l, LOCK_UN);', EnvFile::lockFile(), $this->env, $ready]);
+        $other->start();
+        $deadline = microtime(true) + 10;
+        while (! is_file($ready) && microtime(true) < $deadline) {
+            usleep(20000);
+        }
+        $this->assertFileExists($ready);
+
+        $this->assertTrue((new EnvFile($this->env))->remove('KASMIN_INSTALL_TOKEN'));
+        $other->wait();
+        $this->assertSame("APP_KEY=base64:c2VjcmV0\nMAIL_PASSWORD=x\n", file_get_contents($this->env), 'both changes are in the file');
     }
 }

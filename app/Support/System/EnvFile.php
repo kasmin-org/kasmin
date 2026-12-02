@@ -47,34 +47,70 @@ class EnvFile
      */
     public function replaceExact(array $changes): array
     {
-        $content = $this->read();
-        if ($content === null) {
-            return [];
-        }
-        $done = [];
-        foreach ($changes as $name => [$old, $new]) {
-            // NAME=old, NAME="old" or NAME='old' as a whole line; the line ending (\n or \r\n) stays.
-            $pattern = '/^('.preg_quote($name, '/').'[ \t]*=[ \t]*)(["\']?)'.preg_quote($old, '/').'\2([ \t]*)(?=\r?$)/m';
-            $content = (string) preg_replace_callback($pattern, function (array $m) use ($name, $old, $new, &$done) {
-                $done[$name] = ['name' => $name, 'from' => $old, 'to' => $new];
+        return $this->locked(function () use ($changes): array {
+            $content = $this->read();
+            if ($content === null) {
+                return [];
+            }
+            $done = [];
+            foreach ($changes as $name => [$old, $new]) {
+                // NAME=old, NAME="old" or NAME='old' as a whole line; the line ending (\n or \r\n) stays.
+                $pattern = '/^('.preg_quote($name, '/').'[ \t]*=[ \t]*)(["\']?)'.preg_quote($old, '/').'\2([ \t]*)(?=\r?$)/m';
+                $content = (string) preg_replace_callback($pattern, function (array $m) use ($name, $old, $new, &$done) {
+                    $done[$name] = ['name' => $name, 'from' => $old, 'to' => $new];
 
-                return $m[1].$m[2].$new.$m[2].$m[3];
-            }, $content);
-        }
+                    return $m[1].$m[2].$new.$m[2].$m[3];
+                }, $content);
+            }
 
-        return $done !== [] && $this->write($content) ? array_values($done) : [];
+            return $done !== [] && $this->write($content) ? array_values($done) : [];
+        });
     }
 
     /** Removes every line that sets the variable (with its line break). Returns whether there was one. */
     public function remove(string $name): bool
     {
-        $content = $this->read();
-        if ($content === null) {
-            return false;
-        }
-        $new = (string) preg_replace('/^'.preg_quote($name, '/').'[ \t]*=.*(?:\r?\n|\r?$)/m', '', $content, -1, $count);
+        return $this->locked(function () use ($name): bool {
+            $content = $this->read();
+            if ($content === null) {
+                return false;
+            }
+            $new = (string) preg_replace('/^'.preg_quote($name, '/').'[ \t]*=.*(?:\r?\n|\r?$)/m', '', $content, -1, $count);
 
-        return $count > 0 && $this->write($new);
+            return $count > 0 && $this->write($new);
+        });
+    }
+
+    /**
+     * The lock of every change of .env (review before 0.47.1): the cron job, an update in the browser and the installer may
+     * change it at the same moment – each reads the file and writes it back whole, so without the lock one of them would
+     * write back what it read before the other one's change, and that change would be lost.
+     */
+    public static function lockFile(): string
+    {
+        return storage_path('framework/kasmin-env.lock');
+    }
+
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $change
+     * @return T
+     */
+    private function locked(Closure $change): mixed
+    {
+        $lock = @fopen(self::lockFile(), 'c');
+        if ($lock === false) {
+            return $change(); // storage is not writable: Kasmin hardly works then; the change is still made, as before
+        }
+        try {
+            flock($lock, LOCK_EX);
+
+            return $change();
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
     }
 
     /** Whether a line sets the variable (comments do not count). */

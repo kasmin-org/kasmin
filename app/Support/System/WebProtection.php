@@ -31,9 +31,9 @@ class WebProtection
 
     /** The .htaccess of the folder of Kasmin (the same as the file .htaccess of the package). */
     public const ROOT = <<<'HTACCESS'
-        # Kasmin (0.46.2): second line of defence. The domain should point to the folder public/ (docs/admin/hosting.md).
+        # Kasmin: second line of defence. The domain should point to the folder public/ (docs/admin/hosting.md).
         # If it points to this folder instead, every request is passed to public/ – nothing else is delivered – and hidden
-        # files such as .env are refused. Without mod_rewrite everything is refused.
+        # files such as .env are refused. Without mod_rewrite everything is refused (Apache 2.4 and 2.2).
         # kasmin-managed: an update replaces this file as long as this line is in it.
         <IfModule mod_rewrite.c>
             RewriteEngine On
@@ -47,13 +47,26 @@ class WebProtection
             <IfModule mod_authz_core.c>
                 Require all denied
             </IfModule>
+            <IfModule !mod_authz_core.c>
+                Order deny,allow
+                Deny from all
+            </IfModule>
         </IfModule>
 
         HTACCESS;
 
+    /**
+     * The .htaccess of every folder of FOLDERS. The rewrite rule is for OpenLiteSpeed (CyberPanel and many other shared
+     * hosters), which reads only rewrite rules from .htaccess files and ignores "Require"; Apache refuses with either.
+     */
     public const DENY = <<<'HTACCESS'
-        # Kasmin (0.46.2): the web server delivers nothing from this folder – a second line of defence when the domain points
-        # to the folder of Kasmin instead of its folder public/. See docs/admin/hosting.md.
+        # Kasmin: the web server delivers nothing from this folder – a second line of defence when the domain points to the
+        # folder of Kasmin instead of its folder public/. See docs/admin/hosting.md.
+        # kasmin-managed: Kasmin replaces this file with a newer version as long as this line is in it.
+        <IfModule mod_rewrite.c>
+            RewriteEngine On
+            RewriteRule ^ - [F]
+        </IfModule>
         <IfModule mod_authz_core.c>
             Require all denied
         </IfModule>
@@ -64,28 +77,44 @@ class WebProtection
 
         HTACCESS;
 
+    /** The first line of the deny files of 0.46.2, which had no MARKER: they are replaced as well. */
+    private const DENY_0462 = '# Kasmin (0.46.2): the web server delivers nothing from this folder';
+
     private const CACHE_KEY = 'kasmin.web_protection';
 
     /**
-     * Writes the .htaccess files that are missing: one in every folder of FOLDERS that exists, and the one of the folder
-     * of Kasmin. Never changes an existing file. Plain PHP: runs before the framework (BootCache).
+     * Writes the .htaccess files that are missing or that Kasmin wrote in an older version: one in every folder of FOLDERS
+     * that exists, and the one of the folder of Kasmin. A file the hoster or the person wrote (without MARKER) is never
+     * changed; a folder that cannot be written is skipped quietly (the self-check of the system status still reports what
+     * is delivered). Plain PHP: runs before the framework (BootCache).
      *
      * @return list<string> the files written, relative to $basePath
      */
     public static function ensure(string $basePath): array
     {
         $written = [];
-        if (is_dir($basePath.'/public') && ! is_file($basePath.'/.htaccess') && @file_put_contents($basePath.'/.htaccess', self::ROOT) !== false) {
+        if (is_dir($basePath.'/public') && self::outdated($basePath.'/.htaccess', self::ROOT) && @file_put_contents($basePath.'/.htaccess', self::ROOT) !== false) {
             $written[] = '.htaccess';
         }
         foreach (self::FOLDERS as $folder) {
             $file = $basePath.'/'.$folder.'/.htaccess';
-            if (is_dir($basePath.'/'.$folder) && ! is_file($file) && @file_put_contents($file, self::DENY) !== false) {
+            if (is_dir($basePath.'/'.$folder) && self::outdated($file, self::DENY) && @file_put_contents($file, self::DENY) !== false) {
                 $written[] = $folder.'/.htaccess';
             }
         }
 
         return $written;
+    }
+
+    /** Missing, or written by Kasmin and not $content (MARKER, or a deny file of 0.46.2). */
+    private static function outdated(string $file, string $content): bool
+    {
+        if (! is_file($file)) {
+            return true;
+        }
+        $now = @file_get_contents($file);
+
+        return is_string($now) && $now !== $content && (str_contains($now, self::MARKER) || str_starts_with($now, self::DENY_0462));
     }
 
     /**

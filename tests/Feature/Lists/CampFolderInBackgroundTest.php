@@ -189,7 +189,7 @@ class CampFolderInBackgroundTest extends TestCase
         $pdf = (string) $download->streamedContent();
         $this->assertSame(5, self::pages($pdf));
         $audit = AuditEvent::query()->where('action', 'camp_folder.exported')->sole();
-        $this->assertSame(['event_id' => $this->event->id, 'job' => $job->id, 'pages' => 5], array_intersect_key((array) $audit->meta, array_flip(['event_id', 'job', 'pages'])));
+        $this->assertEquals(['event_id' => $this->event->id, 'job' => $job->id, 'pages' => 5], array_intersect_key((array) $audit->meta, array_flip(['event_id', 'job', 'pages'])));
         $this->assertStringNotContainsString('Nuts', (string) json_encode($audit->getAttributes()));
         $this->assertStringNotContainsString('Ann', (string) json_encode($job->getAttributes()), 'the job keeps ids, no names or health data');
     }

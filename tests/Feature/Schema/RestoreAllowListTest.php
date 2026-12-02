@@ -80,6 +80,27 @@ class RestoreAllowListTest extends TestCase
         $this->assertTrue(DatabaseRestore::allowed("INSERT INTO `people` (`note`) VALUES ('\" /* # -- ENGINE=CONNECT \\' \"');"));
     }
 
+    /**
+     * Review after 0.46.2: the server takes the last engine named, and the second one may be written without "=", in
+     * quotes or in backticks (on MariaDB 10.11 and MySQL 8.4 each of these created a table of the second engine – with
+     * CONNECT, one that reads and writes files of the server). A NUL byte outside a text is refused, too.
+     */
+    public function test_a_second_engine_in_any_spelling_is_refused(): void
+    {
+        foreach ([
+            "CREATE TABLE `files` (`line` text) ENGINE=InnoDB ENGINE CONNECT TABLE_TYPE=DOS FILE_NAME='/etc/passwd';",
+            "CREATE TABLE `files` (`line` text) ENGINE=InnoDB ENGINE 'CONNECT';",
+            'CREATE TABLE `files` (`line` text) ENGINE=InnoDB ENGINE `CONNECT`;',
+            "CREATE TABLE `files` (`line` text) ENGINE=InnoDB\tengine connect;",
+            "CREATE TABLE `files` (`line` text) ENGINE=InnoDB,\nENGINE 'MyISAM';",
+            "CREATE TABLE `files` (`line` text) ENGINE=InnoDB\x00;",
+        ] as $statement) {
+            $this->assertFalse(DatabaseRestore::allowed($statement), $statement);
+        }
+        // A name or a text that says ENGINE is no engine.
+        $this->assertTrue(DatabaseRestore::allowed("CREATE TABLE `engine` (`engine` varchar(20) DEFAULT 'ENGINE CONNECT') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"));
+    }
+
     public function test_a_long_text_does_not_hit_the_limits_of_regular_expressions(): void
     {
         $text = str_repeat("Lorem ipsum \\' dolor; sit '' amet\n", 200000); // about 7 MB

@@ -83,7 +83,7 @@ gemerkt: War das Limit erreicht, fragte jeder Lauf des Cronjobs wieder, jede Min
   zurückgestellt) wird nicht abgewartet.
 - **Jede Abfrage wird gezählt**, 24 Stunden lang. Der Systemstatus zeigt die Zahl, wie viele Abfragen GitHub noch erlaubt und
   wann die nächste Prüfung ist; ist das Limit erreicht, eine **Warnung** *GitHub-Limit erreicht (gemeinsame IP-Adresse des
-  Hosters), nächste Prüfung um 15:37*.
+  Hosters), nächste Prüfung um 15:10*.
 - ***Auf Aktualisierung prüfen*** auf der Update-Seite und der Update-Hook (`POST /system/hooks/update`) fragen einmal mehr –
   eine Abfrage, gezählt, höchstens einmal pro Minute (ein Doppelklick fragt einmal), nie, solange das Limit erreicht ist; die
   Seite sagt das dann und zeigt die Versionen der letzten Prüfung.

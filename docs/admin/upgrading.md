@@ -80,7 +80,7 @@ the cron job asked again, every minute, and the limit never recovered. Now:
   counts as one hour, and a last check stored in the future (the clock was set back) is not waited for.
 - **Every request is counted** for 24 hours. The system status shows the count, how many requests GitHub still allows,
   and when the next check is; when the limit is reached, a **warning** *GitHub limit reached (IP address shared with other
-  customers of the hoster), next check at 15:37*.
+  customers of the hoster), next check at 15:10*.
 - ***Check for updates*** on the update page and the update hook (`POST /system/hooks/update`) ask once more – one request,
   counted, at most once a minute (a double click asks once), never while the limit is reached; the page then says so and
   shows the versions of the last check.

@@ -140,7 +140,8 @@ class ReleaseCheckTest extends TestCase
         $this->assertSame(1, $this->requests());
         $check = $this->githubCheck();
         $this->assertSame('warning', $check['status']);
-        $this->assertStringContainsString('GitHub limit reached (IP address shared with other customers of the hoster), next check at '.SystemUpdate::time($reset).'.', (string) $check['detail']);
+        // The next check of the cron job: after the reset, and not before its hour is over (review before 0.47.1).
+        $this->assertStringContainsString('GitHub limit reached (IP address shared with other customers of the hoster), next check at '.SystemUpdate::time(now()->addHour()).'.', (string) $check['detail']);
         $this->assertStringContainsString('1 request in the last 24 hours.', (string) $check['detail']);
         app()->setLocale('de');
         $this->assertStringContainsString('GitHub-Limit erreicht (gemeinsame IP-Adresse des Hosters), nächste Prüfung um', (string) $this->githubCheck()['detail']);

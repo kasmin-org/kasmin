@@ -363,7 +363,7 @@ hinaus. Kasmin fragt deshalb sparsam – Einzelheiten unter
 [Aktualisieren → Nach neuen Versionen fragen](upgrading.md#nach-neuen-versionen-fragen-seit-0471). Der Systemstatus zeigt es
 als *Update-Prüfung (GitHub)*: *Zuletzt gefragt vor 12 Minuten. 3 Abfragen in den letzten 24 Stunden. GitHub erlaubt von
 dieser Adresse in dieser Stunde noch 41. Nächste Prüfung um 15:00.* – oder als Warnung *GitHub-Limit erreicht (gemeinsame
-IP-Adresse des Hosters), nächste Prüfung um 15:37.*
+IP-Adresse des Hosters), nächste Prüfung um 15:10.*
 
 **Docker:** Die Aktualisierung an Ort und Stelle ist abgeschaltet. Holen Sie das neue Image (z. B. `ghcr.io/kasmin-org/kasmin:latest`) und
 erstellen Sie den Container neu; das Upgrade der Datenbank läuft mit `php artisan kasmin:upgrade` (oder dem Upgrade-Hook).

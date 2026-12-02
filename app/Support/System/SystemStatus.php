@@ -175,7 +175,8 @@ class SystemStatus
             'key' => 'github', 'label' => __('system.github.label'), 'url' => self::docsUrl('admin/upgrading'),
             'status' => $github['limited_until'] !== null ? 'warning' : ($github['at'] !== null && ! $github['ok'] ? 'info' : 'ok'),
             'detail' => implode(' ', array_filter([
-                $github['limited_until'] !== null ? __('system.github.limited', ['time' => SystemUpdate::time($github['limited_until'])]) : null,
+                // The next check of the cron job: after the reset, but not before its hour is over (review before 0.47.1).
+                $github['limited_until'] !== null ? __('system.github.limited', ['time' => SystemUpdate::time($github['next'])]) : null,
                 $github['at'] === null ? __('system.github.never') : __($github['ok'] ? 'system.github.last_ok' : 'system.github.last_failed', ['time' => $github['at']->diffForHumans(), 'error' => $github['error'] === 'rate_limit' ? __('system.github.limit_short') : (string) $github['error']]),
                 trans_choice('system.github.requests', $github['requests'], ['count' => $github['requests']]),
                 $github['remaining'] !== null ? __('system.github.remaining', ['count' => $github['remaining']]) : null,

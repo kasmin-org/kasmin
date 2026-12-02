@@ -3,6 +3,7 @@
 namespace Tests\Feature\System;
 
 use App\Support\Install\Defaults;
+use App\Support\System\DatabaseErrors;
 use App\Support\System\SystemStatus;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -10,6 +11,7 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use PDOException;
 use Tests\TestCase;
 use Throwable;
 
@@ -83,6 +85,30 @@ class ErrorsAndLogTest extends TestCase
         }
         $this->assertStringNotContainsString(self::SECRET, $messages[0]->message.' '.json_encode($messages[0]->context));
         $this->assertStringContainsString('insert into', $messages[0]->message);
+    }
+
+    /**
+     * Review of 0.46.2: MariaDB and MySQL repeat a value without escaping its quotes – "Duplicate entry 'o'brien…' for key
+     * 'PRIMARY'" – and the masking of quoted texts alone logged "brien.secret@example.org". Shortened values (the server
+     * cuts them) and keys of several columns ("7-o'brien") are masked as a whole, too.
+     */
+    public function test_a_value_with_a_quote_that_the_server_repeats_is_not_logged(): void
+    {
+        $long = str_repeat("d'Artagnan ", 30);
+        foreach ([
+            [["o'brien.secret@example.org", 'x'], "Duplicate entry 'o'brien.secret@example.org' for key 'PRIMARY'"],
+            [[$long], "Duplicate entry '".substr($long, 0, 64)."' for key 'people_note_unique'"],
+            [[7, "o'brien"], "Duplicate entry '7-o'brien' for key 'people_family_name_unique'"],
+            [["o'brien x"], "Incorrect integer value: 'o'brien x' for column `kasmin`.`people`.`family_id` at row 1"],
+        ] as [$bindings, $error]) {
+            $pdo = new PDOException('SQLSTATE[23000]: Integrity constraint violation: 1062 '.$error);
+            $pdo->errorInfo = ['23000', 1062, $error];
+            $text = DatabaseErrors::describe(new QueryException('mariadb', 'insert into `people` (`note`) values (?)', $bindings, $pdo));
+            foreach (['brien', 'Artagnan', 'secret'] as $part) {
+                $this->assertStringNotContainsString($part, $text, $error);
+            }
+            $this->assertStringContainsString('in: insert into `people` (`note`) values (?)', $text);
+        }
     }
 
     public function test_an_error_in_a_request_is_logged_without_the_values(): void

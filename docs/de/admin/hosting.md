@@ -175,8 +175,8 @@ ersten Aufruf nach ihrer Uhrzeit; ein Aufruf, der ein paar Minuten zu spät komm
 den nächsten Aufruf wartet (siehe unten), verliert nichts. Jede Aufgabe läuft höchstens einmal gleichzeitig (ein Aufruf, der
 kommt, während der vorige noch daran arbeitet, lässt sie aus). Bricht der Hoster einen Aufruf mitten drin ab, wird die Sperre
 der laufenden Aufgabe nicht entfernt; sie endet von selbst – nach **10 Minuten** für die Mail-Warteschlange und die lange Arbeit
-in Blöcken, nach einer Stunde für die anderen Aufgaben jedes Aufrufs oder jeder Stunde, nach einem Tag für die Sicherung und das
-Buchen der Belege.
+in Blöcken, nach einer Stunde für die anderen Aufgaben jedes Aufrufs oder jeder Stunde, nach einem Tag für die Sicherung, das
+Buchen der Belege und die Aufbewahrung der Buchhaltungsdaten.
 
 **Lebenszeichen:** Der Systemstatus zeigt *Cronjob: zuletzt vor 3 Minuten*; nach **15 Minuten** ohne Aufruf bekommen
 Administratorinnen und Administratoren die Benachrichtigung **„Cronjob nicht eingerichtet“**, und der Systemstatus zeigt einen
@@ -225,7 +225,9 @@ und der Webserver oder PHP-FPM brechen eine Anfrage nach der Uhr ab. Deshalb mis
    macht der Aufruf nach seinen Aufgaben weiter und **wartet nur**, ohne den Server zu belasten, und notiert **jede Sekunde** die
    Uhrzeit.
 2. Bricht der Hoster ihn ab, liest der nächste Aufruf die zuletzt notierte Zeit: **So lange darf ein Aufruf laufen.** Das Budget
-   ist diese Zeit **minus 10 %, auf ganze Sekunden abgerundet**.
+   ist diese Zeit **minus 10 %, auf ganze Sekunden abgerundet** – aber nie weniger als **10 Sekunden**: Eine Messung, die etwas
+   anderes kurz nach ihrem Beginn beendet hat (ein Neustart von PHP-FPM oder des Servers), ließe sonst bis zur nächsten Messung
+   ein Budget von ein, zwei Sekunden.
 3. Das Warten hört an der **Obergrenze von selbst auf: 80 % des Abstands zweier Aufrufe** (Kasmin erkennt ihn an den Aufrufen),
    nie mehr als 5 Minuten – so endet ein Aufruf immer, bevor der nächste beginnt. Lässt der Hoster ihn bis dahin warten, ist die
    Obergrenze das Budget.
@@ -234,10 +236,13 @@ und der Webserver oder PHP-FPM brechen eine Anfrage nach der Uhr ab. Deshalb mis
 5. Neu gemessen wird: jeden Tag; **sofort**, wenn ein Aufruf nicht fertig wurde (der Hoster hat ihn unerwartet abgebrochen –
    seine Markierung war noch da; nicht, wenn die letzte Messung jünger als eine Stunde ist); und wenn eine Administratorin oder
    ein Administrator auf der Systemseite **Jetzt messen** klickt (mit dem nächsten Aufruf, auch wenn er nicht ruhig ist). Jede
-   Messung wartet, bis Kasmin vier Aufrufe gesehen hat und ihren Abstand kennt – sonst wäre die Obergrenze nicht bekannt.
+   Messung wartet, bis Kasmin vier Aufrufe gesehen hat und ihren Abstand kennt – sonst wäre die Obergrenze nicht bekannt. Es
+   läuft immer nur **eine** Messung: Aufrufe, die sich mit ihr überschneiden (ein zweiter Cron-Dienst, ein Dienst, der nach
+   seinem eigenen Zeitlimit noch einmal fragt), starten keine weitere.
 
 Mit der Webadresse wartet die Messung **nach** der Antwort: Der Cron-Dienst bekommt sein `"ok":true` sofort (PHP-FPM sendet
-die Antwort und macht weiter; mit `mod_php` kommt die Antwort am Ende).
+die Antwort und macht weiter; Apache mit `mod_php` bekommt die Länge der Antwort und `Connection: close`, so hat auch dort der
+Cron-Dienst die ganze Antwort sofort – geprüft mit `php:8.3-apache`: 0,2 s statt der ganzen Wartezeit).
 
 | Hoster | Cronjob | Gemessen | Budget | Der Systemstatus sagt |
 |---|---|---|---|---|
@@ -260,7 +265,10 @@ Aufruf selbst**, im selben Budget (vorher lief nur das Lebenszeichen: Der Cronjo
 Jede Aufgabe bleibt für sich in 128 MB, und der CI-Job *Grenzen eines Webhosters* führt einen solchen Aufruf mit 128 MB aus: ein
 Import von 2.000 Personen und 100 wartende Mails, Budget 20 s – der Aufruf dauerte 20,3 s und brauchte 36 MB. Der Systemstatus
 sagt, welchen Weg der letzte Aufruf genommen hat („Jede Aufgabe läuft als eigener PHP-Befehl.“ oder „Ohne proc_open() … laufen
-alle Aufgaben nacheinander im Aufruf selbst.“). `KASMIN_CRON_MODE=in_process` in `.env` wählt den zweiten Weg absichtlich.
+alle Aufgaben nacheinander im Aufruf selbst.“). `KASMIN_CRON_MODE=in_process` in `.env` wählt den zweiten Weg absichtlich. Im
+Aufruf selbst hält eine Aufgabe, die scheitert, die anderen nicht auf (eine offene Transaktion von ihr wird zurückgerollt), und
+sobald die **Hälfte von `memory_limit`** belegt ist, warten die Aufgaben nach der ersten auf den nächsten Aufruf, der mit ihnen
+in frischem Speicher beginnt.
 
 ### Webadresse oder Kommandozeile
 

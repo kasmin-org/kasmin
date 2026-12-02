@@ -13,9 +13,11 @@ Cron, import, memory: decisions of the review of 0.45 (1A, 2B, 5, 7A, 11B, 13B, 
 - **One time budget per call of the cron job, measured at the hoster.** All tasks of a call share one budget instead of 20
   seconds each (a call took 40–50 s before). Once a day, in a quiet call, Kasmin waits after the tasks – without load – and
   notes the time every second; if the hoster stops the call, the next one reads how long it lived and takes that minus 10 %,
-  rounded down. The waiting stops at 80 % of the time between two calls (every 5 minutes → 240 s, at most 5 minutes), which is
-  then the budget; 25 s until the first measurement; below a `max_execution_time` that cannot be lifted. Measured again at once
-  when a call ended without finishing, and with **Measure now** on the system page. Tasks start in turns (the next call starts
+  rounded down, never below 10 s. The waiting stops at 80 % of the time between two calls (every 5 minutes → 240 s, at most 5
+  minutes), which is then the budget; 25 s until the first measurement; below a `max_execution_time` that cannot be lifted.
+  Measured again at once when a call ended without finishing, and with **Measure now** on the system page; one measurement at
+  a time. The web cron answers before it measures – with PHP-FPM and with Apache `mod_php` (length of the answer,
+  `Connection: close`). Tasks start in turns (the next call starts
   with the task the last one could not start), the release check and the automatic update always first; a task starts only
   while 5 s are left. The system status shows where the budget comes from ("the hoster stops a call after 33 s → budget 29 s"),
   the measurements, `max_execution_time` of the cron call and how the tasks run; every change of the budget is in the audit
@@ -34,7 +36,9 @@ Cron, import, memory: decisions of the review of 0.45 (1A, 2B, 5, 7A, 11B, 13B, 
 ### Changed
 
 - **Web cron without `proc_open()`:** the tasks run in the call itself, one after the other, within the budget – before, only
-  the heartbeat ran and the status said OK while no mail went out. The status says which way the tasks run (review 0.45 / 1A).
+  the heartbeat ran and the status said OK while no mail went out. A task that fails leaves no transaction open for the
+  others; from half of `memory_limit` the remaining tasks wait for the next call. The status says which way the tasks run
+  (review 0.45 / 1A).
 - **Import of people:** a deadlock or lock wait timeout of the database in a block starts the block again up to three times
   before the import fails (review 0.45 / 11B).
 - Installations that never chose the time of the automatic update move from 04:00 (stored by 0.47.2) to 05:00; a time an

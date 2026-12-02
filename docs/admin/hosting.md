@@ -170,8 +170,8 @@ Every call also notes its time (the **heartbeat**). A daily or hourly task runs 
 call that comes a few minutes late does no harm, and a task that waits for the next call (see below) loses nothing. Each task
 runs at most once at a time (a call that comes while the one before still works on it skips it). If the hoster stops a call in
 the middle, the lock of the task that was running is not removed; it ends by itself – after **10 minutes** for the mail queue
-and the long work in blocks, after an hour for the other tasks of every call or hour, after a day for the backup and the
-booking of documents.
+and the long work in blocks, after an hour for the other tasks of every call or hour, after a day for the backup, the
+booking of documents and the retention of accounting data.
 
 **Heartbeat:** the system status shows *Cron job: last run 3 minutes ago*; after **15 minutes** without a call, administrators
 get the notification **"Cron job not configured"** and the system status shows an error, until the next call.
@@ -217,7 +217,9 @@ the web server or PHP-FPM stop a request by the clock. So Kasmin measures it:
 1. Once a day, in the first **quiet** call (no mails, imports, numbers or letters PDFs waiting – otherwise the next day), the call
    goes on after its tasks and **only waits**, without any load on the server, noting the time **every second**.
 2. If the hoster stops it, the next call reads the last time noted: **that is how long a call may run**. The budget is that time
-   **minus 10 %, rounded down** to whole seconds.
+   **minus 10 %, rounded down** to whole seconds – but never less than **10 seconds**: a probe that something else ended just
+   after it began (a restart of PHP-FPM or of the server) would otherwise leave a budget of a second or two until the next
+   measurement.
 3. The waiting stops by itself at the **cap: 80 % of the time between two calls** (Kasmin sees it from the calls), never more than
    5 minutes – so a call always ends before the next one starts. If the hoster lets it wait until then, the cap is the budget.
 4. Until the first measurement the budget is **25 seconds**. Where PHP's own `max_execution_time` cannot be lifted
@@ -225,10 +227,12 @@ the web server or PHP-FPM stop a request by the clock. So Kasmin measures it:
 5. Measured again: every day; **at once** when a call ended without finishing (the hoster stopped it unexpectedly – its mark was
    still there; not if the last measurement is younger than an hour); and when an administrator clicks **Measure now** on the
    system page (with the next call, also when it is not quiet). Every measurement waits until Kasmin has seen four calls and
-   knows the time between them – otherwise the cap would not be known.
+   knows the time between them – otherwise the cap would not be known. Only **one** measurement runs at a time: calls that
+   overlap it (a second cron service, a service that asks again after its own timeout) do not start another one.
 
 With the web address, the measurement waits **after** the answer: the cron service gets its `"ok":true` at once (PHP-FPM sends
-the answer and goes on; with `mod_php` the answer comes at the end).
+the answer and goes on; Apache with `mod_php` gets the length of the answer and `Connection: close`, so the cron service also
+has the whole answer at once – checked with `php:8.3-apache`: 0.2 s instead of the whole wait).
 
 | Hoster | Cron job | Measured | Budget | The system status says |
 |---|---|---|---|---|
@@ -251,7 +255,9 @@ call itself**, within the same budget (before, only the heartbeat ran: the cron 
 task stays within 128 MB on its own, and the CI job *Webhoster limits* runs such a call with 128 MB: an import of 2,000 people
 and 100 mails waiting, budget 20 s – the call took 20.3 s and 36 MB. The system status says which way the last call took
 ("Every task runs as its own PHP command." or "Without proc_open() … all tasks run one after the other in the call itself.").
-`KASMIN_CRON_MODE=in_process` in `.env` chooses the second way on purpose.
+`KASMIN_CRON_MODE=in_process` in `.env` chooses the second way on purpose. In the call itself, a task that fails does not stop
+the others (a transaction it left open is rolled back), and once **half of `memory_limit`** is used, the tasks after the first
+wait for the next call, which starts with them in fresh memory.
 
 ### Web address or command line
 

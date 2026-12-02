@@ -9,8 +9,8 @@ use Throwable;
 /**
  * Database errors without the values of the query (P08, 0.46.2). The message of a QueryException contains the SQL with
  * every value put in – names, e-mail addresses, dates of birth – and the error of the server often repeats one ("Duplicate
- * entry 'alex@example.org'"). Kasmin never writes these to the log: bootstrap/app.php reports every QueryException
- * through report() here, with the SQLSTATE, the error number of the server, its message with quoted values replaced by
+ * entry 'alex@example.org'"). Kasmin never writes these to the log: bootstrap/app.php reports every QueryException – also
+ * one wrapped in another exception (reportWrapped()) – through here, with the SQLSTATE, the error number of the server, its message with quoted values replaced by
  * "?", the SQL with its placeholders and where in Kasmin it happened.
  */
 class DatabaseErrors
@@ -20,6 +20,48 @@ class DatabaseErrors
     public static function report(QueryException $e): void
     {
         Log::error(self::describe($e), ['connection' => $e->getConnectionName(), 'at' => self::frames($e)]);
+    }
+
+    /**
+     * The database error in the chain of $e: $e itself or one of the exceptions it wraps (after 0.46.2: Laravel wraps an
+     * error in a template into a ViewException that repeats the message with the values; other code wraps, too).
+     */
+    public static function inChain(Throwable $e): ?QueryException
+    {
+        for ($current = $e, $depth = 0; $current !== null && $depth < 10; $current = $current->getPrevious(), $depth++) {
+            if ($current instanceof QueryException) {
+                return $current;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Logs an exception that wraps a database error ($query, see inChain()): its class and message with the message of
+     * the database error replaced by describe() and the values of the query taken out, and where it happened.
+     */
+    public static function reportWrapped(Throwable $e, QueryException $query): void
+    {
+        if ($e === $query) {
+            self::report($query);
+
+            return;
+        }
+        $message = $e->getMessage();
+        $message = str_contains($message, $query->getMessage())
+            ? str_replace($query->getMessage(), self::describe($query), $message)
+            : self::withoutValues($message, $query).' (caused by: '.self::describe($query).')';
+        Log::error($e::class.': '.$message, ['connection' => $query->getConnectionName(), 'at' => self::frames($e)]);
+    }
+
+    /** $text with every value of the query (two characters or more) replaced by "?". */
+    private static function withoutValues(string $text, QueryException $e): string
+    {
+        $values = array_filter(array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $e->getBindings()), fn (string $v) => strlen($v) >= 2);
+        usort($values, fn (string $a, string $b) => strlen($b) <=> strlen($a));
+
+        return str_replace($values, '?', $text);
     }
 
     /** The message of an error that may be written to a log or shown: without the values for a database error. */
@@ -34,9 +76,7 @@ class DatabaseErrors
         // the pattern below alone would cut such a value in two and log the rest (review of 0.46.2): first every value of
         // the query, the longest first; then everything between "Duplicate entry '" and "' for key" (the server shortens
         // long values and joins the parts of a key with "-"); then every quoted text that is left.
-        $values = array_filter(array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $e->getBindings()), fn (string $v) => strlen($v) >= 2);
-        usort($values, fn (string $a, string $b) => strlen($b) <=> strlen($a));
-        $server = str_replace($values, '?', (string) ($info[2] ?? ''));
+        $server = self::withoutValues((string) ($info[2] ?? ''), $e);
         $server = (string) preg_replace(["/Duplicate entry '.*' for key /s", "/'(?:[^'\\\\]|\\\\.|'')*'/s", '/"(?:[^"\\\\]|\\\\.)*"/s'], ["Duplicate entry '?' for key ", "'?'", '"?"'], $server);
         $sql = $e->getSql();
 

@@ -190,9 +190,9 @@ jobs:
           curl -sf -o /dev/null "https://${HOST}/js/filament/filament/app.js" || { echo "::error::assets of the admin interface are missing"; exit 1; }
           # The help links of this version must lead somewhere: the documentation of the version, or – until the
           # website has built it – the latest one (the website redirects). A 404 here is what users would get.
-          minor=$(echo "${TAG#v}" | cut -d. -f1,2)
+          # Since 0.46.2 Kasmin links the full version (docs/0.46.2/…, Docs::versionSlug()), so that is checked.
           for prefix in "" "de/"; do
-            help="https://www.kasmin.org/${prefix}docs/${minor}/admin/system/"
+            help="https://www.kasmin.org/${prefix}docs/${TAG#v}/admin/system/"
             hcode=$(curl -s -L -o /dev/null -w '%{http_code}' --max-time 30 "$help" || true)
             echo "help link ${help}: ${hcode}"
             [ "$hcode" = 200 ] || { echo "::error::The help link ${help} answers ${hcode}."; exit 1; }

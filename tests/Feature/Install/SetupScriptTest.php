@@ -201,7 +201,7 @@ class SetupScriptTest extends TestCase
         $web = substr($script, (int) strpos($script, '// Web'));
         $this->assertSame(1, preg_match('/session_name\(\'kasmin_setup\'\);\s*session_start\(\[(.*?)\]\);/s', $web, $start), 'a cookie of its own');
         foreach (["'cookie_httponly' => true", "'cookie_samesite' => 'Strict'", "'use_strict_mode' => true", "'use_only_cookies' => true", "'cookie_secure' =>"] as $option) {
-            $this->assertStringContainsString($option, $start[1]);
+            $this->assertStringContainsString($option, $start[1] ?? '');
         }
         $this->assertSame(1, substr_count($web, 'session_start('));
     }

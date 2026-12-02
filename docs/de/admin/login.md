@@ -9,7 +9,8 @@ anmelden darf, ergibt sich aus den Daten der Person – ihren E-Mail-Adressen, i
 - Alle melden sich mit ihrer E-Mail-Adresse an: Kasmin sendet einen **einmaligen Anmeldelink** und einen **Code aus sechs
   Zeichen** wie `K7M-2QX` (30 Minuten gültig). Der Link öffnet eine Seite zur Bestätigung; angemeldet wird erst nach einem Klick auf *Weiter*.
   So können automatische Linkprüfer von Mailanbietern niemanden anmelden. Der Code ist für den Fall gedacht, dass sich der Link
-  in einem anderen Browser öffnet.
+  in einem anderen Browser öffnet. Seit 02b steht der Code im **Betreff** der Mail und gilt **nur in dem Browser, der die Mail
+  angefordert hat**; der Link funktioniert in jedem Browser ([Anmeldemail und Code](#anmeldemail-und-code)).
 - Der Code verwendet [Base32H](https://base32h.github.io): Ziffern und Buchstaben ohne I, O, S und U, damit man ihn ohne
   Verwechslung vorlesen kann. Beim Eintippen ist Kasmin nachsichtig: Kleinbuchstaben, mit oder ohne Bindestrich, O statt 0, I statt
   1, S statt 5 und U statt V – alles wird verstanden. Sechs Zeichen ergeben rund eine Milliarde Möglichkeiten.
@@ -42,8 +43,128 @@ anmelden darf, ergibt sich aus den Daten der Person – ihren E-Mail-Adressen, i
 - Jede Anmeldung, fehlgeschlagene Anmeldung, Abmeldung und Bestätigung wird im **Audit-Protokoll** festgehalten, mit der Art der
   Anmeldung und der ID des verwendeten Tokens (nie mit dem Token selbst).
 
-**Geräte.** *Meine Daten* im Portal zeigt, wo die Person angemeldet ist (Art des Browsers, IP-Adresse, letzte Verwendung). *Überall
-sonst abmelden* beendet alle anderen Anmeldungen, auch gemerkte.
+**Geräte.** *Meine Daten* im Portal zeigt, wo die Person angemeldet ist (Art des Browsers, IP-Adresse, letzte Verwendung), und
+**bis wann** jedes Gerät angemeldet bleibt. *Überall sonst abmelden* beendet alle anderen Anmeldungen, auch gemerkte. Wie lange eine
+Anmeldung gilt: [Wie lange eine Anmeldung gilt](#wie-lange-eine-anmeldung-gilt).
+
+## Wie lange eine Anmeldung gilt
+
+Seit 02b bleibt eine vollständige Anmeldung im Portal (mit Anmeldelink oder Code) auf dem Gerät **30 Tage ab der letzten
+Verwendung** gemerkt (BREAKING: vorher 400 Tage ab der Anmeldung, der Standard von Laravel). Ein Kästchen „Angemeldet bleiben“ gibt
+es nicht: Jede vollständige Anmeldung im Portal wird gemerkt, wie bisher.
+
+- **Jede Verwendung beginnt die 30 Tage neu** (gleitend). Ein Gerät, das alle zwei Wochen verwendet wird, bleibt dauerhaft
+  angemeldet; ein Gerät, das 30 Tage niemand verwendet, ist abgemeldet und braucht einen neuen Link oder Code.
+- **Höchstens einmal am Tag erneuert.** Die erste Anfrage frühestens 24 Stunden nach der letzten Erneuerung erneuert das Gerät: Sein
+  Geheimnis im Cookie wird ersetzt (Rotation), und die 30 Tage beginnen neu. Alle anderen Anfragen schreiben nichts. Wegen dieses
+  Tagesschritts bleibt ein Gerät **zwischen 29 und 30 Tagen** nach seiner letzten Verwendung angemeldet.
+- **Jedes Gerät für sich.** Jedes gemerkte Gerät hat ein eigenes Geheimnis (gespeichert ist nur sein SHA-256-Hash). *Abmelden*
+  beendet das Gerät, an dem Sie gerade sind – die anderen Geräte bleiben angemeldet (vor 02b endeten alle gemerkten Geräte).
+  *Überall sonst abmelden*, die Notfall-Sperre, das Anonymisieren und das Zusammenführen doppelter Einträge beenden alle.
+- **Nie gemerkt, wie bisher:** Personen mit einer Verwaltungsrolle (jede ihrer Anmeldungen wird gemeldet) und eingeschränkte
+  Anmeldungen über einen Link aus einer anderen Mail (Rechnung, Newsletter). Ihre Sitzung endet nach **120 Minuten ohne Anfrage**
+  (`SESSION_LIFETIME`).
+- **Direkt nach dem Update** wird ein Gerät, das eine ältere Version gemerkt hat, bei seiner nächsten Verwendung übernommen, mit 30
+  Tagen ab dann.
+
+```text
+ Tag 0    Anmeldung mit einem Link      → gemerkt bis Tag 30
+ Tag 12   Portal geöffnet (erstmals)    → erneuert, neues Geheimnis: bis Tag 42
+ Tag 12   noch einmal geöffnet          → nichts geschrieben (heute schon erneuert)
+ Tag 40   Portal geöffnet               → erneuert: bis Tag 70
+ Tag 70   seit Tag 40 nicht verwendet   → abgemeldet; neue Anmeldung mit Link oder Code
+```
+
+**Beispiel** für *Wo Sie angemeldet sind* am 10. März 2027 um 9:00:
+
+| Gerät | Letzte Verwendung | Angemeldet bis |
+|---|---|---|
+| Firefox, Linux (dieses Gerät) | 10. März 2027, 9:00 | 9. April 2027, 9:00 (gemerkt) |
+| Safari, iOS | 1. März 2027, 10:00 | 31. März 2027, 10:00 (gemerkt, Browser seither geschlossen) |
+| Chrome, Android | 10. März 2027, 8:00 | 10. März 2027, 10:00 (Link aus einer Rechnungsmail: 120 Minuten ohne Verwendung) |
+
+*Überall sonst abmelden* meldet hier „2 andere Geräte wurden abgemeldet.“
+
+**Warum 30 Tage.** Ein verlorenes oder geteiltes Gerät soll nicht länger als ein Jahr ein Schlüssel zu den Daten der Kinder
+bleiben. Wer das Portal regelmäßig verwendet, merkt nichts davon; wer nach der Sommerpause wiederkommt, meldet sich einmal mit Link
+oder Code an.
+
+## Anmeldemail und Code
+
+Die Anmeldemail enthält einen Link und einen Code:
+
+```text
+ Betreff: Anmelde-Code RZN-FR6 und Anmelde-Link für demo.example.org
+
+ Guten Tag Robin,
+ mit diesem Link melden Sie sich an:
+ [ Jetzt anmelden ]
+
+ ┌──────────────────────────────┐
+ │      Ihr Anmelde-Code        │
+ │          R Z N - F R 6       │   groß, in Festbreitenschrift, leicht zu kopieren
+ └──────────────────────────────┘
+ Geben Sie den Code auf der Seite „Code eingeben“ im selben Browser ein, in dem Sie die Anmeldung angefordert haben. In einem
+ anderen Browser gilt er nicht – der Link oben funktioniert in jedem Browser.
+```
+
+- Der **Code steht im Betreff** und ist damit in der Benachrichtigung eines Handys zu sehen – oft ohne die Mail zu öffnen. Der
+  Hostname ist der des Links, also die öffentliche Adresse der Installation (`public_url` bzw. `APP_URL`).
+- Weil ein Code auf einem gesperrten Handy auch für andere lesbar ist, **gilt er nur in dem Browser, der die Mail angefordert hat**:
+  Dieser Browser hat in seiner Sitzung ein zufälliges Geheimnis, das Anmelde-Token speichert dessen SHA-256-Hash. Der richtige Code in
+  einem anderen Browser wird abgelehnt mit *Dieser Code gehört zu einer Anmeldung, die in einem anderen Browser angefordert wurde*
+  (Audit `login.failed`, Grund `other_browser`; das zählt nicht als falscher Versuch). Der **Link** funktioniert in jedem Browser.
+- **Mails, die kein Browser angefordert hat, enthalten nur den Link**, keinen Code: ein Anmeldelink, den die Verwaltung schickt
+  (*Anmeldelink senden*), die erste Anmeldung eines Kindes, die Erziehungsberechtigte einrichten, eine Registrierung über die API,
+  Links, die am Server erzeugt werden. Ihr Betreff lautet *Anmelde-Link für demo.example.org*.
+- **REST-API und MCP** melden sich mit API-Tokens an, nie mit Codes: Für sie ändert sich nichts. Eine öffentliche Registrierung über
+  die API für eine Adresse, mit der sich schon jemand anmeldet, schickt die Anmeldemail nur mit dem Link.
+- **Beim Update** auf 02b: Codes aus Mails, die vorher verschickt wurden, gelten für ihre letzten Minuten wie bisher (sie sind an
+  keinen Browser gebunden).
+- Die Texte der Anmeldemail kommen aus den Sprachdateien (`auth_link.mail_*`), nicht aus einer Mailvorlage der Organisation: Unter
+  *Mailvorlagen* gibt es nichts zu übernehmen.
+
+```text
+ Handy: Benachrichtigung „Anmelde-Code RZN-FR6 und Anmelde-Link für demo.example.org“
+          │
+          ├── Code im Laptop eingegeben, der ihn angefordert hat ───────► angemeldet
+          ├── Code in einem anderen Browser eingegeben ─────────────────► abgelehnt („in einem anderen Browser angefordert“)
+          └── Link irgendwo geöffnet ──► Seite „Anmeldung bestätigen“ → Weiter ──► angemeldet
+```
+
+## Ein Link in einem Browser, in dem jemand anderes angemeldet ist
+
+Bis 02b wurde ein Anmeldelink, der in einem Browser mit einer anderen angemeldeten Person geöffnet wurde, stillschweigend
+übergangen. Seit 02b sagt die Seite das:
+
+> Dieser Anmeldelink gehört zu Robin Beispiel; in diesem Browser ist Kim Beispiel angemeldet.
+
+Sie bietet zwei Wege:
+
+1. **Code im anderen Browser eingeben** – der Code genau dieser Anmeldemail, groß, zum Eingeben in dem Browser, der ihn angefordert
+   hat (nur dort gilt er ohnehin). Links in anderen Mails (Rechnung, Newsletter) haben keinen Code; die Seite schlägt stattdessen vor,
+   den Link in einem anderen Browser zu öffnen (z. B. in einem privaten Fenster).
+2. **Stattdessen hier in diesem Browser anmelden** (Schaltfläche, POST mit Formular-Token): Kim wird in diesem Browser abgemeldet –
+   die Sitzung und ihr gemerktes Gerät enden, das Cookie wird ersetzt – und Robin wird mit dem Link angemeldet (ein Link aus einer
+   anderen Mail gibt die übliche eingeschränkte Anmeldung). Die Statuszeile sagt *Kim Beispiel wurde abgemeldet; jetzt ist Robin
+   Beispiel angemeldet.*
+
+Das Anzeigen der Seite **verbraucht nichts**: Der Link bleibt gültig, bis die Schaltfläche gedrückt wird (ein GET ändert nie etwas).
+Ist die Person des Links in diesem Browser schon angemeldet, geht es einfach weiter zum Portal; ein Anmeldelink in einer
+eingeschränkten Sitzung derselben Person fragt nach *Weiter* und gibt die vollständige Anmeldung. Das Audit-Protokoll vermerkt
+`login.link_other_person_shown` (der Link, wer angemeldet ist), `login.switched` und `logout` (Grund `switched`).
+
+```text
+ Link geöffnet
+    │
+    ├── niemand angemeldet ───────────────► „Anmeldung bestätigen“ → Weiter → angemeldet
+    ├── dieselbe Person angemeldet ───────► Portal (nichts verbraucht)
+    │       └── eingeschränkt, Link ist ein Anmeldelink ──► „Anmeldung bestätigen“ → vollständig angemeldet
+    └── eine andere Person angemeldet ────► Seite „In diesem Browser ist jemand anderes angemeldet“
+            ├── Code angezeigt → im Browser eingegeben, der ihn angefordert hat → dort angemeldet
+            └── „Stattdessen hier in diesem Browser anmelden“ (POST) → andere Person abgemeldet → angemeldet
+```
+
 
 ## Person und Zugang sind eins
 
@@ -53,7 +174,7 @@ Zugang sein, und was im Konto stand, ist ein Feld der Person:
 
 | Feld der Person | Was darin steht |
 |---|---|
-| Gemerktes Gerät | das Token hinter dem Cookie eines gemerkten Geräts (eine Sperre erneuert es, das Cookie funktioniert dann nicht mehr) |
+| Gemerktes Gerät | das Token der Cookies von Versionen vor 02b (eine Sperre erneuert es); seit 02b hat jedes gemerkte Gerät eine eigene Zeile ([Wie lange eine Anmeldung gilt](#wie-lange-eine-anmeldung-gilt)) |
 | Zweiter Faktor | das Geheimnis der Authenticator-App (verschlüsselt) und wann er bestätigt wurde |
 | Letzte Anmeldung | wann sich die Person zuletzt angemeldet hat |
 | Notfall-Sperre | seit wann, die Begründung und wer die Anmeldung gesperrt hat |
@@ -138,7 +259,7 @@ erziehungsberechtigten Person, die Rechnungen eines Mitglieds, die Verwaltung ü
  Verwaltungsrolle? ── ja ──► zweiter Faktor (wo eingeschaltet), Mail an alle Administrator:innen, nie gemerkt
           │ nein
           ▼
- Portal (auf dem Gerät gemerkt, wenn die Person das möchte)
+ Portal (auf dem Gerät gemerkt, 30 Tage ab der letzten Verwendung)
 ```
 
 **Beispiele** (Mindestalter 14, *Kinder und Erziehungsberechtigte verwenden* an):
@@ -315,7 +436,7 @@ die Begründung einer Sperre nicht.
 **Was sie sofort beendet:**
 
 - jede Sitzung der Person, die in der Datenbank gespeichert ist;
-- gemerkte Geräte: ihr Token wird erneuert, das Cookie funktioniert nicht mehr;
+- gemerkte Geräte: sie werden gelöscht (und das Token älterer Cookies erneuert), das Cookie funktioniert nicht mehr;
 - alle Anmeldelinks und Codes und die Links in Mails (Rechnungen, Erinnerungen, Newsletter);
 - offene Freigabe-Links von Automatisierungen;
 - eine offene Änderung der Adresse im Portal;
@@ -362,7 +483,7 @@ Code wieder an, und API-Tokens werden neu erstellt.
           │ nein
           ▼
  gesperrt (Zeit, Begründung, von wem) ──┬──► Sitzungen in der Datenbank gelöscht
-                                        ├──► gemerkte Geräte: Token erneuert
+                                        ├──► gemerkte Geräte beendet
                                         ├──► Anmeldelinks, Codes und Links in Mails gelöscht
                                         ├──► offene Freigabe-Links gelöscht
                                         ├──► offene Änderung der Adresse gelöscht
@@ -423,7 +544,7 @@ Rollen** ([Rollen](roles.md)).
 
 ## Anonymisieren und doppelte Einträge
 
-- **Anonymisieren** leert jedes Feld der Anmeldung (gemerktes Gerät, zweiter Faktor, letzte Anmeldung, Sperre, frühe Anmeldung) und
+- **Anonymisieren** leert jedes Feld der Anmeldung (gemerkte Geräte, zweiter Faktor, letzte Anmeldung, Sperre, frühe Anmeldung) und
   beendet alle Sitzungen, Links und Tokens; die E-Mail-Adressen werden ohnehin gelöscht ([Datenschutz](privacy.md)).
 - **Doppelte Einträge zusammenführen**: Der doppelte Eintrag wird überall abgemeldet, seine Links und Tokens enden. Die behaltene
   Person behält ihren zweiten Faktor oder übernimmt den des doppelten Eintrags; eine Sperre einer der beiden bleibt; die spätere

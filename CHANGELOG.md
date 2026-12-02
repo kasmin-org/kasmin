@@ -57,6 +57,14 @@ Set-up of the mail server at the installation (review 0.50 / 1A) and one members
 - **System status: *Memberships at the same time*** – people whose memberships overlap (from older versions), with their
   memberships and a link, and a system notification for the administrators; nothing is changed by itself. The update notes how
   many it found.
+- **A login link in a browser where somebody else is logged in** shows a page instead of being ignored: "This login link belongs
+  to Robin Example; Kim Example is logged in in this browser." It shows the code of that login mail to type into the browser that
+  asked for it, and a button *Log in here in this browser instead* (POST with the form token) that logs the other person out
+  (session and remembered device end, the cookie is replaced) and logs in the person of the link. Showing the page uses nothing;
+  the same person already logged in simply goes on. For login links and links in other mails (limited, without a code). Audit
+  `login.link_other_person_shown`, `login.switched`, `logout` (reason `switched`).
+- **Until when a device stays logged in:** *Where you are logged in* (portal, *My data*) shows it for every device, also for
+  remembered devices whose browser was closed.
 
 ### Changed (package 02b)
 
@@ -72,6 +80,19 @@ Set-up of the mail server at the installation (review 0.50 / 1A) and one members
   registrations again (a member on the new first day needs none).
 - `kasmin:install` asks for the mail server in a terminal: scripts that run it with a terminal and without the new options
   get one question more (`--no-mail` skips it).
+- **BREAKING: a portal login is remembered for 30 days from the last use, not 400 days from the login.** Every use starts the
+  30 days again (at most one renewal per device and day, with a new secret in the cookie – rotation; a device stays logged in 29 to
+  30 days after its last use). Every remembered device has its own row (`remembered_devices`, only the hash of the secret):
+  *Log out* ends only the device it is pressed on (before: every remembered device of the person), *Log out everywhere else*, the
+  emergency lock, anonymising and merging end all. Administrators and logins with links from mails are never remembered, as
+  before. Devices remembered by an older version are taken over at their next use with 30 days.
+- **BREAKING: the login code is in the subject of the login mail and works only in the browser that asked for it.** Subject
+  "Login code RZN-FR6 and login link for demo.example.org" (host of the public address), in the body a large code block with
+  where to enter it. The same code typed into another browser is refused ("requested in another browser", not counted as a
+  guess); the link works in every browser. Login mails nobody asked for in a browser (sent by the administration, a child's
+  first login set up by a legal guardian, a sign-up through the API) carry only the link. REST and MCP use API tokens and are
+  not affected. The login mail is a view with texts of the language files (new keys), not a stored mail template, so no
+  template of an installation is changed.
 
 ## [0.49.0] - 2026-12-02
 

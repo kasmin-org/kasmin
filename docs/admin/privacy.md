@@ -26,7 +26,7 @@ person (expense claims, advances, refunds) once their retention period is over. 
 it first.
 
 **Anonymise now** replaces the name, reduces the date of birth to the year and deletes the rest – also the login: every field of
-it (remembered device, second factor, last login, lock, early login), and all sessions, links in mails, login codes and API tokens
+it (remembered devices, second factor, last login, lock, early login), and all sessions, links in mails, login codes and API tokens
 end at once. It cannot be undone. Inform the person yourself. The children of an anonymised legal guardian have no legal
 guardian any more (they pay for themselves until the administration gives them one); answers given once for the family go to
 another child of the same legal guardian in the same event, otherwise they are deleted (see

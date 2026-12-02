@@ -126,7 +126,7 @@ class GlobalSettingsPage extends SettingsPage
             Section::make(__('system.auto_update.title'))->visible(fn () => Permissions::administrator())->description(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.update.docker'))->columns(['md' => 3])->schema([
                 Toggle::make('auto_update')->label(__('system.auto_update.enabled'))->inline(false)->disabled(fn () => ! app(Updater::class)->available()),
                 TextInput::make('auto_update_days')->label(__('system.auto_update.days'))->numeric()->minValue(0)->maxValue(90)->required(),
-                TextInput::make('auto_update_time')->label(__('system.auto_update.time'))->regex('/^([01]\d|2[0-3]):[0-5]\d$/')->required(),
+                TextInput::make('auto_update_time')->label(__('system.auto_update.time'))->regex('/^([01]\d|2[0-3]):[0-5]\d$/')->required()->helperText(__('system.auto_update.time_hint')), // 0.47.2: also the time of the daily check of GitHub
             ]),
             Section::make(__('system.backup.remote'))->visible(fn () => Permissions::administrator())->description(__('system.backup.remote_hint'))->columns(2)->schema([
                 TextInput::make('backup_remote_url')->label(__('system.backup.url'))->url()->startsWith('https://')->maxLength(500)->placeholder('https://cloud.example.org/remote.php/dav/files/name/backups'),

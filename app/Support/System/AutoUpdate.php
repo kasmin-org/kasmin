@@ -15,7 +15,8 @@ use Throwable;
 
 /**
  * Automatic updates (UP03): a release is installed by the scheduler once it has been out for the configured number of
- * days (default 10), in the night (default 04:00, local time). Administrators get a notice two days before and one
+ * days (default 10), in the night (default 05:00 since 0.47.2, 04:00 before; local time). Right before it, the cron job asks
+ * GitHub for new releases (Releases::nightlySlot()). Administrators get a notice two days before and one
  * afterwards with the changes. If a newer release appears in between, the planned update is cancelled (with a notice)
  * and the waiting time starts again for the newer one – so a release that is corrected shortly after is skipped.
  */
@@ -159,10 +160,23 @@ class AutoUpdate
     /** @return array{0: int, 1: int} */
     private function time(): array
     {
-        $time = (string) Settings::get('auto_update_time');
-        [$hour, $minute] = preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $time, $m) === 1 ? [(int) $m[1], (int) $m[2]] : [4, 0];
+        return self::timeOfDay();
+    }
 
-        return [$hour, $minute];
+    /**
+     * The time of the automatic update (settings, local time): hour and minute. The nightly check of GitHub runs a few
+     * minutes before it (Releases::nightlySlot(), 0.47.2). An invalid value counts as the default.
+     *
+     * @return array{0: int, 1: int}
+     */
+    public static function timeOfDay(): array
+    {
+        $time = (string) Settings::get('auto_update_time');
+        if (preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $time, $m) !== 1) {
+            preg_match('/^(\d\d):(\d\d)$/', Settings::DEFAULTS['auto_update_time'], $m);
+        }
+
+        return [(int) $m[1], (int) $m[2]];
     }
 
     /** @param  array<string, string>  $values */

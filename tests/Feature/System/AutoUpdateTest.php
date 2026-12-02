@@ -34,6 +34,7 @@ class AutoUpdateTest extends TestCase
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         self::loginAddress($person->id, 'admin@example.org');
         Settings::set('auto_update', '1');
+        Settings::set('auto_update_time', '04:00'); // an installation from before 0.47.2 (new ones: 05:00)
         $this->travelTo(Carbon::parse('2027-03-01 12:00'));
     }
 

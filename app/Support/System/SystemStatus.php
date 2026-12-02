@@ -172,17 +172,18 @@ class SystemStatus
             'url' => $latest['url'] ?? null,
         ];
         // 0.47.1: how often GitHub was asked; its limit is shared by every customer of the hoster behind the same address.
+        // 0.47.2: the cron job asks once a day, a few minutes before the time of the automatic update.
         $github = $this->releases->checks();
         $checks[] = [
             'key' => 'github', 'label' => __('system.github.label'), 'url' => self::docsUrl('admin/upgrading'),
             'status' => $github['limited_until'] !== null ? 'warning' : ($github['at'] !== null && ! $github['ok'] ? 'info' : 'ok'),
             'detail' => implode(' ', array_filter([
-                // The next check of the cron job: after the reset, but not before its hour is over (review before 0.47.1).
+                // The next check of the cron job (0.47.2: the nightly one, a retry or at once) – never before the reset.
                 $github['limited_until'] !== null ? __('system.github.limited', ['time' => SystemUpdate::time($github['next'])]) : null,
                 $github['at'] === null ? __('system.github.never') : __($github['ok'] ? 'system.github.last_ok' : 'system.github.last_failed', ['time' => $github['at']->diffForHumans(), 'error' => $github['error'] === 'rate_limit' ? __('system.github.limit_short') : (string) $github['error']]),
                 trans_choice('system.github.requests', $github['requests'], ['count' => $github['requests']]),
                 $github['remaining'] !== null ? __('system.github.remaining', ['count' => $github['remaining']]) : null,
-                $github['limited_until'] === null ? __('system.github.next', ['time' => SystemUpdate::time($github['next'])]) : null,
+                $github['limited_until'] === null ? __('system.github.next_daily', ['time' => SystemUpdate::time($github['next']), 'update' => sprintf('%02d:%02d', ...AutoUpdate::timeOfDay())]) : null,
             ])),
         ];
 

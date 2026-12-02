@@ -58,12 +58,15 @@ class HookController extends Controller
         if (! $updater->available()) {
             return response()->json(['ok' => false, 'message' => (string) __('system.update.docker')], 409);
         }
-        // A pipeline calls right after the release: asked once more (counted, at most once a minute, never while the limit of
-        // GitHub is reached – then the list of the last check answers).
-        $releases->check(manual: true);
+        // A pipeline calls right after the release: GitHub is always asked (counted; 0.47.2, review 0.47.1 / 8B – before at
+        // most once a minute, so a check of the cron job in the minute before hid the new release). Only a reached limit of
+        // GitHub stops it; then the list of the last check answers, and the answer says so.
+        $asked = $releases->check(Releases::BY_HOOK);
+        $limited = $asked ? null : $releases->checks()['limited_until'];
+        $github = $limited === null ? [] : ['github' => 'GitHub rate limit reached until '.$limited->toIso8601String().'; the list of the last check was used.'];
         $target = $version !== '' ? $version : (string) ($releases->latest()['version'] ?? '');
         if ($target === '' || ! version_compare($target, $installed, '>')) {
-            return response()->json(['ok' => true, 'updated' => false, 'installed' => $installed, 'message' => 'Nothing newer to install.']);
+            return response()->json(['ok' => true, 'updated' => false, 'installed' => $installed, 'message' => 'Nothing newer to install.'] + $github);
         }
         Audit::record('system.update_started', null, null, ['from' => $installed, 'to' => $target, 'by' => 'hook'], 'system');
         try {
@@ -71,10 +74,10 @@ class HookController extends Controller
         } catch (Throwable $e) {
             Audit::record('system.update_failed', null, null, ['error' => $e->getMessage()], 'system');
 
-            return response()->json(['ok' => false, 'installed' => $installed, 'message' => $e->getMessage()], 500);
+            return response()->json(['ok' => false, 'installed' => $installed, 'message' => $e->getMessage()] + $github, 500);
         }
 
-        return response()->json(['ok' => true, 'updated' => true, 'from' => $installed, 'version' => $target, 'finish' => $finish]);
+        return response()->json(['ok' => true, 'updated' => true, 'from' => $installed, 'version' => $target, 'finish' => $finish] + $github);
     }
 
     public function demo(Request $request, Installer $installer, DemoData $demo): JsonResponse

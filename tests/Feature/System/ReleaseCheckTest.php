@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\System;
 
+use App\Filament\Pages\GlobalSettingsPage;
 use App\Livewire\SystemUpdate;
 use App\Models\Person;
 use App\Models\Role;
@@ -11,19 +12,24 @@ use App\Support\System\AutoUpdate;
 use App\Support\System\Releases;
 use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
+use App\Support\System\Updater;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
+use Mockery;
 use Tests\TestCase;
 
 /**
- * 0.47.1 (confirmed design after review 0.46.2 / 9B): an installation asks GitHub for new releases at most once per hour by
- * the cron job – also after a failure (before, a failure was not kept, and a host whose shared IP address had used up the
- * 60 requests an hour asked every minute) – reads GitHub's limit headers and waits until the reset, counts its requests of
- * 24 hours for the system status, and "Check for updates" asks once more, also counted and never while the limit lasts.
+ * 0.47.1 (confirmed design after review 0.46.2 / 9B): an installation asks GitHub sparingly – also after a failure (before, a
+ * failure was not kept, and a host whose shared IP address had used up the 60 requests an hour asked every minute) –, reads
+ * GitHub's limit headers and waits until the reset, counts its requests of 24 hours for the system status, and "Check for
+ * updates" asks once more, also counted and never while the limit lasts. 0.47.2 (confirmed design): the cron job asks once a
+ * day, a few minutes before the time of the automatic update (05:00 for new installations), with an offset per installation;
+ * a failure once more that day. The update hook always asks (review 0.47.1 / 8B).
  */
 class ReleaseCheckTest extends TestCase
 {
@@ -31,8 +37,16 @@ class ReleaseCheckTest extends TestCase
 
     private int $requests = 0;
 
+    /** @var list<string> when the requests reached GitHub (Y-m-d H:i) */
+    private array $times = [];
+
     /** @var array{0: int, 1: array<string, string>} status and headers of the next answers */
     private array $answer = [200, []];
+
+    /** The release 1.1.0 is in the list from this time on (null: always). */
+    private ?Carbon $publishedFrom = null;
+
+    private string $token = 'hook-token-0123456789abcdef0123456789abcdef';
 
     protected function setUp(): void
     {
@@ -47,9 +61,13 @@ class ReleaseCheckTest extends TestCase
                 return Http::response('', 404);
             }
             $this->requests++;
+            $this->times[] = now()->format('Y-m-d H:i');
             [$status, $headers] = $this->answer;
+            if ($this->publishedFrom !== null && now()->lt($this->publishedFrom)) {
+                return Http::response($status === 200 ? [] : ['message' => 'API rate limit exceeded'], $status, $headers);
+            }
 
-            return Http::response($status === 200 ? [['tag_name' => 'v1.1.0', 'html_url' => 'https://github.com/kasmin-org/kasmin/releases/tag/v1.1.0', 'published_at' => '2027-02-01T10:00:00Z',
+            return Http::response($status === 200 ? [['tag_name' => 'v1.1.0', 'html_url' => 'https://github.com/kasmin-org/kasmin/releases/tag/v1.1.0', 'published_at' => ($this->publishedFrom ?? Carbon::parse('2027-02-01 10:00'))->toIso8601ZuluString(),
                 'assets' => [['name' => 'kasmin-v1.1.0.zip', 'browser_download_url' => $assets.'kasmin-v1.1.0.zip'], ['name' => 'kasmin-v1.1.0.zip.sha256', 'browser_download_url' => $assets.'kasmin-v1.1.0.zip.sha256']]]]
                 : ['message' => 'API rate limit exceeded'], $status, $headers);
         });
@@ -64,6 +82,23 @@ class ReleaseCheckTest extends TestCase
         app(AutoUpdate::class)->tick();
         app(SystemStatus::class)->notify(app(SystemNotifications::class));
         app(SystemStatus::class)->checks();
+    }
+
+    /** Runs of the cron job every 5 minutes until $until (the release check and the automatic update only). */
+    private function cronUntil(Carbon $until): void
+    {
+        $event = collect(app(Schedule::class)->events())->first(fn ($e) => $e->description === 'kasmin-release-check');
+        while (now()->lt($until)) {
+            $event->run($this->app);
+            app(AutoUpdate::class)->tick();
+            $this->travel(5)->minutes();
+        }
+    }
+
+    /** The nightly check of this installation on a day (with the time of the automatic update of the settings). */
+    private function slot(string $day): Carbon
+    {
+        return Carbon::createFromTimestamp(app(Releases::class)->nightlySlot(Carbon::parse($day.' 23:59')->getTimestamp()));
     }
 
     /**
@@ -95,41 +130,151 @@ class ReleaseCheckTest extends TestCase
         return (array) collect(app(SystemStatus::class)->checks())->firstWhere('key', 'github');
     }
 
-    public function test_the_cron_job_asks_github_at_most_once_per_hour_also_after_a_failure(): void
+    public function test_the_cron_job_asks_github_once_a_day_before_the_update_time_and_a_failure_once_more(): void
     {
         Settings::set('auto_update', '1');
+        // Never asked: the next run of the cron job asks (an installation that was just set up or updated).
         $this->answer = [500, []];
-        for ($minute = 0; $minute < 60; $minute++) {
-            $this->cronRun();
-            $this->travel(1)->minutes();
-        }
-        $this->assertSame(1, $this->requests(), 'a failure is kept: not asked again every minute');
+        $this->cronRun();
+        $this->assertSame(1, $this->requests());
         $this->assertNull(app(Releases::class)->latest());
         $this->assertStringContainsString('without an answer (HTTP 500)', (string) $this->githubCheck()['detail']);
+        $this->assertStringContainsString('Next check at '.SystemUpdate::time(now()->addHour()), (string) $this->githubCheck()['detail'], 'a failure: once more that day');
 
-        $this->answer = [200, ['X-RateLimit-Remaining' => '42', 'X-RateLimit-Reset' => (string) now()->addMinutes(30)->getTimestamp()]];
-        for ($minute = 0; $minute < 60; $minute++) {
-            $this->cronRun();
-            $this->travel(1)->minutes();
-        }
-        $this->assertSame(2, $this->requests(), 'once more after an hour');
+        // A failure is kept: tried once more an hour later, then not again that day – every run of the cron job until the night.
+        $slot = $this->slot('2027-03-02');
+        $this->cronUntil($slot->copy()->subMinute());
+        $this->assertSame(['2027-03-01 12:00', '2027-03-01 13:00'], $this->times);
+
+        // The next night, a few minutes before the update time (05:00): the slot of this installation.
+        $this->assertTrue($slot->between(Carbon::parse('2027-03-02 04:40'), Carbon::parse('2027-03-02 04:54')), $slot->format('H:i'));
+        $this->answer = [200, ['X-RateLimit-Remaining' => '42', 'X-RateLimit-Reset' => (string) $slot->copy()->addMinutes(30)->getTimestamp()]];
+        $this->cronUntil(Carbon::parse('2027-03-03 04:30'));
+        $this->assertCount(3, $this->times, 'answered: once that night, not again until the next one');
+        $this->assertLessThanOrEqual(4, $slot->diffInMinutes(Carbon::parse($this->times[2]), true), 'at the first run of the cron job from the slot on');
         $this->assertSame('1.1.0', $this->latestVersion());
         $this->assertTrue(app(Releases::class)->updateAvailable());
         $check = $this->githubCheck();
         $this->assertSame('ok', $check['status']);
-        $this->assertStringContainsString('2 requests in the last 24 hours.', (string) $check['detail']);
+        $this->assertStringContainsString('1 request in the last 24 hours.', (string) $check['detail']);
         $this->assertStringContainsString('GitHub allows 42 more this hour from this address.', (string) $check['detail']);
-        $this->assertStringContainsString('Next check at '.SystemUpdate::time(Carbon::parse('2027-03-01 14:00')), (string) $check['detail']);
+        $this->assertStringContainsString('Next check at '.SystemUpdate::time($this->slot('2027-03-03')).' (once a day, shortly before the time of the automatic update, 05:00).', (string) $check['detail']);
+        app()->setLocale('de');
+        $this->assertStringContainsString('(einmal täglich, kurz vor der Uhrzeit der automatischen Updates 05:00).', (string) $this->githubCheck()['detail']);
+        app()->setLocale('en');
 
         // The system page, the update page and the notifications read the stored list and never ask GitHub.
         $this->actingAs($this->admin());
         Livewire::test(SystemUpdate::class)->assertSee('Check for updates');
         app(SystemStatus::class)->checks();
-        $this->assertSame(2, $this->requests());
+        $this->assertSame(3, $this->requests());
+    }
 
-        // The requests of the last 24 hours: after a day the old ones are no longer counted.
-        $this->travel(22)->hours();
-        $this->assertStringContainsString('1 request in the last 24 hours.', (string) $this->githubCheck()['detail']);
+    public function test_the_nightly_check_follows_the_update_time_and_the_update_runs_right_after_it(): void
+    {
+        // A release published after the check of the day before: found in the night, installed at the update time.
+        Settings::set('auto_update', '1');
+        Settings::set('auto_update_days', '0');
+        Settings::set('auto_update_time', '02:30');
+        $this->publishedFrom = Carbon::parse('2027-03-01 13:00');
+        $updater = Mockery::mock(Updater::class);
+        $updater->shouldReceive('available')->andReturn(true);
+        $updater->shouldReceive('run')->once()->andReturnUsing(function () {
+            $this->times[] = 'installed '.now()->format('Y-m-d H:i');
+            config(['kasmin.version' => '1.1.0']); // the files are replaced
+
+            return 'https://kasmin.test/system/update/finish?token=x';
+        });
+        $this->app->instance(Updater::class, $updater);
+        $this->app->forgetInstance(AutoUpdate::class);
+        Http::fake(['kasmin.test/*' => Http::response('')]);
+
+        $this->cronUntil(Carbon::parse('2027-03-02 03:00'));
+        $slot = $this->slot('2027-03-02');
+        $this->assertTrue($slot->between(Carbon::parse('2027-03-02 02:10'), Carbon::parse('2027-03-02 02:24')), $slot->format('H:i'));
+        $this->assertCount(3, $this->times, implode(', ', $this->times));
+        $this->assertSame('2027-03-01 12:00', $this->times[0], 'never asked: at once – the release was not out yet');
+        $this->assertTrue(Carbon::parse($this->times[1])->between($slot, $slot->copy()->addMinutes(4)), 'the nightly check');
+        $this->assertSame('installed 2027-03-02 02:30', $this->times[2], 'the update right after it, at its time');
+    }
+
+    public function test_the_offset_differs_between_installations_and_stays_the_same(): void
+    {
+        $offsets = [];
+        foreach (range(1, 40) as $i) {
+            config(['app.key' => 'base64:'.base64_encode(str_repeat(chr($i), 32))]);
+            $offsets[] = Releases::offsetMinutes();
+            $this->assertSame(end($offsets), Releases::offsetMinutes(), 'stable');
+            $this->assertContains(Releases::offsetMinutes(), range(0, Releases::SPREAD_MINUTES - 1));
+        }
+        $this->assertGreaterThan(5, count(array_unique($offsets)), 'spread over the minutes');
+        // The slot is always between 20 and 6 minutes before the update time, also across midnight.
+        Settings::set('auto_update_time', '00:05');
+        $slot = $this->slot('2027-03-01');
+        $this->assertTrue($slot->between(Carbon::parse('2027-03-01 23:45'), Carbon::parse('2027-03-01 23:59')), $slot->format('Y-m-d H:i').' for the update at 00:05 on 2 March');
+    }
+
+    public function test_new_installations_update_at_five_and_existing_ones_keep_four(): void
+    {
+        Settings::flush();
+        $this->assertSame([5, 0], AutoUpdate::timeOfDay(), 'the default for new installations (0.47.2)');
+        $migration = require base_path('database/migrations/2027_12_10_000100_keep_the_update_time_of_existing_installations.php');
+        $migration->up(); // a new installation: no schema version recorded yet
+        Settings::flush();
+        $this->assertNull(DB::table('system_meta')->where('key', 'auto_update_time')->value('value'));
+        DB::table('system_meta')->insert(['key' => 'schema_version', 'value' => '0.47.1', 'created_at' => now(), 'updated_at' => now()]);
+        $migration->up(); // an existing installation that never chose a time
+        Settings::flush();
+        $this->assertSame([4, 0], AutoUpdate::timeOfDay());
+        Settings::set('auto_update_time', '23:15');
+        $migration->up();
+        Settings::flush();
+        $this->assertSame([23, 15], AutoUpdate::timeOfDay(), 'a chosen time stays');
+        Settings::set('auto_update_time', 'nonsense');
+        $this->assertSame([5, 0], AutoUpdate::timeOfDay());
+
+        // The settings say that the time is also the one of the daily check.
+        Settings::set('auto_update_time', '05:00');
+        $this->actingAs($this->admin());
+        Livewire::test(GlobalSettingsPage::class)->assertSchemaStateSet(['auto_update_time' => '05:00'])
+            ->assertSee('A few minutes before, Kasmin asks GitHub once a day for new versions – also when automatic updates are switched off.');
+    }
+
+    public function test_the_update_hook_always_asks_github_and_only_its_limit_stops_it(): void
+    {
+        // Review 0.47.1 / 8B: before, the hook asked at most once a minute – a check of the cron job in the minute before
+        // hid a release published right then ("Nothing newer to install").
+        config(['kasmin.hook_token' => $this->token]);
+        $headers = ['Authorization' => 'Bearer '.$this->token];
+        $updater = Mockery::mock(Updater::class);
+        $updater->shouldReceive('available')->andReturn(true);
+        $updater->shouldReceive('run')->once()->with('1.1.0')->andReturnUsing(function () {
+            config(['kasmin.version' => '1.1.0']); // the files are replaced
+
+            return 'https://kasmin.test/system/update/finish?token=abc';
+        });
+        $this->app->instance(Updater::class, $updater);
+
+        $this->publishedFrom = now()->addSeconds(30);
+        $this->cronRun();
+        $this->assertSame(1, $this->requests());
+        $this->assertNull($this->latestVersion(), 'not published yet');
+        $this->travel(40)->seconds();
+        $this->postJson('/system/hooks/update', ['version' => '1.1.0'], $headers)->assertOk()->assertJson(['ok' => true, 'updated' => true, 'version' => '1.1.0'])->assertJsonMissingPath('github');
+        $this->assertSame(2, $this->requests(), 'asked, although the cron job asked a minute before');
+        $this->postJson('/system/hooks/update', [], $headers)->assertOk();
+        $this->assertSame(3, $this->requests(), 'every call is one request, counted');
+        $this->assertStringContainsString('3 requests in the last 24 hours.', (string) $this->githubCheck()['detail']);
+
+        // A reached limit: not asked; the answer says so.
+        $reset = now()->addMinutes(20)->startOfSecond();
+        $this->answer = [403, ['X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => (string) $reset->getTimestamp()]];
+        $this->travel(1)->seconds();
+        $this->postJson('/system/hooks/update', [], $headers)->assertOk();
+        $this->assertSame(4, $this->requests());
+        $this->postJson('/system/hooks/update', [], $headers)->assertOk()->assertJson(['updated' => false])
+            ->assertJsonPath('github', 'GitHub rate limit reached until '.$reset->toIso8601String().'; the list of the last check was used.');
+        $this->assertSame(4, $this->requests());
     }
 
     public function test_a_reached_limit_waits_until_its_reset_and_the_status_warns(): void
@@ -140,7 +285,7 @@ class ReleaseCheckTest extends TestCase
         $this->assertSame(1, $this->requests());
         $check = $this->githubCheck();
         $this->assertSame('warning', $check['status']);
-        // The next check of the cron job: after the reset, and not before its hour is over (review before 0.47.1).
+        // The next check of the cron job: after the reset, and its retry not before an hour (review before 0.47.1, 0.47.2).
         $this->assertStringContainsString('GitHub limit reached (IP address shared with other customers of the hoster), next check at '.SystemUpdate::time(now()->addHour()).'.', (string) $check['detail']);
         $this->assertStringContainsString('1 request in the last 24 hours.', (string) $check['detail']);
         app()->setLocale('de');
@@ -155,7 +300,7 @@ class ReleaseCheckTest extends TestCase
             ->assertSee('GitHub limit reached (IP address shared with other customers of the hoster), next check at '.SystemUpdate::time($reset));
         $this->assertSame(1, $this->requests());
 
-        // After the reset (and the hour of the cron job) it asks again.
+        // After the reset (and the hour of the retry) the cron job asks again.
         $this->answer = [200, []];
         $this->travelTo($reset->copy()->addMinutes(11));
         $this->cronRun();
@@ -164,9 +309,9 @@ class ReleaseCheckTest extends TestCase
         $this->assertSame('1.1.0', $this->latestVersion());
 
         // An answer that uses up the last request: nobody asks before the reset, also not by hand.
-        $this->travel(61)->minutes();
+        $this->travel(2)->minutes();
         $this->answer = [200, ['X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => (string) now()->addMinutes(20)->getTimestamp()]];
-        $this->cronRun();
+        Livewire::test(SystemUpdate::class)->call('check')->assertSet('target', '1.1.0')->assertSeeHtml('data-update-github-limit');
         $this->assertSame(3, $this->requests());
         $this->travel(2)->minutes();
         Livewire::test(SystemUpdate::class)->call('check')->assertSeeHtml('data-update-github-limit');
@@ -184,7 +329,9 @@ class ReleaseCheckTest extends TestCase
         $page->call('check');
         $this->assertSame(2, $this->requests());
         $this->assertStringContainsString('2 requests in the last 24 hours.', (string) $this->githubCheck()['detail']);
-        // The cron job counts from the last request: not again before an hour has passed.
+        // An answered check counts for the cron job as well: not again before the next night (0.47.2).
+        $this->cronRun();
+        $this->travel(3)->hours();
         $this->cronRun();
         $this->assertSame(2, $this->requests());
     }
@@ -207,6 +354,6 @@ class ReleaseCheckTest extends TestCase
         $this->travel(-3)->days();
         $this->assertTrue($releases->check());
         $this->assertSame(3, $this->requests());
-        $this->assertFalse($releases->check(), 'then again once per hour');
+        $this->assertFalse($releases->check(), 'then again in the night');
     }
 }

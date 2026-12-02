@@ -3,11 +3,13 @@
 namespace Tests\Feature\Install;
 
 use App\Support\System\DatabaseServer;
+use App\Support\System\SystemStatus;
 use App\Support\System\Updater;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -115,5 +117,57 @@ class DatabaseVersionTest extends TestCase
 
         $this->server('MySQL', '8.4.3');
         $this->assertContains(['label' => 'MySQL 8.4.3 >= 8.4', 'ok' => true], app(Updater::class)->precheck()['checks']);
+    }
+
+    public function test_an_old_database_server_gets_a_message_to_forward_to_the_hoster_on_the_update_page_and_in_the_status(): void
+    {
+        // 0.47.1 (review 0.46.2 / 6A): server and version, the minimum, why, and that only the hoster can solve it.
+        $this->server('MariaDB', '10.6.28');
+        app()->setLocale('en');
+        $en = DatabaseServer::tooOldMessage(['kind' => 'MariaDB', 'version' => '10.6.28']);
+        foreach (['Database server: MariaDB 10.6.28.', 'Needed: at least MariaDB 10.11 or MySQL 8.4.', 'MariaDB 10.6 no longer receives security updates',
+            'known error with time stamps', 'The hoster (the operator of the web space) has to upgrade the database server or offer a newer database',
+            'forward this message or a screenshot', 'installs no newer version of Kasmin, also no security patch'] as $part) {
+            $this->assertStringContainsString($part, $en);
+        }
+        $de = DatabaseServer::tooOldMessage(['kind' => 'MariaDB', 'version' => '10.6.28'], [], 'de');
+        foreach (['Datenbankserver: MariaDB 10.6.28.', 'Nötig: mindestens MariaDB 10.11 oder MySQL 8.4.', 'keine Sicherheitsupdates mehr', 'Fehler mit Zeitstempeln',
+            'Das Hosting (der Betreiber des Webspace) muss den Datenbankserver aktualisieren oder eine neuere Datenbank anbieten', 'Screenshot'] as $part) {
+            $this->assertStringContainsString($part, $de);
+        }
+        // MySQL 8.0 has no error with time stamps – only the security updates are named; the minimum of the release counts.
+        $mysql = DatabaseServer::tooOldMessage(['kind' => 'MySQL', 'version' => '8.0.40'], ['mariadb' => '11.4', 'mysql' => '8.4']);
+        $this->assertStringContainsString('MySQL 8.0 no longer receives security updates', $mysql);
+        $this->assertStringContainsString('at least MariaDB 11.4 or MySQL 8.4', $mysql);
+        $this->assertStringNotContainsString('time stamps', $mysql);
+
+        // The self-update: the precheck and the refusal (also the mail of the automatic update) carry the text.
+        config(['kasmin.runtime' => null]);
+        $assets = 'https://github.com/kasmin-org/kasmin/releases/download/v99.0.0/';
+        Http::fake([
+            'api.github.com/*' => Http::response([['tag_name' => 'v99.0.0', 'html_url' => 'https://github.com/kasmin-org/kasmin/releases/tag/v99.0.0', 'published_at' => '2027-01-01T00:00:00Z', 'assets' => [
+                ['name' => 'kasmin-v99.0.0.zip', 'browser_download_url' => $assets.'kasmin-v99.0.0.zip'],
+                ['name' => 'kasmin-v99.0.0.zip.sha256', 'browser_download_url' => $assets.'kasmin-v99.0.0.zip.sha256'],
+                ['name' => 'requirements.json', 'browser_download_url' => $assets.'requirements.json'],
+            ]]]),
+            $assets.'requirements.json' => Http::response(['php' => '8.3.0', 'extensions' => [], 'database' => ['mariadb' => '10.11', 'mysql' => '8.4']]),
+        ]);
+        $this->artisan('migrate', ['--force' => true])->run(); // @phpstan-ignore method.nonObject
+        $pre = app(Updater::class)->precheck('99.0.0');
+        $this->assertFalse($pre['passes']);
+        $this->assertSame($en, $pre['problem']);
+        try {
+            app(Updater::class)->run('99.0.0');
+            $this->fail('refused');
+        } catch (RuntimeException $e) {
+            $this->assertSame($en, $e->getMessage());
+        }
+        // Without a requirements.json the minimum of this version counts: a newer version never needs less.
+        Http::fake([$assets.'requirements.json' => Http::response('', 404)]);
+        $this->assertFalse(app(Updater::class)->precheck('99.0.0')['passes']);
+
+        // The system status shows the same text.
+        $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'database_version');
+        $this->assertSame($en, $check['detail'] ?? null);
     }
 }

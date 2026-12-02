@@ -107,15 +107,40 @@ return [
     'debug' => [
         'label' => 'Error details (APP_DEBUG)',
         'on' => 'APP_DEBUG is switched on: an error shows its details to everybody – with the SQL and data of people. Set APP_DEBUG=false in the file .env of the installation (via FTP or the file manager of your hoster).',
+        'notification_title' => 'Error details are switched on (APP_DEBUG)',
     ],
     'log' => [
         'label' => 'Log',
         'single' => 'The log is one file that grows without limit (LOG_STACK=single). Set LOG_STACK=daily and LOG_DAILY_DAYS=14 in the file .env: one file per day, kept for 14 days.',
         'level' => 'The log also records information and debug messages (LOG_LEVEL). Set LOG_LEVEL=warning in the file .env: only warnings and errors.',
     ],
+    // 0.47.1 (review 0.46.2 / 1B, 3B): what an update changes in .env by itself – in the report of the update.
+    // 0.47.1: the requests to GitHub for new releases (at most one per hour by the cron job).
+    'github' => [
+        'label' => 'Update check (GitHub)',
+        'limited' => 'GitHub limit reached (IP address shared with other customers of the hoster), next check at :time.',
+        'never' => 'Not asked yet – the cron job asks within the next minutes.',
+        'last_ok' => 'Last asked :time.',
+        'last_failed' => 'Last asked :time, without an answer (:error).',
+        'requests' => '{0} No request in the last 24 hours.|{1} 1 request in the last 24 hours.|[2,*] :count requests in the last 24 hours.',
+        'remaining' => 'GitHub allows :count more this hour from this address.',
+        'next' => 'Next check at :time.',
+        'limit_short' => 'limit of GitHub reached',
+    ],
+    'env_upgrade' => [
+        'changed' => 'File .env: :name changed from :from to :to (the old default; any other value would have stayed).',
+        'token_removed' => 'File .env: KASMIN_INSTALL_TOKEN removed (the one-time token of the installation is no longer needed).',
+        'not_writable' => 'The file .env could not be changed (no permission to write). Please change LOG_STACK=single to daily and LOG_LEVEL=debug to warning via FTP or the file manager of your hoster.',
+    ],
     'database_version' => [
         'label' => 'Version of the database server',
         'old' => ':server is no longer supported: Kasmin needs MariaDB :mariadb or MySQL :mysql or newer. Kasmin keeps working, but older servers no longer receive security updates and newer versions of Kasmin are not tested with them; the self-update installs a newer version only once the server is new enough. Ask your hoster to move the database to a newer server.',
+        'update_title' => 'The update is not possible: the database server is too old',
+        'too_old' => 'The database server is too old for new versions of Kasmin. Database server: :server. Needed: at least MariaDB :mariadb or MySQL :mysql.',
+        'why_security' => 'Why: :product :branch no longer receives security updates from its makers – security holes found in it stay open, and newer versions of Kasmin are not tested with it.',
+        'why_timestamp' => 'In addition, MariaDB before 10.10 has a known error with time stamps: it sets some time columns to the current time by itself on every change of a row, which mixes up waiting lists and makes login links invalid.',
+        'who' => 'What to do: this cannot be solved in Kasmin, nor by its administrators. The hoster (the operator of the web space) has to upgrade the database server or offer a newer database – MariaDB :mariadb or newer, or MySQL :mysql or newer; the data are then moved with a backup of Kasmin. Please forward this message or a screenshot of it to your hoster.',
+        'update_refused' => 'Until then the self-update installs no newer version of Kasmin, also no security patch; this installation keeps working as it is.',
     ],
     'engine' => [
         'label' => 'Storage engine of the tables', 'ok' => 'all :count tables use InnoDB', 'error' => ':count tables do not use InnoDB: :tables',

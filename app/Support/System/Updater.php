@@ -21,7 +21,8 @@ use ZipArchive;
  *
  * 1. precheck(): requirements of the target version (PHP, extensions, functions, writable directories, disk space)
  * 2. run(): download with SHA-256 check, database and code backup, replace the files (rollback on error), empty OPcache
- * 3. finish(): runs in a new request with the new code – OPcache emptied once more, database migrations via kasmin:upgrade
+ * 3. finish(): runs in a new request with the new code – OPcache emptied once more, .env (EnvUpgrade), database migrations
+ *    via kasmin:upgrade
  */
 class Updater
 {
@@ -29,6 +30,9 @@ class Updater
     private const REPLACE = ['app', 'bootstrap/app.php', 'bootstrap/providers.php', 'config', 'database', 'installer', 'lang', 'public', 'resources', 'routes', 'vendor', 'artisan', 'composer.json', 'composer.lock', 'VERSION', 'CHANGELOG.md', 'LICENSE', 'README.md'];
 
     public const MIN_FREE_BYTES = 400 * 1024 * 1024;
+
+    /** @var list<string> what finish() changed besides the database (0.47.1: .env), for the page that ends the update */
+    public array $report = [];
 
     public function __construct(private readonly Releases $releases) {}
 
@@ -38,7 +42,7 @@ class Updater
     }
 
     /**
-     * @return array{release: ?array<string, mixed>, checks: list<array{label: string, ok: bool}>, passes: bool}
+     * @return array{release: ?array<string, mixed>, checks: list<array{label: string, ok: bool}>, passes: bool, problem: ?string}
      */
     public function precheck(?string $version = null): array
     {
@@ -58,18 +62,22 @@ class Updater
         }
         $free = @disk_free_space(base_path());
         $checks[] = ['label' => 'free disk space >= 400 MB', 'ok' => $free === false || $free >= self::MIN_FREE_BYTES];
-        // 0.46.2: the database server the target version needs (requirements.json of newer releases names it).
+        // 0.46.2: the database server the target version needs (requirements.json of newer releases names it; without it at
+        // least what this version needs – a newer one never needs less). 0.47.1: a message to forward to the hoster.
         $server = app(DatabaseServer::class)->detect();
-        if ($server !== null && $target['database'] !== []) {
-            $minimum = $target['database'][strtolower($server['kind'])] ?? null;
-            $checks[] = ['label' => $server['kind'].' '.$server['version'].' >= '.($minimum ?? '?'), 'ok' => $minimum === null || version_compare($server['version'], $minimum, '>=')];
+        $problem = null;
+        if ($server !== null) {
+            $minimum = $target['database'][strtolower($server['kind'])] ?? DatabaseServer::minimum($server['kind']);
+            $ok = version_compare($server['version'], $minimum, '>=');
+            $checks[] = ['label' => $server['kind'].' '.$server['version'].' >= '.$minimum, 'ok' => $ok];
+            $problem = $ok ? null : DatabaseServer::tooOldMessage($server, $target['database']);
         }
         $checks[] = ['label' => 'not running in Docker', 'ok' => $this->available()];
         // A package and its checksum, both files of this release of the Kasmin repository (after 0.46.2).
         $checks[] = ['label' => 'release package available', 'ok' => $release !== null && Releases::isDownload((string) ($release['zip'] ?? ''), $release['tag'])
             && Releases::isDownload((string) ($release['sha256'] ?? ''), $release['tag'])];
 
-        return ['release' => $release, 'checks' => $checks, 'passes' => collect($checks)->every(fn ($c) => $c['ok'])];
+        return ['release' => $release, 'checks' => $checks, 'passes' => collect($checks)->every(fn ($c) => $c['ok']), 'problem' => $problem];
     }
 
     /**
@@ -83,7 +91,8 @@ class Updater
         Requirements::moreMemory(); // where the server allows it; the update also fits into 128 MB
         $pre = $this->precheck($version);
         if (! $pre['passes'] || $pre['release'] === null) {
-            throw new RuntimeException((string) __('system.update.precheck_failed'));
+            // The automatic update mails this text, the hook answers with it: an old database server says why and who solves it.
+            throw new RuntimeException($pre['problem'] ?? (string) __('system.update.precheck_failed'));
         }
         $release = $pre['release'];
         if (! version_compare((string) $release['version'], (string) preg_replace('/[-+].*$/', '', (string) config('kasmin.version')), '>')) {
@@ -176,6 +185,7 @@ class Updater
         }
         @unlink($file);
         Opcache::reset(); // another PHP process may have compiled old files in the meantime (P06)
+        $this->report = app(EnvUpgrade::class)->apply(); // 0.47.1: kasmin:upgrade does it as well, then there is nothing left
 
         return Artisan::call('kasmin:upgrade', ['--no-backup' => true]) === 0;
     }

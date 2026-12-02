@@ -58,8 +58,9 @@ class HookController extends Controller
         if (! $updater->available()) {
             return response()->json(['ok' => false, 'message' => (string) __('system.update.docker')], 409);
         }
-        Cache::forget('kasmin.latest_release'); // a pipeline calls right after the release: do not answer from the cache
-        Cache::forget('kasmin.releases');
+        // A pipeline calls right after the release: asked once more (counted, at most once a minute, never while the limit of
+        // GitHub is reached – then the list of the last check answers).
+        $releases->check(manual: true);
         $target = $version !== '' ? $version : (string) ($releases->latest()['version'] ?? '');
         if ($target === '' || ! version_compare($target, $installed, '>')) {
             return response()->json(['ok' => true, 'updated' => false, 'installed' => $installed, 'message' => 'Nothing newer to install.']);
@@ -121,11 +122,12 @@ class HookController extends Controller
 
     public function finishUpdate(Request $request): Response
     {
-        $ok = app(Updater::class)->finish((string) $request->query('token'));
+        $updater = app(Updater::class);
+        $ok = $updater->finish((string) $request->query('token'));
         abort_unless($ok, 404);
         Audit::record('system.updated', null, null, ['version' => config('kasmin.version')], 'system');
 
-        return response()->view('system.updated', ['version' => config('kasmin.version')]);
+        return response()->view('system.updated', ['version' => config('kasmin.version'), 'report' => $updater->report]);
     }
 
     private function authorizeHook(Request $request): void

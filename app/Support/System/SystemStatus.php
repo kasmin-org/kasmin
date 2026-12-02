@@ -2,6 +2,7 @@
 
 namespace App\Support\System;
 
+use App\Livewire\SystemUpdate;
 use App\Support\Backup\Backups;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Forms\FieldLabels;
@@ -70,10 +71,10 @@ class SystemStatus
             'status' => $this->php->isUnsupported() ? 'error' : ($this->php->isLowestSupported() ? 'warning' : 'ok'),
             'detail' => $eol ? __('system.status.php_eol', ['date' => $eol->isoFormat('LL')]) : __('system.status.php_unknown'),
         ];
-        // P20 (0.46.2): error pages with details show data of people (and the SQL of database errors) to anybody – in
-        // production, and wherever the installation is not only reachable on this computer (a copied .env.example says local).
-        if (config('app.debug') && (app()->isProduction() || ! in_array(parse_url((string) config('app.url'), PHP_URL_HOST), ['localhost', '127.0.0.1', '::1', '[::1]'], true))) {
-            $checks[] = ['key' => 'debug', 'label' => __('system.debug.label'), 'status' => 'warning', 'detail' => __('system.debug.on'), 'url' => self::docsUrl('admin/system')];
+        // P20 (0.46.2): error pages with details show data of people (and the SQL of database errors) to anybody. An error
+        // since 0.47.1 (review 0.46.2 / 2B), with a system notification (notify()).
+        if (self::debugExposed()) {
+            $checks[] = ['key' => 'debug', 'label' => __('system.debug.label'), 'status' => 'error', 'detail' => __('system.debug.on'), 'url' => self::docsUrl('admin/system')];
         }
         // P08 (0.46.2): in production one log file per day and only warnings and errors.
         if (app()->isProduction() && ($problem = self::logProblem()) !== null) {
@@ -128,7 +129,7 @@ class SystemStatus
         if ($server !== null && ! DatabaseServer::isSupported($server)) {
             $checks[] = [
                 'key' => 'database_version', 'label' => __('system.database_version.label'), 'status' => 'warning', 'url' => self::docsUrl('admin/hosting'),
-                'detail' => __('system.database_version.old', ['server' => $server['kind'].' '.$server['version'], 'mariadb' => DatabaseServer::MIN_MARIADB, 'mysql' => DatabaseServer::MIN_MYSQL]),
+                'detail' => DatabaseServer::tooOldMessage($server), // 0.47.1: the text of the update page, to forward to the hoster
             ];
         }
         // R26: every table InnoDB (MariaDB/MySQL only; SQLite has no engines).
@@ -168,6 +169,20 @@ class SystemStatus
             'detail' => $latest ? __('system.status.latest', ['version' => $latest['version']]) : __('system.status.latest_unknown'),
             'url' => $latest['url'] ?? null,
         ];
+        // 0.47.1: how often GitHub was asked; its limit is shared by every customer of the hoster behind the same address.
+        $github = $this->releases->checks();
+        $checks[] = [
+            'key' => 'github', 'label' => __('system.github.label'), 'url' => self::docsUrl('admin/upgrading'),
+            'status' => $github['limited_until'] !== null ? 'warning' : ($github['at'] !== null && ! $github['ok'] ? 'info' : 'ok'),
+            'detail' => implode(' ', array_filter([
+                // The next check of the cron job: after the reset, but not before its hour is over (review before 0.47.1).
+                $github['limited_until'] !== null ? __('system.github.limited', ['time' => SystemUpdate::time($github['next'])]) : null,
+                $github['at'] === null ? __('system.github.never') : __($github['ok'] ? 'system.github.last_ok' : 'system.github.last_failed', ['time' => $github['at']->diffForHumans(), 'error' => $github['error'] === 'rate_limit' ? __('system.github.limit_short') : (string) $github['error']]),
+                trans_choice('system.github.requests', $github['requests'], ['count' => $github['requests']]),
+                $github['remaining'] !== null ? __('system.github.remaining', ['count' => $github['remaining']]) : null,
+                $github['limited_until'] === null ? __('system.github.next', ['time' => SystemUpdate::time($github['next'])]) : null,
+            ])),
+        ];
 
         $checks = [...$checks, ...FieldLabels::checks()]; // R14: forms with a label twice from before 0.34
 
@@ -200,6 +215,16 @@ class SystemStatus
                 self::docsUrl('development/versioning'));
         } else {
             $notifications->resolve('php_lowest:');
+        }
+
+        // 0.47.1 (review 0.46.2 / 2B): error details for everybody. Raised every hour while it lasts, mailed once (SN01).
+        if (self::debugExposed()) {
+            $notifications->raise('app_debug', 'danger',
+                ['de' => (string) __('system.debug.notification_title', [], 'de'), 'en' => (string) __('system.debug.notification_title', [], 'en')],
+                ['de' => (string) __('system.debug.on', [], 'de'), 'en' => (string) __('system.debug.on', [], 'en')],
+                self::docsUrl('admin/system'));
+        } else {
+            $notifications->resolve('app_debug');
         }
 
         // S1: reminded until the key is saved; a new key has to be saved again.
@@ -243,6 +268,15 @@ class SystemStatus
                 $latest['url']);
         }
         FieldLabels::notify($notifications); // R14
+    }
+
+    /**
+     * Whether error pages show their details to people who must not see them (P20): APP_DEBUG on in production, or wherever
+     * the installation is not only reachable on this computer (a copied .env.example says local).
+     */
+    public static function debugExposed(): bool
+    {
+        return (bool) config('app.debug') && (app()->isProduction() || ! in_array(parse_url((string) config('app.url'), PHP_URL_HOST), ['localhost', '127.0.0.1', '::1', '[::1]'], true));
     }
 
     /** Why the log of a production installation is set up badly: "single" (one file that grows), "level" (more than warnings), or null. */

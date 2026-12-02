@@ -2,6 +2,7 @@
 
 namespace App\Support\Install;
 
+use App\Support\System\EnvFile;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -14,7 +15,8 @@ use Illuminate\Support\Facades\File;
  *    variable of the container.
  * 2. Otherwise Kasmin creates one in storage/app/private/install-token.txt – readable via FTP or the file manager of
  *    the hoster (never over HTTP: storage is not public), and printed by the container at its start.
- * After the installation the file is deleted; /install is closed anyway once Kasmin is installed.
+ * After the installation the file is deleted and the line KASMIN_INSTALL_TOKEN is removed from .env (0.47.1, review 0.46.2 /
+ * 3B: a token that opens nothing any more need not lie around); /install is closed anyway once Kasmin is installed.
  */
 class InstallToken
 {
@@ -62,9 +64,10 @@ class InstallToken
         return url('/install?token='.$this->expected());
     }
 
-    /** After the installation: the file is no longer needed. */
-    public function forget(): void
+    /** After the installation: the file and the line in .env are no longer needed (the other lines of .env stay as they are). */
+    public function forget(?EnvFile $env = null): void
     {
         @unlink(self::file());
+        ($env ?? EnvFile::ofInstallation())->remove('KASMIN_INSTALL_TOKEN');
     }
 }

@@ -805,4 +805,62 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame(['expired', null], [$job->refresh()->status, $job->file]);
         Storage::disk('local')->assertMissing($file);
     }
+
+    // Review 0.46 / 13B (0.47.1): the line with "Mark as printed" stays until it is pressed – also after the file was deleted.
+
+    public function test_an_unmarked_letters_pdf_keeps_its_button_after_the_file_was_deleted_until_it_is_marked(): void
+    {
+        $job = $this->finishedJob(3);
+        $token = ApiToken::issue($this->admin, 'script', ['mail:read', 'mail:write'])['plain'];
+        $this->withToken($token)->getJson('/api/v1/letters/jobs/'.$job->id)->assertOk()
+            ->assertJsonPath('data.file_available', true)->assertJsonPath('data.awaits_marking', true);
+        // Another PDF whose letters were all marked in the list meanwhile, and address labels: no button is needed for them.
+        $extra = $this->letters(1);
+        PrintJob::query()->create(['kind' => 'letters', 'status' => 'done', 'mail_ids' => $extra, 'stats' => ['printed' => $extra, 'letters' => 1], 'blocks' => 1, 'done' => 1,
+            'channel' => 'page', 'created_by_id' => $this->admin->id, 'finished_at' => now(), 'expires_at' => now()->addDay(), 'file' => 'print-jobs/x/letters.pdf']);
+        app(Letters::class)->markPrinted($extra, $this->admin);
+        PrintJob::query()->create(['kind' => 'labels', 'status' => 'done', 'mail_ids' => $job->mail_ids, 'stats' => ['printed' => $job->mail_ids, 'letters' => 3], 'blocks' => 1, 'done' => 1,
+            'channel' => 'page', 'created_by_id' => $this->admin->id, 'finished_at' => now(), 'expires_at' => now()->addDay(), 'file' => 'print-jobs/x/labels.pdf']);
+
+        $this->travel(PrintJobs::KEEP_HOURS)->hours();
+        $this->travel(1)->minutes();
+        Artisan::call('kasmin:continue'); // deletes the files
+        $this->assertSame(['expired', null], [$job->refresh()->status, $job->file]);
+        $this->actAs($this->admin);
+        Livewire::test(PrintJobsWidget::class)
+            ->assertSee('Letters PDF (3 letters)')->assertSee('If you printed it, mark its 3 letters as printed')
+            ->assertSeeHtml('wire:click="markPrinted('.$job->id.')"')->assertDontSeeHtml(route('admin.print-jobs.download', $job))
+            ->assertDontSee('Letters PDF (1 letters)')->assertDontSee('Address labels');
+        // REST and MCP say the same: no file any more, the letters still wait for the mark.
+        $this->withToken($token)->getJson('/api/v1/letters/jobs/'.$job->id)->assertOk()->assertJsonPath('data.status', 'expired')
+            ->assertJsonPath('data.file_available', false)->assertJsonPath('data.awaits_marking', true);
+        $gone = $this->withToken($token)->get('/api/v1/letters/jobs/'.$job->id.'/download')->assertStatus(410);
+        $this->assertStringContainsString('POST /letters/jobs/'.$job->id.'/printed', (string) $gone->json('message'));
+        $mcp = ApiToken::issue($this->admin, 'assistant', ['mail:read'], true)['plain'];
+        $status = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'get_letters_pdf', 'arguments' => ['id' => $job->id]]]);
+        $data = (array) json_decode((string) $status->assertOk()->json('result.content.0.text'), true);
+        $this->assertSame([false, true], [$data['data']['file_available'] ?? null, $data['data']['awaits_marking'] ?? null]);
+
+        // Pressed: the letters are marked, the line goes.
+        $this->actAs($this->admin);
+        Livewire::test(PrintJobsWidget::class)->call('markPrinted', $job->id)->assertNotified('3 letters marked as printed')
+            ->assertDontSee('Letters PDF (3 letters)');
+        $this->assertSame(0, Letters::waiting()->count());
+        $this->withToken($token)->getJson('/api/v1/letters/jobs/'.$job->id)->assertJsonPath('data.awaits_marking', false);
+
+        // A PDF nobody marks stays with its button for 30 days, then it goes like every other one.
+        $late = $this->finishedJob(3);
+        $this->travel(PrintJobs::KEEP_HOURS + 1)->hours();
+        Artisan::call('kasmin:continue');
+        $this->travel(PrintJobs::KEEP_DAYS - 1)->days();
+        Artisan::call('kasmin:continue');
+        $this->actAs($this->admin);
+        Livewire::test(PrintJobsWidget::class)->assertSeeHtml('wire:click="markPrinted('.$late->id.')"');
+        $this->travel(2)->days();
+        Artisan::call('kasmin:continue');
+        $this->assertNull(PrintJob::query()->find($late->id));
+        $this->actAs($this->admin);
+        Livewire::test(PrintJobsWidget::class)->assertDontSeeHtml('wire:click="markPrinted(');
+    }
 }

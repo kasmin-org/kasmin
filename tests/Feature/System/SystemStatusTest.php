@@ -39,9 +39,10 @@ class SystemStatusTest extends TestCase
                 ['cycle' => PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION, 'eol' => now()->addMonths(10)->toDateString()],
                 ['cycle' => '9.9', 'eol' => now()->addYears(3)->toDateString()],
             ]),
-            'api.github.com/*' => Http::response(['tag_name' => 'v99.0.0', 'html_url' => 'https://github.com/kasmin-org/kasmin/releases/tag/v99.0.0', 'assets' => []]),
+            'api.github.com/*' => Http::response([['tag_name' => 'v99.0.0', 'html_url' => 'https://github.com/kasmin-org/kasmin/releases/tag/v99.0.0', 'assets' => []]]),
         ]);
         Cache::flush();
+        app(Releases::class)->check(); // what the cron job does once per hour (0.47.1)
     }
 
     private function user(string $role, string $email): Person
@@ -66,7 +67,8 @@ class SystemStatusTest extends TestCase
         $checks = app(SystemStatus::class)->checks();
         $check = collect($checks)->firstWhere('key', 'database_version');
         $this->assertSame('warning', $check['status'] ?? null);
-        $this->assertStringContainsString('MariaDB 10.6.28 is no longer supported: Kasmin needs MariaDB 10.11 or MySQL 8.4 or newer', (string) $check['detail']);
+        $this->assertStringContainsString('Database server: MariaDB 10.6.28. Needed: at least MariaDB 10.11 or MySQL 8.4.', (string) $check['detail']);
+        $this->assertStringContainsString('The hoster (the operator of the web space) has to upgrade the database server', (string) $check['detail'], 'the text of the update page (0.47.1)');
         $this->assertStringEndsWith('/admin/hosting/', (string) $check['url']);
         // Kasmin keeps working: the requirements of the installation are not failed for it.
         $this->assertNull(collect($checks)->firstWhere('key', 'requirement'));

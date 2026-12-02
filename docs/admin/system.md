@@ -247,7 +247,12 @@ and its message with the database error described as above. Confidential fields 
 **A booking that fails** (accounting) is shown to the administrators as the system notification *A booking failed*, which
 is also part of the mail digest. It gives the reason when a rule of the accounting stopped the booking (e.g. *the period
 is closed*); for any other error it says only *A technical error occurred* (since 0.46.3) – the details are in the log,
-which names the document by its kind and number (e.g. `payment id 7`) and not by the payer.
+which names the document by its kind and number (e.g. `payment id 7`) and not by the payer. Since 0.47.1 the notification
+and its mail name **no person** either: only the kind of the document with its number or date – *the invoice R17*, *the
+payment of 01.03.2027*, *the refund of 02.03.2027* or *the expense claim no. 42 of 01.03.2027* (the purpose of an expense
+claim is free text and may contain names, so it is left out as well). Which document it is, Kasmin shows itself: on the
+page *Periods*, *Book missing documents* lists every document that fails again with its name (*the payment of 01.03.2027
+(Kim Krause): …*). Why: the digest passes through other mail servers and lies in mailboxes that Kasmin does not protect.
 
 **The log (`storage/logs/`).** In production Kasmin writes **one file per day** (`laravel-2027-03-01.log`), keeps them
 for **14 days** and writes only **warnings and errors**. The set-up script writes these values into `.env` since 0.46.2:
@@ -259,14 +264,46 @@ LOG_LEVEL=warning
 ```
 
 An installation set up before 0.46.2 has `LOG_STACK=single` and `LOG_LEVEL=debug` in its `.env` – one file that grows
-without limit and records everything. The system status shows a **warning** *Log* then; change the two lines in `.env`
-via FTP or the file manager of your hoster (no shell needed). Without the lines, production uses the values above.
+without limit and records everything. **Since 0.47.1 the update changes them by itself** (in its finish step: the
+self-update, the automatic update, and *Upgrade now* after files were uploaded by hand) – but only these exact old
+defaults, and only in production (`APP_ENV=production`):
+
+```text
+.env before the update            .env after the update
+LOG_STACK=single          ──►     LOG_STACK=daily
+LOG_LEVEL=debug           ──►     LOG_LEVEL=warning
+LOG_LEVEL=info                    LOG_LEVEL=info          (chosen by somebody: stays)
+LOG_STACK=single,slack            LOG_STACK=single,slack  (stays)
+# LOG_LEVEL=debug                 # LOG_LEVEL=debug       (a comment: stays)
+```
+
+Every other line of the file stays exactly as it was – comments, order, empty lines, quotes, line endings, the other
+values; the file is replaced in one step with its permissions. How the file is written, since the review before 0.47.1:
+
+- the new file gets the permissions of `.env` **before** the content goes in – the secrets in it (`APP_KEY`, passwords)
+  are never readable for more people, also not for a moment;
+- a `.env` that is a **link** (a deployment keeps it in a shared folder) stays a link; the file it points to is changed;
+- a `.env` made **read-only** on purpose is left alone, even if the folder is writable (the report says so, see below);
+- a `.env` that belongs to **another user or group** (the FTP user, a group through which the web server reads it) is
+  written in place, so that owner and group stay;
+- every change runs under a lock (`storage/framework/kasmin-env.lock`), so that two changes at the same moment (the cron
+  job and an update in the browser) do not undo each other; if a line is too long for the pattern, nothing is written.
+
+The report of the update names the change (*File .env:
+LOG_STACK changed from single to daily …*) – on the page at the end of the update, in the mail of the automatic update, in
+the audit log and in the log of the server. A second update changes nothing more. If the file cannot be written (no
+permission), the report says so and the system status keeps its **warning** *Log*: change the two lines in `.env` via FTP
+or the file manager of your hoster (no shell needed). Without the lines, production uses the values above. Docker has no
+`.env` (the variables of the container count): nothing is changed there.
 
 **Error details (`APP_DEBUG`).** With `APP_DEBUG=true` an error page shows its details to **everybody**: the code, the
 query, data of people. The set-up script writes `APP_DEBUG=false`; someone who copies `.env.example` by hand gets
-`APP_DEBUG=true` and `APP_ENV=local`. The system status warns when error details are on in production, or on any address
-other than this computer (`localhost`) – the second case finds the copied `.env.example`. Set `APP_DEBUG=false` and
-`APP_ENV=production` in `.env`.
+`APP_DEBUG=true` and `APP_ENV=local`. The system status shows a red **error** when error details are on in production, or
+on any address other than this computer (`localhost`) – the second case finds the copied `.env.example` (since 0.47.1; a
+yellow warning before). The administrators also get the system notification *Error details are switched on (APP_DEBUG)*:
+the hourly check raises it while it lasts, it is mailed **once** (not with every run of the cron job) and resolved by itself
+once the setting is off. Set `APP_DEBUG=false` and `APP_ENV=production` in `.env` (via FTP or the file manager of your
+hoster); Kasmin does not change this line itself – somebody may have switched it on on purpose for a moment.
 
 ## InnoDB: the storage engine of the tables
 
@@ -322,6 +359,13 @@ version of the database server the new version needs). *Update to … now* downl
 releases of Kasmin on GitHub (`https://github.com/kasmin-org/kasmin/releases/download/…`) and only over HTTPS, also when
 GitHub redirects the download (since 0.46.3, as the set-up script) – and verifies its checksum, backs up the database and the program files, replaces the files (restoring the old ones if anything fails),
 empties OPcache ([why](upgrading.md#opcache-after-an-update)) and then updates the database in a second step.
+
+**Asking GitHub for new versions (since 0.47.1).** GitHub answers at most **60 requests per hour from one IP address**
+(without a login), and on shared hosting the installations of many customers leave through the same address. So Kasmin
+asks carefully – details in [Upgrading → Checking for new versions](upgrading.md#checking-for-new-versions-since-0471).
+The system status shows it as *Update check (GitHub)*: *Last asked 12 minutes ago. 3 requests in the last 24 hours.
+GitHub allows 41 more this hour from this address. Next check at 15:00.* – or, as a warning, *GitHub limit reached (IP
+address shared with other customers of the hoster), next check at 15:10.*
 
 **Docker:** the in-place update is disabled. Pull the new image (e.g. `ghcr.io/kasmin-org/kasmin:latest`) and
 recreate the container; the database upgrade runs with `php artisan kasmin:upgrade` (or the upgrade hook).

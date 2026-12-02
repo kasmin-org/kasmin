@@ -147,6 +147,22 @@ day – start the PDF again*; the list forgets the PDF after 30 days. When a per
 them end at once: a finished file is deleted, a PDF being made fails. The cron job also deletes files that belong to no
 running or finished PDF.
 
+**Not marked yet when the file is deleted (since 0.47.1):** a letters PDF whose letters were not marked with *Mark as
+printed* keeps its line on *To print* after the file was deleted – without *Download*, with the button and the note *The file
+was deleted … If you printed it, mark its 120 letters as printed; otherwise start the PDF again*. Somebody downloads the PDF
+in the afternoon, prints it the next morning and forgets the button: the letters can still be marked from the line, exactly
+those of the file, as before. The line goes once the button was pressed, once no letter of the file waits any more (all
+marked or deleted in the list meanwhile) or after 30 days with the other PDFs. Address labels mark nothing; their line goes
+with the file. The API says the same: `file_available` (the file can be downloaded) and `awaits_marking` (the letters still
+wait for the button) in the status of the job (section 6).
+
+```text
+  finished ── 24 h ──► file deleted ──────────────────────── 30 days ──► line gone
+     │                      │
+     │ Download             │ no Download
+     │ Mark as printed      │ Mark as printed   (until pressed, or no letter of the file waits any more)
+```
+
 **When it fails:** a block that the server stops three times without an end (its time or memory limit) ends the PDF as
 *failed*, and its files are deleted – the letters stay in the list, start it again (perhaps for fewer letters). The cron job
 finds such a block again after at most 10 minutes (the lock of a block). Joining checks every part: a part that is missing
@@ -285,7 +301,7 @@ The mail log (`GET /outgoing-mails`) lists letters with the status `print` or `p
 - Kasmin does not send letters itself (no printing service) – it makes the PDF.
 - Only invoices are printed behind a letter; other attachments are named and printed separately.
 - One label per person: two members living at the same address get two labels.
-- A PDF made in the background is kept for 24 hours; then it is made again if needed. It is not mailed: it is downloaded on
-  *To print*, from the bell or via the API.
+- A PDF made in the background is kept for 24 hours; then it is made again if needed (its button *Mark as printed* stays
+  until it is pressed). It is not mailed: it is downloaded on *To print*, from the bell or via the API.
 - Mails Kasmin sends without a template – notifications for administrators, login links and codes, the confirmation of a
   public form, the mails about expense claims – are never letters: they need a mailbox.

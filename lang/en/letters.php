@@ -57,6 +57,7 @@ return [
         'done' => 'Ready: :count letters. The file is deleted on :until.',
         'failed' => 'The PDF could not be made.',
         'expired' => 'The file was deleted after a day – start the PDF again.',
+        'expired_mark' => 'The file was deleted (it is kept for a day). If you printed it, mark its :count letters as printed; otherwise start the PDF again.',
         'download' => 'Download',
         // 0.46.1: marking by a button (POST) instead of on the first download (a GET link).
         'mark_confirm' => 'Mark the :count letters of this file as printed? Only the letters in the file are marked – not those added to “To print” since.',

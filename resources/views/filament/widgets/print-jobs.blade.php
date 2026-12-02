@@ -10,11 +10,14 @@
                                 <strong>{{ __('letters.jobs.kinds.'.$job->kind, ['count' => $data['selected']]) }}</strong> ·
                                 @if ($job->status === 'running')
                                     <span role="status">{{ __('letters.jobs.running', ['block' => $data['block'], 'blocks' => $job->blocks]) }}</span>
-                                @elseif ($job->status === 'done')
+                                @elseif ($data['file_available'])
                                     {{ __('letters.jobs.done', ['count' => $data['letters'], 'until' => $job->expires_at?->isoFormat('L LT')]) }}
                                     @if ($data['without_address'] > 0)<span style="opacity:.75">({{ trans_choice('letters.without_address', $data['without_address'], ['count' => $data['without_address']]) }})</span>@endif
                                     @if ($data['marked_at'] !== null)<span style="opacity:.75">{{ __('letters.jobs.marked_at', ['at' => \Illuminate\Support\Carbon::parse($data['marked_at'])->isoFormat('L LT')]) }}</span>@endif
-                                @elseif ($job->status === 'expired')
+                                @elseif ($data['awaits_marking'])
+                                    {{-- 0.47.1 (13B): the file is gone, the letters printed from it can still be marked --}}
+                                    {{ __('letters.jobs.expired_mark', ['count' => $data['letters']]) }}
+                                @elseif (in_array($job->status, ['done', 'expired'], true))
                                     {{ __('letters.jobs.expired') }}
                                 @else
                                     <span style="color:#b91c1c">{{ __('letters.jobs.failed') }} {{ $job->error }}</span>
@@ -22,9 +25,11 @@
                             </span>
                             @if ($job->status === 'running')
                                 <x-filament::loading-indicator class="h-5 w-5" />
-                            @elseif ($job->status === 'done' && $job->expires_at?->isFuture())
+                            @elseif ($data['file_available'] || $data['awaits_marking'])
                                 <span style="display:flex;flex-wrap:wrap;gap:.5rem">
-                                    <x-filament::button tag="a" size="sm" icon="heroicon-o-arrow-down-tray" :href="route('admin.print-jobs.download', $job)">{{ __('letters.jobs.download') }}</x-filament::button>
+                                    @if ($data['file_available'])
+                                        <x-filament::button tag="a" size="sm" icon="heroicon-o-arrow-down-tray" :href="route('admin.print-jobs.download', $job)">{{ __('letters.jobs.download') }}</x-filament::button>
+                                    @endif
                                     {{-- 0.46.1: marking is a POST of the page (with its token), never the download link --}}
                                     @if ($job->kind === 'letters' && $mayMark && $data['marked_at'] === null)
                                         <x-filament::button size="sm" color="gray" icon="heroicon-o-check" wire:click="markPrinted({{ $job->id }})"

@@ -10,7 +10,8 @@ use Throwable;
  * versions that still receive security updates and that the CI tests. Older servers behave differently in ways that
  * break data (MariaDB before 10.10 gives TIMESTAMP columns an ON UPDATE nobody asked for, see
  * 2027_11_30_000100_repair_timestamps_without_on_update). A new installation refuses them; an existing one gets a
- * warning in the system status. SQLite (tests, small set-ups) is not checked.
+ * warning in the system status, and the self-update installs no newer version there (tooOldMessage() says why and who
+ * can solve it). SQLite (tests, small set-ups) is not checked.
  */
 class DatabaseServer
 {
@@ -70,6 +71,32 @@ class DatabaseServer
         $server = $this->detect();
 
         return $server === null ? null : self::isSupported($server);
+    }
+
+    /**
+     * Why a server is too old, as a message an administrator can forward to the hoster or show as a screenshot (0.47.1,
+     * review 0.46.2 / 6A): the server and its version, the minimum, why (no security updates; MariaDB before 10.10 also the
+     * known error with time stamps), and that only the hoster can solve it. The same text on the update page, in the
+     * mail of a failed automatic update and in the system status. $minimums: what the version to install needs, if it says
+     * so (requirements.json: mariadb, mysql); otherwise what this version needs.
+     *
+     * @param  array{kind: string, version: string}  $server
+     * @param  array<string, string>  $minimums
+     */
+    public static function tooOldMessage(array $server, array $minimums = [], ?string $locale = null): string
+    {
+        $mariadb = $minimums['mariadb'] ?? self::MIN_MARIADB;
+        $mysql = $minimums['mysql'] ?? self::MIN_MYSQL;
+        $values = ['server' => $server['kind'].' '.$server['version'], 'product' => $server['kind'], 'branch' => implode('.', array_slice(explode('.', $server['version']), 0, 2)),
+            'mariadb' => $mariadb, 'mysql' => $mysql];
+        $parts = [__('system.database_version.too_old', $values, $locale), __('system.database_version.why_security', $values, $locale)];
+        if ($server['kind'] === 'MariaDB' && version_compare($server['version'], '10.10', '<')) {
+            $parts[] = __('system.database_version.why_timestamp', $values, $locale);
+        }
+        $parts[] = __('system.database_version.who', $values, $locale);
+        $parts[] = __('system.database_version.update_refused', $values, $locale);
+
+        return implode(' ', array_map('strval', $parts));
     }
 
     /** The text of the check, e.g. "Database: MariaDB 10.6.28 (needed: MariaDB 10.11 or MySQL 8.4)". */

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Support\Install\Defaults;
 use App\Support\Install\Installer;
+use App\Support\Install\InstallToken;
 use App\Support\Install\Requirements;
 use App\Support\System\Disclaimer;
 use Illuminate\Console\Command;
@@ -88,6 +89,7 @@ class InstallCommand extends Command
         }
 
         $installer->install($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting);
+        app(InstallToken::class)->forget(); // 0.47.1: as the web installer – the token of /install opens nothing any more
         if ($accepted) {
             app(Disclaimer::class)->accept('cli', $adminName.' <'.mb_strtolower($adminEmail).'>');
         } else {

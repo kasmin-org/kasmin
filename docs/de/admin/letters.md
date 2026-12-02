@@ -158,6 +158,23 @@ wurde nach einem Tag gelöscht – starten Sie das PDF neu*; nach 30 Tagen vergi
 **anonymisiert**, enden die PDFs mit Briefen an sie sofort: Eine fertige Datei wird gelöscht, ein PDF, das gerade entsteht,
 schlägt fehl. Der Cronjob löscht außerdem Dateien, die zu keinem laufenden oder fertigen PDF gehören.
 
+**Noch nicht markiert, wenn die Datei gelöscht wird (seit 0.47.1):** Ein Briefe-PDF, dessen Briefe noch nicht mit *Als gedruckt
+markieren* markiert wurden, behält seine Zeile unter *Zu drucken* auch nach dem Löschen der Datei – ohne *Herunterladen*, mit dem
+Knopf und dem Hinweis *Die Datei wurde gelöscht … Haben Sie sie gedruckt, markieren Sie ihre 120 Briefe als gedruckt; sonst
+starten Sie das PDF neu*. Jemand lädt das PDF am Nachmittag herunter, druckt es am nächsten Morgen und vergisst den Knopf: Die
+Briefe lassen sich weiterhin über die Zeile markieren, genau die der Datei, wie vorher. Die Zeile verschwindet, sobald der Knopf
+gedrückt wurde, sobald kein Brief der Datei mehr wartet (inzwischen alle in der Liste markiert oder gelöscht) oder nach 30 Tagen
+mit den anderen PDFs. Etiketten markieren nichts; ihre Zeile geht mit der Datei. Die API sagt dasselbe: `file_available` (die
+Datei lässt sich herunterladen) und `awaits_marking` (die Briefe warten noch auf den Knopf) im Stand des Auftrags (Abschnitt 6).
+
+```text
+  fertig ── 24 h ──► Datei gelöscht ─────────────────────── 30 Tage ──► Zeile weg
+     │                     │
+     │ Herunterladen       │ kein Herunterladen
+     │ Als gedruckt        │ Als gedruckt markieren  (bis gedrückt oder kein Brief der Datei mehr wartet)
+     │ markieren           │
+```
+
 **Wenn es scheitert:** Ein Block, den der Server dreimal ohne Ende abbricht (seine Zeit- oder Speichergrenze), beendet das PDF
 als *fehlgeschlagen*, seine Dateien werden gelöscht – die Briefe bleiben in der Liste, starten Sie es neu (vielleicht mit
 weniger Briefen). Der Cronjob nimmt einen solchen Block nach höchstens 10 Minuten wieder auf (die Sperre eines Blocks). Das Zusammenfügen prüft jeden Block: Fehlt einer (der Server
@@ -297,7 +314,7 @@ Das Mail-Protokoll (`GET /outgoing-mails`) listet Briefe mit dem Status `print` 
 - Kasmin verschickt Briefe nicht selbst (kein Druckdienst) – er macht das PDF.
 - Nur Rechnungen werden hinter einem Brief gedruckt; andere Anhänge werden genannt und getrennt gedruckt.
 - Ein Etikett je Person: Zwei Mitglieder an derselben Anschrift bekommen zwei Etiketten.
-- Ein PDF aus dem Hintergrund bleibt 24 Stunden; danach wird es bei Bedarf neu erstellt. Es wird nicht gemailt: Man lädt es
-  unter *Zu drucken*, über die Glocke oder über die API herunter.
+- Ein PDF aus dem Hintergrund bleibt 24 Stunden; danach wird es bei Bedarf neu erstellt (sein Knopf *Als gedruckt markieren*
+  bleibt, bis er gedrückt wurde). Es wird nicht gemailt: Man lädt es unter *Zu drucken*, über die Glocke oder über die API herunter.
 - Mails, die Kasmin ohne Vorlage schickt – Benachrichtigungen für die Verwaltung, Login-Links und -Codes, die Bestätigung eines
   öffentlichen Formulars, Mails zu Auslagen –, sind nie Briefe: Sie brauchen ein Postfach.

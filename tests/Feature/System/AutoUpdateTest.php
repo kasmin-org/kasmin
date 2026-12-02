@@ -8,10 +8,10 @@ use App\Models\Role;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use App\Support\System\AutoUpdate;
+use App\Support\System\Releases;
 use App\Support\System\Updater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Mockery;
 use RuntimeException;
@@ -39,7 +39,8 @@ class AutoUpdateTest extends TestCase
 
     private function release(string $version, string $published): void
     {
-        Cache::forever('kasmin.latest_release', ['tag' => 'v'.$version, 'version' => $version, 'url' => 'https://example.org/'.$version, 'zip' => 'z', 'sha256' => 's', 'requirements' => null, 'published_at' => $published]);
+        // What the hourly check of GitHub stored (0.47.1); the automatic update reads it and never asks GitHub itself.
+        Settings::set(Releases::LIST, (string) json_encode([['tag' => 'v'.$version, 'url' => 'https://example.org/'.$version, 'zip' => null, 'sha256' => null, 'requirements' => null, 'published_at' => $published]]));
     }
 
     /** @return array<int, string> subjects of the mails so far */

@@ -61,16 +61,45 @@ in the browser, the web server runs it and shows **nothing**. Read via FTP, it l
 ```
 <?php exit; /* Kasmin set-up – this file shows nothing in the browser. Read it via FTP.
 Access code: K7QD-M3XA-9PWR
-Wrong codes: 0 (after 5 the set-up is locked; delete this file for a new code)
+A wrong code is answered after a delay (2 seconds, longer for more wrong codes from the same address); delete this file for a new code.
+Wrong: 368ad6c3d201d3b3 2 1796210400
 */
 ```
 
 - Upper and lower case and the dashes do not matter when you type it.
-- **After 5 wrong codes** the script is locked – for everybody, also with the right code. Delete `kasmin-setup-code.php`
-  via FTP; the next call of the script creates a new code. A right code sets the count back to 0.
+- **A wrong code is answered only after a delay** (since 0.47.1): 2 seconds for the first wrong code of an address,
+  one second more for every further one within an hour, at most 10 seconds. The right code is answered at once and
+  clears the count of its address. The lines `Wrong:` count the wrong codes of each address – as a short hash, not the
+  address itself – and are forgotten after an hour.
+- **Nobody can lock the script for others.** Until 0.47.0, 5 wrong codes of anybody locked it for everybody, also with
+  the right code, until the file was deleted: whoever knew the address of the script could stop the set-up. The code has
+  12 characters from 32 (60 bits); at one guess every few seconds, guessing it would take tens of millions of years even
+  from a thousand addresses at once, so the delay is enough. Several requests at the same time are all counted.
+- **Waiting holds a PHP worker** – and a web host gives a site only a few (often 5 to 20). So that many wrong codes at once
+  cannot stop the site and the other sites of the web space, an address waits only once at a time, and at most 3 wrong
+  codes wait at the same time; the others are answered at once (they are still counted, and the code still cannot be
+  guessed: even 1,000 guesses per second would need more than 30 million years). Who mistypes and tries again after the
+  answer waits as in the table.
+
+  ```text
+  wrong code from 203.0.113.9   1st   2nd   3rd   4th  …  9th and more      right code
+  answered after                2 s   3 s   4 s   5 s     10 s              at once, count cleared
+  another address               not slowed down by the wrong codes of 203.0.113.9
+  ```
+
+- A new code: delete `kasmin-setup-code.php` via FTP; the next call of the script creates a new one.
 - Older versions wrote the code into `kasmin-setup-code.txt`, a file the web server delivered to anybody who asked for
   it. The script deletes such a file when it starts.
 - *Delete this setup script afterwards* (ticked by default) deletes the script and the code file once Kasmin is unpacked.
+
+**The release list and the limit of GitHub (since 0.47.1).** The script reads the list of releases from GitHub. GitHub
+answers at most **60 requests per hour from one IP address** without a login – and on shared hosting many customers
+leave through the same address, so the limit can be used up by others. The script therefore asks GitHub **once per
+call** of the page at most and keeps the list for **10 minutes** in the PHP session of your browser (not in a file:
+nobody else can change it there); reloading, switching the language or installing in that time asks nobody. If the
+limit is reached, the page says so with the time it ends, e.g. *GitHub allows requests again at 14:37 (13:37 UTC), in
+about 23 minutes; then reload this page* – and it does not ask again before that time. The command line asks once per
+run.
 
 Why: the code is the only protection of the script. With it, a stranger could unpack Kasmin into a folder of your web
 space with **their own** database – an installation they control under the address of your organisation.
@@ -90,7 +119,9 @@ themselves the first administrator. Since 0.46.2 `/install` therefore needs a **
 
 Without the token, `/install` shows a page that explains where to find it, with a field to type it (answer `403`). With
 the right token the form opens; the token stays valid until the installation is done, then `/install` is closed for good
-(it only redirects to the start page) and the file `install-token.txt` is deleted. No shell is needed for any of this.
+(it only redirects to the start page), the file `install-token.txt` is deleted and, since 0.47.1, the line
+`KASMIN_INSTALL_TOKEN` is removed from `.env` (every other line of the file stays as it is; an installation of 0.46.2 to
+0.47.0 loses it with its next update). No shell is needed for any of this.
 
 ## With Docker
 

@@ -100,9 +100,10 @@ Jeder Aufruf führt den Scheduler einmal aus. Er sieht auf die Uhr und startet, 
 | lange Aufgaben in Blöcken (`kasmin:continue`: Importe, Nummern, Briefe-PDFs; löscht Briefe-PDFs nach 24 Stunden) | bei jedem Aufruf, höchstens 20 Sekunden (mindestens ein Block) |
 | Veranstaltungen: Status (Anmeldung öffnet, schließt, endet) | bei jedem Aufruf |
 | Webhooks | bei jedem Aufruf |
+| GitHub nach neuen Versionen fragen (eine Abfrage; nie, solange das Limit von GitHub erreicht ist, [warum](upgrading.md#nach-neuen-versionen-fragen-seit-0471)) | höchstens stündlich, auch nach einem Fehlschlag (seit 0.47.1) |
 | automatisches Update (wenn eingeschaltet) | bei jedem Aufruf, wenn eines fällig ist |
 | Mails abholen (Antworten, Rückläufer) | alle 5 Minuten |
-| Systemprüfung (PHP, neue Versionen, Cronjob) | stündlich |
+| Systemprüfung (PHP, die gespeicherte Versionsliste, Cronjob) | stündlich |
 | Gruppen mit Regeln, Automatisierungen | stündlich |
 | Zusammenfassung der Benachrichtigungen | täglich zu ihrer Uhrzeit (7:00) |
 | Datensicherung | täglich ab 2:30 |
@@ -241,7 +242,7 @@ Zeichen). Das Token wird als `Authorization: Bearer <token>` gesendet; Dienste, 
 |---|---|
 | `POST /system/hooks/upgrade` | Führt das Upgrade aus (`kasmin:upgrade`, mit Datensicherung) – rufen Sie ihn auf, nachdem Sie eine neue Version hochgeladen haben |
 | `GET or POST /system/cron` | Führt den Scheduler einmal aus (Mail-Warteschlange, Automatisierungen, Erinnerungen, lange Aufgaben in Blöcken) – rufen Sie ihn alle 5 Minuten oder jede Minute über die Cronjob-Funktion des Hostings auf ([Der Cronjob](#der-cronjob-erforderlich)) |
-| `POST /system/hooks/update` | Die Installation aktualisiert sich selbst, wie *Aktualisieren* auf der Systemseite: lädt die Version herunter und prüft sie, sichert, ersetzt die Dateien. `version=1.2.3` nennt die Version, ohne Angabe die neueste. Die Antwort (JSON) enthält `finish`: Rufen Sie diese Adresse als Nächstes auf, sie aktualisiert die Datenbank mit den neuen Dateien. `updated: false` heißt, es gab nichts Neueres. Nicht in Docker. |
+| `POST /system/hooks/update` | Die Installation aktualisiert sich selbst, wie *Aktualisieren* auf der Systemseite: lädt die Version herunter und prüft sie, sichert, ersetzt die Dateien. `version=1.2.3` nennt die Version, ohne Angabe die neueste; dafür fragt er GitHub einmal mehr nach der Liste (gezählt, höchstens einmal pro Minute, nicht solange das Limit von GitHub erreicht ist). Die Antwort (JSON) enthält `finish`: Rufen Sie diese Adresse als Nächstes auf, sie aktualisiert die Datenbank mit den neuen Dateien. `updated: false` heißt, es gab nichts Neueres. Nicht in Docker. |
 | `POST /system/hooks/demo` | Nur Demo-Instanzen (`APP_ENV=demo`): installiert Kasmin mit erfundenen Demodaten, wenn die Datenbank leer ist |
 
 Verwenden Sie nur HTTPS. Ein falsches oder fehlendes Token ergibt die Antwort „404 Not Found“. So lassen sich die Hooks nicht entdecken.
@@ -269,13 +270,37 @@ Was Kasmin dagegen tut:
 - **Eine neue Installation** auf einem älteren Server wird mit einer klaren Meldung abgelehnt: vom Setup-Skript
   `kasmin-setup.php`, von `/install` und von `php artisan kasmin:install`; `php artisan kasmin:requirements` scheitert.
 - **Eine bestehende Installation** auf einem älteren Server läuft weiter. Der Systemstatus zeigt eine **Warnung**
-  *Version des Datenbankservers – MariaDB 10.6.28 wird nicht mehr unterstützt …*. Bitten Sie Ihr Hosting, die Datenbank auf
+  *Version des Datenbankservers* mit der Meldung unten. Bitten Sie Ihr Hosting, die Datenbank auf
   einen neueren Server zu verschieben (die meisten bieten MariaDB 10.11 oder 11.x); eine Sicherung von Kasmin lässt sich
   dort wiederherstellen ([Aktualisieren → Sicherung wiederherstellen](upgrading.md)).
   **Updates halten dort an:** Das Selbst-Update prüft den Datenbankserver, den eine neuere Version braucht (ihre
   `requirements.json`), und startet nicht – die Liste der Prüfungen zeigt z. B. *MariaDB 10.6.28 >= 10.11* als nicht
-  erfüllt –, bis die Datenbank auf einem neueren Server liegt. Das Update auf 0.46.2 selbst läuft noch (die Version davor
-  kennt die Prüfung nicht).
+  erfüllt –, bis die Datenbank auf einem neueren Server liegt. Ohne `requirements.json` gilt, was die installierte Version
+  braucht (eine neuere braucht nie weniger). Das Update auf 0.46.2 selbst läuft noch (die Version davor kennt die Prüfung
+  nicht).
+
+**Die Meldung für das Hosting (seit 0.47.1).** Lösen kann das nur das Hosting, deshalb sagt Kasmin es so, dass Sie es
+unverändert weiterleiten können – die Update-Seite zeigt es in einem roten Kasten statt des Knopfs *Jetzt auf … aktualisieren*
+(gut für einen Screenshot), der Systemstatus zeigt denselben Text, und ein abgelehntes automatisches Update mailt ihn an die
+Administrator:innen:
+
+```text
+Das Update ist nicht möglich: Der Datenbankserver ist zu alt
+
+Der Datenbankserver ist für neue Versionen von Kasmin zu alt. Datenbankserver: MariaDB 10.6.28. Nötig: mindestens
+MariaDB 10.11 oder MySQL 8.4. Warum: MariaDB 10.6 erhält von seinen Herstellern keine Sicherheitsupdates mehr – gefundene
+Sicherheitslücken bleiben offen, und neuere Versionen von Kasmin werden damit nicht getestet. Außerdem hat MariaDB vor
+10.10 einen bekannten Fehler mit Zeitstempeln: Es setzt manche Zeitspalten bei jeder Änderung einer Zeile von selbst auf
+die aktuelle Zeit, was Wartelisten durcheinanderbringt und Login-Links ungültig macht. Was zu tun ist: Das lässt sich
+weder in Kasmin noch von seinen Administrator:innen lösen. Das Hosting (der Betreiber des Webspace) muss den
+Datenbankserver aktualisieren oder eine neuere Datenbank anbieten – MariaDB 10.11 oder neuer bzw. MySQL 8.4 oder neuer;
+die Daten kommen dann mit einer Sicherung von Kasmin hinüber. Bitte leiten Sie diese Meldung oder einen Screenshot davon
+an Ihr Hosting weiter. Bis dahin installiert das Selbst-Update keine neuere Version von Kasmin, auch keinen
+Sicherheits-Patch; diese Installation läuft so weiter, wie sie ist.
+```
+
+Der Satz zu den Zeitstempeln erscheint nur bei MariaDB vor 10.10 (MySQL 8.0 hat diesen Fehler nicht); das Minimum ist das
+der Version, die installiert werden soll. In englischen Installationen ist der Text englisch.
 
 Beispiel: Ein Hosting mit MariaDB 10.6.28 → das Setup-Skript bricht ab mit *Der Datenbankserver ist MariaDB 10.6.28. Kasmin
 braucht MariaDB 10.11 oder MySQL 8.4 oder neuer …*; mit MariaDB 10.11.9 oder MySQL 8.4.3 geht die Installation weiter.

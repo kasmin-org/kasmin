@@ -743,7 +743,9 @@ Scopes `mail:read` / `mail:write`.
   je Datei: erneut aufgerufen antwortet es mit `changed` 0 und `already_marked` true (`marked_at` im Auftrag sagt, wann). `409`,
   solange das PDF entsteht oder wenn es fehlschlug, `422` bei Etiketten, `404`, wenn der Token nicht jeden Brief der Datei sieht.
   Die Briefe gelten als von der Person des Tokens gedruckt. Jeder Block läuft mit den Rechten des Tokens, das den Auftrag
-  gestartet hat; ein inzwischen widerrufenes Token beendet ihn (`failed`).
+  gestartet hat; ein inzwischen widerrufenes Token beendet ihn (`failed`). Seit 0.47.1 nennt der Stand `file_available` (die Datei
+  lässt sich herunterladen) und `awaits_marking` (ihre Briefe warten noch auf `/printed` – auch nachdem die Datei gelöscht wurde,
+  wie der Knopf auf der Seite; das `410` des Downloads nennt dann den Aufruf).
 - `GET /bad-addresses` – Adressen, die als nicht vorhanden zurückgekommen sind; `POST /bad-addresses/{number}/clear`, wenn eine
   Adresse wieder funktioniert.
 - `GET /sender-profiles` – der eine Absender der Installation (Name, Absender, Antwortadresse, Name des Mailkontos).

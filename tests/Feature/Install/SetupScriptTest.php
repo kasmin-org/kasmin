@@ -51,28 +51,167 @@ class SetupScriptTest extends TestCase
         $this->assertSame($code, \ks_access_code($this->dir)['code'], 'the code stays the same');
     }
 
-    public function test_wrong_access_codes_are_counted_and_lock_the_script(): void
+    public function test_wrong_access_codes_are_delayed_per_address_and_never_lock_the_script(): void
     {
+        // 0.47.1 (review 0.46.2 / 5B): before, 5 wrong codes of anybody locked the script for everybody.
+        $slept = [];
+        $sleep = function (int $seconds) use (&$slept): void {
+            $slept[] = $seconds;
+        };
         $code = \ks_access_code($this->dir)['code'];
-        $this->assertTrue(\ks_check_access_code($this->dir, strtolower(str_replace('-', ' ', $code))), 'case and dashes do not matter');
-        for ($i = 1; $i <= 5; $i++) {
-            $this->assertFalse(\ks_check_access_code($this->dir, 'WRONG-CODE-'.$i));
-            $this->assertSame($i, \ks_access_code($this->dir)['attempts']);
+        $this->assertTrue(\ks_check_access_code($this->dir, strtolower(str_replace('-', ' ', $code)), '198.51.100.7', $sleep), 'case and dashes do not matter');
+        $this->assertSame([], $slept, 'the right code is answered at once');
+        $start = time() - 200;
+        for ($i = 1; $i <= 12; $i++) { // one after the other: each one after the answer to the one before
+            $this->assertFalse(\ks_check_access_code($this->dir, 'WRONG-CODE-'.$i, '203.0.113.9', $sleep, $start + 11 * $i));
         }
-        try {
-            \ks_check_access_code($this->dir, $code);
-            $this->fail('the script is locked after 5 wrong codes, also for the right one');
-        } catch (RuntimeException $e) {
-            $this->assertStringContainsString('Too many wrong access codes', $e->getMessage());
-        }
+        $this->assertSame([2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 10], $slept, '2 seconds, a little more for every further wrong code, at most 10');
+        $file = (string) file_get_contents($this->dir.'/kasmin-setup-code.php');
+        $this->assertStringNotContainsString('203.0.113.9', $file, 'no address in plain text');
+        $this->assertSame([12], array_column(\ks_access_code($this->dir)['wrong'], 0));
+
+        // Nobody is locked out: the right code works at once from another address – and from the same one.
+        $slept = [];
+        $this->assertTrue(\ks_check_access_code($this->dir, $code, '198.51.100.7', $sleep));
+        $this->assertFalse(\ks_check_access_code($this->dir, 'X', '198.51.100.7', $sleep));
+        $this->assertSame([2], $slept, 'the wrong codes of another address do not slow this one down');
+        $this->assertTrue(\ks_check_access_code($this->dir, $code, '203.0.113.9', $sleep));
+        $this->assertSame([1], array_column(\ks_access_code($this->dir)['wrong'], 0), 'the right code clears the count of its address');
+
+        // After an hour the count starts again; the file keeps the code.
+        $slept = [];
+        $this->assertFalse(\ks_check_access_code($this->dir, 'X', '198.51.100.7', $sleep, time() + 3601));
+        $this->assertSame([2], $slept);
+        $this->assertSame($code, \ks_access_code($this->dir)['code']);
+
+        // A code file of 0.46.2 (with its count of wrong codes) still works: the old count no longer locks anything.
+        file_put_contents($this->dir.'/kasmin-setup-code.php', "<?php exit; /* Kasmin set-up\nAccess code: {$code}\nWrong codes: 5 (after 5 the set-up is locked; delete this file for a new code)\n*/\n");
+        $this->assertTrue(\ks_check_access_code($this->dir, $code, '198.51.100.7', $sleep));
 
         unlink($this->dir.'/kasmin-setup-code.php'); // what the person does via FTP
         $new = \ks_access_code($this->dir)['code'];
         $this->assertNotSame($code, $new);
-        $this->assertTrue(\ks_check_access_code($this->dir, $new));
-        $this->assertFalse(\ks_check_access_code($this->dir, 'X'));
-        $this->assertTrue(\ks_check_access_code($this->dir, $new));
-        $this->assertSame(0, \ks_access_code($this->dir)['attempts'], 'the right code resets the count');
+        $this->assertTrue(\ks_check_access_code($this->dir, $new, '198.51.100.7', $sleep));
+    }
+
+    public function test_many_wrong_codes_at_once_hold_only_a_few_php_workers(): void
+    {
+        // Review before 0.47.1: every waiting answer holds a PHP worker; 100 wrong codes at once held 100 of them.
+        $slept = [];
+        $sleep = function (int $seconds) use (&$slept): void {
+            $slept[] = $seconds;
+        };
+        $code = \ks_access_code($this->dir)['code'];
+        $now = time();
+        for ($i = 1; $i <= 20; $i++) {
+            $this->assertFalse(\ks_check_access_code($this->dir, 'WRONG-'.$i, '203.0.113.9', $sleep, $now));
+        }
+        $this->assertSame([2], $slept, 'one address waits once at a time; the other requests are answered at once');
+        $this->assertSame([20], array_column(\ks_access_code($this->dir)['wrong'], 0), 'all are counted');
+
+        $slept = [];
+        foreach (['198.51.100.1', '198.51.100.2', '198.51.100.3', '198.51.100.4'] as $address) {
+            $this->assertFalse(\ks_check_access_code($this->dir, 'WRONG', $address, $sleep, $now));
+        }
+        $this->assertSame([2, 2], $slept, 'at most '.KASMIN_CODE_MAX_WAITING.' wait at the same time');
+        $this->assertTrue(\ks_check_access_code($this->dir, $code, '198.51.100.5', $sleep, $now), 'the right code works meanwhile');
+
+        // Once the answers are sent, the next wrong code of the address waits again, a little longer.
+        $slept = [];
+        $this->assertFalse(\ks_check_access_code($this->dir, 'WRONG', '203.0.113.9', $sleep, $now + 11));
+        $this->assertSame([10], $slept);
+    }
+
+    public function test_the_release_list_is_kept_ten_minutes_in_the_session_and_fetched_once(): void
+    {
+        // 0.47.1 (review 0.46.2 / 9B): GitHub allows 60 requests an hour per IP address, shared on a web host.
+        $prefix = 'https://github.com/kasmin-org/kasmin/releases/download/';
+        $calls = 0;
+        $get = function (string $url) use (&$calls, $prefix): string {
+            $calls++;
+
+            return (string) json_encode([['tag_name' => 'v1.2.0', 'html_url' => 'https://github.com/kasmin-org/kasmin/releases/tag/v1.2.0', 'published_at' => '2027-01-01T00:00:00Z',
+                'body' => str_repeat('Release notes ', 500), 'author' => ['login' => 'someone'],
+                'assets' => [['name' => 'kasmin-v1.2.0.zip', 'browser_download_url' => $prefix.'v1.2.0/kasmin-v1.2.0.zip', 'uploader' => ['login' => 'someone']]]]]);
+        };
+        $session = [];
+        $now = 1_800_000_000;
+        $list = \ks_github_releases($get, $session, $now);
+        $this->assertSame(['v1.2.0'], array_column(\ks_release_list(false, null, $list), 'tag'));
+        $this->assertSame(['v1.2.0'], array_column(\ks_release_list(false, null, \ks_github_releases($get, $session, $now + 599)), 'tag'));
+        $this->assertSame(1, $calls, 'one request in ten minutes');
+        $this->assertStringNotContainsString('Release notes', (string) json_encode($session), 'only what the script needs is kept');
+        $this->assertStringNotContainsString('someone', (string) json_encode($session));
+        \ks_github_releases($get, $session, $now + 601);
+        $this->assertSame(2, $calls, 'asked again after ten minutes');
+        \ks_github_releases($get);
+        $this->assertSame(3, $calls, 'the command line has no session');
+
+        // The limit of GitHub: a clear message with the time it ends, and no further request until then.
+        $limited = function () use (&$calls, $now): string {
+            $calls++;
+            \ks_check_rate_limit(403, ['x-ratelimit-remaining' => '0', 'x-ratelimit-reset' => (string) ($now + 1800)], $now);
+
+            return '[]';
+        };
+        $session = [];
+        try {
+            \ks_github_releases($limited, $session, $now);
+            $this->fail('the limit is reported');
+        } catch (\KasminRateLimited $e) {
+            $this->assertSame($now + 1800, $e->reset);
+            $de = \ks_rate_limit_message($e, 'de', $now);
+            $this->assertStringContainsString('60 Abfragen pro Stunde', $de);
+            $this->assertStringContainsString(gmdate('H:i', $now + 1800).' UTC', $de);
+            $this->assertStringContainsString('in etwa 30 Minuten', $de);
+            $this->assertStringContainsString('in about 30 minutes', \ks_rate_limit_message($e, 'en', $now));
+        }
+        $calls = 0;
+        try {
+            \ks_github_releases($limited, $session, $now + 600);
+            $this->fail('still limited');
+        } catch (\KasminRateLimited $e) {
+            $this->assertSame(0, $calls, 'not asked before the reset');
+        }
+        $this->assertSame(['v1.2.0'], array_column(\ks_release_list(false, null, \ks_github_releases($get, $session, $now + 1801)), 'tag'), 'after the reset');
+
+        // Other refusals are no limit (403 with requests left, 500); 429 with none left is one.
+        \ks_check_rate_limit(403, ['x-ratelimit-remaining' => '12'], $now);
+        \ks_check_rate_limit(500, ['x-ratelimit-remaining' => '0'], $now);
+        $this->expectException(\KasminRateLimited::class);
+        \ks_check_rate_limit(429, ['x-ratelimit-remaining' => '0'], $now);
+    }
+
+    public function test_a_reset_of_the_github_limit_far_away_waits_at_most_an_hour(): void
+    {
+        // Review before 0.47.1: GitHub counts per hour; a reset days away comes from a wrong clock of the server.
+        $now = 1_800_000_000;
+        try {
+            \ks_check_rate_limit(403, ['x-ratelimit-remaining' => '0', 'x-ratelimit-reset' => (string) ($now + 30 * 86400)], $now);
+            $this->fail('the limit is reported');
+        } catch (\KasminRateLimited $e) {
+            $this->assertSame($now + 3600, $e->reset);
+        }
+    }
+
+    public function test_the_session_that_keeps_the_release_list_has_a_safe_cookie(): void
+    {
+        // Review before 0.47.1: the session decides which releases are offered; its cookie was PHP's default.
+        $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
+        $web = substr($script, (int) strpos($script, '// Web'));
+        $this->assertSame(1, preg_match('/session_name\(\'kasmin_setup\'\);\s*session_start\(\[(.*?)\]\);/s', $web, $start), 'a cookie of its own');
+        foreach (["'cookie_httponly' => true", "'cookie_samesite' => 'Strict'", "'use_strict_mode' => true", "'use_only_cookies' => true", "'cookie_secure' =>"] as $option) {
+            $this->assertStringContainsString($option, $start[1] ?? '');
+        }
+        $this->assertSame(1, substr_count($web, 'session_start('));
+    }
+
+    public function test_the_web_page_asks_github_at_most_once_per_call(): void
+    {
+        $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
+        $web = substr($script, (int) strpos($script, '// Web'));
+        $this->assertSame(1, substr_count($web, 'ks_github_releases('), 'one request per call, shared by the installation and the list');
+        $this->assertSame(0, substr_count($web, 'ks_release_list($development)'), 'never a second fetch through ks_release_list()');
     }
 
     public function test_the_release_list_is_not_cached_in_the_temporary_folder_and_takes_only_kasmin_downloads(): void

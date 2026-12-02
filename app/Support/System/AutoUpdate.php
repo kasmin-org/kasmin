@@ -121,6 +121,7 @@ class AutoUpdate
     /** @param  array<string, mixed>  $state */
     private function finish(array $state): string
     {
+        $env = app(EnvUpgrade::class)->apply(); // 0.47.1: also when the release has no migrations
         if ($this->schema->status(fresh: true) === SchemaStatus::UpgradeRequired) {
             Artisan::call('kasmin:upgrade', ['--no-backup' => true]); // the backup was made before the files were replaced
         }
@@ -134,7 +135,8 @@ class AutoUpdate
         if (version_compare($version, (string) $state['installing'], '<')) {
             return 'not installed'; // the files were rolled back; the failure was already reported
         }
-        $this->mail('done', ['version' => $version, 'from' => (string) ($state['from'] ?? '')], self::changes($version));
+        $report = $env === [] ? '' : '<ul>'.implode('', array_map(fn (string $line) => '<li>'.e($line).'</li>', $env)).'</ul>';
+        $this->mail('done', ['version' => $version, 'from' => (string) ($state['from'] ?? '')], $report.self::changes($version));
         Audit::record('system.auto_updated', null, null, ['from' => $state['from'] ?? null, 'to' => $version], 'system');
 
         return 'done';

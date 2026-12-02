@@ -100,9 +100,10 @@ Every call runs the scheduler once. It looks at the clock and starts what is due
 | long tasks in blocks (`kasmin:continue`: imports, numbers, letters PDFs; deletes letters PDFs after 24 hours) | every call, at most 20 seconds (at least one block) |
 | events: status (registration opens, closes, ends) | every call |
 | webhooks | every call |
+| asking GitHub for new versions (one request; never while GitHub's limit is reached, [why](upgrading.md#checking-for-new-versions-since-0471)) | at most hourly, also after a failure (since 0.47.1) |
 | automatic update (when switched on) | every call, when one is due |
 | fetching mail (replies, bounces) | every 5 minutes |
-| system check (PHP, new versions, cron) | hourly |
+| system check (PHP, the stored list of versions, cron) | hourly |
 | groups with rules, automations | hourly |
 | notification digest | daily at its time (7:00) |
 | backup | daily from 2:30 |
@@ -237,7 +238,7 @@ characters). The token is sent as `Authorization: Bearer <token>`; services that
 | Hook | Purpose |
 |---|---|
 | `POST /system/hooks/upgrade` | Runs the upgrade (`kasmin:upgrade`, with backup) – call it after uploading a new release |
-| `POST /system/hooks/update` | The installation updates itself, like *Update* on the system page: downloads and verifies the release, backs up, replaces the files. `version=1.2.3` names the version, without it the latest one. The answer (JSON) holds `finish`: call this address next, it updates the database with the new files. `updated: false` means there was nothing newer. Not in Docker. |
+| `POST /system/hooks/update` | The installation updates itself, like *Update* on the system page: downloads and verifies the release, backs up, replaces the files. `version=1.2.3` names the version, without it the latest one; it asks GitHub once more for the list (counted, at most once a minute, not while GitHub's limit is reached). The answer (JSON) holds `finish`: call this address next, it updates the database with the new files. `updated: false` means there was nothing newer. Not in Docker. |
 | `GET or POST /system/cron` | Runs the scheduler once (mail queue, automations, reminders, long tasks in blocks) – call it every 5 minutes or every minute from the hosting's cron job function ([The cron job](#the-cron-job-required)) |
 | `POST /system/hooks/demo` | Demo instances only (`APP_ENV=demo`): installs Kasmin with fictitious demo data if the database is empty |
 
@@ -266,12 +267,34 @@ What Kasmin does about it:
 - **A new installation** on an older server is refused with a clear message: by the set-up script `kasmin-setup.php`,
   by `/install`, by `php artisan kasmin:install`, and `php artisan kasmin:requirements` fails.
 - **An existing installation** on an older server keeps working. The system status shows a **warning**
-  *Version of the database server – MariaDB 10.6.28 is no longer supported …*. Ask your hoster to move the database to a
+  *Version of the database server* with the message below. Ask your hoster to move the database to a
   newer server (most offer MariaDB 10.11 or 11.x); a backup made by Kasmin can be restored there
   ([Upgrading → Restoring a backup](upgrading.md)).
-  **Updates stop there:** the self-update checks the database server a newer version needs (its `requirements.json`)
-  and refuses to start – the list of checks shows e.g. *MariaDB 10.6.28 >= 10.11* as not met – until the database is on a
-  newer server. The update to 0.46.2 itself still runs (the version before does not know the check).
+  **Updates stop there:** the self-update checks the database server a newer version needs (its `requirements.json`;
+  without one, what the installed version needs – a newer one never needs less) and refuses to start – the list of checks
+  shows e.g. *MariaDB 10.6.28 >= 10.11* as not met – until the database is on a newer server. The update to 0.46.2 itself
+  still runs (the version before does not know the check).
+
+**The message for the hoster (since 0.47.1).** Only the hoster can solve this, so Kasmin says it in a way you can forward
+as it is – the update page shows it in a red box instead of the button *Update to … now* (good for a screenshot), the system
+status shows the same text, and an automatic update that is refused mails it to the administrators:
+
+```text
+The update is not possible: the database server is too old
+
+The database server is too old for new versions of Kasmin. Database server: MariaDB 10.6.28. Needed: at least
+MariaDB 10.11 or MySQL 8.4. Why: MariaDB 10.6 no longer receives security updates from its makers – security holes
+found in it stay open, and newer versions of Kasmin are not tested with it. In addition, MariaDB before 10.10 has a
+known error with time stamps: it sets some time columns to the current time by itself on every change of a row, which
+mixes up waiting lists and makes login links invalid. What to do: this cannot be solved in Kasmin, nor by its
+administrators. The hoster (the operator of the web space) has to upgrade the database server or offer a newer
+database – MariaDB 10.11 or newer, or MySQL 8.4 or newer; the data are then moved with a backup of Kasmin. Please
+forward this message or a screenshot of it to your hoster. Until then the self-update installs no newer version of
+Kasmin, also no security patch; this installation keeps working as it is.
+```
+
+The sentence about time stamps appears only for MariaDB before 10.10 (MySQL 8.0 does not have this error); the minimum is
+the one of the version to install. In German installations the text is German.
 
 Example: a hoster with MariaDB 10.6.28 → the set-up script stops with *The database server is MariaDB 10.6.28. Kasmin
 needs MariaDB 10.11 or MySQL 8.4 or newer …*; with MariaDB 10.11.9 or MySQL 8.4.3 the installation goes ahead.

@@ -107,15 +107,40 @@ return [
     'debug' => [
         'label' => 'Fehlerdetails (APP_DEBUG)',
         'on' => 'APP_DEBUG ist eingeschaltet: Ein Fehler zeigt allen seine Details – mit dem SQL und Daten von Personen. Setzen Sie APP_DEBUG=false in der Datei .env der Installation (per FTP oder im Dateimanager Ihres Hostings).',
+        'notification_title' => 'Fehlerdetails sind eingeschaltet (APP_DEBUG)',
     ],
     'log' => [
         'label' => 'Protokoll',
         'single' => 'Das Protokoll ist eine einzige Datei, die ohne Grenze wächst (LOG_STACK=single). Setzen Sie LOG_STACK=daily und LOG_DAILY_DAYS=14 in der Datei .env: eine Datei pro Tag, 14 Tage aufbewahrt.',
         'level' => 'Das Protokoll schreibt auch Informationen und Debug-Meldungen (LOG_LEVEL). Setzen Sie LOG_LEVEL=warning in der Datei .env: nur Warnungen und Fehler.',
     ],
+    // 0.47.1 (Review 0.46.2 / 1B, 3B): was ein Update selbst in der .env ändert – im Bericht des Updates.
+    // 0.47.1: die Abfragen neuer Versionen bei GitHub (höchstens eine pro Stunde durch den Cronjob).
+    'github' => [
+        'label' => 'Update-Prüfung (GitHub)',
+        'limited' => 'GitHub-Limit erreicht (gemeinsame IP-Adresse des Hosters), nächste Prüfung um :time.',
+        'never' => 'Noch nicht gefragt – der Cronjob fragt in den nächsten Minuten.',
+        'last_ok' => 'Zuletzt gefragt :time.',
+        'last_failed' => 'Zuletzt gefragt :time, ohne Antwort (:error).',
+        'requests' => '{0} Keine Abfrage in den letzten 24 Stunden.|{1} 1 Abfrage in den letzten 24 Stunden.|[2,*] :count Abfragen in den letzten 24 Stunden.',
+        'remaining' => 'GitHub erlaubt von dieser Adresse in dieser Stunde noch :count.',
+        'next' => 'Nächste Prüfung um :time.',
+        'limit_short' => 'GitHub-Limit erreicht',
+    ],
+    'env_upgrade' => [
+        'changed' => 'Datei .env: :name von :from auf :to geändert (der alte Vorgabewert; jeder andere Wert wäre geblieben).',
+        'token_removed' => 'Datei .env: KASMIN_INSTALL_TOKEN entfernt (das Einmal-Token der Installation wird nicht mehr gebraucht).',
+        'not_writable' => 'Die Datei .env konnte nicht geändert werden (keine Schreibrechte). Bitte ändern Sie LOG_STACK=single auf daily und LOG_LEVEL=debug auf warning per FTP oder im Dateimanager Ihres Hostings.',
+    ],
     'database_version' => [
         'label' => 'Version des Datenbankservers',
         'old' => ':server wird nicht mehr unterstützt: Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer. Kasmin läuft weiter, aber ältere Server erhalten keine Sicherheitsupdates mehr und neuere Kasmin-Versionen werden nicht mit ihnen getestet; das Selbst-Update installiert eine neuere Version erst, wenn der Server neu genug ist. Bitten Sie Ihr Hosting, die Datenbank auf einen neueren Server zu verschieben.',
+        'update_title' => 'Das Update ist nicht möglich: Der Datenbankserver ist zu alt',
+        'too_old' => 'Der Datenbankserver ist für neue Versionen von Kasmin zu alt. Datenbankserver: :server. Nötig: mindestens MariaDB :mariadb oder MySQL :mysql.',
+        'why_security' => 'Warum: :product :branch erhält von seinen Herstellern keine Sicherheitsupdates mehr – gefundene Sicherheitslücken bleiben offen, und neuere Versionen von Kasmin werden damit nicht getestet.',
+        'why_timestamp' => 'Außerdem hat MariaDB vor 10.10 einen bekannten Fehler mit Zeitstempeln: Es setzt manche Zeitspalten bei jeder Änderung einer Zeile von selbst auf die aktuelle Zeit, was Wartelisten durcheinanderbringt und Login-Links ungültig macht.',
+        'who' => 'Was zu tun ist: Das lässt sich weder in Kasmin noch von seinen Administrator:innen lösen. Das Hosting (der Betreiber des Webspace) muss den Datenbankserver aktualisieren oder eine neuere Datenbank anbieten – MariaDB :mariadb oder neuer bzw. MySQL :mysql oder neuer; die Daten kommen dann mit einer Sicherung von Kasmin hinüber. Bitte leiten Sie diese Meldung oder einen Screenshot davon an Ihr Hosting weiter.',
+        'update_refused' => 'Bis dahin installiert das Selbst-Update keine neuere Version von Kasmin, auch keinen Sicherheits-Patch; diese Installation läuft so weiter, wie sie ist.',
     ],
     'engine' => [
         'label' => 'Speicher-Engine der Tabellen', 'ok' => 'alle :count Tabellen verwenden InnoDB', 'error' => ':count Tabellen verwenden nicht InnoDB: :tables',

@@ -153,7 +153,7 @@ class ErrorsAndLogTest extends TestCase
         foreach (['de', 'en'] as $locale) {
             $this->assertStringNotContainsString('Robin Secret', $notice->text('message', $locale), $locale);
         }
-        $this->assertSame(['Robin Secret'], array_values(array_filter([str_contains(implode(' ', $bookings->failures), 'Robin Secret') ? 'Robin Secret' : null])), 'the page Periods still names the document with the payer');
+        $this->assertStringContainsString('Robin Secret', implode(' ', $bookings->failures), 'the page Periods still names the document with the payer');
 
         $this->assertNotSame([], $messages);
         $log = implode("\n", array_map(fn (MessageLogged $m) => $m->message.' '.json_encode($m->context), $messages));

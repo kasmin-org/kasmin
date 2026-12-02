@@ -66,6 +66,21 @@ class ReleaseCheckTest extends TestCase
         app(SystemStatus::class)->checks();
     }
 
+    /**
+     * How many requests reached GitHub so far (the fake counts them in between).
+     *
+     * @phpstan-impure
+     */
+    private function requests(): int
+    {
+        return $this->requests;
+    }
+
+    private function latestVersion(): ?string
+    {
+        return app(Releases::class)->latest()['version'] ?? null;
+    }
+
     private function admin(): Person
     {
         $person = Person::factory()->create(['locale' => 'en']);
@@ -88,7 +103,7 @@ class ReleaseCheckTest extends TestCase
             $this->cronRun();
             $this->travel(1)->minutes();
         }
-        $this->assertSame(1, $this->requests, 'a failure is kept: not asked again every minute');
+        $this->assertSame(1, $this->requests(), 'a failure is kept: not asked again every minute');
         $this->assertNull(app(Releases::class)->latest());
         $this->assertStringContainsString('without an answer (HTTP 500)', (string) $this->githubCheck()['detail']);
 
@@ -97,8 +112,8 @@ class ReleaseCheckTest extends TestCase
             $this->cronRun();
             $this->travel(1)->minutes();
         }
-        $this->assertSame(2, $this->requests, 'once more after an hour');
-        $this->assertSame('1.1.0', app(Releases::class)->latest()['version'] ?? null);
+        $this->assertSame(2, $this->requests(), 'once more after an hour');
+        $this->assertSame('1.1.0', $this->latestVersion());
         $this->assertTrue(app(Releases::class)->updateAvailable());
         $check = $this->githubCheck();
         $this->assertSame('ok', $check['status']);
@@ -110,7 +125,7 @@ class ReleaseCheckTest extends TestCase
         $this->actingAs($this->admin());
         Livewire::test(SystemUpdate::class)->assertSee('Check for updates');
         app(SystemStatus::class)->checks();
-        $this->assertSame(2, $this->requests);
+        $this->assertSame(2, $this->requests());
 
         // The requests of the last 24 hours: after a day the old ones are no longer counted.
         $this->travel(22)->hours();
@@ -122,7 +137,7 @@ class ReleaseCheckTest extends TestCase
         $reset = now()->addMinutes(150);
         $this->answer = [403, ['X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => (string) $reset->getTimestamp(), 'X-RateLimit-Limit' => '60']];
         $this->cronRun();
-        $this->assertSame(1, $this->requests);
+        $this->assertSame(1, $this->requests());
         $check = $this->githubCheck();
         $this->assertSame('warning', $check['status']);
         $this->assertStringContainsString('GitHub limit reached (IP address shared with other customers of the hoster), next check at '.SystemUpdate::time($reset).'.', (string) $check['detail']);
@@ -137,39 +152,39 @@ class ReleaseCheckTest extends TestCase
         $this->actingAs($this->admin());
         Livewire::test(SystemUpdate::class)->call('check')->assertSeeHtml('data-update-github-limit')
             ->assertSee('GitHub limit reached (IP address shared with other customers of the hoster), next check at '.SystemUpdate::time($reset));
-        $this->assertSame(1, $this->requests);
+        $this->assertSame(1, $this->requests());
 
         // After the reset the cron job asks again.
         $this->answer = [200, []];
         $this->travelTo($reset->copy()->addMinute());
         $this->cronRun();
-        $this->assertSame(2, $this->requests);
+        $this->assertSame(2, $this->requests());
         $this->assertSame('ok', $this->githubCheck()['status']);
-        $this->assertSame('1.1.0', app(Releases::class)->latest()['version'] ?? null);
+        $this->assertSame('1.1.0', $this->latestVersion());
 
         // An answer that uses up the last request: nobody asks before the reset, also not by hand.
         $this->travel(61)->minutes();
         $this->answer = [200, ['X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => (string) now()->addMinutes(20)->getTimestamp()]];
         $this->cronRun();
-        $this->assertSame(3, $this->requests);
+        $this->assertSame(3, $this->requests());
         $this->travel(2)->minutes();
         Livewire::test(SystemUpdate::class)->call('check')->assertSeeHtml('data-update-github-limit');
-        $this->assertSame(3, $this->requests);
+        $this->assertSame(3, $this->requests());
     }
 
     public function test_check_now_asks_once_and_is_counted(): void
     {
         $this->actingAs($this->admin());
         $page = Livewire::test(SystemUpdate::class)->call('check')->assertSet('target', '1.1.0')->assertDontSeeHtml('data-update-github-limit');
-        $this->assertSame(1, $this->requests);
+        $this->assertSame(1, $this->requests());
         $page->call('check')->call('check');
-        $this->assertSame(1, $this->requests, 'a double click asks once: at most once a minute');
+        $this->assertSame(1, $this->requests(), 'a double click asks once: at most once a minute');
         $this->travel(61)->seconds();
         $page->call('check');
-        $this->assertSame(2, $this->requests);
+        $this->assertSame(2, $this->requests());
         $this->assertStringContainsString('2 requests in the last 24 hours.', (string) $this->githubCheck()['detail']);
         // The cron job counts from the last request: not again before an hour has passed.
         $this->cronRun();
-        $this->assertSame(2, $this->requests);
+        $this->assertSame(2, $this->requests());
     }
 }

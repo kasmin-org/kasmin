@@ -106,8 +106,7 @@ class EnvUpgradeTest extends TestCase
     public function test_the_upgrade_in_the_browser_and_the_automatic_update_report_it(): void
     {
         file_put_contents($this->dir.'/.env', "LOG_STACK=single\nLOG_LEVEL=debug\n");
-        $this->artisan('kasmin:upgrade', ['--no-backup' => true]) // @phpstan-ignore method.nonObject
-            ->expectsOutputToContain('File .env: LOG_STACK changed from single to daily')->expectsOutputToContain('LOG_LEVEL changed from debug to warning')->assertSuccessful();
+        $this->artisan('kasmin:upgrade', ['--no-backup' => true])->expectsOutputToContain('File .env: LOG_STACK changed from single to daily')->expectsOutputToContain('LOG_LEVEL changed from debug to warning')->assertSuccessful(); // @phpstan-ignore method.nonObject
         $this->assertSame("LOG_STACK=daily\nLOG_LEVEL=warning\n", $this->env());
 
         // The automatic update finishes in the next run of the cron job and mails the administrators what it did.

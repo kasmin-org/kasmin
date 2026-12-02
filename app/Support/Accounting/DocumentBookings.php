@@ -873,7 +873,7 @@ class DocumentBookings
         return match (true) {
             $document instanceof Invoice => [$document->type === 'credit_note' ? 'credit_note' : 'invoice', ['number' => (string) ($document->number ?? $document->id)], ($document->type === 'credit_note' ? 'credit note' : 'invoice').' id '.$document->id],
             $document instanceof Payment => ['payment', ['date' => $document->paid_on->isoFormat('L'), 'payer' => (string) ($document->payer_name ?? '–')], 'payment id '.$document->id],
-            $document instanceof ExpenseClaim => ['expense_claim', ['purpose' => $document->purpose, 'name' => $document->person->fullName(), 'number' => (string) $document->id, 'date' => $document->date?->isoFormat('L') ?? ''], 'expense claim id '.$document->id],
+            $document instanceof ExpenseClaim => ['expense_claim', ['purpose' => $document->purpose, 'name' => $document->person->fullName(), 'number' => (string) $document->id, 'date' => $document->date->isoFormat('L')], 'expense claim id '.$document->id],
             default => ['refund', ['date' => $document->done_on?->isoFormat('L') ?? '', 'payer' => (string) ($document->payer_name ?? '–')], 'refund id '.$document->id],
         };
     }

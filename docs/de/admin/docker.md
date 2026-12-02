@@ -57,7 +57,10 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 ## Wie die Variablen wirken
 
 - **Bei der Einrichtung** (leere Datenbank) werden die mit *Datenbank* gekennzeichneten Variablen in die Datenbank geschrieben – mit
-  `KASMIN_ORGANISATION` und `KASMIN_ADMIN_EMAIL` automatisch, sonst wenn Sie `/install` im Browser abschließen.
+  `KASMIN_ORGANISATION` und `KASMIN_ADMIN_EMAIL` automatisch, sonst wenn Sie `/install` im Browser abschließen – mit seinem
+  Einmal-Token (seit 0.46.2): Das Protokoll zeigt die Adresse, `docker logs kasmin` →
+  `[kasmin] Not installed yet: open https://…/install?token=… in the browser`, oder setzen Sie `KASMIN_INSTALL_TOKEN` selbst
+  (siehe [Installation → Das Einmal-Token](installation.md#das-einmal-token-von-install)).
   Dort füllen die Variablen der Einrichtung (Organisation, Sprache, Vorlage, Standardinhalte, Administration, Buchhaltung) das
   Formular vor; was Sie im Formular ändern, gilt.
 - **Danach zählt nur die Datenbank.** Ein neuer Container mit einer bestehenden Datenbank überschreibt nie etwas.

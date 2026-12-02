@@ -57,7 +57,10 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 ## How the variables work
 
 - **At the set-up** (empty database) the variables marked *database* are written to the database – with
-  `KASMIN_ORGANISATION` and `KASMIN_ADMIN_EMAIL` automatically, otherwise when you finish `/install` in the browser. There the
+  `KASMIN_ORGANISATION` and `KASMIN_ADMIN_EMAIL` automatically, otherwise when you finish `/install` in the browser – with
+  its one-time token (since 0.46.2): the log shows the address, `docker logs kasmin` →
+  `[kasmin] Not installed yet: open https://…/install?token=… in the browser`, or set `KASMIN_INSTALL_TOKEN` yourself
+  (see [Installation → The one-time token](installation.md#the-one-time-token-of-install)). There the
   variables of the set-up (organisation, language, template, standard content, administrator, accounting) fill the form; what
   you change in the form counts.
 - **Afterwards only the database counts.** A new container with an existing database never overwrites anything.

@@ -25,6 +25,14 @@ to two hours earlier or later.
 *Administration → System → System status* (administrators only) shows:
 
 - PHP version and the date until which it receives security updates
+- **error details** (`APP_DEBUG`): a **warning** when they are switched on in production or on an address other than this
+  computer – see [Error details and the log](#error-details-and-the-log)
+- **log**: a **warning** in production when it is one file that grows without limit or records more than warnings – see
+  [Error details and the log](#error-details-and-the-log)
+- **files outside public/**: an **error** when the web server delivers `.env`, `composer.json`, `vendor/` or `storage/`
+  from the address of the installation – see [Hosting → The folder of the domain](hosting.md#the-folder-of-the-domain-public)
+- **OPcache**: on or off, whether the server notices changed files by itself, and whether Kasmin can empty it after an
+  update – see [Upgrading → OPcache](upgrading.md#opcache-after-an-update)
 - PHP extensions, functions and write permissions: *Show every item* lists each one with what it is needed for and
   whether it is there (the full list: [Hosting](hosting.md#what-the-server-must-offer))
 - the memory PHP may use: a **warning below 128 MB**; from 128 MB fine, with **256 MB recommended** until they are reached,
@@ -219,6 +227,40 @@ the key on to its provider. Saving the key is something a human does once, after
 a code by mail – so there is deliberately **no endpoint and no tool** for it, and `GET /settings` never contains it.
 When the key was saved last can be read in the audit log (`audit:read`).
 
+## Error details and the log
+
+**Database errors without data (since 0.46.2).** When a query fails, the error of the framework contains the query with
+every value put in – names, e-mail addresses, dates of birth – and the database often repeats one (*Duplicate entry
+'alex@example.org'*). Kasmin never writes these to the log. A failed query is logged as
+
+```
+Database error (SQLSTATE 23000, error 1062): Duplicate entry '?' for key '?' in: insert into `people` (`first_name`, …) values (?, …)
+{"connection":"mariadb","at":["app/Support/People/PersonFields.php:412", …]}
+```
+
+– the code of the error, the message of the server with every quoted value replaced by `?`, the query with its
+placeholders, and where in Kasmin it happened. Confidential fields were never logged in plain text anyway (they are
+encrypted in the database).
+
+**The log (`storage/logs/`).** In production Kasmin writes **one file per day** (`laravel-2027-03-01.log`), keeps them
+for **14 days** and writes only **warnings and errors**. The set-up script writes these values into `.env` since 0.46.2:
+
+```
+LOG_STACK=daily
+LOG_DAILY_DAYS=14
+LOG_LEVEL=warning
+```
+
+An installation set up before 0.46.2 has `LOG_STACK=single` and `LOG_LEVEL=debug` in its `.env` – one file that grows
+without limit and records everything. The system status shows a **warning** *Log* then; change the two lines in `.env`
+via FTP or the file manager of your hoster (no shell needed). Without the lines, production uses the values above.
+
+**Error details (`APP_DEBUG`).** With `APP_DEBUG=true` an error page shows its details to **everybody**: the code, the
+query, data of people. The set-up script writes `APP_DEBUG=false`; someone who copies `.env.example` by hand gets
+`APP_DEBUG=true` and `APP_ENV=local`. The system status warns when error details are on in production, or on any address
+other than this computer (`localhost`) – the second case finds the copied `.env.example`. Set `APP_DEBUG=false` and
+`APP_ENV=production` in `.env`.
+
 ## InnoDB: the storage engine of the tables
 
 MariaDB and MySQL can store a table in different **storage engines**. Kasmin needs **InnoDB** – the standard of both
@@ -268,9 +310,10 @@ On ordinary web hosting any administrator can update Kasmin on the system page. 
 newer version** – if there are several, choose the one to update to (the newest is chosen to begin with; versions in
 between need not be installed first, and an older version cannot be installed again). Below the choice the page shows
 **everything that changes** between the installed and the chosen version, taken from the changelog, and the
-requirements of that version (PHP version, extensions, functions, write permissions, disk space). *Update to … now*
-downloads the package and verifies its checksum, backs up the database and the program files, replaces the files
-(restoring the old ones if anything fails) and then updates the database in a second step.
+requirements of that version (PHP version, extensions, functions, write permissions, disk space and, since 0.46.2, the
+version of the database server the new version needs). *Update to … now* downloads the package and verifies its
+checksum, backs up the database and the program files, replaces the files (restoring the old ones if anything fails),
+empties OPcache ([why](upgrading.md#opcache-after-an-update)) and then updates the database in a second step.
 
 **Docker:** the in-place update is disabled. Pull the new image (e.g. `ghcr.io/kasmin-org/kasmin:latest`) and
 recreate the container; the database upgrade runs with `php artisan kasmin:upgrade` (or the upgrade hook).

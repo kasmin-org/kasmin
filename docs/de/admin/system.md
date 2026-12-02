@@ -25,6 +25,14 @@ zu zwei Stunden früher oder später ablaufen.
 *Administration → System → Systemstatus* (nur Administratorinnen und Administratoren) zeigt:
 
 - die PHP-Version und das Datum, bis zu dem sie Sicherheitsupdates bekommt
+- **Fehlerdetails** (`APP_DEBUG`): eine **Warnung**, wenn sie im Echtbetrieb oder auf einer anderen Adresse als diesem
+  Computer eingeschaltet sind – siehe [Fehlerdetails und Protokoll](#fehlerdetails-und-protokoll)
+- **Protokoll**: im Echtbetrieb eine **Warnung**, wenn es eine einzige, ohne Grenze wachsende Datei ist oder mehr als
+  Warnungen schreibt – siehe [Fehlerdetails und Protokoll](#fehlerdetails-und-protokoll)
+- **Dateien außerhalb von public/**: ein **Fehler**, wenn der Webserver `.env`, `composer.json`, `vendor/` oder `storage/`
+  über die Adresse der Installation ausliefert – siehe [Hosting → Der Ordner der Domain](hosting.md#der-ordner-der-domain-public)
+- **OPcache**: an oder aus, ob der Server geänderte Dateien selbst erkennt und ob Kasmin ihn nach einem Update leeren kann –
+  siehe [Aktualisieren → OPcache](upgrading.md#opcache-nach-einem-update)
 - PHP-Erweiterungen, Funktionen und Schreibrechte: *Jeden Punkt anzeigen* führt jeden einzeln an, mit seinem Zweck und
   ob er vorhanden ist (die ganze Liste: [Hosting](hosting.md#was-der-server-bieten-muss))
 - den Speicher, den PHP verwenden darf: eine **Warnung unter 128 MB**; ab 128 MB in Ordnung, mit **256 MB empfohlen**, bis sie
@@ -221,6 +229,43 @@ KI-Assistent würde den Schlüssel an seinen Anbieter weitergeben. Den Schlüsse
 Bestätigung mit dem zweiten Faktor oder einem Code per Mail – deshalb gibt es dafür bewusst **keinen Endpunkt und kein
 Werkzeug**, und `GET /settings` enthält ihn nie. Wann er zuletzt gesichert wurde, steht im Protokoll (`audit:read`).
 
+## Fehlerdetails und Protokoll
+
+**Datenbankfehler ohne Daten (seit 0.46.2).** Scheitert eine Abfrage, enthält der Fehler des Frameworks die Abfrage mit
+allen eingesetzten Werten – Namen, E-Mail-Adressen, Geburtsdaten –, und die Datenbank wiederholt oft einen davon
+(*Duplicate entry 'alex@example.org'*). Kasmin schreibt das nie ins Protokoll. Eine gescheiterte Abfrage wird so
+protokolliert:
+
+```
+Database error (SQLSTATE 23000, error 1062): Duplicate entry '?' for key '?' in: insert into `people` (`first_name`, …) values (?, …)
+{"connection":"mariadb","at":["app/Support/People/PersonFields.php:412", …]}
+```
+
+– der Code des Fehlers, die Meldung des Servers mit `?` statt jedes Werts in Anführungszeichen, die Abfrage mit ihren
+Platzhaltern und die Stelle in Kasmin. Vertrauliche Felder standen ohnehin nie im Klartext im Protokoll (sie sind in der
+Datenbank verschlüsselt).
+
+**Das Protokoll (`storage/logs/`).** Im Echtbetrieb schreibt Kasmin **eine Datei pro Tag** (`laravel-2027-03-01.log`),
+bewahrt sie **14 Tage** auf und schreibt nur **Warnungen und Fehler**. Das Setup-Skript schreibt diese Werte seit 0.46.2 in
+die `.env`:
+
+```
+LOG_STACK=daily
+LOG_DAILY_DAYS=14
+LOG_LEVEL=warning
+```
+
+Eine vor 0.46.2 eingerichtete Installation hat `LOG_STACK=single` und `LOG_LEVEL=debug` in ihrer `.env` – eine Datei, die
+ohne Grenze wächst und alles schreibt. Der Systemstatus zeigt dann eine **Warnung** *Protokoll*; ändern Sie die zwei Zeilen
+in der `.env` über FTP oder den Dateimanager Ihres Hostings (keine Shell nötig). Ohne die Zeilen gelten im Echtbetrieb die
+Werte oben.
+
+**Fehlerdetails (`APP_DEBUG`).** Mit `APP_DEBUG=true` zeigt eine Fehlerseite ihre Details **allen**: den Code, die
+Abfrage, Daten von Personen. Das Setup-Skript schreibt `APP_DEBUG=false`; wer `.env.example` von Hand kopiert, bekommt
+`APP_DEBUG=true` und `APP_ENV=local`. Der Systemstatus warnt, wenn Fehlerdetails im Echtbetrieb eingeschaltet sind oder auf
+einer anderen Adresse als diesem Computer (`localhost`) – der zweite Fall findet die kopierte `.env.example`. Setzen Sie
+`APP_DEBUG=false` und `APP_ENV=production` in der `.env`.
+
 ## InnoDB: die Speicher-Engine der Tabellen
 
 MariaDB und MySQL können eine Tabelle in verschiedenen **Speicher-Engines** ablegen. Kasmin braucht **InnoDB** – seit
@@ -271,9 +316,11 @@ Auf gewöhnlichem Webhosting kann jede Administratorin und jeder Administrator K
 neuere Version** auf – gibt es mehrere, wählen Sie, auf welche aktualisiert wird (zu Beginn ist die neueste gewählt; die Versionen
 dazwischen müssen nicht zuerst installiert werden, und eine ältere Version lässt sich nicht wieder installieren). Unter der Auswahl zeigt die Seite
 **alles, was sich** zwischen der installierten und der gewählten Version **ändert**, aus dem Changelog, sowie die
-Voraussetzungen dieser Version (PHP-Version, Erweiterungen, Funktionen, Schreibrechte, Speicherplatz). *Jetzt auf … aktualisieren*
-lädt das Paket herunter und prüft seine Prüfsumme, sichert die Datenbank und die Programmdateien, ersetzt die Dateien
-(und stellt die alten wieder her, wenn etwas fehlschlägt) und aktualisiert dann in einem zweiten Schritt die Datenbank.
+Voraussetzungen dieser Version (PHP-Version, Erweiterungen, Funktionen, Schreibrechte, Speicherplatz und seit 0.46.2 die
+Version des Datenbankservers, die die neue Version braucht). *Jetzt auf … aktualisieren* lädt das Paket herunter und prüft
+seine Prüfsumme, sichert die Datenbank und die Programmdateien, ersetzt die Dateien (und stellt die alten wieder her, wenn
+etwas fehlschlägt), leert OPcache ([warum](upgrading.md#opcache-nach-einem-update)) und aktualisiert dann in einem zweiten
+Schritt die Datenbank.
 
 **Docker:** Die Aktualisierung an Ort und Stelle ist abgeschaltet. Holen Sie das neue Image (z. B. `ghcr.io/kasmin-org/kasmin:latest`) und
 erstellen Sie den Container neu; das Upgrade der Datenbank läuft mit `php artisan kasmin:upgrade` (oder dem Upgrade-Hook).

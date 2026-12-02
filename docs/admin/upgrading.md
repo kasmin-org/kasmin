@@ -19,6 +19,30 @@ the people ([Login](login.md#upgrade-from-033-breaking)). Administrators log in 
 logged in afterwards. All other sessions and remembered devices of the versions before end: everybody else logs in again with a
 new link or code. No command line is needed.
 
+**Upgrade to 0.46.2: security patch.** Nothing to do in the browser besides *Upgrade now*. What changes for an
+installation that exists:
+
+- The database: a migration repairs eight time columns on servers that gave them *"set to now on every change"* (MariaDB
+  before 10.10, see [Hosting → Database versions](hosting.md#database-versions-since-0462)). **BREAKING:** MariaDB before
+  10.11 and MySQL before 8.4 are no longer supported – such an installation keeps working with a warning in the system
+  status, a new installation there is refused.
+- The `.htaccess` files that protect the folders outside `public/` are written by themselves at the first request of the new
+  version ([Hosting → The folder of the domain](hosting.md#the-folder-of-the-domain-public)). Look at the new status item
+  *Files outside public/*.
+- The log: if the system status shows the warning *Log*, change `LOG_STACK=daily` and `LOG_LEVEL=warning` in `.env`
+  ([System → Error details and the log](system.md#error-details-and-the-log)).
+- Encrypted backups are written in a new format with an integrity check; older `.enc` files are still opened (below).
+
+### OPcache after an update
+
+PHP keeps the compiled program files in memory (**OPcache**). Many hosters switch off the check for changed files
+(`opcache.validate_timestamps=0`) or check only every few minutes. After an update the old compiled code of changed
+files would then keep running next to the new one – errors that come and go – until PHP is restarted, which nobody can
+do on shared hosting. Since 0.46.2 the update **empties OPcache** (`opcache_reset()`) right after the files are replaced
+and once more before the database is upgraded. The system status shows OPcache: *on, changed files are noticed after 2 s.
+An update empties it.* If the hoster has switched `opcache_reset()` off, the status says so; then ask the hoster to
+restart PHP after an update if errors appear.
+
 ## Automatic updates
 
 *Administration → Global settings → Automatic updates* (administrators, not in Docker; **on by default**, can be switched off): a new version is installed by
@@ -66,7 +90,19 @@ Every night (and with *Back up now*) the backup is encrypted with the passphrase
 The system status shows when the last copy was sent, and an error if it failed. Password and passphrase are stored encrypted and are never
 shown again.
 
-**Open a copy again**: *System status → Backups → Open an encrypted backup*: upload the `.enc` file, get the `.sql.gz` back. Without Kasmin:
+**Open a copy again**: *System status → Backups → Open an encrypted backup*: upload the `.enc` file, get the `.sql.gz` back.
+
+**The format (since 0.46.2):** AES-256 with a key made from the passphrase by PBKDF2-SHA256 with **600,000 rounds** (the
+recommendation of OWASP), and an **HMAC-SHA256 over the whole file** (encrypt, then MAC): a file that was changed – one bit is
+enough – is refused before anything is decrypted, with the message *wrong passphrase, a changed or damaged file …* (with a
+wrong passphrase the check fails in the same way). The file starts with the line `KASMIN-BACKUP-2` and the check (81 bytes),
+followed by an ordinary OpenSSL file. Without Kasmin (this skips the check):
+
+```
+tail -c +82 FILE.sql.gz.enc | openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -out FILE.sql.gz
+```
+
+Copies made before 0.46.2 (100,000 rounds, no check) are still opened by Kasmin; without Kasmin:
 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -md sha256 -in FILE.sql.gz.enc -out FILE.sql.gz`.
 
 ### Restore a backup
@@ -77,6 +113,14 @@ file is a complete backup of the same kind of database, saves the current state 
 the database and asks everybody to log in again. If the backup is older than the installed version, the upgrade notice appears and an
 administrator starts the upgrade as usual. Uploaded files and the `.env` file with the `APP_KEY` are not part of a backup: restoring on
 another server needs the same key, otherwise encrypted data such as safety sheets cannot be read.
+
+**Only what a backup of Kasmin contains (since 0.46.2).** Before anything is changed, Kasmin reads the whole file and checks
+every statement against the list of what its backups consist of: `SET NAMES`, `SET FOREIGN_KEY_CHECKS`, `SET SQL_MODE`,
+`DROP TABLE IF EXISTS`, `CREATE TABLE` (InnoDB, MyISAM or Aria – without `SELECT`, folders or connections to other servers) and
+`INSERT INTO` with plain values. Anything else – `GRANT`, `CREATE TRIGGER`, `SELECT … INTO OUTFILE`, a table that reads files
+of the server – stops the restore with *This is not a backup of Kasmin: statement 7 ("GRANT ALL …") is not one Kasmin writes.
+Nothing was changed.* A file that was prepared or slipped to an administrator can therefore not do more than a backup can.
+A backup edited by hand (e.g. with phpMyAdmin) may be refused for the same reason; restore it with the database tools then.
 
 **Without Kasmin** (e.g. when the installation does not start):
 

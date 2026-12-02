@@ -280,6 +280,42 @@ needs MariaDB 10.11 or MySQL 8.4 or newer …*; with MariaDB 10.11.9 or MySQL 8.
 | MySQL 8.0 and older | no | no security updates since April 2026 |
 | MySQL 8.4 and newer | yes | 8.4 is the current long-term version |
 
+## The folder of the domain (public/)
+
+Kasmin consists of the folder `public/` – the only one the web server may deliver from – and everything next to it:
+the configuration `.env` (the key of the installation and the password of the database), `storage/` (logs, backups,
+uploaded receipts, imports), `vendor/` and the code. **The domain must point to `public/`**:
+
+```
+kasmin/                     ← the folder of Kasmin (target directory of the set-up script)
+├── .env                    never public: key of the installation, database password
+├── storage/                never public: logs, backups, uploads
+├── vendor/, app/, config/ …
+└── public/                 ← the domain points HERE (document root)
+    └── index.php
+```
+
+On shared hosting this is easy to get wrong, and some hosters cannot point a domain to a subfolder. Since 0.46.2 Kasmin
+has a **second line of defence** for Apache (the web server of most shared hosting):
+
+- `kasmin/.htaccess` passes every request to `public/` and refuses hidden files such as `.env` – if the domain points to
+  `kasmin/`, Kasmin still works and nothing outside `public/` is delivered.
+- `.htaccess` files with *deny everything* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
+  `installer/`, `lang/`, `resources/`, `routes/`, `storage/` and `vendor/`. Kasmin writes missing ones itself whenever a new
+  version arrives (also into `vendor/`, which Composer creates). An update replaces `kasmin/.htaccess` only while it
+  contains the line `kasmin-managed`: if your hoster needs lines of its own there (e.g. the PHP version), remove that line
+  and the update leaves the file alone.
+- **nginx ignores `.htaccess` files.** There the domain must point to `public/`, or the configuration must refuse the
+  rest, for example `location ~ ^/(?!public/) { deny all; }` when the root is the folder of Kasmin.
+
+**The system status checks it** (*Files outside public/*): about once an hour Kasmin asks its own address for
+`/.env`, `/composer.json`, `/vendor/composer/installed.json` and a test file it puts into `storage/` for the moment. If one
+of them comes back, the status shows an **error** and the administrators get a notification: *The web server delivers
+files that must never be public: /.env, /storage/…*. Then point the domain to `public/` at once and, because the key and
+the database password may have been read, create a new database password at your hoster (and put it into `.env`). The
+check is skipped in the official Docker image (it serves `public/` only) and for an address on the server itself
+(`localhost`); if the address cannot be reached from the server, nothing is shown.
+
 ## Demo instances
 
 Demo instances use `APP_ENV=demo` and these settings:

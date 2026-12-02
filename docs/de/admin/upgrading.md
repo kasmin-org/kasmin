@@ -19,6 +19,31 @@ zu den Personen ([Anmelden](login.md#update-von-033-breaking)). Administrator:in
 gewohnt an und bleiben danach angemeldet. Alle anderen Sitzungen und gemerkten Geräte der Versionen davor enden: Alle anderen melden
 sich mit einem neuen Link oder Code wieder an. Eine Kommandozeile ist nicht nötig.
 
+**Upgrade auf 0.46.2: Sicherheits-Patch.** Im Browser ist außer *Jetzt aktualisieren* nichts zu tun. Was sich für eine
+bestehende Installation ändert:
+
+- Die Datenbank: Eine Migration repariert acht Zeitspalten auf Servern, die ihnen *„bei jeder Änderung auf jetzt setzen“*
+  gegeben haben (MariaDB vor 10.10, siehe [Hosting → Datenbank-Versionen](hosting.md#datenbank-versionen-seit-0462)).
+  **BREAKING:** MariaDB vor 10.11 und MySQL vor 8.4 werden nicht mehr unterstützt – eine solche Installation läuft mit einer
+  Warnung im Systemstatus weiter, eine neue Installation dort wird abgelehnt.
+- Die `.htaccess`-Dateien, die die Ordner außerhalb von `public/` schützen, entstehen beim ersten Aufruf der neuen Version von
+  selbst ([Hosting → Der Ordner der Domain](hosting.md#der-ordner-der-domain-public)). Schauen Sie auf den neuen Punkt
+  *Dateien außerhalb von public/* im Systemstatus.
+- Das Protokoll: Zeigt der Systemstatus die Warnung *Protokoll*, ändern Sie `LOG_STACK=daily` und `LOG_LEVEL=warning` in der
+  `.env` ([System → Fehlerdetails und Protokoll](system.md#fehlerdetails-und-protokoll)).
+- Verschlüsselte Sicherungen werden in einem neuen Format mit Integritätsprüfung geschrieben; ältere `.enc`-Dateien lassen
+  sich weiter öffnen (unten).
+
+### OPcache nach einem Update
+
+PHP hält die übersetzten Programmdateien im Speicher (**OPcache**). Viele Hostings schalten die Prüfung auf geänderte Dateien
+ab (`opcache.validate_timestamps=0`) oder prüfen nur alle paar Minuten. Nach einem Update liefe dann der alte übersetzte Code
+geänderter Dateien neben dem neuen weiter – Fehler, die kommen und gehen –, bis PHP neu startet, was auf Webhosting niemand
+auslösen kann. Seit 0.46.2 **leert das Update OPcache** (`opcache_reset()`) gleich nach dem Austausch der Dateien und noch
+einmal vor dem Upgrade der Datenbank. Der Systemstatus zeigt OPcache: *an, geänderte Dateien werden nach 2 s erkannt. Ein
+Update leert ihn.* Hat das Hosting `opcache_reset()` abgeschaltet, sagt der Status das; bitten Sie das Hosting dann, PHP nach
+einem Update neu zu starten, falls Fehler auftreten.
+
 ## Automatische Updates
 
 *Administration → Globale Einstellungen → Automatische Updates* (Administratorinnen und Administratoren, nicht in Docker; **standardmäßig ein**, kann abgeschaltet werden): Eine neue Version wird vom
@@ -66,7 +91,20 @@ Jede Nacht (und mit *Jetzt sichern*) wird die Sicherung mit der Passphrase versc
 Der Systemstatus zeigt, wann die letzte Kopie gesendet wurde, und einen Fehler, wenn es fehlgeschlagen ist. Passwort und Passphrase werden verschlüsselt gespeichert und nie
 wieder angezeigt.
 
-**Eine Kopie wieder öffnen**: *Systemstatus → Datensicherungen → Verschlüsselte Sicherung öffnen*: Laden Sie die `.enc`-Datei hoch, Sie bekommen die `.sql.gz` zurück. Ohne Kasmin:
+**Eine Kopie wieder öffnen**: *Systemstatus → Datensicherungen → Verschlüsselte Sicherung öffnen*: Laden Sie die `.enc`-Datei hoch, Sie bekommen die `.sql.gz` zurück.
+
+**Das Format (seit 0.46.2):** AES-256 mit einem Schlüssel, der per PBKDF2-SHA256 mit **600.000 Runden** aus der Passphrase
+entsteht (die Empfehlung von OWASP), und ein **HMAC-SHA256 über die ganze Datei** (erst verschlüsseln, dann MAC): Eine
+veränderte Datei – ein Bit genügt – wird abgelehnt, bevor irgendetwas entschlüsselt wird, mit der Meldung *falsche
+Passphrase, eine veränderte oder beschädigte Datei …* (mit einer falschen Passphrase scheitert die Prüfung genauso). Die
+Datei beginnt mit der Zeile `KASMIN-BACKUP-2` und der Prüfsumme (81 Bytes), danach folgt eine gewöhnliche OpenSSL-Datei.
+Ohne Kasmin (das überspringt die Prüfung):
+
+```
+tail -c +82 FILE.sql.gz.enc | openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -out FILE.sql.gz
+```
+
+Kopien von vor 0.46.2 (100.000 Runden, ohne Prüfung) öffnet Kasmin weiterhin; ohne Kasmin:
 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -md sha256 -in FILE.sql.gz.enc -out FILE.sql.gz`.
 
 ### Eine Sicherung wiederherstellen
@@ -77,6 +115,15 @@ Datei eine vollständige Sicherung derselben Art von Datenbank ist, speichert de
 der Datenbank und bittet alle, sich neu anzumelden. Ist die Sicherung älter als die installierte Version, erscheint der Hinweis auf das Upgrade, und eine
 Administratorin oder ein Administrator startet das Upgrade wie gewohnt. Hochgeladene Dateien und die Datei `.env` mit dem `APP_KEY` sind nicht Teil einer Sicherung: Das Wiederherstellen auf
 einem anderen Server braucht denselben Schlüssel, sonst können verschlüsselte Daten wie Sicherheitsblätter nicht gelesen werden.
+
+**Nur, was eine Sicherung von Kasmin enthält (seit 0.46.2).** Bevor irgendetwas geändert wird, liest Kasmin die ganze Datei
+und prüft jede Anweisung gegen die Liste dessen, woraus seine Sicherungen bestehen: `SET NAMES`, `SET FOREIGN_KEY_CHECKS`,
+`SET SQL_MODE`, `DROP TABLE IF EXISTS`, `CREATE TABLE` (InnoDB, MyISAM oder Aria – ohne `SELECT`, Ordner oder Verbindungen zu
+anderen Servern) und `INSERT INTO` mit einfachen Werten. Alles andere – `GRANT`, `CREATE TRIGGER`, `SELECT … INTO OUTFILE`,
+eine Tabelle, die Dateien des Servers liest – bricht ab mit *Das ist keine Sicherung von Kasmin: Anweisung 7 („GRANT ALL …“)
+schreibt Kasmin nicht. Es wurde nichts geändert.* Eine präparierte oder einer Administratorin untergeschobene Datei kann
+deshalb nicht mehr als eine Sicherung. Eine von Hand bearbeitete Sicherung (z. B. mit phpMyAdmin) kann aus demselben Grund
+abgelehnt werden; stellen Sie sie dann mit den Werkzeugen der Datenbank wieder her.
 
 **Ohne Kasmin** (z. B. wenn die Installation nicht startet):
 

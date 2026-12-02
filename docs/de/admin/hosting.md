@@ -283,6 +283,44 @@ braucht MariaDB 10.11 oder MySQL 8.4 oder neuer …*; mit MariaDB 10.11.9 oder M
 | MySQL 8.0 und älter | nein | keine Sicherheitsupdates seit April 2026 |
 | MySQL 8.4 und neuer | ja | 8.4 ist die aktuelle Langzeitversion |
 
+## Der Ordner der Domain (public/)
+
+Kasmin besteht aus dem Ordner `public/` – dem einzigen, aus dem der Webserver ausliefern darf – und allem daneben: der
+Konfiguration `.env` (der Schlüssel der Installation und das Passwort der Datenbank), `storage/` (Protokolle,
+Sicherungen, hochgeladene Belege, Importe), `vendor/` und dem Code. **Die Domain muss auf `public/` zeigen**:
+
+```
+kasmin/                     ← der Ordner von Kasmin (Zielverzeichnis des Setup-Skripts)
+├── .env                    nie öffentlich: Schlüssel der Installation, Datenbankpasswort
+├── storage/                nie öffentlich: Protokolle, Sicherungen, Uploads
+├── vendor/, app/, config/ …
+└── public/                 ← HIERHER zeigt die Domain (Wurzelverzeichnis)
+    └── index.php
+```
+
+Auf Webhosting ist das leicht falsch eingestellt, und manche Hostings können eine Domain nicht auf einen Unterordner
+richten. Seit 0.46.2 hat Kasmin dafür eine **zweite Verteidigungslinie** für Apache (den Webserver der meisten
+Webhostings):
+
+- `kasmin/.htaccess` reicht jede Anfrage an `public/` weiter und verweigert versteckte Dateien wie `.env` – zeigt die Domain
+  auf `kasmin/`, funktioniert Kasmin trotzdem und nichts außerhalb von `public/` wird ausgeliefert.
+- `.htaccess`-Dateien mit *alles verweigern* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
+  `installer/`, `lang/`, `resources/`, `routes/`, `storage/` und `vendor/`. Fehlende schreibt Kasmin selbst, sobald eine
+  neue Version ankommt (auch in `vendor/`, das Composer anlegt). Ein Update ersetzt `kasmin/.htaccess` nur, solange darin
+  die Zeile `kasmin-managed` steht: Braucht Ihr Hosting dort eigene Zeilen (z. B. die PHP-Version), entfernen Sie diese
+  Zeile, und das Update lässt die Datei in Ruhe.
+- **nginx beachtet keine `.htaccess`-Dateien.** Dort muss die Domain auf `public/` zeigen, oder die Konfiguration muss den
+  Rest verweigern, zum Beispiel `location ~ ^/(?!public/) { deny all; }`, wenn die Wurzel der Ordner von Kasmin ist.
+
+**Der Systemstatus prüft es** (*Dateien außerhalb von public/*): etwa einmal pro Stunde fragt Kasmin seine eigene Adresse
+nach `/.env`, `/composer.json`, `/vendor/composer/installed.json` und einer Testdatei, die es kurz in `storage/` legt. Kommt
+eine davon zurück, zeigt der Status einen **Fehler**, und die Administrator:innen bekommen eine Benachrichtigung: *Der
+Webserver liefert Dateien aus, die nie öffentlich sein dürfen: /.env, /storage/…*. Richten Sie die Domain dann sofort auf
+`public/` und legen Sie, weil Schlüssel und Datenbankpasswort gelesen worden sein können, bei Ihrem Hosting ein neues
+Datenbankpasswort an (und tragen Sie es in `.env` ein). Im offiziellen Docker-Image (es liefert nur `public/` aus) und für
+eine Adresse auf dem Server selbst (`localhost`) entfällt die Prüfung; ist die Adresse vom Server aus nicht erreichbar,
+wird nichts angezeigt.
+
 ## Demo-Instanzen
 
 Demo-Instanzen verwenden `APP_ENV=demo` und diese Einstellungen:

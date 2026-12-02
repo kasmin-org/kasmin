@@ -303,7 +303,10 @@ richten. Seit 0.46.2 hat Kasmin dafür eine **zweite Verteidigungslinie** für A
 Webhostings):
 
 - `kasmin/.htaccess` reicht jede Anfrage an `public/` weiter und verweigert versteckte Dateien wie `.env` – zeigt die Domain
-  auf `kasmin/`, funktioniert Kasmin trotzdem und nichts außerhalb von `public/` wird ausgeliefert.
+  auf `kasmin/`, funktioniert Kasmin trotzdem und nichts außerhalb von `public/` wird ausgeliefert. Dateien, die in
+  `kasmin/.well-known/` liegen (dort legt das Hosting die Prüfdatei für die Verlängerung des HTTPS-Zertifikats ab), werden
+  so ausgeliefert, wie sie sind. Ohne das Apache-Modul `mod_rewrite` (das Kasmin ohnehin braucht) verweigert die Datei
+  alles – auch wenn die Domain auf `public/` zeigt und das Hosting die `.htaccess`-Dateien der Ordner darüber liest.
 - `.htaccess`-Dateien mit *alles verweigern* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` und `vendor/`. Fehlende schreibt Kasmin selbst, sobald eine
   neue Version ankommt (auch in `vendor/`, das Composer anlegt). Ein Update ersetzt `kasmin/.htaccess` nur, solange darin

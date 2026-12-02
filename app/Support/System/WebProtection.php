@@ -35,6 +35,9 @@ class WebProtection
         <IfModule mod_rewrite.c>
             RewriteEngine On
             RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+            # Files that the hoster puts into .well-known/ of this folder (e.g. to renew the HTTPS certificate) are delivered.
+            RewriteCond %{REQUEST_FILENAME} -f
+            RewriteRule ^\.well-known/ - [L]
             RewriteRule ^(?!public/)(.*)$ public/$1 [L]
         </IfModule>
         <IfModule !mod_rewrite.c>

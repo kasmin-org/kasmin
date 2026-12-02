@@ -56,6 +56,20 @@ class WebProtectionTest extends TestCase
         $this->assertStringNotContainsString('.htaccess', (string) file_get_contents(base_path('.gitattributes')), 'not left out of the package');
     }
 
+    /**
+     * Review of 0.46.2: with the domain on the folder of Kasmin, a hoster that renews the HTTPS certificate puts its
+     * challenge into .well-known/acme-challenge/ of that folder. Passed on to public/, the hoster would get Kasmin's 404
+     * and the certificate would expire. Files that exist in .well-known/ are delivered before the rule for public/.
+     */
+    public function test_files_of_the_hoster_in_well_known_are_not_passed_to_public(): void
+    {
+        $lines = array_map('trim', explode("\n", WebProtection::ROOT));
+        $passThrough = array_search('RewriteRule ^\.well-known/ - [L]', $lines, true);
+        $this->assertIsInt($passThrough);
+        $this->assertSame('RewriteCond %{REQUEST_FILENAME} -f', $lines[$passThrough - 1], 'only files that exist');
+        $this->assertLessThan(array_search('RewriteRule ^(?!public/)(.*)$ public/$1 [L]', $lines, true), $passThrough);
+    }
+
     public function test_missing_files_are_written_and_a_file_of_the_hoster_is_kept(): void
     {
         $base = sys_get_temp_dir().'/kasmin-protect-'.Str::random(8);

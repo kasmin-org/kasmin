@@ -299,7 +299,10 @@ On shared hosting this is easy to get wrong, and some hosters cannot point a dom
 has a **second line of defence** for Apache (the web server of most shared hosting):
 
 - `kasmin/.htaccess` passes every request to `public/` and refuses hidden files such as `.env` – if the domain points to
-  `kasmin/`, Kasmin still works and nothing outside `public/` is delivered.
+  `kasmin/`, Kasmin still works and nothing outside `public/` is delivered. Files that exist in `kasmin/.well-known/`
+  (hosters put the challenge for renewing the HTTPS certificate there) are delivered as they are. Without the Apache module
+  `mod_rewrite` (which Kasmin needs anyway) the file refuses everything – also when the domain points to `public/` and the
+  hoster reads the `.htaccess` files of the folders above it.
 - `.htaccess` files with *deny everything* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` and `vendor/`. Kasmin writes missing ones itself whenever a new
   version arrives (also into `vendor/`, which Composer creates). An update replaces `kasmin/.htaccess` only while it

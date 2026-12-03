@@ -16,8 +16,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   delivers existing files as they are (`RewriteCond %{REQUEST_FILENAME} -f` + `RewriteRule ^ - [L]`) ran first and delivered
   `.env` – checked with Apache. Kasmin's rules now come first, and the `Rewrite…` lines of the old file become comments (also
   `RewriteEngine Off` and `RewriteBase`, which would switch Kasmin's off); other lines such as the PHP version stay. A redirect
-  to `https://` in the old file no longer applies (set it at the hoster). Installations made with 0.52.0 and an old
-  `.htaccess`: see the release notes.
+  to `https://` in the old file no longer applies (set it at the hoster). An installation made with 0.52.0 and such a file:
+  the system status shows `/.env` as delivered (*web protection*) – make the old `Rewrite…` lines in `.htaccess` comments via FTP.
 - **Links on the address of the installation everywhere.** After the login and confirmation mails (0.52.0), the remaining links
   that others get by mail no longer use the host of the request: the notifications of the administrators (a stranger who
   confirmed a sign-up with `Host: evil.example` put that host into the *new sign-up* mail), guest invitations, the mail about an

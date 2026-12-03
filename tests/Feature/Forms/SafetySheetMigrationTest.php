@@ -2,15 +2,19 @@
 
 namespace Tests\Feature\Forms;
 
+use App\Filament\Resources\Forms\Pages\EditForm;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\Person;
+use App\Models\Role;
 use App\Support\Forms\Forms;
+use App\Support\Install\Defaults;
 use App\Support\Install\FormDefaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -184,5 +188,23 @@ class SafetySheetMigrationTest extends TestCase
         DB::table('forms')->delete();
         $this->migration()->up();
         $this->assertSame(0, DB::table('forms')->count());
+    }
+    public function test_a_form_only_saved_again_in_the_form_builder_counts_as_unchanged(): void
+    {
+        // E.g. only the confirmation period changed: the builder writes empty options ("choices": [], "list": null …) and
+        // new sort numbers, the questions stay as installed.
+        app()->setLocale('de');
+        Settings::set('timezone', 'Europe/Vienna');
+        $form = $this->oldForm('safety_sheet', $this->migration()->safetySheet('de', 'carriers_at', 'at_social_insurance'));
+        app(Defaults::class)->installRoles();
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'));
+        Livewire::test(EditForm::class, ['record' => $form->id])->fillForm(['confirm_every_days' => 300])->call('save')->assertHasNoFormErrors();
+        $this->assertStringContainsString('"other":false', (string) DB::table('form_fields')->where('form_id', $form->id)->where('key', 'diet')->value('options'));
+
+        $this->migration()->up();
+        $this->assertSame('textarea', $this->fields($form)['medication']['type']);
+        $this->assertSame(300, (int) $form->fresh()?->confirm_every_days, 'the own setting stays');
     }
 }

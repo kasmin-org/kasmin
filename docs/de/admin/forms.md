@@ -282,6 +282,8 @@ denselben Auswahlmöglichkeiten, derselben Vertraulichkeit, Verwendung in Listen
 Reihenfolge, auf Deutsch oder Englisch und für jede Ländervariante der Versicherungsfragen. Eine einzige Änderung von Ihnen – eine
 Bezeichnung, eine Auswahlmöglichkeit, ein Feld hinzugefügt, entfernt oder verschoben – und das Formular bleibt, wie es ist; ändern Sie
 es dann selbst im Formular, wenn Sie die neuen Fragen möchten.
+Einstellungen des Formulars selbst (Name, Beschreibung, Altersgrenze, Bestätigungszeitraum …) zählen nicht: Ein Formular, das im
+Formular-Baukasten mit unveränderten Fragen noch einmal gespeichert wurde, wird trotzdem aktualisiert.
 
 ```
   vorher (wie installiert)                     nach dem Update

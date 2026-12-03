@@ -279,6 +279,8 @@ children* – **only if it is still exactly as installed**: every field with the
 confidentiality, list use, *required* and *carry over*, in the same order, in German or English and for every country
 variant of the insurance questions. One change of yours – a label, a choice, a field added, removed or moved – and the
 form stays as it is; change it in the form builder if you want the new questions.
+Settings of the form itself (name, description, age limit, confirmation period …) do not count: a form saved again in
+the form builder with its questions unchanged is still updated.
 
 ```
   before (as installed)                        after the update

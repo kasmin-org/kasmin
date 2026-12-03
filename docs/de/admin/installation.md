@@ -91,6 +91,12 @@ kasmin/        ← 3. Kasmin liegt im selben Ordner
    Optional tragen Sie hier schon den **Mailserver (SMTP)** ein: Das Skript prüft ihn (Anmeldung und eine Testmail an Ihre
    Adresse), bevor es etwas herunterlädt, und schreibt ihn für den nächsten Schritt in `.env` – siehe
    [Mailserver](#mailserver). Leer gelassen fragt `/install` danach.
+
+   Das Feld **Öffentliche Adresse der Installation (URL)** ist mit der Adresse der Seite ausgefüllt (z. B.
+   `https://kasmin.example.org` – hinter einem Proxy wie Cloudflare korrigiert sie der Browser); prüfen Sie sie und ändern Sie
+   sie nur, wenn Kasmin unter einer anderen Adresse erreichbar sein soll. Sie ist Pflicht und muss mit `https://` beginnen
+   (`http://` nur für `localhost`); das Skript schreibt sie als `APP_URL` in `.env` (seit Paket 02e; vorher hieß ein leeres
+   Feld „Adresse der Seite“). Siehe [System → Öffentliche Adresse](system.md#öffentliche-adresse).
 7. Der **Installationsassistent `/install` öffnet sich von selbst**: Das Skript übergibt sein
    [Einmal-Token](#das-einmal-token-von-install) im Hintergrund – Sie sehen oder kopieren es nie. Geben Sie den
    Namen der Organisation, **Sprache** (Deutsch oder Englisch – die eine Sprache der Installation, siehe
@@ -99,6 +105,9 @@ kasmin/        ← 3. Kasmin liegt im selben Ordner
    dann die Häkchen *Budgets*, *Kostenstellen* und *Fonds* –, die erste Person mit Administrationsrechten und den
    [**Mailserver**](#mailserver) an (vorausgefüllt mit dem, was Sie im Skript eingetragen haben), den er prüft, bevor er etwas
    installiert: Angemeldet wird mit Link oder Code per Mail.
+   Die **öffentliche Adresse** kommt noch einmal, ausgefüllt mit der Adresse, mit der `/install` geöffnet wurde, nur zur
+   Bestätigung: Kasmin speichert sie als öffentliche Adresse der Installation – jeder Link in einer E-Mail führt dorthin (seit
+   Paket 02e).
    Bestätigen Sie unter dem Formular den [Haftungsausschluss](#haftungsausschluss);
    ohne Bestätigung wird nichts installiert. Der Installer prüft auch, dass die Datenbank InnoDB kann, und bricht sonst
    mit einer klaren Meldung ab.

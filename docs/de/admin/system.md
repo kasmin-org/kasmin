@@ -14,6 +14,52 @@ Eine Installation einer Version bis 0.27 hat solche Texte einmal pro Sprache ges
 Sprache der Installation (den anderen, wenn dieser leer war). Bei Mailvorlagen bleibt der Text der anderen Sprache
 in den Versionen der Vorlage erhalten.
 
+## Öffentliche Adresse
+
+*Administration → Globale Einstellungen → System → Öffentliche Adresse* ist die Adresse der Installation, z. B.
+`https://lager.example.org`. **Jeder Link in einer E-Mail** führt dorthin – Anmeldelinks und -codes, das Portal, Freigaben,
+Abmelden, die Einstellungen für E-Mails –, ebenso die Links des Cronjobs und von Befehlen. Seit Paket 02e ist sie
+**Pflicht**:
+
+- Sie muss mit `https://` beginnen; `http://` nur für `localhost`, `127.x.x.x`, `[::1]` und `*.localhost` (Entwicklung auf dem
+  eigenen Computer). Ein Port ist erlaubt (`https://lager.example.org:8443`), ein Ordner auch (`https://example.org/lager`,
+  für Docker hinter einem Proxy); ein Schrägstrich am Ende wird entfernt.
+- Nicht erlaubt: Benutzer oder Passwort, `?…`, `#…`, Leerzeichen und die Adresse einer Seite oder des Ordners `public/` statt
+  der Installation (`…/admin`, `…/install`, `…/login`, `…/portal`, `…/public`, `…/index.php`) – das Feld sagt, warum.
+
+**Was gilt – öffentliche Adresse oder `APP_URL`?** Die öffentliche Adresse (sie steht in der Datenbank, und die Datenbank gilt
+vor der Umgebung, DK02). `APP_URL` in `.env` zählt nur, solange keine öffentliche Adresse eingetragen ist: als Vorschlag und für
+die Links von Befehlen. Eine neue Installation setzt beide auf dieselbe Adresse: Das Einrichtungsskript schreibt die bestätigte
+Adresse als `APP_URL`, und `/install` speichert sie als öffentliche Adresse. Weichen sie später voneinander ab, nennt der
+Systemstatus `APP_URL` als nicht verwendet (grün); korrigieren Sie sie bei Gelegenheit in `.env`. In Docker füllt
+`KASMIN_PUBLIC_URL` die öffentliche Adresse einmal bei der Einrichtung ([Docker](docker.md)).
+
+**Bestehende Installationen ohne öffentliche Adresse** bekommen einen Vorschlag und werden erinnert, bis er bestätigt ist:
+
+```text
+öffentliche Adresse eingetragen? ──ja──► Links verwenden sie              Systemstatus: grün
+        │ nein
+        ▼
+Vorschlag = Adresse, mit der eine Administratorin oder ein Administrator die Verwaltung zuletzt geöffnet hat
+            (nur so lange gemerkt), sonst APP_URL
+        │
+        ├─► Systemstatus: rote Zeile „Öffentliche Adresse“ mit dem Vorschlag und einem Link zum Feld
+        ├─► eine Benachrichtigung an die Administration (einmal per Mail)
+        └─► Globale Einstellungen: Das Feld ist mit dem Vorschlag ausgefüllt und als „Vorgeschlagen …“ markiert
+                 │
+                 └─ Seite speichern ──► bestätigt: rote Zeile und Benachrichtigung verschwinden
+```
+
+Bis zur Bestätigung verwenden die Links der E-Mails den Vorschlag (Befehle und der Web-Cronjob) – E-Mails gehen also nie still
+mit einer Adresse hinaus, die niemand geprüft hat: Der Systemstatus ist rot, und die Administration wurde benachrichtigt.
+Beispiel: Die Administration öffnet die Installation unter `https://lager.example.org`, in `.env` steht noch
+`APP_URL=http://localhost`: Der Vorschlag ist `https://lager.example.org`; Speichern der globalen Einstellungen bestätigt ihn.
+
+Eine vor 02e gespeicherte Adresse, die die Regeln ablehnen (z. B. `http://lager.example.org`), wird weiter verwendet, aber der
+Systemstatus ist rot, bis sie korrigiert ist. Seiten der Verwaltung verwenden immer die Adresse, mit der sie geöffnet wurden;
+der Web-Cronjob (`/system/cron`) bildet seine Links mit der öffentlichen Adresse, nicht mit der Adresse, die der Cron-Dienst
+aufgerufen hat.
+
 ## Zeitzone
 
 *Administration → Globale Einstellungen → Zeitzone*: alle Uhrzeiten und täglichen Läufe. Installationen vor 0.13 laufen in UTC, bis eine

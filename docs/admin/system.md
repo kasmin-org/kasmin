@@ -14,6 +14,51 @@ An installation of a version up to 0.27 stored such texts once per language. The
 language of the installation (the other one if that was empty). For mail templates the text of the other language
 is kept in the version history of the template.
 
+## Public address
+
+*Administration → Global settings → System → Public URL* is the address of the installation, e.g.
+`https://camp.example.org`. **Every link in a mail** leads there – login links and codes, the portal, approvals,
+unsubscribing, the preferences –, and so do the links of the cron job and of commands. Since package 02e it is
+**required**:
+
+- It must start with `https://`; `http://` only for `localhost`, `127.x.x.x`, `[::1]` and `*.localhost` (development on
+  your own computer). A port is allowed (`https://camp.example.org:8443`), a folder too (`https://example.org/camp`, for
+  Docker behind a proxy); a slash at the end is removed.
+- Not allowed: a user or password, `?…`, `#…`, spaces, and the address of a page or of the folder `public/` instead of the
+  installation (`…/admin`, `…/install`, `…/login`, `…/portal`, `…/public`, `…/index.php`) – the field says why.
+
+**Which wins – public address or `APP_URL`?** The public address (it is stored in the database, and the database wins over
+the environment, DK02). `APP_URL` in `.env` only counts as long as no public address is set: as the proposal, and for the
+links of commands. A new installation sets both to the same address: the set-up script writes the confirmed address as
+`APP_URL`, and `/install` stores it as the public address. If they differ later, the system status names `APP_URL` as not
+used (green); correct it in `.env` when convenient. In Docker, `KASMIN_PUBLIC_URL` fills the public address once at the
+set-up ([Docker](docker.md)).
+
+**Installations from before without a public address** get a proposal and are reminded until it is confirmed:
+
+```text
+public address set? ──yes──► links use it                         system status: green
+        │ no
+        ▼
+proposal = address an administrator opened the admin interface with last (remembered only meanwhile),
+           else APP_URL
+        │
+        ├─► system status: red line "Public URL" with the proposal and a link to the field
+        ├─► one notification to the administrators (mailed once)
+        └─► Global settings: the field is filled in with the proposal and marked "Proposed …"
+                 │
+                 └─ save the page ──► confirmed: red line and notification are gone
+```
+
+Until it is confirmed, the links of mails use the proposal (commands and the web cron job) – so mails never silently go
+out with an address nobody checked: the system status is red and the administrators were told. Example: the installation
+was opened by its administrators at `https://camp.example.org`, `.env` still has `APP_URL=http://localhost`: the proposal
+is `https://camp.example.org`; saving the global settings confirms it.
+
+An address stored before 02e that the rules refuse (e.g. `http://camp.example.org`) keeps being used, but the system status
+is red until it is corrected. Pages of the admin interface always use the address they were opened with; the web cron job
+(`/system/cron`) makes its links with the public address, not with the address the cron service called.
+
 ## Time zone
 
 *Administration → Global settings → Time zone*: all times and daily jobs. Installations before 0.13 run in UTC until a

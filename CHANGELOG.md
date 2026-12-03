@@ -292,6 +292,16 @@ Feedback round of 2 December 2026.
 
 ### Changed (package 02e)
 
+- **BREAKING: the public address is required** (item 5). *Global settings → System → Public URL* must be filled in to save
+  the page: `https://` (`http://` only for `localhost`, `127.x.x.x`, `[::1]`, `*.localhost`), optionally a port or folder,
+  no user, `?`, `#` or the address of a page (`/admin`, `/install`, `/public` …). The set-up script and `/install` show the
+  address they were opened with (corrected by the browser behind a proxy) for confirmation; `/install` stores it, the script
+  writes it as `APP_URL`. Installations without one get a proposal (the address an administrator opened the admin interface
+  with last, else `APP_URL`), a red line *Public URL* in the system status and one notification (mailed once) until the
+  global settings are saved; until then links of commands and the web cron job use the proposal. The public address wins
+  over `APP_URL`; the system status names `APP_URL` when it differs. The web cron job now makes the links of its mails with
+  the public address instead of the address the cron service called ([system.md](docs/admin/system.md#public-address),
+  [installation.md](docs/admin/installation.md#on-ordinary-web-hosting-recommended-way)).
 - **The dialog *Create token* has no box *Health and safety data* any more** (item 7): the switch of the token is on exactly
   when `health:read` or `health:write` is ticked; the reading of every area with a write or admin scope is added when the
   token is created (e.g. `finance:sepa` alone becomes `finance:read`, `finance:sepa`).
@@ -320,7 +330,9 @@ Feedback round of 2 December 2026.
   back, saving never switches on), `MailTestModeTest`, `CampFolderInBackgroundTest` (people forgotten, older file deleted,
   files of a deleted event), `SettingsSearchTest` (index of every settings page from the schemas, cache per language and
   version, only pages the person may open, results with page, section and field), `TokenScopeGridTest` (every scope in
-  exactly one cell, presets without health data and SEPA, reading added, summary de/en, the dialog stores single scopes).
+  exactly one cell, presets without health data and SEPA, reading added, summary de/en, the dialog stores single scopes),
+  `PublicUrlTest` (rules of the address, proposal from APP_URL and the last admin request, red status, one notification,
+  required field, web cron links), `PublicUrlInstallTest` and `SetupScriptTest` (detected address, confirmation, refusals).
 
 ## [0.49.0] - 2026-12-02
 

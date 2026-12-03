@@ -9,6 +9,7 @@ use App\Models\Group;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Period;
+use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\DocumentBookings;
@@ -290,6 +291,9 @@ class Payments
             $this->open = null;
         }
         $import->forceFill(['rows' => $result['imported'] + $result['outgoing']])->save();
+        // The bell (G7): an incomplete file stays there until it is imported completely; only the number is kept.
+        $person = auth()->user();
+        app(BankImportNotice::class)->record(BankImportNotice::ref($path, $account), $result['remaining'], $person instanceof Person ? $person : null);
         if ($result['outgoing'] > 0 && $result['remaining'] === 0) {
             $result['outgoing_matched'] += $reconciliation->matchOpen(exceptImport: $import->id); // older lines whose payout was recorded since
         }

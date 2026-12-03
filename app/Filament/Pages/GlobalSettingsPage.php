@@ -19,6 +19,8 @@ use App\Support\Proxy\CloudflareIps;
 use App\Support\Proxy\Proxy;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Settings;
+use App\Support\System\PublicUrl;
+use App\Support\System\SystemNotifications;
 use App\Support\System\Updater;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -131,7 +133,14 @@ class GlobalSettingsPage extends SettingsPage
             ]),
             Section::make(__('admin.settings.system'))->visible(fn () => Permissions::administrator())->columns(3)->schema([
                 Select::make('default_locale')->label(__('admin.settings.language'))->options(['de' => 'Deutsch', 'en' => 'English'])->required()->selectablePlaceholder(false)->hintIcon(...$hint('language')),
-                TextInput::make('public_url')->label(__('admin.settings.public_url'))->url()->maxLength(200)->placeholder((string) config('app.url'))->hintIcon(...$hint('public_url')),
+                // 02e: required – every link of a mail depends on it; without one so far, the proposal is filled in for confirmation.
+                TextInput::make('public_url')->label(__('admin.settings.public_url'))->required()->maxLength(200)->placeholder('https://camp.example.org')->hintIcon(...$hint('public_url'))
+                    ->helperText(fn () => PublicUrl::missing() ? __('system.public_url.proposed') : null)
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (($problem = PublicUrl::problem((string) $value)) !== null) {
+                            $fail($problem);
+                        }
+                    }),
                 TextInput::make('mailing_approval_above')->label(__('admin.settings.mailing_approval_above'))->numeric()->minValue(0)->required()->hintIcon(...$hint('mailing_approval_above')),
                 TextInput::make('backup_keep')->label(__('admin.settings.backup_keep'))->numeric()->minValue(1)->maxValue(90)->required(),
                 TextInput::make('embed_origins')->label(__('admin.settings.embed_origins'))->placeholder('https://www.example.org')->regex('#^\s*https://[a-zA-Z0-9.-]+(:\d+)?([\s,]+https://[a-zA-Z0-9.-]+(:\d+)?)*\s*$#')->hintIcon(...$hint('embed_origins')),
@@ -258,11 +267,17 @@ class GlobalSettingsPage extends SettingsPage
     protected function filling(array &$data): void
     {
         $data['default_locale'] = Language::current();
+        if (PublicUrl::get() === null) {
+            $data['public_url'] = PublicUrl::proposal(); // 02e: confirmed by saving the page
+        }
     }
 
     protected function storing(string $key, mixed $value): mixed
     {
         $this->proxyBefore ??= ProxyMonitor::current(); // 02g: the first field saved; the audit log gets the old and the new values
+        if ($key === PublicUrl::SETTING) {
+            return PublicUrl::normalize((string) $value);
+        }
         if ($key === Proxy::ADDRESSES && $value !== null) {
             return implode(', ', Proxy::parse((string) $value)['valid']);
         }
@@ -278,6 +293,10 @@ class GlobalSettingsPage extends SettingsPage
 
     protected function saved(array $data): void
     {
+        if (PublicUrl::get() !== null) { // 02e: confirmed – the proposal and the notification are done
+            Settings::set(PublicUrl::SEEN, null);
+            app(SystemNotifications::class)->resolve('public_url_missing');
+        }
         if ($this->proxyBefore !== null) {
             $fetched = app(ProxyMonitor::class)->saved($this->proxyBefore);
             if ($fetched === false) {

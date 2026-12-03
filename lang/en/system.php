@@ -237,4 +237,19 @@ return [
     'requirements_48' => [
         'proc_open' => 'the cron job starts every task as its own PHP command with it, with fresh memory for each; without it all tasks run one after the other in the call itself, within the shared time budget (since 0.48; before, only the heartbeat ran then)',
     ],
+    'public_url' => [
+        'label' => 'Public URL',
+        'missing' => 'No public URL is set – every link in a mail (login, portal, approvals, unsubscribing) depends on it.',
+        'proposal' => 'Proposal: :url. Check it and save it in the global settings (section System).',
+        'no_proposal' => 'Enter it in the global settings (section System), e.g. https://camp.example.org.',
+        'ok' => ':url – used for the links of all mails.',
+        'ok_differs' => ':url – used for the links of all mails. APP_URL (:app_url) differs and is not used; correct it in .env when convenient.',
+        'invalid' => 'Enter the address of the installation, e.g. https://camp.example.org (with a folder: https://example.org/camp) – without a user, ?, # or spaces.',
+        'https' => 'The address must start with https:// (http:// only for localhost on your own computer).',
+        'path' => 'Enter the address of the installation itself, not of a page or of the folder public/ (e.g. https://camp.example.org instead of https://camp.example.org/admin).',
+        'notification_title' => 'Confirm the public URL',
+        'notification' => 'The public URL of this installation is not set, yet every link in a mail depends on it. Until it is confirmed, links use the proposal :proposal. Check it in the global settings, section System, and save.',
+        'notification_invalid' => 'The public URL :url cannot be used: :problem Correct it in the global settings, section System.',
+        'proposed' => 'Proposed from the address used so far – please check it and save the page to confirm it.',
+    ],
 ];

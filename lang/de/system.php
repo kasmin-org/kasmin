@@ -237,4 +237,19 @@ return [
     'requirements_48' => [
         'proc_open' => 'damit startet der Cronjob jede Aufgabe als eigenen PHP-Befehl, mit frischem Speicher für jede; ohne sie laufen alle Aufgaben nacheinander im Aufruf selbst, im gemeinsamen Zeitbudget (seit 0.48; vorher lief dann nur das Lebenszeichen)',
     ],
+    'public_url' => [
+        'label' => 'Öffentliche Adresse',
+        'missing' => 'Es ist keine öffentliche Adresse eingetragen – jeder Link in einer E-Mail (Anmeldung, Portal, Freigaben, Abmelden) hängt von ihr ab.',
+        'proposal' => 'Vorschlag: :url. Prüfen und speichern Sie ihn in den globalen Einstellungen (Abschnitt System).',
+        'no_proposal' => 'Tragen Sie sie in den globalen Einstellungen ein (Abschnitt System), z. B. https://lager.example.org.',
+        'ok' => ':url – gilt für die Links aller E-Mails.',
+        'ok_differs' => ':url – gilt für die Links aller E-Mails. APP_URL (:app_url) weicht ab und wird nicht verwendet; korrigieren Sie sie bei Gelegenheit in der .env.',
+        'invalid' => 'Geben Sie die Adresse der Installation ein, z. B. https://lager.example.org (mit Ordner: https://example.org/lager) – ohne Benutzer, ?, # oder Leerzeichen.',
+        'https' => 'Die Adresse muss mit https:// beginnen (http:// nur für localhost auf dem eigenen Computer).',
+        'path' => 'Geben Sie die Adresse der Installation selbst ein, nicht die einer Seite oder des Ordners public/ (z. B. https://lager.example.org statt https://lager.example.org/admin).',
+        'notification_title' => 'Öffentliche Adresse bestätigen',
+        'notification' => 'Die öffentliche Adresse dieser Installation ist nicht eingetragen, dabei hängt jeder Link in einer E-Mail von ihr ab. Bis sie bestätigt ist, verwenden Links den Vorschlag :proposal. Prüfen Sie ihn in den globalen Einstellungen, Abschnitt System, und speichern Sie.',
+        'notification_invalid' => 'Die öffentliche Adresse :url ist so nicht verwendbar: :problem Korrigieren Sie sie in den globalen Einstellungen, Abschnitt System.',
+        'proposed' => 'Vorgeschlagen aus der bisher verwendeten Adresse – bitte prüfen und die Seite speichern, um sie zu bestätigen.',
+    ],
 ];

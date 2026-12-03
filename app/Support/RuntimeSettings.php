@@ -4,8 +4,8 @@ namespace App\Support;
 
 use App\Models\MailAccount;
 use App\Support\Mail\Sender;
+use App\Support\System\PublicUrl;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\URL;
 
 /**
  * Applies settings from the database to the running application: public URL, time zone, digest time, approval days, and the default
@@ -16,12 +16,18 @@ class RuntimeSettings
     public static function apply(): void
     {
         try {
-            $url = Settings::get('public_url');
-            if ($url !== null && $url !== '') {
+            // 02e: the public address wins over APP_URL (kept as kasmin.app_url for the system status). Until it is confirmed,
+            // links of commands and mails go to its proposal (the address an administrator used last, else APP_URL), and the
+            // system status shows a red line.
+            config(['kasmin.app_url' => config('kasmin.app_url') ?? config('app.url')]);
+            $url = PublicUrl::get();
+            if ($url !== null) {
                 config(['app.url' => $url]);
-                if (app()->runningInConsole()) {
-                    URL::useOrigin($url); // links in mails and commands; web requests use their own address
-                }
+            }
+            // Links in mails and commands; web requests use their own address (the web cron: PublicUrl). Without a public address
+            // a command uses APP_URL anyway – forced only when the proposal is another address.
+            if (app()->runningInConsole() && ($url !== null || PublicUrl::forLinks() !== PublicUrl::normalize(PublicUrl::appUrl()))) {
+                PublicUrl::useForLinks();
             }
             $zone = Settings::get('timezone');
             if ($zone !== null && in_array($zone, timezone_identifiers_list(), true)) {

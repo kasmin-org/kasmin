@@ -46,6 +46,30 @@ class SchemaSnapshotTest extends TestCase
         $this->assertNotEmpty($real['rows']['migrations']);
     }
 
+    /** Other migrations or other options build anew: a new, changed or removed migration file changes the key. */
+    public function test_the_key_changes_with_the_migrations_and_the_options(): void
+    {
+        $dir = sys_get_temp_dir().'/kasmin-snapshot-key-'.getmypid();
+        @mkdir($dir);
+        try {
+            $connection = DB::connection();
+            $key = fn (array $options = []) => SchemaSnapshot::key($connection, [$dir], $options);
+            $before = $key();
+            $this->assertSame($before, $key(), 'the same migrations: the same key');
+            file_put_contents($dir.'/2099_01_01_000000_x.php', '<?php // a');
+            $added = $key();
+            $this->assertNotSame($before, $added);
+            file_put_contents($dir.'/2099_01_01_000000_x.php', '<?php // ab');
+            $this->assertNotSame($added, $key(), 'a changed migration');
+            unlink($dir.'/2099_01_01_000000_x.php');
+            $this->assertSame($before, $key());
+            $this->assertNotSame($before, $key(['step' => true]));
+        } finally {
+            @unlink($dir.'/2099_01_01_000000_x.php');
+            @rmdir($dir);
+        }
+    }
+
     /**
      * Everything a build leaves: the statement of every table and index as the database itself writes it (with the next
      * AUTO_INCREMENT value on MySQL/MariaDB) and every row, sqlite_sequence included.

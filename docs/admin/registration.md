@@ -190,6 +190,8 @@ different legal guardians (every child has exactly one).
 
 ## Portal: my data
 
+> For the people themselves: [Portal → My data](../portal/my-data.md), [Children](../portal/children.md) and [Emergency contacts](../portal/emergency-contacts.md).
+
 Legal guardians change phone numbers, e-mail addresses, their own address and those of their children, and the emergency
 contacts – their own and those of each child – themselves; subscribers of the topic
 *profile updates* are notified. A new e-mail address counts after it was confirmed with a link (24 hours); all other addresses of the person

@@ -22,7 +22,17 @@
     <div class="bg-summer-500 px-4 py-3 text-center text-sm font-semibold text-kasmin-900" role="status" data-upgrade-banner>{{ __('system.upgrade.banner') }}</div>
 @endif
 <main class="mx-auto w-full max-w-xl px-4 py-8 sm:py-12">
-    @unless (request()->boolean('embed'))<img src="/brand/kasmin-logo-horizontal.svg" alt="Kasmin" class="mb-6 h-10">@endunless
+    {{-- Help link of the portal pages (like the admin pages): the page of the portal handbook of the installed version. --}}
+    @php($helpUrl = \App\Support\System\Docs::forPortalRoute(request()->route()?->getName()))
+    @unless (request()->boolean('embed'))
+        <div class="mb-6 flex items-center justify-between gap-4">
+            <img src="/brand/kasmin-logo-horizontal.svg" alt="Kasmin" class="h-10">
+            @if ($helpUrl)
+                <a href="{{ $helpUrl }}" target="_blank" rel="noopener" data-help-link title="{{ __('admin.help.title') }}" class="inline-flex items-center gap-1 text-sm text-kasmin-700 underline">
+                    <span aria-hidden="true" class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-current text-xs font-bold no-underline">?</span>{{ __('admin.help.link') }}</a>
+            @endif
+        </div>
+    @endunless
     <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-kasmin-100 sm:p-8">
         @error('preview')<div class="mb-4 rounded-lg bg-summer-500/20 p-3 text-sm" role="alert">{{ $message }}</div>@enderror
         @yield('content')

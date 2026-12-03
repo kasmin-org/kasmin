@@ -507,6 +507,8 @@ login, second factor, lock with its reason, early login).
 
 ## The portal for everybody who may log in
 
+> How the portal looks for the people who use it, page by page: the [portal handbook](../portal/overview.md) (login: [Logging in](../portal/login.md)).
+
 Whoever may log in sees in the portal:
 
 - the **own data** (*My data*): name, address, e-mail addresses and phone numbers, devices;

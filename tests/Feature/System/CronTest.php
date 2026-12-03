@@ -59,6 +59,9 @@ class CronTest extends TestCase
     {
         CronBudget::$sleep = null;
         Cron::$procOpen = null;
+        Cron::$phpAnswer = null;
+        TimeBudget::$heartbeat = null;
+        putenv('PHP_BINARY');
         TimeBudget::$seconds = null;
         Requirements::$assumedLimit = null;
         parent::tearDown();
@@ -551,5 +554,80 @@ class CronTest extends TestCase
         (new Cron([]))->run(probeNow: false);
         $this->assertSame('stopped', CronBudget::report()['request']);
         $this->assertSame(0, DB::table('system_meta')->where('key', Cron::RUN_PREFIX.'busy')->count());
+    }
+
+    /** The real check (no stand-in): php-cgi knows no "-r" – it is named as php-cgi, not as a PHP that does not answer. */
+    public function test_the_check_tells_php_cgi_from_the_php_for_the_command_line(): void
+    {
+        $cgi = dirname(PHP_BINARY).'/php-cgi';
+        if (! is_executable($cgi)) {
+            $this->markTestSkipped('No php-cgi next to the PHP of the tests.');
+        }
+        $version = PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
+        putenv('PHP_BINARY='.$cgi);
+        $check = Cron::checkPhp();
+        $this->assertSame([$cgi, 'cgi-fcgi', $version, false], [$check['path'], $check['sapi'], $check['version'], $check['ok']]);
+        $this->assertStringContainsString('is PHP '.$version.' (cgi-fcgi)', SystemStatus::phpText($check));
+
+        putenv('PHP_BINARY='.PHP_BINARY); // the path changed: checked again at once
+        $check = Cron::checkPhp();
+        $this->assertSame([PHP_BINARY, 'cli', $version, true], [$check['path'], $check['sapi'], $check['version'], $check['ok']]);
+    }
+
+    /** A PHP that did not answer once (a server under load) is asked again after an hour, not only a day later. */
+    public function test_a_php_that_did_not_answer_is_asked_again_after_an_hour(): void
+    {
+        config(['kasmin.cron_mode' => 'auto']);
+        Cron::$procOpen = true;
+        $answer = null;
+        Cron::$phpAnswer = function () use (&$answer) {
+            return $answer;
+        };
+        $this->assertSame('in_process', Cron::mode());
+        $answer = 'cli '.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
+        $this->travel(30)->minutes();
+        $this->assertSame('in_process', Cron::mode(), 'within the hour: the last check counts');
+        $this->travel(31)->minutes();
+        $this->assertSame('processes', Cron::mode());
+
+        // A wrong answer is no accident: it is kept for a day.
+        $answer = 'cgi-fcgi 7.4';
+        $this->travel(25)->hours();
+        $this->assertSame('in_process', Cron::mode());
+        $answer = 'cli '.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
+        $this->travel(2)->hours();
+        $this->assertSame(['in_process', 'cgi-fcgi'], [Cron::mode(), Cron::phpCheck()['sapi'] ?? null], 'the wrong answer still counts');
+    }
+
+    /** The warning about the PHP for the command line only stays while it is the reason why the tasks run in the call. */
+    public function test_the_php_warning_follows_the_reason_for_running_in_the_call(): void
+    {
+        config(['kasmin.cron_mode' => 'auto']);
+        Cron::$procOpen = true;
+        Cron::$phpAnswer = fn () => 'cgi-fcgi 7.4';
+        (new Cron([]))->run(probeNow: false);
+        $this->assertNotNull(Cron::phpProblem());
+
+        // A PHP_BINARY in .env that is no program: named, not silently ignored.
+        putenv('PHP_BINARY=/nowhere/php8.3');
+        (new Cron([]))->run(probeNow: false);
+        $problem = Cron::phpProblem(); // null would fail the next line
+        $this->assertSame('/nowhere/php8.3', $problem['path']);
+        $this->assertStringContainsString('(/nowhere/php8.3) does not answer', SystemStatus::phpText($problem));
+        putenv('PHP_BINARY');
+
+        // Without proc_open() or with KASMIN_CRON_MODE=in_process the PHP for the command line is no reason any more.
+        (new Cron([]))->run(probeNow: false);
+        $this->assertNotNull(Cron::phpProblem());
+        Cron::$procOpen = false;
+        (new Cron([]))->run(probeNow: false);
+        $this->assertNull(Cron::phpProblem());
+        $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_php'));
+        Cron::$procOpen = true;
+        (new Cron([]))->run(probeNow: false);
+        $this->assertNotNull(Cron::phpProblem());
+        config(['kasmin.cron_mode' => 'in_process']);
+        (new Cron([]))->run(probeNow: false);
+        $this->assertNull(Cron::phpProblem());
     }
 }

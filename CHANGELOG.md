@@ -6,42 +6,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
-<!-- package 01 mysql-schema -->
-
-Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
-
-### Changed (package 01)
-
-- **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
-  one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
-  installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
-  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
-<!-- package 02 cron-followups -->
-
-Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
-
-### Changed (package 02)
-
-- **The measured budget of a cron call is never below 20 s** (was 10 s). A hoster that stops calls before 20 s (or a
-  `max_execution_time` below 20 s that cannot be lifted) does not meet the minimum requirement of 30 s: the system status shows
-  a red line *Cron job: the hoster stops calls too early* with a text to forward to the hoster (address without the token), and
-  administrators get a system notification; both disappear when a later measurement finds 20 s or more.
-- **Only real stops start a new measurement.** A call gives signs of life while it works (every 10 s while a task runs as its
-  own PHP command, and whenever a task in the call asks for its remaining budget); a call counts as stopped by the hoster only
-  when its budget has ended and it was silent for 90 s. A long single task no longer triggers a measurement.
-
-### Added (package 02)
-
-- **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
-  the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks
-  run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
-  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP.
-
-<!-- package 02b setup-mail-memberships-login -->
-
-Set-up of the mail server at the installation (review 0.50 / 1A) and one membership per person at a time (review 0.50 / 3B).
-
-### Added (package 02b)
+### Added
 
 - **The installers ask for the mail server and test it.** `/install` and `kasmin:install` ask for the SMTP data (host, port,
   TLS or STARTTLS – never unencrypted –, user, password, sender address and name), log in to the server and send a test mail
@@ -70,8 +35,43 @@ Set-up of the mail server at the installation (review 0.50 / 1A) and one members
   the address was known. A sign-up through the API gets the link only.
 - **Until when a device stays logged in:** *Where you are logged in* (portal, *My data*) shows it for every device, also for
   remembered devices whose browser was closed.
+- **No access code in the first 60 minutes with a local database.** `kasmin-setup.php` installs without the code from
+  `kasmin-setup-code.php` when it is called within 60 minutes after the upload (modification time of the script) **and** the
+  database is local: `localhost`, a Unix socket, `127.0.0.1`/`::1`, a private (10/8, 172.16/12, 192.168/16, fc00::/7) or
+  link-local (fe80::/10) address, an address of the web server itself, or a host name whose every IPv4 and IPv6 address is one
+  of these. Otherwise – later, another public address, a mixed or an unresolvable name – the code is needed as before (with its
+  delays), and the page explains in plain words which host and addresses, why that is a risk, what counts as local and where the
+  code is ([Common installation problems](docs/admin/installation-problems.md)). Without the code a host name is tested at the
+  address that was found local (no second DNS answer).
+- **The one-time token is handed over to /install by itself:** the script sends it in a POST request to the new route
+  `/install/handover`, which keeps it in the session and opens `/install` – never in an address (access log, history,
+  Referer). The token page sends a typed token the same way.
+- **Unix sockets** as database host (a path, in the script and with `--db-host`), written to `.env` as `DB_SOCKET`.
+- **The script warns on servers that ignore .htaccess** (nginx, Caddy, lighttpd, IIS) and installs there only after a
+  confirmation; it refuses a folder below another website (Kasmin needs a domain or subdomain of its own).
+- New page **Common installation problems** / *Typische Probleme bei der Installation* (`docs/admin/installation-problems.md`).
+- **Global settings → Proxy:** *Running behind a proxy?* and the kind – Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik,
+  HAProxy, other reverse proxy – with a short explanation (which headers, what the proxy must send, link to the
+  documentation) and, for a local proxy, its addresses (IP addresses or CIDR ranges, at most /8 or /16, at most 50). Kasmin
+  trusts exactly the headers of that kind (Cloudflare: `CF-Connecting-IP` and `X-Forwarded-Proto`; nginx: `X-Forwarded-For` or
+  `X-Real-IP` and `-Proto`; Apache: `-For`, `-Host`, `-Proto`; Caddy, Traefik: `-For`, `-Proto`, `-Host`; HAProxy: `-For`,
+  `-Proto`; other: `-For`, `-Proto`, `-Host`, `-Port`), and only from the addresses of the proxy; a scheme, host or port with
+  several values counts with its last one. Changes are audit-logged (`settings.proxy_changed`, old and new values). Not
+  available in REST and MCP (422, like the public address). New language file `proxy`.
+- **The address list of Cloudflare** is fetched by the new cron task `kasmin:proxy:check` (hourly; the list once a day from
+  `api.cloudflare.com`, at once when Cloudflare is chosen), checked (only ranges, none wider than /8 or /16, at most 200) and
+  stored with its date; a failure keeps the last list. Without a list no header of Cloudflare is trusted.
+- **Checks of the setting**, once a night (addresses of the audit log and the sessions of the last day) and at the login of an
+  administrator: requests through Cloudflare without the setting, Cloudflare chosen but no request through it for a day, the
+  list of Cloudflare missing or older than 3 days. Each is a system notification (mailed once), a yellow notice on every page
+  of the admin interface for administrators and a line in the system status until it is fixed; it resolves itself.
+- **System status:** the line *Reverse proxy* (kind, addresses, trusted headers, the list of Cloudflare, `KASMIN_TRUSTED_PROXIES`).
+- **A web cron call through Cloudflare** runs at most 90 seconds (Cloudflare ends a request without an answer after 100
+  seconds); its answer says `"source":"proxy"`. The measured budget is unchanged.
+- **The set-up script** counts wrong access codes per visitor behind Cloudflare: `CF-Connecting-IP` only for a request from a
+  range of Cloudflare, which it fetches when needed and keeps a day in `kasmin-setup-cloudflare.php` (deleted at the end).
 
-### Changed (package 02b)
+### Changed
 
 - **BREAKING: at most one membership per person on any day, whatever its type.** Adding a membership of another type while
   one runs on its first day is a change of the type: the running one ends the day before (message on the person page, the old
@@ -107,27 +107,6 @@ Set-up of the mail server at the installation (review 0.50 / 1A) and one members
 
 Simple installation on web hosting: upload the set-up script into the empty folder of the domain, open it within 60 minutes,
 done – no access code with a local database, no "/public" in any address, /install opens by itself.
-
-### Added (package 02f)
-
-- **No access code in the first 60 minutes with a local database.** `kasmin-setup.php` installs without the code from
-  `kasmin-setup-code.php` when it is called within 60 minutes after the upload (modification time of the script) **and** the
-  database is local: `localhost`, a Unix socket, `127.0.0.1`/`::1`, a private (10/8, 172.16/12, 192.168/16, fc00::/7) or
-  link-local (fe80::/10) address, an address of the web server itself, or a host name whose every IPv4 and IPv6 address is one
-  of these. Otherwise – later, another public address, a mixed or an unresolvable name – the code is needed as before (with its
-  delays), and the page explains in plain words which host and addresses, why that is a risk, what counts as local and where the
-  code is ([Common installation problems](docs/admin/installation-problems.md)). Without the code a host name is tested at the
-  address that was found local (no second DNS answer).
-- **The one-time token is handed over to /install by itself:** the script sends it in a POST request to the new route
-  `/install/handover`, which keeps it in the session and opens `/install` – never in an address (access log, history,
-  Referer). The token page sends a typed token the same way.
-- **Unix sockets** as database host (a path, in the script and with `--db-host`), written to `.env` as `DB_SOCKET`.
-- **The script warns on servers that ignore .htaccess** (nginx, Caddy, lighttpd, IIS) and installs there only after a
-  confirmation; it refuses a folder below another website (Kasmin needs a domain or subdomain of its own).
-- New page **Common installation problems** / *Typische Probleme bei der Installation* (`docs/admin/installation-problems.md`).
-
-### Changed (package 02f)
-
 - **BREAKING: Kasmin is unpacked into the folder of the set-up script** – the folder the domain points to – instead of a
   folder `kasmin/` next to it; the browser form has no target directory any more. The root `.htaccess` passes every request
   internally to `public/`; pointing the domain to `public/` stays possible (expert option, the way for nginx). The folder must
@@ -145,32 +124,6 @@ done – no access code with a local database, no "/public" in any address, /ins
 
 Kasmin behind a reverse proxy or Cloudflare: the real address of the visitor for limits, audit log and login notices – from
 the headers of the chosen kind of proxy, and only from its addresses.
-
-### Added (package 02g)
-
-- **Global settings → Proxy:** *Running behind a proxy?* and the kind – Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik,
-  HAProxy, other reverse proxy – with a short explanation (which headers, what the proxy must send, link to the
-  documentation) and, for a local proxy, its addresses (IP addresses or CIDR ranges, at most /8 or /16, at most 50). Kasmin
-  trusts exactly the headers of that kind (Cloudflare: `CF-Connecting-IP` and `X-Forwarded-Proto`; nginx: `X-Forwarded-For` or
-  `X-Real-IP` and `-Proto`; Apache: `-For`, `-Host`, `-Proto`; Caddy, Traefik: `-For`, `-Proto`, `-Host`; HAProxy: `-For`,
-  `-Proto`; other: `-For`, `-Proto`, `-Host`, `-Port`), and only from the addresses of the proxy; a scheme, host or port with
-  several values counts with its last one. Changes are audit-logged (`settings.proxy_changed`, old and new values). Not
-  available in REST and MCP (422, like the public address). New language file `proxy`.
-- **The address list of Cloudflare** is fetched by the new cron task `kasmin:proxy:check` (hourly; the list once a day from
-  `api.cloudflare.com`, at once when Cloudflare is chosen), checked (only ranges, none wider than /8 or /16, at most 200) and
-  stored with its date; a failure keeps the last list. Without a list no header of Cloudflare is trusted.
-- **Checks of the setting**, once a night (addresses of the audit log and the sessions of the last day) and at the login of an
-  administrator: requests through Cloudflare without the setting, Cloudflare chosen but no request through it for a day, the
-  list of Cloudflare missing or older than 3 days. Each is a system notification (mailed once), a yellow notice on every page
-  of the admin interface for administrators and a line in the system status until it is fixed; it resolves itself.
-- **System status:** the line *Reverse proxy* (kind, addresses, trusted headers, the list of Cloudflare, `KASMIN_TRUSTED_PROXIES`).
-- **A web cron call through Cloudflare** runs at most 90 seconds (Cloudflare ends a request without an answer after 100
-  seconds); its answer says `"source":"proxy"`. The measured budget is unchanged.
-- **The set-up script** counts wrong access codes per visitor behind Cloudflare: `CF-Connecting-IP` only for a request from a
-  range of Cloudflare, which it fetches when needed and keeps a day in `kasmin-setup-cloudflare.php` (deleted at the end).
-
-### Changed (package 02g)
-
 - Laravel's `TrustProxies` middleware is replaced by Kasmin's: the setting and `KASMIN_TRUSTED_PROXIES` are combined (the
   setting decides the headers, the variable adds addresses; without the setting the variable works as before). The variable is
   now read through `config('kasmin.trusted_proxies')` and accepts `PRIVATE_SUBNETS`; entries that are no addresses are ignored
@@ -197,6 +150,66 @@ the headers of the chosen kind of proxy, and only from its addresses.
   (and, since 02b, the host in the subject) led to their server.
 - **Sign-up codes:** five wrong codes are counted per address over all its sign-ups, not per sign-up – before, signing up the
   same address again gave five more guesses each time (the login code counts per person in the same way).
+
+## [0.51.0] - 2026-12-03
+
+Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
+
+### Changed
+
+- **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
+  one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
+  installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
+  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
+
+
+Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
+
+
+- **The measured budget of a cron call is never below 20 s** (was 10 s). A hoster that stops calls before 20 s (or a
+  `max_execution_time` below 20 s that cannot be lifted) does not meet the minimum requirement of 30 s: the system status shows
+  a red line *Cron job: the hoster stops calls too early* with a text to forward to the hoster (address without the token), and
+  administrators get a system notification; both disappear when a later measurement finds 20 s or more.
+- **Only real stops start a new measurement.** A call gives signs of life while it works (every 10 s while a task runs as its
+  own PHP command, and whenever a task in the call asks for its remaining budget); a call counts as stopped by the hoster only
+  when its budget has ended and it was silent for 90 s. A long single task no longer triggers a measurement.
+
+### Added
+
+- **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
+  the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks
+  run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
+  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP. `php-cgi` (which knows no `-r`) is recognised
+  by its `-v`; a `PHP_BINARY` that is no program is named in the warning; a PHP that did not answer at all is asked again
+  after an hour; the warning disappears when the tasks run in the call for another reason (no `proc_open()`,
+  `KASMIN_CRON_MODE=in_process`).
+
+## [0.50.0] - 2026-12-02
+
+### Added
+
+- **Help links in the portal.** Every page of the portal shows a small link *Help for this page* next to the logo that
+  opens its page of the new portal handbook in the documentation of the installed version, like the admin pages
+  (`Docs::PORTAL_PAGES`, `Docs::forPortalRoute()`); a test makes sure every portal route has a page in English and German.
+- **`compose.yaml`** in the repository: Kasmin with MariaDB 11, a certificate from Let's Encrypt and the passwords of the
+  database and the mailbox as Docker secrets – `docker compose up -d`, then `/install` with the token from the log.
+
+### Documentation
+
+- **Getting started** (`docs/getting-started`, German `docs/de/getting-started`), the first section of the documentation:
+  what Kasmin is and what it needs; the installation on web hosting with the set-up script step by step (upload, access
+  code, unpack, domain, mail server for the first login, `/install` with its token, cron job); the installation with
+  Docker with every line of `compose.yaml` explained; the first login (`/admin` and `/portal`, checking the mails, the
+  system status, saving the key); the first setup with text diagrams – the difference between a membership type and a
+  group, the first member, an event series and an event with price and places, a registration form with the consent to the
+  cancellation conditions, a public form and sending its link.
+- **Portal handbook** (`docs/portal`, German `docs/de/portal`) for legal guardians, participants, members and the team, in
+  simple language: logging in, my data, children, registrations, forms and safety sheet, emergency contacts, invoices and
+  payments, expenses, the team page, messages, copy and deletion of the own data, public forms (and which need
+  JavaScript).
+- The admin pages that describe the portal link to the handbook; *Docker* points to `compose.yaml`; *Events* names the
+  sign-up form instead of `/register`. The documentation check and `DocsGermanTest` require the German counterpart for
+  `getting-started` and `portal` as for `admin`.
 
 ## [0.49.0] - 2026-12-02
 
@@ -2794,7 +2807,9 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.49.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.51.0...develop
+[0.51.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.51.0
+[0.50.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.50.0
 [0.49.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.49.0
 [0.48.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.48.0
 [0.47.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.2

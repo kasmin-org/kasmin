@@ -29,6 +29,8 @@ keine Bedingung.
 
 ## Auf gewöhnlichem Webhosting (empfohlener Weg)
 
+> Schritt für Schritt, mit der ersten Anmeldung und der Ersteinrichtung: [Erste Schritte](../getting-started/overview.md).
+
 Seit Paket 02f braucht das Setup-Skript nur einen leeren Ordner: **in den leeren Ordner Ihrer Domain hochladen, innerhalb von
 60 Minuten öffnen, fertig.** Kein Zugangscode per FTP, kein zweiter Ordner, kein Umstellen des Wurzelverzeichnisses.
 

@@ -323,6 +323,8 @@ markiert – nichts kommt doppelt dazu.
 
 ### Persönlicher Feed
 
+> Für die Personen, die eine erstellen: [Portal → Meine Daten → Kalender-Abo](../portal/my-data.md#kalender-abo).
+
 Im Portal unter *Profil → Kalender-Abo → Kalender-Adresse erstellen*. Die Adresse wird **nur einmal** angezeigt – kopieren Sie
 sie in das Kalenderprogramm (*Kalender hinzufügen → Per URL*). Kasmin speichert nur einen Fingerabdruck (Hash) davon, wie bei
 einem Passwort.

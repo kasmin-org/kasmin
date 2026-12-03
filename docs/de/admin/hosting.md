@@ -318,7 +318,10 @@ im Aufruf selbst (wie ohne `proc_open()`), und der Systemstatus zeigt eine gelbe
 zum Beispiel: „Das PHP für die Kommandozeile, das der Server findet (/usr/bin/php), ist PHP 7.4 (cgi-fcgi) und nicht PHP 8.3 für
 die Kommandozeile wie der Aufruf selbst …“. Abhilfe: den Hoster nach dem Pfad des richtigen PHP fragen (oft `/usr/bin/php8.3` oder
 `/usr/local/bin/php83`) und ihn in `.env` als `PHP_BINARY=/usr/bin/php8.3` eintragen; die nächste Prüfung (spätestens einen Tag
-später, sofort, wenn sich der Pfad geändert hat) findet es, und die Befehle laufen wieder als eigene Prozesse.
+später, sofort, wenn sich der Pfad geändert hat) findet es, und die Befehle laufen wieder als eigene Prozesse. Ein `PHP_BINARY`,
+das kein Programm ist (Tippfehler im Pfad), nennt die gelbe Zeile als PHP, das nicht antwortet. Ein PHP, das gar nicht
+geantwortet hat (etwa bei hoher Last), fragt Kasmin schon nach einer Stunde wieder. Laufen die Aufgaben aus einem anderen Grund
+im Aufruf selbst (kein `proc_open()`, `KASMIN_CRON_MODE=in_process`), verschwindet die Zeile.
 
 ### Webadresse oder Kommandozeile
 

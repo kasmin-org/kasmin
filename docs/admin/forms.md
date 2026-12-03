@@ -138,8 +138,8 @@ tetanus. It offers a choice instead of a free entry:
   year.
 - **Where:** person forms only (*Kind: Person*), which know the person; questions of an event cannot use it (the builder
   does not offer it, `PUT /forms/{form}/definition` answers 422). In definitions and answers by REST and MCP the type is
-  `year_since_birth`, the value a text such as `"2010"` (a number `2010` is accepted and stored as text); the words of
-  the language (*nein*, *unknown* …) are understood too.
+  `year_since_birth`, the value a text such as `"2010"` (a number `2010` is accepted and stored as text), `"unknown"` or
+  `"no"` – always these English words, also in a German installation (`"nein"` is refused with 422).
 
 New installations whose time zone is Vienna, Berlin or Zurich get the carriers and the number format of that country.
 Existing forms are not changed by an update; change the fields in the form builder if you want the new types.

@@ -150,6 +150,9 @@ class YearSinceBirthTest extends TestCase
         $child = $this->child('2016-03-03');
         $url = '/api/v1/people/'.$child->public_id.'/forms/safety_sheet';
         $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => '2015']])->assertUnprocessable();
+        // By API only the stored words (as documented): no words of the language.
+        $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => 'nein']])->assertUnprocessable();
+        $this->withToken($token)->patchJson($url, ['values' => ['tbe' => 'no']])->assertOk();
         $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => 2019]])->assertOk();
         $this->assertSame('2019', $this->withToken($token)->getJson($url)->assertOk()->json('data.values.tetanus'));
     }

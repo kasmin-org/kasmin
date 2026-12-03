@@ -280,6 +280,12 @@ Small items from the reviews.
   *Emergency contacts* and the safety sheet); saving the contacts in the portal keeps the note of each stored contact (same name
   and phone, else name, else phone) ([families.md](docs/admin/families.md#emergency-contacts)).
 
+### Fixed (package 09)
+
+- **The accessibility test fails when a page it checks is missing.** `tests/e2e/accessibility.spec.ts` left the public form,
+  the page of a child and the other portal pages out without a word when the start page linked no form, the portal no child or
+  a page answered with another status; now the test fails, so that a page is never reported accessible without being checked.
+
 ## [0.54.0] - 2026-12-03
 
 ### Changed

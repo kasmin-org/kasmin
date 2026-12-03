@@ -50,19 +50,19 @@ test('public pages: start page, login, code page, sign-up, public form and calen
     await page.goto('/register');
     await expectAccessible(page, 'the sign-up for legal guardians');
 
-    // A public form: the second link of the start page (the demo data switches the sign-up form on).
+    // A public form: the second link of the start page (the demo data switches the sign-up form on). Without it the test
+    // fails instead of leaving the form out without a word: a page that is not checked is not accessible by test.
     await page.goto('/');
     const form = page.locator('[data-start] a').nth(1);
-    if (await form.count() > 0) {
-        await form.click();
-        await expect(page).toHaveURL(/\/f\/[a-z0-9-]+$/);
-        await expectAccessible(page, 'a public form');
-        // The form with the error messages of the server: sent empty, without the checks of the browser.
-        await page.locator('form').last().evaluate((f) => f.setAttribute('novalidate', ''));
-        await page.locator('form button').last().click();
-        await page.waitForLoadState('load');
-        await expectAccessible(page, 'a public form with errors');
-    }
+    await expect(form, 'the start page links a public form (demo data)').toHaveCount(1);
+    await form.click();
+    await expect(page).toHaveURL(/\/f\/[a-z0-9-]+$/);
+    await expectAccessible(page, 'a public form');
+    // The form with the error messages of the server: sent empty, without the checks of the browser.
+    await page.locator('form').last().evaluate((f) => f.setAttribute('novalidate', ''));
+    await page.locator('form button').last().click();
+    await page.waitForLoadState('load');
+    await expectAccessible(page, 'a public form with errors');
 
     await page.goto('/calendar');
     await expectAccessible(page, 'the public calendar');
@@ -78,15 +78,16 @@ test('portal: overview, a child, profile and emergency contacts', async ({ page 
     await login(page, link as string);
     await expect(page).toHaveURL(/\/portal/);
     await expectAccessible(page, 'the portal');
-    const child = await page.locator('a[href*="/portal/children/"]').first().getAttribute('href').catch(() => null);
-    for (const path of [child, '/portal/profile', '/portal/emergency-contacts']) {
-        if (path === null) {
-            continue;
-        }
+    // The legal guardian of the demo data has children: a missing child page fails the test instead of being left out.
+    const children = page.locator('a[href*="/portal/children/"]');
+    await expect(children.first(), 'the portal links a child (demo data)').toBeVisible();
+    const child = await children.first().getAttribute('href');
+    expect(child, 'the link of the child').toBeTruthy();
+    for (const path of [child as string, '/portal/profile', '/portal/emergency-contacts']) {
         const response = await page.goto(new URL(path, page.url()).pathname);
-        if (response?.status() === 200 && new URL(page.url()).pathname.startsWith('/portal')) {
-            await expectAccessible(page, path);
-        }
+        expect(response?.status(), path).toBe(200);
+        expect(new URL(page.url()).pathname, `${path}: no redirect away from the portal`).toMatch(/^\/portal/);
+        await expectAccessible(page, path);
     }
 });
 

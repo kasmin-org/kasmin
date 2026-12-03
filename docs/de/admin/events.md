@@ -106,7 +106,11 @@ und Administratoren an diesem Tag eine Mail, wenn noch Reserveplätze frei sind;
 
 ## Portal für Erziehungsberechtigte
 
-Erziehungsberechtigte registrieren sich unter `/register` mit Name und E-Mail-Adresse und erhalten einen Anmeldelink. Im Portal
+> Schritt für Schritt für Erziehungsberechtigte: [Portal → Anmeldungen](../portal/registrations.md) und [Kinder](../portal/children.md).
+
+Erziehungsberechtigte registrieren sich mit dem öffentlichen Formular *Registrierung (Familienkonto)* – solange es eingeschaltet ist;
+`/register` leitet dorthin weiter ([Anmeldung](registration.md#öffentliche-formulare)) – und sind nach der Bestätigung ihrer Adresse
+angemeldet. Im Portal
 legen sie Kinder an, sehen die offenen Veranstaltungen, die zum Alter des Kindes passen, melden an (oder setzen das Kind auf die Warteliste) und stornieren.
 Ein Kind, das im Portal angelegt wird, bekommt die Adresse der erziehungsberechtigten Person, die es anlegt, und diese Person – seine
 einzige – zahlt für es; die Adresse lässt sich auf der Seite des Kindes ändern, die erziehungsberechtigte Person nur durch die

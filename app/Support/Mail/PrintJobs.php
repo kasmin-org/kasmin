@@ -12,9 +12,9 @@ use App\Support\Auth\Permissions;
 use App\Support\Install\Requirements;
 use App\Support\Lists\CampFolderJobs;
 use App\Support\Settings;
+use App\Support\System\DatabaseErrors;
 use App\Support\System\TimeBudget;
 use Closure;
-use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -247,10 +247,12 @@ class PrintJobs
                 try {
                     $job = $job->done < $job->blocks ? $this->block($job) : $this->finish($job);
                 } catch (Throwable $e) {
-                    // A database error names values (addresses): only its code, in the job and in the log (as the import).
-                    report($e instanceof QueryException ? new RuntimeException('Print job '.$job->id.': database error (SQLSTATE '.$e->getCode().')') : $e);
+                    // A database error names values (addresses, health data): only its code, in the job and in the log (as the
+                    // import) – also when it comes wrapped, e.g. from a template as a ViewException (review before 0.49).
+                    $query = DatabaseErrors::inChain($e);
+                    report($query !== null ? new RuntimeException('Print job '.$job->id.': database error (SQLSTATE '.$query->getCode().')') : $e);
 
-                    return $this->fail($job->refresh(), $e instanceof QueryException ? (string) __('letters.jobs.errors.database', ['code' => $e->getCode()]) : mb_substr($e->getMessage(), 0, 400));
+                    return $this->fail($job->refresh(), $query !== null ? (string) __('letters.jobs.errors.database', ['code' => $query->getCode()]) : mb_substr($e->getMessage(), 0, 400));
                 }
                 $took = microtime(true) - $started;
                 // What a block takes on top (about 40 MB for 40 letters): from the peak of the request, so rather too much.

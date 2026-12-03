@@ -18,6 +18,7 @@ use App\Models\Role;
 use App\Support\Auth\Permissions;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\Lists\CampFolder;
 use App\Support\Lists\CampFolderJobs;
 use App\Support\Mail\PrintJobs;
 use App\Support\People\Guardianships;
@@ -26,6 +27,7 @@ use App\Support\Settings;
 use App\Support\System\SystemStatus;
 use App\Support\System\TimeBudget;
 use Filament\Notifications\Notification;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
@@ -34,6 +36,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Illuminate\View\ViewException;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -359,6 +362,49 @@ class CampFolderInBackgroundTest extends TestCase
         $this->assertSame('expired', PrintJob::query()->findOrFail($id)->status);
         Storage::disk('local')->assertMissing($file);
         $this->assertSame(['failed', 'A person of this camp folder was anonymised; make the camp folder again.'], [PrintJob::query()->findOrFail($again)->status, PrintJob::query()->findOrFail($again)->error]);
+    }
+
+    /**
+     * Review before 0.49: every page of a child names its legal guardian with phone and e-mail (and their emergency
+     * contacts). Anonymising only the guardian left them in the finished file for a day, and a running folder printed them
+     * on the blocks made before.
+     */
+    public function test_anonymising_a_legal_guardian_ends_the_folders_with_their_name_and_phone(): void
+    {
+        $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
+        $id = (int) $this->withToken($token)->postJson($this->url('/jobs'))->assertStatus(202)->json('data.id');
+        $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$id.'/continue');
+        $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$id.'/continue')->assertOk()->assertJsonPath('data.status', 'done');
+        $file = (string) PrintJob::query()->findOrFail($id)->file;
+        $again = (int) $this->withToken($token)->postJson($this->url('/jobs'))->assertStatus(202)->json('data.id');
+        // A camp folder without this guardian stays.
+        $other = Event::query()->create(['title' => 'Autumn camp', 'starts_at' => '2027-10-01 09:00', 'ends_at' => '2027-10-03 16:00', 'status' => 'open']);
+        $stranger = Person::factory()->create(['first_name' => 'Zoe', 'last_name' => 'Zed', 'birth_date' => '2015-01-01']);
+        Participation::query()->create(['event_id' => $other->id, 'person_id' => $stranger->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $stranger, ['diet' => 'none', 'allergies' => ':none', 'intolerances' => ':none', 'medical_needs' => ':none', 'swimmer' => 'yes'], null);
+        $own = (int) $this->withToken($token)->postJson('/api/v1/events/'.$other->public_id.'/camp-folder/jobs')->assertCreated()->json('data.id');
+
+        $this->actAs($this->admin);
+        app(Privacy::class)->anonymise(Person::query()->where('first_name', 'Alex')->firstOrFail(), 'request');
+        $this->assertSame('expired', PrintJob::query()->findOrFail($id)->status);
+        Storage::disk('local')->assertMissing($file);
+        $this->assertSame(['failed', 'A person of this camp folder was anonymised; make the camp folder again.'], [PrintJob::query()->findOrFail($again)->status, PrintJob::query()->findOrFail($again)->error]);
+        $this->assertSame('done', PrintJob::query()->findOrFail($own)->status);
+    }
+
+    /**
+     * Review before 0.49: a database error in the template of a block comes wrapped (ViewException) and repeats the SQL with
+     * its values. The job kept that message as its error – on the lists page, in REST and MCP –; now only the SQLSTATE, as for
+     * a database error that comes by itself (letters PDF, 0.46).
+     */
+    public function test_a_wrapped_database_error_fails_the_job_without_the_values(): void
+    {
+        $query = new QueryException('sqlite', 'select * from form_responses where note = ?', ['Nuts of Ann'], new \PDOException('SQLSTATE[HY000]: General error: disk I/O error'));
+        $this->partialMock(CampFolder::class, fn ($mock) => $mock->shouldReceive('block')->andThrow(new ViewException($query->getMessage().' (View: camp-folder.blade.php)', 0, 1, __FILE__, __LINE__, $query)));
+        $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
+        $answer = $this->withToken($token)->postJson($this->url('/jobs'))->assertCreated()->assertJsonPath('data.status', 'failed');
+        $this->assertStringNotContainsString('Nuts', (string) $answer->json('data.error'));
+        $this->assertStringContainsString('Database error (SQLSTATE', (string) PrintJob::query()->sole()->error);
     }
 
     public function test_a_block_stopped_three_times_without_an_end_fails(): void

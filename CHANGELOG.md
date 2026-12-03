@@ -6,6 +6,67 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- package 01 mysql-schema -->
+
+Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
+
+### Changed (package 01)
+
+- **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
+  one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
+  installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
+  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
+
+<!-- package 02 cron-followups -->
+
+Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
+
+### Changed (package 02)
+
+- **The measured budget of a cron call is never below 20 s** (was 10 s). A hoster that stops calls before 20 s (or a
+  `max_execution_time` below 20 s that cannot be lifted) does not meet the minimum requirement of 30 s: the system status shows
+  a red line *Cron job: the hoster stops calls too early* with a text to forward to the hoster (address without the token), and
+  administrators get a system notification; both disappear when a later measurement finds 20 s or more.
+- **Only real stops start a new measurement.** A call gives signs of life while it works (every 10 s while a task runs as its
+  own PHP command, and whenever a task in the call asks for its remaining budget); a call counts as stopped by the hoster only
+  when its budget has ended and it was silent for 90 s. A long single task no longer triggers a measurement.
+
+### Added (package 02)
+
+- **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
+  the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks
+  run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
+  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP.
+
+## [0.50.0] - 2026-12-02
+
+### Added
+
+- **Help links in the portal.** Every page of the portal shows a small link *Help for this page* next to the logo that
+  opens its page of the new portal handbook in the documentation of the installed version, like the admin pages
+  (`Docs::PORTAL_PAGES`, `Docs::forPortalRoute()`); a test makes sure every portal route has a page in English and German.
+- **`compose.yaml`** in the repository: Kasmin with MariaDB 11, a certificate from Let's Encrypt and the passwords of the
+  database and the mailbox as Docker secrets – `docker compose up -d`, then `/install` with the token from the log.
+
+### Documentation
+
+- **Getting started** (`docs/getting-started`, German `docs/de/getting-started`), the first section of the documentation:
+  what Kasmin is and what it needs; the installation on web hosting with the set-up script step by step (upload, access
+  code, unpack, domain, mail server for the first login, `/install` with its token, cron job); the installation with
+  Docker with every line of `compose.yaml` explained; the first login (`/admin` and `/portal`, checking the mails, the
+  system status, saving the key); the first setup with text diagrams – the difference between a membership type and a
+  group, the first member, an event series and an event with price and places, a registration form with the consent to the
+  cancellation conditions, a public form and sending its link.
+- **Portal handbook** (`docs/portal`, German `docs/de/portal`) for legal guardians, participants, members and the team, in
+  simple language: logging in, my data, children, registrations, forms and safety sheet, emergency contacts, invoices and
+  payments, expenses, the team page, messages, copy and deletion of the own data, public forms (and which need
+  JavaScript).
+- The admin pages that describe the portal link to the handbook; *Docker* points to `compose.yaml`; *Events* names the
+  sign-up form instead of `/register`. The documentation check and `DocsGermanTest` require the German counterpart for
+  `getting-started` and `portal` as for `admin`.
+
+## [0.49.0] - 2026-12-02
+
 Camp folder in the background (review 0.48 / 1A).
 
 ### Added
@@ -42,36 +103,14 @@ Camp folder in the background (review 0.48 / 1A).
   own (rights, blocks, file name, notification). The letters endpoints, the page *To print* and its download never show a
   camp folder (`404`/`403`).
 
-<!-- package 01 mysql-schema -->
+### Fixed (review before the release)
 
-Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
-
-### Changed (package 01)
-
-- **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
-  one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
-  installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
-  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
-<!-- package 02 cron-followups -->
-
-Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
-
-### Changed (package 02)
-
-- **The measured budget of a cron call is never below 20 s** (was 10 s). A hoster that stops calls before 20 s (or a
-  `max_execution_time` below 20 s that cannot be lifted) does not meet the minimum requirement of 30 s: the system status shows
-  a red line *Cron job: the hoster stops calls too early* with a text to forward to the hoster (address without the token), and
-  administrators get a system notification; both disappear when a later measurement finds 20 s or more.
-- **Only real stops start a new measurement.** A call gives signs of life while it works (every 10 s while a task runs as its
-  own PHP command, and whenever a task in the call asks for its remaining budget); a call counts as stopped by the hoster only
-  when its budget has ended and it was silent for 90 s. A long single task no longer triggers a measurement.
-
-### Added (package 02)
-
-- **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
-  the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks
-  run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
-  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP.
+- Anonymising a **legal guardian** now ends the camp folders with the pages of their children at once, as for the child
+  itself: every page names the legal guardian with phone and e-mail (and their emergency contacts), which stayed in the
+  finished file for a day and on the blocks of a running one.
+- A database error that comes **wrapped** (e.g. from the template of a block as a `ViewException`) no longer puts the SQL with
+  its values into the error of a print job (lists page, *To print*, REST, MCP): only the SQLSTATE, as for any other database
+  error of a block (letters PDF and camp folder).
 
 ## [0.48.0] - 2026-12-02
 
@@ -2622,7 +2661,9 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.48.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.50.0...develop
+[0.50.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.50.0
+[0.49.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.49.0
 [0.48.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.48.0
 [0.47.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.2
 [0.47.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.1

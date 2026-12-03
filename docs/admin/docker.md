@@ -5,49 +5,15 @@ The image (`ghcr.io/kasmin-org/kasmin`) is based on Alpine Linux with Apache and
 
 ## Quick start with MariaDB and Let's Encrypt
 
-```yaml
-services:
-  kasmin:
-    image: ghcr.io/kasmin-org/kasmin:latest
-    container_name: kasmin
-    restart: unless-stopped
-    ports: ["80:80", "443:443"]
-    environment:
-      KASMIN_PUBLIC_URL: https://camp.example.org
-      KASMIN_TLS: letsencrypt
-      KASMIN_LETSENCRYPT_EMAIL: office@example.org
-      KASMIN_ORGANISATION: Example Camp
-      KASMIN_LOCALE: en
-      KASMIN_ADMIN_NAME: Alex Example
-      KASMIN_ADMIN_EMAIL: alex@example.org
-      KASMIN_MAIL_HOST: mail.example.org
-      KASMIN_MAIL_USERNAME: office@example.org
-      KASMIN_MAIL_PASSWORD_FILE: /run/secrets/mail_password
-      KASMIN_MAIL_FROM_ADDRESS: office@example.org
-      DB_CONNECTION: mariadb
-      DB_HOST: db
-      DB_DATABASE: kasmin
-      DB_USERNAME: kasmin
-      DB_PASSWORD_FILE: /run/secrets/db_password
-    secrets: [mail_password, db_password]
-    volumes:
-      - storage:/var/www/html/storage     # uploads, backups and the application key: back this up
-      - certificates:/var/lib/kasmin
-    depends_on: [db]
-  db:
-    image: mariadb:11
-    restart: unless-stopped
-    environment:
-      MARIADB_DATABASE: kasmin
-      MARIADB_USER: kasmin
-      MARIADB_PASSWORD_FILE: /run/secrets/db_password
-      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
-    secrets: [db_password]
-    volumes: ["database:/var/lib/mysql"]
-secrets:
-  mail_password: { file: ./secrets/mail_password }
-  db_password: { file: ./secrets/db_password }
-volumes: { storage: {}, certificates: {}, database: {} }
+The repository contains a ready file [`compose.yaml`](https://github.com/kasmin-org/kasmin/blob/main/compose.yaml):
+Kasmin and MariaDB 11, a certificate from Let's Encrypt, the passwords of the database and of the mailbox as Docker
+secrets. [Getting started → Installation with Docker](../getting-started/docker.md) explains every line. In short:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/kasmin-org/kasmin/main/compose.yaml   # change the values marked "← change"
+mkdir secrets && printf '%s' '…' > secrets/db_password && printf '%s' '…' > secrets/mail_password
+docker compose up -d
+docker logs kasmin    # "Not installed yet: open https://…/install?token=…"
 ```
 
 Mails, reminders and automations run in the container; no cron job is needed. A new image upgrades the database at its

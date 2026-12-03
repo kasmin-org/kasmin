@@ -65,7 +65,7 @@ Set-up of the mail server at the installation (review 0.50 / 1A) and one members
   `login.link_other_person_shown`, `login.switched`, `logout` (reason `switched`).
 - **The confirmation mail of a sign-up carries a code too**, like the login mail: in the subject ("Confirmation code RZN-FR6
   and confirmation link for demo.example.org") and in a large block, valid only in the browser that signed up (five wrong codes
-  close the entry for 30 minutes); the link works anywhere. The page after the form says "Please confirm your e-mail address …
+  for an address close the entry for 30 minutes); the link works anywhere. The page after the form says "Please confirm your e-mail address …
   You have to *either* click the link in the e-mail *OR* enter the code here." with the code field below – the same page when
   the address was known. A sign-up through the API gets the link only.
 - **Until when a device stays logged in:** *Where you are logged in* (portal, *My data*) shows it for every device, also for
@@ -191,6 +191,8 @@ the headers of the chosen kind of proxy, and only from its addresses.
   address of the proxy and not as one through Cloudflare.
 - **Proxy, nginx:** with both `X-Forwarded-For` and `X-Real-IP` that name different visitors (one of them sent by the browser
   past an nginx that sets only the other) the address of the connection counts, instead of the header of the browser.
+- **Sign-up codes:** five wrong codes are counted per address over all its sign-ups, not per sign-up – before, signing up the
+  same address again gave five more guesses each time (the login code counts per person in the same way).
 
 ## [0.49.0] - 2026-12-02
 

@@ -40,7 +40,7 @@ class SignUps
     /** Key in the session: the sign-up of this browser waiting for its code (id null: the address was known, or no mail). */
     public const SESSION_KEY = 'sign_up';
 
-    /** Wrong codes for one sign-up before the code entry closes for 30 minutes (the link keeps working). */
+    /** Wrong codes for the sign-ups of one address before the code entry closes for 30 minutes (the links keep working). */
     public const CODE_FAILURES = 5;
 
     /** Why the last code was refused, if it was right but typed in another browser: "other_browser". */
@@ -116,13 +116,15 @@ class SignUps
     }
 
     /**
-     * The code of the confirmation mail, typed in this browser ($browser: its secret). Five wrong codes for a sign-up close
-     * the code entry for 30 minutes; the right code in another browser is refused without counting ($refusal).
+     * The code of the confirmation mail, typed in this browser ($browser: its secret). Five wrong codes for an address close
+     * the code entry of all its sign-ups for 30 minutes – counted per address like the login codes per person, so that more
+     * sign-ups (each with a code of its own) give no more guesses (review before 0.52); the right code in another browser is
+     * refused without counting ($refusal).
      */
     public function redeemCode(SignUp $signUp, string $code, #[\SensitiveParameter] ?string $browser): bool
     {
         $this->refusal = null;
-        $key = 'sign-up-code-failures|'.$signUp->id;
+        $key = 'sign-up-code-failures|'.hash('sha256', Str::lower(trim((string) ($signUp->data['email'] ?? ''))));
         $hash = $signUp->data['code_hash'] ?? null;
         if (! is_string($hash) || RateLimiter::tooManyAttempts($key, self::CODE_FAILURES)) {
             return false;

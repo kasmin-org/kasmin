@@ -11,6 +11,7 @@ use App\Models\SignUp;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Install\Defaults;
+use App\Support\People\SignUps;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -109,6 +110,26 @@ class SignUpConfirmationTest extends TestCase
         $this->assertSame(0, SignUp::query()->count());
         $this->assertSame(1, RememberedDevice::query()->where('person_id', $person->id)->count());
         $this->assertSame('sign_up_code', AuditEvent::query()->where('action', 'login.succeeded')->latest('id')->value('meta')['method'] ?? null);
+    }
+
+    /**
+     * Review before 0.52: the wrong codes count per address, not per sign-up – a new sign-up (a new mail with a new code) gives no
+     * five more guesses. The link keeps working.
+     */
+    public function test_wrong_codes_count_for_all_sign_ups_of_an_address(): void
+    {
+        $this->signUp();
+        for ($i = 0; $i < SignUps::CODE_FAILURES; $i++) {
+            $this->post('/login/code', ['email' => 'robin@example.org', 'code' => 'ZZZ-ZZ'.$i])->assertSessionHasErrors('code');
+        }
+        $second = $this->signUp();
+        $this->post('/login/code', ['email' => 'robin@example.org', 'code' => (string) $second->code])->assertSessionHasErrors('code');
+        $this->assertNull(Logins::find('robin@example.org'));
+        $this->assertGuest();
+
+        $this->otherBrowser();
+        $this->post((string) parse_url($second->url, PHP_URL_PATH))->assertRedirect(route('portal'));
+        $this->assertAuthenticatedAs(self::loginOf('robin@example.org'));
     }
 
     public function test_the_link_confirms_and_logs_in_in_any_browser(): void

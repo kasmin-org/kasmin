@@ -490,8 +490,8 @@ When the period of the camp of 2028 begins, the deposit goes into the result on 
 book on the standard cost centre until you choose one when editing it – then its lines in open periods move onto it after a preview
 ([below](#a-series-that-gets-a-cost-centre-later)). Without an open period (e.g. the year is closed and the next one not created yet) nothing is moved:
 deposits still deferred then stay on the standard cost centre and go into the result there. The **income and expenditure account
-per cost centre** follows the money, not these moves: what was paid or received before switching on stays on the cost centre it
-was booked on then (the income statement and the statistics show the new one). REST: `GET /accounting/cost-centers/switch-on` (preview, `create` = ids of the series) and
+per cost centre** follows these moves (package 08, PR5): money with an event follows the cost centre of its series – what was paid
+or received in the period of the move, and what is still open and paid later ([below](#income-and-expenditure-per-cost-centre-follows-the-moves)). REST: `GET /accounting/cost-centers/switch-on` (preview, `create` = ids of the series) and
 `POST /accounting/cost-centers/switch-on`, scope `settings:write`; MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`.
 `PATCH /settings` with `use_cost_centers` `true` only works while there is nothing to create or move (otherwise `422`).
 
@@ -531,8 +531,8 @@ The dialog shows the number of events and the lines that move with their sums, e
 from "Summer camp" to "Alumni weekend" (income 400.00, expenses 100.00, deposits still deferred 200.00). Closed periods stay as they
 are.* Deleting books one booking per open period (kind *Moved to another cost centre*), as switching on does, and writes the audit
 log. The cost centre of the series stays – with its bookings of closed years and its fund; delete or deactivate it on its own if it
-is no longer needed. The limits of switching on apply here too: without an open period nothing is moved, and the income and expenditure account
-per cost centre keeps money paid before on the cost centre it was booked on. The cost centre of the series the events go into is
+is no longer needed. The limits of switching on apply here too: without an open period nothing is moved; the income and expenditure account
+per cost centre follows the moves (PR5). The cost centre of the series the events go into is
 read when deleting (not when the dialog was opened); if that series was deleted meanwhile, nothing happens and Kasmin asks again.
 
 ```text
@@ -1022,6 +1022,24 @@ The last line, *Check (must be 0)*, shows exactly that. Opening bookings are no 
 start. With a **cost centre** chosen, the report shows only the income and expenditure of that cost centre (money is not kept per cost
 centre, so the money and the other receipts and payments are left out).
 
+#### Income and expenditure per cost centre follows the moves
+
+Since package 08 (PR5) **money with an event follows the cost centre of its series**: when the booking lines of events move onto
+another cost centre – cost centres switched on later, a series that gets a cost centre later, a series deleted –, the money of those
+events moves with them in the income and expenditure account per cost centre: what was paid or received in the period of the move,
+and what is still open (an invoice paid after the move counts on the new cost centre). Money without an event (a typed booking of
+the organisation) stays. So the income and expenditure account per cost centre shows the same cost centre as the income statement.
+The total of all cost centres does not change; closed periods stay as they were closed (moves are booked only in open periods).
+
+```text
+ 1 Mar 2027  invoice camp 2027: 400.00 (cost centres off: "General")
+ 4 Mar       paid 300.00; food 100.00 paid in cash
+ 4 Mar       cost centres switched on, "Summer camp" for the series ── the lines move: Income 400.00, Food 100.00
+ 1 Apr       paid 100.00
+ Income and expenditure 2027, cost centre "Summer camp":  Income from events 400.00 (300.00 + 100.00), Food 100.00
+ Income and expenditure 2027, cost centre "General":      only what has no event (e.g. insurance 50.00)
+```
+
 ### Example: one year, two views
 
 A small association, period 1 January – 31 December 2027:
@@ -1096,8 +1114,8 @@ for 2029 paid in cash on 1 April 2027 and the invoice of 400.00 paid on 20 Novem
 ```
 
 Over the years both views come to the same sum (−800.00); they only put it into different years. Chosen with a cost centre, the
-income and expenditure account shows the deposits on the cost centre they were paid on (the one of their series then; a later move
-to another cost centre is no money and does not change it). A refund of a deposit (e.g. the camp house
+income and expenditure account shows the deposits on the cost centre of their series: a move in the period they were paid in takes
+them along (PR5, [above](#income-and-expenditure-per-cost-centre-follows-the-moves)); paid in an earlier period, they stay there. A refund of a deposit (e.g. the camp house
 pays it back after a cancellation) is money that comes back: it reduces the expenditure of the year it comes in.
 
 **Have your tax adviser confirm this treatment** when checking the export (see [Export for the tax adviser](#export-for-the-tax-adviser)):

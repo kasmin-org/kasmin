@@ -18,6 +18,8 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
+use App\Support\Accounting\AnnualReports;
+use App\Support\Accounting\CashFlows;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\CostCenterMoves;
 use App\Support\Accounting\CostCenters;
@@ -29,6 +31,7 @@ use App\Support\Accounting\Periods;
 use App\Support\Accounting\SeriesCostCenter;
 use App\Support\Accounting\SeriesDeletion;
 use App\Support\Finance\Invoices;
+use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -261,6 +264,45 @@ class CostCenterSwitchTest extends TestCase
         // A series with a cost centre that changes it: nothing moves (PR2 is about a series without one).
         $this->withToken($token)->patchJson('/api/v1/event-series/'.$other->id, ['cost_center' => 'General'])->assertOk()->assertJsonMissingPath('moved');
         $this->assertBalanced();
+    }
+
+    /** @return array<string, int> "account" => cents of the income and expenditure account of a period, per cost centre (null: all) */
+    private function cash(string $period, ?CostCenter $center): array
+    {
+        $totals = app(AnnualReports::class)->totals(app(CashFlows::class)->between(Period::query()->where('name', $period)->firstOrFail()->starts_on,
+            Period::query()->where('name', $period)->firstOrFail()->ends_on)['flows'], $center);
+        $names = [];
+        foreach (array_filter($totals, fn (int $cents) => $cents !== 0) as $key => $cents) {
+            $names[str_starts_with($key, 'r:') ? Account::query()->whereKey((int) substr($key, 2))->firstOrFail()->name : $key] = $cents;
+        }
+        ksort($names);
+
+        return $names;
+    }
+
+    public function test_the_income_and_expenditure_account_per_cost_centre_follows_the_moves(): void
+    {
+        // PR5 (package 08): money with an event follows the cost centre of its series. Of the camp invoice of 400.00, 300.00
+        // are paid before cost centres are switched on and 100.00 after; the food of 100.00 was paid in cash before. After
+        // switching on, the income and expenditure account of "Summer camp" shows all of it, as the income statement does.
+        $this->example();
+        $invoice = Invoice::query()->where('event_id', $this->camp2027->id)->sole();
+        app(Payments::class)->record($invoice, 30000, Carbon::parse('2027-03-04'));
+        $this->assertSame(['Food' => -10000, 'Income from events' => 30000, 'Insurance' => -5000], array_diff_key($this->cash('2027', CostCenter::default()), ['Accommodation' => 0]));
+
+        app(CostCenterSwitch::class)->switchOn([$this->camps->id]);
+        $camp = CostCenter::query()->where('name', 'Summer camp')->sole();
+        $this->travelTo(Carbon::parse('2027-04-01 10:00'));
+        app(Payments::class)->record($invoice->refresh(), 10000, Carbon::parse('2027-04-01'));
+
+        // The deposit for 2028 (200.00, paid in March) is expenditure of the year it was paid and follows its event as well.
+        $this->assertSame(['Accommodation' => -20000, 'Food' => -10000, 'Income from events' => 40000], $this->cash('2027', $camp));
+        $this->assertSame(['Insurance' => -5000], $this->cash('2027', CostCenter::default()), 'without an event: stays');
+        $all = $this->cash('2027', null);
+        $this->assertSame(['Accommodation' => -20000, 'Food' => -10000, 'Income from events' => 40000, 'Insurance' => -5000], array_intersect_key($all, array_flip(['Accommodation', 'Food', 'Income from events', 'Insurance'])),
+            'the total of all cost centres does not change');
+        // The closed 2026: as it was closed.
+        $this->assertSame([], $this->cash('2026', $camp));
     }
 
     public function test_deleting_a_series_moves_the_lines_of_its_events_onto_the_cost_centre_chosen(): void

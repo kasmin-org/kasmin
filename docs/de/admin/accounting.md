@@ -508,9 +508,9 @@ Beginnt die Periode des Lagers 2028, geht die Anzahlung auf *Sommerlager* ins Er
 keine Kostenstelle: Ihre Veranstaltungen buchen auf die Standard-Kostenstelle, bis Sie beim Bearbeiten eine wählen – dann werden ihre
 Zeilen in offenen Perioden nach einer Vorschau darauf umgebucht ([unten](#eine-reihe-bekommt-später-eine-kostenstelle)). Ohne offene Periode (z. B. das Jahr ist
 abgeschlossen und das nächste noch nicht angelegt) wird nichts umgebucht: Noch abgegrenzte Anzahlungen bleiben dann auf der
-Standard-Kostenstelle und gehen dort ins Ergebnis. Die **Einnahmen-Ausgaben-Rechnung je Kostenstelle** folgt dem Geld, nicht diesen
-Umbuchungen: Was vor dem Einschalten bezahlt oder eingenommen wurde, bleibt auf der Kostenstelle, auf der es damals gebucht wurde
-(die Erfolgsrechnung und die Statistik zeigen die neue). REST: `GET /accounting/cost-centers/switch-on`
+Standard-Kostenstelle und gehen dort ins Ergebnis. Die **Einnahmen-Ausgaben-Rechnung je Kostenstelle** folgt diesen Umbuchungen
+(Paket 08, PR5): Geld mit Veranstaltung folgt der Kostenstelle ihrer Reihe – was in der Periode der Umbuchung bezahlt oder eingenommen
+wurde und was noch offen ist und später bezahlt wird ([unten](#einnahmen-ausgaben-je-kostenstelle-folgt-den-umbuchungen)). REST: `GET /accounting/cost-centers/switch-on`
 (Vorschau, `create` = IDs der Reihen) und `POST /accounting/cost-centers/switch-on`, Scope `settings:write`; MCP
 `cost_centers_switch_on_preview`, `switch_on_cost_centers`. `PATCH /settings` mit `use_cost_centers` `true` geht nur, solange nichts
 anzulegen oder umzubuchen ist (sonst `422`).
@@ -555,8 +555,8 @@ werden 3 Buchungszeilen von „Sommerlager“ auf „Ehemaligentreffen“ umgebu
 Anzahlungen 200,00). Abgeschlossene Perioden bleiben unverändert.* Das Löschen bucht wie das Einschalten eine Buchung je offene Periode
 (Art *Auf andere Kostenstelle umgebucht*) und schreibt das Änderungsprotokoll. Die Kostenstelle der Reihe bleibt – mit ihren Buchungen
 abgeschlossener Jahre und ihrem Fonds; löschen oder deaktivieren Sie sie eigens, wenn sie nicht mehr gebraucht wird. Die Grenzen des
-Einschaltens gelten auch hier: Ohne offene Periode wird nichts umgebucht, und die Einnahmen-Ausgaben-Rechnung je Kostenstelle lässt
-vorher bezahltes Geld auf der Kostenstelle, auf der es gebucht wurde. Die Kostenstelle der Reihe, in die die Veranstaltungen wechseln,
+Einschaltens gelten auch hier: Ohne offene Periode wird nichts umgebucht; die Einnahmen-Ausgaben-Rechnung je Kostenstelle folgt den
+Umbuchungen (PR5). Die Kostenstelle der Reihe, in die die Veranstaltungen wechseln,
 gilt so, wie sie beim Löschen ist (nicht beim Öffnen des Dialogs); wurde diese Reihe inzwischen gelöscht, geschieht nichts und Kasmin
 fragt neu.
 
@@ -1056,6 +1056,25 @@ Die letzte Zeile, *Kontrolle (muss 0 sein)*, zeigt genau das. Eröffnungsbuchung
 Anfang. Mit einer gewählten **Kostenstelle** zeigt der Bericht nur die Einnahmen und Ausgaben dieser Kostenstelle (Geld wird nicht je
 Kostenstelle geführt, darum fehlen Geldbestand und sonstige Ein- und Auszahlungen).
 
+#### Einnahmen-Ausgaben je Kostenstelle folgt den Umbuchungen
+
+Seit Paket 08 (PR5) **folgt Geld mit Veranstaltung der Kostenstelle ihrer Reihe**: Werden Buchungszeilen von Veranstaltungen auf eine andere
+Kostenstelle umgebucht – Kostenstellen nachträglich eingeschaltet, eine Reihe bekommt später eine Kostenstelle, eine Reihe gelöscht –,
+wandert das Geld dieser Veranstaltungen in der Einnahmen-Ausgaben-Rechnung je Kostenstelle mit: was in der Periode der Umbuchung bezahlt
+oder eingenommen wurde, und was noch offen ist (eine Rechnung, die nach der Umbuchung bezahlt wird, zählt auf der neuen Kostenstelle).
+Geld ohne Veranstaltung (eine eingegebene Buchung des Vereins) bleibt. So zeigt die Einnahmen-Ausgaben-Rechnung je Kostenstelle dieselbe
+Kostenstelle wie die Erfolgsrechnung. Die Summe aller Kostenstellen ändert sich nicht; abgeschlossene Perioden bleiben, wie sie
+abgeschlossen wurden (Umbuchungen gibt es nur in offenen Perioden).
+
+```text
+ 1. März 2027  Rechnung Lager 2027: 400,00 (Kostenstellen aus: „Allgemein“)
+ 4. März       300,00 bezahlt; Verpflegung 100,00 bar bezahlt
+ 4. März       Kostenstellen eingeschaltet, „Sommerlager“ für die Reihe ── die Zeilen wandern: Erträge 400,00, Verpflegung 100,00
+ 1. April      100,00 bezahlt
+ Einnahmen-Ausgaben 2027, Kostenstelle „Sommerlager“:  Einnahmen aus Veranstaltungen 400,00 (300,00 + 100,00), Verpflegung 100,00
+ Einnahmen-Ausgaben 2027, Kostenstelle „Allgemein“:    nur, was keine Veranstaltung hat (z. B. Versicherung 50,00)
+```
+
 ### Beispiel: ein Jahr, zwei Sichten
 
 Ein kleiner Verein, Periode 1. Jänner bis 31. Dezember 2027:
@@ -1131,8 +1150,9 @@ dazu 200,00 Verpflegung für 2029, am 1. April 2027 bar bezahlt, und die Rechnun
 ```
 
 Über die Jahre ergeben beide Sichten dieselbe Summe (−800,00); sie legen sie nur in verschiedene Jahre. Mit einer Kostenstelle gewählt,
-zeigt die Einnahmen-Ausgaben-Rechnung die Anzahlungen auf der Kostenstelle, auf der sie bezahlt wurden (damals die ihrer Reihe; eine
-spätere Umbuchung auf eine andere Kostenstelle ist kein Geld und ändert das nicht). Eine Rückzahlung einer Anzahlung (z. B. zahlt das
+zeigt die Einnahmen-Ausgaben-Rechnung die Anzahlungen auf der Kostenstelle ihrer Reihe: Eine Umbuchung in der Periode, in der sie bezahlt
+wurden, nimmt sie mit (PR5, [oben](#einnahmen-ausgaben-je-kostenstelle-folgt-den-umbuchungen)); in einer früheren Periode bezahlt, bleiben
+sie dort. Eine Rückzahlung einer Anzahlung (z. B. zahlt das
 Lagerhaus sie nach einer Absage zurück) ist Geld, das zurückkommt: Sie vermindert die Ausgaben des Jahres, in dem sie eingeht.
 
 **Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn sie den Export prüft (siehe

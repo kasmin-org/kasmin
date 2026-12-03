@@ -607,6 +607,11 @@ Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.
   onto it, after a preview (*N booking lines, income/expenses/deposits*) and a box in the form; closed periods stay. REST
   `PATCH /event-series/{id}` answers `422` with `moved` until `confirm` is `true`; MCP `update_event_series` with `confirm`
   ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+- **The income and expenditure account per cost centre follows the moves of event lines (PR5).** Money with an event follows the
+  cost centre of its series: when lines of events move onto another cost centre (switching cost centres on, a series that gets a
+  cost centre, deleting a series), what was paid or received in the period of the move and what is still open move along – before,
+  money paid before the move stayed on the old cost centre. The total and closed periods do not change
+  ([accounting.md](docs/admin/accounting.md#income-and-expenditure-per-cost-centre-follows-the-moves)).
 - **BREAKING (API): more ways of money need `approvals:decide` (PA2)** – for every token, on REST as on MCP, like releasing money
   (0.40): handing out an advance (`POST /advances`, `create_advance` – offered only with it), writing off the rest of an advance
   (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), marking a refund as done (`POST /refunds/{id}/done`,

@@ -108,6 +108,7 @@ zur Verfügung):
 |---|---|
 | `{{ salutation }}` | „Guten Tag Vorname Nachname,“ für Erwachsene (förmlich), „Hallo Vorname,“ für Kinder – geschlechtsneutral |
 | `{{ recipient.first_name }}`, `.last_name`, `.full_name`, `.age` | die Empfängerin oder der Empfänger |
+| `{{ recipient.about_self }}` | ja, wenn die Mail nur die Empfänger:in selbst betrifft – z. B. eine erwachsene Person, die ihr eigenes Sicherheitsblatt ausfüllt (`{% if recipient.about_self %}Ihr Sicherheitsblatt{% else %}das Sicherheitsblatt von …{% endif %}`) |
 | `{{ recipient.fields.mitgliedsnummer\|default('') }}`, `{{ children[0].fields.… }}` | ein [Stammdatenfeld](person-fields.md#6-in-mails) der Empfänger:in oder eines Kindes, unter *Platzhalter einfügen* nach Namen angeführt |
 | `{{ children }}` | Liste der Kinder, um die es in der Mail geht (`{% for child in children %}{{ child.first_name }}{% endfor %}`) |
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | Veranstaltung |
@@ -118,6 +119,13 @@ zur Verfügung):
 
 `{{ family.name }}` gibt es seit 0.34 nicht mehr, weil Familien nicht gespeichert werden: Das Update hat es in den Vorlagen durch
 `{{ recipient.last_name }}` ersetzt.
+
+**Mails zum Sicherheitsblatt** (Anfrage, jährliche Bestätigung, Dank, Erinnerung): Für eine erwachsene Person, die ihr eigenes
+Blatt ausfüllt, sagen die Standardtexte „Ihr Sicherheitsblatt“ statt „das Sicherheitsblatt von Kim“; für eine
+erziehungsberechtigte Person nennen sie die Kinder, z. B. „das Sicherheitsblatt von Ann und Ben“. Mit der Installations-Vorlage
+*Verein ohne Kinder* sprechen dieselben vier Vorlagen von den Angaben „im Formular „Notfallkontakt und Gesundheit““ statt vom
+Sicherheitsblatt. Installationen, die diese Vorlagen schon haben, sehen den neuen Text als *Neuer Standard* und übernehmen
+ihn, wenn sie wollen (siehe *Mit Standard vergleichen* unten).
 
 Erlaubt sind `{% if %}`, `{% for %}`, `{% set %}` und die Filter `upper`, `lower`, `capitalize`, `title`, `default`,
 `join`, `length`, `first`, `last`, `trim`, `nl2br`.

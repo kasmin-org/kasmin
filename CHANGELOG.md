@@ -630,6 +630,17 @@ Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.
   `changes`; `replaced` counts the values overwritten
   ([accounting.md](docs/admin/accounting.md#taking-over-the-budget-of-the-previous-period)).
 
+<!-- package 09 small-items -->
+
+Small items from the reviews.
+
+### Changed (package 09)
+
+- **Safety sheet mails for adults and for the club (P20).** An adult who fills in its own sheet reads "your safety sheet"
+  instead of "the safety sheet of <own name>" (new placeholder `{{ recipient.about_self }}`); with the installation template
+  *Club without children* the four templates speak of the form *Emergency contact and health*. Existing templates show the new
+  text as *New standard* ([mail.md](docs/admin/mail.md#templates)).
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

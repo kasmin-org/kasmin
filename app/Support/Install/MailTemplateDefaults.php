@@ -14,9 +14,13 @@ class MailTemplateDefaults
 {
     public const VERSION = 11;
 
-    public function install(): void
+    /**
+     * @param  string|null  $template  the installation template (ClubDefaults::current() when not given): "club" gets the
+     *                                 texts of the form "Emergency contact and health" instead of the safety sheet (P20)
+     */
+    public function install(?string $template = null): void
     {
-        foreach ($this->templates() as $key => [$category, $audience, $name, $de, $en]) {
+        foreach ($this->templates($template) as $key => [$category, $audience, $name, $de, $en]) {
             if (MailTemplate::query()->where('key', $key)->exists()) {
                 continue;
             }
@@ -47,8 +51,9 @@ class MailTemplateDefaults
     }
 
     /** @return array<string, array{0: string, 1: string, 2: array<string, string>, 3: array{0: string, 1: string}, 4: array{0: string, 1: string}}> */
-    private function templates(): array
+    private function templates(?string $template = null): array
     {
+        $club = ($template ?? ClubDefaults::current()) === 'club';
         $button = fn (string $label) => '<p><a href="{{ links.login }}" style="display:inline-block;background:#1da029;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;">'.$label.'</a></p>';
 
         return [
@@ -94,34 +99,7 @@ class MailTemplateDefaults
                 '{{ event.title }}: {{ registration.child }} is at position {{ registration.waitlist_position }}',
                 '<p>{{ salutation }}</p><p>{{ registration.child }} has moved up on the waitlist for <strong>{{ event.title }}</strong>: <strong>position {{ registration.waitlist_position }} of {{ registration.waitlist_total }}</strong>.</p><p>Kind regards<br>{{ organisation.name }}</p>',
             ]],
-            'safety_sheet_request' => ['safety_sheet', 'guardians', ['de' => 'Sicherheitsblatt ausfüllen', 'en' => 'Fill in the safety sheet'], [
-                'Bitte Sicherheitsblatt ausfüllen oder bestätigen',
-                '<p>{{ salutation }}</p><p>für {{ event.title }} brauchen wir das aktuelle Sicherheitsblatt{% if children|length > 0 %} von {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} und {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %}. Bestehende Angaben sind im Portal schon vorausgefüllt – bitte kontrollieren und bestätigen Sie sie.</p>'.$button('Sicherheitsblatt öffnen').'<p>Die Angaben selbst stehen aus Datenschutzgründen nicht in dieser E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
-            ], [
-                'Please fill in or confirm the safety sheet',
-                '<p>{{ salutation }}</p><p>for {{ event.title }} we need the current safety sheet{% if children|length > 0 %} of {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} and {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %}. Existing information is already prefilled in the portal – please check and confirm it.</p>'.$button('Open the safety sheet').'<p>For data protection reasons the information itself is not included in this e-mail.</p><p>Kind regards<br>{{ organisation.name }}</p>',
-            ]],
-            'safety_sheet_confirm' => ['safety_sheet', 'guardians', ['de' => 'Sicherheitsblatt jährlich bestätigen', 'en' => 'Yearly confirmation of the safety sheet'], [
-                'Bitte Sicherheitsblatt bestätigen',
-                '<p>{{ salutation }}</p><p>vor {{ event.title }} brauchen wir die Bestätigung, dass das Sicherheitsblatt{% if children|length > 0 %} von {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} und {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %} noch stimmt. Die Angaben sind im Portal vorausgefüllt – bitte kontrollieren und unten bestätigen.</p>'.$button('Sicherheitsblatt öffnen').'<p>Die Angaben selbst stehen aus Datenschutzgründen nicht in dieser E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
-            ], [
-                'Please confirm the safety sheet',
-                '<p>{{ salutation }}</p><p>before {{ event.title }} we need your confirmation that the safety sheet{% if children|length > 0 %} of {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} and {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %} is still correct. The information is prefilled in the portal – please check it and confirm it at the bottom.</p>'.$button('Open the safety sheet').'<p>For data protection reasons the information itself is not included in this e-mail.</p><p>Kind regards<br>{{ organisation.name }}</p>',
-            ]],
-            'safety_sheet_thanks' => ['safety_sheet', 'guardians', ['de' => 'Danke, Sicherheitsblatt bestätigt', 'en' => 'Thank you, safety sheet confirmed'], [
-                'Danke: Sicherheitsblatt bestätigt',
-                '<p>{{ salutation }}</p><p>vielen Dank, das Sicherheitsblatt{% if children|length > 0 %} von {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} und {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %} ist gespeichert und bestätigt. Sie können es im Portal jederzeit ansehen und ändern.</p>'.$button('Sicherheitsblatt öffnen').'<p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
-            ], [
-                'Thank you: safety sheet confirmed',
-                '<p>{{ salutation }}</p><p>thank you, the safety sheet{% if children|length > 0 %} of {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} and {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %} has been saved and confirmed. You can view and change it in the portal at any time.</p>'.$button('Open the safety sheet').'<p>Kind regards<br>{{ organisation.name }}</p>',
-            ]],
-            'safety_sheet_reminder' => ['reminder', 'guardians', ['de' => 'Erinnerung Sicherheitsblatt', 'en' => 'Safety sheet reminder'], [
-                'Erinnerung: Sicherheitsblatt für {{ event.title }}',
-                '<p>{{ salutation }}</p><p>das Sicherheitsblatt{% if children|length > 0 %} von {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} und {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %} fehlt noch oder ist nicht bestätigt. Bitte erledigen Sie das im Portal – es dauert nur wenige Minuten.</p>'.$button('Jetzt erledigen').'<p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
-            ], [
-                'Reminder: safety sheet for {{ event.title }}',
-                '<p>{{ salutation }}</p><p>the safety sheet{% if children|length > 0 %} of {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} and {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %} is still missing or not confirmed. Please complete it in the portal – it only takes a few minutes.</p>'.$button('Do it now').'<p>Kind regards<br>{{ organisation.name }}</p>',
-            ]],
+            ...$this->safetySheet($button, $club),
             'event_information' => ['event_information', 'guardians', ['de' => 'Informationen zur Veranstaltung', 'en' => 'Event information'], [
                 'Informationen zu {{ event.title }}',
                 '<p>{{ salutation }}</p><p>hier die wichtigsten Informationen zu <strong>{{ event.title }}</strong>:</p><ul><li>Beginn: {{ event.starts_at }}</li><li>Ende: {{ event.ends_at }}</li>{% if event.location %}<li>Ort: {{ event.location }}</li>{% endif %}{% if event.meeting_point %}<li>Treffpunkt: {{ event.meeting_point }}</li>{% endif %}</ul><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
@@ -199,6 +177,94 @@ class MailTemplateDefaults
             ], [
                 'News from {{ organisation.name }}',
                 '<p>{{ salutation }}</p><p>(Text of the newsletter)</p><p>Kind regards<br>{{ organisation.name }}</p>',
+            ]],
+        ];
+    }
+
+    /**
+     * The mails of the safety sheet (P20): "your safety sheet" when the mail is about the recipient alone (an adult filling in
+     * its own sheet), else "the safety sheet of <first names>". The installation template "Club without children" names the
+     * form "Emergency contact and health" instead.
+     *
+     * @param  \Closure(string): string  $button
+     * @return array<string, array{0: string, 1: string, 2: array<string, string>, 3: array{0: string, 1: string}, 4: array{0: string, 1: string}}>
+     */
+    private function safetySheet(\Closure $button, bool $club): array
+    {
+        $names = fn (string $and) => '{% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} '.$and.' {% elseif not loop.last %}, {% endif %}{% endfor %}';
+        // "Ihr …" / "your …" for the person itself, else the article and "of" the children (nothing when there are none).
+        $whose = fn (string $own, string $other, string $of, string $and) => '{% if recipient.about_self %}'.$own.'{% else %}'.$other.'{% if children|length > 0 %} '.$of.' '.$names($and).'{% endif %}{% endif %}';
+        $de = fn (string $own, string $other) => $whose($own, $other, 'von', 'und');
+        $en = fn (string $own, string $other) => $whose($own, $other, 'of', 'and');
+        $privacyDe = '<p>Die Angaben selbst stehen aus Datenschutzgründen nicht in dieser E-Mail.</p>';
+        $privacyEn = '<p>For data protection reasons the information itself is not included in this e-mail.</p>';
+        $endDe = '<p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>';
+        $endEn = '<p>Kind regards<br>{{ organisation.name }}</p>';
+
+        if ($club) {
+            $formDe = ' im Formular „Notfallkontakt und Gesundheit“';
+            $formEn = ' in the form "Emergency contact and health"';
+
+            return [
+                'safety_sheet_request' => ['safety_sheet', 'guardians', ['de' => 'Notfallkontakt und Gesundheit ausfüllen', 'en' => 'Fill in emergency contact and health'], [
+                    'Bitte Angaben zu Notfallkontakt und Gesundheit ausfüllen oder bestätigen',
+                    '<p>{{ salutation }}</p><p>für {{ event.title }} brauchen wir '.$de('Ihre aktuellen Angaben', 'die aktuellen Angaben').$formDe.'. Bestehende Angaben sind im Portal schon vorausgefüllt – bitte kontrollieren und bestätigen Sie sie.</p>'.$button('Formular öffnen').$privacyDe.$endDe,
+                ], [
+                    'Please fill in or confirm emergency contact and health',
+                    '<p>{{ salutation }}</p><p>for {{ event.title }} we need '.$en('your current details', 'the current details').$formEn.'. Existing information is already prefilled in the portal – please check and confirm it.</p>'.$button('Open the form').$privacyEn.$endEn,
+                ]],
+                'safety_sheet_confirm' => ['safety_sheet', 'guardians', ['de' => 'Notfallkontakt und Gesundheit jährlich bestätigen', 'en' => 'Yearly confirmation of emergency contact and health'], [
+                    'Bitte Angaben zu Notfallkontakt und Gesundheit bestätigen',
+                    '<p>{{ salutation }}</p><p>vor {{ event.title }} brauchen wir die Bestätigung, dass '.$de('Ihre Angaben', 'die Angaben').$formDe.' noch stimmen. Die Angaben sind im Portal vorausgefüllt – bitte kontrollieren und unten bestätigen.</p>'.$button('Formular öffnen').$privacyDe.$endDe,
+                ], [
+                    'Please confirm emergency contact and health',
+                    '<p>{{ salutation }}</p><p>before {{ event.title }} we need your confirmation that '.$en('your details', 'the details').$formEn.' are still correct. The information is prefilled in the portal – please check it and confirm it at the bottom.</p>'.$button('Open the form').$privacyEn.$endEn,
+                ]],
+                'safety_sheet_thanks' => ['safety_sheet', 'guardians', ['de' => 'Danke, Notfallkontakt und Gesundheit bestätigt', 'en' => 'Thank you, emergency contact and health confirmed'], [
+                    'Danke: Notfallkontakt und Gesundheit bestätigt',
+                    '<p>{{ salutation }}</p><p>vielen Dank, '.$de('Ihre Angaben', 'die Angaben').$formDe.' sind gespeichert und bestätigt. Sie können sie im Portal jederzeit ansehen und ändern.</p>'.$button('Formular öffnen').$endDe,
+                ], [
+                    'Thank you: emergency contact and health confirmed',
+                    '<p>{{ salutation }}</p><p>thank you, '.$en('your details', 'the details').$formEn.' have been saved and confirmed. You can view and change them in the portal at any time.</p>'.$button('Open the form').$endEn,
+                ]],
+                'safety_sheet_reminder' => ['reminder', 'guardians', ['de' => 'Erinnerung Notfallkontakt und Gesundheit', 'en' => 'Emergency contact and health reminder'], [
+                    'Erinnerung: Notfallkontakt und Gesundheit für {{ event.title }}',
+                    '<p>{{ salutation }}</p><p>'.$de('Ihre Angaben', 'die Angaben').$formDe.' fehlen noch oder sind nicht bestätigt. Bitte erledigen Sie das im Portal – es dauert nur wenige Minuten.</p>'.$button('Jetzt erledigen').$endDe,
+                ], [
+                    'Reminder: emergency contact and health for {{ event.title }}',
+                    '<p>{{ salutation }}</p><p>'.$en('your details', 'the details').$formEn.' are still missing or not confirmed. Please complete them in the portal – it only takes a few minutes.</p>'.$button('Do it now').$endEn,
+                ]],
+            ];
+        }
+
+        return [
+            'safety_sheet_request' => ['safety_sheet', 'guardians', ['de' => 'Sicherheitsblatt ausfüllen', 'en' => 'Fill in the safety sheet'], [
+                'Bitte Sicherheitsblatt ausfüllen oder bestätigen',
+                '<p>{{ salutation }}</p><p>für {{ event.title }} brauchen wir '.$de('Ihr aktuelles Sicherheitsblatt', 'das aktuelle Sicherheitsblatt').'. Bestehende Angaben sind im Portal schon vorausgefüllt – bitte kontrollieren und bestätigen Sie sie.</p>'.$button('Sicherheitsblatt öffnen').$privacyDe.$endDe,
+            ], [
+                'Please fill in or confirm the safety sheet',
+                '<p>{{ salutation }}</p><p>for {{ event.title }} we need '.$en('your current safety sheet', 'the current safety sheet').'. Existing information is already prefilled in the portal – please check and confirm it.</p>'.$button('Open the safety sheet').$privacyEn.$endEn,
+            ]],
+            'safety_sheet_confirm' => ['safety_sheet', 'guardians', ['de' => 'Sicherheitsblatt jährlich bestätigen', 'en' => 'Yearly confirmation of the safety sheet'], [
+                'Bitte Sicherheitsblatt bestätigen',
+                '<p>{{ salutation }}</p><p>vor {{ event.title }} brauchen wir die Bestätigung, dass '.$de('Ihr Sicherheitsblatt', 'das Sicherheitsblatt').' noch stimmt. Die Angaben sind im Portal vorausgefüllt – bitte kontrollieren und unten bestätigen.</p>'.$button('Sicherheitsblatt öffnen').$privacyDe.$endDe,
+            ], [
+                'Please confirm the safety sheet',
+                '<p>{{ salutation }}</p><p>before {{ event.title }} we need your confirmation that '.$en('your safety sheet', 'the safety sheet').' is still correct. The information is prefilled in the portal – please check it and confirm it at the bottom.</p>'.$button('Open the safety sheet').$privacyEn.$endEn,
+            ]],
+            'safety_sheet_thanks' => ['safety_sheet', 'guardians', ['de' => 'Danke, Sicherheitsblatt bestätigt', 'en' => 'Thank you, safety sheet confirmed'], [
+                'Danke: Sicherheitsblatt bestätigt',
+                '<p>{{ salutation }}</p><p>vielen Dank, '.$de('Ihr Sicherheitsblatt', 'das Sicherheitsblatt').' ist gespeichert und bestätigt. Sie können es im Portal jederzeit ansehen und ändern.</p>'.$button('Sicherheitsblatt öffnen').$endDe,
+            ], [
+                'Thank you: safety sheet confirmed',
+                '<p>{{ salutation }}</p><p>thank you, '.$en('your safety sheet', 'the safety sheet').' has been saved and confirmed. You can view and change it in the portal at any time.</p>'.$button('Open the safety sheet').$endEn,
+            ]],
+            'safety_sheet_reminder' => ['reminder', 'guardians', ['de' => 'Erinnerung Sicherheitsblatt', 'en' => 'Safety sheet reminder'], [
+                'Erinnerung: Sicherheitsblatt für {{ event.title }}',
+                '<p>{{ salutation }}</p><p>'.$de('Ihr Sicherheitsblatt', 'das Sicherheitsblatt').' fehlt noch oder ist nicht bestätigt. Bitte erledigen Sie das im Portal – es dauert nur wenige Minuten.</p>'.$button('Jetzt erledigen').$endDe,
+            ], [
+                'Reminder: safety sheet for {{ event.title }}',
+                '<p>{{ salutation }}</p><p>'.$en('your safety sheet', 'the safety sheet').' is still missing or not confirmed. Please complete it in the portal – it only takes a few minutes.</p>'.$button('Do it now').$endEn,
             ]],
         ];
     }

@@ -36,8 +36,11 @@ class Placeholders
     {
         $children = $about['children'] ?? [];
 
+        // P20: a mail about the recipient alone (an adult's own safety sheet) says "your", not "of <name>".
+        $aboutSelf = $children !== [] && collect($children)->every(fn (Person $child) => $child->is($recipient));
+
         return [
-            'recipient' => $this->person($recipient),
+            'recipient' => $this->person($recipient) + ['about_self' => $aboutSelf],
             'salutation' => $this->salutation($recipient, $locale),
             'children' => array_map($this->person(...), $children),
             'organisation' => ['name' => self::organisationName()],
@@ -64,7 +67,7 @@ class Placeholders
     public function forOrganisation(Organisation $organisation, string $locale, array $about = []): array
     {
         return [
-            'recipient' => ['first_name' => (string) $organisation->contact_person, 'last_name' => $organisation->name, 'full_name' => $organisation->name, 'age' => null, 'fields' => []],
+            'recipient' => ['first_name' => (string) $organisation->contact_person, 'last_name' => $organisation->name, 'full_name' => $organisation->name, 'age' => null, 'fields' => [], 'about_self' => false],
             'salutation' => filled($organisation->contact_person)
                 ? trans('organisations.salutation_contact', ['name' => (string) $organisation->contact_person], $locale)
                 : trans('organisations.salutation', [], $locale),
@@ -138,7 +141,7 @@ class Placeholders
     private static function fullSample(): array
     {
         return [
-            'recipient' => ['first_name' => 'Alex', 'last_name' => 'Example', 'full_name' => 'Alex Example', 'age' => 40, 'fields' => app(PersonFields::class)->sample()],
+            'recipient' => ['first_name' => 'Alex', 'last_name' => 'Example', 'full_name' => 'Alex Example', 'age' => 40, 'fields' => app(PersonFields::class)->sample(), 'about_self' => false],
             'salutation' => 'Guten Tag Alex Example,',
             'children' => [['first_name' => 'Kim', 'last_name' => 'Example', 'full_name' => 'Kim Example', 'age' => 10, 'fields' => app(PersonFields::class)->sample()]],
             'organisation' => ['name' => 'Example Camp'],

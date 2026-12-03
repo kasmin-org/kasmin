@@ -120,12 +120,12 @@ class Defaults
         }
         if ($template === 'club') {
             app(ClubDefaults::class)->install(app()->getLocale() === 'en' ? 'en' : 'de');
-            app(MailTemplateDefaults::class)->install();
+            app(MailTemplateDefaults::class)->install('club');
 
             return;
         }
         app(FormDefaults::class)->install();
-        app(MailTemplateDefaults::class)->install();
+        app(MailTemplateDefaults::class)->install('camp');
         app(AutomationDefaults::class)->install();
         app(EventTemplateDefaults::class)->install($defaults);
 

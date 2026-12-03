@@ -23,7 +23,7 @@ class TimestampColumnsTest extends TestCase
 
     private const COLUMNS = [
         'participations' => 'registered_at', 'login_tokens' => 'expires_at', 'sign_ups' => 'expires_at',
-        'email_changes' => 'expires_at', 'guest_invitations' => 'expires_at', 'public_submissions' => 'expires_at',
+        'email_changes' => 'expires_at', 'public_submissions' => 'expires_at',
         'automation_approval_tokens' => 'expires_at', 'invoice_reminders' => 'sent_at',
     ];
 

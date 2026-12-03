@@ -391,6 +391,38 @@ Every page of the navigation says under its heading what it is for.
   examples, without keys left over; the text stands under the heading before the help link on *Event series*, *New season*
   and *Lists*, in German on a German installation; none on a page of a single record).
 
+<!-- package 03 remove-guests -->
+
+Guest invitations ("+1", PA05) removed: external guests register through a public form (review 0.44).
+
+### Removed (package 03)
+
+- **BREAKING: guest invitations are gone.** Participants can no longer invite guests from the portal by a personal link: the
+  invitation form on the page of a registration, the pages `/guest/{token}` (`public.guest`, `public.guest.store`), the portal
+  route `POST /portal/children/{child}/participations/{participation}/guests` (`portal.child.guest`) and the invitation mail
+  (*Invitation – organisation*, views `mail.public-guest*`) are removed. External guests register themselves through a public
+  form of the kind *Event* in a role meant for them and, when the role names a membership type for the duration of an event,
+  are members for the duration of the event ([registration.md](docs/admin/registration.md#adults-and-guests)).
+- **BREAKING: the setting *Guests per registration* of an event and the switch *Guests register in this role* of a role are
+  removed** – in the event form, in REST (`max_guests` of `GET|POST|PATCH /events` and `/event-templates`, `roles.*.for_guests`)
+  and in MCP (`create_event`, `update_event`, the event schema). Clients that still send the fields are not refused; the fields
+  are ignored and no longer in the answers. *Two roles for guests* is no longer a reason for 422.
+- **BREAKING: the data of the invitations is discarded.** A migration drops the table `guest_invitations`, the columns
+  `events.max_guests`, `event_roles.for_guests` and `participations.guest_of_id` (the link of a guest's registration to the
+  inviting one); the registrations of guests stay as ordinary registrations in their role. The role template *Guest* stays an
+  ordinary participant role. The audit prefix `guest` (action `guest.invited`) and the language keys of the feature
+  (`public.guest_intro`, `public.mail_guest_*`, `public.guests`, `public.guests_left`, `public.invite`, `public.invited`,
+  `events.errors.no_guests`, `participant_roles.for_guests`, `participant_roles.for_guests_hint`,
+  `participant_roles.one_for_guests`) are removed; the template *Alumni / team event* of new installations no longer allows one
+  guest per registration.
+
+### Tests (package 03)
+
+- `RemoveGuestInvitationsMigrationTest` (an installation with invitations, guests and a membership of a guest's registration:
+  the table and the three columns are gone, registrations and memberships stay, the migration runs again without harm) and
+  `GuestInvitationsRemovedTest` (routes and pages gone, REST ignores and no longer shows the fields, no MCP tool mentions them);
+  the tests of the invitations are removed.
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

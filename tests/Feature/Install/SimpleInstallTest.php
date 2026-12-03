@@ -3,6 +3,7 @@
 namespace Tests\Feature\Install;
 
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -357,7 +358,7 @@ class SimpleInstallTest extends TestCase
         try {
             $page = '';
             for ($i = 0; $i < 50 && $page === ''; $i++) {
-                \Illuminate\Support\Sleep::usleep(100_000);
+                Sleep::usleep(100_000);
                 $page = (string) @file_get_contents('http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en');
             }
             $this->assertStringContainsString('This script was uploaded more than 60 minutes ago', $page);

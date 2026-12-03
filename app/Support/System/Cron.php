@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\PhpExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -358,7 +359,7 @@ class Cron
                 // Review 0.48 / 8A: a task that takes longer than the budget is no stop of the hoster – the call says it lives.
                 while ($process->isRunning()) {
                     $process->checkTimeout();
-                    \Illuminate\Support\Sleep::usleep(200_000);
+                    Sleep::usleep(200_000);
                     $this->alive();
                 }
 

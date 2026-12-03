@@ -160,11 +160,10 @@ class PeriodResource extends Resource
             });
     }
 
-    /** The planned result per cost centre that is active in the period; a plan books nothing, so also when closed. */
     /**
      * The budget of every cost centre that is active in the period (R41): the planned result typed in, or a budget per
-     * account – then the planned result is their sum (planned income minus planned costs). A plan books nothing, so
-     * also when closed.
+     * account – then the planned result is their sum (planned income minus planned costs). A closed period shows its
+     * budget read only (P30): to correct it, reopen the period.
      */
     private static function budgetAction(): Action
     {
@@ -174,6 +173,7 @@ class PeriodResource extends Resource
             ->modalWidth('3xl')
             ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
             ->visible(fn () => self::canCreate() && Accounting::budgets()) // 0.39: "Use budgets"
+            ->disabledSchema(fn (Period $record) => $record->isClosed())->modalSubmitAction(fn (Period $record) => $record->isClosed() ? false : null)
             ->fillForm(function (Period $record) {
                 $budgets = app(Budgets::class);
                 $data = [];
@@ -196,6 +196,7 @@ class PeriodResource extends Resource
             })
             ->schema(fn (Period $record) => [
                 Hidden::make('shown'),
+                Text::make(__('accounting.periods.budget_closed', ['period' => $record->name]))->visible($record->isClosed()),
                 Text::make(__('accounting.periods.budget_accounts_hint')),
                 ...$centers($record)->map(fn (CostCenter $center) => Section::make(Accounting::costCenters() ? $center->name : null)->compact()->schema([
                     Repeater::make('a'.$center->id)->label(__('accounting.periods.budget_per_account'))->addActionLabel(__('accounting.periods.budget_add_account'))

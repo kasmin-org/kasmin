@@ -564,8 +564,8 @@ tests of Kasmin.
 
 ## Budget
 
-A budget is the plan of a period: what each cost centre should earn and spend. It books nothing, so it can be changed at any time,
-also in a closed period. Budgets are optional: they are only there while *Use budgets* is on ([below](#use-budgets)).
+A budget is the plan of a period: what each cost centre should earn and spend. It books nothing and can be changed at any time
+while the period is open. Budgets are optional: they are only there while *Use budgets* is on ([below](#use-budgets)).
 *Periods → Budget* plans every cost centre that is active in the period in **one of two ways**:
 
 1. **Planned result** – one amount: income minus costs, so a planned loss is negative. Example: the administration plans −300.00.
@@ -599,6 +599,19 @@ Rules:
   are planned the same way, as one planned result – the sum of both – where one is planned per account and the other with a
   planned result. The planned result of the two together stays the same.
 - An account without bookings can still change its type; as an asset or liability account its budget no longer counts.
+- **A closed period keeps its budget as it was closed** (P30, package 08): *Budget* shows it read only, with the hint *The period
+  2027 is closed: its budget stays as it was closed*, and has no *Save*; REST and MCP (`save_budgets`, `copy_budgets`) answer `422`
+  (*The period 2027 is closed. Reopen it first to change anything in it.*). A cost centre with a budget in a closed period cannot be
+  deleted (its budget would move along). To correct it, reopen the period, change the budget and close it again – the
+  reopening is in the audit log with its reason.
+
+```text
+2027 closed with "Summer camp: planned result 1,500.00"
+   │
+   ├── Budget → change to 1,200.00 ──────────────────► read only, nothing saved (REST/MCP 422)
+   │
+   └── Reopen 2027 (reason "Budget corrected") ──► Budget 1,200.00 ──► close 2027 again
+```
 
 ### Taking over the budget of the previous period
 

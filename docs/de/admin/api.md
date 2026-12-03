@@ -583,7 +583,8 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   (ein geplanter Verlust mit Minus); mit `account` (ID, genauer Name oder Kontonummer eines Ertrags- oder Aufwandskontos) setzt es das
   Budget dieses Kontos, z. B. `{"cost_center": "Sommerlager", "account": "Verpflegung", "amount": 2000}`. `0` entfernt eines; was
   nicht angeführt ist, bleibt. Eine Kostenstelle mit Budgets je Konto hat deren Summe als geplantes Ergebnis: ein vorher eingetipptes
-  wird entfernt, ein anderes mit `422` abgelehnt. Auch abgeschlossene Perioden lassen sich planen. MCP: `get_budgets`, `save_budgets`.
+  wird entfernt, ein anderes mit `422` abgelehnt. Eine abgeschlossene Periode behält ihr Budget, wie sie abgeschlossen wurde: `422` (P30; zuerst
+  wiedereröffnen). MCP: `get_budgets`, `save_budgets`.
   `POST /accounting/periods/{id}/budgets/copy` übernimmt das Budget der Periode davor (für die in der Periode aktiven Kostenstellen):
   sofort, solange die Periode keinen Budget-Wert hat; hat sie welche, nur mit `confirm_overwrite` `true` – ohne antwortet es mit `422`
   und deren Zahl (`values`), und nichts ändert sich, z. B. `{"message": "The period 2028 already has budget values (2). …",

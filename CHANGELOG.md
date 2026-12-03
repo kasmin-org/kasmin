@@ -570,6 +570,17 @@ Input is trimmed on every way in; values stored before are cleaned once (backlog
   `TrimStoredValuesMigrationTest` (new installation, plain and encrypted values, unreadable ones, a second run, conflicts of
   e-mail addresses and unique field values, the report of kasmin:upgrade).
 
+<!-- package 08 accounting-2 -->
+
+Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.42 (P30, P31, BH3, BH4, BH5, PA2, BK6, BK8, PR2, PR5).
+
+### Changed (package 08)
+
+- **BREAKING: the budget of a closed period is locked (P30).** It stays as the period was closed: the dialog *Budget* shows it
+  read only, `PUT /accounting/periods/{id}/budgets` (`save_budgets`) answers `422`, and a cost centre with a budget in a closed
+  period cannot be deleted (its budget would move along). To correct it, reopen the period
+  ([accounting.md](docs/admin/accounting.md#budget)).
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

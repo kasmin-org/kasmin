@@ -588,8 +588,8 @@ Tests von Kasmin.
 
 ## Budget
 
-Ein Budget ist der Plan einer Periode: was jede Kostenstelle einnehmen und ausgeben soll. Es bucht nichts, darum lässt es sich jederzeit
-ändern, auch in einer abgeschlossenen Periode. Budgets sind optional: Es gibt sie nur, solange *Budgets verwenden* eingeschaltet ist
+Ein Budget ist der Plan einer Periode: was jede Kostenstelle einnehmen und ausgeben soll. Es bucht nichts und lässt sich jederzeit
+ändern, solange die Periode offen ist. Budgets sind optional: Es gibt sie nur, solange *Budgets verwenden* eingeschaltet ist
 ([unten](#budgets-verwenden)). *Buchungsperioden → Budget* plant jede Kostenstelle, die in der Periode aktiv ist, auf
 **eine von zwei Arten**:
 
@@ -628,6 +628,19 @@ Regeln:
   wo beide gleich geplant sind, als ein geplantes Ergebnis – die Summe beider –, wo eine je Konto und die andere mit einem geplanten
   Ergebnis geplant ist. Das geplante Ergebnis beider zusammen bleibt gleich.
 - Ein Konto ohne Buchungen kann seine Art noch ändern; als Vermögens- oder Schuldenkonto zählt sein Budget nicht mehr.
+- **Eine abgeschlossene Periode behält ihr Budget so, wie sie abgeschlossen wurde** (P30, Paket 08): *Budget* zeigt es nur zum Lesen,
+  mit dem Hinweis *Die Periode 2027 ist abgeschlossen: Ihr Budget bleibt so, wie es abgeschlossen wurde*, und ohne *Speichern*; REST
+  und MCP (`save_budgets`, `copy_budgets`) antworten mit `422` (*Die Periode 2027 ist abgeschlossen. …*). Eine Kostenstelle mit einem
+  Budget in einer abgeschlossenen Periode lässt sich nicht löschen (ihr Budget würde mitwandern). Zum Korrigieren die Periode
+  wiedereröffnen, das Budget ändern und sie wieder abschließen – das Wiedereröffnen steht mit Grund im Protokoll.
+
+```text
+2027 abgeschlossen mit „Sommerlager: geplantes Ergebnis 1.500,00“
+   │
+   ├── Budget → auf 1.200,00 ändern ──────────────────► nur lesbar, nichts gespeichert (REST/MCP 422)
+   │
+   └── 2027 wiedereröffnen (Grund „Budget korrigiert“) ──► Budget 1.200,00 ──► 2027 wieder abschließen
+```
 
 ### Budget der vorigen Periode übernehmen
 

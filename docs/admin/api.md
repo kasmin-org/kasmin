@@ -561,7 +561,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   (negative for a planned loss); with `account` (id, exact name or account number of an income or expense account) it sets the
   budget of that account, e.g. `{"cost_center": "Summer camp", "account": "Food", "amount": 2000}`. `0` removes one; what is not
   listed stays. A cost centre with account budgets has their sum as its planned result: one typed in before is removed, a different
-  one is refused with `422`. Closed periods can be planned too. MCP: `get_budgets`, `save_budgets`.
+  one is refused with `422`. A closed period keeps its budget as it was closed: `422` (P30; reopen it first). MCP: `get_budgets`, `save_budgets`.
   `POST /accounting/periods/{id}/budgets/copy` takes over the budget of the period before (the cost centres active in the period):
   at once while the period has no budget value; when it has some, only with `confirm_overwrite` `true` – without it the answer is
   `422` with their number (`values`) and nothing changes, e.g. `{"message": "The period 2028 already has budget values (2). …",

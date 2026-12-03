@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\DB;
  *   (income and costs positive, e.g. food 2,000, participation fees 9,000). Then the planned result of the cost centre is
  *   their sum – planned income minus planned costs – and is not typed in as well.
  * Stored is always the result sign (income positive, costs negative), so the rows of a cost centre add up to its planned
- * result. A budget is a plan and books nothing, so it can be changed also in a closed period.
+ * result. A budget is a plan and books nothing; still a closed period keeps its budget as it was closed (P30): it is
+ * neither changed nor taken over there – to correct it, reopen the period.
  *
  * Budgets are optional (0.39, Q3b): while "Use budgets" is off they cannot be saved or taken over, but the stored ones
  * stay (and move with a deleted cost centre), so they are there again when it is switched on.
@@ -193,13 +194,18 @@ final class Budgets
      * @param  array<int, int>  $results  cost centre id => planned result in cents
      * @param  array<int, array<int, int>>  $accounts  cost centre id => account id => planned amount as the income statement shows it
      *
-     * @throws AccountingException for an account that is not an income or expense account, or a planned result next to account budgets
+     * @throws AccountingException for a closed period (P30), an account that is not an income or expense account, or a planned result next to account budgets
      */
     public function save(Period $period, array $results, array $accounts = []): void
     {
         Accounting::ensureBudgets(); // "Use budgets" (0.39)
         DB::transaction(function () use ($period, $results, $accounts) {
-            Period::query()->whereKey($period->id)->lockForUpdate()->value('id'); // two saves at once give one row per cost centre and account
+            // Locked and read again: two saves at once give one row per cost centre and account, and a closing at the same
+            // moment is seen – the budget of a closed period stays as it was closed (P30).
+            $locked = Period::query()->whereKey($period->id)->lockForUpdate()->firstOrFail();
+            if ($locked->isClosed()) {
+                throw AccountingException::because('closed', ['period' => $locked->name]);
+            }
             foreach ($accounts as $center => $amounts) {
                 foreach ($amounts as $accountId => $cents) {
                     if ($cents === 0) {

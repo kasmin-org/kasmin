@@ -213,8 +213,8 @@ class PeriodsController extends AccountingController
      * with cost_center, account (an income or expense account) and amount sets the budget of the account – the planned
      * income or the planned costs as the income statement shows them, usually positive. Amount 0 removes one; what is not
      * listed stays. A cost centre with account budgets has their sum as its planned result: a planned result typed in
-     * before is removed, and a different one is refused (422). A budget books nothing, so closed periods can be planned too.
-     * While "Use budgets" is off (0.39): 409.
+     * before is removed, and a different one is refused (422). The budget of a closed period stays as it was closed (P30):
+     * refused (422) – reopen the period to correct it. While "Use budgets" is off (0.39): 409.
      */
     public function saveBudgets(Request $request, string $period): JsonResponse
     {

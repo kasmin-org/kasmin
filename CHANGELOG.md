@@ -141,6 +141,45 @@ done – no access code with a local database, no "/public" in any address, /ins
   (domain to `public/`, or the nginx configuration) and links the new page (new language key `system.web_protection.ignored`).
 - The command line (`--target`) says to point the domain to the target folder (or `public/` on nginx); it needs no code.
 
+<!-- package 02g cloudflare-proxy -->
+
+Kasmin behind a reverse proxy or Cloudflare: the real address of the visitor for limits, audit log and login notices – from
+the headers of the chosen kind of proxy, and only from its addresses.
+
+### Added (package 02g)
+
+- **Global settings → Proxy:** *Running behind a proxy?* and the kind – Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik,
+  HAProxy, other reverse proxy – with a short explanation (which headers, what the proxy must send, link to the
+  documentation) and, for a local proxy, its addresses (IP addresses or CIDR ranges, at most /8 or /16, at most 50). Kasmin
+  trusts exactly the headers of that kind (Cloudflare: `CF-Connecting-IP` and `X-Forwarded-Proto`; nginx: `X-Forwarded-For` or
+  `X-Real-IP` and `-Proto`; Apache: `-For`, `-Host`, `-Proto`; Caddy, Traefik: `-For`, `-Proto`, `-Host`; HAProxy: `-For`,
+  `-Proto`; other: `-For`, `-Proto`, `-Host`, `-Port`), and only from the addresses of the proxy; a scheme, host or port with
+  several values counts with its last one. Changes are audit-logged (`settings.proxy_changed`, old and new values). Not
+  available in REST and MCP (422, like the public address). New language file `proxy`.
+- **The address list of Cloudflare** is fetched by the new cron task `kasmin:proxy:check` (hourly; the list once a day from
+  `api.cloudflare.com`, at once when Cloudflare is chosen), checked (only ranges, none wider than /8 or /16, at most 200) and
+  stored with its date; a failure keeps the last list. Without a list no header of Cloudflare is trusted.
+- **Checks of the setting**, once a night (addresses of the audit log and the sessions of the last day) and at the login of an
+  administrator: requests through Cloudflare without the setting, Cloudflare chosen but no request through it for a day, the
+  list of Cloudflare missing or older than 3 days. Each is a system notification (mailed once), a yellow notice on every page
+  of the admin interface for administrators and a line in the system status until it is fixed; it resolves itself.
+- **System status:** the line *Reverse proxy* (kind, addresses, trusted headers, the list of Cloudflare, `KASMIN_TRUSTED_PROXIES`).
+- **A web cron call through Cloudflare** runs at most 90 seconds (Cloudflare ends a request without an answer after 100
+  seconds); its answer says `"source":"proxy"`. The measured budget is unchanged.
+- **The set-up script** counts wrong access codes per visitor behind Cloudflare: `CF-Connecting-IP` only for a request from a
+  range of Cloudflare, which it fetches when needed and keeps a day in `kasmin-setup-cloudflare.php` (deleted at the end).
+
+### Changed (package 02g)
+
+- Laravel's `TrustProxies` middleware is replaced by Kasmin's: the setting and `KASMIN_TRUSTED_PROXIES` are combined (the
+  setting decides the headers, the variable adds addresses; without the setting the variable works as before). The variable is
+  now read through `config('kasmin.trusted_proxies')` and accepts `PRIVATE_SUBNETS`; entries that are no addresses are ignored
+  and named in the system status. The settings are compiled into `storage/framework/kasmin-proxy.php`, so a request needs no
+  database query for them.
+- Documentation: new section *Reverse proxies and Cloudflare* in [Hosting](docs/admin/hosting.md#reverse-proxy) (de/en);
+  [Docker](docs/admin/docker.md#behind-a-reverse-proxy): the image has no web server in front of PHP, how to name the proxy;
+  [System](docs/admin/system.md#system-status): the new status line and warnings.
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

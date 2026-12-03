@@ -6,6 +6,7 @@ use App\Models\EmergencyContact;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Further emergency contacts of a person (R2, 0.34): they belong to the person who enters them and apply to that person
@@ -47,5 +48,98 @@ class EmergencyContacts
         Audit::record('person.emergency_contacts_changed', $person, null, ['count' => count($rows), 'source' => $source]);
 
         return count($rows);
+    }
+
+    /**
+     * Validation rules of rows of contacts under $base (e.g. "contacts"): a row is empty or has name and phone (10A); the
+     * e-mail address is optional.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function rules(string $base, int $max = self::MAX): array
+    {
+        return [
+            $base => ['nullable', 'array', 'max:'.$max],
+            $base.'.*.name' => ['nullable', 'string', 'max:120', 'required_with:'.$base.'.*.phone,'.$base.'.*.email'],
+            $base.'.*.relation' => ['nullable', 'string', 'max:60'],
+            $base.'.*.phone' => ['nullable', 'string', 'max:40', 'required_with:'.$base.'.*.name'],
+            $base.'.*.email' => ['nullable', 'email', 'max:254'],
+            $base.'.*.note' => ['nullable', 'string', 'max:250'],
+        ];
+    }
+
+    /** @return array<string, string> readable names of the parts of the rows under $base, for error messages */
+    public static function attributes(string $base): array
+    {
+        return [$base.'.*.name' => __('forms.contact_name'), $base.'.*.phone' => __('forms.contact_phone'), $base.'.*.email' => __('forms.contact_email'), $base.'.*.note' => __('forms.contact_note')];
+    }
+
+    /**
+     * The contacts on the safety sheet of $person filled in by $by (package 02c). A legal guardian sees the contacts of the
+     * child (e.g. the other legal guardian) and its own (they apply to all its children, "all"); a contact in both lists
+     * appears once, as the own one. An adult filling in its own sheet sees its own contacts. The person filling in is not
+     * part of these rows: it comes first anyway.
+     *
+     * @return list<array{name: string, relation: string, phone: string, email: string, note: string, all: bool}>
+     */
+    public function sheetRows(Person $person, Person $by): array
+    {
+        $row = fn (EmergencyContact $c, bool $all) => ['name' => $c->name, 'relation' => (string) $c->relation, 'phone' => $c->phone, 'email' => (string) $c->email, 'note' => (string) $c->note, 'all' => $all];
+        if ($person->is($by)) {
+            return array_values($person->emergencyContacts()->orderBy('sort')->get()->map(fn (EmergencyContact $c) => $row($c, false))->all());
+        }
+        $own = $by->emergencyContacts()->orderBy('sort')->get();
+        $seen = $own->mapWithKeys(fn (EmergencyContact $c) => [self::identity($c->name, $c->phone) => true])->all();
+        $child = $person->emergencyContacts()->orderBy('sort')->get()->reject(fn (EmergencyContact $c) => isset($seen[self::identity($c->name, $c->phone)]));
+
+        return [...array_values($child->map(fn (EmergencyContact $c) => $row($c, false))->all()), ...array_values($own->map(fn (EmergencyContact $c) => $row($c, true))->all())];
+    }
+
+    /**
+     * Saves the rows of the safety sheet (see sheetRows): rows with "all" become the own contacts of the legal guardian $by,
+     * the others contacts of the child; an adult's rows are its own. Empty rows are left out.
+     *
+     * @param  array<int|string, mixed>  $rows
+     *
+     * @throws ValidationException more than MAX contacts in one of the two lists
+     */
+    public function saveSheetRows(Person $person, Person $by, array $rows, string $source): void
+    {
+        $filled = array_values(array_filter(array_map(fn ($r) => is_array($r) ? $r : [], $rows), fn (array $r) => trim((string) ($r['name'] ?? '')) !== '' && trim((string) ($r['phone'] ?? '')) !== ''));
+        if ($person->is($by)) {
+            $lists = [[$person, $filled]];
+        } else {
+            $all = array_values(array_filter($filled, fn (array $r) => (bool) ($r['all'] ?? false)));
+            $lists = [[$by, $all], [$person, array_values(array_filter($filled, fn (array $r) => ! ($r['all'] ?? false)))]];
+        }
+        foreach ($lists as [, $list]) {
+            if (count($list) > self::MAX) {
+                throw ValidationException::withMessages(['contacts' => __('forms.contacts_too_many', ['max' => self::MAX])]);
+            }
+        }
+        foreach ($lists as [$owner, $list]) {
+            // Only what changed is written: confirming the sheet unchanged changes no contacts and writes no log entry.
+            $before = array_values($owner->emergencyContacts()->orderBy('sort')->get()->map(fn (EmergencyContact $c) => self::compare($c->toArray()))->all());
+            if ($before !== array_map(fn (array $r) => self::compare($r), $list)) {
+                $this->replace($owner, $list, $source);
+            }
+        }
+    }
+
+    /** Name and phone number as they identify a contact entered twice. */
+    public static function identity(string $name, string $phone): string
+    {
+        return mb_strtolower(trim($name)).'|'.preg_replace('/\D/', '', $phone);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, string>
+     */
+    private static function compare(array $row): array
+    {
+        $text = fn (string $key, int $length) => mb_substr(trim((string) (is_scalar($row[$key] ?? null) ? $row[$key] : '')), 0, $length);
+
+        return ['name' => $text('name', 120), 'relation' => $text('relation', 60), 'phone' => $text('phone', 40), 'email' => mb_strtolower($text('email', 254)), 'note' => $text('note', 250)];
     }
 }

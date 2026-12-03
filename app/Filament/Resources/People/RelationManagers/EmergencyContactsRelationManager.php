@@ -47,7 +47,7 @@ class EmergencyContactsRelationManager extends RelationManager
             TextInput::make('name')->label(__('forms.contact_name'))->required()->maxLength(120),
             TextInput::make('relation')->label(__('forms.contact_relation'))->maxLength(60)->datalist(Relations::suggestions()), // suggestions + free text (0.44 item 11)
             TextInput::make('phone')->label(__('forms.contact_phone'))->tel()->required()->maxLength(40),
-            TextInput::make('email')->label(__('forms.contact_email'))->email()->maxLength(254),
+            TextInput::make('email')->label(__('forms.contact_email'))->email()->maxLength(254)->helperText(__('forms.contact_email_hint')),
             TextInput::make('note')->label(__('forms.contact_note'))->maxLength(250),
         ]);
     }

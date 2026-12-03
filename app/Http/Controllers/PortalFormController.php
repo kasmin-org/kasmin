@@ -15,6 +15,7 @@ use App\Support\People\Children;
 use App\Support\People\EmergencyContacts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -42,8 +43,10 @@ class PortalFormController extends Controller
             'persons' => $model->fields->where('type', 'person')->mapWithKeys(fn (FormField $f) => [$f->key => $this->forms->personOptions($model, $f, $person, $this->guardian($request))])->all(),
             'status' => $this->forms->status($model, $person),
             'current' => $this->forms->current($model, $person),
-            'emergency' => $model->family_emergency_contacts ? $this->forms->emergencyContacts($person) : [],
-            'ownContacts' => $model->family_emergency_contacts && $person->is($this->guardian($request)),
+            'filler' => $this->guardian($request),
+            'contacts' => $model->family_emergency_contacts ? old('contacts', app(EmergencyContacts::class)->sheetRows($person, $this->guardian($request))) : null,
+            'contactRows' => (int) session('contact_rows', 0),
+            'severalChildren' => ! $person->is($this->guardian($request)) && $this->guardian($request)->wards()->count() > 1,
             'history' => FormResponse::query()->where('form_id', $model->id)->where('person_id', $person->id)->latest('id')->limit(20)->get(),
         ]);
     }
@@ -59,26 +62,24 @@ class PortalFormController extends Controller
         [$person, $model] = [$this->child($request, $child), $this->form($form)];
         abort_if($this->forms->status($model, $person) === 'not_applicable', 404);
         $request->merge(['values' => $this->forms->normalise($model, (array) $request->input('values', []), (array) $request->input('other', []))]);
-        $data = $request->validate($this->forms->rules($model, $person));
-        $response = $this->forms->save($model, $person, (array) ($data['values'] ?? []), $this->guardian($request));
+        $contacts = $model->family_emergency_contacts && $request->boolean('contacts_shown');
+        // "Add another contact" without JavaScript: back to the form with everything entered and one more empty row.
+        if ($contacts && $request->has('add_contact')) {
+            return back()->withInput()->with('contact_rows', count(array_filter((array) $request->input('contacts', []), 'is_array')) + 1);
+        }
+        $rules = $this->forms->rules($model, $person) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
+        $data = $request->validate($rules, [], $contacts ? EmergencyContacts::attributes('contacts') : []);
+        // The form and its emergency contacts are confirmed together (package 02c).
+        $response = DB::transaction(function () use ($model, $person, $data, $request, $contacts) {
+            if ($contacts) {
+                app(EmergencyContacts::class)->saveSheetRows($person, $this->guardian($request), (array) ($data['contacts'] ?? []), 'portal');
+            }
+
+            return $this->forms->save($model, $person, (array) ($data['values'] ?? []), $this->guardian($request));
+        });
         $this->thank($request, $model, $person, $response);
 
         return redirect()->route('portal.child', $person->public_id)->with('status', __('forms.saved', ['form' => $model->label()]));
-    }
-
-    public function confirm(Request $request, string $child, string $form): RedirectResponse
-    {
-        [$person, $model] = [$this->child($request, $child), $this->form($form)];
-        // As for editing: a form that does not apply (any more), e.g. above its age limit or only for adults, is not confirmed.
-        abort_if($this->forms->status($model, $person) === 'not_applicable', 404);
-        $current = $this->forms->current($model, $person);
-        abort_if($current === null, 404);
-        // Confirming unchanged data only works if all required fields are still filled.
-        validator(['values' => $this->forms->prefill($model, $person)], $this->forms->rules($model, $person))->validate();
-        $response = $this->forms->save($model, $person, $this->forms->prefill($model, $person), $this->guardian($request), action: 'form.confirmed_unchanged');
-        $this->thank($request, $model, $person, $response);
-
-        return redirect()->route('portal.child', $person->public_id)->with('status', __('forms.confirmed', ['form' => $model->label()]));
     }
 
     /** Thank-you mail for the safety sheet; the summary only if the legal guardian asks for it (SF18, SF19). */
@@ -112,15 +113,8 @@ class PortalFormController extends Controller
         $person = $this->guardian($request);
         // A row is empty or has name and phone (the e-mail address is optional): a name without a phone number was left out
         // without a word before.
-        $rules = fn (string $base) => [
-            $base => ['nullable', 'array', 'max:'.EmergencyContacts::MAX],
-            $base.'.*.name' => ['nullable', 'string', 'max:120', 'required_with:'.$base.'.*.phone,'.$base.'.*.email'],
-            $base.'.*.relation' => ['nullable', 'string', 'max:60'],
-            $base.'.*.phone' => ['nullable', 'string', 'max:40', 'required_with:'.$base.'.*.name'],
-            $base.'.*.email' => ['nullable', 'email', 'max:254'],
-            $base.'.*.note' => ['nullable', 'string', 'max:250'],
-        ];
-        $names = fn (string $base) => [$base.'.*.name' => __('forms.contact_name'), $base.'.*.phone' => __('forms.contact_phone'), $base.'.*.email' => __('forms.contact_email'), $base.'.*.note' => __('forms.contact_note')];
+        $rules = fn (string $base) => EmergencyContacts::rules($base);
+        $names = fn (string $base) => EmergencyContacts::attributes($base);
         $wards = Children::used() ? $person->wards()->get()->keyBy('public_id') : collect();
         $all = $rules('contacts') + ['children' => ['nullable', 'array', 'max:50']];
         $attributes = $names('contacts');

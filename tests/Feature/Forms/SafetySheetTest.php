@@ -155,9 +155,12 @@ class SafetySheetTest extends TestCase
         $this->post($url, ['values' => $this->answers()])->assertRedirect('/portal/children/'.$child->public_id);
         $this->get('/portal/children/'.$child->public_id)->assertSee('Confirmed');
 
+        // Package 02c: no confirmation with one click; the prefilled form is checked and confirmed at the bottom.
         $this->travel(400)->days();
-        $this->get($url)->assertSee('Confirm unchanged');
-        $this->post($url.'/confirm')->assertRedirect();
+        $this->get($url)->assertDontSee('Confirm unchanged')->assertSee('We have prefilled all existing information – please check it and confirm.')
+            ->assertSee('Afraid of the dark')->assertSee('Save and confirm');
+        $this->post($url.'/confirm')->assertNotFound();
+        $this->post($url, ['values' => app(Forms::class)->prefill($this->sheet, $child)])->assertRedirect('/portal/children/'.$child->public_id);
         $this->assertSame('confirmed', app(Forms::class)->status($this->sheet, $child));
         $this->assertTrue(AuditEvent::query()->where('action', 'form.confirmed_unchanged')->exists());
     }

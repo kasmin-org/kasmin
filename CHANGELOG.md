@@ -6,6 +6,39 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-03
+
+Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
+
+### Changed
+
+- **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
+  one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
+  installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
+  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
+
+
+Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
+
+
+- **The measured budget of a cron call is never below 20 s** (was 10 s). A hoster that stops calls before 20 s (or a
+  `max_execution_time` below 20 s that cannot be lifted) does not meet the minimum requirement of 30 s: the system status shows
+  a red line *Cron job: the hoster stops calls too early* with a text to forward to the hoster (address without the token), and
+  administrators get a system notification; both disappear when a later measurement finds 20 s or more.
+- **Only real stops start a new measurement.** A call gives signs of life while it works (every 10 s while a task runs as its
+  own PHP command, and whenever a task in the call asks for its remaining budget); a call counts as stopped by the hoster only
+  when its budget has ended and it was silent for 90 s. A long single task no longer triggers a measurement.
+
+### Added
+
+- **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
+  the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks
+  run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
+  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP. `php-cgi` (which knows no `-r`) is recognised
+  by its `-v`; a `PHP_BINARY` that is no program is named in the warning; a PHP that did not answer at all is asked again
+  after an hour; the warning disappears when the tasks run in the call for another reason (no `proc_open()`,
+  `KASMIN_CRON_MODE=in_process`).
+
 ## [0.50.0] - 2026-12-02
 
 ### Added
@@ -2629,7 +2662,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.50.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.51.0...develop
+[0.51.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.51.0
 [0.50.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.50.0
 [0.49.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.49.0
 [0.48.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.48.0

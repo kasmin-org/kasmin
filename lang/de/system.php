@@ -218,6 +218,16 @@ return [
         'requested' => 'Die Messung läuft mit dem nächsten Aufruf des Cronjobs.',
         'pending_manual' => 'Messung angefordert: läuft mit dem nächsten Aufruf des Cronjobs.',
         'pending_stopped' => 'Ein Aufruf wurde unerwartet abgebrochen: Der nächste misst neu.',
+        'too_short_label' => 'Cronjob: Hoster bricht Aufrufe zu früh ab',
+        'too_short' => 'Der Hoster bricht einen Aufruf des Cronjobs nach :seconds s ab – Kasmin braucht mindestens :minimum s je Aufruf (Mindestanforderungen). Mails, Importe und PDFs gehen dann nur in sehr kleinen Schritten weiter, und Aufrufe werden mitten in der Arbeit abgebrochen. Bitte leiten Sie den Text unten an Ihren Hoster weiter.',
+        'forward_show' => 'Text für den Hoster',
+        'forward' => 'Guten Tag, unsere Webanwendung Kasmin ruft als Cronjob alle :minutes Minuten die Adresse :url auf (HTTP-GET). Der Server bricht diese Aufrufe nach etwa :seconds Sekunden ab. Die Anwendung braucht mindestens :minimum Sekunden je Aufruf (max_execution_time von PHP und das Zeitlimit des Webservers bzw. von PHP-FPM, z. B. request_terminate_timeout). Könnten Sie das Limit für diese Adresse auf mindestens :minimum Sekunden erhöhen oder uns sagen, welches Paket das bietet? Vielen Dank.',
+        'notification_title' => 'Hoster bricht den Cronjob nach :seconds s ab',
+    ],
+    'cron_php' => [
+        'label' => 'Cronjob: PHP für die Kommandozeile',
+        'wrong' => 'Das PHP für die Kommandozeile, das der Server findet (:path), ist :found und nicht PHP :expected für die Kommandozeile wie der Aufruf selbst – damit würde jede Aufgabe scheitern. Die Aufgaben laufen deshalb nacheinander im Aufruf selbst (langsamer: Sie teilen sich Zeit und Speicher des Aufrufs). Fragen Sie Ihren Hoster nach dem Pfad von PHP :expected für die Kommandozeile und tragen Sie ihn in der Datei .env als PHP_BINARY=<Pfad> ein, oder stellen Sie die Domain auf die PHP-Version der Kommandozeile um.',
+        'none' => 'Das PHP für die Kommandozeile, das der Server findet (:path), antwortet nicht. Die Aufgaben laufen deshalb nacheinander im Aufruf selbst (langsamer: Sie teilen sich Zeit und Speicher des Aufrufs). Fragen Sie Ihren Hoster nach dem Pfad von PHP :expected für die Kommandozeile und tragen Sie ihn in der Datei .env als PHP_BINARY=<Pfad> ein.',
     ],
     'javascript_48' => [
         'portal' => 'Das Portal für Erziehungsberechtigte und Teilnehmende und die öffentlichen Formulare funktionieren größtenteils ohne JavaScript; die Selbstregistrierung, Formulare mit E-Mail-Feld und Felder wie „Keine / Text“ oder „Andere Person“ brauchen es.',

@@ -439,6 +439,51 @@ off at start – MariaDB needs 6. The suite builds the schema about 60 times (th
 installer, restore, upgrade and hook test, and the test after one of these), which is about half of the time of the
 MySQL jobs.
 
+### A snapshot of the schema per test process (0.51)
+
+Since 0.51 a test process builds the schema with the real migrations only **once**. `tests/TestCase.php` replaces Laravel's
+`migrate:fresh` in the tests with `tests/Support/SnapshotFreshCommand.php`: the first `migrate:fresh` of a process runs every
+migration and then reads back what they built (`tests/Support/SchemaSnapshot.php`) – the statement of every table as the
+database writes it (`SHOW CREATE TABLE` on MariaDB/MySQL with foreign keys, checks and the next `AUTO_INCREMENT`; the entries of
+`sqlite_master` on SQLite) and every row (settings, roles, templates, the table `migrations`, `sqlite_sequence`). Every later
+`migrate:fresh` of the same process with the same options drops all tables and replays the statements and rows, with the
+checks of foreign keys switched off.
+
+```
+  process 1   first test with RefreshDatabase ── migrate:fresh ── real migrations (MySQL ~26 s) ── snapshot kept in memory
+              InstallerTest ── installs with `migrate` (real) ── drops all tables
+              next class with RefreshDatabase ── migrate:fresh ── snapshot replayed (MySQL ~2.6 s)
+              DatabaseRestoreTest ── migrate:fresh before/after ── snapshot replayed
+              MergeLoginsUpgradeTest ── useSchemaSnapshot() false ── real migrations
+```
+
+What keeps it exact:
+
+- The **key** of a snapshot is the connection, the database, the options of `migrate:fresh` and the name, size and time of
+  every migration file: other options or other migrations build anew. With `--seed`/`--seeder` the command works as before.
+- **Real migrations stay where they are tested:** the installer, upgrade and hook tests run `migrate` (through the installer
+  or the upgrade), which never uses the snapshot, and a class can switch it off (`useSchemaSnapshot()` returns false – the
+  upgrade test of the merged logins does, it starts from the real build).
+- **Views, triggers and generated columns** are not copied: should a migration ever create one, no snapshot is taken and
+  every build runs the migrations (slower, never wrong).
+- `SchemaSnapshotTest` builds the schema for real, changes it, replays it and compares everything – the statement of every
+  table and index and every row – on SQLite, MariaDB and MySQL. MySQL writes `COLLATE x` for a column created without a
+  character set and `CHARACTER SET utf8mb4 COLLATE x` when its own statement is run again; the test treats both as equal (it
+  is the same column).
+
+Measured with the throwaway containers of the CI settings (data in a tmpfs, `fast-database.php`, PHP 8.5, 4 processes, PHP and
+the database together on 4 cores of the same computer, other work running alongside, about ±5 %):
+
+| Database | before (0.50) | with the snapshot | one build: migrations / replay |
+| --- | ---: | ---: | ---: |
+| MySQL 8.4 | 25 min 42 s | 23 min 1 s (−10 %) | ~26 s / ~2.6 s |
+| MariaDB 11 | 11 min 33 s | 10 min 47 s (−7 %) | ~6 s / under 1 s |
+
+The gain is smaller than the 60 builds above suggest: most of them are installations, upgrades and hooks, which must run the
+real migrations (that is what they test), and every process still builds once. The snapshot replaces the builds of the classes
+after them (about 7 per process) and of the restore tests. To win more, the installer tests would need a snapshot of their own –
+deliberately not done, because then they would no longer prove that a fresh installation migrates.
+
 ### Parallel processes
 
 `php artisan test --parallel --processes=N` with the test databases in memory, same computer and settings:

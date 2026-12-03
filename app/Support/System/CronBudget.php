@@ -23,8 +23,9 @@ use Throwable;
  * PHP's own `max_execution_time` cannot be lifted (set_time_limit() switched off), the budget stays below it as well.
  *
  * Measured again: every day (in the first quiet call), at once when a call ended without finishing (the hoster stopped it:
- * its mark was not removed) – unless the last measurement is less than an hour old –, and when an administrator asks for it
- * on the system page ("Measure now", with the next call). A change of the budget is written to the audit log.
+ * its mark was not removed, and it gave no sign of life for 90 s – review 0.48 / 8A: a call that is still busy with one long
+ * task is no stop) – unless the last measurement is less than an hour old –, and when an administrator asks for it on the
+ * system page ("Measure now", with the next call). A change of the budget is written to the audit log.
  */
 final class CronBudget
 {
@@ -32,12 +33,15 @@ final class CronBudget
     public const START_SECONDS = 25;
 
     /**
-     * A measured budget is never smaller (seconds; review before 0.48): a probe that something else than the limit of the
-     * hoster ended just after it began (a restart of PHP-FPM or of the server) would otherwise leave a budget of a second or
-     * two, in which hardly a task can start – until the next measurement. No hoster that meets the minimum requirements
-     * (30 s) stops a call that early.
+     * A measured budget is never smaller (seconds; review 0.48 / 5B, before: 10): a probe that something else than the limit of
+     * the hoster ended just after it began (a restart of PHP-FPM or of the server) would otherwise leave a budget of a few
+     * seconds, in which hardly a task can start – until the next measurement. A hoster that meets the minimum requirements
+     * (MINIMUM_SECONDS) never stops a call that early; one that does gets a red notice in the system status (tooShort()).
      */
-    public const MIN_SECONDS = 10;
+    public const MIN_SECONDS = 20;
+
+    /** What Kasmin requires of a call of the cron job (seconds; the minimum requirements in hosting.md). */
+    public const MINIMUM_SECONDS = 30;
 
     /** The budget is the measured time minus this share, rounded down. */
     public const MARGIN = 0.1;
@@ -181,6 +185,24 @@ final class CronBudget
         }
 
         return ['seconds' => max(1, $seconds), 'source' => $source];
+    }
+
+    /**
+     * The seconds after which the hoster stops a call when that is below MIN_SECONDS (review 0.48 / 5B), else null: the last
+     * measurement ended by a stop of the hoster, or PHP's max_execution_time that a call cannot lift. Such a hoster does not
+     * meet the minimum requirements – the system status shows it in red, with a text for the hoster.
+     *
+     * @param  array<string, mixed>|null  $state
+     */
+    public static function tooShort(?array $state = null): ?int
+    {
+        $state ??= self::state();
+        if (isset($state['measured']) && (int) $state['measured'] < self::MIN_SECONDS) {
+            return (int) $state['measured'];
+        }
+        $limit = (int) ($state['max_execution_time'] ?? 0);
+
+        return $limit > 0 && $limit < self::MIN_SECONDS && ! ($state['time_limit'] ?? true) ? $limit : null;
     }
 
     /** Asks for a measurement with the next call of the cron job (the button on the system page, administrators). */

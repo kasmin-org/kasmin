@@ -1,0 +1,106 @@
+<?php
+
+namespace Tests\Feature\Schema;
+
+use Illuminate\Database\Console\Migrations\FreshCommand;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\Support\SchemaSnapshot;
+use Tests\Support\SnapshotFreshCommand;
+use Tests\TestCase;
+
+/**
+ * The snapshot of the schema in the tests (0.51): a replayed build is exactly a real one – the same tables, columns,
+ * indexes, foreign keys, rows and next ids – on SQLite, MariaDB and MySQL.
+ */
+class SchemaSnapshotTest extends TestCase
+{
+    protected function tearDown(): void
+    {
+        // the next class with RefreshDatabase builds its schema again, as after the installer tests
+        Schema::dropAllTables();
+        RefreshDatabaseState::$migrated = false;
+        parent::tearDown();
+    }
+
+    public function test_a_replayed_build_is_the_real_build(): void
+    {
+        $this->assertInstanceOf(SnapshotFreshCommand::class, app(FreshCommand::class));
+        // --step gives this test a snapshot of its own (it numbers the batches one by one), so the one of the process stays
+        $migrated = SchemaSnapshot::$migrated;
+        $restored = SchemaSnapshot::$restored;
+        $this->assertSame(0, Artisan::call('migrate:fresh', ['--force' => true, '--step' => true]));
+        $this->assertSame($migrated + 1, SchemaSnapshot::$migrated, 'the first build runs the migrations');
+        $real = $this->schema();
+
+        // whatever a test changes is gone after the next build
+        DB::table('system_meta')->insert(['key' => 'snapshot_test', 'value' => json_encode('x')]);
+        Schema::withoutForeignKeyConstraints(fn () => Schema::drop('roles'));
+
+        $this->assertSame(0, Artisan::call('migrate:fresh', ['--force' => true, '--step' => true]));
+        $this->assertSame($restored + 1, SchemaSnapshot::$restored, 'the second build replays the snapshot');
+        $this->assertEquals($real, $this->schema());
+        $this->assertGreaterThan(50, count($real['tables']));
+        $this->assertNotEmpty($real['rows']['migrations']);
+    }
+
+    /** Other migrations or other options build anew: a new, changed or removed migration file changes the key. */
+    public function test_the_key_changes_with_the_migrations_and_the_options(): void
+    {
+        $dir = sys_get_temp_dir().'/kasmin-snapshot-key-'.getmypid();
+        @mkdir($dir);
+        try {
+            $connection = DB::connection();
+            $key = fn (array $options = []) => SchemaSnapshot::key($connection, [$dir], $options);
+            $before = $key();
+            $this->assertSame($before, $key(), 'the same migrations: the same key');
+            file_put_contents($dir.'/2099_01_01_000000_x.php', '<?php // a');
+            $added = $key();
+            $this->assertNotSame($before, $added);
+            file_put_contents($dir.'/2099_01_01_000000_x.php', '<?php // ab');
+            $this->assertNotSame($added, $key(), 'a changed migration');
+            unlink($dir.'/2099_01_01_000000_x.php');
+            $this->assertSame($before, $key());
+            $this->assertNotSame($before, $key(['step' => true]));
+        } finally {
+            @unlink($dir.'/2099_01_01_000000_x.php');
+            @rmdir($dir);
+        }
+    }
+
+    /**
+     * Everything a build leaves: the statement of every table and index as the database itself writes it (with the next
+     * AUTO_INCREMENT value on MySQL/MariaDB) and every row, sqlite_sequence included.
+     *
+     * @return array{tables: array<string, string>, rows: array<string, array<int, array<string, mixed>>>}
+     */
+    private function schema(): array
+    {
+        $connection = DB::connection();
+        $tables = [];
+        if ($connection->getDriverName() === 'sqlite') {
+            foreach ($connection->select('SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY name') as $entry) {
+                $tables[(string) $entry->name] = (string) $entry->sql;
+            }
+            $names = array_keys(array_filter($tables, fn (string $sql) => str_starts_with($sql, 'CREATE TABLE')));
+            $names[] = 'sqlite_sequence';
+        } else {
+            $names = $connection->table('information_schema.TABLES')->whereRaw('TABLE_SCHEMA = DATABASE()')->orderBy('TABLE_NAME')
+                ->pluck('TABLE_NAME')->map(fn (mixed $name): string => (string) $name)->all();
+            foreach ($names as $name) {
+                $row = array_values((array) $connection->selectOne('SHOW CREATE TABLE '.$connection->getQueryGrammar()->wrapTable($name)));
+                // MySQL writes "COLLATE x" for a column created without a character set and "CHARACTER SET utf8mb4 COLLATE x"
+                // when the statement it wrote itself is run again: the same column, only the text differs.
+                $tables[$name] = (string) preg_replace('/ CHARACTER SET \w+ (?=COLLATE )/', ' ', (string) $row[1]);
+            }
+        }
+        $rows = [];
+        foreach ($names as $name) {
+            $rows[$name] = array_map(fn (object $row) => (array) $row, $connection->table($name)->get()->sortBy(fn (object $row) => json_encode($row))->values()->all());
+        }
+
+        return ['tables' => $tables, 'rows' => $rows];
+    }
+}

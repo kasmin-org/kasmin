@@ -12,6 +12,7 @@ use App\Support\Auth\Logins;
 use App\Support\Install\Defaults;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
+use Illuminate\Database\Console\Migrations\FreshCommand;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use PragmaRX\Google2FA\Google2FA;
+use Tests\Support\SnapshotFreshCommand;
 use Tests\TestCase;
 
 /**
@@ -37,6 +39,12 @@ class MergeLoginsUpgradeTest extends TestCase
     private const MIGRATION = '2027_05_10_100000_merge_logins_into_people';
 
     private Person $ada;
+
+    /** The upgrade starts from the schema the real migrations build, not from the snapshot of it. */
+    protected function useSchemaSnapshot(): bool
+    {
+        return false;
+    }
 
     private Person $gil;
 
@@ -177,6 +185,7 @@ class MergeLoginsUpgradeTest extends TestCase
     {
         // Installations of 0.33 have "login" on the address of the administrator, often confirmed already: nothing to update.
         DB::table('contact_points')->where('person_id', $this->ada->id)->where('value', 'admin@example.org')->update(['verified_at' => now()->subMonth()]);
+        $this->assertNotInstanceOf(SnapshotFreshCommand::class, app(FreshCommand::class), 'real migrations, no snapshot');
 
         $this->artisan('migrate', ['--force' => true])->assertExitCode(0); // @phpstan-ignore method.nonObject
 

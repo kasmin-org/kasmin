@@ -129,6 +129,21 @@ class SystemStatus
             'status' => $budget['source'] === 'start' ? 'info' : 'ok',
             'detail' => self::budgetText($budget).($budget['mode'] !== null ? ' '.__('system.cron_budget.mode_'.$budget['mode']) : ''),
         ];
+        // Review 0.48 / 5B: a hoster that stops a call before 20 s does not meet the minimum requirements – red, with a text to
+        // forward to the hoster.
+        $short = CronBudget::tooShort();
+        if ($short !== null) {
+            $checks[] = [
+                'key' => 'cron_too_short', 'label' => __('system.cron_budget.too_short_label'), 'status' => 'error', 'url' => self::docsUrl('admin/hosting'),
+                'detail' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS]),
+                'forward' => self::hosterText($short),
+            ];
+        }
+        // Review 0.48 / 7A: the PHP for the command line is another version or php-cgi – the tasks run in the call itself.
+        $php = Cron::phpProblem();
+        if ($php !== null) {
+            $checks[] = ['key' => 'cron_php', 'label' => __('system.cron_php.label'), 'status' => 'warning', 'url' => self::docsUrl('admin/hosting'), 'detail' => self::phpText($php)];
+        }
         $queued = DB::table('outgoing_mails')->where('status', 'queued')->where('created_at', '<', now()->subMinutes(30))->count();
         $checks[] = ['key' => 'queue', 'label' => __('system.status.queue'), 'status' => $queued > 0 ? 'warning' : 'ok', 'detail' => __('system.status.queue_old', ['count' => $queued])];
         $checks[] = ['key' => 'database', 'label' => __('system.status.database'), 'status' => $this->schema->status(fresh: true) === SchemaStatus::Ok ? 'ok' : 'error', 'detail' => self::databaseVersion().' · '.__('system.schema.versions', ['code' => $this->schema->codeVersion(), 'database' => $this->schema->databaseVersion() ?? '–'])];
@@ -213,6 +228,16 @@ class SystemStatus
                     'en' => 'Kasmin needs a cron job running every 5 minutes (sending mails, reminders, automations). None has run for more than '.self::CRON_STALE_MINUTES.' minutes. The documentation shows how to set it up.'], $docs);
         } else {
             $notifications->resolve('cron_missing');
+        }
+
+        $short = CronBudget::tooShort();
+        if ($short !== null) {
+            $notifications->raise('cron_too_short', 'danger',
+                ['de' => (string) __('system.cron_budget.notification_title', ['seconds' => $short], 'de'), 'en' => (string) __('system.cron_budget.notification_title', ['seconds' => $short], 'en')],
+                ['de' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS], 'de')."\n\n".self::hosterText($short, 'de'),
+                    'en' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS], 'en')."\n\n".self::hosterText($short, 'en')], $docs);
+        } else {
+            $notifications->resolve('cron_too_short');
         }
 
         $branch = $this->php->currentBranch();
@@ -363,6 +388,21 @@ class SystemStatus
             'seconds' => $budget['seconds'], 'measured' => $budget['measured'] ?? '–', 'limit' => $budget['max_execution_time'] ?? '–',
             'minutes' => intdiv($budget['interval'] ?? CronBudget::DEFAULT_INTERVAL, 60),
         ]);
+    }
+
+    /** The text for the hoster when it stops the calls of the cron job too early (review 0.48 / 5B). */
+    public static function hosterText(int $seconds, ?string $locale = null): string
+    {
+        return (string) __('system.cron_budget.forward', ['url' => url('/system/cron'), 'minutes' => intdiv(CronBudget::interval() ?? CronBudget::DEFAULT_INTERVAL, 60),
+            'seconds' => $seconds, 'minimum' => CronBudget::MINIMUM_SECONDS], $locale);
+    }
+
+    /** @param  array{path: string, expected: string, sapi: ?string, version: ?string}  $php  Cron::phpProblem() */
+    public static function phpText(array $php): string
+    {
+        $found = $php['version'] !== null ? 'PHP '.$php['version'].' ('.$php['sapi'].')' : null;
+
+        return (string) __($found === null ? 'system.cron_php.none' : 'system.cron_php.wrong', ['path' => $php['path'], 'found' => $found, 'expected' => $php['expected']]);
     }
 
     public static function docsUrl(string $page): string

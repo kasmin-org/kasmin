@@ -16,6 +16,14 @@ use Closure;
  */
 final class TimeBudget
 {
+    /**
+     * Called whenever a task asks how much time is left (review 0.48 / 8A): the call of the cron job that runs the task in
+     * its own process notes a sign of life, so a long task is not taken for a call the hoster stopped.
+     *
+     * @var (Closure(): void)|null
+     */
+    public static ?Closure $heartbeat = null;
+
     /** Fixed number of seconds instead of the limit of PHP or the cron call (tests). */
     public static ?float $seconds = null;
 
@@ -81,12 +89,20 @@ final class TimeBudget
     /** Seconds left (0 when the time is used up): whether another unit of a known length still fits (0.46, letters PDF). */
     public function remaining(): float
     {
+        if (self::$heartbeat !== null) {
+            (self::$heartbeat)();
+        }
+
         return max(0.0, $this->until - microtime(true));
     }
 
     /** Whether the time is used up: finish the current unit, then stop. */
     public function over(): bool
     {
+        if (self::$heartbeat !== null) {
+            (self::$heartbeat)();
+        }
+
         return microtime(true) >= $this->until;
     }
 }

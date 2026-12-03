@@ -222,16 +222,19 @@ und der Webserver oder PHP-FPM brechen eine Anfrage nach der Uhr ab. Deshalb mis
    macht der Aufruf nach seinen Aufgaben weiter und **wartet nur**, ohne den Server zu belasten, und notiert **jede Sekunde** die
    Uhrzeit.
 2. Bricht der Hoster ihn ab, liest der nächste Aufruf die zuletzt notierte Zeit: **So lange darf ein Aufruf laufen.** Das Budget
-   ist diese Zeit **minus 10 %, auf ganze Sekunden abgerundet** – aber nie weniger als **10 Sekunden**: Eine Messung, die etwas
-   anderes kurz nach ihrem Beginn beendet hat (ein Neustart von PHP-FPM oder des Servers), ließe sonst bis zur nächsten Messung
-   ein Budget von ein, zwei Sekunden.
+   ist diese Zeit **minus 10 %, auf ganze Sekunden abgerundet** – aber nie weniger als **20 Sekunden** (seit 0.51; vorher 10):
+   Eine Messung, die etwas anderes kurz nach ihrem Beginn beendet hat (ein Neustart von PHP-FPM oder des Servers), ließe sonst
+   bis zur nächsten Messung ein Budget von wenigen Sekunden. Ein Hoster, der Aufrufe wirklich vor 20 Sekunden abbricht, erfüllt
+   die Mindestanforderungen nicht (30 Sekunden je Anfrage): Der Systemstatus zeigt das rot an
+   ([unten](#ein-hoster-der-aufrufe-vor-20-sekunden-abbricht)).
 3. Das Warten hört an der **Obergrenze von selbst auf: 80 % des Abstands zweier Aufrufe** (Kasmin erkennt ihn an den Aufrufen),
    nie mehr als 5 Minuten – so endet ein Aufruf immer, bevor der nächste beginnt. Lässt der Hoster ihn bis dahin warten, ist die
    Obergrenze das Budget.
 4. Bis zur ersten Messung ist das Budget **25 Sekunden**. Lässt sich `max_execution_time` von PHP selbst nicht aufheben
    (`set_time_limit()` abgeschaltet), bleibt das Budget auch 10 % darunter.
 5. Neu gemessen wird: jeden Tag; **sofort**, wenn ein Aufruf nicht fertig wurde (der Hoster hat ihn unerwartet abgebrochen –
-   seine Markierung war noch da; nicht, wenn die letzte Messung jünger als eine Stunde ist); und wenn eine Administratorin oder
+   seine Markierung war noch da, und er hat 90 Sekunden lang kein Lebenszeichen gegeben, [siehe unten](#nur-echte-abbrüche-zählen);
+   nicht, wenn die letzte Messung jünger als eine Stunde ist); und wenn eine Administratorin oder
    ein Administrator auf der Systemseite **Jetzt messen** klickt (mit dem nächsten Aufruf, auch wenn er nicht ruhig ist). Jede
    Messung wartet, bis Kasmin vier Aufrufe gesehen hat und ihren Abstand kennt – sonst wäre die Obergrenze nicht bekannt. Es
    läuft immer nur **eine** Messung: Aufrufe, die sich mit ihr überschneiden (ein zweiter Cron-Dienst, ein Dienst, der nach
@@ -254,6 +257,43 @@ Sätze der Tabelle), den Abstand der Aufrufe und die Obergrenze, `max_execution_
 Aufgaben laufen (unten), die letzten zehn Messungen und den Knopf **Jetzt messen** (Administrator:innen). Jede Änderung des
 Budgets steht im Audit-Log (Kategorie System), mit der Messung, aus der sie kommt.
 
+#### Nur echte Abbrüche zählen
+
+Jeder Aufruf hinterlässt eine Markierung, solange er läuft, und entfernt sie am Ende. Eine Markierung, die lange nach ihrem
+Budget noch da ist, heißt: Der Hoster (oder PHP, oder der Speicher) hat den Aufruf mittendrin abgebrochen. Bis 0.50 sah ein
+Aufruf, der einfach beschäftigt war – eine Aufgabe, die länger als Budget plus 90 Sekunden brauchte, etwa ein großer Importblock
+auf einem langsamen Server –, genauso aus und löste eine neue Messung aus. Seit 0.51 gibt ein arbeitender Aufruf
+**Lebenszeichen**: alle 10 Sekunden, solange eine Aufgabe als eigener PHP-Befehl läuft, und immer dann, wenn eine Aufgabe im
+Aufruf selbst fragt, wie viel von ihrem Budget übrig ist (zwischen ihren Blöcken). Als abgebrochen gilt ein Aufruf nur, wenn
+sein Budget vorbei ist **und** sein letztes Lebenszeichen älter als 90 Sekunden ist.
+
+```
+  Aufruf A beginnt 10:00:00, Budget 29 s ── Aufgabe „Import“ läuft als eigener Befehl ────────► endet 10:04:10
+           Markierung: lebt 10:00:10, 10:00:20, … 10:04:00                                       Markierung entfernt
+  Aufruf B   10:05:00 ── die Markierung von A ist weg: nichts zu tun
+  Aufruf B'  10:02:00 (während A noch arbeitet) ── Budget von A vorbei, aber A lebte um 10:01:50 → beschäftigt, kein Abbruch
+
+  Aufruf C beginnt 11:00:00 ── der Hoster beendet ihn um 11:00:31 (kein Lebenszeichen mehr nach 11:00:30)
+  Aufruf D   11:05:00 ── Budget von C endete 11:00:29, letztes Lebenszeichen 11:00:30 + 90 s < 11:05:00 → abgebrochen: neu messen
+```
+
+#### Ein Hoster, der Aufrufe vor 20 Sekunden abbricht
+
+Die Mindestanforderung sind 30 Sekunden je Anfrage. Findet die Messung, dass der Hoster einen Aufruf des Cronjobs **vor 20
+Sekunden** abbricht (oder liegt `max_execution_time` von PHP unter 20 Sekunden und lässt sich nicht aufheben), arbeitet Kasmin
+trotzdem mit einem Budget von 20 Sekunden – mit einem kleineren könnte kaum eine Aufgabe beginnen –, aber solche Aufrufe werden
+oft mitten in der Arbeit abgebrochen, und Mails, Importe und PDFs gehen nur in sehr kleinen Schritten weiter. Der Systemstatus
+zeigt dann eine rote Zeile **Cronjob: Hoster bricht Aufrufe zu früh ab**, und alle Administrator:innen bekommen eine
+Systembenachrichtigung (Glocke und Mail). Beide enthalten einen Text zum Weiterleiten an den Hoster, zum Beispiel:
+
+> Guten Tag, unsere Webanwendung Kasmin ruft als Cronjob alle 5 Minuten die Adresse https://lager.example.org/system/cron auf
+> (HTTP-GET). Der Server bricht diese Aufrufe nach etwa 14 Sekunden ab. Die Anwendung braucht mindestens 30 Sekunden je Aufruf
+> (max_execution_time von PHP und das Zeitlimit des Webservers bzw. von PHP-FPM, z. B. request_terminate_timeout). Könnten Sie
+> das Limit für diese Adresse auf mindestens 30 Sekunden erhöhen oder uns sagen, welches Paket das bietet? Vielen Dank.
+
+Die Adresse im Text enthält nie den Token. Findet eine spätere Messung 20 Sekunden oder mehr, verschwindet die Zeile, und die
+Benachrichtigung ist erledigt.
+
 ### Mit oder ohne `proc_open()`
 
 Wo PHP Prozesse starten darf – die Funktion `proc_open()` und ein PHP für die Kommandozeile –, läuft jeder Befehl als **eigener
@@ -266,6 +306,21 @@ alle Aufgaben nacheinander im Aufruf selbst.“). `KASMIN_CRON_MODE=in_process` 
 Aufruf selbst hält eine Aufgabe, die scheitert, die anderen nicht auf (eine offene Transaktion von ihr wird zurückgerollt), und
 sobald die **Hälfte von `memory_limit`** belegt ist, warten die Aufgaben nach der ersten auf den nächsten Aufruf, der mit ihnen
 in frischem Speicher beginnt.
+
+**Das falsche PHP für die Kommandozeile (seit 0.51).** Um einen Befehl zu starten, braucht Kasmin das PHP für die Kommandozeile.
+In einer Webanfrage kennt PHP sein eigenes Kommandozeilenprogramm nicht und nimmt das erste `php`, das es auf dem Server findet –
+bei manchen Hostern eine alte Version (PHP 7.4 neben dem PHP 8.3 der Domain) oder `php-cgi`. Bis 0.50 scheiterte damit jede
+Aufgabe, und der Cronjob wirkte in Ordnung. Seit 0.51 fragt Kasmin dieses `php` einmal täglich (und immer, wenn sich sein Pfad
+oder das PHP der Domain ändert) nach Art und Version: Es muss das PHP **für die Kommandozeile** (`cli`) mit **derselben Haupt- und
+Nebenversion** wie der Aufruf selbst sein. Wenn nicht, oder wenn es nicht innerhalb von 15 Sekunden antwortet, laufen die Aufgaben
+im Aufruf selbst (wie ohne `proc_open()`), und der Systemstatus zeigt eine gelbe Zeile **Cronjob: PHP für die Kommandozeile**,
+zum Beispiel: „Das PHP für die Kommandozeile, das der Server findet (/usr/bin/php), ist PHP 7.4 (cgi-fcgi) und nicht PHP 8.3 für
+die Kommandozeile wie der Aufruf selbst …“. Abhilfe: den Hoster nach dem Pfad des richtigen PHP fragen (oft `/usr/bin/php8.3` oder
+`/usr/local/bin/php83`) und ihn in `.env` als `PHP_BINARY=/usr/bin/php8.3` eintragen; die nächste Prüfung (spätestens einen Tag
+später, sofort, wenn sich der Pfad geändert hat) findet es, und die Befehle laufen wieder als eigene Prozesse. Ein `PHP_BINARY`,
+das kein Programm ist (Tippfehler im Pfad), nennt die gelbe Zeile als PHP, das nicht antwortet. Ein PHP, das gar nicht
+geantwortet hat (etwa bei hoher Last), fragt Kasmin schon nach einer Stunde wieder. Laufen die Aufgaben aus einem anderen Grund
+im Aufruf selbst (kein `proc_open()`, `KASMIN_CRON_MODE=in_process`), verschwindet die Zeile.
 
 ### Webadresse oder Kommandozeile
 

@@ -1204,8 +1204,21 @@ Organisation braucht (siehe Tabelle oben).
   ein alter Kontoauszug, nach dem Start importiert): Sie kommen in die Eröffnung und gleichen die Lagerrechnung aus, nicht die anderen
   offenen Posten der Person. **Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn
   sie den Export prüft (sie folgt dem Zufluss-Prinzip: Einnahme im Jahr des Zuflusses).
-- **Andere offene Posten aus der Zeit vor dem Start** (Guthaben, ungeklärte Zahlungen, Auslagen) erscheinen beim Ausgleich als *… aus
-  der Zeit vor dem Start*.
+- **Auslagen aus der Zeit vor dem Start (Zufluss-Prinzip, Paket 08, BH3):** Eine Auslage mit einem Beleg von vor dem Start, die am
+  Starttag noch offen ist und danach ausbezahlt wird, ist eine **Ausgabe in dem Jahr, in dem sie ausbezahlt wird** – auf dem
+  Aufwandskonto und der Kostenstelle der Auslage, wie bei Rechnungen. Die Erfolgsrechnung ändert sich nicht (der Aufwand gehört in die
+  Zeit davor; die Eröffnung bucht das Geschuldete gegen den Allgemeinen Fonds). Eine nach dem Start abgelehnte Auslage bewegt kein Geld
+  und erscheint nirgends.
+
+  ```text
+  10.09.2026  Beleg Kim: Bastelmaterial 61,70 (Konto Material)                (vor dem Start: nicht gebucht)
+  19.10.2026  Start der Buchhaltung – Eröffnung: Offene Auslagen Kim 61,70 gegen den Allgemeinen Fonds
+  05.11.2026  freigegeben (bucht nichts), ausbezahlt 61,70
+  Einnahmen-Ausgaben-Rechnung 2026/27:  Material 61,70 Ausgabe   (nicht „Offene Auslagen aus der Zeit vor dem Start“)
+  ```
+
+- **Andere offene Posten aus der Zeit vor dem Start** (Guthaben, ungeklärte Zahlungen) erscheinen beim Ausgleich als *… aus der Zeit vor
+  dem Start*.
 - **Offene Perioden** sind vorläufig: Der Titel sagt es, und es können noch Buchungen dazukommen.
 - Die **Umsatzsteuer** ist nicht Teil der Buchhaltung von Kasmin.
 

@@ -3,7 +3,10 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
+use App\Models\CostCenter;
+use App\Models\ExpenseClaim;
 use App\Models\Invoice;
+use App\Models\OpeningItem;
 use App\Models\Payment;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +30,9 @@ use Illuminate\Support\Facades\DB;
  *
  * Open items from before the start (the opening) stand for "before the start" – except the receivables of invoices from
  * before the start (Q9): they stand for the income accounts and cost centres of their invoices, so their payment is income
- * in the year the money comes in (cash basis), as if the invoice had been booked. A payment from before the start that is
+ * in the year the money comes in (cash basis), as if the invoice had been booked. The same for expense claims from before
+ * the start that are paid out afterwards (BH3, package 08): what the opening owes the person stands for the expense account
+ * and cost centre of each claim, so its payout is expenditure in the year it is paid. A payment from before the start that is
  * recorded only after the opening was made (an old bank statement imported later) has its own opening booking: it settles
  * the invoice it was assigned to, not all open items of the person in proportion.
  *
@@ -71,6 +76,11 @@ final class CashFlows
     /** @var array<int, true> people whose receivables of the opening are split into their invoices already */
     private array $opened = [];
 
+    /** @var array<int, true> people whose expenses to pay back of the opening are split into their claims already (BH3) */
+    private array $openedClaims = [];
+
+    private ?int $openExpenses = null;
+
     private ?int $receivables = null;
 
     /**
@@ -87,7 +97,9 @@ final class CashFlows
         $this->flows = [];
         $this->accounts = [];
         $this->opened = [];
+        $this->openedClaims = [];
         $this->receivables = Account::query()->where('system_key', 'receivables')->value('id');
+        $this->openExpenses = Account::query()->where('system_key', 'open_expenses')->first()?->id;
         $this->cancels = $this->cancels($to);
         $this->added($to);
         foreach (Account::query()->get(['id', 'type', 'money', 'system_key']) as $account) {
@@ -102,10 +114,12 @@ final class CashFlows
             ->whereDate('journal_entries.date', '<=', $to->toDateString())
             ->orderBy('journal_entries.date')->orderBy('journal_entries.number')->orderBy('journal_lines.id')
             ->select(['journal_entries.id as entry_id', 'journal_entries.number', 'journal_entries.date', 'journal_entries.kind', 'journal_entries.receipt',
+                'journal_entries.source_type', 'journal_entries.source_id',
                 'journal_lines.account_id', 'journal_lines.debit_cents', 'journal_lines.credit_cents', 'journal_lines.cost_center_id', 'journal_lines.fund_id', 'journal_lines.person_id',
                 'journal_lines.deferred_account_id'])
             ->cursor();
         $deferral = $depositsCashBasis ? array_flip(Deferrals::accountIds()) : [];
+        $claimType = (new ExpenseClaim)->getMorphClass();
         foreach ($rows as $row) {
             $date = substr((string) $row->date, 0, 10);
             // A deposit (Q37, 0.42): on a cash basis a line on "Prepaid expenses" or "Deferred income" counts on its real account
@@ -132,7 +146,9 @@ final class CashFlows
                 $this->entry($entry, $lines, $entry['date'] >= $first);
                 $lines = [];
             }
-            $entry = ['id' => (int) $row->entry_id, 'number' => (int) $row->number, 'date' => $date, 'kind' => (string) $row->kind, 'receipt' => $row->receipt !== null ? (string) $row->receipt : null];
+            $entry = ['id' => (int) $row->entry_id, 'number' => (int) $row->number, 'date' => $date, 'kind' => (string) $row->kind, 'receipt' => $row->receipt !== null ? (string) $row->receipt : null,
+                // A correction of the opening for an expense claim (rejected, paid before the start) names the claim (BH3).
+                'claim' => $row->source_type === $claimType && is_numeric($row->source_id) ? (int) $row->source_id : null];
             $lines[] = $line;
         }
         if ($entry !== null) {
@@ -143,13 +159,16 @@ final class CashFlows
     }
 
     /**
-     * @param  array{id: int, number: int, date: string, kind: string, receipt: string|null}  $entry
+     * @param  array{id: int, number: int, date: string, kind: string, receipt: string|null, claim: int|null}  $entry
      * @param  list<array{account: int, value: int, cost_center: int, fund: int, person: int}>  $lines
      */
     private function entry(array $entry, array $lines, bool $inPeriod): void
     {
-        // The documents a booking names: its receipt numbers ("2027-014, 2027-015"); a credit note the invoice it cancels.
-        $tags = isset($this->cancels[$entry['id']]) ? [$this->cancels[$entry['id']]] : $this->added[$entry['id']] ?? array_values(array_filter(array_map(trim(...), explode(',', (string) $entry['receipt'])), fn (string $tag) => $tag !== ''));
+        // The documents a booking names: its receipt numbers ("2027-014, 2027-015"); a credit note the invoice it cancels; a
+        // correction of the opening the claim it is for.
+        $tags = isset($this->cancels[$entry['id']]) ? [$this->cancels[$entry['id']]] : $this->added[$entry['id']]
+            ?? ($entry['kind'] === 'opening' && $entry['claim'] !== null ? [self::claimTag($entry['claim'])]
+                : array_values(array_filter(array_map(trim(...), explode(',', (string) $entry['receipt'])), fn (string $tag) => $tag !== '')));
         $money = 0;
         $hasMoney = false;
         foreach ($lines as $line) {
@@ -244,6 +263,10 @@ final class CashFlows
                     $this->opened[$line['person']] = true;
                     $rest = $this->invoicesBeforeStart($this->pool($line), $line['person'], $rest, $date);
                 }
+                if ($rest < 0 && $line['account'] === $this->openExpenses && $line['person'] !== 0 && ! isset($this->openedClaims[$line['person']])) {
+                    $this->openedClaims[$line['person']] = true;
+                    $rest = $this->claimsBeforeStart($this->pool($line), $line['person'], $rest);
+                }
                 if ($rest !== 0) {
                     $this->put($this->pool($line), ['cat' => 'o:'.$line['account'], 'cents' => $rest, 'flow' => null, 'tag' => $tag]);
                 }
@@ -299,10 +322,53 @@ final class CashFlows
     }
 
     /**
+     * What the opening owes a person for expense claims from before the start (BH3): each claim of the opening stands for its
+     * expense account and cost centre, under its receipt number – so its payout is expenditure of the year it is paid (cash
+     * basis), as a paid invoice from before the start is income (Q9). The start states of the opening say which claims and how
+     * much; if the opening holds less, every claim gets its share.
+     *
+     * @return int what is left of $cents (other open items of the opening; negative, as $cents)
+     */
+    private function claimsBeforeStart(string $pool, int $person, int $cents): int
+    {
+        $claims = [];
+        $items = OpeningItem::query()->where('source_type', (new ExpenseClaim)->getMorphClass())->where('person_id', $person)->where('account_id', $this->openExpenses)
+            ->where('cents', '<', 0)->orderBy('id')->get();
+        foreach ($items as $item) {
+            $claims[$item->source_id] = ($claims[$item->source_id] ?? 0) + $item->cents;
+        }
+        if ($claims === []) {
+            return $cents;
+        }
+        $used = max($cents, array_sum($claims)); // both negative: at most what the opening holds
+        $default = ExpenseClaims::defaultAccount()?->id;
+        $standard = CostCenter::default()->id;
+        $models = ExpenseClaim::query()->whereKey(array_keys($claims))->get()->keyBy('id');
+        foreach ($this->scale($claims, $used) as $id => $share) {
+            $claim = $models->get($id);
+            $account = $claim->account_id ?? $default;
+            if ($share === 0 || $claim === null || $account === null) {
+                $used -= $share;
+
+                continue;
+            }
+            $this->put($pool, ['cat' => 'r:'.$account.':'.($claim->cost_center_id ?? $standard), 'cents' => $share, 'flow' => null, 'tag' => self::claimTag($claim->id)]);
+        }
+
+        return $cents - $used;
+    }
+
+    /** The receipt number of an expense claim: its bookings (approval, payout, donation) carry it. */
+    private static function claimTag(int $claim): string
+    {
+        return ExpenseClaims::text('receipt_number', ['id' => $claim]);
+    }
+
+    /**
      * A booking that moves money: the other lines say what for. Money that goes into an open item waits there for what
      * settles it.
      *
-     * @param  array{id: int, number: int, date: string, kind: string, receipt: string|null}  $entry
+     * @param  array{id: int, number: int, date: string, kind: string, receipt: string|null, claim: int|null}  $entry
      * @param  list<array{account: int, value: int, cost_center: int, fund: int, person: int}>  $lines
      * @param  list<string>  $tags
      */

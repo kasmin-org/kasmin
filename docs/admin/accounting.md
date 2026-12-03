@@ -1166,8 +1166,20 @@ your organisation needs (see the table above).
   imported after the start): they are added to the opening and settle the camp invoice, not the other open items of the person.
   **Have your tax adviser confirm this treatment** when checking the export (it follows the
   cash principle: income in the year it is received).
-- **Other open items from before the start** (credits, unclear payments, expense claims) are shown as *… from before the start*
-  when they are settled.
+- **Expense claims from before the start (cash basis, package 08, BH3):** a claim with a receipt from before the start that is still
+  owed on the start day and paid out afterwards is **expenditure in the year it is paid**, on the expense account and cost centre of
+  the claim – the same logic as for invoices. The income statement is not changed (the expense belongs to the time before; the
+  opening books what is owed against the general fund). A claim rejected after the start moves no money and shows nowhere.
+
+  ```text
+  10.09.2026  receipt Kim: craft material 61.70 (account Material)            (before the start: not booked)
+  19.10.2026  start of the accounting – opening: Expenses to pay back Kim 61.70 against the general fund
+  05.11.2026  approved (books nothing), paid out 61.70
+  Income and expenditure account 2026/27:  Material 61.70 expenditure   (not "Expenses to pay back from before the start")
+  ```
+
+- **Other open items from before the start** (credits, unclear payments) are shown as *… from before the start* when they are
+  settled.
 - **Open periods** are provisional: the title says so, and bookings can still be added.
 - **VAT** is not part of the accounting of Kasmin.
 

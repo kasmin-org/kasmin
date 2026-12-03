@@ -598,6 +598,10 @@ Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.
   bookings as well is refused until it is reset. REST `POST /expense-claims/{id}/return` (`return_expense_payout`) answers with
   `returned`, a refusal with `claims` ([expenses.md](docs/admin/expenses.md#a-payout-that-came-back)).
 - A *Payout came back* on a cash payout now points to *Cancel cash payout* (BK8).
+- **Expense claims from before the start paid out afterwards are expenditure of the year of the payout (BH3)** – in the income and
+  expenditure account on the expense account and cost centre of each claim, the same cash basis as invoices from before the start
+  (Q9); before, they were *Expenses to pay back from before the start* under other payments. The income statement is unchanged
+  ([accounting.md](docs/admin/accounting.md#income-and-expenditure-account-money-in-money-out)).
 - **A series that gets a cost centre later moves the lines of its events (PR2).** A series without a cost centre (not ticked when
   cost centres were switched on) that gets one: its booking lines with an event in open periods move from the standard cost centre
   onto it, after a preview (*N booking lines, income/expenses/deposits*) and a box in the form; closed periods stay. REST

@@ -53,6 +53,24 @@ class SetupScriptTest extends TestCase
         $this->assertSame($code, \ks_access_code($this->dir)['code'], 'the code stays the same');
     }
 
+    public function test_the_public_address_is_detected_from_the_page_and_checked(): void
+    {
+        // 02e: filled in with the address of the page, only to be confirmed; https behind a proxy as well.
+        $this->assertSame('https://camp.example.org', \ks_detected_url(['HTTPS' => 'on', 'HTTP_HOST' => 'camp.example.org']));
+        $this->assertSame('https://camp.example.org', \ks_detected_url(['HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_HOST' => 'camp.example.org']));
+        $this->assertSame('http://localhost:8080', \ks_detected_url(['HTTP_HOST' => 'localhost:8080']));
+        $this->assertMatchesRegularExpression('#^http://[A-Za-z0-9.:-]+$#', \ks_detected_url(['HTTP_HOST' => 'evil.example/"><script>']), 'nothing but a host');
+
+        $this->assertNull(\ks_public_url_problem('https://camp.example.org/', 'en'));
+        $this->assertNull(\ks_public_url_problem('https://camp.example.org:8443', 'en'));
+        $this->assertNull(\ks_public_url_problem('http://localhost:8080', 'en'));
+        $this->assertStringContainsString('https://', (string) \ks_public_url_problem('http://camp.example.org', 'en'));
+        $this->assertStringContainsString('https://', (string) \ks_public_url_problem('http://camp.example.org', 'de'));
+        foreach (['', 'camp.example.org', 'https://camp.example.org/public', 'https://camp.example.org/?a=1', 'https://u:p@camp.example.org'] as $wrong) {
+            $this->assertNotNull(\ks_public_url_problem($wrong, 'en'), $wrong);
+        }
+    }
+
     public function test_wrong_access_codes_are_delayed_per_address_and_never_lock_the_script(): void
     {
         // 0.47.1 (review 0.46.2 / 5B): before, 5 wrong codes of anybody locked the script for everybody.

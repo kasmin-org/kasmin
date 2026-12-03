@@ -47,6 +47,14 @@
             </select>
             <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.locale_hint') }}</span>
         </label>
+        {{-- 02e: the public address, detected from the address of this page and only to be confirmed. --}}
+        <label class="block">
+            <span class="mb-1 block text-sm font-medium">{{ __('install.public_url') }}</span>
+            <input type="url" name="public_url" required maxlength="200" inputmode="url" value="{{ old('public_url', $publicUrl) }}" data-public-url data-detect="{{ old('public_url') === null && ! $publicUrlGiven ? '1' : '0' }}" id="public_url" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
+            <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.public_url_hint') }}</span>
+            {{-- The address as the browser sees it (a proxy in front may hide https from the server); /install is not part of it. --}}
+            <script>(function () { var f = document.getElementById('public_url'); if (f && f.dataset.detect === '1') { f.value = location.origin + location.pathname.replace(/\/install\/?$/, ''); } })();</script>
+        </label>
         <fieldset data-template>
             <legend class="mb-1 text-sm font-medium">{{ __('install.template') }}</legend>
             <p class="mb-2 text-sm text-kasmin-700">{{ __('install.template_hint') }}</p>

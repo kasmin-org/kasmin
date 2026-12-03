@@ -558,6 +558,7 @@ Since 0.46.2 Kasmin protects the folder for Apache (the web server of most share
   Kasmin's rules                      old lines, Rewrite… as comments
   GET /.env → 200 (delivered)         GET /.env → 403
   ```
+
 - `.htaccess` files with *deny everything* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` and `vendor/` – with `Require all denied` (Apache 2.4),
   `Deny from all` (Apache 2.2) and, since 0.46.3, a rewrite rule that refuses everything (for OpenLiteSpeed, see below).

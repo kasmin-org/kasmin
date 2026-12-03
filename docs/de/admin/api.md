@@ -451,9 +451,10 @@ Scopes `events:read` / `events:write`.
     "block": 7, "blocks": 10, "people": 300, "children": 180, …}}`; `POST /camp-folder/jobs/17/continue` → `200 {"data":
     {"status": "done", "pages": 300, "file_available": true, …}}`; `GET /camp-folder/jobs/17/download` → das PDF.
 - **MCP:** `start_camp_folder`, `get_camp_folder` und `continue_camp_folder` reichen diese Aufrufe durch (ebenfalls nur mit
-  `health:read`, dem Schalter *Gesundheits- und Sicherheitsdaten* und der KI-Verarbeitung aller Daten). Das PDF selbst – sofort
-  oder aus dem Hintergrund – gibt es bis 0.53 nicht über MCP (ein PDF mit Gesundheitsdaten; ab 0.53 gibt es alle Dateien über
-  MCP); bis dahin stehen die Zeilen in den vertraulichen Listen.
+  `health:read`, dem Schalter *Gesundheits- und Sicherheitsdaten* und der KI-Verarbeitung aller Daten). Seit Paket 05 gibt es
+  auch das PDF selbst über MCP, mit denselben Rechten: `download_event_camp_folder` (sofort) und `download_camp_folder` (aus dem
+  Hintergrund), siehe [Dateien über MCP](#dateien-über-mcp-paket-05). Die Gesundheitsdaten darin gehen dann an den Anbieter
+  des Assistenten.
 
 ### Gruppen
 
@@ -1040,16 +1041,16 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Veranstaltungsreihen und Vorlagen | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `preview_event_series_deletion`, `delete_event_series`, `cancel_event`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
 | Wiederkehrende Termine | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
 | Kalender | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
-| Anmelderunden, Dokumente | `list_registration_rounds`, `list_event_documents` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
+| Anmelderunden, Dokumente | `list_registration_rounds`, `list_event_documents`, `download_event_document` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
 | Teilnehmende und Plätze | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
-| Listen und Auswertungen | `list_event_lists`, `get_event_list`, `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
-| Lagermappe im Hintergrund (0.49) | `start_camp_folder`, `get_camp_folder`, `continue_camp_folder` (die Datei selbst bis 0.53 nicht über MCP) | `events:read` und `health:read` |
-| Rechnungen | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
+| Listen und Auswertungen | `list_event_lists`, `get_event_list`, `export_event_list` (die Datei: PDF, XLSX oder CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
+| Lagermappe (0.49, die Dateien seit Paket 05) | `download_event_camp_folder` (sofort, bis 30 Teilnehmende oder eine Person), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` und `health:read` |
+| Rechnungen | `list_invoices`, `get_invoice`, `download_invoice_pdf` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Buchhaltung: Kontenplan, Kostenstellen, Fonds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Buchhaltung: Perioden, Schlüssel, Budgets, Abschluss | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
-| Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
+| Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `download_receipt` (die Belegdatei), `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
 | Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |
 | Pauschalen einer Veranstaltung | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Adressbuch (Lieferant:innen und Kund:innen), Eingangsrechnungen | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |
@@ -1065,8 +1066,8 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Aussendungen | `list_mailings`, `get_mailing` / `create_mailing`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mailprotokoll, Absenderprofile | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
-| Briefe für Personen ohne E-Mail (`GET /letters/pdf` und `GET /labels` nur über REST) | `list_letters` / `mark_letters_printed` | `mail:read` oder `finance:read` / `mail:write` oder `finance:write` (nur mit `finance:*` nur die Briefe zu Rechnungen und an Organisationen, seit 0.39.1) |
-| Briefe-PDF im Hintergrund (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (die Datei als Base64 in der Antwort, höchstens 8 MB – größere über REST; das PDF mit Namen, Anschriften und Rechnungen geht dann an den Anbieter des Assistenten) / `mark_letters_pdf_printed` (0.46.1: die Briefe der Datei, einmal) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) / `mail:write` oder `finance:write` |
+| Briefe für Personen ohne E-Mail | `list_letters`, `download_letters_part` (`GET /letters/pdf`), `download_labels` (`GET /labels`, `people:read`) / `mark_letters_printed` | `mail:read` oder `finance:read` / `mail:write` oder `finance:write` (nur mit `finance:*` nur die Briefe zu Rechnungen und an Organisationen, seit 0.39.1) |
+| Briefe-PDF im Hintergrund (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (die Datei als eingebettete Ressource, höchstens 8 MB – größere über REST; das PDF mit Namen, Anschriften und Rechnungen geht dann an den Anbieter des Assistenten) / `mark_letters_pdf_printed` (0.46.1: die Briefe der Datei, einmal) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) / `mail:write` oder `finance:write` |
 | Datenschutz | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` und `people:read` / `privacy:write` |
 | Einstellungen, Webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` nur mit `use_accounting`: auch `finance:write`, 0.40) |
 | Audit-Protokoll | `read_audit_log` | `audit:read` |
@@ -1076,13 +1077,10 @@ destruktiv gekennzeichnet. So kann ein MCP-Client nachfragen, bevor er sie aufru
 
 Absichtlich nicht über MCP verfügbar:
 
-- **Dateien**: ein Dokument einer Veranstaltung hochladen, ein Dokument herunterladen, das PDF einer Rechnung, die Belegdatei einer
-  Buchung und die Dateien eines Berichts der Buchhaltung, des Berichtspakets und des Exports für die Steuerberatung (`get_report`,
-  `get_report_pack` und `export_journal` antworten mit den Tabellen), die Dateien der Listen einer Veranstaltung (`get_event_list`
-  antwortet mit der Tabelle, auch für die Anwesenheitsliste). Ein Tool-Aufruf überträgt nur JSON; verwenden Sie die Verwaltung
-  oder die REST-API. Die einzige Ausnahme ist das Briefe-PDF aus dem Hintergrund (`download_letters_pdf`, seit 0.46, bis 8 MB):
-  Es kommt als Base64 in der Antwort, die Namen, Anschriften und Rechnungen darin gehen also an den Anbieter des Assistenten –
-  rufen Sie es nur auf, wenn der Mensch die Datei haben will. Jedes andere Tool lehnt eine Antwort der API ab, die eine Datei ist.
+- **Eine Datei hochladen**: Ein Dokument einer Veranstaltung oder einen Beleg fügen Sie in der Verwaltung oder über REST hinzu
+  (ein Tool-Aufruf überträgt nur JSON).
+- **Die Dateien der Berichte der Buchhaltung**, des Berichtspakets und des Exports für die Steuerberatung: `get_report`,
+  `get_report_pack` und `export_journal` antworten mit den Tabellen.
 - **Einen Webhook anlegen, ein neues Signatur-Geheimnis, eine neue Adresse eines Webhooks**: Das Geheimnis wird einmal angezeigt und gehört
   der Person, die das empfangende System einrichtet, und ein Assistent darf Daten der Organisation nicht an eine
   Adresse seiner Wahl senden. Ein Token für KI-Assistenten wird dafür auch in der REST-API abgelehnt. `update_webhook` benennt
@@ -1092,6 +1090,73 @@ Absichtlich nicht über MCP verfügbar:
   Person für Benachrichtigungen.
 - **Die geheime Adresse eines persönlichen Kalender-Feeds**: Nur die Person erstellt sie im Portal; `get_calendar_link` sagt, ob es
   eine gibt, `revoke_calendar_link` beendet sie.
+
+### Dateien über MCP (Paket 05)
+
+Jede Datei der REST-API gibt es auch über MCP (Review 0.46: vom Product Owner entschieden), mit **genau den Rechten von
+REST**: Das Tool reicht den Aufruf mit demselben Token weiter, und die API entscheidet – Berechtigungen, der Schalter
+*Gesundheits- und Sicherheitsdaten*, die KI-Einstellung der Organisation, welche Briefe ein Token sieht. Eine Ablehnung ist
+dieselbe (`HTTP 403: …`), und was REST ins Protokoll schreibt, schreibt es für das Tool ebenso, mit „mcp“ als Akteur
+(`list.exported`, `camp_folder.exported`, `journal.receipt_viewed`).
+
+| Datei | Tool | REST | Berechtigungen |
+|---|---|---|---|
+| Dokument einer Veranstaltung | `download_event_document` | `GET /event-documents/{id}/download` | `events:read` |
+| PDF einer Rechnung | `download_invoice_pdf` | `GET /invoices/{id}/pdf` | `finance:read` |
+| Liste einer Veranstaltung als PDF, XLSX oder CSV | `export_event_list` | `GET /events/{id}/lists/{key}/export` | `events:read` (vertrauliche Listen: `health:read`) |
+| Lagermappe sofort | `download_event_camp_folder` | `GET /events/{id}/camp-folder` | `events:read` und `health:read` |
+| Lagermappe aus dem Hintergrund | `download_camp_folder` | `GET /camp-folder/jobs/{id}/download` | `events:read` und `health:read` |
+| Belegdatei einer Buchung (auch von Eingangsrechnungen und Auslagen) | `download_receipt` | `GET /accounting/bookings/{id}/receipt` | `finance:read` |
+| Briefe-PDF sofort (Teile zu 40) | `download_letters_part` | `GET /letters/pdf` | `mail:read` oder `finance:read` |
+| Briefe-PDF oder Etiketten aus dem Hintergrund | `download_letters_pdf` | `GET /letters/jobs/{id}/download` | `mail:read` oder `finance:read` |
+| Adressetiketten | `download_labels` | `GET /labels` | `people:read` (Etiketten der Briefe: zusätzlich `mail:read` oder `finance:read`) |
+
+**Die Antwort.** Das Ergebnis des Tools hat zwei Teile: zuerst einen Text mit den Daten der Datei, dann die Datei selbst als
+*eingebettete Ressource* von MCP (Inhaltstyp `resource`, Teil jeder Protokollversion, die der Server spricht: 2025-06-18,
+2025-11-25 und 2026-07-28). Ihre `uri` ist die Adresse derselben Datei in der REST-API. Eine CSV kommt als Text (ohne die
+Markierung für Tabellenprogramme am Anfang), jede andere Datei als Base64 (`blob`). Die Kopfzeilen der Briefe und Etiketten
+kommen mit (`letters_total`, `letters_parts`, `labels_total`, `labels_parts`, `labels_missing`). Beispiel:
+
+```text
+export_event_list {"id": "ev_7Kq2", "key": "bus", "format": "csv"}
+→ content[0] text:     {"data": {"file_name": "Lager-2027-Bus.csv", "content_type": "text/csv", "size": 1840,
+                        "encoding": "text", "uri": "https://ihr-kasmin.example/api/v1/events/ev_7Kq2/lists/bus/export?format=csv"}}
+→ content[1] resource: {"uri": "…/lists/bus/export?format=csv", "mimeType": "text/csv", "text": "Name;Haltestelle;…"}
+
+download_invoice_pdf {"id": 812}
+→ content[0] text:     {"data": {"file_name": "rechnung-2027-0042.pdf", "content_type": "application/pdf", "size": 48213,
+                        "encoding": "base64", "uri": "https://ihr-kasmin.example/api/v1/invoices/812/pdf"}}
+→ content[1] resource: {"uri": "…/invoices/812/pdf", "mimeType": "application/pdf", "blob": "JVBERi0xLjQK…"}
+```
+
+Wie der Assistent die Datei zeigt, hängt vom MCP-Client ab: Viele geben ein PDF oder ein Bild an das Modell weiter oder bieten
+es zum Speichern an; ein Client, der eingebettete Ressourcen nicht kennt, zeigt nur den Text. Vor Paket 05 antwortete
+`download_letters_pdf` mit dem Base64 im JSON (`base64`); seit Paket 05 antwortet es wie die anderen Tools.
+
+**Höchstens 8 MB.** Die Datei, ihr Base64 und das JSON der Antwort liegen gleichzeitig im Speicher – im ungünstigsten Fall
+etwa das Fünffache der Datei. 8 MB bleiben damit in den 128 MB eines kleinen Webhostings (gemessen: ein Dokument von 8 MB über
+MCP bringt den Prozess auf etwa 42 MB). Eine größere Datei wird abgelehnt, **bevor** sie in den Speicher gelesen wird – eine
+Datei von der Platte nach ihrer Größe, eine gestreamte (Dokumente, Belege) in Stücken zu 64 KB, die verworfen werden, sobald
+sie zu groß ist –, mit der Größe und der REST-Adresse, die sie streamt:
+
+```text
+download_event_document {"id": 31}
+→ Fehler: "The file has 9.6 MB, more than MCP hands over (8.0 MB): download it via REST
+           (GET https://ihr-kasmin.example/api/v1/event-documents/31/download) or in the admin interface."
+```
+
+Die hochgeladenen Dateien sind ohnehin kleiner: Dokumente einer Veranstaltung und Belege bis 10 MB, das Briefe-PDF in Teilen
+zu 40 Briefen (etwa 2 MB), Etiketten in Teilen zu 200.
+
+**Datenschutz: Die Datei geht an den Anbieter des Assistenten.** Alles in einer Datei – Namen, Anschriften, Beträge und in der
+Lagermappe und den vertraulichen Listen Gesundheits- und Sicherheitsdaten – geht über den Assistenten an seinen Anbieter, so
+wie die Zeilen von `get_event_list`. Die Regeln für Gesundheitsdaten gelten unverändert: Die Lagermappe und die vertraulichen
+Listen brauchen `health:read`, den Schalter *Gesundheits- und Sicherheitsdaten* des Tokens **und** die Einstellung
+*KI-Verarbeitung* = *Alle Daten*; mit *Nicht vertrauliche Daten* werden sie abgelehnt (für ein Token für KI-Assistenten auch
+über REST), mit *Keine KI-Verarbeitung* ist MCP geschlossen. Ein Dokument einer Veranstaltung oder ein Beleg kann alles
+enthalten, was hochgeladen wurde – Kasmin schaut nicht hinein: Geben Sie dem Token `events:read` oder `finance:read` nur, wenn
+das in Ordnung ist. Die Beschreibungen der Tools sagen dem Assistenten, eine Datei nur herunterzuladen, wenn der Mensch sie
+haben will.
 
 ### Was ein Assistent nicht kann
 
@@ -1142,8 +1207,9 @@ außerdem nur, solange die Einstellung auf „Alle Daten“ steht. Sonst
 - lehnt `get_event_list` die vertraulichen Listen ab (Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen,
   Einwilligungen, Änderungen), und `list_event_lists` nennt sie nicht;
 - werden `get_emergency_contacts` und `save_emergency_contacts` abgelehnt;
-- werden `start_camp_folder`, `get_camp_folder` und `continue_camp_folder` nicht angeboten, und eine Lagermappe, die ein
-  Assistent gestartet hat, scheitert beim nächsten Block (0.49);
+- werden `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` und
+  `download_event_camp_folder` nicht angeboten, `export_event_list` lehnt die vertraulichen Listen ab, und eine Lagermappe, die
+  ein Assistent gestartet hat, scheitert beim nächsten Block (0.49);
 - lässt `get_person_form` die Antworten auf vertrauliche Fragen weg (ihre Felder stehen in `hidden`), und
   `update_person_form` lehnt es ab, sie zu schreiben;
 - wird `export_person_data` abgelehnt, wenn der Export Antworten auf vertrauliche Fragen oder Notfallkontakte
@@ -1311,16 +1377,16 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Veranstaltungen: Grunddaten, Rollen | ja | ja | ja | – |
 | Veranstaltungen: absagen, findet doch statt | ja | ja (`POST /events/{id}/cancel` mit den Anzahlungen; `PATCH /events/{id}` mit `status` `cancelled` oder einem anderen Status) | ja (`cancel_event`, `update_event`) | – |
 | Veranstaltungen: Bus gebucht, Sitzplätze | ja | ja | ja | – |
-| Veranstaltungen: Preise, Raten, Runden, Dokumente | ja | ja (Bild in der Verwaltung) | teils (Dokumente: anführen und löschen) | MCP: keine Dateien (hochladen, herunterladen) |
+| Veranstaltungen: Preise, Raten, Runden, Dokumente | ja | ja (Bild in der Verwaltung) | teils (Dokumente: anführen, herunterladen und löschen) | MCP: Dokumente hochladen |
 | Anmeldung, Teilnehmende, Anreise | ja | ja | ja | – |
 | Angebote, Reserveplätze, Vorrang auf der Warteliste | ja | teils (Angebote, Reserveplätze) | teils (wie REST) | REST und MCP: Vorrang auf der Warteliste und Überspringen |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | ja | ja | ja | – |
-| Listen einer Veranstaltung (Teilnehmende, Anwesenheitsliste, Bus, Küche …) | ja | ja (JSON und Dateien; Gesundheitslisten brauchen health:read) | ja (JSON; Gesundheitslisten wie REST, ein Token für KI-Assistenten nur mit „Alle Daten“) | n/a für MCP: Dateien |
+| Listen einer Veranstaltung (Teilnehmende, Anwesenheitsliste, Bus, Küche …) | ja | ja (JSON und Dateien; Gesundheitslisten brauchen health:read) | ja (JSON und Dateien; Gesundheitslisten wie REST, ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
 | Teilnahmebestätigung (PDF) | ja | nein | nein | REST |
 | Formulare: Definition | ja | ja | ja | – |
 | Formulare: Antworten einer Person | ja | ja | ja (vertrauliche Antworten wie REST, ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
 | Öffentliche Formulare und ihre Einsendungen | ja | teils (lesen, annehmen, ablehnen) | teils (wie REST) | REST und MCP: ein öffentliches Formular anlegen und ändern |
-| Rechnungen: anführen, lesen, PDF, Zahlung erfassen | ja | ja | ja (kein PDF) | entfällt für MCP: Dateien |
+| Rechnungen: anführen, lesen, PDF, Zahlung erfassen | ja | ja | ja | – |
 | Rechnungen: ausstellen, senden, stornieren/Gutschrift, Einzelrechnung, ermäßigter Platz | ja | teils (Einzelrechnung, ausstellen, senden, stornieren) | teils (wie REST) | REST und MCP: ermäßigter Platz |
 | Rechnungen an Organisationen des Adressbuchs (Einzelrechnung, ihre Rechnungen und Guthaben) | ja | ja | ja | – |
 | Zahlungen: anführen, Bankimport, zuordnen | ja | teils (anführen, zuordnen) | teils (wie REST) | REST und MCP: Bankimport, aufteilen, ein Guthaben verwenden |
@@ -1328,7 +1394,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Rechnungsarchiv | ja | ja (lesen; Import in der Verwaltung) | ja (lesen) | – |
 | Buchhaltung: Kontenplan, Kostenstellen, Fonds, Umbuchungen zwischen Fonds | ja | ja | ja | – |
 | Buchhaltung: Perioden, Umlageschlüssel, Abschluss, Wiedereröffnen | ja | ja | ja | – |
-| Buchhaltung: Buchungen (eingeben, stornieren), Journal | ja | ja (Belegdatei als Download) | ja (ohne Belegdatei) | n/a für MCP: Dateien |
+| Buchhaltung: Buchungen (eingeben, stornieren), Journal | ja | ja (Belegdatei als Download) | ja (Belegdatei bis 8 MB) | MCP: einen Beleg hochladen |
 | Buchhaltung: Bank- und Kassakonten, Berichte | ja | ja (JSON, CSV, XLSX, PDF) | ja (Tabelle) | n/a für MCP: Dateien |
 | Buchhaltung: Berichtspaket, Export für die Steuerberatung | ja | ja (JSON, PDF, CSV) | ja (Tabellen) | n/a für MCP: Dateien |
 | Buchhaltung: Schalter (Buchhaltung verwenden, Kostenstellen, Fonds), Vier-Augen-Prinzip der Auslagen, Aufbewahrung von Belegen und IBAN-Kopien | ja | ja (`use_accounting` allein auch mit `finance:write`; Kostenstellen nachträglich einschalten mit `POST /accounting/cost-centers/switch-on`; Vier-Augen-Prinzip: ein Token für KI-Assistenten braucht zusätzlich `approvals:decide`; Aufbewahrungsfristen nur lesen) | ja (wie REST: `update_settings`, `switch_on_cost_centers`) | REST und MCP: Aufbewahrungsfristen (bewusst nur in der Verwaltung, Q42) |

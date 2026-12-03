@@ -128,7 +128,8 @@ Downloads are in the audit log (`list.exported`). REST: `GET /api/v1/events/{id}
 (`role`, `status`, `birth_date`, `age`, `gender`, `guardians`, `phone`, `email`, `address`, `field:<id>`,
 `question:<form>:<key>` – the answer lists them in `columns`), `groups` and `members` (with `people:read`) and `blank`; the parts
 are in `sections`. The file: `GET /api/v1/events/{id}/lists/attendance/export?format=pdf` (also `xlsx`, `csv`, and for every
-other list). MCP: `get_event_list` with the same choices (no files).
+other list). MCP: `get_event_list` with the same choices, the file with `export_event_list` (`format` = `pdf`, `xlsx` or
+`csv`; since package 05, see [Files over MCP](api.md#files-over-mcp-package-05)).
 
 ## Camp folder
 
@@ -241,8 +242,9 @@ make a block slower; a block of 30 has room for that (three times as slow is sti
 /api/v1/camp-folder/jobs/{number}` tells how far it is, `POST …/continue` makes the next blocks, `GET …/download` gives the
 file ([API](api.md#lists-of-an-event)). `GET /api/v1/events/{id}/camp-folder` gives the folder at once only up to 30
 participants (more: `422` with `"error": "too_large"`); with `?person=` the page of one child. AI assistants can start the
-camp folder and follow it (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`), but the file is not handed over
-MCP until 0.53 (a PDF with health data).
+camp folder and follow it (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`); since package 05 they also get
+the file (`download_camp_folder`, at once `download_event_camp_folder`), with the same rights as REST – the health data then
+go to the provider of the assistant ([Files over MCP](api.md#files-over-mcp-package-05)).
 
 ## Exports
 

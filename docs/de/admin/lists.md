@@ -131,7 +131,8 @@ Downloads stehen im Protokoll (`list.exported`). REST: `GET /api/v1/events/{id}/
 `status`, `birth_date`, `age`, `gender`, `guardians`, `phone`, `email`, `address`, `field:<id>`, `question:<form>:<key>` – die
 Antwort nennt sie in `columns`), `groups` und `members` (mit `people:read`) und `blank`; die Teile stehen in `sections`. Die Datei:
 `GET /api/v1/events/{id}/lists/attendance/export?format=pdf` (auch `xlsx`, `csv`, und für jede andere Liste). MCP:
-`get_event_list` mit denselben Auswahlen (keine Dateien).
+`get_event_list` mit denselben Auswahlen, die Datei mit `export_event_list` (`format` = `pdf`, `xlsx` oder `csv`; seit
+Paket 05, siehe [Dateien über MCP](api.md#dateien-über-mcp-paket-05)).
 
 ## Lagermappe
 
@@ -250,8 +251,9 @@ Längere Sicherheitsblätter (mehr Fragen, lange Antworten) machen einen Block l
 /api/v1/camp-folder/jobs/{number}` sagt, wie weit sie ist, `POST …/continue` macht die nächsten Blöcke, `GET …/download` gibt
 die Datei ([API](api.md#listen-einer-veranstaltung)). `GET /api/v1/events/{id}/camp-folder` gibt die Mappe nur bis 30
 Teilnehmende sofort (mehr: `422` mit `"error": "too_large"`); mit `?person=` die Seite eines Kindes. KI-Assistenten können die
-Lagermappe starten und verfolgen (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`), die Datei gibt es aber bis
-0.53 nicht über MCP (ein PDF mit Gesundheitsdaten).
+Lagermappe starten und verfolgen (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`); seit Paket 05 bekommen sie
+auch die Datei (`download_camp_folder`, sofort `download_event_camp_folder`), mit denselben Rechten wie REST – die
+Gesundheitsdaten gehen dann an den Anbieter des Assistenten ([Dateien über MCP](api.md#dateien-über-mcp-paket-05)).
 
 ## Exporte
 

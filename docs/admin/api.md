@@ -433,9 +433,10 @@ Scopes `events:read` / `events:write`.
     "block": 7, "blocks": 10, "people": 300, "children": 180, …}}`; `POST /camp-folder/jobs/17/continue` → `200 {"data":
     {"status": "done", "pages": 300, "file_available": true, …}}`; `GET /camp-folder/jobs/17/download` → the PDF.
 - **MCP:** `start_camp_folder`, `get_camp_folder` and `continue_camp_folder` pass these calls through (also only with
-  `health:read`, the switch *Health and safety data* and the AI processing of all data). The PDF itself – at once or from
-  the background – is not offered over MCP until 0.53 (a PDF with health data; from 0.53 every file is offered over MCP);
-  until then the rows are in the confidential lists.
+  `health:read`, the switch *Health and safety data* and the AI processing of all data). Since package 05 the PDF itself
+  comes over MCP as well, with the same rights: `download_event_camp_folder` (at once) and `download_camp_folder` (from
+  the background), see [Files over MCP](#files-over-mcp-package-05). The health data in it then go to the provider of the
+  assistant.
 
 ### Groups
 
@@ -1000,16 +1001,16 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Event series and templates | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `preview_event_series_deletion`, `delete_event_series`, `cancel_event`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
 | Recurring dates | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
 | Calendars | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
-| Registration rounds, documents | `list_registration_rounds`, `list_event_documents` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
+| Registration rounds, documents | `list_registration_rounds`, `list_event_documents`, `download_event_document` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
-| Lists and reports | `list_event_lists`, `get_event_list`, `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
-| Camp folder in the background (0.49) | `start_camp_folder`, `get_camp_folder`, `continue_camp_folder` (the file itself not over MCP until 0.53) | `events:read` and `health:read` |
-| Invoices | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
+| Lists and reports | `list_event_lists`, `get_event_list`, `export_event_list` (the file: PDF, XLSX or CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
+| Camp folder (0.49, the files since package 05) | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |
+| Invoices | `list_invoices`, `get_invoice`, `download_invoice_pdf` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Accounting: periods, keys, budgets, closing | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
-| Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
+| Accounting: bookings, reports | `list_bookings`, `get_booking`, `download_receipt` (the receipt file), `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
 | Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
 | Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Address book (suppliers and customers), supplier invoices | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
@@ -1025,8 +1026,8 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Mailings | `list_mailings`, `get_mailing` / `create_mailing`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mail log, sender profiles | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
-| Letters for people without e-mail (`GET /letters/pdf` and `GET /labels` only via REST) | `list_letters` / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations, since 0.39.1) |
-| Letters PDF in the background (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as base64 in the answer, at most 8 MB – larger via REST; the PDF with names, addresses and invoices then goes to the provider of the assistant) / `mark_letters_pdf_printed` (0.46.1: the letters of the file, once) | `mail:read` or `finance:read` (labels also `people:read`) / `mail:write` or `finance:write` |
+| Letters for people without e-mail | `list_letters`, `download_letters_part` (`GET /letters/pdf`), `download_labels` (`GET /labels`, `people:read`) / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations, since 0.39.1) |
+| Letters PDF in the background (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as an embedded resource, at most 8 MB – larger via REST; the PDF with names, addresses and invoices then goes to the provider of the assistant) / `mark_letters_pdf_printed` (0.46.1: the letters of the file, once) | `mail:read` or `finance:read` (labels also `people:read`) / `mail:write` or `finance:write` |
 | Privacy | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` and `people:read` / `privacy:write` |
 | Settings, webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` with only `use_accounting`: also `finance:write`, 0.40) |
 | Audit log | `read_audit_log` | `audit:read` |
@@ -1036,13 +1037,10 @@ destructive, so that an MCP client can ask before it calls them. Optional fields
 
 Not available via MCP, on purpose:
 
-- **Files**: uploading a document of an event, downloading a document and the PDF of an invoice, the receipt file of a booking,
-  the files of an accounting report, of the report pack and of the export for the tax adviser (`get_report`, `get_report_pack` and
-  `export_journal` answer with the tables), the files of the lists of an event (`get_event_list` answers with the table, also
-  the attendance list). A tool call carries JSON only; use the admin interface or the REST API. The one exception is the
-  letters PDF made in the background (`download_letters_pdf`, since 0.46, up to 8 MB): it comes as base64 in the answer, so
-  the names, addresses and invoices in it go to the provider of the assistant – call it only when the human asks for the file.
-  Every other tool refuses an answer of the API that is a file.
+- **Uploading a file**: a document of an event or a receipt is added in the admin interface or via REST (a tool call
+  carries JSON only).
+- **The files of the accounting reports**, of the report pack and of the export for the tax adviser: `get_report`,
+  `get_report_pack` and `export_journal` answer with the tables.
 - **Creating a webhook, a new signing secret, a new address of a webhook**: the secret is shown once and belongs
   to the person who sets up the receiving system, and an assistant must not send data of the organisation to an
   address of its choice. A token for AI assistants is refused for this in the REST API as well. `update_webhook` renames,
@@ -1051,6 +1049,72 @@ Not available via MCP, on purpose:
   address, mail test mode, the AI setting itself), API tokens, and the own notification settings of a person.
 - **The secret address of a personal calendar feed**: only the person makes it in the portal; `get_calendar_link` says whether
   there is one, `revoke_calendar_link` ends it.
+
+### Files over MCP (package 05)
+
+Every file of the REST API also comes over MCP (review 0.46: decided by the product owner), with **exactly the rights of
+REST**: the tool passes the call on with the same token, and the API decides – scopes, the switch *Health and safety
+data*, the AI setting of the organisation, which letters a token sees. A refusal is the same (`HTTP 403: …`), and what
+REST writes into the audit log, it writes for the tool as well, with "mcp" as the actor (`list.exported`,
+`camp_folder.exported`, `journal.receipt_viewed`).
+
+| File | Tool | REST | Scopes |
+|---|---|---|---|
+| Document of an event | `download_event_document` | `GET /event-documents/{id}/download` | `events:read` |
+| PDF of an invoice | `download_invoice_pdf` | `GET /invoices/{id}/pdf` | `finance:read` |
+| List of an event as PDF, XLSX or CSV | `export_event_list` | `GET /events/{id}/lists/{key}/export` | `events:read` (confidential lists: `health:read`) |
+| Camp folder at once | `download_event_camp_folder` | `GET /events/{id}/camp-folder` | `events:read` and `health:read` |
+| Camp folder from the background | `download_camp_folder` | `GET /camp-folder/jobs/{id}/download` | `events:read` and `health:read` |
+| Receipt file of a booking (also of supplier invoices and expense claims) | `download_receipt` | `GET /accounting/bookings/{id}/receipt` | `finance:read` |
+| Letters PDF at once (parts of 40) | `download_letters_part` | `GET /letters/pdf` | `mail:read` or `finance:read` |
+| Letters PDF or labels from the background | `download_letters_pdf` | `GET /letters/jobs/{id}/download` | `mail:read` or `finance:read` |
+| Address labels | `download_labels` | `GET /labels` | `people:read` (labels of the letters: also `mail:read` or `finance:read`) |
+
+**The answer.** The result of the tool has two parts: first a text with the data of the file, then the file itself as an
+*embedded resource* of MCP (content type `resource`, part of every protocol version the server speaks: 2025-06-18,
+2025-11-25 and 2026-07-28). Its `uri` is the address of the same file in the REST API. A CSV comes as text (without the
+mark for spreadsheet programs at its start), every other file as base64 (`blob`). The headers of the letters and labels
+come along (`letters_total`, `letters_parts`, `labels_total`, `labels_parts`, `labels_missing`). Example:
+
+```text
+export_event_list {"id": "ev_7Kq2", "key": "bus", "format": "csv"}
+→ content[0] text:     {"data": {"file_name": "Camp-2027-Bus.csv", "content_type": "text/csv", "size": 1840,
+                        "encoding": "text", "uri": "https://your-kasmin.example/api/v1/events/ev_7Kq2/lists/bus/export?format=csv"}}
+→ content[1] resource: {"uri": "…/lists/bus/export?format=csv", "mimeType": "text/csv", "text": "Name;Stop;…"}
+
+download_invoice_pdf {"id": 812}
+→ content[0] text:     {"data": {"file_name": "invoice-2027-0042.pdf", "content_type": "application/pdf", "size": 48213,
+                        "encoding": "base64", "uri": "https://your-kasmin.example/api/v1/invoices/812/pdf"}}
+→ content[1] resource: {"uri": "…/invoices/812/pdf", "mimeType": "application/pdf", "blob": "JVBERi0xLjQK…"}
+```
+
+How the assistant shows the file depends on the MCP client: many pass a PDF or a picture on to the model or offer it for
+saving; a client that does not know embedded resources shows only the text. Before package 05 `download_letters_pdf` answered
+with the base64 inside the JSON (`base64`); since package 05 it answers like the other tools.
+
+**At most 8 MB.** The file, its base64 and the JSON of the answer are in memory at once – about five times the file in
+the worst case. 8 MB therefore stay within the 128 MB of a small web hosting (measured: a document of 8 MB over MCP takes
+the process to about 42 MB). A larger file is refused **before** it is read into memory – a file from the disk by its
+size, a streamed one (documents, receipts) in pieces of 64 KB that are dropped once it is too large – with the size and
+the REST address, which streams it:
+
+```text
+download_event_document {"id": 31}
+→ error: "The file has 9.6 MB, more than MCP hands over (8.0 MB): download it via REST
+          (GET https://your-kasmin.example/api/v1/event-documents/31/download) or in the admin interface."
+```
+
+The uploads themselves are smaller anyway: documents of an event and receipts up to 10 MB, the letters PDF in parts of
+40 letters (about 2 MB), labels in parts of 200.
+
+**Data protection: the file goes to the provider of the assistant.** Everything in a file – names, addresses, amounts,
+and in the camp folder and the confidential lists health and safety data – goes through the assistant to its provider,
+as the rows of `get_event_list` do. The rules for health data apply unchanged: the camp folder and the confidential lists
+need `health:read`, the switch *Health and safety data* of the token **and** the setting *AI processing* = *All data*;
+with *Non-confidential data* they are refused (on REST as well, for a token for AI assistants), with *No AI processing*
+MCP is closed. A document of an event or a receipt can hold anything that was uploaded – Kasmin does not look into it:
+give the token `events:read` or `finance:read` only if that is acceptable. The descriptions of the tools tell the
+assistant to download a file only when the human asks for it.
 
 ### What an assistant cannot do
 
@@ -1100,8 +1164,9 @@ count only with the switch *Health and safety data* of the token, and for a toke
 - `get_event_list` refuses the confidential lists (emergency, kitchen, medical, medication, insurance, swimmers,
   consents, changes), and `list_event_lists` does not name them;
 - `get_emergency_contacts` and `save_emergency_contacts` are refused;
-- `start_camp_folder`, `get_camp_folder` and `continue_camp_folder` are not offered, and a camp folder an assistant started
-  fails at its next block (0.49);
+- `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` and `download_event_camp_folder` are
+  not offered, `export_event_list` refuses the confidential lists, and a camp folder an assistant started fails at its next
+  block (0.49);
 - `get_person_form` leaves out the answers to confidential questions (their fields are named in `hidden`), and
   `update_person_form` refuses to write them;
 - `export_person_data` is refused when the export holds answers to confidential questions or emergency contacts
@@ -1270,16 +1335,16 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Events: basic data, roles | yes | yes | yes | – |
 | Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `PATCH /events/{id}` with `status` `cancelled` or another status) | yes (`cancel_event`, `update_event`) | – |
 | Events: bus booked, seats | yes | yes | yes | – |
-| Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list and delete) | MCP: no files (upload, download) |
+| Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list, download and delete) | MCP: uploading documents |
 | Registration, participants, travel | yes | yes | yes | – |
 | Offers, reserve places, waitlist flags | yes | part (offers, reserve places) | part (as REST) | REST and MCP: waitlist flags and skipping |
 | Groups, rooms, duties of an event | yes | yes | yes | – |
-| Lists of an event (participants, attendance list, bus, kitchen …) | yes | yes (JSON and files; health lists need health:read) | yes (JSON; health lists as REST, a token for AI assistants only with "All data") | n/a for MCP: files |
+| Lists of an event (participants, attendance list, bus, kitchen …) | yes | yes (JSON and files; health lists need health:read) | yes (JSON and files; health lists as REST, a token for AI assistants only with "All data") | – |
 | Confirmation of participation (PDF) | yes | no | no | REST |
 | Forms: definition | yes | yes | yes | – |
 | Forms: answers of a person | yes | yes | yes (confidential answers as REST, a token for AI assistants only with "All data") | – |
 | Public forms and their submissions | yes | part (read, accept, reject) | part (as REST) | REST and MCP: creating and changing a public form |
-| Invoices: list, read, PDF, record payment | yes | yes | yes (no PDF) | n/a for MCP: files |
+| Invoices: list, read, PDF, record payment | yes | yes | yes | – |
 | Invoices: issue, send, cancel/credit note, single invoice, reduced place | yes | part (single invoice, issue, send, cancel) | part (as REST) | REST and MCP: reduced place |
 | Invoices to organisations of the address book (single invoice, its invoices and credits) | yes | yes | yes | – |
 | Payments: list, bank import, assign | yes | part (list, assign) | part (as REST) | REST and MCP: bank import, split, use a credit |
@@ -1287,7 +1352,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Invoice archive | yes | yes (read; import in the interface) | yes (read) | – |
 | Accounting: chart of accounts, cost centres, funds, fund transfers | yes | yes | yes | – |
 | Accounting: periods, allocation keys, closing, reopening | yes | yes | yes | – |
-| Accounting: bookings (type in, reverse), journal | yes | yes (receipt file as a download) | yes (no receipt file) | n/a for MCP: files |
+| Accounting: bookings (type in, reverse), journal | yes | yes (receipt file as a download) | yes (receipt file up to 8 MB) | MCP: uploading a receipt |
 | Accounting: bank and cash accounts, reports | yes | yes (JSON, CSV, XLSX, PDF) | yes (table) | n/a for MCP: files |
 | Accounting: report pack, export for the tax adviser | yes | yes (JSON, PDF, CSV) | yes (tables) | n/a for MCP: files |
 | Accounting: switches (use accounting, cost centres, funds), four-eyes principle of expense claims, retention of receipts and IBAN copies | yes | yes (`use_accounting` alone also with `finance:write`; switching cost centres on later with `POST /accounting/cost-centers/switch-on`; four-eyes: a token for AI assistants also needs `approvals:decide`; retention periods read only) | yes (as REST: `update_settings`, `switch_on_cost_centers`) | REST and MCP: retention periods (deliberately interface only, Q42) |

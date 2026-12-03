@@ -42,8 +42,10 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->colors(['primary' => Color::hex('#1DA029')])
-            ->brandLogo(fn () => asset('brand/kasmin-logo-horizontal.svg'))
-            ->darkModeBrandLogo(fn () => asset('brand/kasmin-logo-horizontal-on-dark.svg'))
+            // 02d: the logo is the way to the dashboard (it has no entry among the areas), its text says so.
+            ->brandLogo(fn () => view('filament.brand', ['dark' => false]))
+            ->darkModeBrandLogo(fn () => view('filament.brand', ['dark' => true]))
+            ->homeUrl(fn (): string => Dashboard::getUrl())
             ->brandLogoHeight('2rem')
             ->favicon(asset('favicon.svg'))
             ->defaultAvatarProvider(InitialsAvatar::class)
@@ -58,6 +60,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_START, fn () => view('components.needs-javascript', ['blocking' => true]))
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => view('filament.areas.top'))
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn () => view('filament.areas.side'))
+            // 02d: on screens where the search field would push the areas out of the bar it is a button (theme.css).
+            ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_START, fn () => view('filament.search-toggle'))
             ->userMenuItems([
                 Action::make('notifications')->label(fn () => __('mail.notifications'))->icon('heroicon-o-bell')->url(fn () => NotificationsPage::getUrl())
                     ->visible(fn () => NotificationsPage::canAccess()),

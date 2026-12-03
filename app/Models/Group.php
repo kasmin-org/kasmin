@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Auth\GroupRoles;
+use App\Support\People\GroupDeletion;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -33,7 +34,12 @@ class Group extends Model
     {
         // A group with roles stays kept by hand and without waitlist; deleting it takes the roles, logged one by one (V17).
         static::saving(fn (Group $group) => GroupRoles::guardGroup($group));
-        static::deleting(fn (Group $group) => $group->roleAssignments()->get()->each(fn (GroupRoleAssignment $assignment) => $assignment->delete()));
+        // Custom fields and forms only for this group: it drops out of their setting, the last one makes them for everybody (G2).
+        // Nothing is returned: a "deleting" listener that returns something ends the listeners after it.
+        static::deleting(function (Group $group): void {
+            $group->roleAssignments()->get()->each(fn (GroupRoleAssignment $assignment) => $assignment->delete());
+            GroupDeletion::dropFromSettings($group);
+        });
     }
 
     /** @return HasMany<GroupRoleAssignment, $this> roles everybody in the group has (V17) */

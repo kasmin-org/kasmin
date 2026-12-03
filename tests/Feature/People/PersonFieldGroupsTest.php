@@ -159,21 +159,17 @@ class PersonFieldGroupsTest extends TestCase
         $this->assertTrue(PersonField::query()->whereKey($car->id)->exists());
     }
 
-    public function test_a_group_used_by_a_field_or_a_form_cannot_be_deleted(): void
+    /** G2 (0.50): such a group may be deleted; it drops out of the setting (GroupDeletionTest). */
+    public function test_a_group_used_by_a_field_or_a_form_can_be_deleted(): void
     {
         $this->actingAs($this->admin());
-        $this->assertFalse(GroupResource::canDelete($this->team));
+        $this->assertTrue(GroupResource::canDelete($this->team));
         $this->assertSame(['Hoodie size'], PersonFields::usedBy($this->team));
         $other = Group::query()->create(['name' => 'Kitchen', 'kind' => 'manual']);
-        $this->assertTrue(GroupResource::canDelete($other));
         $form = Form::query()->create(['name' => 'Camp sheet', 'kind' => 'person', 'applies_to' => 'groups']);
         Audience::setGroups($form, 'groups', [$other->id]);
-        $this->assertFalse(GroupResource::canDelete($other));
+        $this->assertTrue(GroupResource::canDelete($other));
         $this->assertSame(['Camp sheet'], PersonFields::usedBy($other));
-
-        // Without the groups (the field for everybody again) the group can go.
-        PersonFields::setAppliesTo($this->shirt, 'all', []);
-        $this->assertTrue(GroupResource::canDelete($this->team));
     }
 
     // --- Person page, portal ------------------------------------------------------------------------------------------

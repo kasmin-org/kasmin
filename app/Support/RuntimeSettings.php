@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\MailAccount;
+use App\Support\Mail\MailLinks;
 use App\Support\Mail\Sender;
 use App\Support\System\PublicUrl;
 use Illuminate\Database\QueryException;
@@ -17,17 +18,16 @@ class RuntimeSettings
     {
         try {
             // 02e: the public address wins over APP_URL (kept as kasmin.app_url for the system status). Until it is confirmed,
-            // links of commands and mails go to its proposal (the address an administrator used last, else APP_URL), and the
-            // system status shows a red line.
-            config(['kasmin.app_url' => config('kasmin.app_url', config('app.url'))]);
+            // links of commands and mails go to APP_URL (never to the proposal), and the system status shows a red line.
+            config(['kasmin.app_url' => config('kasmin.app_url') ?? config('app.url')]);
             $url = PublicUrl::get();
             if ($url !== null) {
                 config(['app.url' => $url]);
             }
-            // Links in mails and commands; web requests use their own address (the web cron: PublicUrl). Without a public address
-            // a command uses APP_URL anyway – forced only when the proposal is another address.
-            if (app()->runningInConsole() && ($url !== null || PublicUrl::forLinks() !== PublicUrl::normalize(PublicUrl::appUrl()))) {
-                PublicUrl::useForLinks();
+            // Links in mails and commands go to the address of the installation (the public address, else APP_URL – never an
+            // unconfirmed proposal), with its scheme; web requests use their own address (review after 0.52, 02e).
+            if (app()->runningInConsole()) {
+                MailLinks::useInstallationAddress();
             }
             $zone = Settings::get('timezone');
             if ($zone !== null && in_array($zone, timezone_identifiers_list(), true)) {

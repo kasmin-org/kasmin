@@ -36,6 +36,9 @@ final class CloudflareIps
 
     public const int MAX_RANGES = 200;
 
+    /** An answer larger than this is no list of Cloudflare (review after 0.52; the real one has about 1.5 KB). */
+    public const MAX_BYTES = 65536;
+
     /** @return list<string> the stored ranges (empty: none yet) */
     public static function ranges(): array
     {
@@ -108,9 +111,18 @@ final class CloudflareIps
     {
         Settings::set(self::TRIED, now()->toIso8601String());
         try {
-            $response = Http::connectTimeout(5)->timeout(10)->acceptJson()->withUserAgent('Kasmin')->get(self::URL);
+            // No redirect (it could leave HTTPS), and the download stops at MAX_BYTES (review after 0.52).
+            $response = Http::connectTimeout(5)->timeout(10)->acceptJson()->withUserAgent('Kasmin')
+                ->withOptions(['allow_redirects' => false, 'progress' => function (mixed $total, mixed $done): void {
+                    if ((int) $total > self::MAX_BYTES || (int) $done > self::MAX_BYTES) {
+                        throw new RuntimeException('Answer too large');
+                    }
+                }])->get(self::URL);
             if (! $response->successful()) {
                 throw new RuntimeException('HTTP '.$response->status());
+            }
+            if (strlen($response->body()) > self::MAX_BYTES) {
+                throw new RuntimeException('Answer too large');
             }
             $ranges = self::validate($response->json());
         } catch (Throwable $e) {
@@ -124,6 +136,22 @@ final class CloudflareIps
         app(Proxy::class)->refresh();
 
         return true;
+    }
+
+    /**
+     * A range that overlaps an internal one (private, loopback, link-local …; review after 0.52): never Cloudflare's – such a range
+     * in the list would trust the headers of every computer in the own network.
+     */
+    private static function internal(string $range): bool
+    {
+        $network = explode('/', $range)[0];
+        foreach (IpUtils::PRIVATE_SUBNETS as $internal) {
+            if (IpUtils::checkIp($network, $internal) || IpUtils::checkIp(explode('/', $internal)[0], $range)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -144,7 +172,7 @@ final class CloudflareIps
         foreach ([[$v4, FILTER_FLAG_IPV4], [$v6, FILTER_FLAG_IPV6]] as [$list, $family]) {
             foreach ($list as $range) {
                 if (! is_string($range) || ! str_contains($range, '/') || ! Proxy::validRange($range, 8, 16)
-                    || filter_var(explode('/', $range)[0], FILTER_VALIDATE_IP, $family) === false) {
+                    || filter_var(explode('/', $range)[0], FILTER_VALIDATE_IP, $family) === false || self::internal($range)) {
                     throw new RuntimeException('Not a range: '.mb_substr(is_scalar($range) ? (string) $range : gettype($range), 0, 60));
                 }
                 $ranges[] = strtolower($range);

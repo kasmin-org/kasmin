@@ -111,7 +111,10 @@ a mail on that day if reserve places are still free; *Release automatically* is 
 
 ## Portal for legal guardians
 
-Legal guardians sign up at `/register` with name and e-mail address and receive a login link. In the portal they
+> Step by step for legal guardians: [Portal → Registrations](../portal/registrations.md) and [Children](../portal/children.md).
+
+Legal guardians sign up with the public form *Sign-up (family account)* – while it is switched on; `/register` forwards to it
+([Registration](registration.md#public-forms)) – and are logged in after confirming their address. In the portal they
 add children, see the open events that match the child's age, register (or join the waitlist) and cancel. A child added
 in the portal gets the address of the legal guardian who adds it, and this legal guardian – its only one – pays for it; the
 address can be changed on the child's page, the legal guardian only by the administration (see

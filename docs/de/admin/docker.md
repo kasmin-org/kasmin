@@ -5,49 +5,15 @@ Das Image (`ghcr.io/kasmin-org/kasmin`) beruht auf Alpine Linux mit Apache und P
 
 ## Schnellstart mit MariaDB und Let's Encrypt
 
-```yaml
-services:
-  kasmin:
-    image: ghcr.io/kasmin-org/kasmin:latest
-    container_name: kasmin
-    restart: unless-stopped
-    ports: ["80:80", "443:443"]
-    environment:
-      KASMIN_PUBLIC_URL: https://camp.example.org
-      KASMIN_TLS: letsencrypt
-      KASMIN_LETSENCRYPT_EMAIL: office@example.org
-      KASMIN_ORGANISATION: Example Camp
-      KASMIN_LOCALE: de
-      KASMIN_ADMIN_NAME: Alex Example
-      KASMIN_ADMIN_EMAIL: alex@example.org
-      KASMIN_MAIL_HOST: mail.example.org
-      KASMIN_MAIL_USERNAME: office@example.org
-      KASMIN_MAIL_PASSWORD_FILE: /run/secrets/mail_password
-      KASMIN_MAIL_FROM_ADDRESS: office@example.org
-      DB_CONNECTION: mariadb
-      DB_HOST: db
-      DB_DATABASE: kasmin
-      DB_USERNAME: kasmin
-      DB_PASSWORD_FILE: /run/secrets/db_password
-    secrets: [mail_password, db_password]
-    volumes:
-      - storage:/var/www/html/storage     # Uploads, Datensicherungen und der Schlüssel der Installation: bitte sichern
-      - certificates:/var/lib/kasmin
-    depends_on: [db]
-  db:
-    image: mariadb:11
-    restart: unless-stopped
-    environment:
-      MARIADB_DATABASE: kasmin
-      MARIADB_USER: kasmin
-      MARIADB_PASSWORD_FILE: /run/secrets/db_password
-      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
-    secrets: [db_password]
-    volumes: ["database:/var/lib/mysql"]
-secrets:
-  mail_password: { file: ./secrets/mail_password }
-  db_password: { file: ./secrets/db_password }
-volumes: { storage: {}, certificates: {}, database: {} }
+Das Repository enthält eine fertige Datei [`compose.yaml`](https://github.com/kasmin-org/kasmin/blob/main/compose.yaml):
+Kasmin und MariaDB 11, ein Zertifikat von Let's Encrypt, die Passwörter der Datenbank und des Postfachs als
+Docker-Secrets. [Erste Schritte → Installation mit Docker](../getting-started/docker.md) erklärt jede Zeile. Kurz:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/kasmin-org/kasmin/main/compose.yaml   # die mit „← change“ markierten Werte ändern
+mkdir secrets && printf '%s' '…' > secrets/db_password && printf '%s' '…' > secrets/mail_password
+docker compose up -d
+docker logs kasmin    # "Not installed yet: open https://…/install?token=…"
 ```
 
 Mails, Erinnerungen und Automatisierungen laufen im Container; ein Cronjob ist nicht nötig. Ein neues Image aktualisiert die Datenbank bei seinem
@@ -197,7 +163,9 @@ Variable. Kasmin ruft die Adressbereiche von Cloudflare selbst ab. Stellen Sie d
 „Vollständig (streng)“, mit Let's Encrypt oder einem Zertifikat von Cloudflare für den Ursprungsserver (`KASMIN_TLS=custom`).
 
 **Cloudflare vor einem eigenen Proxy:** Wählen Sie **Cloudflare** und setzen Sie `KASMIN_TRUSTED_PROXIES` auf das Netz Ihres
-Proxys; er reicht `CF-Connecting-IP` weiter. Ihr Proxy darf dann nur Verbindungen von Cloudflare annehmen.
+Proxys; er reicht `CF-Connecting-IP` weiter und hängt die Adresse von Cloudflare an `X-Forwarded-For` an (Traefik tut das).
+Kasmin nimmt `CF-Connecting-IP` nur aus Anfragen, die Ihr Proxy von Cloudflare bekam; lassen Sie Ihren Proxy trotzdem nur
+Verbindungen von Cloudflare annehmen.
 
 **Die Adresse der Verbindung in Docker:** Ein veröffentlichter Port (`ports: "443:443"`) behält normalerweise die Adresse der
 Besucher:innen. Mit dem Userland-Proxy von Docker (rootless Docker, manche IPv6-Einrichtungen) scheint jede Verbindung vom

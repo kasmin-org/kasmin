@@ -307,7 +307,10 @@ status shows a yellow line **Cron job: PHP for the command line**, for example: 
 finds (/usr/bin/php) is PHP 7.4 (cgi-fcgi), not PHP 8.3 for the command line like the call itself …". The fix: ask the hoster
 for the path of the right PHP (often `/usr/bin/php8.3` or `/usr/local/bin/php83`) and enter it in `.env` as
 `PHP_BINARY=/usr/bin/php8.3`; the next check (at the latest a day later, at once when the path changed) finds it, and the
-commands run as their own processes again.
+commands run as their own processes again. A `PHP_BINARY` that is no program (a typo in the path) is named in the yellow line
+as a PHP that does not answer. A PHP that did not answer at all (under heavy load, for example) is asked again after an hour.
+When the tasks run in the call itself for another reason (no `proc_open()`, `KASMIN_CRON_MODE=in_process`), the line
+disappears.
 
 ### Web address or command line
 
@@ -543,8 +546,20 @@ Since 0.46.2 Kasmin protects the folder for Apache (the web server of most share
   `mod_rewrite` (which Kasmin needs anyway) the file refuses everything (Apache 2.4, and since 0.46.3 also the old Apache
   2.2) – also when the domain points to `public/` and the hoster reads the `.htaccess` files of the folders above it.
   If the folder held a `.htaccess` of the hoster before (e.g. `AddHandler php83-cgi .php` for the PHP version), the set-up
-  script keeps its lines on top of Kasmin's rules and leaves out the line `kasmin-managed` (since 02f), so that no update
-  replaces the file.
+  script keeps its lines **below** Kasmin's rules and leaves out the line `kasmin-managed` (since 02f), so that no update
+  replaces the file. Since 0.52.1 its `Rewrite…` lines become comments (`# switched off by kasmin-setup.php: …`): a rule left
+  over from a CMS that delivers existing files as they are would otherwise deliver `.env`, and `RewriteEngine Off` or
+  `RewriteBase` would switch Kasmin's rules off. Other lines (PHP version, headers) work as before. A redirect to `https://`
+  of the old file no longer applies – set it in the panel of your hoster (most offer *force HTTPS*).
+
+  ```text
+  before (0.52.0)                     since 0.52.1
+  ---------------------------------   ------------------------------------------------
+  old lines (RewriteRule ^ - [L])     Kasmin's rules: .env → 403, everything → public/
+  Kasmin's rules                      old lines, Rewrite… as comments
+  GET /.env → 200 (delivered)         GET /.env → 403
+  ```
+
 - `.htaccess` files with *deny everything* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` and `vendor/` – with `Require all denied` (Apache 2.4),
   `Deny from all` (Apache 2.2) and, since 0.46.3, a rewrite rule that refuses everything (for OpenLiteSpeed, see below).
@@ -689,7 +704,9 @@ Traefik needs nothing for Kasmin; the setting gets the address of the Traefik co
   Kasmin            from the right: 203.0.113.7 is not the proxy → visitor 203.0.113.7
   ```
 
-- **nginx:** without `X-Forwarded-For`, `X-Real-IP` counts.
+- **nginx:** without `X-Forwarded-For`, `X-Real-IP` counts. With both, they must name the same visitor (`X-Real-IP` = the
+  last address in `X-Forwarded-For`, as with the lines below); otherwise one of them came from the browser past a proxy that
+  sets only the other, and the address of the connection counts.
 - **Cloudflare:** `CF-Connecting-IP` is the visitor (it replaces `X-Forwarded-For`, which Cloudflare passes on with what the
   browser sent). Without it, the address of the connection counts.
 - **Scheme, host and port with several values** (Apache *appends* to what the browser sent): the **last** value counts – the
@@ -716,8 +733,10 @@ range); entries that are no addresses are ignored and named in the system status
 **Cloudflare in front of a proxy of your own** (Cloudflare → nginx or Traefik → Kasmin) – two ways:
 
 - Choose **Cloudflare** and put the address of your own proxy into `KASMIN_TRUSTED_PROXIES`: it passes `CF-Connecting-IP`
-  on unchanged, and Kasmin trusts it from there. Then only Cloudflare may reach your proxy (firewall: only the
-  [ranges of Cloudflare](https://www.cloudflare.com/ips/)), otherwise anybody can send `CF-Connecting-IP` through it.
+  on unchanged and adds the address it got the request from to `X-Forwarded-For` (Traefik and Caddy do; nginx with
+  `$proxy_add_x_forwarded_for`). Kasmin takes `CF-Connecting-IP` only when that address is one of Cloudflare's; a request that
+  reaches your proxy past Cloudflare counts with the address of your proxy. Better still, let only Cloudflare reach your proxy
+  (firewall: only the [ranges of Cloudflare](https://www.cloudflare.com/ips/)).
 - Let your proxy find the visitor (nginx: `set_real_ip_from` with the ranges of Cloudflare and `real_ip_header
   CF-Connecting-IP`; it then sends the visitor in `X-Real-IP` and `X-Forwarded-For`) and choose that proxy in the setting.
 
@@ -728,8 +747,9 @@ hour) asks `https://api.cloudflare.com/client/v4/ips` for them:
 
 - **once a day** (when the stored list is older than 20 hours), and **at once** when an administrator chooses Cloudflare and the
   list is missing or older than a day (the page says whether it worked);
-- the answer is **checked**: only IPv4 and IPv6 ranges with a prefix, none wider than `/8` or `/16`, at least one IPv4 range,
-  at most 200 – anything else refuses the whole answer;
+- the answer is **checked**: only IPv4 and IPv6 ranges with a prefix, none wider than `/8` or `/16`, none that overlaps an
+  internal range (`10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7` and the other private, loopback and reserved ones), at least one
+  IPv4 range, at most 200, at most 64 KB and without a redirect (since 0.52.1) – anything else refuses the whole answer;
 - it is stored in the database with its time (system status: *Cloudflare: 22 address ranges from 03.12.2026*);
 - a **failed** request keeps the last list; the next try comes an hour later (Cloudflare chosen) or six hours later (not
   chosen). After **3 days** without a new list the system status warns, and with Cloudflare chosen the administrators get a

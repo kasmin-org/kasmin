@@ -1,21 +1,9 @@
 <x-filament-panels::page>
     <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end">
-        <label class="text-sm">{{ __('reports.event') }}<br>
-            <select wire:model.live="event" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%">
-                @foreach ($events as $id => $title)<option value="{{ $id }}">{{ $title }}</option>@endforeach
-            </select>
-        </label>
-        <label class="text-sm">{{ __('lists.list') }}<br>
-            <select wire:model.live="list" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%">
-                @foreach ($keys as $k)<option value="{{ $k }}">{{ __('lists.titles.'.$k) }}</option>@endforeach
-            </select>
-        </label>
-        <label class="text-sm">{{ __('reports.role') }}<br>
-            <select wire:model.live="role" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%">
-                <option value="">{{ __('reports.all_roles') }}</option>
-                @foreach ($roleOptions as $roleKey => $roleName)<option value="{{ $roleKey }}">{{ $roleName }}</option>@endforeach
-            </select>
-        </label>
+        {{-- Feedback round 02e: searchable selects – typing filters, only existing entries can be chosen. --}}
+        <x-combobox wire:model.live="event" :options="$events" :current="$this->event" :label="__('reports.event')" />
+        <x-combobox wire:model.live="list" :options="collect($keys)->mapWithKeys(fn ($k) => [$k => __('lists.titles.'.$k)])->all()" :current="$key" :label="__('lists.list')" />
+        <x-combobox wire:model.live="role" :options="['' => __('reports.all_roles')] + $roleOptions" :current="$this->role" :label="__('reports.role')" />
         @if ($attendance)
             {{-- The attendance list (V12): columns, one part per group, members not registered, empty rows. --}}
             <label class="text-sm" data-attendance-columns>{{ __('calendar.attendance.choose') }}<br>

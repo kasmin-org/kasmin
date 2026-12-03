@@ -5,22 +5,20 @@ namespace App\Filament\Pages;
 use App\Filament\Support\InArea;
 use App\Models\Person;
 use App\Models\SystemNotification;
-use App\Support\Auth\Reconfirm;
 use App\Support\Mail\MailDns;
 use App\Support\System\CronBudget;
 use App\Support\System\Disclaimer;
-use App\Support\System\KeyBackup;
 use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\ViewErrorBag;
 
 /**
  * System status for administrators (ST01, ST02): checks, PHP configuration, mail DNS records, system notifications.
- * Backups and the update have their own pages since B11.
+ * Backups and the update have their own pages since B11; saving the key of the installation is on the backups page
+ * (02e), next to what it is needed for.
  */
 class SystemStatusPage extends Page
 {
@@ -52,7 +50,6 @@ class SystemStatusPage extends Page
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
-        $person = auth()->user();
         $status = app(SystemStatus::class);
         $status->notify(app(SystemNotifications::class));
 
@@ -62,14 +59,6 @@ class SystemStatusPage extends Page
             'notifications' => SystemNotification::query()->whereNull('resolved_at')->orderByDesc('id')->get(),
             'cronDocs' => SystemStatus::docsUrl('admin/hosting'),
             'aboutDocs' => SystemStatus::docsUrl('admin/installation'),
-            'keyDocs' => KeyBackup::docsUrl(),
-            'keyBackup' => [
-                'saved' => app(KeyBackup::class)->lastSaved(),
-                'method' => $person instanceof Person ? app(Reconfirm::class)->method($person) : 'mail',
-                'canEncrypt' => KeyBackup::canEncrypt(),
-                // Errors of the form, from the controller after the redirect (a Livewire page has a bag of its own).
-                'errors' => ($bag = session('errors')) instanceof ViewErrorBag ? array_values(array_merge(...array_map(fn (string $key) => $bag->getBag('default')->get($key), ['how', 'password', 'code']))) : [],
-            ],
             'disclaimer' => app(Disclaimer::class)->accepted(),
             'cronBudget' => CronBudget::report(),
         ];

@@ -48,7 +48,7 @@ class RolesRelationManager extends RelationManager
     {
         return $schema->components([
             Select::make('role_id')->label(__('roles.role'))->required()->options(fn () => Role::query()->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->label()])->all())->live(),
-            Select::make('event_id')->label(__('admin.event.singular'))->options(fn () => Event::query()->orderByDesc('starts_at')->limit(50)->pluck('title', 'id')->all())->helperText(__('roles.event_hint'))
+            Select::make('event_id')->searchable()->label(__('admin.event.singular'))->options(fn () => Event::query()->orderByDesc('starts_at')->limit(50)->pluck('title', 'id')->all())->helperText(__('roles.event_hint'))
                 ->visible(fn ($get) => Role::query()->find((int) $get('role_id'))?->ownEventsOnly() === true),
             DatePicker::make('starts_on')->label(__('roles.from'))->default(now()),
             DatePicker::make('ends_on')->label(__('roles.until'))->afterOrEqual('starts_on'),

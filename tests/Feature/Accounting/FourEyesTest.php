@@ -109,7 +109,9 @@ class FourEyesTest extends TestCase
         $this->user('board', 'Bo', ['starts_on' => now()->addDay()->toDateString()]); // from tomorrow on
         $this->actingAs($toni)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/settings/accounting')->assertOk()->assertSee('Approval by a second person')->assertSee('Toni Lee');
-        $this->get('/admin/settings/invoices')->assertOk()->assertDontSee('Approval by a second person');
+        // 0.51: the page carries the search index of all settings pages, so only its form is checked
+        $this->get('/admin/settings/invoices')->assertOk();
+        Livewire::test(InvoiceSettingsPage::class)->assertFormFieldDoesNotExist(FourEyes::SETTING);
 
         Livewire::test(AccountingSettingsPage::class)->fillForm([FourEyes::SETTING => true])->call('save')
             ->assertHasFormErrors([FourEyes::SETTING])->assertSee('At the moment only Toni Lee can');

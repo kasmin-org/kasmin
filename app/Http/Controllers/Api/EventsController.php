@@ -112,10 +112,16 @@ class EventsController extends ApiController
      * taken as the real account too) – on date (default today, in an open
      * period) with reason. The others stay deferred and held. Booking deposits needs finance:write and approvals:decide as well. One step: a
      * deposit that cannot be booked leaves the event as it was (422). PATCH with status cancelled holds them too.
+     * Feedback round 02e (BREAKING): confirm true is required, the people registered get the message "Event
+     * cancelled" unless notify is false, and the answer names mails_queued and letters_queued; dry_run answers with the
+     * consequences (registrations, mails, letters, open invoices) and changes nothing – what the dialog of the admin shows.
      */
     #[BodyParameter('deposits_into_result', 'deposits booked into the result now: "all" (or ["all"]), or a list of {real_account, cost_center} – ids or the objects of GET /accounting/deferrals ("account" is taken as the real account too); needs finance:write and approvals:decide', type: 'string|array')]
     #[BodyParameter('date', 'day of the booking of the deposits, in an open period (default today)', type: 'string')]
     #[BodyParameter('reason', 'why, needed with deposits_into_result', type: 'string')]
+    #[BodyParameter('confirm', 'true to cancel – required (the answer without it names the consequences)', type: 'boolean')]
+    #[BodyParameter('notify', 'send the message "Event cancelled" to the people registered (default true)', type: 'boolean')]
+    #[BodyParameter('dry_run', 'only the consequences: registrations, mails, letters, open_invoices; changes nothing', type: 'boolean')]
     public function cancel(Request $request, string $event): JsonResponse
     {
         $this->scope('events:write');
@@ -123,7 +129,20 @@ class EventsController extends ApiController
         $data = $request->validate([
             'deposits_into_result' => ['sometimes', 'nullable'],
             'date' => ['sometimes', 'nullable', 'date'], 'reason' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'confirm' => ['sometimes', 'boolean'], 'notify' => ['sometimes', 'boolean'], 'dry_run' => ['sometimes', 'boolean'],
         ]);
+        $notify = (bool) ($data['notify'] ?? true);
+        $consequences = app(Cancellation::class)->consequences($model);
+        if (! $notify) {
+            [$consequences['mails'], $consequences['letters']] = [0, 0];
+        }
+        if ((bool) ($data['dry_run'] ?? false)) {
+            if ($model->status === 'cancelled') {
+                throw ValidationException::withMessages(['event' => ['The event is cancelled already.']]);
+            }
+
+            return response()->json(['data' => ['dry_run' => true] + $consequences]);
+        }
         $wanted = $data['deposits_into_result'] ?? [];
         $deposits = app(Cancellation::class)->deposits($model);
         $wrong = ValidationException::withMessages(['deposits_into_result' => ['Send "all" (or ["all"]) or a list of {real_account, cost_center}: the real account and cost centre of a deposit as GET /accounting/deferrals lists it.']]);
@@ -154,11 +173,16 @@ class EventsController extends ApiController
                 throw ValidationException::withMessages(['reason' => ['A reason is needed to book deposits into the result.']]);
             }
         }
+        if (! (bool) ($data['confirm'] ?? false)) {
+            throw ValidationException::withMessages(['confirm' => [sprintf('Send confirm: true to cancel the event. Registrations: %d; the message "Event cancelled" would go out as %d e-mail(s) and %d letter(s)%s.',
+                $consequences['registrations'], $consequences['mails'], $consequences['letters'], $notify ? ' (notify: false sends none)' : '')]]);
+        }
         $person = auth()->user();
-        $done = app(Cancellation::class)->cancel($model, $keys, $data['date'] ?? null, $data['reason'] ?? null, $person instanceof Person ? $person : null);
+        $done = app(Cancellation::class)->cancel($model, $keys, $data['date'] ?? null, $data['reason'] ?? null, $person instanceof Person ? $person : null, $notify);
 
         return response()->json(['data' => [
             'event' => Presenter::event($done['event']->load('series', 'roles', 'installments', 'prices'), true), 'deposits_held' => $done['held'],
+            'mails_queued' => $done['mails'], 'letters_queued' => $done['letters'],
             'booking' => $done['booking'] !== null ? AccountingPresenter::booking($done['booking']->load(AccountingPresenter::BOOKING_WITH), true) : null,
         ]]);
     }

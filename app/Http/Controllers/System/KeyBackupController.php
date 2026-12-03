@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * "Save the key" on the system page (S1), for administrators only: after confirming once more (code of the
+ * "Save the key" on the backups page (S1; on the system page until 02e), for administrators only: after confirming once more (code of the
  * authenticator app, or a code by mail), the key is shown once on a page of its own or downloaded as a file encrypted
  * with a password of the administrator's choice. Neither the key nor the password is stored, logged or put into the
  * session; responses are not cached.
@@ -32,7 +32,7 @@ class KeyBackupController extends Controller
         $this->reconfirm->sendCode($person, self::PURPOSE);
         Notification::make()->title(__('system.key_backup.code_sent', ['address' => $person->loginEmail()]))->success()->send();
 
-        return redirect(url('/admin/system').'#key-backup');
+        return redirect(KeyBackup::pageUrl());
     }
 
     public function store(Request $request): Response
@@ -67,7 +67,7 @@ class KeyBackupController extends Controller
         $this->backup->markSaved($person, $data['how']);
 
         return response()->view('system.key-shown', [
-            'lines' => KeyBackup::envLines(), 'fingerprint' => KeyBackup::fingerprint(), 'back' => url('/admin/system'),
+            'lines' => KeyBackup::envLines(), 'fingerprint' => KeyBackup::fingerprint(), 'back' => KeyBackup::pageUrl(),
         ], 200, $headers);
     }
 

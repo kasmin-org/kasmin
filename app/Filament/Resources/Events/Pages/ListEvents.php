@@ -25,7 +25,7 @@ class ListEvents extends ListRecords
             Action::make('from_template')->label(__('admin.event.from_template'))->icon('heroicon-o-bookmark-square')->color('gray')
                 ->visible(fn () => EventResource::canCreate())
                 ->schema([
-                    Select::make('template')->label(__('admin.event.template'))->options(fn () => EventTemplate::query()->orderBy('title')->pluck('title', 'id')->all())->required(),
+                    Select::make('template')->searchable()->label(__('admin.event.template'))->options(fn () => EventTemplate::query()->orderBy('title')->pluck('title', 'id')->all())->required(),
                     ...EventsTable::copyFields(),
                 ])
                 ->action(fn (array $data) => $this->redirect(EventResource::getUrl('edit', ['record' => app(EventCopier::class)->copy(EventTemplate::query()->findOrFail((int) $data['template']), (string) $data['title'], Carbon::parse((string) $data['starts_on']))]))),

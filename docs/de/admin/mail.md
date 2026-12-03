@@ -6,11 +6,13 @@
 
 - **Absender**: der Name und die Adresse, mit denen jede Mail hinausgeht, und auf Wunsch eine Antwortadresse für die Antworten.
   Es gibt einen Absender. Vorlagen und Aussendungen wählen keinen aus.
-- **Mailkonto**: wie die Mails gesendet werden – SMTP (SSL/TLS auf Port 465 oder STARTTLS auf 587, das Zertifikat wird immer
-  geprüft) oder direkte Zustellung – und auf Wunsch IMAP. Nur mit IMAP („senden und empfangen“) kann Kasmin eine Kopie
+- **Mailkonto**: wie die Mails gesendet werden – *Versand über* den Mailserver des Anbieters, ein SMTP-Relay ohne Signatur
+  (beide per SMTP: SSL/TLS auf Port 465 oder STARTTLS auf 587, das Zertifikat wird immer geprüft) oder direkte Zustellung,
+  siehe [Wer mit DKIM signiert](#wer-mit-dkim-signiert) – und auf Wunsch IMAP. Nur mit IMAP („senden und empfangen“) kann Kasmin eine Kopie
   jeder gesendeten Mail in einem Ordner ablegen (z. B. `Sent`) und Antworten und Rückläufer Personen zuordnen. Die Versandgrenzen
   (pro Minute, Stunde, Tag) richten sich nach den Grenzen Ihres Anbieters – Mails über der Grenze gehen beim nächsten Durchlauf hinaus.
-- *Testmail* prüft die Verbindung; *DKIM-Schlüssel erzeugen* ist für die direkte Zustellung.
+- *Testmail* prüft die Verbindung; *DKIM-Schlüssel erzeugen* gibt es nur, wo Kasmin signiert (Relay ohne Signatur,
+  direkte Zustellung).
 
 Die **Installation** richtet Konto und Absender schon ein: `/install`, `kasmin:install` und optional das Setup-Skript fragen nach
 den SMTP-Daten, melden sich am Server an und schicken eine Testmail an die erste Person mit Administrationsrechten, bevor etwas
@@ -21,6 +23,50 @@ Warum zwei Teile auf einer Seite: Das Konto ist die technische Verbindung (Serve
 die Empfängerinnen und Empfänger sehen. Bis Version 0.27 gab es Listen mit mehreren Konten und mehreren „Absenderprofilen“, aus denen
 pro Vorlage gewählt wurde. Eines von jedem genügt für eine Organisation und ist viel leichter richtig zu halten, deshalb gibt es die Listen nicht mehr; eine
 Installation, die mehrere hatte, verwendet weiter ihr Standardkonto und dessen ersten Absender.
+
+### Wer mit DKIM signiert
+
+DKIM ist eine Signatur im Kopf jeder Mail; der empfangende Server prüft sie gegen einen öffentlichen Schlüssel im DNS der
+Absenderdomain (TXT-Eintrag unter `<Selektor>._domainkey.<Domain>`). Es signiert genau **eine** Stelle – und davon hängt
+ab, was Kasmin tun muss. Das Feld *Versand über* des Mailkontos (seit der Feedback-Runde 02e) legt es fest:
+
+| Versand über | Wer signiert | DKIM-Felder beim Konto | DKIM-Zeile im Systemstatus | SPF, DMARC |
+|---|---|---|---|---|
+| **Mailserver des Anbieters (mit Anmeldung)** – der übliche Weg: Webhoster, Postfach-Anbieter, Microsoft 365, Google | der Anbieter, mit eigenem Schlüssel und Selektor | ausgeblendet | keine | geprüft |
+| **SMTP-Relay ohne Signatur** – ein Server, der Mails nur weiterleitet (eigenes Netz, Hoster ohne DKIM) | Kasmin | Domain, Selektor, *DKIM-Schlüssel erzeugen* | Eintrag mit dem Schlüssel verglichen | geprüft |
+| **Direkte Zustellung** – Kasmin übergibt jede Mail selbst dem Mailserver der Empfänger (Port 25) | Kasmin | Domain, Selektor, *DKIM-Schlüssel erzeugen* | Eintrag mit dem Schlüssel verglichen | geprüft |
+
+Einen Versand über PHP `mail()` oder `sendmail` hat Kasmin nicht: Auf Webhosting senden sie unverschlüsselt und ohne
+Signatur unter dem Namen des Hosters; die drei Wege oben sind das, was Kasmin unterstützt.
+
+```
+  Anbieter:            Kasmin ──Anmeldung──► smtp.anbieter.example ──signiert (s=anbieter1)──► Empfänger
+  Relay:               Kasmin ──signiert (s=kasmin202612)──► relay.example ──leitet weiter──► Empfänger
+  Direkte Zustellung:  Kasmin ──signiert (s=kasmin202612)──────────────────────── Port 25 ──► Empfänger
+```
+
+**Relay oder direkte Zustellung einrichten**, z. B. für den Absender `office@lager.example`:
+
+1. *Versand über: SMTP-Relay ohne Signatur* (oder *direkte Zustellung*) wählen, speichern.
+2. *DKIM-Schlüssel erzeugen* (oben auf der Seite) erzeugt einen RSA-Schlüssel mit 2048 Bit, setzt den Selektor auf `kasmin`
+   mit Jahr und Monat (z. B. `kasmin202612`), wenn das Feld leer ist, und zeigt den Eintrag:
+   `kasmin202612._domainkey.lager.example TXT "v=DKIM1; k=rsa; p=MIIBIjAN…"`. Der private Schlüssel wird mit dem Schlüssel
+   der Installation verschlüsselt gespeichert.
+3. Setzen Sie den Eintrag bei Ihrer Domain. Das Feld *DKIM-Domain* brauchen Sie nur, wenn sie von der Domain der
+   Absenderadresse abweicht (z. B. `mail.lager.example`).
+4. *System → Systemstatus → Mail: DNS-Einträge* zeigt die DKIM-Zeile grün, sobald der Eintrag genau diesen Schlüssel enthält.
+   Ein neuer Schlüssel ersetzt den alten sofort: Die Zeile ist rot, bis der neue Eintrag gesetzt ist.
+
+**Konten von vor 02e.** Kasmin hat früher bei jedem Konto mit DKIM-Schlüssel signiert und die DKIM-Felder immer gezeigt
+(auch, um den Selektor des Anbieters einzutragen, damit die Prüfung dessen Eintrag findet). Das Update ordnet sie zu:
+
+- ein SMTP-Konto **mit einem in Kasmin erzeugten Schlüssel** → *SMTP-Relay ohne Signatur* (Kasmin signiert weiter wie bisher);
+- jedes andere SMTP-Konto → *Mailserver des Anbieters*; ein für den Anbieter eingetragener Selektor bleibt gespeichert, wird
+  aber nicht mehr angezeigt, verwendet oder geprüft;
+- direkte Zustellung bleibt direkte Zustellung.
+
+Signiert Ihr Anbieter selbst, Sie hatten aber in Kasmin einen Schlüssel erzeugt, wählen Sie *Mailserver des Anbieters*: Der
+Schlüssel bleibt gespeichert, wird aber nicht mehr verwendet (eine Mail mit zwei Signaturen schadet nicht, aber eine genügt).
 
 ## Vorlagen
 
@@ -154,9 +200,25 @@ Verbindung).
 
 ## Testmodus
 
-*Administration → Globale Einstellungen → Mail-Testmodus: alles senden an* (Administratorinnen und Administratoren; `KASMIN_MAIL_TEST_ADDRESS` für Docker): **Jede** Mail geht an
-diese Adresse, auch Anmeldelinks. Der Betreff zeigt die echte Empfängeradresse, und die Verwaltung zeigt einen Hinweis. Stellen Sie sicher, dass Sie
-dieses Postfach lesen können, sonst kann sich niemand anmelden.
+*Administration → E-Mail-Versand → Mail-Testmodus* (Administrator:innen; `KASMIN_MAIL_TEST_ADDRESS` für Docker; bis zur
+Feedback-Runde 02e ein Feld der globalen Einstellungen): Schalten Sie **Jede Mail an eine Testadresse senden** ein, dann erscheint
+das Feld **Alles senden an** und ist Pflicht – eine gültige E-Mail-Adresse. Solange er eingeschaltet ist, geht **jede** Mail an
+diese Adresse, auch Anmeldelinks. Der Betreff zeigt die echte Empfängeradresse (`[TEST → anna@example.org] Anmeldung bestätigt`),
+ein gelber Balken auf jeder Seite der Verwaltung sagt *Testmodus: alle Mails gehen an …*, und der
+[Systemstatus](system.md#systemstatus) zeigt eine Warnung. Stellen Sie sicher, dass Sie dieses Postfach lesen können, sonst kann
+sich niemand anmelden.
+
+```text
+ Mail-Testmodus
+ [an ] Jede Mail an eine Testadresse senden
+ Alles senden an: [ test@example.org        ]   ← nur wenn an; Pflicht, eine gültige Adresse
+```
+
+- Ausschalten und speichern beendet den Testmodus sofort; die Adresse wird nicht aufbewahrt (beim Einschalten neu eintragen).
+- Eine vor dem Update eingetragene Adresse (in den globalen Einstellungen oder mit `KASMIN_MAIL_TEST_ADDRESS`) ist der
+  eingeschaltete Schalter mit dieser Adresse – nichts zu tun.
+- Änderungen stehen im Änderungsprotokoll (*Einstellungen geändert*, Bereich *mail*, mit alter und neuer Adresse).
+- REST-API und MCP können ihn nicht ändern (`mail_test_address` ist eine Einstellung nur der Verwaltung, siehe [API](api.md)).
 
 ## Anhänge
 

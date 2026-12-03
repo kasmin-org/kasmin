@@ -37,16 +37,70 @@ The letters (`GET /letters`, `GET /letters/pdf`, `POST /letters/printed`, the PD
 
 Rate limit: 120 requests per minute per token.
 
+### Choosing the scopes: the grid by area (since package 02e)
+
+The dialog shows the scopes as a grid – areas in rows, **Read / Write / Admin** in columns. Every scope sits in exactly one
+cell (a test makes sure that a new scope cannot be left out):
+
+| Area | Read | Write | Admin |
+|---|---|---|---|
+| Global / everything | every *Read* below | every *Write* below | every *Admin* below |
+| People | `people:read` | `people:write`, `import:write` | `logins:write`, `privacy:write` |
+| Events | `events:read` | `events:write` | – |
+| Safety sheet / health data | `health:read` ⚠ | `health:write` ⚠ | – |
+| Communication | `mail:read` | `mail:write` | – |
+| Accounting | `finance:read` | `finance:write` | `finance:sepa` ⚠ |
+| Automations | `automations:read` | `automations:write`, `automations:run` | `approvals:decide` |
+| Administration | `audit:read` | – | `settings:write`, `roles:write` |
+
+Rules of the ticks – each tick sets or removes exactly these scopes at once:
+
+- **Writing ticks reading, admin ticks reading and writing** of the same area. Unticking *Read* removes *Write* and *Admin* of
+  the area; unticking *Write* removes *Admin*.
+- **The box in front of an area** ticks or unticks the whole area. It shows a dash (partly set) when only some of its scopes
+  are ticked; so do the column boxes.
+- **Show single permissions** under an area lists its scopes with what they allow; each can be ticked on its own (a single
+  write or admin scope ticks the reading of its area as well).
+- **Global / everything** sets a column in every area **except health data and SEPA files** (⚠): `health:read`,
+  `health:write` and `finance:sepa` are only ticked on their own, in their row, which shows a warning. Unticking a global
+  column removes it everywhere except in health data.
+- The box of the area *Accounting* sets reading and writing, never `finance:sepa`; the box of *Safety sheet / health data* is
+  the deliberate choice of exactly these two scopes.
+
+**Presets** above the grid fill in the ticks (change them afterwards as needed); none contains health data or SEPA files:
+
+| Preset | Scopes | MCP switch |
+|---|---|---|
+| *Read only* | `people:read`, `events:read`, `finance:read`, `mail:read`, `automations:read`, `audit:read` | off |
+| *Website (public dates and forms)* | `events:read` – public dates and forms work [without a token](#public-events-and-forms); the token adds e.g. the internal events | off |
+| *AI assistant* | `people:read`, `events:read`, `finance:read`, `mail:read`, `automations:read`, `automations:run` (runs only as approval requests) | on |
+
+Below the grid a **summary in plain words** follows every tick, e.g. for *People: Write* and *Accounting: Write*:
+
+```text
+This token may:
+• People: read, create and change, import
+• Accounting: read, book, issue invoices, record payments
+It may not see any health data.
+It may not make SEPA files.
+It may not be used by AI assistants (MCP).
+```
+
+The token stores the single scopes as before; the REST API and `GET /me` are unchanged. When the token is created, Kasmin
+adds the reading of every area with a write or admin scope (e.g. `finance:sepa` alone is stored as `finance:read`,
+`finance:sepa`).
+
 ### Switches of a token
 
-Besides the scopes, the dialog **Create token** has two switches. They belong to the token and count on every way it is used
-(REST and MCP alike, since 0.40):
+Besides the scopes, a token has two switches. They belong to the token and count on every way it is used (REST and MCP
+alike, since 0.40):
 
 - **May be used by AI assistants (MCP)** – the token may call the MCP endpoint. Such a token is a *token for AI assistants*
   everywhere: while *Global settings → AI assistants → AI processing allowed* is "None" it is refused (403) in the REST API as
   well; it needs `approvals:decide` for the [special rights](#parity-of-rest-and-mcp-special-rights); it never creates
   webhooks and never sees the reason of a login lock.
-- **Health and safety data** – only with this switch do the scopes `health:read` and `health:write` count. For a token for AI
+- **Health and safety data** – only with this switch do the scopes `health:read` and `health:write` count. Since package 02e
+  the dialog has no box of its own for it: the switch is on exactly when health data are ticked in the grid. For a token for AI
   assistants, also only while "AI processing allowed" is "All data". The list of tokens shows the switch in its own column.
 
 ```
@@ -295,7 +349,10 @@ Scopes `events:read` / `events:write`.
 - `POST /events/{id}/cancel` (0.42) cancels an event: Kasmin holds its deferred deposits; `deposits_into_result` = `"all"` or a list
   of `{real_account, cost_center}` (ids or objects of a line of `GET /accounting/deferrals`, which can be sent as it is) books those into the result
   now, with `reason` and `date` (needs `finance:write` and `approvals:decide` as well, 403 without); one step – a deposit that cannot be booked leaves the event as it
-  was. The answer has `event`, `deposits_held` and `booking`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
+  was. Since the feedback round 02e (**BREAKING**) `confirm: true` is required (422 without, the message names the
+  consequences), the people registered get the message *Event cancelled* unless `notify` is `false`, and `dry_run: true`
+  answers with `registrations`, `mails`, `letters` and `open_invoices` without changing anything. The answer has `event`,
+  `deposits_held`, `booking`, `mails_queued` and `letters_queued`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
@@ -867,8 +924,7 @@ and saves nothing of the request:
 | `backup_keep`, `backup_remote_url`, `backup_remote_user` | Global settings | deletes backups, sends them elsewhere | no |
 | `organisation_iban`, `organisation_bic`, `organisation_bank` | Invoice settings | payments would go elsewhere | no |
 | `public_url` | Global settings | logins and links would go elsewhere | no |
-| `mail_test_address` | Global settings | every mail would go there | no |
-| `embed_origins` | Global settings | other websites would show the pages | no |
+| `mail_test_address` | E-mail sending (test mode) | every mail would go there | no |
 | `timezone` | Global settings (chosen at the set-up) | all stored times | no |
 | `ai_processing` | Global settings → AI assistants | the limit of AI assistants itself | no |
 
@@ -978,7 +1034,7 @@ Not available via MCP, on purpose:
   address of its choice. A token for AI assistants is refused for this in the REST API as well. `update_webhook` renames,
   changes the events and switches a webhook on or off.
 - The [settings of the admin interface only](#settings-only-in-the-admin-interface) (bank data, retention periods, public
-  address, mail test mode, embedding, the AI setting itself), API tokens, and the own notification settings of a person.
+  address, mail test mode, the AI setting itself), API tokens, and the own notification settings of a person.
 - **The secret address of a personal calendar feed**: only the person makes it in the portal; `get_calendar_link` says whether
   there is one, `revoke_calendar_link` ends it.
 

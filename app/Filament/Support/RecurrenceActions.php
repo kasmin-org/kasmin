@@ -16,7 +16,6 @@ use App\Support\Auth\Permissions;
 use App\Support\Calendar\RecurrenceRule;
 use App\Support\Calendar\Recurrences;
 use App\Support\Events\Cancellation;
-use App\Support\Finance\Reminders;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -104,32 +103,109 @@ final class RecurrenceActions
             });
     }
 
-    /** @param  \Closure(): Event  $event */
+    /**
+     * Cancelling (feedback round 02e): the dialog names the consequences with the real numbers, the button says how many mails
+     * go out ("Yes, cancel the event and send 38 e-mails"), and it is only active once the confirmation word is typed – the
+     * field checks it on the server as well.
+     *
+     * @param  \Closure(): Event  $event
+     */
     private static function cancel(\Closure $event): Action
     {
-        return Action::make('cancel_event')->label(fn () => __($event()->getAttribute('recurrence_id') !== null ? 'calendar.recurrence.cancel' : 'calendar.recurrence.cancel_event'))
+        $consequences = fn (): array => app(Cancellation::class)->consequences($event());
+        $typed = fn (Action $cancel): bool => self::confirmed((string) ($cancel->getRawData()['confirm'] ?? ''));
+        // Without the toggle (nobody to tell) nothing is sent anyway.
+        $notify = fn (Action $cancel): bool => (bool) ($cancel->getRawData()['notify'] ?? true);
+
+        $cancel = Action::make('cancel_event');
+
+        return $cancel->label(fn () => __($event()->getAttribute('recurrence_id') !== null ? 'calendar.recurrence.cancel' : 'calendar.recurrence.cancel_event'))
             ->icon('heroicon-o-x-circle')->color('danger')->requiresConfirmation()
             ->visible(fn () => ! $event()->is_template && $event()->status !== 'cancelled' && self::mayEdit($event()))
-            ->modalDescription(function () use ($event) {
-                $people = $event()->participations()->whereIn('status', ['requested', 'registered', 'confirmed', 'waitlist', 'offered'])->count();
+            ->modalHeading(fn () => __('calendar.recurrence.cancel_heading', ['event' => $event()->title]))
+            ->modalDescription(function () use ($consequences) {
+                $c = $consequences();
 
-                $invoices = Reminders::heldFor($event());
-
-                return __('calendar.recurrence.cancel_hint').($people > 0 ? ' '.trans_choice('calendar.recurrence.cancel_people', $people, ['count' => $people]) : '')
-                    .($invoices > 0 ? ' '.trans_choice('calendar.recurrence.cancel_invoices', $invoices, ['count' => $invoices]) : '');
+                return __('calendar.recurrence.cancel_hint').' '.self::consequenceText($c);
             })
             // 0.42 (Q36): "Book deposits into the result now?" – the deposits deferred for the event with a tick each (finance:
             // edit); the others stay deferred and held.
-            ->schema(fn () => self::depositFields($event()))
+            ->schema(function () use ($event, $consequences) {
+                $c = $consequences();
+                $fields = self::depositFields($event());
+                if ($c['mails'] + $c['letters'] > 0) {
+                    $fields[] = Toggle::make('notify')->label(__('calendar.recurrence.cancel_notify'))->helperText(__('calendar.recurrence.cancel_notify_hint'))->default(true)->live();
+                }
+                $fields[] = TextInput::make('confirm')->label(__('calendar.recurrence.cancel_confirm', ['word' => __('calendar.recurrence.cancel_word')]))
+                    ->validationAttribute(__('calendar.recurrence.cancel_word'))->required()->live(debounce: 250)->autocomplete(false)
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (! self::confirmed((string) $value)) {
+                            $fail(__('calendar.recurrence.cancel_confirm_wrong', ['word' => __('calendar.recurrence.cancel_word')]));
+                        }
+                    });
+
+                return $fields;
+            })
+            ->modalSubmitAction(fn (Action $action) => $action
+                ->label(function () use ($consequences, $cancel, $notify) {
+                    $c = $consequences();
+
+                    return self::buttonLabel($notify($cancel) ? $c['mails'] : 0, $notify($cancel) ? $c['letters'] : 0);
+                })
+                ->disabled(fn () => ! $typed($cancel)))
             ->action(function (array $data) use ($event) {
                 abort_unless(self::mayEdit($event()), 403);
                 $keys = DeferralsPage::canEdit() ? array_values(array_map('strval', (array) ($data['deposits'] ?? []))) : [];
                 $person = auth()->user();
-                $done = CostCenterResource::attempt(fn () => app(Cancellation::class)->cancel($event(), $keys, $data['date'] ?? null, (string) ($data['reason'] ?? ''), $person instanceof Person ? $person : null));
+                $done = CostCenterResource::attempt(fn () => app(Cancellation::class)->cancel($event(), $keys, $data['date'] ?? null, (string) ($data['reason'] ?? ''),
+                    $person instanceof Person ? $person : null, notify: (bool) ($data['notify'] ?? true)));
                 if ($done !== null) {
-                    Notification::make()->title(__('calendar.recurrence.cancelled_done'))->body($done['held'] ? (string) __('calendar.recurrence.deposits_held') : null)->success()->send();
+                    $sent = $done['mails'] + $done['letters'] > 0 ? trans_choice('calendar.recurrence.cancel_sent', $done['mails'], ['count' => $done['mails']])
+                        .($done['letters'] > 0 ? ' '.trans_choice('calendar.recurrence.cancel_letters_queued', $done['letters'], ['count' => $done['letters']]) : '') : null;
+                    $body = trim(($sent ?? '').' '.($done['held'] ? (string) __('calendar.recurrence.deposits_held') : ''));
+                    Notification::make()->title(__('calendar.recurrence.cancelled_done'))->body($body !== '' ? $body : null)->success()->send();
                 }
             });
+    }
+
+    /** Whether the confirmation word was typed (case and spaces around it do not matter). */
+    public static function confirmed(string $typed): bool
+    {
+        return mb_strtolower(trim($typed)) === mb_strtolower((string) __('calendar.recurrence.cancel_word'));
+    }
+
+    /** "Yes, cancel the event and send 38 e-mails" – or without mails, or with letters as well. */
+    public static function buttonLabel(int $mails, int $letters): string
+    {
+        if ($mails === 0 && $letters === 0) {
+            return (string) __('calendar.recurrence.cancel_submit_silent');
+        }
+        if ($letters === 0) {
+            return trans_choice('calendar.recurrence.cancel_submit', $mails, ['count' => $mails]);
+        }
+
+        return trans_choice('calendar.recurrence.cancel_submit_letters', $letters, ['count' => $letters, 'mails' => trans_choice('calendar.recurrence.cancel_mails', $mails, ['count' => $mails])]);
+    }
+
+    /**
+     * The consequences in words, with the numbers.
+     *
+     * @param  array{registrations: int, mails: int, letters: int, open_invoices: int}  $c
+     */
+    private static function consequenceText(array $c): string
+    {
+        $text = [];
+        if ($c['registrations'] > 0) {
+            $text[] = trans_choice('calendar.recurrence.cancel_registrations', $c['registrations'], ['count' => $c['registrations']]);
+            $text[] = $c['mails'] + $c['letters'] > 0
+                ? trans_choice('calendar.recurrence.cancel_notices', $c['mails'] + $c['letters'], ['count' => $c['mails'] + $c['letters']])
+                : (string) __('calendar.recurrence.cancel_no_notices');
+        }
+        if ($c['open_invoices'] > 0) {
+            $text[] = trans_choice('calendar.recurrence.cancel_invoices', $c['open_invoices'], ['count' => $c['open_invoices']]);
+        }
+
+        return implode(' ', $text);
     }
 
     /**

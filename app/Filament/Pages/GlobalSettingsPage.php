@@ -19,6 +19,8 @@ use App\Support\Proxy\CloudflareIps;
 use App\Support\Proxy\Proxy;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Settings;
+use App\Support\System\PublicUrl;
+use App\Support\System\SystemNotifications;
 use App\Support\System\Updater;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -68,7 +70,7 @@ class GlobalSettingsPage extends SettingsPage
 
     protected static function keys(): array
     {
-        return ['default_locale', 'public_url', 'mail_test_address', 'mailing_approval_above', 'backup_keep', 'embed_origins', 'timezone', 'digest_time', 'approval_days',
+        return ['default_locale', 'public_url', 'mailing_approval_above', 'backup_keep', 'timezone', 'digest_time', 'approval_days',
             'approval_summary_time', 'ai_processing', 'backup_remote_url', 'backup_remote_user', 'auto_update_days', 'auto_update_time', Proxy::TYPE, Proxy::ADDRESSES];
     }
 
@@ -89,12 +91,21 @@ class GlobalSettingsPage extends SettingsPage
         return [
             // Only while the accounting is used (0.33); switched off, the fields are not saved and keep their values.
             Section::make(__('accounting.switch.title'))->description(__('accounting.switch.intro'))->columns(['md' => 2])->visible(fn () => Accounting::used())->schema([
-                // 0.42 (Q38): switched on with the action above (cost centres for the series, lines moved), only switched off here.
-                Text::make(__('accounting.cost_center_switch.off'))->visible(fn () => ! Accounting::costCenters()),
-                Toggle::make('use_cost_centers')->label(__('accounting.switch.cost_centers'))->helperText(__('accounting.switch.cost_centers_hint'))->live()
-                    ->visible(fn () => Accounting::costCenters())
+                // Feedback round 02e: a toggle like the others. Switching it on opens the set-up dialog of 0.42 (Q38: cost centres
+                // for the series, lines moved); only that dialog switches them on – closed without finishing, the toggle springs
+                // back (unmountAction()). Switching off is saved with the page, under the rules of 0.42.
+                Toggle::make('use_cost_centers')->label(__('accounting.switch.cost_centers'))
+                    ->helperText(fn () => Accounting::costCenters() ? __('accounting.switch.cost_centers_hint') : __('accounting.switch.cost_centers_on_hint'))->live()
+                    ->disabled(fn () => ! Accounting::costCenters() && ! Permissions::administrator())
+                    ->afterStateUpdated(function (mixed $state, self $livewire): void {
+                        if ($state && ! Accounting::costCenters()) {
+                            $livewire->mountAction('switchOnCostCenters');
+                        }
+                    })
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                        if (! $value && Accounting::costCenters() && ($why = Accounting::whyCostCentersStay()) !== null) {
+                        if ($value && ! Accounting::costCenters()) {
+                            $fail(__('accounting.switch.cost_centers_dialog'));
+                        } elseif (! $value && Accounting::costCenters() && ($why = Accounting::whyCostCentersStay()) !== null) {
                             $fail($why);
                         }
                     }),
@@ -122,11 +133,16 @@ class GlobalSettingsPage extends SettingsPage
             ]),
             Section::make(__('admin.settings.system'))->visible(fn () => Permissions::administrator())->columns(3)->schema([
                 Select::make('default_locale')->label(__('admin.settings.language'))->options(['de' => 'Deutsch', 'en' => 'English'])->required()->selectablePlaceholder(false)->hintIcon(...$hint('language')),
-                TextInput::make('public_url')->label(__('admin.settings.public_url'))->url()->maxLength(200)->placeholder((string) config('app.url'))->hintIcon(...$hint('public_url')),
-                TextInput::make('mail_test_address')->label(__('admin.settings.mail_test_address'))->email()->hintIcon(...$hint('mail_test_address')),
+                // 02e: required – every link of a mail depends on it; without one so far, the proposal is filled in for confirmation.
+                TextInput::make('public_url')->label(__('admin.settings.public_url'))->required()->maxLength(200)->placeholder('https://camp.example.org')->hintIcon(...$hint('public_url'))
+                    ->helperText(fn () => PublicUrl::missing() ? __('system.public_url.proposed') : null)
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (($problem = PublicUrl::problem((string) $value)) !== null) {
+                            $fail($problem);
+                        }
+                    }),
                 TextInput::make('mailing_approval_above')->label(__('admin.settings.mailing_approval_above'))->numeric()->minValue(0)->required()->hintIcon(...$hint('mailing_approval_above')),
                 TextInput::make('backup_keep')->label(__('admin.settings.backup_keep'))->numeric()->minValue(1)->maxValue(90)->required(),
-                TextInput::make('embed_origins')->label(__('admin.settings.embed_origins'))->placeholder('https://www.example.org')->regex('#^\s*https://[a-zA-Z0-9.-]+(:\d+)?([\s,]+https://[a-zA-Z0-9.-]+(:\d+)?)*\s*$#')->hintIcon(...$hint('embed_origins')),
                 Select::make('timezone')->label(__('admin.settings.timezone'))->searchable()->placeholder('UTC')->options(fn () => array_combine(timezone_identifiers_list(), timezone_identifiers_list()))->hintIcon(...$hint('timezone')),
                 TextInput::make('digest_time')->label(__('admin.settings.digest_time'))->regex('/^([01]\d|2[0-3]):[0-5]\d$/')->placeholder('07:00'),
                 TextInput::make('approval_days')->label(__('admin.settings.approval_days'))->numeric()->minValue(1)->maxValue(60)->placeholder('7'),
@@ -180,15 +196,22 @@ class GlobalSettingsPage extends SettingsPage
             .' <a href="'.e(ProxyMonitor::docsUrl()).'" target="_blank" rel="noopener" class="underline">'.e(__('proxy.docs')).'</a>');
     }
 
-    /** @return list<Action> */
-    protected function getHeaderActions(): array
+    /**
+     * The set-up dialog was closed (feedback round 02e): if cost centres are still off – cancelled, or refused – the toggle
+     * springs back; nothing was saved.
+     */
+    public function unmountAction(bool|string|null $cancelParentActions = null): void
     {
-        return [$this->switchOnCostCentersAction()];
+        parent::unmountAction($cancelParentActions);
+        if (! Accounting::costCenters() && ($this->data['use_cost_centers'] ?? false)) {
+            $this->data['use_cost_centers'] = false;
+        }
     }
 
     /**
      * Switching cost centres on later (0.42, Q38): the series without a cost centre with a tick "create a cost centre" (all
-     * ticked), the preview of the lines that move (number and sums per cost centre), then switching on.
+     * ticked), the preview of the lines that move (number and sums per cost centre), then switching on. Opened by the toggle
+     * "Use cost centres" in the section Accounting (feedback round 02e; before, a button at the top of the page).
      */
     public function switchOnCostCentersAction(): Action
     {
@@ -197,6 +220,7 @@ class GlobalSettingsPage extends SettingsPage
         return Action::make('switchOnCostCenters')->label(__('accounting.cost_center_switch.action'))->icon('heroicon-o-squares-plus')->color('gray')
             ->visible(fn () => Permissions::administrator() && Accounting::used() && ! Accounting::costCenters())
             ->modalHeading(__('accounting.cost_center_switch.heading'))->modalDescription(__('accounting.cost_center_switch.hint'))->modalWidth('2xl')
+            ->modalSubmitActionLabel(__('accounting.cost_center_switch.submit'))
             ->fillForm(fn () => ['create' => EventSeries::query()->whereNull('cost_center_id')->pluck('id')->map(fn ($id) => (int) $id)->all()])
             ->schema([
                 CheckboxList::make('create')->label(__('accounting.cost_center_switch.create'))->live()
@@ -242,11 +266,17 @@ class GlobalSettingsPage extends SettingsPage
     protected function filling(array &$data): void
     {
         $data['default_locale'] = Language::current();
+        if (PublicUrl::get() === null) {
+            $data['public_url'] = PublicUrl::proposal(); // 02e: confirmed by saving the page
+        }
     }
 
     protected function storing(string $key, mixed $value): mixed
     {
         $this->proxyBefore ??= ProxyMonitor::current(); // 02g: the first field saved; the audit log gets the old and the new values
+        if ($key === PublicUrl::SETTING) {
+            return PublicUrl::normalize((string) $value);
+        }
         if ($key === Proxy::ADDRESSES && $value !== null) {
             return implode(', ', Proxy::parse((string) $value)['valid']);
         }
@@ -262,6 +292,10 @@ class GlobalSettingsPage extends SettingsPage
 
     protected function saved(array $data): void
     {
+        if (PublicUrl::get() !== null) { // 02e: confirmed – the proposal and the notification are done
+            Settings::set(PublicUrl::SEEN, null);
+            app(SystemNotifications::class)->resolve('public_url_missing');
+        }
         if ($this->proxyBefore !== null) {
             $fetched = app(ProxyMonitor::class)->saved($this->proxyBefore);
             if ($fetched === false) {

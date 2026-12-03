@@ -1304,6 +1304,44 @@ function ks_ignores_htaccess(string $software): bool
 }
 
 /**
+ * The address of the installation as this page was opened (02e): scheme and host with the port – Kasmin needs a domain of
+ * its own, so no folder. https also when a proxy in front says so (the browser page corrects it with location.origin anyway).
+ *
+ * @param  array<string, mixed>  $server
+ */
+function ks_detected_url(array $server): string
+{
+    $https = (! empty($server['HTTPS']) && $server['HTTPS'] !== 'off') || strtolower((string) ($server['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
+        || (string) ($server['SERVER_PORT'] ?? '') === '443';
+    $host = preg_replace('/[^A-Za-z0-9.:\[\]-]/', '', (string) ($server['HTTP_HOST'] ?? 'localhost')) ?: 'localhost';
+
+    return ($https ? 'https' : 'http').'://'.$host;
+}
+
+/**
+ * Why an address cannot be the public address of the installation (02e), or null – the rules of App\Support\System\PublicUrl:
+ * https:// (http:// only for localhost, 127.x.x.x, [::1] and *.localhost), a host with an optional port; no folder (a domain
+ * of its own), no user, query or fragment.
+ */
+function ks_public_url_problem(string $url, string $lang): ?string
+{
+    $url = rtrim(trim($url), '/');
+    $parts = parse_url($url);
+    if ($url === '' || $parts === false || ! isset($parts['scheme'], $parts['host']) || ! preg_match('#^https?://#i', $url) || isset($parts['user'])
+        || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment']) || str_contains($url, '#') || ($parts['path'] ?? '') !== ''
+        || preg_match('/^(\[[0-9a-f:]+\]|[a-z0-9.-]+)$/i', $parts['host']) !== 1) {
+        return $lang === 'en' ? 'Enter the address of the installation, e.g. https://camp.example.org – without a folder, user, ? or #.'
+            : 'Geben Sie die Adresse der Installation ein, z. B. https://lager.example.org – ohne Ordner, Benutzer, ? oder #.';
+    }
+    if (strtolower($parts['scheme']) !== 'https' && preg_match('/^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|[a-z0-9.-]+\.localhost)$/i', $parts['host']) !== 1) {
+        return $lang === 'en' ? 'The address must start with https:// (http:// only for localhost). Set up a certificate for the domain at your hoster first (e.g. Let\'s Encrypt), then open this page with https://.'
+            : 'Die Adresse muss mit https:// beginnen (http:// nur für localhost). Richten Sie zuerst beim Hoster ein Zertifikat für die Domain ein (z. B. Let\'s Encrypt) und öffnen Sie diese Seite dann mit https://.';
+    }
+
+    return null;
+}
+
+/**
  * The page after unpacking hands the one-time token over to /install (02f): a form that sends it with POST to /install/handover,
  * which keeps it in the session and opens /install – the token is never part of an address, so it is neither in the access
  * log of the web server nor in the history of the browser or a Referer. JavaScript sends the form at once; without it, the
@@ -1489,8 +1527,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
             if ($ignoresHtaccess && empty($_POST['server_configured'])) {
                 throw new RuntimeException($lang === 'en' ? 'This web server ignores .htaccess files: first configure it as described above, then tick the box.' : 'Dieser Webserver beachtet keine .htaccess-Dateien: Richten Sie ihn erst wie oben beschrieben ein und kreuzen Sie dann das Kästchen an.');
             }
-            $scheme = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            $appUrl = rtrim((string) (($_POST['app_url'] ?? '') ?: $scheme.'://'.$_SERVER['HTTP_HOST']), '/');
+            // 02e: the address is required – shown filled in with the address of this page, for confirmation. It becomes APP_URL and
+            // the public address of Kasmin (/install shows it once more).
+            $appUrl = rtrim(trim((string) ($_POST['app_url'] ?? '')), '/');
+            if (($problem = ks_public_url_problem($appUrl, $lang)) !== null) {
+                throw new RuntimeException($problem);
+            }
             // 02b: the mail server for the mail with the login link – optional here, /install asks for it otherwise.
             $mail = ks_mail_settings(['host' => $_POST['smtp_host'] ?? '', 'port' => $_POST['smtp_port'] ?? '', 'encryption' => $_POST['smtp_encryption'] ?? '', 'username' => $_POST['smtp_username'] ?? '',
                 'password' => $_POST['smtp_password'] ?? '', 'from_address' => $_POST['mail_from_address'] ?? '', 'from_name' => $_POST['mail_from_name'] ?? '', 'admin_email' => $_POST['admin_email'] ?? '']);
@@ -1623,9 +1665,10 @@ $checks = ks_requirements($target);
             <label><?= $t('Datenbankname', 'Database name') ?></label><input name="db_name" value="<?= $old('db_name') ?>" required>
             <label><?= $t('Benutzer', 'User') ?></label><input name="db_user" value="<?= $old('db_user') ?>" required>
             <label><?= $t('Passwort', 'Password') ?></label><input name="db_password" type="password">
-            <label><?= $t('Adresse der Installation (URL)', 'Address of the installation (URL)') ?></label>
-            <input name="app_url" placeholder="https://kasmin.example.org" value="<?= $old('app_url') ?>">
-            <small><?= $t('Leer: die Adresse dieser Seite ohne den Dateinamen. Ohne „/public“.', 'Empty: the address of this page without the file name. Without "/public".') ?></small>
+            <label><?= $t('Öffentliche Adresse der Installation (URL)', 'Public address of the installation (URL)') ?></label>
+            <input name="app_url" type="url" required placeholder="https://kasmin.example.org" value="<?= $old('app_url', ks_detected_url($_SERVER)) ?>" data-detect="<?= isset($_POST['app_url']) ? '0' : '1' ?>" id="app_url">
+            <small><?= $t('Die Adresse dieser Seite ohne den Dateinamen – bitte nur prüfen. Jeder Link in den E-Mails von Kasmin führt hierher; ändern Sie sie nur, wenn Kasmin unter einer anderen Adresse erreichbar sein soll. Mit https://, ohne „/public“.', 'The address of this page without the file name – please only check it. Every link in the mails of Kasmin leads here; change it only if Kasmin is to be reached at another address. With https://, without "/public".') ?></small>
+            <script>(function () { var f = document.getElementById('app_url'); if (f && f.dataset.detect === '1') { f.value = location.origin; } })();</script>
 
             <h2><?= $t('Mailserver (SMTP) – optional', 'Mail server (SMTP) – optional') ?></h2>
             <p><small><?= $t('Kasmin schickt den Anmeldelink per E-Mail – auch an Sie gleich nach der Installation. Tragen Sie hier den Postausgangsserver ein, prüft das Skript ihn (Anmeldung und eine Testmail an Ihre Adresse) und /install übernimmt ihn. Leer lassen: /install fragt danach. Kasmin sendet nur verschlüsselt. Direkter Versand ohne SMTP lässt sich nicht verlässlich prüfen und reicht für Anmeldemails nicht.', 'Kasmin sends the login link by e-mail – also to you right after the installation. If you enter the outgoing mail server here, the script tests it (a login and a test mail to your address) and /install takes it over. Leave it empty: /install asks for it. Kasmin sends only encrypted. Direct delivery without SMTP cannot be checked reliably and is not enough for login mails.') ?></small></p>

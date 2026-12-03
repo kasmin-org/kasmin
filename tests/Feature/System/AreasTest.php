@@ -8,6 +8,9 @@ use App\Filament\Support\Areas;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Install\Defaults;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,6 +86,67 @@ class AreasTest extends TestCase
         $html = (string) $this->actingAs($this->user('administrator'))->withSession(['two_factor_passed' => true])->get('/admin')->assertOk()->getContent();
         $this->assertStringContainsString('data-areas-menu', $html);
         $this->assertStringContainsString(url('/admin/notifications'), $html);
+    }
+
+    /** 02d: the dashboard has no entry among the areas at the top; the logo leads to it and says so. */
+    public function test_the_logo_leads_to_the_dashboard_and_the_top_bar_has_only_the_areas(): void
+    {
+        $html = (string) $this->actingAs($this->user('administrator'))->withSession(['two_factor_passed' => true])->get('/admin/people')->assertOk()->getContent();
+        $xpath = $this->dom($html);
+
+        $top = $xpath->query('//*[@data-areas]//a');
+        $this->assertNotFalse($top);
+        $links = [];
+        foreach ($top as $a) {
+            $links[] = $a instanceof DOMElement ? $a->getAttribute('href') : '';
+        }
+        $this->assertCount(count(Areas::AREAS), $links);
+        $this->assertNotContains(Dashboard::getUrl(), $links);
+        $this->assertNotContains(url('/admin'), $links);
+        $this->assertStringNotContainsString('Dashboard', (string) $xpath->evaluate('string(//*[@data-areas])'));
+
+        $brand = $xpath->query('//nav[contains(@class, "fi-topbar")]//a[.//img[@data-brand]]');
+        $this->assertNotFalse($brand);
+        $this->assertSame(1, $brand->length);
+        $link = $brand->item(0);
+        $this->assertInstanceOf(DOMElement::class, $link);
+        $this->assertSame(Dashboard::getUrl(), $link->getAttribute('href'));
+        $this->assertSame(url('/admin'), Dashboard::getUrl());
+        $this->assertSame('Kasmin – go to the dashboard', $xpath->evaluate('string(.//img[@data-brand]/@alt)', $link));
+
+        // On the phone the dashboard stays in the menu with the areas.
+        $menu = $xpath->query('//*[@data-areas-menu]//a[@href="'.url('/admin').'"]');
+        $this->assertNotFalse($menu);
+        $this->assertSame(1, $menu->length);
+    }
+
+    /** 02d: next to the search field there is a button for small screens; Ctrl+K / Cmd+K opens the search. */
+    public function test_the_search_can_shrink_to_a_button(): void
+    {
+        $html = (string) $this->actingAs($this->user('administrator'))->withSession(['two_factor_passed' => true])->get('/admin/people')->assertOk()->getContent();
+        $xpath = $this->dom($html);
+        $toggle = $xpath->query('//*[contains(@class, "fi-global-search-ctn")]/button[@data-search-toggle]');
+        $this->assertNotFalse($toggle);
+        $this->assertSame(1, $toggle->length);
+        $button = $toggle->item(0);
+        $this->assertInstanceOf(DOMElement::class, $button);
+        // Only for the mouse: keyboard and screen reader users reach the search field itself.
+        $this->assertSame('-1', $button->getAttribute('tabindex'));
+        $this->assertSame('true', $button->getAttribute('aria-hidden'));
+        $field = $xpath->query('//*[contains(@class, "fi-global-search-ctn")]//input[@type="search"]');
+        $this->assertNotFalse($field);
+        $this->assertSame(1, $field->length);
+        $this->assertSame(['mod+k'], Filament::getPanel('admin')?->getGlobalSearchKeyBindings());
+    }
+
+    private function dom(string $html): DOMXPath
+    {
+        $dom = new DOMDocument;
+        libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+        libxml_clear_errors();
+
+        return new DOMXPath($dom);
     }
 
     public function test_administration_is_not_shown_to_roles_without_any_page_of_it(): void

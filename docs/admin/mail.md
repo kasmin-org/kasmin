@@ -6,11 +6,13 @@
 
 - **Sender**: the name and the address every mail goes out with, and optionally a reply-to address for the answers.
   There is one sender. Templates and mailings do not choose one.
-- **Mail account**: how the mails are sent – SMTP (SSL/TLS on port 465 or STARTTLS on 587, certificate always
-  checked) or direct delivery – and optionally IMAP. Only with IMAP ("send and receive") Kasmin can store a copy
+- **Mail account**: how the mails are sent – *Send through* the mail server of the provider, an SMTP relay without
+  signature (both SMTP: SSL/TLS on port 465 or STARTTLS on 587, certificate always checked) or direct delivery, see
+  [Who signs with DKIM](#who-signs-with-dkim) – and optionally IMAP. Only with IMAP ("send and receive") Kasmin can store a copy
   of every sent mail in a folder (e.g. `Sent`) and assign replies and bounces to people. Rate limits
   (per minute, hour, day) follow the limits of your provider – mails above the limit go out in the next run.
-- *Send test mail* checks the connection; *Generate DKIM key* is for direct delivery.
+- *Send test mail* checks the connection; *Generate DKIM key* is there only where Kasmin signs (relay without signature,
+  direct delivery).
 
 The **installation** sets up the account and the sender already: `/install`, `kasmin:install` and optionally the set-up script
 ask for the SMTP data, log in to the server and send a test mail to the first administrator before anything is installed, so
@@ -21,6 +23,50 @@ Why two parts on one page: the account is the technical connection (server, user
 recipients see. Up to version 0.27 there were lists of several accounts and several "sender profiles" to choose from
 per template. One of each is enough for an organisation and far easier to keep right, so the lists are gone; an
 installation that had several keeps using its standard account and the first sender of it.
+
+### Who signs with DKIM
+
+DKIM is a signature in the header of every mail; the receiving server checks it against a public key in the DNS of the
+sender domain (TXT record at `<selector>._domainkey.<domain>`). Exactly **one** party signs – and that decides what
+Kasmin has to do. The field *Send through* of the mail account (since the feedback round 02e) says it:
+
+| Send through | Who signs | DKIM fields at the account | DKIM line in the system status | SPF, DMARC |
+|---|---|---|---|---|
+| **Mail server of the provider (with login)** – the usual way: web hoster, mailbox provider, Microsoft 365, Google | the provider, with its own key and selector | hidden | none | checked |
+| **SMTP relay without signature** – a server that only passes mails on (own network, a hoster without DKIM) | Kasmin | domain, selector, *Generate DKIM key* | record compared with the key | checked |
+| **Direct delivery** – Kasmin hands every mail to the mail server of the recipient itself (port 25) | Kasmin | domain, selector, *Generate DKIM key* | record compared with the key | checked |
+
+Kasmin has no delivery through PHP `mail()` or `sendmail`: on web hosting they send without encryption and without a
+signature under the name of the hoster; the three ways above cover what Kasmin supports.
+
+```
+  Provider:          Kasmin ──login──► smtp.provider.example ──signs (s=provider1)──► recipient
+  Relay:             Kasmin ──signs (s=kasmin202612)──► relay.example ──passes on──► recipient
+  Direct delivery:   Kasmin ──signs (s=kasmin202612)──────────────────── port 25 ──► recipient
+```
+
+**Setting up the relay or direct delivery**, e.g. for the sender `office@camp.example`:
+
+1. *Send through: SMTP relay without signature* (or *direct delivery*), save.
+2. *Generate DKIM key* (top of the page) makes a 2048-bit RSA key, sets the selector to `kasmin` plus year and month
+   (e.g. `kasmin202612`) if the field is empty, and shows the record:
+   `kasmin202612._domainkey.camp.example TXT "v=DKIM1; k=rsa; p=MIIBIjAN…"`. The private key is stored encrypted with
+   the key of the installation.
+3. Publish the record at your domain. The field *DKIM domain* is only needed when it differs from the domain of the
+   sender address (e.g. `mail.camp.example`).
+4. *System → System status → Mail: DNS records* shows the DKIM line green once the record holds exactly this key. A new
+   key replaces the old one at once: the line is red until the new record is published.
+
+**Accounts from before 02e.** Kasmin used to sign every account that had a DKIM key, and showed the DKIM fields always
+(also to enter the selector of the provider, so the check could find its record). The update maps them:
+
+- an SMTP account **with a key generated in Kasmin** → *SMTP relay without signature* (Kasmin keeps signing as before);
+- every other SMTP account → *mail server of the provider*; a selector entered for the provider stays stored, but is
+  no longer shown, used or checked;
+- direct delivery stays direct delivery.
+
+If your provider signs itself but you had generated a key in Kasmin, choose *Mail server of the provider*: the key stays
+stored but is not used any more (a mail with two signatures does no harm, but only one is needed).
 
 ## Templates
 
@@ -152,9 +198,25 @@ every 15 seconds only while one of your PDFs is being made (polling, no permanen
 
 ## Test mode
 
-*Administration → Global settings → Mail test mode* (administrators; `KASMIN_MAIL_TEST_ADDRESS` for Docker): **every** mail goes to
-this address, also login links. The subject shows the real recipient, and the admin interface shows a notice. Make sure you can read
-that mailbox, otherwise nobody can log in.
+*Administration → E-mail sending → Mail test mode* (administrators; `KASMIN_MAIL_TEST_ADDRESS` for Docker; until the feedback
+round 02e a field of the global settings): switch on **Send every mail to one test address**, then the field **Send everything
+to** appears and is required – a valid e-mail address. While it is on, **every** mail goes to this address, also login links.
+The subject shows the real recipient (`[TEST → anna@example.org] Registration confirmed`), a yellow bar on every page of the
+administration says *Test mode: all mails go to …*, and the [system status](system.md#system-status) shows a warning. Make sure
+you can read that mailbox, otherwise nobody can log in.
+
+```text
+ Mail test mode
+ [on ] Send every mail to one test address
+ Send everything to: [ test@example.org        ]   ← only while on; required, a valid address
+```
+
+- Switching it off and saving ends the test mode at once; the address is not kept (type it again when you switch it on).
+- An address set before the update (in the global settings or with `KASMIN_MAIL_TEST_ADDRESS`) is the toggle switched on with
+  that address – nothing to do.
+- Changes are written to the audit log (*settings changed*, section *mail*, with the old and the new address).
+- The REST API and MCP cannot change it (`mail_test_address` is a setting of the admin interface only, see
+  [API](api.md)).
 
 ## Attachments
 

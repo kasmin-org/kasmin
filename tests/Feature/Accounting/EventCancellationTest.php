@@ -106,7 +106,7 @@ class EventCancellationTest extends TestCase
         $this->assertSame([$this->key($this->accommodation()) => 'Prepaid expenses → Accommodation (Summer camp): '.Money::format(100000),
             $this->key(Account::system('event_income')) => 'Deferred income → Income from events (Summer camp): '.Money::format(40000)], RecurrenceActions::depositOptions($this->camp));
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->mountAction('cancel_event')
-            ->setActionData(['deposits' => [$this->key($this->accommodation())], 'date' => '2027-04-01', 'reason' => 'Camp cancelled, the deposit is lost'])
+            ->setActionData(['deposits' => [$this->key($this->accommodation())], 'date' => '2027-04-01', 'reason' => 'Camp cancelled, the deposit is lost', 'confirm' => 'cancel'])
             ->callMountedAction()->assertHasNoActionErrors();
 
         $this->camp->refresh();
@@ -142,7 +142,7 @@ class EventCancellationTest extends TestCase
         // A deposit that is not deferred for the event is refused.
         $this->assertThrows(fn () => app(Cancellation::class)->cancel($this->camp, ['999:'], '2027-03-10', 'Lost'), AccountingException::class, 'Not a deposit');
 
-        Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->callAction('cancel_event', data: ['deposits' => []])->assertHasNoActionErrors();
+        Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->callAction('cancel_event', data: ['deposits' => [], 'confirm' => 'cancel'])->assertHasNoActionErrors();
         $this->assertSame(['cancelled', true], [$this->camp->refresh()->status, $this->camp->deferrals_held]);
         $this->assertSame([100000, -40000, 0], [$this->balance('prepaid_expenses'), $this->balance('deferred_income'), JournalEntry::query()->where('kind', 'deferral_manual')->count()]);
         $this->assertThrows(fn () => app(Cancellation::class)->cancel($this->camp->refresh()), AccountingException::class, 'cancelled already');
@@ -155,7 +155,7 @@ class EventCancellationTest extends TestCase
         $this->camp->forceFill(['organiser_id' => $organiser->id])->saveQuietly();
         $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'))->withSession(['two_factor_passed' => true]);
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->mountAction('cancel_event')
-            ->setActionData(['deposits' => [$this->key($this->accommodation())]])->callMountedAction()->assertHasNoActionErrors();
+            ->setActionData(['deposits' => [$this->key($this->accommodation())], 'confirm' => 'Cancel '])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame(['cancelled', true, 0], [$this->camp->refresh()->status, $this->camp->deferrals_held, JournalEntry::query()->where('kind', 'deferral_manual')->count()]);
     }
 
@@ -168,7 +168,7 @@ class EventCancellationTest extends TestCase
         $token = ApiToken::issue($this->admin, 'test', ['events:write', 'finance:write', 'finance:read', 'approvals:decide'])['plain'];
         $line = collect((array) $this->withToken($token)->getJson('/api/v1/accounting/deferrals')->json('data.0.lines'))->firstWhere('real_account.name', 'Accommodation');
         $this->assertSame('Prepaid expenses', $line['account']['name'] ?? null);
-        $this->withToken($token)->postJson("/api/v1/events/{$this->camp->public_id}/cancel", ['deposits_into_result' => [$line], 'date' => '2027-03-20', 'reason' => 'Lost'])
+        $this->withToken($token)->postJson("/api/v1/events/{$this->camp->public_id}/cancel", ['deposits_into_result' => [$line], 'date' => '2027-03-20', 'reason' => 'Lost', 'confirm' => true])
             ->assertOk()->assertJsonPath('data.booking.kind', 'deferral_manual');
         $this->assertSame([0, -40000], [$this->balance('prepaid_expenses'), $this->balance('deferred_income')], 'only the deposit of the line');
         $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertOk();
@@ -177,7 +177,7 @@ class EventCancellationTest extends TestCase
         $mcp = ApiToken::issue($this->admin, 'assistant', ['events:write', 'finance:write', 'approvals:decide'], true)['plain'];
         $result = (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'cancel_event', 'arguments' => ['event' => $this->camp->public_id,
-                'deposits_into_result' => [['real_account' => Account::system('event_income')->id, 'cost_center' => $this->center->id]], 'date' => '2027-03-21', 'reason' => 'Refunded elsewhere']]])
+                'deposits_into_result' => [['real_account' => Account::system('event_income')->id, 'cost_center' => $this->center->id]], 'date' => '2027-03-21', 'reason' => 'Refunded elsewhere', 'confirm' => true]]])
             ->assertOk()->json('result.content.0.text'), true);
         $this->assertSame('cancelled', $result['data']['event']['status'] ?? null);
         $this->assertSame([0, 0], [$this->balance('prepaid_expenses'), $this->balance('deferred_income')]);
@@ -202,9 +202,9 @@ class EventCancellationTest extends TestCase
         // The keys are those of GET /accounting/deferrals.
         $line = collect((array) $this->withToken($both)->getJson('/api/v1/accounting/deferrals')->json('data.0.lines'))->firstWhere('real_account.name', 'Accommodation');
         $this->assertSame([$deposit['account'], $deposit['cost_center']], [$line['real_account']['id'] ?? null, $line['cost_center']['id'] ?? null]);
-        $done = $this->withToken($both)->postJson($url, ['deposits_into_result' => [$deposit], 'date' => '2027-03-20', 'reason' => 'Lost'])->assertOk();
+        $done = $this->withToken($both)->postJson($url, ['deposits_into_result' => [$deposit], 'date' => '2027-03-20', 'reason' => 'Lost', 'confirm' => true])->assertOk();
         $done->assertJsonPath('data.event.status', 'cancelled')->assertJsonPath('data.deposits_held', true)->assertJsonPath('data.booking.kind', 'deferral_manual')->assertJsonPath('data.booking.date', '2027-03-20');
-        $this->withToken($both)->postJson($url)->assertStatus(422);
+        $this->withToken($both)->postJson($url, ['confirm' => true])->assertStatus(422);
 
         // PATCH status: holds as well, and taking place again takes the hold back.
         $this->withToken($events)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertOk();
@@ -218,7 +218,7 @@ class EventCancellationTest extends TestCase
         $mcp = ApiToken::issue($this->admin, 'assistant', ['events:write', 'finance:write', 'approvals:decide'], true)['plain'];
         $result = (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'cancel_event',
-                'arguments' => ['event' => $this->camp->public_id, 'deposits_into_result' => ['all'], 'date' => '2027-03-21', 'reason' => 'Camp cancelled']]])->assertOk()->json('result.content.0.text'), true);
+                'arguments' => ['event' => $this->camp->public_id, 'deposits_into_result' => ['all'], 'date' => '2027-03-21', 'reason' => 'Camp cancelled', 'confirm' => true]]])->assertOk()->json('result.content.0.text'), true);
         $this->assertSame('cancelled', $result['data']['event']['status'] ?? null);
         $this->assertSame([0, 0], [$this->balance('prepaid_expenses'), $this->balance('deferred_income')]);
         $this->assertBalanced();

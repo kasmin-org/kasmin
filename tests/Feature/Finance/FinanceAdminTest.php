@@ -207,7 +207,7 @@ class FinanceAdminTest extends TestCase
         // Cancelled: the dialog names the open invoice, and neither reminders nor reminder fees go out; the invoice stays.
         $this->actAs('board');
         Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->mountAction('cancel_event')->assertMountedActionModalSee('one open invoice')
-            ->callMountedAction()->assertHasNoActionErrors();
+            ->setActionData(['confirm' => 'cancel'])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame('cancelled', $this->event->refresh()->status);
         $this->assertSame([], $reminders->pending());
         $this->assertFalse($reminders->send($invoice->refresh(), 'overdue', -21));

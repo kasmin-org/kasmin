@@ -14,6 +14,52 @@ Eine Installation einer Version bis 0.27 hat solche Texte einmal pro Sprache ges
 Sprache der Installation (den anderen, wenn dieser leer war). Bei Mailvorlagen bleibt der Text der anderen Sprache
 in den Versionen der Vorlage erhalten.
 
+## Öffentliche Adresse
+
+*Administration → Globale Einstellungen → System → Öffentliche Adresse* ist die Adresse der Installation, z. B.
+`https://lager.example.org`. **Jeder Link in einer E-Mail** führt dorthin – Anmeldelinks und -codes, das Portal, Freigaben,
+Abmelden, die Einstellungen für E-Mails –, ebenso die Links des Cronjobs und von Befehlen. Seit Paket 02e ist sie
+**Pflicht**:
+
+- Sie muss mit `https://` beginnen; `http://` nur für `localhost`, `127.x.x.x`, `[::1]` und `*.localhost` (Entwicklung auf dem
+  eigenen Computer). Ein Port ist erlaubt (`https://lager.example.org:8443`), ein Ordner auch (`https://example.org/lager`,
+  für Docker hinter einem Proxy); ein Schrägstrich am Ende wird entfernt.
+- Nicht erlaubt: Benutzer oder Passwort, `?…`, `#…`, Leerzeichen und die Adresse einer Seite oder des Ordners `public/` statt
+  der Installation (`…/admin`, `…/install`, `…/login`, `…/portal`, `…/public`, `…/index.php`) – das Feld sagt, warum.
+
+**Was gilt – öffentliche Adresse oder `APP_URL`?** Die öffentliche Adresse (sie steht in der Datenbank, und die Datenbank gilt
+vor der Umgebung, DK02). `APP_URL` in `.env` zählt nur, solange keine öffentliche Adresse eingetragen ist: als Vorschlag und für
+die Links von Befehlen. Eine neue Installation setzt beide auf dieselbe Adresse: Das Einrichtungsskript schreibt die bestätigte
+Adresse als `APP_URL`, und `/install` speichert sie als öffentliche Adresse. Weichen sie später voneinander ab, nennt der
+Systemstatus `APP_URL` als nicht verwendet (grün); korrigieren Sie sie bei Gelegenheit in `.env`. In Docker füllt
+`KASMIN_PUBLIC_URL` die öffentliche Adresse einmal bei der Einrichtung ([Docker](docker.md)).
+
+**Bestehende Installationen ohne öffentliche Adresse** bekommen einen Vorschlag und werden erinnert, bis er bestätigt ist:
+
+```text
+öffentliche Adresse eingetragen? ──ja──► Links verwenden sie              Systemstatus: grün
+        │ nein
+        ▼
+Vorschlag = Adresse, mit der eine Administratorin oder ein Administrator die Verwaltung zuletzt geöffnet hat
+            (nur so lange gemerkt), sonst APP_URL
+        │
+        ├─► Systemstatus: rote Zeile „Öffentliche Adresse“ mit dem Vorschlag und einem Link zum Feld
+        ├─► eine Benachrichtigung an die Administration (einmal per Mail)
+        └─► Globale Einstellungen: Das Feld ist mit dem Vorschlag ausgefüllt und als „Vorgeschlagen …“ markiert
+                 │
+                 └─ Seite speichern ──► bestätigt: rote Zeile und Benachrichtigung verschwinden
+```
+
+Bis zur Bestätigung verwenden die Links der E-Mails den Vorschlag (Befehle und der Web-Cronjob) – E-Mails gehen also nie still
+mit einer Adresse hinaus, die niemand geprüft hat: Der Systemstatus ist rot, und die Administration wurde benachrichtigt.
+Beispiel: Die Administration öffnet die Installation unter `https://lager.example.org`, in `.env` steht noch
+`APP_URL=http://localhost`: Der Vorschlag ist `https://lager.example.org`; Speichern der globalen Einstellungen bestätigt ihn.
+
+Eine vor 02e gespeicherte Adresse, die die Regeln ablehnen (z. B. `http://lager.example.org`), wird weiter verwendet, aber der
+Systemstatus ist rot, bis sie korrigiert ist. Seiten der Verwaltung verwenden immer die Adresse, mit der sie geöffnet wurden;
+der Web-Cronjob (`/system/cron`) bildet seine Links mit der öffentlichen Adresse, nicht mit der Adresse, die der Cron-Dienst
+aufgerufen hat.
+
 ## Zeitzone
 
 *Administration → Globale Einstellungen → Zeitzone*: alle Uhrzeiten und täglichen Läufe. Installationen vor 0.13 laufen in UTC, bis eine
@@ -49,23 +95,32 @@ zu zwei Stunden früher oder später ablaufen.
   misst, auch wenn Mails oder Importe warten. Der Knopf steht im Audit-Log, wie jede Änderung des Budgets. Wie die Messung
   geht: [Hosting → Wie Kasmin das Budget misst](hosting.md#wie-kasmin-das-budget-misst)
 - alte Mails, die in der Warteschlange warten
+- **Mail-Testmodus**: eine Warnung mit der Adresse, solange jede Mail an eine Testadresse geht – ein- und ausgeschaltet unter
+  [E-Mail-Versand → Testmodus](mail.md#testmodus) (seit der Feedback-Runde 02e; vorher in den globalen Einstellungen)
 - Datenbank: Produkt und Version des Servers (zum Beispiel „MariaDB 11.4“) und die Schemaversion; ein **Fehler** (rot, seit
   0.47.2; vorher eine Warnung) bei einem Server älter als MariaDB 10.11 oder MySQL 8.4, mit einer Systembenachrichtigung an
   die Administrator:innen – Kasmin läuft dort weiter, bekommt aber keine Updates mehr, siehe
   [Hosting → Datenbank-Versionen](hosting.md#datenbank-versionen-seit-0462)
 - **Speicher-Engine der Tabellen** (nur MariaDB/MySQL): ein **Fehler**, wenn eine Tabelle nicht InnoDB verwendet –
   siehe [InnoDB](#innodb-die-speicher-engine-der-tabellen) unten
-- **der Schlüssel der Installation**: eine Warnung, solange er noch nie gesichert wurde – siehe [Schlüssel sichern](#schlüssel-sichern)
+- **der Schlüssel der Installation**: eine Warnung, solange er noch nie gesichert wurde, mit dem Link *Sichern auf der
+  Seite Datensicherungen* (seit der Feedback-Runde 02e wird der Schlüssel auf der Seite *Datensicherungen* gesichert,
+  vorher auf dieser Seite) – siehe [Schlüssel sichern](#schlüssel-sichern)
 - installierte und neueste Version von Kasmin
 - **Reverse-Proxy** (seit 02g): ob Kasmin einem Proxy vertraut und welchen Kopfzeilen – „Kein Proxy eingestellt“, „nginx unter
   127.0.0.1; vertraute Kopfzeilen: …“, „Cloudflare: 22 Adressbereiche vom 03.12.2026 …“ –, `KASMIN_TRUSTED_PROXIES` und
   Einträge darin, die keine Adressen sind (Warnung), eine **Warnung**, wenn Cloudflare ohne Liste seiner Adressen oder mit
   einer älter als 3 Tage gewählt ist, und jede offene Warnung der Proxy-Einstellung (Anfragen über Cloudflare ohne die
   Einstellung, Cloudflare gewählt, aber nicht verwendet) – siehe [Hosting → Reverse-Proxys und Cloudflare](hosting.md#reverse-proxy)
-- **DNS-Einträge für Mail** jeder Absenderdomain: SPF, DKIM und DMARC, jeweils mit einem konkreten Vorschlag für den DNS-Eintrag.
-  DMARC sollte `p=reject` verwenden; alles Schwächere wird als Warnung angezeigt. Bei *direkter Zustellung* (an die
-  Mailserver der Empfänger, ohne SMTP-Relay) signiert Kasmin jede Mail mit DKIM – erzeugen Sie den Schlüssel beim
-  Mailkonto und setzen Sie den angezeigten Eintrag.
+- **DNS-Einträge für Mail** jeder Absenderdomain: SPF und DMARC immer, DKIM nur, wo Kasmin selbst signiert – jeweils mit
+  einem konkreten Vorschlag für den DNS-Eintrag. DMARC sollte `p=reject` verwenden; alles Schwächere wird als Warnung
+  angezeigt. Die Überschrift nennt das Konto und den Versandweg (*Mailserver des Anbieters*, *SMTP-Relay ohne Signatur*,
+  *Direkt an den Mailserver der Empfänger*). Seit der Feedback-Runde 02e erscheint die **DKIM-Zeile** nur bei *SMTP-Relay
+  ohne Signatur* und *direkter Zustellung*: Kasmin liest den TXT-Eintrag unter `<Selektor>._domainkey.<DKIM-Domain>` und
+  vergleicht ihn mit dem öffentlichen Schlüssel des Mailkontos – grün, wenn sie übereinstimmen, rot, wenn der Eintrag fehlt,
+  abweicht (z. B. nach einem neuen Schlüssel) oder noch kein Schlüssel erzeugt ist. Beim *Mailserver des Anbieters* gibt es
+  keine DKIM-Zeile: Der Anbieter signiert mit eigenem Schlüssel und Selektor, die Kasmin weder kennt noch braucht – siehe
+  [Mail → Wer mit DKIM signiert](mail.md#wer-mit-dkim-signiert).
 
 Am Ende der Seite zeigt *PHP-Konfiguration (phpinfo)*, was der Server bietet – Versionen, Erweiterungen, Grenzen. Hoster fragen danach.
 Die Schlüssel und Passwörter der Installation werden weggelassen; jede Ansicht wird protokolliert.
@@ -80,7 +135,8 @@ und werden **einmal** per E-Mail gesendet:
 - die installierte PHP-Version ist die niedrigste, die noch unterstützt wird (mit dem Datum ihres Supportendes) – aktualisieren Sie PHP, bevor
   neuere Versionen von Kasmin ein neueres PHP verlangen (siehe [Versionierung](../../development/versioning.md))
 - eine neuere Version von Kasmin ist verfügbar
-- der Schlüssel der Installation wurde noch nie gesichert (bis er es ist, siehe [Schlüssel sichern](#schlüssel-sichern))
+- der Schlüssel der Installation wurde noch nie gesichert (bis er es ist; die Benachrichtigung verlinkt auf die Seite
+  *Datensicherungen*, siehe [Schlüssel sichern](#schlüssel-sichern))
 - Tabellen der Datenbank verwenden nicht InnoDB (siehe [InnoDB](#innodb-die-speicher-engine-der-tabellen))
 - die Proxy-Einstellung passt nicht zu den Anfragen (seit 02g): *Anfragen kommen über Cloudflare*, *Keine Anfrage über
   Cloudflare*, *Keine Adressliste von Cloudflare* / *Adressliste von Cloudflare veraltet*. Sie bleiben außerdem als **gelber
@@ -121,7 +177,20 @@ Mailkonto neu eingerichtet. Mit dem gesicherten Schlüssel liest die neue Instal
 
 ### Sichern
 
-*Administration → System → Systemstatus → Schlüssel sichern* (nur Administrator:innen; andere Rollen sehen es nicht):
+*Administration → System → Datensicherungen → Schlüssel sichern* (nur Administrator:innen; andere Rollen sehen die Seite
+nicht). Bis zur Feedback-Runde 02e stand dieser Abschnitt auf der Seite *Systemstatus*; er ist zu den Datensicherungen
+gewandert, weil der Schlüssel zu ihnen gehört: Eine Sicherung öffnet Sicherheitsblätter, IBANs und die Passwörter der
+Einstellungen nur zusammen mit dem Schlüssel. Der Systemstatus prüft weiterhin, ob der Schlüssel gesichert wurde, und
+verlinkt auf die Seite *Datensicherungen*:
+
+```
+  Systemstatus: „Schlüssel sichern – noch nie gesichert“ ── Sichern auf der Seite Datensicherungen ──┐
+  Benachrichtigung „Schlüssel der Installation sichern“ ── Klick ─────────────────────────────────────┤
+                                                                                                      ▼
+  Administration → System → Datensicherungen:  Sicherungen … · Schlüssel sichern (Datei oder einmal anzeigen)
+```
+
+Die Schritte:
 
 1. Wählen Sie, **wie**:
    - **Als Datei herunterladen, verschlüsselt mit einem selbst gewählten Passwort** (empfohlen). Das Passwort hat
@@ -139,7 +208,7 @@ Fünf falsche Codes innerhalb von 15 Minuten schließen die Bestätigung für di
 (*system.key_shown*, *system.key_downloaded*), jeder gesendete Code und jede fehlgeschlagene Bestätigung steht im
 Protokoll – mit dem Fingerabdruck des Schlüssels, nie dem Schlüssel selbst.
 
-**Kasmin merkt sich**, wann und von wem der Schlüssel zuletzt gesichert wurde; die Systemseite und der Systemstatus
+**Kasmin merkt sich**, wann und von wem der Schlüssel zuletzt gesichert wurde; die Seite *Datensicherungen* und der Systemstatus
 zeigen es. Solange er **noch nie** gesichert wurde, bekommen die Administrator:innen die Systembenachrichtigung
 *Schlüssel der Installation sichern* (einmal per Mail, oben in der Verwaltung, bis sie ausgeblendet wird). Das Datum
 gehört zum Schlüssel, der gerade verwendet wird: Gespeichert wird der **Fingerabdruck** (die ersten 16 Zeichen des
@@ -406,10 +475,52 @@ erstellen Sie den Container neu; das Upgrade der Datenbank läuft mit `php artis
 
 ## Eine Einstellung finden
 
-*Administration → Organisation*, *Administration → Globale Einstellungen*, *Buchhaltung → Rechnungseinstellungen* und *Buchhaltung → Buchhaltungseinstellungen* haben oben ein Suchfeld: Tippen Sie ein Wort (z. B. *IBAN* oder *Aufbewahrung*), und nur die passenden
-Einstellungen bleiben sichtbar.
+Jede Einstellungsseite hat oben ein Suchfeld: *Administration → Globale Einstellungen*, *Administration → Organisation*,
+*Administration → E-Mail-Versand*, *Kommunikation → Newsletter*, *Buchhaltung → Rechnungseinstellungen* und
+*Buchhaltung → Buchhaltungseinstellungen*. Tippen Sie ein Wort (z. B. *IBAN* oder *Aufbewahrung*):
+
+1. **Zuerst die offene Seite.** Nur die passenden Einstellungen und Abschnitte bleiben sichtbar; nichts geht an den Server.
+2. **Dann alle Einstellungsseiten** (seit Paket 02e). Passt auf der offenen Seite nichts, zeigt das Feld die Treffer auf den
+   anderen Einstellungsseiten – höchstens 8 –, jeweils als *Gefunden in: Seite → Abschnitt* mit dem Namen des Felds. Ein
+   Klick öffnet die Seite, scrollt zum Feld und rahmt es einige Sekunden orange ein (und setzt den Cursor hinein). Passt ein
+   ganzer Abschnitt (seine Überschrift oder Beschreibung), öffnet sich der Abschnitt. *Administration → Löschung und
+   Aufbewahrung* wird mit durchsucht (nach den Überschriften ihrer Abschnitte).
+
+Beispiel: Auf *Administration → Organisation* findet das Wort *Adresse* die Adresse der Organisation auf der Seite selbst.
+Die Wörter *Links Zertifikat* finden dort nichts; dann zeigt das Feld *Gefunden in: Globale Einstellungen → System –
+Öffentliche Adresse*. Jedes Wort muss vorkommen (in der Bezeichnung, im Hinweis hinter dem Fragezeichen, im Text unter dem
+Feld oder in Überschrift und Beschreibung des Abschnitts); Groß- und Kleinschreibung spielen keine Rolle.
+
+```text
+Suchfeld ──► Treffer auf der offenen Seite? ──ja──► nur sie bleiben sichtbar
+                         │ nein
+                         ▼
+          Verzeichnis der anderen Einstellungsseiten (nur die, die die Person öffnen darf)
+                         │
+                         ▼
+   „Gefunden in: Globale Einstellungen → System – Öffentliche Adresse“ ──Klick──► Seite#in=System&find=…
+                                                                                (scrollt hin, hebt das Feld hervor)
+```
+
+Nur Seiten, die die Person öffnen darf, erscheinen: Wer die Rolle Finanzen hat, findet die Rechnungs- und
+Buchhaltungseinstellungen, nie die globalen Einstellungen oder den E-Mail-Versand. Ein Abschnitt, der auf seiner Seite
+ausgeblendet ist (z. B. *Buchhaltung* in den globalen Einstellungen, solange die Buchhaltung aus ist), öffnet die Seite ohne
+Sprung.
+
+Das Verzeichnis der anderen Seiten liest Kasmin aus den Formularen der Seiten (Überschriften, Bezeichnungen, Hinweise,
+Hilfetexte) – für eine Suche wird keine Seite aufgebaut. Es entsteht einmal je Sprache und Version (und neu, wenn *Kinder und
+Erziehungsberechtigte verwenden* oder *Buchhaltung verwenden* sich ändern, die Abschnitte umbenennen) und bleibt im Cache;
+ein Update auf eine neue Version baut es neu. Der Browser bekommt das Verzeichnis der Seiten, die die Person öffnen darf, mit
+der Seite und sucht darin, ohne den Server zu fragen.
 
 ## Hilfe
 
 *Hilfe zu dieser Seite* unter dem Titel jeder Seite der Verwaltung öffnet die passende Seite dieser Dokumentation, in der
 Version, die installiert ist, und in der Sprache der Oberfläche.
+
+Jede Seite der Navigation erklärt sich außerdem selbst: Zwischen ihrem Titel und *Hilfe zu dieser Seite* steht in ein bis drei
+Sätzen, wozu die Seite da ist, mit zwei Beispielen aus verschiedenen Bereichen – auf *Veranstaltungen → Veranstaltungsreihen*
+etwa: „Eine Reihe fasst Veranstaltungen zusammen, die sich wiederholen – z. B. das Sommerlager jedes Jahr oder die wöchentliche
+Chorprobe.“ Das Dashboard ebenso; Seiten zum Anlegen, Bearbeiten oder Ansehen eines einzelnen Eintrags nicht, ihr Titel sagt,
+was sie sind. Die Texte werden übersetzt wie jeder andere Text der Oberfläche (`lang/<Sprache>/admin.php`, Schlüssel
+`explanations`).

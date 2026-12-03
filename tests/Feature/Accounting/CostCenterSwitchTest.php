@@ -342,12 +342,29 @@ class CostCenterSwitchTest extends TestCase
         $this->assertStringContainsString('“Summer camp”: 3 lines – income '.Money::format(40000).', expenses '.Money::format(10000).', deposits still deferred '.Money::format(20000), $preview);
         $this->assertStringContainsString('stay on the standard cost centre “General”', $preview);
         $this->assertStringContainsString('No booking line moves', GlobalSettingsPage::previewText(app(CostCenterSwitch::class)->preview([])));
-        Livewire::test(GlobalSettingsPage::class)->assertFormFieldHidden('use_cost_centers')->assertActionVisible('switchOnCostCenters')
-            ->mountAction('switchOnCostCenters')->assertActionDataSet(['create' => [$this->camps->id, $this->alumni->id]])
+        // Feedback round 02e: a toggle in the section Accounting; switching it on opens the set-up dialog.
+        Livewire::test(GlobalSettingsPage::class)->assertFormFieldVisible('use_cost_centers')->assertSet('data.use_cost_centers', false)
+            ->set('data.use_cost_centers', true)->assertActionMounted('switchOnCostCenters')->assertActionDataSet(['create' => [$this->camps->id, $this->alumni->id]])
             ->setActionData(['create' => [$this->camps->id]])->callMountedAction()->assertHasNoActionErrors();
         $this->assertTrue(Accounting::costCenters());
         $this->assertSame([true, false], [$this->camps->refresh()->cost_center_id !== null, $this->alumni->refresh()->cost_center_id !== null]);
-        Livewire::test(GlobalSettingsPage::class)->assertFormFieldVisible('use_cost_centers')->assertActionHidden('switchOnCostCenters');
+        Livewire::test(GlobalSettingsPage::class)->assertFormFieldVisible('use_cost_centers')->assertSet('data.use_cost_centers', true)->assertActionHidden('switchOnCostCenters');
         $this->assertBalanced();
+    }
+
+    public function test_cancelling_the_set_up_dialog_lets_the_toggle_spring_back_and_saves_nothing(): void
+    {
+        $this->example();
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $page = Livewire::test(GlobalSettingsPage::class)->set('data.use_cost_centers', true)->assertActionMounted('switchOnCostCenters')
+            ->unmountAction()->assertSet('data.use_cost_centers', false);
+        $this->assertFalse(Accounting::costCenters());
+        $this->assertSame([null, null], [$this->camps->refresh()->cost_center_id, $this->alumni->refresh()->cost_center_id]);
+
+        // Saving the page never switches them on – only the dialog does (e.g. a form sent without the dialog).
+        $page->call('save')->assertHasNoFormErrors();
+        $this->assertFalse(Accounting::costCenters());
+        Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => true])->call('save')->assertHasErrors(['data.use_cost_centers']);
+        $this->assertFalse(Accounting::costCenters());
     }
 }

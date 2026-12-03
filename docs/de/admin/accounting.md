@@ -387,9 +387,10 @@ der Buchhaltung eingetragen, eine Auslage noch nicht entschieden): Sie bucht sp�
 
 ## Kostenstellen
 
-*Globale Einstellungen → Kostenstellen einschalten …* schaltet sie ein, mit Vorschau (siehe
-[Kostenstellen nachträglich einschalten](#kostenstellen-nachträglich-einschalten)); der Schalter *Kostenstellen verwenden* schaltet
-sie nur aus (0.42). Intern hat jede Buchung immer eine Kostenstelle; es gibt immer eine
+*Globale Einstellungen → Buchhaltung → Kostenstellen verwenden* ist ein Schalter wie *Budgets verwenden* und *Fonds verwenden*
+(seit der Feedback-Runde 02e; vorher ein Knopf *Kostenstellen einschalten …* oben auf der Seite). Einschalten öffnet die
+Einrichtung mit Vorschau (siehe [Kostenstellen nachträglich einschalten](#kostenstellen-nachträglich-einschalten)); Ausschalten
+wird mit der Seite gespeichert. Intern hat jede Buchung immer eine Kostenstelle; es gibt immer eine
 Standard-Kostenstelle, *Allgemein*. Ausgeschaltet wird alles auf sie gebucht, und das Feld ist ausgeblendet. Wieder ausschalten geht
 nur, solange es genau eine Kostenstelle gibt und sie ihr Ergebnis trägt.
 
@@ -449,8 +450,20 @@ Abschnitt).
 ### Kostenstellen nachträglich einschalten
 
 Solange *Kostenstellen verwenden* aus ist, wird alles auf die Standard-Kostenstelle gebucht, und eine neue Reihe bekommt keine
-Kostenstelle. Das spätere Einschalten ist seit 0.42 eine eigene Aktion: *Globale Einstellungen → Kostenstellen einschalten …*
-(Administration; den Schalter in den Einstellungen gibt es nur noch zum Ausschalten). Der Dialog zeigt
+Kostenstelle. Das spätere Einschalten bucht Zeilen um und geht deshalb über einen Einrichtungsdialog (seit 0.42): Schalten Sie in
+den globalen Einstellungen im Abschnitt *Buchhaltung* den Schalter *Kostenstellen verwenden* ein (Administration). Gespeichert
+wird **erst, wenn der Dialog abgeschlossen ist**:
+
+```text
+ Buchhaltung                                       Einrichtung „Kostenstellen einschalten“
+ Kostenstellen verwenden  [aus] ── eingeschaltet ──▶  Reihen angehakt, Vorschau …
+                            ▲                         [Einschalten] ──▶ gespeichert, die Seite lädt mit Schalter an
+                            └──── [Abbrechen], Escape ─┘  nichts gespeichert, der Schalter springt auf aus zurück
+```
+
+Die Seite mit eingeschaltetem Schalter ohne den Dialog zu speichern, wird abgelehnt (*Kostenstellen werden mit der Einrichtung
+eingeschaltet …*). Ausschalten hat keinen Dialog: Schalter aus und die Seite speichern – nur nach den Regeln oben (genau eine
+Kostenstelle, die ihr Ergebnis trägt); sonst steht der Grund beim Schalter. Der Dialog zeigt
 
 1. **die Reihen ohne Kostenstelle**, jede mit einem Häkchen *Kostenstelle anlegen für diese Reihen* (alle angehakt) – mit dem Namen
    der Reihe oder der Kostenstelle, die diesen Namen schon hat;

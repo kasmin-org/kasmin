@@ -392,6 +392,103 @@ class CampFolderInBackgroundTest extends TestCase
         $this->assertSame('done', PrintJob::query()->findOrFail($own)->status);
     }
 
+    /** Starts the camp folder over REST and makes it to the end (three blocks of two). */
+    private function made(string $token): PrintJob
+    {
+        $id = (int) $this->withToken($token)->postJson($this->url('/jobs'))->assertStatus(202)->json('data.id');
+        $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$id.'/continue');
+        $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$id.'/continue')->assertOk()->assertJsonPath('data.status', 'done');
+
+        return PrintJob::query()->findOrFail($id);
+    }
+
+    /** Review 0.49 / 7B (feedback round 02e): the people of a job are kept only while it is made, then only their number. */
+    public function test_a_job_forgets_its_people_when_it_ends_and_keeps_their_number(): void
+    {
+        $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
+        $id = (int) $this->withToken($token)->postJson($this->url('/jobs'))->assertStatus(202)->json('data.id');
+        $this->assertCount(5, (array) PrintJob::query()->findOrFail($id)->person_ids, 'needed while it is made');
+        $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$id.'/continue');
+        $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$id.'/continue')->assertOk()->assertJsonPath('data.status', 'done')->assertJsonPath('data.people', 5);
+        $job = PrintJob::query()->findOrFail($id);
+        $this->assertSame([null, 5], [$job->person_ids, $job->stats['people'] ?? null]);
+        $this->withToken($token)->getJson('/api/v1/camp-folder/jobs/'.$id)->assertOk()->assertJsonPath('data.people', 5);
+
+        // A failed job as well (anonymising a child ends the running one).
+        $again = (int) $this->withToken($token)->postJson($this->url('/jobs'))->json('data.id');
+        $this->actAs($this->admin);
+        app(Privacy::class)->anonymise($this->children[4], 'request');
+        $failed = PrintJob::query()->findOrFail($again);
+        $this->assertSame(['failed', null, 5], [$failed->status, $failed->person_ids, $failed->stats['people'] ?? null]);
+        $this->assertSame('expired', PrintJob::query()->findOrFail($id)->status, 'the finished one goes too: the child is registered for its event');
+
+        // Jobs that ended before the update forget their people with the migration.
+        $old = PrintJob::query()->findOrFail($id);
+        $old->forceFill(['person_ids' => [1, 2, 3], 'stats' => ['children' => 3]])->save();
+        $running = PrintJob::query()->create(['kind' => CampFolderJobs::KIND, 'event_id' => $this->event->id, 'status' => PrintJobs::RUNNING, 'person_ids' => [7, 8], 'mail_ids' => [], 'blocks' => 1, 'done' => 0, 'stats' => []]);
+        (require database_path('migrations/2028_01_05_000200_forget_the_people_of_finished_camp_folders.php'))->up();
+        $old->refresh();
+        $this->assertSame([null, 3, 3], [$old->person_ids, $old->stats['people'] ?? null, $old->stats['children'] ?? null]);
+        $this->assertSame([7, 8], $running->refresh()->person_ids, 'a running job still needs them');
+    }
+
+    /** Review 0.49 / 8B: "Make it again" – the file of the folder before goes as soon as the new one is done, not a day later. */
+    public function test_a_new_folder_of_the_event_deletes_the_file_of_the_one_before_once_it_is_done(): void
+    {
+        $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
+        $first = $this->made($token);
+        $id = (int) $this->withToken($token)->postJson($this->url('/jobs'))->assertStatus(202)->json('data.id');
+        $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$id.'/continue');
+        // While the new one is made, the one before can still be downloaded.
+        $this->assertSame('done', $first->refresh()->status);
+        Storage::disk('local')->assertExists((string) $first->file);
+        $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$id.'/continue')->assertOk()->assertJsonPath('data.status', 'done');
+        $this->assertSame(['expired', null], [$first->refresh()->status, $first->file]);
+        Storage::disk('local')->assertMissing('print-jobs/'.$first->id);
+        $new = PrintJob::query()->findOrFail($id);
+        Storage::disk('local')->assertExists((string) $new->file);
+        $this->assertSame($new->id, CampFolderJobs::latest($this->event)?->id);
+
+        // The folder of another event stays.
+        $other = Event::query()->create(['title' => 'Autumn camp', 'starts_at' => '2027-10-01 09:00', 'ends_at' => '2027-10-03 16:00', 'status' => 'open']);
+        Participation::query()->create(['event_id' => $other->id, 'person_id' => $this->children[0]->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+        $own = (int) $this->withToken($token)->postJson('/api/v1/events/'.$other->public_id.'/camp-folder/jobs')->assertCreated()->json('data.id');
+        $this->assertSame(['done', 'done'], [PrintJob::query()->findOrFail($own)->status, $new->refresh()->status]);
+    }
+
+    /** Review 0.49 / 9B: deleting the event deletes the files of its camp folders at once, not at the next run of the cron job. */
+    public function test_deleting_the_event_deletes_the_files_of_its_folders_at_once(): void
+    {
+        $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
+        $done = $this->made($token);
+        $running = (int) $this->withToken($token)->postJson($this->url('/jobs'))->assertStatus(202)->json('data.id');
+        Storage::disk('local')->assertExists((string) $done->file);
+        Storage::disk('local')->assertExists('print-jobs/'.$running.'/part-0.pdf');
+        $other = Event::query()->create(['title' => 'Autumn camp', 'starts_at' => '2027-10-01 09:00', 'ends_at' => '2027-10-03 16:00', 'status' => 'open']);
+        Participation::query()->create(['event_id' => $other->id, 'person_id' => $this->children[0]->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+        $kept = PrintJob::query()->findOrFail((int) $this->withToken($token)->postJson('/api/v1/events/'.$other->public_id.'/camp-folder/jobs')->assertCreated()->json('data.id'));
+
+        $this->event->participations()->delete();
+        DB::transaction(fn () => $this->event->delete());
+        $this->assertSame(0, PrintJob::query()->where('event_id', $this->event->id)->count());
+        Storage::disk('local')->assertMissing('print-jobs/'.$done->id);
+        Storage::disk('local')->assertMissing('print-jobs/'.$running);
+        Storage::disk('local')->assertExists((string) $kept->file);
+
+        // A deletion that is rolled back keeps the files.
+        $folder = $this->withToken($token)->postJson('/api/v1/events/'.$other->public_id.'/camp-folder/jobs')->json('data.id');
+        try {
+            DB::transaction(function () use ($other) {
+                $other->participations()->delete();
+                $other->delete();
+                throw new \RuntimeException('changed my mind');
+            });
+        } catch (\RuntimeException) {
+        }
+        $this->assertTrue(Event::query()->whereKey($other->id)->exists());
+        Storage::disk('local')->assertExists((string) PrintJob::query()->findOrFail((int) $folder)->file);
+    }
+
     /**
      * Review before 0.49: a database error in the template of a block comes wrapped (ViewException) and repeats the SQL with
      * its values. The job kept that message as its error – on the lists page, in REST and MCP –; now only the SQLSTATE, as for

@@ -42,7 +42,7 @@ class EventForm
         return $schema->components([
             Section::make(__('admin.event.singular'))->disabled(fn (?Event $record) => ! self::mayEdit($record))->columnSpanFull()->columns(['md' => 2])->schema([
                 TextInput::make('title')->label(__('admin.event.title'))->required()->maxLength(200)->columnSpanFull(),
-                Select::make('event_series_id')->label(__('admin.event.series'))->relationship('series', 'name')->createOptionForm([
+                Select::make('event_series_id')->searchable()->preload()->label(__('admin.event.series'))->relationship('series', 'name')->createOptionForm([
                     TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(200),
                 ]),
                 Select::make('status')->label(__('admin.event.status'))->options(__('events.event_status'))->default('draft')->required(),
@@ -146,10 +146,10 @@ class EventForm
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('participant_roles.for_guests_hint')),
                         Select::make('waitlist_order')->label(__('events.waitlist_order'))->multiple()->reorderable()->options(collect(__('events.waitlist_criteria'))->only(Waitlist::CRITERIA)->all())->columnSpanFull()
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.waitlist_order_hint')),
-                        Select::make('registration_form_id')->label(__('admin.event.registration_form'))->options(fn () => Form::query()->where('kind', 'registration')->get()->mapWithKeys(fn (Form $f) => [$f->id => $f->label()])->all())
+                        Select::make('registration_form_id')->searchable()->label(__('admin.event.registration_form'))->options(fn () => Form::query()->where('kind', 'registration')->get()->mapWithKeys(fn (Form $f) => [$f->id => $f->label()])->all())
                             ->columnSpanFull(),
                         // V3: who is no member at the start becomes a member of this type for the duration.
-                        Select::make('event_membership_type_id')->label(__('event_memberships.role_type'))->columnSpanFull()
+                        Select::make('event_membership_type_id')->searchable()->label(__('event_memberships.role_type'))->columnSpanFull()
                             ->options(fn () => MembershipType::query()->where('validity', 'event')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.role_type_hint')),
                     ]),
@@ -192,14 +192,14 @@ class EventForm
                         DatePicker::make('due_date')->label(__('admin.finance.due_date'))
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.due_date_hint')),
                         TextInput::make('due_days')->label(__('admin.finance.due_days'))->numeric()->minValue(0),
-                        Select::make('membership_type_id')->label(__('admin.finance.membership_type'))->options(fn () => MembershipType::query()->where('validity', 'year')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
+                        Select::make('membership_type_id')->searchable()->label(__('admin.finance.membership_type'))->options(fn () => MembershipType::query()->where('validity', 'year')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                             ->visible(fn ($get) => $get('kind') === 'member')->required(fn ($get) => $get('kind') === 'member'),
                         Toggle::make('refundable')->label(__('admin.finance.refundable'))->inline(false)->live(),
                         TextInput::make('refund_until_days')->label(__('admin.finance.refund_until_days'))->numeric()->minValue(0)->visible(fn ($get) => (bool) $get('refundable'))
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.refund_until_hint')),
                         Toggle::make('confirms_place')->label(__('admin.finance.confirms_place'))->inline(false),
-                        Select::make('paid_add_group_id')->label(__('admin.finance.paid_add_group'))->options(fn () => Group::query()->where('kind', 'manual')->whereDoesntHave('roleAssignments')->orderBy('name')->pluck('name', 'id')->all()), // never a group with roles (V17)
-                        Select::make('paid_remove_group_id')->label(__('admin.finance.paid_remove_group'))->options(fn () => Group::query()->where('kind', 'manual')->orderBy('name')->pluck('name', 'id')->all()),
+                        Select::make('paid_add_group_id')->searchable()->label(__('admin.finance.paid_add_group'))->options(fn () => Group::query()->where('kind', 'manual')->whereDoesntHave('roleAssignments')->orderBy('name')->pluck('name', 'id')->all()), // never a group with roles (V17)
+                        Select::make('paid_remove_group_id')->searchable()->label(__('admin.finance.paid_remove_group'))->options(fn () => Group::query()->where('kind', 'manual')->orderBy('name')->pluck('name', 'id')->all()),
                         Toggle::make('discounts_apply')->label(__('admin.finance.discounts_apply'))->default(true)->inline(false)
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.discounts_apply_hint')),
                         AccountingFields::revenueAccount(__('accounting.fields.installment_revenue_hint')),
@@ -215,7 +215,7 @@ class EventForm
                         DateTimePicker::make('opens_at')->label(__('public.opens_at'))->seconds(false)->required(),
                         DateTimePicker::make('closes_at')->label(__('public.closes_at'))->seconds(false)->after('opens_at')->required($offers),
                         TextInput::make('min_events')->label(__('admin.event.round_min_events'))->numeric()->minValue(0)->maxValue(20)->default(0)->visible(fn ($get) => $get('kind') === 'selection')->dehydrateStateUsing(fn ($state) => (int) $state),
-                        Select::make('group_id')->label(__('admin.event.round_group'))->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())->visible($offers),
+                        Select::make('group_id')->searchable()->label(__('admin.event.round_group'))->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())->visible($offers),
                     ]),
             ]),
         ]);

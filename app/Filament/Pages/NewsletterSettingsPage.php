@@ -67,7 +67,7 @@ class NewsletterSettingsPage extends SettingsPage
         return [
             Section::make(__('newsletter.settings'))->description(__('newsletter.settings_intro'))->columns(['md' => 2])->schema([
                 Toggle::make(Newsletter::ENABLED)->label(__('newsletter.enabled'))->inline(false)->live()->helperText(__('newsletter.enabled_hint')),
-                Select::make(Newsletter::FORM)->label(__('newsletter.form'))->helperText(__('newsletter.form_hint'))
+                Select::make(Newsletter::FORM)->searchable()->label(__('newsletter.form'))->helperText(__('newsletter.form_hint'))
                     ->options(fn () => PublicForm::query()->where('kind', 'newsletter')->where('active', true)->orderBy('id')->get()->mapWithKeys(fn (PublicForm $f) => [$f->id => $f->titleText()])->all())
                     ->required(fn ($get) => (bool) $get(Newsletter::ENABLED)),
                 Toggle::make('newsletter_ask')->label(__('newsletter.ask'))->inline(false)->helperText(__('newsletter.ask_hint')),

@@ -4,12 +4,10 @@
         <label class="grid gap-1">{{ __('accounting.reports.report') }}
             <select wire:model.live="report" style="{{ $field }}">@foreach ($this->reports() as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></label>
         @if (in_array($report, ['income', 'cash', 'cost_centers', 'budget', 'funds', 'fixed_assets', 'journal'], true))
-            <label class="grid gap-1">{{ __('accounting.period') }}
-                <select wire:model.live="period" style="{{ $field }}">@foreach ($periods as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></label>
+            <x-combobox wire:model.live="period" :options="$periods" :current="$this->period" :label="__('accounting.period')" :input-style="$field" />
         @endif
         @if (in_array($report, ['income', 'cash', 'budget'], true) && $centers !== [])
-            <label class="grid gap-1">{{ __('accounting.cost_center') }}
-                <select wire:model.live="costCenter" style="{{ $field }}"><option value="">{{ __('accounting.reports.all') }}</option>@foreach ($centers as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></label>
+            <x-combobox wire:model.live="costCenter" :options="['' => __('accounting.reports.all')] + $centers" :current="$this->costCenter" :label="__('accounting.cost_center')" :input-style="$field" />
         @endif
         @if (in_array($report, ['balance', 'assets', 'open_items', 'advances', 'payables'], true))
             <label class="grid gap-1">{{ __('accounting.reports.on_day') }}<input type="date" wire:model.live="day" style="{{ $field }}"></label>
@@ -18,8 +16,7 @@
             <label class="grid gap-1">{{ __('statements.assets.compare') }}<input type="date" wire:model.live="compare" style="{{ $field }}"></label>
         @endif
         @if ($report === 'ledger')
-            <label class="grid gap-1">{{ __('accounting.account') }}
-                <select wire:model.live="account" style="{{ $field }}"><option value="">–</option>@foreach ($accounts as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></label>
+            <x-combobox wire:model.live="account" :options="['' => '–'] + $accounts" :current="$this->account" :label="__('accounting.account')" :input-style="$field" />
             <label class="grid gap-1">{{ __('accounting.periods.from') }}<input type="date" wire:model.live="from" style="{{ $field }}"></label>
             <label class="grid gap-1">{{ __('accounting.periods.to') }}<input type="date" wire:model.live="to" style="{{ $field }}"></label>
         @endif

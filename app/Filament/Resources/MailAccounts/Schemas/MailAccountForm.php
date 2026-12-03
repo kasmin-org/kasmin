@@ -2,8 +2,12 @@
 
 namespace App\Filament\Resources\MailAccounts\Schemas;
 
+use App\Models\MailAccount;
+use App\Support\Auth\Permissions;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -20,14 +24,28 @@ class MailAccountForm
                 TextInput::make('from_address')->label(__('admin.mail.from_address'))->email()->required()->maxLength(254),
                 TextInput::make('reply_to')->label(__('admin.mail.reply_to'))->email()->maxLength(254)->hintIcon(...$hint('reply_to')),
             ]),
+            // Feedback round 02e (before: global settings): test mode as a toggle; the address only while it is on, then needed.
+            // Stored next to the account (settings mail_test_address; empty = off), by the pages (SavesSender).
+            Section::make(__('admin.mail.test_mode'))->description(__('admin.mail.test_mode_hint'))->columns(2)->visible(fn () => Permissions::administrator())->schema([
+                Toggle::make('mail_test_mode')->label(__('admin.mail.test_mode_switch'))->live()->columnSpanFull(),
+                TextInput::make('mail_test_address')->label(__('admin.mail.test_mode_address'))->email()->maxLength(254)
+                    ->visible(fn ($get) => (bool) $get('mail_test_mode'))->required(fn ($get) => (bool) $get('mail_test_mode')),
+            ]),
+            // 02e: how mails leave Kasmin decides who signs with DKIM. Only for a relay without signature and for direct
+            // delivery Kasmin signs, so only then the DKIM fields are shown (hidden fields are not saved: data kept from
+            // before stays as it is, unused).
             Section::make(__('admin.mail.account'))->columns(2)->schema([
-                Select::make('delivery')->label(__('admin.mail.delivery'))->options(['smtp' => __('admin.mail.delivery_smtp'), 'direct' => __('admin.mail.delivery_direct')])
-                    ->default('smtp')->required()->live()->hintIcon(...$hint('delivery')),
+                Radio::make('delivery')->label(__('admin.mail.delivery_via'))->options([
+                    'smtp' => __('admin.mail.delivery_provider'), 'relay' => __('admin.mail.delivery_relay'), 'direct' => __('admin.mail.delivery_direct'),
+                ])->descriptions([
+                    'smtp' => __('admin.mail.delivery_provider_hint'), 'relay' => __('admin.mail.delivery_relay_hint'), 'direct' => __('admin.mail.delivery_direct_hint'),
+                ])->default('smtp')->required()->in(MailAccount::DELIVERIES)->live()->columnSpanFull(),
             ]),
-            Section::make('DKIM')->description(__('admin.mail.dkim_hint'))->columns(2)->schema([
-                TextInput::make('dkim_domain')->label(__('admin.mail.dkim_domain')),
-                TextInput::make('dkim_selector')->label(__('admin.mail.dkim_selector'))->alphaDash(),
-            ]),
+            Section::make('DKIM')->description(__('admin.mail.dkim_signing_hint'))->columns(2)
+                ->visible(fn ($get) => in_array($get('delivery'), ['relay', 'direct'], true))->schema([
+                    TextInput::make('dkim_domain')->label(__('admin.mail.dkim_domain'))->maxLength(253)->helperText(__('admin.mail.dkim_domain_hint')),
+                    TextInput::make('dkim_selector')->label(__('admin.mail.dkim_selector'))->alphaDash()->maxLength(63)->helperText(__('admin.mail.dkim_selector_hint')),
+                ]),
             Section::make('SMTP')->columns(2)->visible(fn ($get) => $get('delivery') !== 'direct')->schema([
                 TextInput::make('smtp_host')->label(__('admin.mail.host'))->required(),
                 TextInput::make('smtp_port')->label(__('admin.mail.port'))->numeric()->default(465)->required(),

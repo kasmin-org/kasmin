@@ -178,6 +178,14 @@ class MailTemplateDefaults
                 'Cancellation of {{ event.title }}: {{ registration.child }}',
                 '<p>{{ salutation }}</p><p>{{ registration.child }} is no longer registered for <strong>{{ event.title }}</strong>; the place is passed on. Open invoices for it are corrected.</p><p>If this is a mistake, please answer this e-mail right away.</p><p>Kind regards<br>{{ organisation.name }}</p>',
             ]],
+            // Feedback round 02e: the notice when an event is cancelled, to everybody still registered (also the waitlist).
+            'event_cancelled' => ['registration', 'guardians', ['de' => 'Absage der Veranstaltung', 'en' => 'Event cancelled'], [
+                'Abgesagt: {{ event.title }}',
+                '<p>{{ salutation }}</p><p>leider müssen wir <strong>{{ event.title }}</strong> ({{ event.starts_at }} – {{ event.ends_at }}) absagen: Die Veranstaltung findet nicht statt. Das betrifft die Anmeldung von {{ registration.child }}.</p><p>Was mit bereits bezahlten Beträgen geschieht, teilen wir Ihnen gesondert mit. Bei Fragen antworten Sie bitte auf diese E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
+            ], [
+                'Cancelled: {{ event.title }}',
+                '<p>{{ salutation }}</p><p>unfortunately we have to cancel <strong>{{ event.title }}</strong> ({{ event.starts_at }} – {{ event.ends_at }}): the event does not take place. This concerns the registration of {{ registration.child }}.</p><p>We will tell you separately what happens with amounts already paid. If you have questions, please answer this e-mail.</p><p>Kind regards<br>{{ organisation.name }}</p>',
+            ]],
             'offer_expired' => ['waitlist', 'guardians', ['de' => 'Platzangebot abgelaufen', 'en' => 'Offer expired'], [
                 'Platzangebot abgelaufen: {{ event.title }}',
                 '<p>{{ salutation }}</p><p>das Platzangebot für {{ registration.child }} bei <strong>{{ event.title }}</strong> ist abgelaufen, weil wir bis zur Frist keine Antwort bekommen haben. Der Platz geht an die nächste Person auf der Warteliste.</p><p>Wenn Sie weiter Interesse haben, melden Sie {{ registration.child }} bitte im Portal neu an oder antworten Sie auf diese E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',

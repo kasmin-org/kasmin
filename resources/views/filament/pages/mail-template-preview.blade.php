@@ -12,11 +12,7 @@
                 </label>
             @endif
         @endif
-        <label class="text-sm">{{ __('admin.event.singular') }}<br>
-            <select wire:model.live="event" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%"><option value="">{{ __('admin.mail.preview_sample') }}</option>
-                @foreach ($events as $id => $title)<option value="{{ $id }}">{{ $title }}</option>@endforeach
-            </select>
-        </label>
+        <x-combobox wire:model.live="event" :options="['' => __('admin.mail.preview_sample')] + $events" :current="$this->event" :label="__('admin.event.singular')" />
         <label class="text-sm">{{ __('admin.mail.preview_width') }}<br>
             <select wire:model.live="width" class="rounded-lg border-gray-300 dark:bg-white/5">
                 <option value="desktop">{{ __('admin.mail.preview_desktop') }}</option><option value="phone">{{ __('admin.mail.preview_phone') }}</option>

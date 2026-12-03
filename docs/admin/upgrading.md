@@ -166,7 +166,7 @@ Kasmin writes a database backup every night (02:30, needs the cron job) to `stor
 (*Administration → Global settings → Keep daily backups*); backups before upgrades are kept. *Administration → System → System status* shows the last one. `php artisan kasmin:backup`
 makes one at once. **Copy the backups to another place too**: they are on the same server, and they contain personal data. Uploaded files
 and the `.env` file with the `APP_KEY` are not included; without this key, encrypted data such as safety sheets cannot be read.
-**Save the key once, apart from the backups**: *Administration → System → System status → Save the key* shows it or downloads it
+**Save the key once, apart from the backups**: *Administration → System → Backups → Save the key* (on this page since the feedback round 02e) shows it or downloads it
 as a file encrypted with a password of your choice – see [System → Saving the key](system.md#saving-the-key).
 
 ### Backups in the browser

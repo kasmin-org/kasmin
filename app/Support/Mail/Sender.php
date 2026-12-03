@@ -97,8 +97,9 @@ class Sender
         try {
             $profile = SenderProfile::main();
             $email = $this->build($mail, $profile, $account);
-            if ($account !== null && $account->dkim_private_key && MailDns::canSignDkim()) {
-                $email = (new DkimSigner($account->dkim_private_key, (string) ($account->dkim_domain ?: Str::after($profile->from_address ?? '', '@')), (string) $account->dkim_selector))->sign($email);
+            // 02e: only where Kasmin signs (relay without signature, direct delivery); the provider signs its own mails.
+            if ($account !== null && $account->signsDkim() && $account->dkim_private_key && MailDns::canSignDkim()) {
+                $email = (new DkimSigner($account->dkim_private_key, $account->dkimDomain(Str::after($profile->from_address ?? '', '@')), (string) $account->dkim_selector))->sign($email);
             }
             $account?->isDirect() ? $this->sendDirect($email, self::testAddress() ?? $mail->to_address) : $this->transport($account)->send($email);
             $mail->forceFill(['status' => 'sent', 'sent_at' => now(), 'last_error' => null])->save();

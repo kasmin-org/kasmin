@@ -68,7 +68,7 @@ class CostCenterResource extends Resource
             TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(120)->unique(ignoreRecord: true),
             Radio::make('carries')->label(__('accounting.cost_centers.kind'))->boolean(__('accounting.cost_centers.carries'), __('accounting.cost_centers.allocated'))
                 ->default(true)->live()->helperText(__('accounting.cost_centers.kind_hint'))->disabledOn('edit'),
-            Select::make('fund_id')->label(__('accounting.fund'))->options(fn () => Fund::query()->orderByDesc('is_default')->orderBy('name')->pluck('name', 'id')->all())
+            Select::make('fund_id')->searchable()->label(__('accounting.fund'))->options(fn () => Fund::query()->orderByDesc('is_default')->orderBy('name')->pluck('name', 'id')->all())
                 ->visible(fn ($get) => Accounting::funds() && (bool) $get('carries'))->placeholder(__('accounting.funds.default')),
             TextInput::make('sort')->label(__('accounting.sort'))->numeric()->default(0),
         ]);
@@ -91,7 +91,7 @@ class CostCenterResource extends Resource
                 ->visible(fn () => self::canCreate())
                 ->schema(fn (CostCenter $record) => [
                     Text::make($record->carries ? __('accounting.cost_centers.to_allocated_hint') : __('accounting.cost_centers.to_carries_hint')),
-                    Select::make('fund_id')->label(__('accounting.fund'))->visible(! $record->carries && Accounting::funds())
+                    Select::make('fund_id')->searchable()->label(__('accounting.fund'))->visible(! $record->carries && Accounting::funds())
                         ->options(fn () => Fund::query()->orderByDesc('is_default')->orderBy('name')->pluck('name', 'id')->all()),
                 ])
                 ->action(fn (CostCenter $record, array $data) => self::attempt(fn () => app(CostCenters::class)->setCarries($record, ! $record->carries, isset($data['fund_id']) ? Fund::query()->whereKey((int) $data['fund_id'])->first() : null))),
@@ -134,7 +134,7 @@ class CostCenterResource extends Resource
                         ->options(['move' => __('accounting.cost_centers.move'), 'delete' => __('accounting.cost_centers.delete_bookings')])
                         ->disableOptionWhen(fn (string $value) => $value === 'delete' && ! $info['manual_only'])
                         ->helperText($info['manual_only'] ? null : (string) __('accounting.cost_centers.only_manual')),
-                    Select::make('target')->label(__('accounting.cost_centers.move_to'))->visible(fn ($get) => $get('mode') === 'move')->required(fn ($get) => $get('mode') === 'move')
+                    Select::make('target')->searchable()->label(__('accounting.cost_centers.move_to'))->visible(fn ($get) => $get('mode') === 'move')->required(fn ($get) => $get('mode') === 'move')
                         ->options(fn () => CostCenter::query()->whereKeyNot($record->id)->orderBy('name')->pluck('name', 'id')->all()),
                     TextInput::make('typed')->label(__('accounting.cost_centers.type_sentence', ['sentence' => CostCenters::confirmation($info['count'])]))
                         ->visible(fn ($get) => $get('mode') === 'delete')->required(fn ($get) => $get('mode') === 'delete'),

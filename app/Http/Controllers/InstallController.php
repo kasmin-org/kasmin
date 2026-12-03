@@ -12,6 +12,7 @@ use App\Support\Mail\SmtpCheckFailed;
 use App\Support\System\DatabaseEngine;
 use App\Support\System\DatabaseServer;
 use App\Support\System\Disclaimer;
+use App\Support\System\PublicUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -46,6 +47,9 @@ class InstallController extends Controller
             'databaseTooOld' => app(DatabaseServer::class)->supported() === false ? $this->databaseTooOld() : null,
             // In a container the KASMIN_* variables fill the form (0.39); the mail server also from the set-up script (02b).
             'given' => EnvConfig::form() + InstallMail::given(),
+            // 02e: the public address – the variable of a container, else the address this page was opened with.
+            'publicUrl' => EnvConfig::value('KASMIN_PUBLIC_URL') ?? PublicUrl::fromRequest($request),
+            'publicUrlGiven' => EnvConfig::value('KASMIN_PUBLIC_URL') !== null,
         ]);
     }
 
@@ -65,6 +69,12 @@ class InstallController extends Controller
             'organisation' => ['required', 'string', 'max:200'],
             'admin_name' => ['required', 'string', 'max:200'],
             'admin_email' => ['required', 'email', 'max:254'],
+            // 02e: the public address the form shows for confirmation; left out (an older form), the address of this request.
+            'public_url' => ['nullable', 'string', 'max:200', function (string $attribute, mixed $value, \Closure $fail) {
+                if (($problem = PublicUrl::problem((string) $value)) !== null) {
+                    $fail($problem);
+                }
+            }],
             // 0.39 (Q3b): the accounting and, with it, budgets, cost centres and funds (left out: as before, accounting on, the others off).
             'accounting' => ['sometimes', 'in:yes,no'],
             'budgets' => ['sometimes', 'boolean'], 'cost_centers' => ['sometimes', 'boolean'],
@@ -110,6 +120,7 @@ class InstallController extends Controller
 
         $accounting = ['accounting' => ($data['accounting'] ?? 'yes') === 'yes', 'budgets' => $request->boolean('budgets'), 'cost_centers' => $request->boolean('cost_centers'), 'funds' => $request->boolean('funds')];
         $this->installer->install($data['organisation'], $data['locale'], $data['defaults'] === 'none' ? 'none' : $data['locale'], $data['admin_name'], $data['admin_email'], $data['template'] ?? 'camp', $accounting, $mail);
+        PublicUrl::confirm((string) ($data['public_url'] ?? PublicUrl::fromRequest($request)));
         app(Disclaimer::class)->accept('web', $data['admin_name'].' <'.mb_strtolower($data['admin_email']).'>');
         app(InstallToken::class)->forget();
         InstallMail::forgetEnv(); // the data of the set-up script are in the database now

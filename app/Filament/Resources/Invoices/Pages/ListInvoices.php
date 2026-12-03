@@ -87,7 +87,7 @@ class ListInvoices extends ListRecords
                 ->visible(fn () => Money::canManage())
                 ->modalDescription(__('admin.finance.invoice_run_hint'))
                 ->schema([
-                    Select::make('event_id')->label(__('finance.event'))->required()->live()
+                    Select::make('event_id')->searchable()->label(__('finance.event'))->required()->live()
                         ->options(fn () => Event::query()->whereHas('installments')->orderByDesc('starts_at')->pluck('title', 'id')->all()),
                     Select::make('installment_id')->label(__('admin.finance.installment'))->required()
                         ->options(fn (Get $get) => EventInstallment::query()->where('event_id', (int) $get('event_id'))->orderBy('sort')->get()

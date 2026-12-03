@@ -4,8 +4,12 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\NotificationsPage;
+use App\Filament\Pages\PrivacyPage;
 use App\Filament\Support\Areas;
 use App\Filament\Support\InitialsAvatar;
+use App\Filament\Support\PageExplanation;
+use App\Filament\Support\SettingsSearch;
+use App\Http\Middleware\RememberPublicAddress;
 use App\Http\Middleware\RequireFullLogin;
 use App\Http\Middleware\RequireSecondFactor;
 use App\Http\Middleware\SetLocale;
@@ -42,8 +46,10 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->colors(['primary' => Color::hex('#1DA029')])
-            ->brandLogo(fn () => asset('brand/kasmin-logo-horizontal.svg'))
-            ->darkModeBrandLogo(fn () => asset('brand/kasmin-logo-horizontal-on-dark.svg'))
+            // 02d: the logo is the way to the dashboard (it has no entry among the areas), its text says so.
+            ->brandLogo(fn () => view('filament.brand', ['dark' => false]))
+            ->darkModeBrandLogo(fn () => view('filament.brand', ['dark' => true]))
+            ->homeUrl(fn (): string => Dashboard::getUrl())
             ->brandLogoHeight('2rem')
             ->favicon(asset('favicon.svg'))
             ->defaultAvatarProvider(InitialsAvatar::class)
@@ -58,6 +64,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_START, fn () => view('components.needs-javascript', ['blocking' => true]))
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => view('filament.areas.top'))
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn () => view('filament.areas.side'))
+            // 02d: on screens where the search field would push the areas out of the bar it is a button (theme.css).
+            ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_START, fn () => view('filament.search-toggle'))
             ->userMenuItems([
                 Action::make('notifications')->label(fn () => __('mail.notifications'))->icon('heroicon-o-bell')->url(fn () => NotificationsPage::getUrl())
                     ->visible(fn () => NotificationsPage::canAccess()),
@@ -69,7 +77,14 @@ class AdminPanelProvider extends PanelProvider
                 ? view('filament.proxy-warning', ['warnings' => $warnings, 'url' => ProxyMonitor::settingsUrl()]) : '')
             // 0.46: the bell with the notifications for the person itself (a letters PDF is ready), polling while one is made.
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => Livewire::mount(NotificationBell::class))
-            ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_AFTER, fn () => view('filament.help-link', ['url' => Docs::forRoute(request()->route()?->getName())]))
+            // 02e: the search field of the settings pages; when the open page has no match, it shows matches on the other ones.
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, fn (array $scopes) => ($page = SettingsSearch::pageOf($scopes)) !== null
+                ? view('filament.settings-search', ['entries' => SettingsSearch::forBrowser($page), 'search' => $page !== PrivacyPage::class]) : '', scopes: SettingsSearch::PAGES)
+            // 02h: under the heading what the page is for, then the link to its help.
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_AFTER, fn (array $scopes) => view('filament.page-intro', [
+                'explanation' => PageExplanation::forScopes($scopes),
+                'url' => Docs::forRoute(request()->route()?->getName()),
+            ]))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
@@ -92,6 +107,7 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 RequireSecondFactor::class,
+                RememberPublicAddress::class, // 02e: the proposal while no public address is set
             ])
             // Also on later Livewire requests: links in mails never open the admin interface.
             ->authMiddleware([RequireFullLogin::class], isPersistent: true);

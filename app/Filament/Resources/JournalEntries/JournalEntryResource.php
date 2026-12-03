@@ -104,14 +104,14 @@ class JournalEntryResource extends Resource
                 Select::make('account')->label(__('accounting.account'))->required()->searchable()->options($accounts)->live()->columnSpan(['md' => 2]),
                 MoneyInput::input('debit', __('accounting.debit')),
                 MoneyInput::input('credit', __('accounting.credit')),
-                Select::make('cost_center')->label(__('accounting.cost_center'))->visible(fn ($get) => Accounting::costCenters() && $isResult($get))
+                Select::make('cost_center')->searchable()->label(__('accounting.cost_center'))->visible(fn ($get) => Accounting::costCenters() && $isResult($get))
                     ->options(fn ($get) => CostCenter::query()->whereHas('periods', fn ($q) => $q->whereKey(Period::of($get('../../date') ?? now())->id ?? 0))->orderBy('name')->pluck('name', 'id')->all())
                     ->placeholder(__('accounting.cost_centers.default_placeholder'))->live(),
                 // The event of the line (0.33): only events of the cost centre chosen; empty cost centre: the one of the event.
                 Select::make('event')->label(__('accounting.event'))->visible($isResult)->searchable()
                     ->options(fn ($get) => AccountingFields::events(filled($get('cost_center')) ? (int) $get('cost_center') : null))
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.event_hint')),
-                Select::make('fund')->label(__('accounting.fund'))->visible(fn ($get) => Accounting::funds() && $isFund($get))
+                Select::make('fund')->searchable()->label(__('accounting.fund'))->visible(fn ($get) => Accounting::funds() && $isFund($get))
                     ->options(fn () => Fund::query()->orderByDesc('is_default')->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('person_id')->label(__('accounting.reports.person'))->visible($isPersonal)->searchable()
                     ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($query) => $query->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
@@ -140,9 +140,9 @@ class JournalEntryResource extends Resource
             SelectFilter::make('kind')->label(__('accounting.kind'))->options(__('accounting.kinds')),
             SelectFilter::make('for_event')->label(__('accounting.event'))->options(fn () => AccountingFields::bookedEvents())->searchable()
                 ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('event_id', (int) $data['value'])) : $query),
-            SelectFilter::make('in_period')->label(__('accounting.period'))->options(fn () => Period::query()->orderByDesc('starts_on')->pluck('name', 'id')->all())
+            SelectFilter::make('in_period')->searchable()->label(__('accounting.period'))->options(fn () => Period::query()->orderByDesc('starts_on')->pluck('name', 'id')->all())
                 ->query(fn (Builder $query, array $data) => ($p = Period::query()->whereKey((int) ($data['value'] ?? 0))->first()) !== null ? $query->whereBetween('date', [$p->starts_on->toDateString(), $p->ends_on->toDateString()]) : $query),
-            SelectFilter::make('on_account')->label(__('accounting.account'))->options(fn () => Account::query()->orderBy('sort')->pluck('name', 'id')->all())
+            SelectFilter::make('on_account')->searchable()->label(__('accounting.account'))->options(fn () => Account::query()->orderBy('sort')->pluck('name', 'id')->all())
                 ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('account_id', $data['value'])) : $query),
         ])->recordActions([
             Action::make('lines')->label(__('accounting.show'))->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)

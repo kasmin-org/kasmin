@@ -400,7 +400,7 @@ class RecurrencesTest extends TestCase
         $this->assertSame(['Club house', 'Library', 'Library'], collect($dates)->map(fn (Event $e) => $e->refresh()->location)->all());
 
         $this->register($dates[2]);
-        Livewire::test(EditEvent::class, ['record' => $dates[2]->getRouteKey()])->callAction('cancel_event')->assertHasNoActionErrors();
+        Livewire::test(EditEvent::class, ['record' => $dates[2]->getRouteKey()])->callAction('cancel_event', data: ['confirm' => 'cancel'])->assertHasNoActionErrors();
         $this->assertSame('cancelled', $dates[2]->refresh()->status);
         Livewire::test(EditEvent::class, ['record' => $dates[2]->getRouteKey()])->assertActionHidden('cancel_event')->callAction('reinstate_event', data: ['status' => 'open'])->assertHasNoActionErrors();
         $this->assertSame('open', $dates[2]->refresh()->status);

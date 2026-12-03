@@ -78,6 +78,8 @@ class SystemStatus
         if (self::debugExposed()) {
             $checks[] = ['key' => 'debug', 'label' => __('system.debug.label'), 'status' => 'error', 'detail' => __('system.debug.on'), 'url' => self::docsUrl('admin/system')];
         }
+        // 02e: the public address (links of every mail) – red while it is missing or invalid, with the proposal.
+        $checks[] = PublicUrl::check();
         // P08 (0.46.2): in production one log file per day and only warnings and errors.
         if (app()->isProduction() && ($problem = self::logProblem()) !== null) {
             $checks[] = ['key' => 'log', 'label' => __('system.log.label'), 'status' => 'warning', 'detail' => __('system.log.'.$problem), 'url' => self::docsUrl('admin/system')];
@@ -180,6 +182,7 @@ class SystemStatus
         $saved = app(KeyBackup::class)->lastSaved();
         $checks[] = [
             'key' => 'app_key', 'label' => __('system.key_backup.title'), 'status' => $saved === null ? 'warning' : 'ok', 'url' => KeyBackup::docsUrl(),
+            'page' => ['url' => KeyBackup::pageUrl(), 'label' => __('system.key_backup.on_backups_page')],
             'detail' => $saved === null ? __('system.key_backup.never_short') : __('system.key_backup.saved_short', ['date' => $saved['at']->isoFormat('LL')]),
         ];
         $remote = RemoteBackup::configured() ? RemoteBackup::state() : null;
@@ -281,6 +284,19 @@ class SystemStatus
             $notifications->resolve('database_version');
         }
 
+        // 02e: no (valid) public address – one notification, mailed once, resolved once it is confirmed.
+        $public = PublicUrl::check();
+        if ($public['status'] === 'error') {
+            $text = fn (string $locale) => PublicUrl::get() === null
+                ? __('system.public_url.notification', ['proposal' => PublicUrl::proposal() ?? '–'], $locale)
+                : __('system.public_url.notification_invalid', ['url' => (string) PublicUrl::get(), 'problem' => (string) PublicUrl::problem((string) PublicUrl::get(), $locale)], $locale);
+            $notifications->raise('public_url_missing', 'danger',
+                ['de' => (string) __('system.public_url.notification_title', [], 'de'), 'en' => (string) __('system.public_url.notification_title', [], 'en')],
+                ['de' => (string) $text('de'), 'en' => (string) $text('en')], PublicUrl::settingsUrl());
+        } else {
+            $notifications->resolve('public_url_missing');
+        }
+
         // S1: reminded until the key is saved; a new key has to be saved again.
         if (app(KeyBackup::class)->isSaved()) {
             $notifications->resolve('app_key_not_saved');
@@ -288,7 +304,7 @@ class SystemStatus
             $notifications->raise('app_key_not_saved', 'warning',
                 ['de' => (string) __('system.key_backup.notification_title', [], 'de'), 'en' => (string) __('system.key_backup.notification_title', [], 'en')],
                 ['de' => (string) __('system.key_backup.notification', [], 'de'), 'en' => (string) __('system.key_backup.notification', [], 'en')],
-                url('/admin/system').'#key-backup');
+                KeyBackup::pageUrl());
         }
 
         // P02 (0.46.2): files that the web server delivers although it must not.

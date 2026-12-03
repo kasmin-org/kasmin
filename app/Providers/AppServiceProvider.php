@@ -95,6 +95,17 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
+    /**
+     * 02e: every website may embed the public pages in embed mode. The session cookie must never reach such a frame, so an
+     * embedded page always acts as a guest: SameSite is "lax" or "strict", never "none" (or unset) from .env.
+     */
+    public static function keepTheSessionOutOfFrames(): void
+    {
+        if (! in_array(strtolower((string) config('session.same_site')), ['lax', 'strict'], true)) {
+            config(['session.same_site' => 'lax']);
+        }
+    }
+
     public function boot(): void
     {
         self::defineLogin();
@@ -105,6 +116,7 @@ class AppServiceProvider extends ServiceProvider
         }
         // PDFs carry only the characters they use, not the whole font: an invoice was 880 KB, every mail with one 1.2 MB.
         config(['dompdf.options.enable_font_subsetting' => true]);
+        self::keepTheSessionOutOfFrames();
         // Separate rate limits per purpose: anonymous "throttle:x,y" limits share one counter per IP across all
         // routes, so e.g. using login links or approvals would block requesting a login link.
         self::defineRateLimiters();

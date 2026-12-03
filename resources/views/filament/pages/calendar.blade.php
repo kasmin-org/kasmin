@@ -1,10 +1,6 @@
 <x-filament-panels::page>
     <x-filament::section :description="__('calendar.admin.hint')">
-        @if ($origins === [])
-            <p class="text-sm" style="margin-bottom:1rem;color:#b45309" data-calendar-origins>{{ __($admin ? 'calendar.admin.no_origins_admin' : 'calendar.admin.no_origins') }}</p>
-        @else
-            <p class="text-sm" style="margin-bottom:1rem" data-calendar-origins>{{ __('calendar.admin.origins', ['list' => implode(', ', $origins)]) }}</p>
-        @endif
+        <p class="text-sm" style="margin-bottom:1rem" data-calendar-embed>{{ __('calendar.admin.embed_any') }}</p>
         @foreach ($rows as $row)
             <div style="padding:.6rem 0;border-bottom:1px solid #e5e7eb" data-calendar-row>
                 <p class="text-sm font-semibold">{{ $row['name'] }}</p>

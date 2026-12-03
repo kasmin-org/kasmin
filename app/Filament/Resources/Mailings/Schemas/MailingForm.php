@@ -26,7 +26,7 @@ class MailingForm
         return $schema->components([
             Section::make(__('admin.mail.mailing'))->columns(2)->schema([
                 TextInput::make('name')->label(__('admin.mail.name'))->required(),
-                Select::make('mail_template_id')->label(__('admin.mail.template'))->required()
+                Select::make('mail_template_id')->searchable()->label(__('admin.mail.template'))->required()
                     // A mailing is about nothing in particular or about an event: templates of other groups (invoice,
                     // registration, membership) and mails of the system have placeholders a mailing cannot fill.
                     ->options(fn ($get) => MailTemplate::forMailings(filled($get('recipients.event_id')))->get()->mapWithKeys(fn (MailTemplate $t) => [$t->id => $t->label().' · '.__('admin.mail.groups.'.$t->groupKey())])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all())
@@ -41,8 +41,8 @@ class MailingForm
             Section::make(__('admin.mail.recipients'))->columns(2)->schema([
                 Toggle::make('is_newsletter')->label(__('newsletter.mailing'))->helperText(__('newsletter.mailing_hint'))->live()->columnSpanFull()
                     ->visible(fn (?Mailing $record) => Newsletter::enabled() || (bool) $record?->is_newsletter),
-                Select::make('recipients.group_ids')->label(__('admin.group.plural'))->multiple()->options(fn () => Group::query()->pluck('name', 'id')),
-                Select::make('recipients.event_id')->label(__('admin.event.singular'))->live()->options(fn () => Event::query()->orderByDesc('starts_at')->pluck('title', 'id')),
+                Select::make('recipients.group_ids')->searchable()->label(__('admin.group.plural'))->multiple()->options(fn () => Group::query()->pluck('name', 'id')),
+                Select::make('recipients.event_id')->searchable()->label(__('admin.event.singular'))->live()->options(fn () => Event::query()->orderByDesc('starts_at')->pluck('title', 'id')),
                 Select::make('recipients.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status')),
                 Select::make('routing')->visible(fn () => Children::used())->dehydratedWhenHidden()->label(__('admin.mail.routing'))->options(__('admin.mail.audiences'))->default('guardians')->required()->hidden(fn ($get) => (bool) $get('is_newsletter')),
                 Toggle::make('one_per_family')->label(__('admin.mail.one_per_family'))->default(true)->hidden(fn ($get) => (bool) $get('is_newsletter') || ! Children::used()),

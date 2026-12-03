@@ -18,6 +18,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   `RewriteEngine Off` and `RewriteBase`, which would switch Kasmin's off); other lines such as the PHP version stay. A redirect
   to `https://` in the old file no longer applies (set it at the hoster). An installation made with 0.52.0 and such a file:
   the system status shows `/.env` as delivered (*web protection*) – make the old `Rewrite…` lines in `.htaccess` comments via FTP.
+- **The list of Cloudflare is checked more strictly** (hardening): a range that overlaps an internal one (private, loopback,
+  reserved) refuses the answer – it would trust the headers of every computer in the own network –, the answer may have at most
+  64 KB, and a redirect is not followed.
 - **Links on the address of the installation everywhere.** After the login and confirmation mails (0.52.0), the remaining links
   that others get by mail no longer use the host of the request: the notifications of the administrators (a stranger who
   confirmed a sign-up with `Host: evil.example` put that host into the *new sign-up* mail), guest invitations, the mail about an

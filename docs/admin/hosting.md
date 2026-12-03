@@ -745,8 +745,9 @@ hour) asks `https://api.cloudflare.com/client/v4/ips` for them:
 
 - **once a day** (when the stored list is older than 20 hours), and **at once** when an administrator chooses Cloudflare and the
   list is missing or older than a day (the page says whether it worked);
-- the answer is **checked**: only IPv4 and IPv6 ranges with a prefix, none wider than `/8` or `/16`, at least one IPv4 range,
-  at most 200 – anything else refuses the whole answer;
+- the answer is **checked**: only IPv4 and IPv6 ranges with a prefix, none wider than `/8` or `/16`, none that overlaps an
+  internal range (`10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7` and the other private, loopback and reserved ones), at least one
+  IPv4 range, at most 200, at most 64 KB and without a redirect (since 0.52.1) – anything else refuses the whole answer;
 - it is stored in the database with its time (system status: *Cloudflare: 22 address ranges from 03.12.2026*);
 - a **failed** request keeps the last list; the next try comes an hour later (Cloudflare chosen) or six hours later (not
   chosen). After **3 days** without a new list the system status warns, and with Cloudflare chosen the administrators get a

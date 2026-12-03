@@ -774,8 +774,10 @@ Die Bereiche von Cloudflare sind **nicht Teil von Kasmin**; sie ändern sich ab 
 
 - **einmal am Tag** (wenn die gespeicherte Liste älter als 20 Stunden ist), und **sofort**, wenn eine Administratorin oder ein
   Administrator Cloudflare wählt und die Liste fehlt oder älter als einen Tag ist (die Seite sagt, ob es geklappt hat);
-- die Antwort wird **geprüft**: nur IPv4- und IPv6-Bereiche mit Präfix, keiner weiter als `/8` oder `/16`, mindestens ein
-  IPv4-Bereich, höchstens 200 – alles andere verwirft die ganze Antwort;
+- die Antwort wird **geprüft**: nur IPv4- und IPv6-Bereiche mit Präfix, keiner weiter als `/8` oder `/16`, keiner, der einen
+  internen Bereich überschneidet (`10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7` und die anderen privaten, Loopback- und
+  reservierten), mindestens ein IPv4-Bereich, höchstens 200, höchstens 64 KB und ohne Weiterleitung (seit 0.52.1) – alles
+  andere verwirft die ganze Antwort;
 - sie wird mit ihrer Uhrzeit in der Datenbank gespeichert (Systemstatus: *Cloudflare: 22 Adressbereiche vom 03.12.2026*);
 - eine **fehlgeschlagene** Abfrage behält die letzte Liste; der nächste Versuch kommt eine Stunde später (Cloudflare gewählt)
   oder sechs Stunden später (nicht gewählt). Nach **3 Tagen** ohne neue Liste warnt der Systemstatus, und mit Cloudflare

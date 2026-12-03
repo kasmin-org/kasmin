@@ -182,6 +182,7 @@ class SystemStatus
         $saved = app(KeyBackup::class)->lastSaved();
         $checks[] = [
             'key' => 'app_key', 'label' => __('system.key_backup.title'), 'status' => $saved === null ? 'warning' : 'ok', 'url' => KeyBackup::docsUrl(),
+            'page' => ['url' => KeyBackup::pageUrl(), 'label' => __('system.key_backup.on_backups_page')],
             'detail' => $saved === null ? __('system.key_backup.never_short') : __('system.key_backup.saved_short', ['date' => $saved['at']->isoFormat('LL')]),
         ];
         $remote = RemoteBackup::configured() ? RemoteBackup::state() : null;
@@ -303,7 +304,7 @@ class SystemStatus
             $notifications->raise('app_key_not_saved', 'warning',
                 ['de' => (string) __('system.key_backup.notification_title', [], 'de'), 'en' => (string) __('system.key_backup.notification_title', [], 'en')],
                 ['de' => (string) __('system.key_backup.notification', [], 'de'), 'en' => (string) __('system.key_backup.notification', [], 'en')],
-                url('/admin/system').'#key-backup');
+                KeyBackup::pageUrl());
         }
 
         // P02 (0.46.2): files that the web server delivers although it must not.

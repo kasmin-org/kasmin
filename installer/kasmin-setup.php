@@ -25,7 +25,7 @@
  * Otherwise the script asks in the browser for an access code that only someone with access to the web space can read: it is in
  * the file kasmin-setup-code.php next to the script (a PHP file that shows nothing when it is called over HTTP). Every
  * wrong code is answered only after a delay (2 seconds, a little longer for every further wrong code from the same
- * address); nobody can lock the script for others. Deleting kasmin-setup-code.php via FTP creates a new code. Only after
+ * address; behind Cloudflare the address of the visitor, 02g: ks_client_address()); nobody can lock the script for others. Deleting kasmin-setup-code.php via FTP creates a new code. Only after
  * the right code does the script ask GitHub for the releases (0.47.2): a stranger who calls the page uses up none of the
  * 60 requests per hour that GitHub allows the IP address of the server, which other customers of the hoster share.
  *
@@ -75,6 +75,15 @@ const KASMIN_WORK_PREFIX = '.kasmin-setup-';
 // The oldest database servers Kasmin supports (0.46.2): the oldest versions that still receive security updates.
 const KASMIN_MIN_MARIADB = '10.11';
 const KASMIN_MIN_MYSQL = '8.4';
+// 02g: behind Cloudflare every request comes from a server of Cloudflare. The delay after a wrong access code counts per visitor
+// only when the request comes from an address range of Cloudflare: then CF-Connecting-IP is the address of the visitor. The
+// ranges are asked from Cloudflare (only when a request has this header) and kept in this file next to the script for a day;
+// after a failed request the script asks again after KASMIN_CLOUDFLARE_RETRY seconds at the earliest.
+const KASMIN_CLOUDFLARE_FILE = 'kasmin-setup-cloudflare.php';
+const KASMIN_CLOUDFLARE_URL = 'https://api.cloudflare.com/client/v4/ips';
+const KASMIN_CLOUDFLARE_TTL = 86400;
+const KASMIN_CLOUDFLARE_RETRY = 600;
+const KASMIN_CLOUDFLARE_TIMEOUT = 5;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Shared functions
@@ -108,8 +117,8 @@ function ks_check_rate_limit(int $status, array $headers, ?int $now = null): voi
     throw new KasminRateLimited(min(max($reset, $now + 60), $now + 3600));
 }
 
-/** Downloads over HTTPS only – also every redirect – with the certificate checked. */
-function ks_http_get(string $url): string
+/** Downloads over HTTPS only – also every redirect – with the certificate checked; at most $timeout seconds. */
+function ks_http_get(string $url, int $timeout = 300): string
 {
     $headers = ['User-Agent: kasmin-setup', 'Accept: application/vnd.github+json'];
     $received = [];
@@ -133,7 +142,7 @@ function ks_http_get(string $url): string
             CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_TIMEOUT => 300,
+            CURLOPT_TIMEOUT => $timeout,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
         ]);
@@ -152,7 +161,7 @@ function ks_http_get(string $url): string
             throw new RuntimeException("Only HTTPS downloads are allowed: {$url}");
         }
         $context = stream_context_create([
-            'http' => ['header' => implode("\r\n", $headers), 'timeout' => 300, 'follow_location' => 0, 'ignore_errors' => true],
+            'http' => ['header' => implode("\r\n", $headers), 'timeout' => $timeout, 'follow_location' => 0, 'ignore_errors' => true],
             'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
         ]);
         $body = @file_get_contents($url, false, $context);
@@ -976,19 +985,7 @@ function ks_address_class(string $address): ?string
     if (strlen($binary) === 16 && str_starts_with($binary, str_repeat("\0", 10)."\xff\xff")) {
         $binary = substr($binary, 12);
     }
-    $in = static function (string $network, int $bits) use ($binary): bool {
-        $net = (string) inet_pton($network);
-        if (strlen($net) !== strlen($binary)) {
-            return false;
-        }
-        $bytes = intdiv($bits, 8);
-        $rest = $bits % 8;
-        if (substr($binary, 0, $bytes) !== substr($net, 0, $bytes)) {
-            return false;
-        }
-
-        return $rest === 0 || ((ord($binary[$bytes]) ^ ord($net[$bytes])) & (0xFF << (8 - $rest)) & 0xFF) === 0;
-    };
+    $in = static fn (string $network, int $bits): bool => ks_binary_in_range($binary, (string) inet_pton($network), $bits);
     foreach ([['127.0.0.0', 8, 'loopback'], ['::1', 128, 'loopback'], ['10.0.0.0', 8, 'private'], ['172.16.0.0', 12, 'private'], ['192.168.0.0', 16, 'private'], ['fc00::', 7, 'private'], ['fe80::', 10, 'link-local']] as [$network, $bits, $class]) {
         if ($in($network, $bits)) {
             return $class;
@@ -996,6 +993,120 @@ function ks_address_class(string $address): ?string
     }
 
     return 'public';
+}
+
+/** Whether an address (inet_pton) lies in the range of $network (inet_pton) with $bits bits of prefix; IPv4 and IPv6 never match. */
+function ks_binary_in_range(string $binary, string $network, int $bits): bool
+{
+    if (strlen($network) !== strlen($binary) || $bits < 0 || $bits > strlen($binary) * 8) {
+        return false;
+    }
+    $bytes = intdiv($bits, 8);
+    $rest = $bits % 8;
+    if (substr($binary, 0, $bytes) !== substr($network, 0, $bytes)) {
+        return false;
+    }
+
+    return $rest === 0 || ((ord($binary[$bytes]) ^ ord($network[$bytes])) & (0xFF << (8 - $rest)) & 0xFF) === 0;
+}
+
+/** Whether an IP address lies in a range "address/bits" (02g). */
+function ks_in_range(string $address, string $range): bool
+{
+    [$network, $bits] = array_pad(explode('/', $range, 2), 2, null);
+    $binary = @inet_pton(trim($address, '[] '));
+    $net = @inet_pton((string) $network);
+    if ($binary === false || $net === false || $bits === null || ! ctype_digit($bits)) {
+        return false;
+    }
+
+    return ks_binary_in_range($binary, $net, (int) $bits);
+}
+
+/**
+ * The ranges of an answer of Cloudflare's API (02g, the same rules as Kasmin's CloudflareIps): only ranges, none wider than /8
+ * (IPv4) or /16 (IPv6), at least one IPv4 range, at most 200; anything else refuses the whole answer (empty list).
+ *
+ * @return list<string>
+ */
+function ks_cloudflare_validate(mixed $answer): array
+{
+    $result = is_array($answer) && ($answer['success'] ?? false) === true && is_array($answer['result'] ?? null) ? $answer['result'] : [];
+    $lists = [[$result['ipv4_cidrs'] ?? null, FILTER_FLAG_IPV4, 8, 32], [$result['ipv6_cidrs'] ?? [], FILTER_FLAG_IPV6, 16, 128]];
+    if (! is_array($lists[0][0]) || $lists[0][0] === [] || ! is_array($lists[1][0])) {
+        return [];
+    }
+    $ranges = [];
+    foreach ($lists as [$list, $family, $min, $max]) {
+        foreach ($list as $range) {
+            $parts = is_string($range) ? explode('/', $range, 2) : [];
+            if (count($parts) !== 2 || filter_var($parts[0], FILTER_VALIDATE_IP, $family) === false || ! ctype_digit($parts[1])
+                || (int) $parts[1] < $min || (int) $parts[1] > $max) {
+                return [];
+            }
+            $ranges[] = strtolower((string) $range);
+        }
+    }
+
+    return count($ranges) > 200 ? [] : array_values(array_unique($ranges));
+}
+
+/**
+ * The address ranges of Cloudflare (02g): from the file next to the script while it is younger than a day, else asked from
+ * Cloudflare (at most every KASMIN_CLOUDFLARE_RETRY seconds); a failure keeps the ranges of the file. The file is a PHP file
+ * that shows nothing over HTTP, like the one of the access code, and is deleted at the end (ks_cleanup()).
+ *
+ * @param  (callable(string): string)|null  $get  for tests
+ * @return list<string>
+ */
+function ks_cloudflare_ranges(string $dir, ?callable $get = null, ?int $now = null): array
+{
+    $now ??= time();
+    $file = $dir.'/'.KASMIN_CLOUDFLARE_FILE;
+    $content = is_file($file) ? (string) @file_get_contents($file) : '';
+    preg_match('/^Fetched: (\d+)$/m', $content, $fetched);
+    preg_match('/^Tried: (\d+)$/m', $content, $tried);
+    preg_match_all('/^Range: (\S+)$/m', $content, $stored);
+    $ranges = $stored[1];
+    if ((int) ($fetched[1] ?? 0) > $now - KASMIN_CLOUDFLARE_TTL || (int) ($tried[1] ?? 0) > $now - KASMIN_CLOUDFLARE_RETRY) {
+        return $ranges;
+    }
+    try {
+        $fresh = ks_cloudflare_validate(json_decode(($get ?? static fn (string $url): string => ks_http_get($url, KASMIN_CLOUDFLARE_TIMEOUT))(KASMIN_CLOUDFLARE_URL), true));
+    } catch (Throwable) {
+        $fresh = [];
+    }
+    $at = $fresh !== [] ? $now : (int) ($fetched[1] ?? 0);
+    $ranges = $fresh !== [] ? $fresh : $ranges;
+    $lines = implode('', array_map(static fn (string $range): string => "Range: {$range}\n", $ranges));
+    @file_put_contents($file, "<?php exit; /* Kasmin set-up – address ranges of Cloudflare (deleted at the end).\nFetched: {$at}\nTried: {$now}\n{$lines}*/\n", LOCK_EX);
+
+    return $ranges;
+}
+
+/**
+ * The address a wrong access code is counted for (02g): the address of the connection – or, for a request from an address range
+ * of Cloudflare, the address of the visitor in CF-Connecting-IP. The header of anybody else is ignored, and without a list of
+ * Cloudflare (it cannot be fetched) the address of the connection counts: then all visitors behind one server of Cloudflare
+ * share their delay, which only makes the script slower for them, never easier to guess (60 bits).
+ *
+ * @param  array<string, mixed>  $server  $_SERVER
+ * @param  (callable(string): string)|null  $get  for tests
+ */
+function ks_client_address(array $server, string $dir, ?callable $get = null, ?int $now = null): string
+{
+    $remote = (string) ($server['REMOTE_ADDR'] ?? '');
+    $visitor = trim((string) ($server['HTTP_CF_CONNECTING_IP'] ?? ''));
+    if ($visitor === '' || filter_var($visitor, FILTER_VALIDATE_IP) === false || filter_var($remote, FILTER_VALIDATE_IP) === false) {
+        return $remote;
+    }
+    foreach (ks_cloudflare_ranges($dir, $get, $now) as $range) {
+        if (ks_in_range($remote, $range)) {
+            return $visitor;
+        }
+    }
+
+    return $remote;
 }
 
 /** An IP address in one spelling (IPv6 shortened, lower case), so that two spellings of one address compare equal. */
@@ -1226,7 +1337,7 @@ function ks_handover_form(string $appUrl, string $token, string $lang): string
 function ks_cleanup(string $dir, string $script): array
 {
     $left = [];
-    foreach ([$dir.'/'.KASMIN_CODE_FILE, $script] as $file) {
+    foreach ([$dir.'/'.KASMIN_CODE_FILE, $dir.'/'.KASMIN_CLOUDFLARE_FILE, $script] as $file) {
         if (is_file($file) && ! @unlink($file)) {
             $left[] = basename($file);
         }
@@ -1340,7 +1451,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (trim((string) ($_POST['code'] ?? '')) !== '') {
             // The access code (0.47.2: a step of its own; 02f: also in the form, when the database needs it) opens the session; a
             // new session id, so that one known before does not count.
-            if (! ks_check_access_code(__DIR__, (string) $_POST['code'], (string) ($_SERVER['REMOTE_ADDR'] ?? ''))) {
+            if (! ks_check_access_code(__DIR__, (string) $_POST['code'], ks_client_address($_SERVER, __DIR__))) {
                 throw new RuntimeException($lang === 'en' ? 'Wrong access code.' : 'Falscher Zugangscode.');
             }
             session_regenerate_id(true);

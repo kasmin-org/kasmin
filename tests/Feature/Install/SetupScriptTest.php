@@ -96,6 +96,50 @@ class SetupScriptTest extends TestCase
         $this->assertTrue(\ks_check_access_code($this->dir, $new, '198.51.100.7', $sleep));
     }
 
+    public function test_behind_cloudflare_the_delay_counts_per_visitor_and_the_header_of_anybody_else_is_ignored(): void
+    {
+        // 02g: the ranges are asked from Cloudflare only for a request with CF-Connecting-IP, and kept a day next to the script.
+        $asked = 0;
+        $answer = json_encode(['success' => true, 'result' => ['ipv4_cidrs' => ['173.245.48.0/20'], 'ipv6_cidrs' => ['2400:cb00::/32']]]);
+        $get = function (string $url) use (&$asked, &$answer): string {
+            $this->assertSame('https://api.cloudflare.com/client/v4/ips', $url);
+            $asked++;
+
+            return (string) $answer;
+        };
+        $now = 1_800_000_000;
+        $this->assertSame('192.0.2.5', \ks_client_address(['REMOTE_ADDR' => '192.0.2.5'], $this->dir, $get, $now));
+        $this->assertSame(0, $asked, 'no header, no request to Cloudflare');
+        $this->assertSame('203.0.113.7', \ks_client_address(['REMOTE_ADDR' => '173.245.48.10', 'HTTP_CF_CONNECTING_IP' => '203.0.113.7'], $this->dir, $get, $now));
+        $this->assertSame('203.0.113.8', \ks_client_address(['REMOTE_ADDR' => '2400:cb00::1', 'HTTP_CF_CONNECTING_IP' => '203.0.113.8'], $this->dir, $get, $now));
+        $this->assertSame('192.0.2.5', \ks_client_address(['REMOTE_ADDR' => '192.0.2.5', 'HTTP_CF_CONNECTING_IP' => '203.0.113.7'], $this->dir, $get, $now), 'not from Cloudflare');
+        $this->assertSame('173.245.48.10', \ks_client_address(['REMOTE_ADDR' => '173.245.48.10', 'HTTP_CF_CONNECTING_IP' => 'x'], $this->dir, $get, $now));
+        $this->assertSame(1, $asked, 'kept in the file');
+        $file = $this->dir.'/kasmin-setup-cloudflare.php';
+        $run = new Process([PHP_BINARY, $file]);
+        $run->run();
+        $this->assertSame('', $run->getOutput(), 'the file shows nothing over HTTP');
+
+        // A day later asked again; a wrong answer keeps the ranges, and the next try waits ten minutes.
+        $answer = json_encode(['success' => true, 'result' => ['ipv4_cidrs' => ['0.0.0.0/0'], 'ipv6_cidrs' => []]]);
+        $this->assertSame('203.0.113.7', \ks_client_address(['REMOTE_ADDR' => '173.245.48.10', 'HTTP_CF_CONNECTING_IP' => '203.0.113.7'], $this->dir, $get, $now + 86401));
+        $this->assertSame('192.0.2.5', \ks_client_address(['REMOTE_ADDR' => '192.0.2.5', 'HTTP_CF_CONNECTING_IP' => '203.0.113.7'], $this->dir, $get, $now + 86500));
+        $this->assertSame(2, $asked);
+        $this->assertSame([], \ks_cloudflare_validate(['success' => true, 'result' => ['ipv4_cidrs' => ['173.245.48.1'], 'ipv6_cidrs' => []]]));
+        $this->assertSame(['173.245.48.0/20'], \ks_cloudflare_validate(['success' => true, 'result' => ['ipv4_cidrs' => ['173.245.48.0/20']]]));
+
+        // Without any list (Cloudflare not reachable) the address of the connection counts.
+        unlink($file);
+        $failing = function () use (&$asked): string {
+            $asked++;
+
+            throw new RuntimeException('not reachable');
+        };
+        $this->assertSame('173.245.48.10', \ks_client_address(['REMOTE_ADDR' => '173.245.48.10', 'HTTP_CF_CONNECTING_IP' => '203.0.113.7'], $this->dir, $failing, $now));
+        $this->assertSame([], \ks_cleanup($this->dir, $this->dir.'/kasmin-setup.php'));
+        $this->assertFileDoesNotExist($file, 'deleted at the end');
+    }
+
     public function test_many_wrong_codes_at_once_hold_only_a_few_php_workers(): void
     {
         // Review before 0.47.1: every waiting answer holds a PHP worker; 100 wrong codes at once held 100 of them.

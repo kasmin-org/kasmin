@@ -184,9 +184,11 @@ class Billing
         }
         foreach ($participations->where('status', 'cancelled') as $p) {
             $billed = $this->billedLine($event, $installment, $p);
-            // The fee of a membership for the duration stays as long as the instalment is not paid back (V3).
+            // The fee of a membership for the duration stays as long as the instalment is not paid back (V3) – unless the
+            // registration was cancelled before the first day (RL7): then the membership never applied and is deleted, and its
+            // fee goes with it, also from an instalment that is not refundable.
             $membership = $this->billedLine($event, $installment, $p, 'event_membership');
-            if ($membership !== null && ! $this->refunded($event, $installment, $p)) {
+            if ($membership !== null && ! $this->refunded($event, $installment, $p) && ! self::cancelledBeforeStart($event, $p)) {
                 $result[] = array_merge($this->line($event, $installment, $p, $membership->description, $membership->amount_cents, 0, null, kind: 'event_membership'),
                     ['membership_type_id' => $membership->membership_type_id, 'period' => $membership->period]);
             }
@@ -242,6 +244,12 @@ class Billing
         $cancelled = $participation->cancelled_at ?? now();
 
         return $cancelled->toDateString() <= $event->starts_at->copy()->subDays($installment->refund_until_days)->toDateString();
+    }
+
+    /** Whether the registration was cancelled before the first day of the event (RL7: its membership for the duration never applied). */
+    public static function cancelledBeforeStart(Event $event, Participation $participation): bool
+    {
+        return ($participation->cancelled_at ?? now())->toDateString() < $event->starts_at->toDateString();
     }
 
     /** The cancellation fee is charged once, with the last refundable instalment. */

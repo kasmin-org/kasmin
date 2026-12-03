@@ -282,6 +282,10 @@ Small items from the reviews.
 - **Docs: the role *Event organiser* in the table of permissions (K3).** [roles.md](docs/admin/roles.md#permissions) has a column
   *Event organiser* ("own events only", may create them) and an example: the leader of a drama group sees her rehearsal
   weekend with its participants, not the summer camp, and needs *Safety* and the role for the event for health data.
+- **Cancelled before the first day, the fee of the membership for the duration goes too (RL7).** The membership was already
+  deleted; its line now also goes from a first instalment that is not paid back – the correction of a deposit of 50.00 + 5.00
+  holds 50.00. Cancelled on or after the first day the fee stays as before
+  ([event-memberships.md](docs/admin/event-memberships.md#the-fee-on-the-invoice)).
 
 ### Fixed (package 09)
 

@@ -94,7 +94,11 @@ Robin pays in all                   150.00                      155.00
   the membership fee (5.00).
 - *Part of the price* is **never more than the price**: a reduced place of 3.00 with a fee of 5.00 costs 3.00, all of it the fee
   (deposit 0.00, fee 3.00). *In addition to the price* it is always the fee of the type (3.00 + 5.00).
-- **Cancelled**: the line stays as long as the instalment is not paid back; with a refundable first instalment it goes with it.
+- **Cancelled before the first day** (RL7, package 09): the membership is deleted, and its line **goes with it** – also from a
+  first instalment that is not paid back. The correction of the invoice (proposed under *Automations*) holds the instalment
+  without the fee: a deposit of 50.00 + 5.00 becomes 50.00.
+- **Cancelled on or after the first day**: the membership applied, the line stays as long as the instalment is not paid back;
+  with a refundable first instalment it goes with it.
 - The fee of a type is changed in *Membership types*; lines already invoiced stay.
 
 ## The consent
@@ -150,4 +154,5 @@ extraordinary membership for the duration.
 3. Robin (no member) registers in the public form, ticks the consent and confirms the address: Robin is a member from 10 to 13
    June; the deposit invoice holds 50.00 + 5.00, the balance 95.00. Ann (a member of the club) pays 50.00 and 100.00 and gets no
    membership.
-4. Robin cancels on 11 June: the membership ends on 11 June. Had Robin cancelled in May, it would have been deleted.
+4. Robin cancels on 11 June: the membership ends on 11 June, the fee of 5.00 stays on the deposit invoice. Had Robin cancelled
+   in May, the membership would have been deleted and the correction of the deposit invoice would hold 50.00 without the fee.

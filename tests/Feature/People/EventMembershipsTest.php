@@ -21,6 +21,7 @@ use App\Models\Role;
 use App\Support\Accounting\Periods;
 use App\Support\Events\PublicForms;
 use App\Support\Events\Registrations;
+use App\Support\Finance\Corrections;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
 use App\Support\Import\PeopleImporter;
@@ -156,6 +157,37 @@ class EventMembershipsTest extends TestCase
         $this->travelTo(Carbon::parse('2027-06-11 09:00'));
         $registrations->cancel($late->refresh());
         $this->assertSame('2027-06-11', EventMemberships::of($late)?->getAttribute('ends_on')->toDateString());
+    }
+
+    /**
+     * RL7: cancelled before the first day, the membership is deleted and its fee goes with it – also from the deposit that is
+     * not paid back; the deposit itself stays. Cancelled on or after the first day the fee stays (the membership applied).
+     */
+    public function test_cancelled_before_the_start_the_fee_goes_from_the_deposit_that_stays(): void
+    {
+        $early = $this->adult('Early');
+        $late = $this->adult('Late');
+        $this->register($early);
+        $this->register($late);
+        $event = Event::query()->findOrFail($this->event->id);
+        $deposit = $event->installments()->get()->first(fn ($i) => $i->labelText() === 'Deposit') ?? $this->fail('no deposit');
+        app(Invoices::class)->draftRun($event, $deposit);
+        foreach (Invoice::query()->where('installment_id', $deposit->id)->get() as $invoice) {
+            app(Invoices::class)->issue($invoice);
+        }
+        $registrations = app(Registrations::class);
+
+        $registrations->cancel(Participation::query()->where('person_id', $early->id)->sole());
+        $proposals = app(Corrections::class)->proposals(Event::query()->findOrFail($this->event->id));
+        $this->assertCount(1, $proposals);
+        $this->assertSame($early->id, $proposals[0]['invoice']->payer_id);
+        $this->assertSame([5500, 5000], [$proposals[0]['old'], $proposals[0]['new']], 'the deposit stays, the fee of 5.00 goes');
+        $this->assertSame(['Deposit – Early Quest'], array_column($proposals[0]['lines'], 'description'));
+
+        $this->travelTo(Carbon::parse('2027-06-10 09:00'));
+        $registrations->cancel(Participation::query()->where('person_id', $late->id)->sole());
+        $this->assertSame([$early->id], array_map(fn (array $p) => $p['invoice']->payer_id, app(Corrections::class)->proposals(Event::query()->findOrFail($this->event->id))),
+            'cancelled on the first day: the membership applied, its fee stays');
     }
 
     public function test_moving_the_event_moves_the_membership(): void

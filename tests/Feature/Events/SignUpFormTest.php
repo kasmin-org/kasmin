@@ -27,7 +27,7 @@ class SignUpFormTest extends TestCase
         $form = PublicForm::query()->where('kind', 'signup')->sole();
         $this->assertFalse($form->active);
         $this->assertSame('registrierung', $form->slug);
-        $this->assertSame('Familienkonto anlegen', $form->title);
+        $this->assertSame('Als erziehungsberechtigte Person registrieren', $form->title); // no "family account" (P41)
 
         // Switched off: no button on the start page, the old address says it is not possible, posting does nothing.
         Mail::fake();
@@ -88,6 +88,25 @@ class SignUpFormTest extends TestCase
         $form->update(['slug' => 'sign-up', 'title' => 'Create a family account']);
         $fix->up();
         $this->assertSame('sign-up', $form->refresh()->slug);
+    }
+
+    /** P41: a sign-up form with the title it was installed with no longer speaks of a "family account"; a chosen title stays. */
+    public function test_the_update_renames_the_untouched_family_account_title(): void
+    {
+        app(Defaults::class)->install('en');
+        $form = PublicForm::query()->where('kind', 'signup')->sole();
+        $other = PublicForm::query()->create(['kind' => 'signup', 'slug' => 'join-us', 'title' => 'Join us', 'active' => false, 'needs_approval' => false, 'ask_newsletter' => false]);
+        DB::table('public_forms')->where('id', $form->id)->update(['title' => json_encode('Familienkonto anlegen', JSON_UNESCAPED_UNICODE)]);
+        $migration = require database_path('migrations/2028_01_30_000200_sign_up_form_without_family_account.php');
+        if (! is_object($migration) || ! method_exists($migration, 'up')) {
+            $this->fail('no migration');
+        }
+        $migration->up();
+        $this->assertSame('Als erziehungsberechtigte Person registrieren', $form->refresh()->title);
+        $this->assertSame('Join us', $other->refresh()->title);
+        DB::table('public_forms')->where('id', $form->id)->update(['title' => json_encode('Create a family account')]);
+        $migration->up();
+        $this->assertSame('Sign up as a legal guardian', $form->refresh()->title);
     }
 
     public function test_switching_the_form_off_stops_pending_confirmations(): void

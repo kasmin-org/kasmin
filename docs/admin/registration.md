@@ -29,9 +29,10 @@ published form, the old one keeps forwarding to it; still change the links on yo
 | Register for an event | the person is registered in the chosen role (age rule, places and waitlist apply) |
 | Application | waits under *Events → Forms → Submissions*; after approval: membership, group and welcome mail. Without approval it is done at once. Who has a running or later yearly membership (of any type) gets no new one: a form never changes the type of a member ([Memberships](memberships.md#everywhere-the-same)) |
 | Newsletter | the person is subscribed to the newsletter (only while the newsletter is on, see [Newsletter](newsletter.md)), optionally a group |
-| Sign-up (family account) | a legal guardian signs up (name, e-mail, consent); after the confirmation (link or code) the person exists with this address as its confirmed login address and is logged in, optionally in a group. Children are added in the portal |
+| Sign-up (legal guardians) | a legal guardian signs up (name, e-mail, consent); after the confirmation (link or code) the person exists with this address as its confirmed login address and is logged in, optionally in a group. Children are added in the portal |
 
-**Signing up** is only possible through a form of the kind *Sign-up (family account)*. Every installation has one, and it
+**Signing up** is only possible through a form of the kind *Sign-up (legal guardians)* (called *Sign-up (family account)* up to 0.49;
+the update renames an unchanged title *Create a family account* to *Sign up as a legal guardian*). Every installation has one, and it
 is **switched off** – also after the update from an older version, where everybody could sign up before. Switch it on (and
 set opening and closing times if you like): only while it is switched on and open, the start page shows *Sign up for the
 first time*, and the old address `/register` forwards to it; otherwise it says that signing up is not possible at the
@@ -43,7 +44,7 @@ Nothing happens before the link in the mail is opened **and** confirmed with the
 recognised by address **and** name; their data is never overwritten. The page never shows whether an address is known.
 Submitted data is encrypted and deleted once it is carried out, declined or expired.
 
-### Confirming a sign-up (family account)
+### Confirming a sign-up (legal guardians)
 
 Since 02b the confirmation mail of a sign-up carries a **link and a code**, like the login mail ([Login](login.md#login-mail-and-code)):
 
@@ -110,7 +111,7 @@ up itself, or 0).
 | Kind of form | How the age is checked |
 |---|---|
 | Register for an event, Application | by the **date of birth** (required): younger than the minimum age on the day of sending → refused. The page names the minimum age above the date of birth |
-| Newsletter, Sign-up (family account) | these forms ask no date of birth: a required tick **"I am at least 18 years old."** (with the minimum age of the form); without it the form is refused with the same message |
+| Newsletter, Sign-up (legal guardians) | these forms ask no date of birth: a required tick **"I am at least 18 years old."** (with the minimum age of the form); without it the form is refused with the same message |
 
 The minimum age counts on the **birthday**: with minimum age 18, somebody born on 1 March 2009 is taken on 1 March 2027, not on
 28 February. It is checked **again when the address is confirmed**: if the form's minimum age was raised between sending and

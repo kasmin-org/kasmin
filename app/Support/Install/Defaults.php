@@ -141,13 +141,13 @@ class Defaults
     }
 
     /**
-     * Every installation has a sign-up form for family accounts, switched off (B16). The migration made it before the
+     * Every installation has a sign-up form for legal guardians, switched off (B16). The migration made it before the
      * language was chosen; here it gets the title and address in the language of the installation.
      */
     private function installSignUpForm(): void
     {
         $form = PublicForm::query()->where('kind', 'signup')->orderBy('id')->first()
-            ?? PublicForm::query()->create(['kind' => 'signup', 'slug' => 'sign-up', 'title' => 'Create a family account', 'active' => false, 'needs_approval' => false, 'ask_newsletter' => true]);
+            ?? PublicForm::query()->create(['kind' => 'signup', 'slug' => 'sign-up', 'title' => 'Sign up as a legal guardian', 'active' => false, 'needs_approval' => false, 'ask_newsletter' => true]);
         if ($form->slug === 'sign-up' && PublicForm::query()->where('kind', 'signup')->count() === 1) {
             $slug = PublicForm::slugFrom(__('public.signup_slug'));
             if ($slug !== '' && ! PublicForm::slugTaken($slug, $form->id)) {

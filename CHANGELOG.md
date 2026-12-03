@@ -648,6 +648,12 @@ Small items from the reviews.
   permission *Audit log* for *Events and registrations*; for a role of the own events it counts in the timeline of a person page
   for the registrations of its own events only, never on the page *Audit log*. Existing installations get it where the role still
   has its standard permissions ([privacy.md](docs/admin/privacy.md#audit-log)).
+- **No "family account" and fewer "families" in the interface (P41).** Families are not stored since 0.34: the sign-up form is of
+  the kind *Sign-up (legal guardians)*, titled *Sign up as a legal guardian* (an unchanged title *Create a family account* is
+  renamed by the update); the lists remind *the selected (or their legal guardians)*, the bell says "safety sheets still missing
+  for Ann, Ben"; the texts of the waitlist, the new season and the page explanations speak of legal guardians, participants and the people
+  concerned. "Family" stays only for the automatic family (a legal guardian and its children)
+  ([registration.md](docs/admin/registration.md#public-forms)).
 
 ## [0.49.0] - 2026-12-02
 

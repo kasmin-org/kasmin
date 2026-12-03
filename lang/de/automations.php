@@ -76,7 +76,7 @@ return [
         'errors' => '„:name“ mit :count Fehler(n) beendet',
         'offered' => 'Platz angeboten: :name (:event)',
         'offer_expired' => 'Angebot an :name abgelaufen (:event)',
-        'safety_missing' => ':event: Sicherheitsblätter fehlen noch in :count Familie(n): :names',
+        'safety_missing' => ':event: Sicherheitsblätter fehlen noch für :names',
     ],
     'errors' => [
         'already_approved' => 'Sie haben bereits zugestimmt.',

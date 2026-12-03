@@ -118,7 +118,7 @@ Die Anmeldemail enthält einen Link und einen Code:
   (*Anmeldelink senden*), die erste Anmeldung eines Kindes, die Erziehungsberechtigte einrichten, eine Registrierung über die API,
   Links, die am Server erzeugt werden. Ihr Betreff lautet *Anmelde-Link für demo.example.org*.
 - **Die Bestätigungsmail einer Registrierung** funktioniert genauso (Code im Betreff, nur im Browser der Registrierung; der Link
-  überall), und die Bestätigung meldet die Person an ([Registrierung](registration.md#eine-registrierung-bestätigen-familienkonto)).
+  überall), und die Bestätigung meldet die Person an ([Registrierung](registration.md#eine-registrierung-bestätigen-erziehungsberechtigte)).
 - **REST-API und MCP** melden sich mit API-Tokens an, nie mit Codes: Für sie ändert sich nichts. Eine öffentliche Registrierung über
   die API für eine Adresse, mit der sich schon jemand anmeldet, schickt die Anmeldemail nur mit dem Link.
 - **Beim Update** auf 02b: Codes aus Mails, die vorher verschickt wurden, gelten für ihre letzten Minuten wie bisher (sie sind an
@@ -290,7 +290,7 @@ Wegen:
 
 | Woher die Adresse kommt | Bestätigt |
 |---|---|
-| Registrierungsformular (*Registrierung (Familienkonto)*) | mit dem Link in der Bestätigungsmail, bevor die Person angelegt wird |
+| Registrierungsformular (*Registrierung (Erziehungsberechtigte)*) | mit dem Link in der Bestätigungsmail, bevor die Person angelegt wird |
 | Öffentliche Formulare (Anmeldung zu einer Veranstaltung, auch als Gast; Bewerbung; Newsletter) | mit dem Link in der Bestätigungsmail, bevor etwas gespeichert wird |
 | Änderung der eigenen Adresse im Portal | mit dem Link an die neue Adresse (24 Stunden gültig) |
 | Formular der Person in der Verwaltung | mit der ersten Anmeldung mit einem Code oder dem Link einer Anmeldemail |

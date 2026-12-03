@@ -113,7 +113,7 @@ The login mail carries a link and a code:
   the first login of a child set up by a legal guardian, a sign-up through the API, links created on the server. Their subject is
   *Login link for demo.example.org*.
 - **The confirmation mail of a sign-up** works the same way (code in the subject, only in the browser that signed up; the link
-  anywhere), and confirming logs the person in ([Registration](registration.md#confirming-a-sign-up-family-account)).
+  anywhere), and confirming logs the person in ([Registration](registration.md#confirming-a-sign-up-legal-guardians)).
 - **REST API and MCP** log in with API tokens, never with codes: nothing changes for them. A public sign-up through the API for an
   address that already logs in sends the login mail with the link only.
 - **During the update** to 02b: codes of mails sent before it work for their last minutes as before (they have no binding).
@@ -278,7 +278,7 @@ An address is **confirmed** when Kasmin knows that the person reads the mails of
 
 | Where the address comes from | Confirmed |
 |---|---|
-| Sign-up form (*Sign-up (family account)*) | by the link in the confirmation mail, before the person is created |
+| Sign-up form (*Sign-up (legal guardians)*) | by the link in the confirmation mail, before the person is created |
 | Public forms (register for an event, also as a guest; application; newsletter) | by the link in the confirmation mail, before anything is stored |
 | Change of the own address in the portal | by the link to the new address (valid 24 hours) |
 | Person form of the admin interface | with the first login with a code or the link of a login mail |

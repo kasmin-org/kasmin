@@ -127,6 +127,7 @@ class AutoUpdate
         $env = [...array_map(strval(...), (array) ($state['env_report'] ?? [])), ...app(EnvUpgrade::class)->apply()];
         if ($this->schema->status(fresh: true) === SchemaStatus::UpgradeRequired) {
             Artisan::call('kasmin:upgrade', ['--no-backup' => true]); // the backup was made before the files were replaced
+            $env = [...$env, ...UpgradeReport::pulled()]; // package 07: what the migrations changed in the data
         }
         if ($this->schema->status(fresh: true) !== SchemaStatus::Ok) {
             return 'upgrade pending';

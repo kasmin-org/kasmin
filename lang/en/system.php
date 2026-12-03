@@ -140,6 +140,11 @@ return [
         'token_removed' => 'File .env: KASMIN_INSTALL_TOKEN removed (the one-time token of the installation is no longer needed).',
         'not_writable' => 'The file .env could not be changed (no permission to write). Please change LOG_STACK=single to daily and LOG_LEVEL=debug to warning via FTP or the file manager of your hoster.',
     ],
+    'upgrade_report' => [
+        'trimmed' => 'Spaces at the beginning and end removed from :total stored values: names and addresses :people, e-mail addresses and phone numbers :contacts, emergency contacts :emergency, own fields :fields, form answers :answers, bank lines :bank.',
+        'trimmed_conflicts' => ':count values were not trimmed because they would then be the same as another e-mail address or unique field value (people: :people). Please check these people (duplicates) and correct the values by hand.',
+        'trimmed_unreadable' => ':count encrypted values could not be read with the key of the installation and were left as they are.',
+    ],
     'database_version' => [
         'label' => 'Version of the database server',
         'notification_title' => 'The database server is too old',

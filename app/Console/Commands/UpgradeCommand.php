@@ -6,6 +6,7 @@ use App\Support\Backup\DatabaseBackup;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use App\Support\System\EnvUpgrade;
+use App\Support\System\UpgradeReport;
 use Illuminate\Console\Command;
 
 /**
@@ -49,6 +50,12 @@ class UpgradeCommand extends Command
             $this->call('migrate', ['--force' => true]);
             $guard->recordCodeVersion();
             $this->info('Database is at version '.$guard->codeVersion().'.');
+            // Package 07: what the migrations changed in the data (e.g. how many values were trimmed).
+            $changed = UpgradeReport::pull();
+            foreach ($changed as $line) {
+                $this->info($line);
+            }
+            UpgradeReport::printed($changed);
             // 0.47.1: what the update changes in .env by itself (old log defaults, the token of /install), in its report.
             foreach (app(EnvUpgrade::class)->apply() as $line) {
                 $this->info($line);

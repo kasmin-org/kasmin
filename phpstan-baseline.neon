@@ -6103,18 +6103,6 @@ parameters:
 			path: app/Http/Controllers/Api/PeopleController.php
 
 		-
-			message: '#^Parameter \#1 \$rows of method App\\Support\\Import\\PeopleImporter\:\:import\(\) expects list\<array\<string, mixed\>\>, array\{mixed\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/PeopleController.php
-
-		-
-			message: '#^Parameter \#1 \$rows of method App\\Support\\Import\\PeopleImporter\:\:plan\(\) expects list\<array\<string, mixed\>\>, array\{mixed\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/PeopleController.php
-
-		-
 			message: '#^Part \$s \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
 			count: 2

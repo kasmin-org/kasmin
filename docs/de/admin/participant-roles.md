@@ -25,7 +25,6 @@ Veranstaltung „Visionssuche 2027“
 | **Anmeldung durch** | *Erziehungsberechtigte* (Kinder), *Person selbst* (Erwachsene melden sich selbst an) oder *Nur Team*. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, nur *Person selbst* und *Nur Team*. |
 | **Preis**, **Rollen-Ermäßigung**, **Mitgliederrabatt** | der Preis der Rolle; die Rollen-Ermäßigung ersetzt den Geschwisterermäßigung ([Rechnungen](invoices.md)); der Mitgliederrabatt gilt für Mitglieder einer Jahresart ([Rechnungen → Mitgliederrabatt](invoices.md#mitgliederrabatt)). |
 | **Zählt als Geschwisterkind** | ob die Rolle für den Geschwisterermäßigung zählt (nur mit Kindern und Erziehungsberechtigten). |
-| **Gäste melden sich in dieser Rolle an** | eingeladene Gäste von Teilnehmenden (*Gäste je Anmeldung* der Veranstaltung) werden in dieser Rolle angemeldet. Höchstens eine Rolle je Veranstaltung; ohne eine solche Rolle kann niemand Gäste einladen. |
 | **Reihung der Warteliste**, **Fragen** | je Rolle, wie bisher. |
 | **Mitgliedschaft für die Dauer** | wer am ersten Tag kein Mitglied ist, wird für die Dauer der Veranstaltung Mitglied dieser Art ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)). |
 
@@ -50,7 +49,6 @@ die Rolle der Auswahl, …). Jetzt entscheidet die **Art**, egal wie die Rolle h
 Weitere Eigenschaften einer Rolle entscheiden den Rest:
 
 - **Geschwisterermäßigung** – *Zählt als Geschwisterkind* (nicht der Name).
-- **Gäste** – *Gäste melden sich in dieser Rolle an*.
 - **Wer zahlt** – *Anmeldung durch*: Wer von Erziehungsberechtigten angemeldet wird und minderjährig ist, für den zahlt seine
   erziehungsberechtigte Person; alle anderen zahlen selbst ([Kinder und ihre erziehungsberechtigte Person](families.md)).
 - **Bus** – ohne Geburtsdatum zählt als minderjährig, wer von Erziehungsberechtigten angemeldet wird.
@@ -83,8 +81,8 @@ kennt: die Vorlagen und die Rollen aller Veranstaltungen und Vorlagen, jede einm
 - Das Portal bietet **jede passende Rolle** an (Alter und wer anmeldet): Passen zwei Rollen einer Veranstaltung, erscheinen beide,
   jede mit ihrem Namen – z. B. *Visionssuche 2027 · Visionssuchende* und *Visionssuche 2027 · Unterstützende*. Die Anmeldeseite
   nennt die Rolle.
-- **Eine Rolle je Veranstaltung**: Wer sich im Portal, in einem öffentlichen Formular oder als eingeladener Gast anmeldet, nimmt
-  eine Rolle einer Veranstaltung. Eine zweite Anmeldung derselben Person in einer anderen Rolle wird abgelehnt (*Diese Person ist
+- **Eine Rolle je Veranstaltung**: Wer sich im Portal oder in einem öffentlichen Formular anmeldet, nimmt eine Rolle einer
+  Veranstaltung. Eine zweite Anmeldung derselben Person in einer anderen Rolle wird abgelehnt (*Diese Person ist
   für diese Veranstaltung bereits angemeldet.*), solange die erste nicht storniert ist – kein zweiter Platz, keine zweite
   Rechnungszeile, kein zweiter Mitgliedsbeitrag. Das Team kann jemanden bewusst in einer zweiten Rolle anmelden (*Anmelden* in der
   Teilnehmerliste, REST/MCP).
@@ -96,26 +94,30 @@ kennt: die Vorlagen und die Rollen aller Veranstaltungen und Vorlagen, jede einm
 
 Das Update auf 0.38 benennt die Rollen jeder Veranstaltung und Vorlage in der Sprache der Installation und gibt ihnen ihre Art:
 
-| Rolle vorher | Name (Deutsch / Englisch) | Art | Gäste melden sich darin an |
-|---|---|---|---|
-| child | Kind / Child | Teilnahme | – |
-| junior_counsellor | Nachwuchs-Betreuung / Junior counsellor | Betreuung | – |
-| staff | Team / Team | Team | – |
-| guest | Gast / Guest | Teilnahme | ✓ |
+| Rolle vorher | Name (Deutsch / Englisch) | Art |
+|---|---|---|
+| child | Kind / Child | Teilnahme |
+| junior_counsellor | Nachwuchs-Betreuung / Junior counsellor | Betreuung |
+| staff | Team / Team | Team |
+| guest | Gast / Guest | Teilnahme |
 
 Alles andere bleibt: Preise, Plätze, Runden, die Automation *Saison starten* und die Anmeldungen behalten ihre Rolle.
+
+Mit dem Entfernen der Gäste-Einladungen entfällt der Schalter *Gäste melden sich in dieser Rolle an* (bei bestehenden Installationen
+samt seinem Wert). Die Rolle *Gast* bleibt eine gewöhnliche Rolle der Art *Teilnahme*, z. B. für externe Gäste, die sich über ein
+öffentliches Formular anmelden ([Erwachsene und Gäste](registration.md#erwachsene-und-gäste)).
 
 ## REST-API und MCP
 
 - Eine Veranstaltung (`GET /events/{id}`, `GET /event-templates`) zeigt ihre Rollen mit `id`, `name`, `kind` (`participant`,
-  `care`, `team`), `for_guests`, `capacity`, `reserve_places`, `occupied`, `bookable_left`, `waitlist`, `min_age`, `max_age`,
+  `care`, `team`), `capacity`, `reserve_places`, `occupied`, `bookable_left`, `waitlist`, `min_age`, `max_age`,
   `price`, `role_discount`, `member_discount`, `member_discount_percent`, `registered_by`, `counts_as_sibling`, `waitlist_order`,
   `registration_form` und `event_membership_type`.
 - `POST /events` und `PATCH /events/{id}` nehmen `roles` wie das Formular: Ein Eintrag mit `id` ändert diese Rolle (auch ihren
   Namen), ein Eintrag mit `name` ändert die Rolle mit diesem Namen oder legt sie an; nicht genannte Rollen werden entfernt (422,
   wenn sie Anmeldungen haben). Für ältere Programme darf `role` eine Vorlage nennen (`child`, `junior_counsellor`, `staff`,
-  `guest`): Eine neue Rolle beginnt dann mit dieser Vorlage. Zwei Rollen mit einem Namen, zwei Rollen für Gäste, eine unbekannte
-  `id` oder eine neue Rolle ohne Namen ergeben 422.
+  `guest`): Eine neue Rolle beginnt dann mit dieser Vorlage. Zwei Rollen mit einem Namen, eine unbekannte `id`
+  oder eine neue Rolle ohne Namen ergeben 422.
 - Überall sonst wird eine Rolle mit ihrer **ID oder ihrem genauen Namen** innerhalb der Veranstaltung angegeben – `role` bei
   Anmeldungen, Angeboten, freigegebenen Reserveplätzen, Preisen (`prices.*.role`, auch eine Rolle derselben Anfrage), Runden,
   Listen, Einteilungen (`options.roles`) und der Statistik (dort auch `participants` und `all`). Teilnahmen, Preise, Runden,

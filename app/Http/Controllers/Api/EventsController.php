@@ -407,7 +407,6 @@ class EventsController extends ApiController
             'contact_name' => $text(150), 'contact_email' => ['sometimes', 'nullable', 'email', 'max:254'], 'contact_phone' => $text(40),
             'description' => $text(20000),
             'registration_binding' => ['sometimes', 'boolean'], 'public_page' => $template ? ['sometimes', 'declined'] : ['sometimes', 'boolean'], 'reserve_auto_release' => ['sometimes', 'boolean'],
-            'max_guests' => ['sometimes', 'integer', 'between:0,10'],
             'bus_booked' => ['sometimes', 'boolean'], 'bus_seats' => ['sometimes', 'nullable', 'integer', 'between:1,1000'],
             'safety_confirm_days' => ['sometimes', 'nullable', 'integer', 'between:1,365'],
             'age_reference_date' => ['sometimes', 'nullable', 'date'], 'answers_until' => ['sometimes', 'nullable', 'date'], 'reserve_reminder_on' => ['sometimes', 'nullable', 'date'],
@@ -417,7 +416,6 @@ class EventsController extends ApiController
             'roles.*.name' => ['sometimes', 'string', 'max:100'],
             'roles.*.role' => ['sometimes', 'nullable', 'string', 'max:100'], // older clients: the old key (child, junior_counsellor, staff, guest) or the name
             'roles.*.kind' => ['sometimes', Rule::in(EventRole::KINDS)],
-            'roles.*.for_guests' => ['sometimes', 'boolean'],
             'roles.*.event_membership_type' => ['sometimes', 'nullable'], // V3: id or exact name of a type for the duration of an event
             'roles.*.member_discount' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'roles.*.member_discount_percent' => ['nullable', 'integer', 'between:0,100'], // V5
             'membership_fee' => ['sometimes', Rule::in(['included', 'extra'])],
@@ -629,8 +627,7 @@ class EventsController extends ApiController
     /**
      * The role of the event each item of "roles" means (V4): by its id, its exact name, or for older clients by "role" (the
      * old key or the name); else a new role, which needs a name (or the old key of a template). Two items never mean the
-     * same role or have the same name, and at most one role is the role of the guests. Adds "_key" (the internal key, also
-     * for a new role) and "_name".
+     * same role or have the same name. Adds "_key" (the internal key, also for a new role) and "_name".
      *
      * @param  list<array<string, mixed>>  $roles
      * @param  array<string, list<string>>  $errors
@@ -640,7 +637,6 @@ class EventsController extends ApiController
     {
         $keys = [];
         $names = [];
-        $guests = 0;
         foreach ($roles as $i => $role) {
             $known = null;
             if (isset($role['id'])) {
@@ -673,11 +669,7 @@ class EventsController extends ApiController
             }
             $keys[] = $key;
             $names[] = Records::normalise($name);
-            $guests += (int) (bool) ($role['for_guests'] ?? $known->for_guests ?? ($template !== null && EventRole::TEMPLATES[$template]['for_guests']));
             $roles[$i] += ['_key' => $key, '_name' => $name, '_template' => $known === null ? $template : null];
-        }
-        if ($guests > 1) {
-            $errors['roles'][] = 'Only one role of the event can be the role of the guests (for_guests).';
         }
 
         return $roles;
@@ -699,12 +691,12 @@ class EventsController extends ApiController
             $values = array_intersect_key($role, array_flip(['capacity', 'min_age', 'max_age']));
             $values += ['name' => $role['_name'], 'sort' => $sort + 1];
             $template = is_string($role['_template'] ?? null) ? EventRole::TEMPLATES[$role['_template']] : null;
-            foreach (['kind', 'for_guests', 'registered_by', 'counts_as_sibling'] as $key) {
+            foreach (['kind', 'registered_by', 'counts_as_sibling'] as $key) {
                 if ($template !== null && ! isset($role[$key])) {
                     $values[$key] = $key === 'registered_by' && $template[$key] === 'guardian' && ! Children::used() ? 'self' : $template[$key];
                 }
             }
-            foreach (['kind', 'for_guests', 'reserve_places', 'registered_by', 'counts_as_sibling', 'waitlist_order', 'member_discount_percent'] as $key) {
+            foreach (['kind', 'reserve_places', 'registered_by', 'counts_as_sibling', 'waitlist_order', 'member_discount_percent'] as $key) {
                 if (isset($role[$key])) {
                     $values[$key] = $role[$key];
                 }

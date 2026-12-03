@@ -24,7 +24,6 @@ Event "Vision quest 2027"
 | **Registered by** | *legal guardians* (children), *the person* (adults register themselves) or *team only*. While *Use children and legal guardians* is off, only *the person* and *team only*. |
 | **Price**, **role discount**, **member discount** | the price of the role; a role discount replaces the sibling discount ([Invoices](invoices.md)); the member discount is for members of a yearly type ([Invoices → Member discount](invoices.md#member-discount)). |
 | **Counts as sibling** | whether the role counts for the sibling discount (only with children and legal guardians). |
-| **Guests register in this role** | invited guests of participants (*Guests per registration* of the event) are registered in this role. At most one role per event; without such a role nobody can invite guests. |
 | **Waitlist order**, **questions** | per role, as before. |
 | **Membership for the duration** | who is no member on the first day becomes a member of this type for the duration of the event ([Membership for the duration of an event](event-memberships.md)). |
 
@@ -49,7 +48,6 @@ the role of the selection, …). Now the **kind** decides, whatever the name:
 Further properties of a role decide the rest:
 
 - **Sibling discount** – *Counts as sibling* (not the name).
-- **Guests** – *Guests register in this role*.
 - **Who pays** – *Registered by*: who is registered by legal guardians and is a minor is paid for by its legal guardian;
   everybody else pays itself ([Children and their legal guardian](families.md)).
 - **Bus** – without a date of birth, who is registered by legal guardians counts as a minor.
@@ -80,7 +78,7 @@ and the roles of all events and event templates, each once with its newest name.
 - The portal offers **every role that fits** (age and who registers): when two roles of an event fit, both appear, each with
   its name – e.g. *Vision quest 2027 · Vision seekers* and *Vision quest 2027 · Supporters*. The registration page names the
   role.
-- **One role per event**: who registers in the portal, in a public form or as an invited guest takes one role of an event. A
+- **One role per event**: who registers in the portal or in a public form takes one role of an event. A
   second registration of the same person in another role is refused (*This person is already registered for this event.*) as
   long as the first is not cancelled – no second place, invoice line or membership fee. The team can register somebody in a
   second role on purpose (*Register* in the list of participants, REST/MCP).
@@ -91,25 +89,29 @@ and the roles of all events and event templates, each once with its newest name.
 
 The update to 0.38 names the roles of every event and template in the language of the installation and gives them their kind:
 
-| Role before | Name (German / English) | Kind | Guests register in it |
-|---|---|---|---|
-| child | Kind / Child | Participant | – |
-| junior_counsellor | Nachwuchs-Betreuung / Junior counsellor | Care | – |
-| staff | Team / Team | Team | – |
-| guest | Gast / Guest | Participant | ✓ |
+| Role before | Name (German / English) | Kind |
+|---|---|---|
+| child | Kind / Child | Participant |
+| junior_counsellor | Nachwuchs-Betreuung / Junior counsellor | Care |
+| staff | Team / Team | Team |
+| guest | Gast / Guest | Participant |
 
 Everything else stays as it was: prices, places, rounds, the automation *Start season* and the registrations keep their role.
+
+With the removal of the guest invitations the switch *Guests register in this role* is gone (on existing installations together
+with its value). The role *Guest* stays an ordinary role of the kind *Participant*, e.g. for external guests who register
+through a public form ([Adults and guests](registration.md#adults-and-guests)).
 
 ## REST API and MCP
 
 - An event (`GET /events/{id}`, `GET /event-templates`) lists its roles with `id`, `name`, `kind` (`participant`, `care`,
-  `team`), `for_guests`, `capacity`, `reserve_places`, `occupied`, `bookable_left`, `waitlist`, `min_age`, `max_age`, `price`,
+  `team`), `capacity`, `reserve_places`, `occupied`, `bookable_left`, `waitlist`, `min_age`, `max_age`, `price`,
   `role_discount`, `member_discount`, `member_discount_percent`, `registered_by`, `counts_as_sibling`, `waitlist_order`,
   `registration_form` and `event_membership_type`.
 - `POST /events` and `PATCH /events/{id}` take `roles` as in the form: an item with `id` changes that role (also its name), an
   item with `name` changes the role of that name or adds it; roles that are not listed are removed (422 if they have
   registrations). For older clients `role` may name a template key (`child`, `junior_counsellor`, `staff`, `guest`): a new role
-  then starts from that template. Two roles of one name, two roles for guests, an unknown `id` or a new role without a name
+  then starts from that template. Two roles of one name, an unknown `id` or a new role without a name
   answer 422.
 - Everywhere else a role is given by its **id or exact name** within the event – `role` of registrations, offers, released
   reserve places, prices (`prices.*.role`, also a role of the same request), rounds, lists, divisions (`options.roles`) and the

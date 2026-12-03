@@ -24,7 +24,6 @@ use Illuminate\Validation\ValidationException;
  * @property string $role_key
  * @property string $name
  * @property string $kind participant, care or team
- * @property bool $for_guests guests of participants register in this role (PA05)
  * @property int $sort
  * @property int $member_discount_cents member discount as an amount (V5), 0 = none
  * @property int $member_discount_percent member discount as a percentage of the price (V5), 0 = none
@@ -53,13 +52,13 @@ class EventRole extends Model
     /**
      * The four roles of earlier versions, offered as templates for a new role (V4); their names are texts of the language.
      *
-     * @var array<string, array{kind: string, registered_by: string, counts_as_sibling: bool, for_guests: bool}>
+     * @var array<string, array{kind: string, registered_by: string, counts_as_sibling: bool}>
      */
     public const TEMPLATES = [
-        'child' => ['kind' => 'participant', 'registered_by' => 'guardian', 'counts_as_sibling' => true, 'for_guests' => false],
-        'junior_counsellor' => ['kind' => 'care', 'registered_by' => 'guardian', 'counts_as_sibling' => true, 'for_guests' => false],
-        'staff' => ['kind' => 'team', 'registered_by' => 'admin', 'counts_as_sibling' => false, 'for_guests' => false],
-        'guest' => ['kind' => 'participant', 'registered_by' => 'self', 'counts_as_sibling' => false, 'for_guests' => true],
+        'child' => ['kind' => 'participant', 'registered_by' => 'guardian', 'counts_as_sibling' => true],
+        'junior_counsellor' => ['kind' => 'care', 'registered_by' => 'guardian', 'counts_as_sibling' => true],
+        'staff' => ['kind' => 'team', 'registered_by' => 'admin', 'counts_as_sibling' => false],
+        'guest' => ['kind' => 'participant', 'registered_by' => 'self', 'counts_as_sibling' => false],
     ];
 
     /** Statuses that take a place. */
@@ -104,15 +103,12 @@ class EventRole extends Model
             if ($role->getAttribute('kind') === null) {
                 $role->kind = self::TEMPLATES[$role->role_key]['kind'] ?? 'participant';
             }
-            if ($role->getAttribute('for_guests') === null) {
-                $role->for_guests = self::TEMPLATES[$role->role_key]['for_guests'] ?? false;
-            }
         });
     }
 
     protected function casts(): array
     {
-        return ['counts_as_sibling' => 'boolean', 'waitlist_order' => 'array', 'for_guests' => 'boolean', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer'];
+        return ['counts_as_sibling' => 'boolean', 'waitlist_order' => 'array', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer'];
     }
 
     /** The name of a template in the language of the installation, or null for a key that is no template. */

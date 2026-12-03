@@ -96,7 +96,7 @@ class EventTemplatesTest extends TestCase
         $this->assertSame('2029-07-30', Event::query()->where('title', 'New camp')->sole()->starts_at->toDateString());
         Livewire::test(EditEventTemplate::class, ['record' => $template->id])->assertOk()->fillForm(['title' => 'Our camp 2'])->call('save')->assertHasNoFormErrors();
         $this->assertSame(1, $template->refresh()->roles()->count());
-        Livewire::test(CreateEventTemplate::class)->fillForm(['title' => 'Day trip', 'status' => 'draft', 'starts_at' => '2027-05-01 09:00', 'ends_at' => '2027-05-01 18:00', 'max_guests' => 0, 'sibling_mode' => 'none', 'sibling_order' => 'oldest', 'roles' => [['name' => 'Child', 'kind' => 'participant', 'role_key' => 'child', 'registered_by' => 'guardian']]])
+        Livewire::test(CreateEventTemplate::class)->fillForm(['title' => 'Day trip', 'status' => 'draft', 'starts_at' => '2027-05-01 09:00', 'ends_at' => '2027-05-01 18:00', 'sibling_mode' => 'none', 'sibling_order' => 'oldest', 'roles' => [['name' => 'Child', 'kind' => 'participant', 'role_key' => 'child', 'registered_by' => 'guardian']]])
             ->call('create')->assertHasNoFormErrors();
         $this->assertSame(1, EventTemplate::query()->where('title', 'Day trip')->sole()->roles()->count());
     }

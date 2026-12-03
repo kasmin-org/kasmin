@@ -22,6 +22,7 @@ use App\Support\Install\Defaults;
 use App\Support\People\Duplicates;
 use App\Support\People\GroupMembers;
 use App\Support\People\PersonFields;
+use App\Support\People\RuleGroupRefresh;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -200,11 +201,11 @@ class PersonFieldGroupsReviewTest extends TestCase
     }
 
     /**
-     * F2 (decided: b): the import runs without automations; it put people into groups by rules at once, so the hourly run
-     * found them there and "joins the group" never ran for them. The import only checks the rules now: the value is kept
-     * (shown after the hourly run), and the hourly run puts the person in and runs the automation as for everybody.
+     * F2 (decided: b) and G3 / 3A (0.50): the import runs without automations and only checks the rules row by row (the
+     * value is kept); at the end of its request the people are put into the groups with rules at once, and the automations
+     * of the groups run as for everybody.
      */
-    public function test_the_import_checks_groups_by_rules_and_leaves_joining_to_the_hourly_run(): void
+    public function test_the_import_checks_groups_by_rules_and_puts_people_in_at_the_end(): void
     {
         $adults = Group::query()->create(['name' => 'Adults', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 18]]]]);
         $welcomed = Group::query()->create(['name' => 'Welcomed', 'kind' => 'manual']);
@@ -218,12 +219,12 @@ class PersonFieldGroupsReviewTest extends TestCase
         $gina = Person::query()->where('first_name', 'Gina')->sole();
         $kim = Person::query()->where('first_name', 'Kim')->sole();
 
-        $this->assertFalse($adults->people()->whereKey($gina->id)->exists(), 'not put into the group by the import');
+        $this->assertFalse($adults->people()->whereKey($gina->id)->exists(), 'not row by row');
         $this->assertSame([$car->id => 'VW'], app(PersonFields::class)->values($gina, all: true), 'the value is kept');
         $this->assertSame([], app(PersonFields::class)->values($kim, all: true), 'not for a child');
         $this->assertCount(1, $batch->refresh()->stats['errors'] ?? []);
 
-        app(GroupMembers::class)->updateAll(); // the hourly run
+        app(RuleGroupRefresh::class)->flush(); // the end of the request
         $this->assertSame([$car->id => 'VW'], app(PersonFields::class)->values($gina));
         $this->assertTrue($welcomed->people()->whereKey($gina->id)->exists(), 'the automation of the group ran');
     }

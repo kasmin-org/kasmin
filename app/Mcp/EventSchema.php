@@ -40,13 +40,12 @@ class EventSchema
             'registration_opens_at' => $schema->string()->description('date and time the registration opens'),
             'registration_closes_at' => $schema->string()->description('date and time the registration closes'),
             'registration_binding' => $schema->boolean()->description('registrations are binding'),
-            'max_guests' => $schema->integer()->description('guests per registration, 0 to 10'),
             'age_reference_date' => $schema->string()->description('date the age limits refer to'),
             'answers_until' => $schema->string()->description('date until which forms have to be answered'),
             'safety_confirm_days' => $schema->integer()->description('days before the start in which the safety sheet has to be confirmed'),
             'reserve_auto_release' => $schema->boolean()->description('reserved places are released automatically'),
             'reserve_reminder_on' => $schema->string()->description('date of the reminder about reserved places'),
-            'roles' => $schema->array()->items($schema->object())->description('all roles of the event with a free name (V4): objects with id (an existing role) or name, kind (participant, care or team), for_guests (guests register in this role; at most one), capacity, reserve_places, min_age, max_age, registered_by (guardian, self or admin), price, role_discount, counts_as_sibling, waitlist_order, registration_form (id or exact name of a form with questions), event_membership_type (id or exact name of a membership type for the duration of an event: who is no member at the start becomes one), member_discount (amount) or member_discount_percent (0–100) for members of a yearly type; a new role may name role: child, junior_counsellor, staff or guest to start from that template'),
+            'roles' => $schema->array()->items($schema->object())->description('all roles of the event with a free name (V4): objects with id (an existing role) or name, kind (participant, care or team), capacity, reserve_places, min_age, max_age, registered_by (guardian, self or admin), price, role_discount, counts_as_sibling, waitlist_order, registration_form (id or exact name of a form with questions), event_membership_type (id or exact name of a membership type for the duration of an event: who is no member at the start becomes one), member_discount (amount) or member_discount_percent (0–100) for members of a yearly type; a new role may name role: child, junior_counsellor, staff or guest to start from that template'),
         ];
     }
 

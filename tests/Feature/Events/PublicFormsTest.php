@@ -4,12 +4,10 @@ namespace Tests\Feature\Events;
 
 use App\Filament\Resources\PublicSubmissions\Pages\ListPublicSubmissions;
 use App\Mail\ConfirmSubmissionMail;
-use App\Mail\GuestInvitationMail;
 use App\Models\Consent;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\Group;
-use App\Models\GuestInvitation;
 use App\Models\MembershipType;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
@@ -17,7 +15,6 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
-use App\Support\Events\Guests;
 use App\Support\Events\PublicForms;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -42,7 +39,7 @@ class PublicFormsTest extends TestCase
         app()->setLocale('en');
         Mail::fake();
         Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
-        $this->event = Event::query()->create(['title' => 'Alumni', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open', 'max_guests' => 1]);
+        $this->event = Event::query()->create(['title' => 'Alumni', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'staff', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self']);
         $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self', 'price_cents' => 5000]);
     }
@@ -210,45 +207,5 @@ class PublicFormsTest extends TestCase
         $this->send($this->form('newsletter'));
         $this->post('/confirm/'.$this->token());
         $this->assertTrue(Consent::query()->where('kind', 'newsletter')->sole()->granted);
-    }
-
-    /** Review after 0.52: the invitation goes to somebody else – its link is on the address of the installation, whatever host the request named. */
-    public function test_the_link_of_a_guest_invitation_is_on_the_address_of_the_installation(): void
-    {
-        config(['app.url' => 'https://camp.example.org']);
-        $person = Person::factory()->create(['birth_date' => '1990-01-01', 'locale' => 'en']);
-        $user = self::loginAddress($person->id, 'h@example.org');
-        $this->actingAs($user)->post(route('portal.child.register', $person->public_id), ['event' => $this->event->public_id, 'role' => 'staff'])->assertSessionHasNoErrors();
-        $path = (string) parse_url(route('portal.child.guest', [$person->public_id, Participation::query()->sole()->id]), PHP_URL_PATH);
-        $this->post('http://evil.example'.$path, ['email' => 'guest@example.org'])->assertSessionHasNoErrors();
-        Mail::assertSent(GuestInvitationMail::class, fn (GuestInvitationMail $mail) => str_starts_with($mail->url, 'https://camp.example.org/guest/'));
-    }
-
-    public function test_guests_register_personally_within_the_limit(): void
-    {
-        $person = Person::factory()->create(['birth_date' => '1990-01-01', 'locale' => 'en']);
-        $user = self::loginAddress($person->id, 'h@example.org');
-        $this->actingAs($user)->post(route('portal.child.register', $person->public_id), ['event' => $this->event->public_id, 'role' => 'staff'])->assertSessionHasNoErrors();
-        $host = Participation::query()->sole();
-        $this->get(route('portal.child', $person->public_id))->assertOk()->assertSee('invite 1 more');
-        $url = route('portal.child.guest', [$person->public_id, $host->id]);
-        $this->post($url, ['email' => 'guest@example.org'])->assertSessionHasNoErrors();
-        $this->post($url, ['email' => 'second@example.org'])->assertSessionHasErrors('email');
-        $token = '';
-        Mail::assertSent(GuestInvitationMail::class, function (GuestInvitationMail $mail) use (&$token) {
-            $token = basename($mail->url);
-
-            return true;
-        });
-        $this->post('/logout');
-        $this->get('/guest/'.$token)->assertOk()->assertDontSee('name="email"', false);
-        $data = ['first_name' => 'Guest', 'last_name' => 'Person', 'birth_date' => '1991-01-01', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'];
-        $this->post('/guest/'.$token, $data)->assertOk()->assertSee('everything is done');
-        $guest = Participation::query()->where('role_key', 'guest')->sole();
-        $this->assertSame($host->id, $guest->guest_of_id);
-        $this->assertSame(0, $guest->person?->memberships()->count());
-        $this->post('/guest/'.$token, $data)->assertSee('no longer valid');
-        $this->assertNull(GuestInvitation::query()->sole()->email);
-        $this->assertSame(0, app(Guests::class)->left($guest->load('event')), 'guests cannot invite guests');
     }
 }

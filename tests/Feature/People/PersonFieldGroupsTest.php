@@ -159,21 +159,17 @@ class PersonFieldGroupsTest extends TestCase
         $this->assertTrue(PersonField::query()->whereKey($car->id)->exists());
     }
 
-    public function test_a_group_used_by_a_field_or_a_form_cannot_be_deleted(): void
+    /** G2 (0.50): such a group may be deleted; it drops out of the setting (GroupDeletionTest). */
+    public function test_a_group_used_by_a_field_or_a_form_can_be_deleted(): void
     {
         $this->actingAs($this->admin());
-        $this->assertFalse(GroupResource::canDelete($this->team));
+        $this->assertTrue(GroupResource::canDelete($this->team));
         $this->assertSame(['Hoodie size'], PersonFields::usedBy($this->team));
         $other = Group::query()->create(['name' => 'Kitchen', 'kind' => 'manual']);
-        $this->assertTrue(GroupResource::canDelete($other));
         $form = Form::query()->create(['name' => 'Camp sheet', 'kind' => 'person', 'applies_to' => 'groups']);
         Audience::setGroups($form, 'groups', [$other->id]);
-        $this->assertFalse(GroupResource::canDelete($other));
+        $this->assertTrue(GroupResource::canDelete($other));
         $this->assertSame(['Camp sheet'], PersonFields::usedBy($other));
-
-        // Without the groups (the field for everybody again) the group can go.
-        PersonFields::setAppliesTo($this->shirt, 'all', []);
-        $this->assertTrue(GroupResource::canDelete($this->team));
     }
 
     // --- Person page, portal ------------------------------------------------------------------------------------------
@@ -388,6 +384,32 @@ class PersonFieldGroupsTest extends TestCase
 
         $this->expectException(ValidationException::class);
         Audience::setGroups($form, 'groups', []);
+    }
+
+    /** G9 (0.50): never in the group – "Does not apply"; in it once – "No longer needed". */
+    public function test_a_form_for_groups_does_not_apply_to_somebody_who_never_was_in_them(): void
+    {
+        $form = Form::query()->create(['name' => 'Camp sheet', 'kind' => 'person', 'applies_to' => 'groups', 'active' => true]);
+        Audience::setGroups($form, 'groups', [$this->team->id]);
+        $left = $this->person('Mia', true);
+        GroupMembers::leave($this->team, $left->id, 'manual');
+        $never = $this->person('Otto', false);
+        $forms = app(Forms::class);
+        $this->assertSame(['not_applicable', 'not_applicable'], [$forms->status($form, $left), $forms->status($form, $never)]);
+        $this->assertSame('No longer needed', $forms->statusText($form, $left));
+        $this->assertSame('Does not apply', $forms->statusText($form, $never));
+        $this->assertSame('Still missing', $forms->statusText($form, $this->person('Lia', true)));
+
+        $admin = $this->admin();
+        $this->actingAs($admin);
+        Livewire::test(ViewPerson::class, ['record' => $never->getRouteKey()])->assertOk()->assertSee('Does not apply');
+        Livewire::test(ViewPerson::class, ['record' => $left->getRouteKey()])->assertOk()->assertSee('No longer needed');
+        $token = ApiToken::issue($admin, 'test', ['people:read'])['plain'];
+        $this->withToken($token)->getJson('/api/v1/people/'.$never->public_id.'/forms')->assertOk()
+            ->assertJsonPath('data.0.status', 'not_applicable')->assertJsonPath('data.0.status_text', 'Does not apply');
+        $this->withToken($token)->getJson('/api/v1/people/'.$left->public_id.'/forms/'.$form->id)->assertOk()->assertJsonPath('data.status_text', 'No longer needed');
+        app()->setLocale('de');
+        $this->assertSame(['Gilt nicht', 'Nicht mehr nötig'], [$forms->statusText($form, $never), $forms->statusText($form, $left)]);
     }
 
     public function test_forms_for_groups_in_the_builder_the_api_and_the_definition(): void

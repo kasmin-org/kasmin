@@ -5,9 +5,12 @@ namespace App\Filament\Resources\Groups\Pages;
 use App\Filament\Resources\Groups\GroupResource;
 use App\Filament\Support\PostalActions;
 use App\Models\Group;
+use App\Support\People\GroupDeletion;
 use App\Support\People\GroupMembers;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 class EditGroup extends EditRecord
 {
@@ -17,14 +20,14 @@ class EditGroup extends EditRecord
     {
         /** @var Group $group */
         $group = $this->getRecord();
-        app(GroupMembers::class)->update($group);
+        app(GroupMembers::class)->updateWithDependents($group); // and the groups that read it (G3)
     }
 
     protected function getHeaderActions(): array
     {
         return [
             PostalActions::groupLabels(), // address labels of the members (V10)
-            DeleteAction::make(),
+            DeleteAction::make()->modalDescription(fn (Group $record) => new HtmlString(Str::markdown(GroupDeletion::message($record), ['html_input' => 'escape']))),
         ];
     }
 }

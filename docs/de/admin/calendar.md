@@ -123,7 +123,7 @@ angelegt wird. Beispiele, alle mit einer Veranstaltung am Dienstag, 5. Jänner 2
 - Jeder weitere Termin ist eine **Kopie** der Veranstaltung, wie *Kopieren* sie macht: Rollen, Preise, Zahlungsplan, Fragen,
   Anmelderunden, Dokumente und Pauschalen, alle Daten (Anmeldung öffnet, schließt, Erinnerungen) um dieselbe Zahl an Tagen
   verschoben. Die Uhrzeit bleibt – 19:00 ist 19:00 im Winter wie im Sommer. Die [Rollen](participant-roles.md) behalten
-  Namen, Art, Reihenfolge und den Schalter für Gäste (und ihre verborgene Kennung, damit Wiederkehrende und Statistik in jedem
+  Namen, Art, Reihenfolge (und ihre verborgene Kennung, damit Wiederkehrende und Statistik in jedem
   Termin dieselbe Rolle sehen), ihren Mitgliederrabatt und ihre [Mitgliedschaft für die Dauer](event-memberships.md); ebenso
   *Mitgliedsbeitrag: im Preis enthalten / zusätzlich*. Eine Mitgliedschaft für die Dauer gilt für den Tag des Termins, für den
   sich jemand anmeldet – jeder Termin macht seine eigene, wie jede andere Veranstaltung.

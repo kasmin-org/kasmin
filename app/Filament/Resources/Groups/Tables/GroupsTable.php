@@ -4,12 +4,16 @@ namespace App\Filament\Resources\Groups\Tables;
 
 use App\Filament\Resources\Groups\GroupResource;
 use App\Models\Group;
+use App\Support\People\GroupDeletion;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 class GroupsTable
 {
@@ -32,7 +36,10 @@ class GroupsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->authorizeIndividualRecords(fn (Group $record) => GroupResource::canDelete($record)),
+                    DeleteBulkAction::make()->authorizeIndividualRecords(fn (Group $record) => GroupResource::canDelete($record))
+                        // One by one through the model (not one query): it takes roles, fields and forms along (V17, G2).
+                        ->fetchSelectedRecords()
+                        ->modalDescription(fn (Collection $records) => new HtmlString(Str::markdown($records->map(fn (Group $g) => GroupDeletion::message($g))->unique()->implode("\n\n"), ['html_input' => 'escape']))),
                 ]),
             ]);
     }

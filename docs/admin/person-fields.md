@@ -66,8 +66,9 @@ the portal and in the lists:
 ```
 
 Kim never sees *Car*; Alex never sees *School class* – not on the person page, not in the portal, and their columns stay
-empty for them in the lists. When Kim turns 18 and joins the team, the next recalculation of the groups moves Kim from
-*Children* to *Counsellors*: *School class* is hidden (its value is kept), *Car* appears.
+empty for them in the lists. When Kim joins the team (and once 18), the groups move Kim from *Children* to *Counsellors*:
+*School class* is hidden (its value is kept), *Car* appears – at once when the team is changed (since 0.50), with the hourly
+run on the birthday itself.
 
 ## 1. Creating a field
 
@@ -200,7 +201,7 @@ without one* follows the setting too: with the setting *with the first yearly me
 the API):** the earlier setting *with the first membership* counted yearly memberships only; it becomes *with the first yearly
 membership* (the value `members` of the API becomes `year_membership`, new is `any_membership`). The number is given out
 by this setting alone, also for a field only for some groups (section 15): *For whom* decides who sees the number, not who
-gets one – groups by rules are only recalculated hourly, and a member number must not wait for that.
+gets one – a member number must not depend on how groups by rules are calculated.
 
 **Never twice, also not at the same moment.** Kasmin locks the field while it chooses a number, and the database has a
 unique index on the numbers of a field: two requests at the same second wait for each other, and even a mistake of the
@@ -392,17 +393,29 @@ hidden; in 2028 Alex is back in the team and the car is there again.
         shown
 ```
 
-**Groups by rules are recalculated every hour** (and with *Recalculate*). So that a value is not refused for that,
-`PATCH /people/{id}/fields` and MCP first recalculate the groups by rules of the field **for this person**: a counsellor
-entered a minute ago joins the group (its automations *Person joins a group* run) and gets *Car* at once. The import only
-**checks** the rules for the person: it runs without automations, so it does not put anybody into a group itself – the value
-is kept and shown after the next hourly calculation, which puts the person in and runs the automations of the group as for
-everybody. A person is never in a group twice, also when two requests add it at the same moment. The person page and the portal show the memberships as last
-calculated. The rights per field stay as they are: *Who sees it* and *Who edits it* count in addition – a field of the area
+**Groups by rules follow every change at once** (since 0.50, see
+[Groups](groups.md#when-groups-with-rules-are-recalculated)): a new birth date, a membership, a role, a group kept by hand or
+a value of another custom field moves the person into or out of the groups with the same save – on the person page, in the
+portal, through REST/MCP and the import; the hourly run is left for birthdays and other dates. In addition
+`PATCH /people/{id}/fields` and MCP recalculate the groups by rules of the field for this person **before** they check the
+values: a counsellor entered a minute ago joins the group (its automations *Person joins a group* run) and gets *Car* in the
+same request. The import **checks** the rules row by row (it runs without automations) and puts the people into the groups
+at the end of its block of rows; the automations of the groups then run as for everybody:
+
+```
+ import row "Gina, born 1990, Car: VW"   (field Car only for the group by rules "Adults")
+   row:            checks the rule Adults → fits → the value VW is kept
+   end of block:   Gina joins Adults → automation "Welcome" runs → Car shows "VW"
+```
+
+A person is never in a group twice, also when two requests add it at the same moment. The person page and the portal show
+the memberships as now. The rights per field stay as they are: *Who sees it* and *Who edits it* count in addition – a field of the area
 *Safety* for the group *Counsellors* is seen only by the safety role, and there only for counsellors.
 
-A group that a field is for **cannot be deleted** until it is taken out of the field. REST and MCP: `applies_to` (`all`,
-`groups`) and `groups` (ids or names) when creating or changing a field.
+A group that a field is for **can be deleted** (since 0.50): it drops out of the field; a field whose last group it was
+applies to everybody from then on, and its stored values become visible for everybody. The delete dialog names the fields
+first ([Deleting a group](groups.md#deleting-a-group)). REST and MCP: `applies_to` (`all`, `groups`) and `groups` (ids or
+names) when creating or changing a field.
 
 ## 16. Sections (headings)
 
@@ -428,6 +441,6 @@ Removing a section keeps its fields; they are under *More details* afterwards. R
 - Custom fields are not yet available in the statistics.
 - A public form never overwrites a value that is known, and an import never empties one.
 - One value per field and person (several only for *Choice (several)*); no history of earlier values.
-- A field for groups counts the members of the groups **today**; groups by rules as last calculated (hourly). Subgroups
-  do not count.
+- A field for groups counts the members of the groups **today**; groups by rules follow changes at once and dates with
+  the hourly run. Subgroups do not count.
 - Text up to 255 characters, numbers up to 14 digits with 4 decimals.

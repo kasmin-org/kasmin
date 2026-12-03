@@ -9,6 +9,7 @@ use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Support\Backup\Backups;
 use App\Support\People\PersonFields;
+use App\Support\People\RuleGroupRefresh;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
@@ -48,6 +49,34 @@ class FourThousandPeopleTest extends WebhosterTestCase
         $this->measure('Groups with rules: first calculation, 4,000 people (cron)', fn () => Artisan::call('kasmin:groups:update'));
         $this->assertGreaterThan(600, DB::table('group_memberships')->where('ended_id', 0)->where('group_id', '!=', $manual->id)->count());
         $this->measure('Groups with rules: hourly run without changes, 4,000 people (cron)', fn () => Artisan::call('kasmin:groups:update'));
+
+        // G3 (0.50): a request that changed people recalculates their groups with rules at its end, at most 5 s; the rest goes
+        // to the next call of the cron job. 200 people (a mass action), then all 4,000 (as after a large import block), then all
+        // 4,000 once more with every membership of the groups with rules to be made again (the worst case: everybody joins).
+        $refresh = app(RuleGroupRefresh::class);
+        $ids = DB::table('people')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $ruleGroups = Group::query()->where('kind', 'dynamic')->pluck('id')->all();
+        $members = DB::table('group_memberships')->whereIn('group_id', $ruleGroups)->where('ended_id', 0)->count();
+        foreach ([200, self::PEOPLE, 0] as $count) {
+            $label = $count === 0 ? '4,000 changed people who all join ('.number_format($members).' memberships)' : number_format($count).' changed people';
+            if ($count === 0) {
+                $count = self::PEOPLE;
+                DB::table('group_memberships')->whereIn('group_id', $ruleGroups)->delete();
+            }
+            $before = $refresh->handedOver;
+            $this->measure('Groups with rules: '.$label.' at the end of one request', function () use ($refresh, $ids, $count): void {
+                $refresh->mark(array_slice($ids, 0, $count));
+                $refresh->flush();
+            });
+            $left = $refresh->handedOver - $before;
+            $this->assertSame([], $refresh->pending());
+            self::note('Groups with rules: of '.number_format($count).' people '.number_format($count - $left).' recalculated in the request, '.number_format($left).' left for the cron job');
+            if ($count === 200) {
+                $this->assertSame(0, $left, 'a mass action of 200 people fits into the request');
+            }
+        }
+        $this->measure('Groups with rules: the next call of the cron job after the request', fn () => Artisan::call('kasmin:groups:update'));
+        $this->assertSame($members, DB::table('group_memberships')->whereIn('group_id', $ruleGroups)->where('ended_id', 0)->count(), 'everybody is back');
 
         $field = PersonField::query()->create(['name' => 'Member number', 'type' => 'auto_number', 'auto_assign' => 'manual', 'number_format' => 'M-{number}']);
         $result = $this->measure('Numbers for everybody without one, 4,000 people: the request', fn () => app(PersonFields::class)->assignInTime($field));

@@ -120,8 +120,8 @@ class ClubDefaults
         $make = fn (string $title, array $more = []) => EventTemplate::query()->create($more + [
             'title' => $title, 'status' => 'draft', 'is_template' => true, 'starts_at' => '2027-07-03 09:00', 'ends_at' => '2027-07-04 16:00',
         ]);
-        // Own participant roles with free names (V4); guests of participants register as guests.
-        $participant = ['name' => $de ? 'Teilnahme' : 'Participant', 'kind' => 'participant', 'for_guests' => false, 'registered_by' => 'self', 'counts_as_sibling' => false];
+        // Own participant roles with free names (V4).
+        $participant = ['name' => $de ? 'Teilnahme' : 'Participant', 'kind' => 'participant', 'registered_by' => 'self', 'counts_as_sibling' => false];
         $event = $make($de ? 'Veranstaltung mit Anmeldung' : 'Event with registration');
         $event->roles()->createMany([
             $participant + ['capacity' => 30, 'sort' => 1],

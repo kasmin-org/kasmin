@@ -25,6 +25,15 @@ class DueOnce
         return self::claim($job, (string) intdiv(now()->getTimestamp(), $minutes * 60));
     }
 
+    /**
+     * The job runs at the next call of the scheduler, whenever it ran last (G3, 0.50: groups with rules handed over by a
+     * request that ran out of time).
+     */
+    public static function soon(string $job): void
+    {
+        DB::table('system_meta')->where('key', 'scheduled:'.$job)->update(['value' => '', 'updated_at' => now()]);
+    }
+
     /** Marks the period as done; only one scheduler run gets true. */
     private static function claim(string $job, string $period): bool
     {

@@ -68,14 +68,6 @@
                 @if (\App\Support\Events\ParticipationConfirmation::available($p))
                     <p class="mt-2 text-sm"><a class="underline" href="{{ route('portal.child.confirmation', [$child->public_id, $p->id]) }}" target="_blank" rel="noopener">{{ __('events.confirmation.title') }} (PDF)</a></p>
                 @endif
-                @if ($self && ($guestsLeft[$p->id] ?? 0) > 0)
-                    <form method="post" action="{{ route('portal.child.guest', [$child->public_id, $p->id]) }}" class="mt-3 text-sm">
-                        @csrf
-                        <label class="block"><span class="mb-1 block">{{ __('public.guests_left', ['count' => $guestsLeft[$p->id]]) }}</span>
-                            <input type="email" name="email" required maxlength="254" placeholder="{{ __('auth_link.email') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
-                        <button class="mt-2 rounded-lg bg-white px-4 py-2 font-semibold ring-1 ring-kasmin-200">{{ __('public.invite') }}</button>
-                    </form>
-                @endif
                 @if (! in_array($p->status, ['cancelled', 'declined', 'attended', 'no_show', 'offered'], true))
                     <details class="mt-2 text-sm">
                     <summary class="cursor-pointer underline">{{ __('portal.cancel') }}</summary>

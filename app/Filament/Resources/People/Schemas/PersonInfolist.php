@@ -60,7 +60,7 @@ class PersonInfolist
         $current = $forms->current($form, $person);
         $forms->logView($form, $person);
         $entries = [TextEntry::make('status_'.$form->key)->label(__('admin.event.status'))
-            ->state(__('forms.status.'.$forms->status($form, $person)).($current?->confirmed_at ? ' · '.$current->confirmed_at->isoFormat('LL') : ''))];
+            ->state($forms->statusText($form, $person).($current?->confirmed_at ? ' · '.$current->confirmed_at->isoFormat('LL') : ''))];
         if ($form->family_emergency_contacts) {
             $entries[] = TextEntry::make('emergency_'.$form->key)->label(__('forms.emergency_contacts'))->listWithLineBreaks()
                 ->state(array_map(fn ($c) => $c['name'].($c['relation'] !== '' ? ' ('.$c['relation'].')' : '').' '.($c['phone'] !== '' ? $c['phone'] : $c['email']), $forms->emergencyContacts($person)));

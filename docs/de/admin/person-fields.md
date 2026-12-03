@@ -66,8 +66,9 @@ im Portal und in den Listen:
 ```
 
 Kim sieht *Auto* nie, Alex nie *Schulklasse* – nicht auf der Personenseite, nicht im Portal, und ihre Spalten bleiben für sie
-in den Listen leer. Wird Kim 18 und kommt ins Team, schiebt die nächste Berechnung der Gruppen Kim von *Kinder* zu
-*Betreuer:innen*: *Schulklasse* wird verborgen (der Wert bleibt gespeichert), *Auto* erscheint.
+in den Listen leer. Kommt Kim ins Team (und ist 18), schieben die Gruppen Kim von *Kinder* zu *Betreuer:innen*: *Schulklasse*
+wird verborgen (der Wert bleibt gespeichert), *Auto* erscheint – sofort, wenn das Team geändert wird (seit 0.50), mit dem
+stündlichen Lauf am Geburtstag selbst.
 
 ## 1. Ein Feld anlegen
 
@@ -207,8 +208,8 @@ bei *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* alle Person
 0.43 (BREAKING in der API):** Die frühere Einstellung *mit der ersten Mitgliedschaft* zählte nur Jahres-Mitgliedschaften; sie
 wird zu *erster Jahres-Mitgliedschaft* (der API-Wert `members` wird zu `year_membership`, neu ist `any_membership`). Die
 Nummer wird allein nach dieser Einstellung vergeben, auch bei einem Feld nur für bestimmte Gruppen (Abschnitt 15): *Gilt für*
-entscheidet, wer die Nummer sieht, nicht, wer eine bekommt – Regelgruppen werden nur stündlich berechnet, und eine
-Mitgliedsnummer soll darauf nicht warten.
+entscheidet, wer die Nummer sieht, nicht, wer eine bekommt – eine Mitgliedsnummer soll nicht davon abhängen, wie
+Regelgruppen berechnet werden.
 
 **Nie doppelt, auch nicht im selben Moment.** Kasmin sperrt das Feld, während es eine Nummer wählt, und die Datenbank
 hat einen eindeutigen Index auf den Nummern eines Feldes: Zwei Anfragen in derselben Sekunde warten aufeinander, und
@@ -406,19 +407,31 @@ Alex – das Auto ist verborgen; 2028 ist Alex wieder im Team, und das Auto ist 
      wird gezeigt
 ```
 
-**Regelgruppen werden stündlich neu berechnet** (und mit *Neu berechnen*). Damit ein Wert deshalb nicht abgelehnt wird,
-berechnen `PATCH /people/{id}/fields` und MCP die Regelgruppen des Felds zuerst **für diese Person** neu: Eine Betreuerin,
-die vor einer Minute eingetragen wurde, kommt in die Gruppe (ihre Automationen *Person tritt Gruppe bei* laufen) und bekommt
-*Auto* sofort. Der Import **prüft** die Regeln für die Person nur: Er läuft ohne Automationen und nimmt deshalb niemanden selbst
-in eine Gruppe auf – der Wert wird gespeichert und ist nach der nächsten stündlichen Berechnung sichtbar, die die Person
-aufnimmt und die Automationen der Gruppe wie für alle anderen ausführt. Eine Person ist nie doppelt in einer Gruppe, auch wenn
-zwei Anfragen sie im selben Moment aufnehmen. Personenseite und Portal zeigen die
-Mitgliedschaften so, wie sie zuletzt berechnet wurden. Die Rechte je Feld bleiben, wie sie sind: *Wer sieht es* und *Wer
+**Regelgruppen folgen jeder Änderung sofort** (seit 0.50, siehe
+[Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden)): Ein neues Geburtsdatum, eine Mitgliedschaft, eine Rolle, eine von
+Hand gepflegte Gruppe oder der Wert eines anderen Stammdatenfelds schiebt die Person mit demselben Speichern in die Gruppen
+oder aus ihnen – auf der Personenseite, im Portal, über REST/MCP und den Import; der stündliche Lauf bleibt für Geburtstage und
+andere Daten. Zusätzlich berechnen `PATCH /people/{id}/fields` und MCP die Regelgruppen des Felds für diese Person **bevor** sie
+die Werte prüfen: Eine Betreuerin, die vor einer Minute eingetragen wurde, kommt in die Gruppe (ihre Automationen *Person tritt
+Gruppe bei* laufen) und bekommt *Auto* in derselben Anfrage. Der Import **prüft** die Regeln Zeile für Zeile (er läuft ohne
+Automationen) und nimmt die Personen am Ende seines Blocks von Zeilen in die Gruppen auf; die Automationen der Gruppen laufen dann
+wie für alle anderen:
+
+```
+ Importzeile „Gina, geboren 1990, Auto: VW“   (Feld Auto nur für die Regelgruppe „Erwachsene“)
+   Zeile:          prüft die Regel Erwachsene → passt → der Wert VW wird gespeichert
+   Ende des Blocks: Gina tritt Erwachsene bei → Automation „Willkommen“ läuft → Auto zeigt „VW“
+```
+
+Eine Person ist nie doppelt in einer Gruppe, auch wenn zwei Anfragen sie im selben Moment aufnehmen. Personenseite und Portal
+zeigen die Mitgliedschaften, wie sie jetzt sind. Die Rechte je Feld bleiben, wie sie sind: *Wer sieht es* und *Wer
 bearbeitet es* zählen zusätzlich – ein Feld des Bereichs *Sicherheit* für die Gruppe *Betreuer:innen* sieht nur die
 Sicherheits-Rolle, und dort nur bei Betreuer:innen.
 
-Eine Gruppe, für die ein Feld gilt, **lässt sich nicht löschen**, bis sie aus dem Feld genommen ist. REST und MCP:
-`applies_to` (`all`, `groups`) und `groups` (IDs oder Namen) beim Anlegen oder Ändern eines Felds.
+Eine Gruppe, für die ein Feld gilt, **lässt sich löschen** (seit 0.50): Sie fällt aus dem Feld weg; ein Feld, dessen letzte
+Gruppe sie war, gilt dann für alle, und seine gespeicherten Werte werden für alle sichtbar. Der Lösch-Dialog nennt die Felder
+vorher ([Gruppe löschen](groups.md#gruppe-löschen)). REST und MCP: `applies_to` (`all`, `groups`) und `groups` (IDs oder
+Namen) beim Anlegen oder Ändern eines Felds.
 
 ## 16. Feldgruppen (Überschriften)
 
@@ -445,6 +458,6 @@ Eine entfernte Feldgruppe behält ihre Felder; sie stehen danach unter *Weitere 
 - In der Statistik gibt es Stammdatenfelder noch nicht.
 - Ein öffentliches Formular überschreibt nie einen bekannten Wert, und ein Import leert nie einen.
 - Ein Wert je Feld und Person (mehrere nur bei *Auswahl (mehrere)*); kein Verlauf früherer Werte.
-- Ein Feld für Gruppen zählt die Mitglieder der Gruppen **heute**; Regelgruppen so, wie sie zuletzt (stündlich) berechnet
-  wurden. Untergruppen zählen nicht.
+- Ein Feld für Gruppen zählt die Mitglieder der Gruppen **heute**; Regelgruppen folgen Änderungen sofort und Daten mit dem
+  stündlichen Lauf. Untergruppen zählen nicht.
 - Text bis 255 Zeichen, Zahlen bis 14 Stellen mit 4 Nachkommastellen.

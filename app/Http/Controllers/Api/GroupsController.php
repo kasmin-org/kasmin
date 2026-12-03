@@ -6,7 +6,10 @@ use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\Group;
 use App\Models\Person;
+use App\Support\Auth\GroupRoles;
+use App\Support\People\GroupDeletion;
 use App\Support\People\GroupMembers;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -41,7 +44,7 @@ class GroupsController extends ApiController
     {
         $this->scope('people:write');
         $group = Group::query()->create($this->data($request, true));
-        app(GroupMembers::class)->update($group);
+        app(GroupMembers::class)->updateWithDependents($group);
 
         return response()->json(['data' => $this->present($group->loadCount('people')->load('event'))], 201);
     }
@@ -52,9 +55,37 @@ class GroupsController extends ApiController
         $this->scope('people:write');
         $model = Group::query()->findOrFail($group);
         $model->update($this->data($request, false));
-        app(GroupMembers::class)->update($model);
+        app(GroupMembers::class)->updateWithDependents($model);
 
         return response()->json(['data' => $this->present($model->loadCount('people')->load('event'))]);
+    }
+
+    /**
+     * Deletes a group; its members leave it, groups with the rule "is in group X" follow at once. A group with roles (V17)
+     * only with a token of an administrator that also has roles:write (a token for AI assistants also approvals:decide).
+     *
+     * A group that custom fields or person forms are only for (G2): 409 with these fields and forms – "last": the group is
+     * their only one, so they apply to everybody afterwards – until the request is sent again with confirm=true; then the
+     * group drops out of their setting and the answer names them the same way.
+     */
+    public function destroy(Request $request, int $group): JsonResponse
+    {
+        $this->scope('people:write');
+        $model = Group::query()->findOrFail($group);
+        if (GroupRoles::grantsRoles($model) && ! GroupRoles::decides()) {
+            throw new AuthorizationException('A group with roles is deleted only with a token of an administrator with roles:write (a token for AI assistants also approvals:decide).');
+        }
+        $confirm = $request->boolean('confirm');
+        $affected = GroupDeletion::affected($model);
+        if (! $confirm && ($affected['fields'] !== [] || $affected['forms'] !== [])) {
+            return response()->json([
+                'message' => 'The group is used by custom fields or forms (only for members of chosen groups). Send the request again with confirm=true to delete it: it drops out of their setting, and those without another group apply to everybody.',
+                'data' => ['affected' => $affected, 'documentation' => GroupDeletion::docsUrl()],
+            ], 409);
+        }
+        $affected = GroupDeletion::delete($model);
+
+        return response()->json(['data' => ['deleted' => true, 'id' => $group, 'affected' => $affected]]);
     }
 
     /** Adds a person to a manual group: 201 when the person was added, 200 when it already was a member. */

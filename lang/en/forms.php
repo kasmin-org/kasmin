@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Information',
-    'status' => ['missing' => 'Still missing', 'expired' => 'Please confirm', 'confirmed' => 'Confirmed', 'not_applicable' => 'No longer needed'],
+    'status' => ['missing' => 'Still missing', 'expired' => 'Please confirm', 'confirmed' => 'Confirmed', 'not_applicable' => 'No longer needed', 'does_not_apply' => 'Does not apply'],
     'confirmed_on' => 'confirmed on :date',
     'prefilled_intro' => 'We have prefilled all existing information – please check it and confirm.',
     'fill_in_intro' => 'Please fill in the form, check your information and confirm it at the very bottom.',

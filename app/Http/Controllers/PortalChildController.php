@@ -12,7 +12,6 @@ use App\Models\Invoice;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Auth\PortalPerson;
-use App\Support\Events\Guests;
 use App\Support\Events\RegistrationException;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Billing;
@@ -96,7 +95,6 @@ class PortalChildController extends Controller
             'childInvoices' => Invoice::query()->where('status', '!=', 'draft')->whereHas('lines', fn ($q) => $q->where('person_id', $child->id))->latest('id')->limit(20)->get()->filter(fn (Invoice $i) => $request->user() instanceof Person && InvoicePdfController::visibleTo($i, $request->user(), $viewer)),
             'consents' => Consent::query()->where('person_id', $child->id)->latest('id')->get()->unique(fn (Consent $c) => $c->getAttribute('kind').$c->getAttribute('subject_id')),
             'mayHaveLogin' => ! $child->is($this->guardian($request)) && app(Guardians::class)->mayHaveLogin($child),
-            'guestsLeft' => $participations->mapWithKeys(fn (Participation $p) => [$p->id => app(Guests::class)->left($p)])->all(),
             'registeredIds' => $participations->whereNotIn('status', ['cancelled', 'declined'])->pluck('event_id')->all(),
             'forms' => Form::query()->where('kind', 'person')->where('active', true)->orderBy('sort')->get()
                 ->map(fn (Form $form) => ['form' => $form, 'status' => $this->forms->status($form, $child)])
@@ -220,22 +218,6 @@ class PortalChildController extends Controller
         }
 
         return back()->with('status', __('portal.cancelled'));
-    }
-
-    /** Invites a guest to the own registration (PA05). */
-    public function inviteGuest(Request $request, string $publicId, int $participation): RedirectResponse
-    {
-        $child = $this->child($request, $publicId);
-        abort_unless($child->is($this->guardian($request)) && ($child->ageAt() ?? 18) >= 18, 404);
-        $model = $this->participation($request, $child, $participation);
-        $email = (string) $request->validate(['email' => ['required', 'email', 'max:254']])['email'];
-        try {
-            app(Guests::class)->invite($model, $email, $child->locale);
-        } catch (RegistrationException $e) {
-            return back()->withErrors(['email' => $e->getMessage()]);
-        }
-
-        return back()->with('status', __('public.invited'));
     }
 
     /** Accept or decline an offered place from the waitlist (A05). */

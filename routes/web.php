@@ -74,7 +74,7 @@ Route::post('/mail/preferences/{person}', [MailPreferencesController::class, 'up
 Route::get('/newsletter/unsubscribe/{person}', [NewsletterUnsubscribeController::class, 'show'])->middleware('signed')->name('newsletter.unsubscribe');
 Route::post('/newsletter/unsubscribe/{person}', [NewsletterUnsubscribeController::class, 'update'])->middleware(['signed', 'throttle:unsubscribe'])->name('newsletter.unsubscribe.update');
 
-// Public forms (PF01), confirmation of the address and personal guest invitations (PA05).
+// Public forms (PF01) and confirmation of the address.
 Route::get('/f/{slug}', [PublicFormController::class, 'show'])->where('slug', '[A-Za-z0-9_-]+')->name('public.form');
 Route::post('/f/{slug}', [PublicFormController::class, 'store'])->where('slug', '[A-Za-z0-9_-]+')->middleware('throttle:public-form')->name('public.form.store');
 Route::get('/events/{publicId}', [PublicEventController::class, 'show'])->name('public.event');
@@ -94,8 +94,6 @@ Route::get('/register/confirm/{token}', [PublicRegistrationController::class, 'c
 Route::post('/register/confirm/{token}', [PublicRegistrationController::class, 'confirm'])->middleware('throttle:login-link')->name('register.confirm.store');
 Route::get('/confirm/{token}', [PublicFormController::class, 'confirmation'])->name('public.confirm');
 Route::post('/confirm/{token}', [PublicFormController::class, 'confirm'])->middleware('throttle:login-link')->name('public.confirm.store');
-Route::get('/guest/{token}', [PublicFormController::class, 'guest'])->name('public.guest');
-Route::post('/guest/{token}', [PublicFormController::class, 'acceptGuest'])->middleware('throttle:public-form')->name('public.guest.store');
 
 // Upgrade of the database in the browser, for administrators (no command line needed).
 Route::get('/system/upgrade', [UpgradeController::class, 'show'])->name('system.upgrade');
@@ -190,7 +188,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/children/{child}/register/{event}/{role}', [PortalChildController::class, 'registerForm'])->middleware(RequireFullLogin::class)->name('portal.child.register.form');
         Route::get('/children/{child}/participations/{participation}/answers', [PortalChildController::class, 'editAnswers'])->middleware(RequireFullLogin::class)->whereNumber('participation')->name('portal.child.answers');
         Route::post('/children/{child}/participations/{participation}/answers', [PortalChildController::class, 'saveAnswers'])->middleware(RequireFullLogin::class)->whereNumber('participation')->name('portal.child.answers.save');
-        Route::post('/children/{child}/participations/{participation}/guests', [PortalChildController::class, 'inviteGuest'])->middleware([RequireFullLogin::class, 'throttle:public-form'])->whereNumber('participation')->name('portal.child.guest');
         Route::post('/children/{child}/login', [GuardianController::class, 'childLogin'])->middleware([RequireFullLogin::class, 'throttle:public-form'])->name('portal.child.login');
         Route::post('/children/{child}/address', [PortalChildController::class, 'saveAddress'])->middleware(RequireFullLogin::class)->name('portal.child.address');
         Route::post('/children/{child}/register', [PortalChildController::class, 'register'])->middleware(RequireFullLogin::class)->name('portal.child.register');

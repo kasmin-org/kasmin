@@ -325,8 +325,8 @@ not count). Every measurement is written to `storage/logs/webhoster-limits.md` a
 | `LettersAndLabelsTest` | letters PDF of 40 letters with their invoices (the synchronous maximum), 200 labels, labels of the letters; 120 letters in the background (0.46): every block of 40 in a request of its own, then with the time budget of a request, the download and the labels |
 | `CampOf400ChildrenTest` | attendance list and participant list as PDF, invoice run (250 drafts), *Issue and send* of all drafts, one run of the mail queue with the invoice PDFs |
 | `AccountingReportsTest` | 10,000 bookings: income and expenditure account, journal as JSON, XLSX and PDF (in parts), report pack, the reports page, the daily backup |
-| `ImportOfTwoThousandPeopleTest` | dry run of 2,000 rows, the import in blocks over several requests (REST) |
-| `FourThousandPeopleTest` | groups with rules (first run and hourly run), numbers for 4,000 people, backup |
+| `ImportOfTwoThousandPeopleTest` | dry run of 2,000 rows, the import in blocks over several requests (REST) with three groups with rules recalculated at the end of every request (0.50), the cron run after it |
+| `FourThousandPeopleTest` | groups with rules (first run and hourly run; 200 and 4,000 changed people at the end of one request, with the hand-over to the cron job, 0.50), numbers for 4,000 people, backup |
 
 Locally (about 8 minutes):
 

@@ -6,6 +6,81 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-03
+
+### Added
+
+- **`DELETE /groups/{id}`** (MCP `delete_group`, people:write; a group with roles only with an administrator's token with
+  roles:write): a group used by custom fields or forms answers `409` with them (`last`: they apply to everybody afterwards)
+  until `confirm=true`; the answer names them the same way.
+- **`status_text`** next to `status` in `GET /people/{id}/forms` and `GET /people/{id}/forms/{form}` (*Does not apply*, *No
+  longer needed*, …).
+
+### Changed
+
+- **Groups with rules follow every change at once (G3 / 3A).** A change that a rule reads – birth date, anonymisation, a value
+  of a custom field, a membership, a registration, a role (also through a group), joining or leaving a group, deleting a group,
+  merging duplicates – marks the person, on every way (person page, lists and mass actions, portal, public forms, REST/MCP,
+  import, payments, automations). At the end of the action, request or command, after the commit, the groups with rules are
+  recalculated for the marked people only, groups with the rule *Member of group* after the groups they name (no circles).
+  Many changes in one request (import block, invoice run, season wizard, mass action) are recalculated once at the end; the
+  automations of the groups run at once, also after an import. At most 5 s per request (128 MB, 30 s: the import of 2,000
+  people stays at 23 s per request); what is left goes to the next call of the cron job, which runs the hourly recalculation
+  early. The hourly run stays for dates (birthdays, memberships and roles from/until a date, `today+30`, ended events) and as a
+  safety net, and now also goes through the groups in their order. A new group with rules has its members when it is created
+  in the admin interface; saving or *Recalculate* takes the dependent groups along
+  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
+- **A group that custom fields or person forms are only for can be deleted (G2).** It drops out of their setting; a field or
+  form whose last group it was applies to everybody. The delete dialog (also in bulk) names the fields and forms, marks those
+  that then apply to everybody and links to the documentation ([groups.md](docs/admin/groups.md#deleting-a-group)). Each change
+  is logged (`group.deleted_from_settings`).
+- **Forms only for groups: "Does not apply" (G9).** A person who was never in the groups of such a form sees *Does not apply*
+  (*Gilt nicht*) instead of *No longer needed*, which stays for people who left the groups or reached the age limit.
+
+### Removed
+
+- **BREAKING: guest invitations are gone.** Participants can no longer invite guests from the portal by a personal link: the
+  invitation form on the page of a registration, the pages `/guest/{token}` (`public.guest`, `public.guest.store`), the portal
+  route `POST /portal/children/{child}/participations/{participation}/guests` (`portal.child.guest`) and the invitation mail
+  (*Invitation – organisation*, views `mail.public-guest*`) are removed. External guests register themselves through a public
+  form of the kind *Event* in a role meant for them and, when the role names a membership type for the duration of an event,
+  are members for the duration of the event ([registration.md](docs/admin/registration.md#adults-and-guests)).
+- **BREAKING: the setting *Guests per registration* of an event and the switch *Guests register in this role* of a role are
+  removed** – in the event form, in REST (`max_guests` of `GET|POST|PATCH /events` and `/event-templates`, `roles.*.for_guests`)
+  and in MCP (`create_event`, `update_event`, the event schema). Clients that still send the fields are not refused; the fields
+  are ignored and no longer in the answers. *Two roles for guests* is no longer a reason for 422.
+- **BREAKING: the data of the invitations is discarded.** A migration drops the table `guest_invitations`, the columns
+  `events.max_guests`, `event_roles.for_guests` and `participations.guest_of_id` (the link of a guest's registration to the
+  inviting one); the registrations of guests stay as ordinary registrations in their role. The role template *Guest* stays an
+  ordinary participant role. The audit prefix `guest` (action `guest.invited`) and the language keys of the feature
+  (`public.guest_intro`, `public.mail_guest_*`, `public.guests`, `public.guests_left`, `public.invite`, `public.invited`,
+  `events.errors.no_guests`, `participant_roles.for_guests`, `participant_roles.for_guests_hint`,
+  `participant_roles.one_for_guests`) are removed; the template *Alumni / team event* of new installations no longer allows one
+  guest per registration.
+
+### Fixed
+
+- Removing people from a group in bulk now recalculates the groups with rules at once (the mass action bypassed it).
+- A rule on a custom field that is only for some groups comes after these groups and follows them (recalculating, saving
+  the group, the hourly run); deleting the last group of a field recalculates the groups with rules on the field for
+  everybody with a value.
+- In a call of the cron job the recalculation of groups with rules keeps to the time budget of the call.
+
+### Tests
+
+- `RemoveGuestInvitationsMigrationTest` (an installation with invitations, guests and a membership of a guest's registration:
+  the table and the three columns are gone, registrations and memberships stay, the migration runs again without harm) and
+  `GuestInvitationsRemovedTest` (routes and pages gone, REST ignores and no longer shows the fields, no MCP tool mentions them);
+  the tests of the invitations are removed.
+
+
+- `RuleGroupsNowTest` (person page, REST for person data, membership, role and registration, portal, dependent groups and
+  circles, import once at the end with its automation, REST import, mass action, roles through a group, hourly run for an age,
+  after the commit and not in a rolled back transaction, hand-over to the cron job), `GroupDeletionTest` (dialog, bulk, REST
+  409/confirm and MCP, members and dependent groups), "Does not apply" in `PersonFieldGroupsTest`; webhoster suite: three groups
+  with rules in the import of 2,000 people, and in `FourThousandPeopleTest` 200 and 4,000 changed people at the end of one
+  request.
+
 ## [0.54.1] - 2026-12-03
 
 ### Security (review after the release of 0.52.0)
@@ -3024,7 +3099,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.54.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.55.0...develop
+[0.55.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.55.0
 [0.54.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.1
 [0.54.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.0
 [0.53.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.53.0

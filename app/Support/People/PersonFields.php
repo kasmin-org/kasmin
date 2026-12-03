@@ -633,6 +633,7 @@ class PersonFields
             throw $e;
         }
         if ($changed !== []) {
+            app(RuleGroupRefresh::class)->mark((int) $person->id); // rules on custom fields (G3, 0.50)
             // Keys only, like the answers of forms: who reads the log does not need the values.
             Audit::record('person.fields_changed', $person, null, ['fields' => $changed]);
         }

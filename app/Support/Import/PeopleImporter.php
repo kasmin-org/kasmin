@@ -23,6 +23,7 @@ use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
 use App\Support\People\Memberships;
 use App\Support\People\PersonFields;
+use App\Support\People\RuleGroupRefresh;
 use App\Support\Records\Records;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
@@ -934,6 +935,7 @@ class PeopleImporter
     private function restoreFields(int $personId, array $snapshot): void
     {
         $fields = array_map('intval', (array) ($snapshot['fields'] ?? []));
+        app(RuleGroupRefresh::class)->mark($personId); // groups with rules on these fields (G3)
         PersonFieldValue::query()->where('person_id', $personId)->whereIn('person_field_id', $fields)->delete();
         if (Person::query()->whereKey($personId)->exists()) {
             foreach ((array) ($snapshot['rows'] ?? []) as $row) {

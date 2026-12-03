@@ -17,6 +17,7 @@ use App\Support\Automations\Triggers;
 use App\Support\Install\AfterMigrations;
 use App\Support\Language;
 use App\Support\People\PersonFields;
+use App\Support\People\RuleGroupRefresh;
 use App\Support\Proxy\Proxy;
 use App\Support\RuntimeSettings;
 use App\Support\Schema\SchemaGuard;
@@ -63,6 +64,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(Proxy::class);
         // The own events of the people asked about in this request or job (Permissions::ownEvents).
         $this->app->scoped(Permissions::CACHE, fn () => new \ArrayObject);
+        // G3 (0.50): the people whose groups with rules are recalculated at the end of this request or command.
+        $this->app->singleton(RuleGroupRefresh::class);
     }
 
     /** Also called again when the limiter is re-created before installation (EnsureSchemaIsCompatible). */
@@ -135,6 +138,11 @@ class AppServiceProvider extends ServiceProvider
         Person::created(fn (Person $p) => Triggers::personCreated($p));
         Person::created(fn (Person $p) => app(Webhooks::class)->emit('person.created', Presenter::person($p)));
         PersonFields::listen(); // own fields of people (V8): values relation, automatic numbers
+        // G3 (0.50): groups with rules at once – changes mark people; after every action of a page (so the page shows the new
+        // groups) and at the end of every request and command their groups are recalculated, after the commit.
+        RuleGroupRefresh::listen();
+        \Livewire\on('call', fn () => fn () => app(RuleGroupRefresh::class)->flush());
+        $this->app->terminating(fn () => app(RuleGroupRefresh::class)->flush());
 
         Event::listen(MigrationsEnded::class, fn (MigrationsEnded $event) => $event->method === 'up' ? AfterMigrations::run() : null);
         // Each migration can change the tables (also a fresh database): the audit log asks again whether it has its categories (Q6).

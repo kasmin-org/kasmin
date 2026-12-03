@@ -3,13 +3,18 @@
 namespace Tests\Webhoster;
 
 use App\Models\ApiToken;
+use App\Models\Group;
 use App\Models\ImportBatch;
 use App\Models\Person;
 use App\Models\PersonField;
+use App\Support\People\RuleGroupRefresh;
+use Illuminate\Support\Facades\Artisan;
 
 /**
  * An import of 2,000 people (half of them children with a legal guardian), with groups and two custom fields: the dry
- * run in one request, the import in blocks over several requests – none of them over the limits.
+ * run in one request, the import in blocks over several requests – none of them over the limits. Three groups with rules
+ * (G3, 0.50): every request recalculates them at its end for the people it imported (at most 5 s, the rest goes to the
+ * next call of the cron job), within the same limits.
  */
 class ImportOfTwoThousandPeopleTest extends WebhosterTestCase
 {
@@ -20,6 +25,10 @@ class ImportOfTwoThousandPeopleTest extends WebhosterTestCase
         $admin = $this->admin();
         $size = PersonField::query()->create(['name' => 'T-shirt size', 'type' => 'choice', 'choices' => ['S', 'M', 'L']]);
         $since = PersonField::query()->create(['name' => 'Member since', 'type' => 'date']);
+        $newsletter = Group::query()->create(['name' => 'Newsletter', 'kind' => 'manual']);
+        $grownUps = Group::query()->create(['name' => 'Grown-ups (rules)', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 18]]]]);
+        $kids = Group::query()->create(['name' => 'Kids with size M (rules)', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'max' => 17], ['field' => 'person_field', 'person_field' => $size->id, 'op' => 'equals', 'field_value' => 'M']]]]);
+        $readers = Group::query()->create(['name' => 'Grown-ups in the newsletter (rules)', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'group', 'value' => $grownUps->id], ['field' => 'group', 'value' => $newsletter->id]]]]);
         $rows = [];
         for ($i = 0; $i < self::ROWS; $i++) {
             $child = $i % 2 === 1;
@@ -46,5 +55,11 @@ class ImportOfTwoThousandPeopleTest extends WebhosterTestCase
         $this->assertSame(['imported', self::ROWS, self::ROWS, []], [$batch->status, $stats['done'] ?? null, $stats['created'] ?? null, $stats['errors'] ?? null]);
         $this->assertNull($batch->pending, 'the rows are not kept');
         $this->assertSame(self::ROWS + 1, Person::query()->count());
+
+        // Groups with rules: what the requests did not manage in their 5 s, the next call of the cron job does.
+        $handedOver = app(RuleGroupRefresh::class)->handedOver;
+        $this->measure('Groups with rules after the import: hourly run, '.$handedOver.' people were left for it (cron)', fn () => Artisan::call('kasmin:groups:update'));
+        $imported = fn (Group $group) => $group->people()->where('first_name', 'like', 'First%')->count();
+        $this->assertSame([1000, 334, 1000], [$imported($grownUps), $imported($kids), $imported($readers)]);
     }
 }

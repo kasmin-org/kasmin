@@ -9,8 +9,10 @@ subgroups.
 | By rules | people who fit all rules (or at least one): age, membership (running today: begun and not ended, see [Memberships](memberships.md)), role (also through a group), member of another group, number of past events, a [custom field](person-fields.md); every rule can be turned around with *Not*. With an event, the age counts at that event and only events of its series are counted |
 | Participants of an event | by status and role |
 
-Groups by rules and of events are recalculated every hour, when they are saved, with *Recalculate*, and before every mailing. A group
-without rules has no members. Memberships are ended and not deleted, so the history shows who was in a group, when and why.
+Groups by rules and of events follow every change of their people **at once** (see
+[When groups with rules are recalculated](#when-groups-with-rules-are-recalculated)); in addition they are recalculated every
+hour, when they are saved, with *Recalculate*, and before every mailing. A group without rules has no members. Memberships are
+ended and not deleted, so the history shows who was in a group, when and why.
 
 The list shows how many people joined and left in the last 30 days.
 
@@ -30,6 +32,83 @@ always holds who has to renew within two months – recalculated every hour, so 
 people. Combined with *Not* and *Member number has a value* it finds members without a number. Only fields the user may
 see can be chosen (a group would otherwise tell who has which value); a field that is switched off fits nobody. The
 same rules are the conditions of own automations. REST and MCP: see [API](api.md#groups).
+
+## When groups with rules are recalculated
+
+Since 0.50 a group with rules (and a group of an event) is recalculated for a person **at once** when something changes that a
+rule reads – on every way: the person page, a list or mass action, the portal, a public form, a form that writes into a
+custom field, REST and MCP, the import, payments and automations.
+
+| Change | Examples |
+|---|---|
+| data of the person | birth date (rule *Age*), the person is anonymised (leaves every group) |
+| values of [custom fields](person-fields.md) | changed on the person page, in the portal, through a form, REST/MCP or the import |
+| memberships | added, changed, ended or deleted (rule *Membership*) |
+| registrations | registered, status changed, cancelled (groups of events, rule *Number of past events*) |
+| roles | a role of the person; a role given to or taken from a group kept by hand (all its members) |
+| groups | joining or leaving a group – by hand, mass action, import, public form, payment, waitlist or automation; deleting a group (rule *Member of group*) |
+| merging duplicates | the kept person, with everything it took over |
+
+**How it works.** Every such change only *notes* the person. At the end – after the action on the page (so the page already
+shows the new groups), after the response of REST and MCP, at the end of a command or a call of the cron job – the groups
+with rules are recalculated for the noted people only, and only after the database has saved the change: a change that fails
+and is rolled back moves nobody.
+
+```
+ change ──► note the person ──► … further changes in the same request …
+                                                     │
+                       end of the action / request   ▼   (after the commit)
+         ┌─────────────────────────────────────────────────────────────────┐
+         │ for 200 people at a time: every group with rules, in its order  │
+         │   joins and leaves run the automations of the group at once     │
+         └─────────────────────────────────────────────────────────────────┘
+                                                     │ an automation changed people again
+                                                     ▼
+                                   once more for them (at most 3 rounds)
+```
+
+**Groups that depend on others** ("Member of group" of a group with rules) come after the groups they name, whatever order they
+were made in – one change is enough for the whole chain:
+
+```
+ Adults (age ≥ 18) ─┐
+                    ├──► Adult team (Adults + Team) ──► Adult team with car (Adult team + field "Car" has a value)
+ Team (by hand) ────┘
+
+ Kim's birth date is corrected from 2015 to 1990:
+   Adults ✓ joined ─► Adult team ✓ joined ─► Adult team with car ✓ joined   (one save, one recalculation)
+```
+
+Groups that name each other (A needs B, B needs A) are recalculated once each, in the order of their numbers, never in a
+circle; the next change or the hourly run catches up. A rule on a [custom field](person-fields.md) that is only for some groups
+depends on these groups in the same way – only the values of their members count –, so it comes after them as well.
+
+**Many changes at once** – an import, an invoice run, the season wizard, a mass action – are recalculated **once at the end**
+of the request for all the people they changed, not row by row. The import works in blocks of about 20 seconds; each block
+recalculates the people it imported at its end. Automations of the groups ("joins the group", "leaves the group") run as for
+every other change – also after an import, which itself runs without automations.
+
+**Time limit.** A request at a web hoster may take 30 seconds. The recalculation at its end takes **at most 5 seconds**; who is
+left is handed to the cron job: its hourly recalculation of all groups then runs at its **next call** (normally within a few
+minutes), not only in the next hour. Within a call of the cron job the recalculation never goes beyond the time budget of the
+call. Measured with 128 MB and 30 s (the webhoster suite, SQLite, 4,000 people, three groups with
+rules):
+
+| Situation | Time | Peak memory | Recalculated in the request |
+|---|---:|---:|---|
+| mass action, 200 people changed | 0.2 s | 21 MB | all 200 |
+| 4,000 people changed, nobody joins or leaves | 5.0 s | 21 MB | all 4,000 |
+| 4,000 people changed, all 1,107 memberships made anew | 5.1 s | 21 MB | 2,000 – the other 2,000 by the next call of the cron job (6.9 s) |
+| import of 2,000 people (6 requests, three groups with rules) | 23 s per request: 20 s import + about 3 s groups | 46 MB | all, nothing left for the cron job |
+| hourly run of all groups, 4,000 people | 4.8 s (8.6 s the first time) | 24 MB | – |
+
+Roughly 1–2.5 ms per person and three groups with rules; more groups take longer in proportion.
+
+**What the hourly run still does.** Some things change without anybody changing anything: a birthday (rule *Age*), a
+membership or role that begins or ends on a date, a date rule like `today+30`, an event that ends (rule *Number of past
+events*). Changed rules of a group, switched off or deleted custom fields and changed dates of events also wait for it (a
+group is recalculated when it is saved). And it is the safety net for anything else – every hour all groups with rules are
+recalculated for everybody, as before.
 
 ## Several groups, subgroups and what groups decide
 
@@ -62,8 +141,36 @@ Bo is only in the subgroup and therefore gets only its role. If Bo shall be a co
 *Team summer camp* the role *Counsellor* too). This is on purpose: who gets which rights is always visible on the group that
 gives them, and moving a group under another one never hands out rights by itself.
 
-A group that a custom field or a person form is for **cannot be deleted** (the button is missing) until it is taken out of
-the field or form – otherwise a safety sheet for "Children" would silently apply to nobody.
+## Deleting a group
+
+*Delete* on the page of a group (or several at once in the list). Its members leave it; groups with the rule *Member of group*
+follow at once, and a group with roles takes these roles from its members (only administrators delete such a group).
+
+A group that [custom fields](person-fields.md#15-for-some-people-only-fields-for-groups) or
+[person forms](forms.md#only-for-members-of-some-groups) are "only for" **can be deleted as well** (since 0.50): it **drops out
+of their setting**. The dialog says which fields and forms, with a link to this page. A field or form whose **last** group it
+was **applies to everybody** from then on – check it before, if it shall stay for some people only:
+
+```
+ Delete the group "Team"?
+
+ The group "Team" is used by these custom fields and forms ("only for members of chosen groups").
+ It drops out of their setting:
+ - Custom field "Hoodie size" – its last group: it then applies to everybody
+ - Custom field "Knife course"
+ - Form "Camp sheet" – its last group: it then applies to everybody
+```
+
+| Before | After deleting "Team" |
+|---|---|
+| *Hoodie size* only for Team | *Hoodie size* for **everybody** |
+| *Knife course* only for Team, Kitchen | *Knife course* only for Kitchen |
+| form *Camp sheet* only for Team | *Camp sheet* for **everybody** |
+
+The stored values stay; for everybody a field now shows them, and groups with rules on the field take them into account at
+once. Each change is in the audit log (the field, the form and the
+group). Through REST and MCP the same list comes as answer `409` until the deletion is confirmed (see
+[API](api.md#groups)).
 
 ## Waitlists of groups
 

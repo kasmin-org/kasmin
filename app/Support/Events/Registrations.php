@@ -43,7 +43,7 @@ class Registrations
             if ($existing !== null && ! in_array($existing->status, ['cancelled', 'declined'], true)) {
                 throw RegistrationException::because('already');
             }
-            // Who registers in the portal, a public form or as a guest takes one role of the event (V4: several roles can fit),
+            // Who registers in the portal or a public form takes one role of the event (V4: several roles can fit),
             // never a second place, invoice and membership fee; under a lock of the person, also for two requests at once.
             // The team may register somebody in a second role on purpose.
             if ($registeredBy !== null && ! $force) {

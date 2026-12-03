@@ -120,9 +120,10 @@ dieser Zeile bleiben, wie sie waren.
 
 **Felder nur für bestimmte Gruppen** (siehe [Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen))
 werden nach den Gruppen, der Mitgliedschaft und den Teilnahmen der Zeile gesetzt, und nur bei einer Person, die dann in einer
-der Gruppen des Felds ist. Bei Regelgruppen prüft der Import die Regeln für diese Person nur: Wer passt, bekommt den Wert,
-sichtbar nach der nächsten stündlichen Berechnung der Gruppen (der Import läuft ohne Automationen; erst der stündliche Lauf
-nimmt die Person in die Gruppe auf und führt deren Automationen *Person tritt Gruppe bei* aus). Für alle anderen wird der Wert
+der Gruppen des Felds ist. Bei Regelgruppen prüft der Import die Regeln für diese Person nur: Wer passt, bekommt den Wert. Am Ende der Anfrage (jedes
+Blocks von Zeilen) kommen die importierten Personen sofort in die Regelgruppen, und die Automationen *Person tritt Gruppe bei*
+dieser Gruppen laufen – der Import selbst läuft ohne Automationen (seit 0.50, vorher mit dem nächsten stündlichen Lauf; siehe
+[Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden)). Für alle anderen wird der Wert
 **ausgelassen** und für die Zeile gemeldet (*Auto gilt nur für Mitglieder von Team – nicht für diese
 Person.*); die anderen Werte der Zeile werden importiert. Beispiel (*Auto* nur für die von Hand geführte Gruppe *Team*): Eine Zeile mit `groups` = *Team* und
 *Auto* = *VW* bekommt das Auto; die Zeile eines Kindes mit Auto nicht.

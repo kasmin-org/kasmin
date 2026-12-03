@@ -305,7 +305,7 @@ Scopes `events:read` / `events:write`.
 
 - `GET|POST /events`, `GET|PATCH /events/{id}` with the fields of the event form: basic data (title, dates,
   status – also `cancelled` –, `series_id`, `organiser` = the id of a person or `null`, registration window, place, contact,
-  `bus_booked`, `bus_seats`, `membership_fee`) and `roles` (`id`, `name`, `kind`, `for_guests`, `capacity`, `reserve_places`,
+  `bus_booked`, `bus_seats`, `membership_fee`) and `roles` (`id`, `name`, `kind`, `capacity`, `reserve_places`,
   `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = id
   or name of a form with questions …; see [Participant roles](participant-roles.md#rest-api-and-mcp)). Everywhere else a role
   is its id or exact name within the event. The member discount is an amount or a percentage: the one sent replaces the
@@ -439,10 +439,24 @@ Scopes `events:read` / `events:write`.
 
 ### Groups
 
-Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH /groups/{number}`,
+Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH|DELETE /groups/{number}`,
 `POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. A group shows its `roles`; the members of a
 group with roles are changed only with a token of an administrator that also has `roles:write` (a token for AI assistants also `approvals:decide`),
-otherwise 403.
+otherwise 403 – the same holds for deleting such a group. Members of groups with rules follow every change at once (also
+through the API), see [Groups](groups.md#when-groups-with-rules-are-recalculated).
+
+`DELETE /groups/{number}` (MCP: `delete_group`, since 0.50): a group that custom fields or person forms are only for answers
+**409** with these fields and forms and nothing is deleted; `last: true` means the group is their only one – they apply to
+everybody afterwards. Sent again with `confirm=true`, the group is deleted, drops out of their settings, and the answer
+(`200`) names them the same way ([Deleting a group](groups.md#deleting-a-group)):
+
+```json
+{"message": "The group is used by custom fields or forms …",
+ "data": {"affected": {"fields": [{"id": 4, "name": "Hoodie size", "last": true},
+                                  {"id": 7, "name": "Knife course", "last": false}],
+                       "forms":  [{"id": 2, "name": "Camp sheet", "last": true}]},
+          "documentation": "https://www.kasmin.org/docs/…/admin/groups/#deleting-a-group"}}
+```
 
 A rule on a custom field (also as a condition of an own automation): `{"field": "person_field", "person_field": "Rank",
 "op": "equals", "field_value": "Corporal"}` – `op` is `filled`, `equals`, `contains` or `range` (with `from` / `to`;

@@ -309,6 +309,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/groups', [GroupsController::class, 'store']);
     Route::get('/groups/{group}', [GroupsController::class, 'show'])->whereNumber('group');
     Route::patch('/groups/{group}', [GroupsController::class, 'update'])->whereNumber('group');
+    Route::delete('/groups/{group}', [GroupsController::class, 'destroy'])->whereNumber('group');
     Route::post('/groups/{group}/members', [GroupsController::class, 'addMember'])->whereNumber('group');
     Route::delete('/groups/{group}/members/{person}', [GroupsController::class, 'removeMember'])->whereNumber('group');
     Route::get('/groups/{group}/roles', [GroupRolesController::class, 'index'])->whereNumber('group');

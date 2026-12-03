@@ -49,7 +49,7 @@ class PeopleRelationManager extends RelationManager
             TextColumn::make('pivot.source')->label(__('admin.group.source'))->placeholder('–'),
         ])->headerActions([
             Action::make('update')->label(__('admin.group.update'))->icon('heroicon-o-arrow-path')->color('gray')->visible(fn () => $this->group()->kind !== 'manual')
-                ->action(fn () => app(GroupMembers::class)->update($this->group())),
+                ->action(fn () => app(GroupMembers::class)->updateWithDependents($this->group())),
             Action::make('add')->label(__('admin.group.add'))->icon('heroicon-o-plus')->visible(fn () => $this->mayChange())
                 ->schema([Select::make('person_id')->label(__('admin.person.singular'))->searchable()->required()
                     ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())

@@ -40,7 +40,8 @@ which also holds the framework and the test data – a real request needs less):
 | 10,000 bookings: journal as PDF (one part, see below) | 16 s | 74 MB |
 | 10,000 bookings: report pack as PDF | 3 s | 48 MB |
 | 10,000 bookings: journal as XLSX / JSON | 14 s / 9 s | 33 MB |
-| import of 2,000 people | 5 requests of about 20 s | 46 MB |
+| import of 2,000 people (with three groups with rules, since 0.50) | 6 requests of about 23 s (20 s import, 3 s groups) | 46 MB |
+| groups with rules of the people changed in one request (since 0.50) | at most 5 s, the rest by the cron job | 21 MB |
 | numbers for 4,000 people | 10 s | 21 MB |
 | groups with rules, 4,000 people (hourly run) | 4 s | 24 MB |
 | daily backup (10,000 bookings) | 1 s | 24 MB |
@@ -154,7 +155,7 @@ Every call runs Kasmin's own runner once. It looks at the clock and starts what 
 | `kasmin:notifications:digest` | the daily summary of notifications by mail | daily at its time (7:00) |
 | `kasmin:system:check` | system check: PHP version, the stored list of versions, cron job, debug mode, database version (system notifications) | hourly |
 | `kasmin:backup` | the daily backup of the database (and the copy outside the server, if set up) | daily from 2:30 |
-| `kasmin:groups:update` | groups with rules: who belongs to them now | hourly |
+| `kasmin:groups:update` | groups with rules: who belongs to them now (changes count at once since 0.50; this run is for dates and the safety net) | hourly; at the next call when a request handed people over ([Groups](groups.md#when-groups-with-rules-are-recalculated)) |
 | `kasmin:events:status` | status of events: registration opens, closes, the event ends | every call |
 | `kasmin:book-documents` | books documents that are due (accounting) | daily from 3:15 |
 | `kasmin:automations:run` | automations whose time has come (reminders before an event, …) | hourly |

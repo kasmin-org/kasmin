@@ -62,7 +62,7 @@ class FormsController extends ApiController
         $model = $this->person($person);
         $forms = Form::query()->where('kind', 'person')->where('active', true)->with('fields')->orderBy('sort')->get();
 
-        return response()->json(['data' => $forms->map(fn (Form $f) => ['form' => (int) $f->getKey(), 'name' => $f->label(), 'status' => $this->forms->status($f, $model), 'confirmed_at' => $this->forms->current($f, $model)?->confirmed_at?->toIso8601String()])->values()]);
+        return response()->json(['data' => $forms->map(fn (Form $f) => ['form' => (int) $f->getKey(), 'name' => $f->label(), 'status' => $status = $this->forms->status($f, $model), 'status_text' => $this->forms->statusText($f, $model, $status), 'confirmed_at' => $this->forms->current($f, $model)?->confirmed_at?->toIso8601String()])->values()]);
     }
 
     /** Values and versions of one form of a person. */
@@ -74,7 +74,7 @@ class FormsController extends ApiController
         $status = $this->forms->status($f, $model);
         $health = ApiContext::allows('health:read');
         if ($status === 'not_applicable') {
-            return response()->json(['data' => ['form' => (int) $f->getKey(), 'name' => $f->label(), 'status' => $status, 'values' => (object) [], 'versions' => []]]); // from the age limit on (SF20a)
+            return response()->json(['data' => ['form' => (int) $f->getKey(), 'name' => $f->label(), 'status' => $status, 'status_text' => $this->forms->statusText($f, $model, $status), 'values' => (object) [], 'versions' => []]]); // from the age limit on (SF20a)
         }
         if ($health) {
             $this->forms->logView($f, $model);
@@ -83,7 +83,7 @@ class FormsController extends ApiController
         $versions = FormResponse::query()->where('form_id', $f->id)->where('person_id', $model->id)->latest('id')->limit(50)->get();
 
         return response()->json(['data' => [
-            'form' => (int) $f->getKey(), 'name' => $f->label(), 'status' => $status,
+            'form' => (int) $f->getKey(), 'name' => $f->label(), 'status' => $status, 'status_text' => $this->forms->statusText($f, $model, $status),
             'values' => (object) array_intersect_key($versions->first()->values ?? [], array_flip($visible)),
             'hidden' => $f->fields->pluck('key')->diff($visible)->values()->all(),
             'versions' => $versions->map(fn (FormResponse $r) => ['at' => $r->created_at->toIso8601String(), 'confirmed_at' => $r->confirmed_at?->toIso8601String(), 'changed_fields' => $health ? ($r->changed_keys ?? []) : array_values(array_intersect($r->changed_keys ?? [], $visible))])->values()->all(),

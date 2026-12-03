@@ -54,8 +54,8 @@ the camp show children and counsellors in one list. A club without children uses
 ### Only for members of some groups
 
 *For: Only members of chosen groups* with one or more **groups** – groups kept by hand and groups by rules alike – makes a
-form one for these people only. Everybody else sees nothing of it: no task in the portal, no reminder, the status *not
-applicable* on the person page and in the API. Who fills it in is decided as always: the legal guardian for a child, the
+form one for these people only. Everybody else sees nothing of it: no task in the portal, no reminder, the status *Does
+not apply* on the person page (API: `status` `not_applicable`, `status_text` "Does not apply"). Who fills it in is decided as always: the legal guardian for a child, the
 person itself otherwise. *Applies until age* counts in addition. A member of a **subgroup** only is no member of the group
 (choose the subgroup as well).
 
@@ -72,9 +72,23 @@ guardian) are asked:
   spring, autumn)
 ```
 
-Groups by rules are recalculated every hour: a child that fits the rules of the group gets the form with the next
-recalculation (or at once with *Recalculate* on the page of the group). A group that a form is for **cannot be deleted** –
-take it out of the form first. In the definition of a form (export, `GET|PUT /forms/{form}/definition`, MCP) the groups
+**Does not apply – or no longer needed** (since 0.50). The person page and the API (`status_text`) tell the two apart:
+
+| The person … | Status shown |
+|---|---|
+| was **never** in one of the groups of the form | *Does not apply* |
+| was in one of them once and left it (the membership has ended) | *No longer needed* |
+| reached *Applies until age* (and was in the groups once) | *No longer needed* |
+| is in one of the groups | *Still missing*, *Please confirm* or *Confirmed*, as for every form |
+
+In the example above Ben and Sam see *Does not apply*. Kim leaves the group *Swimming spring* in June: from then on her
+status is *No longer needed*, and her answers stay in the history.
+
+Groups by rules follow every change at once (since 0.50, see
+[Groups](groups.md#when-groups-with-rules-are-recalculated)): a child that comes to fit the rules of the group – e.g. its
+birth date is corrected – gets the form with the same save; a birthday counts with the hourly run. A group that a form is
+for **can be deleted**: it drops out of the form, and a form whose last group it was applies to everybody (see
+[Deleting a group](groups.md#deleting-a-group)). In the definition of a form (export, `GET|PUT /forms/{form}/definition`, MCP) the groups
 are named by their **names** (`"applies_to": "groups", "groups": ["Swimming spring"]`), because ids differ between
 installations; every group must exist in the installation that imports it.
 

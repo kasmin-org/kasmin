@@ -5,6 +5,7 @@ namespace Tests\Webhoster;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Install\Defaults;
+use App\Support\People\RuleGroupRefresh;
 use Closure;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -64,6 +65,8 @@ abstract class WebhosterTestCase extends TestCase
      */
     protected function measure(string $label, Closure $operation, int $memoryMb = self::MEMORY_MB, float $seconds = self::SECONDS): mixed
     {
+        // The people made by factories before are no change of this request (G3): only what the operation marks is recalculated.
+        app(RuleGroupRefresh::class)->forget();
         gc_collect_cycles();
         memory_reset_peak_usage();
         $before = memory_get_usage();
@@ -78,6 +81,12 @@ abstract class WebhosterTestCase extends TestCase
         $this->assertLessThan($seconds, $elapsed, sprintf('%s: %.1f s, allowed %.0f s', $label, $elapsed, $seconds));
 
         return $result;
+    }
+
+    /** A line of text among the measurements (e.g. how much of a task a request managed). */
+    protected static function note(string $text): void
+    {
+        file_put_contents(storage_path('logs/webhoster-limits.md'), '| '.$text." | | | |\n", FILE_APPEND);
     }
 
     /** One line per measured operation, for the summary of the CI job. */

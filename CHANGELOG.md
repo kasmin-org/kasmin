@@ -5,6 +5,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 [Semantic Versioning](docs/development/versioning.md).
 
 ## [Unreleased]
+
+## [0.51.0] - 2026-12-03
 Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
 
 ### Changed
@@ -2659,7 +2661,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.50.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.51.0...develop
+[0.51.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.51.0
 [0.50.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.50.0
 [0.49.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.49.0
 [0.48.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.48.0

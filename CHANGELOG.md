@@ -644,6 +644,10 @@ Small items from the reviews.
   brings *Login* along): a short mail to this address only, at most once a day, without the right address – "Logging in is not
   possible with this address …". Unknown addresses get nothing; the page answers the same for all
   ([login.md](docs/admin/login.md#confirmed-addresses)).
+- **The camp leader sees the changes of the registrations of its events again (P40).** The standard role *Camp leader* has the
+  permission *Audit log* for *Events and registrations*; for a role of the own events it counts in the timeline of a person page
+  for the registrations of its own events only, never on the page *Audit log*. Existing installations get it where the role still
+  has its standard permissions ([privacy.md](docs/admin/privacy.md#audit-log)).
 
 ## [0.49.0] - 2026-12-02
 

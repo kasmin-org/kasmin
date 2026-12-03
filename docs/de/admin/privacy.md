@@ -166,6 +166,13 @@ Anmeldungen, Logins und andere Änderungen der Person –, an dieselbe Regel: Nu
 dessen Kategorien (Beispiel: eine Rolle mit dem Protokoll für *Veranstaltungen* sieht die Statuswechsel von Anmeldungen, nicht die
 Logins). Gruppen, Mails, Rechnungen und Formulare im Verlauf folgen den Rechten ihrer Bereiche.
 
+**Lagerleitung (P40).** Eine Rolle, die nur für die eigenen Veranstaltungen gilt, öffnet nie die Seite *Audit-Protokoll*. Ihr
+Recht *Protokoll* gilt im Verlauf für die Anmeldungen ihrer eigenen Veranstaltungen: Die Standardrolle *Lagerleitung* hat es für
+*Veranstaltungen und Anmeldungen*, so sieht eine Lagerleitung des *Sommerlagers 2027* auf der Seite von Kim „Sommerlager 2027:
+Angemeldet → Bestätigt“, aber nicht Kims Logins und nichts aus anderen Veranstaltungen. Das Update gibt bestehenden Installationen
+dieses Recht, wo die Rolle *Lagerleitung* noch ihre Standardrechte hat; eine von Hand geänderte Rolle bleibt, wie sie ist (unter
+*Administration → Rollen* das Recht *Protokoll* mit *Veranstaltungen und Anmeldungen* ankreuzen, um es zu geben).
+
 Das Protokoll enthält selbst personenbezogene Daten und wird deshalb knapp gehalten: Nach 30 Tagen wird die IP-Adresse auf ihren Netzwerkteil gekürzt und der Browser auf
 seine Art (z. B. „Firefox, Windows“), und Einträge, die älter als 10 Jahre sind, löscht der nächtliche Lauf. Beide Fristen werden unter
 *Administration → Organisation → Aufbewahrung* eingestellt (0 = nie).

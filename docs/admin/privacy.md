@@ -158,6 +158,13 @@ logins and other changes of the person: only who may read the audit log sees the
 with the audit log for *Events* sees the status changes of registrations, not the logins). Groups, mails, invoices and forms in
 the timeline follow the permissions of their areas.
 
+**Camp leader (P40).** A role that counts for the own events only never opens the page *Audit log*. Its permission *Audit log*
+counts in the timeline for the registrations of its own events: the standard role *Camp leader* has it for *Events and
+registrations*, so a camp leader of *Summer camp 2027* sees on the page of Kim "Summer camp 2027: Registered → Confirmed", but not
+Kim's logins and nothing of other events. The update gives existing installations this permission where the role *Camp leader*
+still has its standard permissions; a role changed by hand stays as it is (tick *Audit log* with *Events and registrations*
+under *Administration → Roles* to give it).
+
 The log itself holds personal data, so it is kept short: after 30 days the IP address is cut to its network part and the browser to
 its kind (e.g. "Firefox, Windows"), and entries older than 10 years are deleted by the nightly job. Both periods are set under
 *Administration → Organisation → Retention* (0 = never).

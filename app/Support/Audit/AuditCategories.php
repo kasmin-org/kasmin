@@ -159,9 +159,12 @@ final class AuditCategories
      * The categories a person sees in the audit log: null = all (administrators, and every role whose permission counts
      * for all), else the ones its roles with the permission choose together; empty when none.
      *
+     * With $ownEvents the roles for the own events count as well (P40): for entries the caller has already limited to the
+     * own events of the person, e.g. the registrations in the timeline of a person page.
+     *
      * @return list<string>|null
      */
-    public static function visibleTo(Person $person): ?array
+    public static function visibleTo(Person $person, bool $ownEvents = false): ?array
     {
         if ($person->isAdministrator()) {
             return null;
@@ -169,7 +172,7 @@ final class AuditCategories
         $chosen = [];
         foreach (Role::query()->whereIn('key', $person->activeRoleKeys())->get() as $role) {
             // As Permissions::allows: a role that counts for the own events only does not open the audit log.
-            if ($role->ownEventsOnly() || ! in_array(Permissions::ofRole($role)['audit'] ?? null, ['view', 'edit'], true)) {
+            if (($role->ownEventsOnly() && ! $ownEvents) || ! in_array(Permissions::ofRole($role)['audit'] ?? null, ['view', 'edit'], true)) {
                 continue;
             }
             $categories = $role->auditCategories();
@@ -188,13 +191,14 @@ final class AuditCategories
      * @template TModel of \Illuminate\Database\Eloquent\Model
      *
      * @param  Builder<TModel>  $query
+     * @param  bool  $ownEvents  the query holds only entries of the own events of the person (see visibleTo)
      * @return Builder<TModel>
      */
-    public static function visible(Builder $query, ?Person $person = null): Builder
+    public static function visible(Builder $query, ?Person $person = null, bool $ownEvents = false): Builder
     {
         $user = Auth::user();
         $person ??= $user instanceof Person ? $user : null;
-        $categories = $person !== null ? self::visibleTo($person) : [];
+        $categories = $person !== null ? self::visibleTo($person, $ownEvents) : [];
         if ($categories === null) {
             return $query;
         }

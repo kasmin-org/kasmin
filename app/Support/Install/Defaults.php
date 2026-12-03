@@ -23,7 +23,8 @@ class Defaults
         'board' => ['de' => 'Vorstand', 'en' => 'Board', 'admin' => true],
         'treasurer' => ['de' => 'Finanzen', 'en' => 'Treasurer', 'admin' => true],
         'safety_officer' => ['de' => 'Sicherheitsdaten', 'en' => 'Safety officer', 'admin' => true],
-        'camp_leader' => ['de' => 'Lagerleitung', 'en' => 'Camp leader', 'admin' => true, 'own' => true],
+        // Sees the changes of the registrations of its events in the timeline of a person (P40); never the audit log page.
+        'camp_leader' => ['de' => 'Lagerleitung', 'en' => 'Camp leader', 'admin' => true, 'own' => true, 'audit' => ['events']],
         'counsellor' => ['de' => 'Betreuung', 'en' => 'Counsellor', 'admin' => false, 'own' => true],
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],
         // The auditor with the part of the audit log about the accounting (Q6): its permission "Audit log" counts for that category only.

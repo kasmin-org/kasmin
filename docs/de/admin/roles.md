@@ -102,7 +102,7 @@ und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht dense
 | Einstellungen | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – | – |
 | Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – | – |
 | Sicherheitsblätter und Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – | – |
-| Protokoll | bearbeiten | – | – | – | – | – | ansehen (*Finanzen und Buchhaltung*) |
+| Protokoll | bearbeiten | – | – | – | ansehen (*Veranstaltungen und Anmeldungen*, eigene Veranstaltungen, nur im Verlauf) | – | ansehen (*Finanzen und Buchhaltung*) |
 
 Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle hat: Rollen, API-Tokens, Webhooks, Systemstatus,
 öffentliche Adresse, Zeitzone und KI-Einstellungen und die Notfall-Sperre einer Anmeldung.

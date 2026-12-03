@@ -35,7 +35,9 @@ class Timeline
         $events = Permissions::allows($viewer, 'events') ? null : Permissions::ownEvents($viewer);
         if ($events !== []) {
             $participations = Participation::query()->where('person_id', $person->id)->when($events !== null, fn ($q) => $q->whereIn('event_id', $events ?? []))->with('event')->get()->keyBy('id');
-            foreach ($this->log($viewer)->where('subject_type', (new Participation)->getMorphClass())->whereIn('subject_id', $participations->keys())->latest('id')->limit($limit)->get() as $audit) {
+            // The registrations are of the events the viewer sees: a role for the own events counts with its permission
+            // "Audit log" here (P40: the camp leader sees the changes of the registrations of its camps).
+            foreach ($this->log($viewer, ownEvents: true)->where('subject_type', (new Participation)->getMorphClass())->whereIn('subject_id', $participations->keys())->latest('id')->limit($limit)->get() as $audit) {
                 $p = $participations->get($audit->getAttribute('subject_id'));
                 $status = data_get($audit->changes, 'status');
                 $new = is_array($status) ? ($status['new'] ?? $status[1] ?? null) : $status;
@@ -82,9 +84,9 @@ class Timeline
      *
      * @return Builder<AuditEvent>
      */
-    private function log(Person $viewer): Builder
+    private function log(Person $viewer, bool $ownEvents = false): Builder
     {
-        return AuditCategories::visible(AuditEvent::query(), $viewer);
+        return AuditCategories::visible(AuditEvent::query(), $viewer, $ownEvents);
     }
 
     private function date(mixed $value): ?Carbon

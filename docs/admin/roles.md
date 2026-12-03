@@ -95,7 +95,7 @@ its own (two roles cannot have the same name). Defaults:
 | Settings | edit | edit | invoice and accounting settings | – | – | – | – |
 | Privacy and consents | edit | edit | – | – | – | – | – |
 | Safety sheets and health data | edit | – | – | edit | – | – | – |
-| Audit log | edit | – | – | – | – | – | view (*Finance and accounting*) |
+| Audit log | edit | – | – | – | view (*Events and registrations*, own events, timeline only) | – | view (*Finance and accounting*) |
 
 Only administrators, whatever permissions a role has: roles, API tokens, webhooks, system status, public address, time
 zone and AI settings, and the emergency lock of a login.

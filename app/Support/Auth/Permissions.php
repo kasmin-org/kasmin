@@ -28,7 +28,7 @@ class Permissions
         'board' => ['people' => 'edit', 'events' => 'edit', 'forms' => 'edit', 'finance' => 'edit', 'mailings' => 'edit', 'automations' => 'edit', 'settings' => 'edit', 'privacy' => 'edit'],
         'treasurer' => ['people' => 'view', 'finance' => 'edit'],
         'safety_officer' => ['people' => 'view', 'events' => 'view', 'safety' => 'edit'],
-        'camp_leader' => ['people' => 'view', 'events' => 'edit'],
+        'camp_leader' => ['people' => 'view', 'events' => 'edit', 'audit' => 'view'], // audit: "Events and registrations" only (P40)
         'counsellor' => ['events' => 'view'],
         'auditor' => ['finance' => 'view'], // reads the accounting, nothing else (0.33)
         'auditor_with_log' => ['finance' => 'view', 'audit' => 'view'], // and the audit log of the accounting (Q6, Role::audit_categories)

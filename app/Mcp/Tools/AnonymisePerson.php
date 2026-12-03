@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('anonymise_person')]
-#[Description('Anonymises a person: name, contact data, forms and other personal data are deleted for good, only what the law requires (e.g. invoices) is kept. This cannot be undone. Always call it with preview true first (nothing is changed, the answer shows what would be deleted and kept and why it would be refused), show the result to the human, and anonymise only after their explicit approval, with the reason. Refused while the person still has a role.')]
+#[Description('Anonymises a person: name, contact data, forms and other personal data are deleted for good, only what the law requires (e.g. invoices) is kept. This cannot be undone. Always call it with preview true first (nothing is changed, the answer shows what would be deleted and kept and why it would be refused), show the result to the human, and anonymise only after their explicit approval, with the reason. Refused while the person still has a role or is still the legal guardian of children (another legal guardian first).')]
 #[IsDestructive]
 class AnonymisePerson extends ApiTool
 {

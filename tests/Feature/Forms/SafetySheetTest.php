@@ -150,6 +150,31 @@ class SafetySheetTest extends TestCase
         $this->assertSame(['Robin Example', 'alex grand', 'Pat Neighbour'], array_column($forms->emergencyContacts($child), 'name'));
     }
 
+    /**
+     * Review 0.44, 10A: the phone number stays required. A stored contact without one (the change to one legal guardian made the
+     * other one a contact with an e-mail address only) is a task on the start page of the portal and is marked on the page,
+     * which asks for the number when the contacts are saved again.
+     */
+    public function test_a_contact_without_a_phone_number_is_asked_for_it(): void
+    {
+        [$user, $child] = $this->family();
+        $child->emergencyContacts()->create(['name' => 'Sam Example', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'sort' => 0]);
+
+        $this->actingAs($user)->get('/portal')->assertOk()->assertSee('Please add the phone number of the emergency contact Sam Example');
+        $this->get('/portal/emergency-contacts')->assertOk()->assertSee('Please add a phone number: an emergency contact needs one.')
+            ->assertSeeHtml('aria-describedby="children_'.$child->public_id.'_0_phone_missing"');
+        $this->from('/portal/emergency-contacts')->post('/portal/emergency-contacts', [
+            'contacts' => [], 'children' => [$child->public_id => [['name' => 'Sam Example', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org']]],
+        ])->assertRedirect('/portal/emergency-contacts')->assertSessionHasErrors('children.'.$child->public_id.'.0.phone');
+        $this->assertSame('sam@example.org', $child->emergencyContacts()->sole()->email, 'nothing is lost');
+
+        $this->post('/portal/emergency-contacts', [
+            'contacts' => [], 'children' => [$child->public_id => [['name' => 'Sam Example', 'relation' => 'legal guardian', 'phone' => '+43 1 777', 'email' => 'sam@example.org']]],
+        ])->assertRedirect('/portal');
+        $this->get('/portal')->assertOk()->assertDontSee('Please add the phone number');
+        $this->get('/portal/emergency-contacts')->assertOk()->assertDontSee('Please add a phone number');
+    }
+
     public function test_guardian_fills_in_and_confirms_in_the_portal(): void
     {
         [$user, $child] = $this->family();

@@ -27,10 +27,16 @@ it first.
 
 **Anonymise now** replaces the name, reduces the date of birth to the year and deletes the rest – also the login: every field of
 it (remembered devices, second factor, last login, lock, early login), and all sessions, links in mails, login codes and API tokens
-end at once. It cannot be undone. Inform the person yourself. The children of an anonymised legal guardian have no legal
-guardian any more (they pay for themselves until the administration gives them one); answers given once for the family go to
-another child of the same legal guardian in the same event, otherwise they are deleted (see
-[Children and their legal guardian](families.md)).
+end at once. It cannot be undone. Inform the person yourself. Answers given once for the family go to another child of the
+same legal guardian in the same event, otherwise they are deleted (see [Children and their legal guardian](families.md)).
+
+**Not while the person is still a legal guardian** (review 0.44, 4B; package 09): its children would have none afterwards. The
+page, REST and MCP (also the preview, in `refused`) say for whom and what to do, e.g. *This person is still the legal guardian
+of Kim Ash, Lou Ash … First enter another legal guardian on the page of each child ("Change the legal guardian"), then
+anonymise.* Example: Alex asks for deletion, Kim (10) and Lou (8) live with Sam. The secretary opens Kim's page, *Change the
+legal guardian* → Sam, the same for Lou; then Alex can be anonymised. A guardianship ends by itself at the age set under
+*Organisation → Children and legal guardians* (standard 18), so a legal guardian of grown-up children is anonymised at once. The
+retention of the safety sheets deletes answers only and anonymises nobody.
 
 The **copy of the data** (*People → (person) → Download data*, in the portal *Copy of my data*) holds the person and the children
 it is the legal guardian of, each with address and legal guardian, its legal guardian, the emergency contacts it

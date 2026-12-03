@@ -93,7 +93,7 @@ class DemoData
                 $child->guardians()->attach($guardians[0]->id);
                 foreach (array_slice($guardians, 1) as $sort => $other) {
                     $child->emergencyContacts()->create(['name' => $other->fullName(), 'relation' => $this->relation('legal_guardian', $locale),
-                        'phone' => (string) $other->contactPoints()->where('type', 'phone')->value('value'), 'email' => $other->primaryEmail(), 'sort' => $sort]);
+                        'phone' => (string) $other->contactPoints()->where('type', 'phone')->value('value'), 'email' => $other->primaryEmail(), 'sort' => $sort, 'from_person_id' => $other->id]);
                 }
                 // Every second family has filled in the safety sheet, so the demo shows a prefilled sheet (package 02c).
                 if ($i % 2 === 0) {

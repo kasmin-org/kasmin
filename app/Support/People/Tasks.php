@@ -2,6 +2,7 @@
 
 namespace App\Support\People;
 
+use App\Models\EmergencyContact;
 use App\Models\Form;
 use App\Models\Invoice;
 use App\Models\Participation;
@@ -53,6 +54,13 @@ class Tasks
         }
         foreach ($invoices->whereIn('status', ['issued', 'partially_paid'])->where('type', 'invoice') as $invoice) {
             $tasks[] = ['text' => (string) __('portal.task_invoice', ['number' => $invoice->number, 'amount' => Invoice::money($invoice->openCents(), $invoice->currency), 'date' => $invoice->due_on?->isoFormat('LL') ?? '–']), 'url' => route('portal').'#invoices', 'urgent' => $invoice->isOverdue()];
+        }
+        // Review 0.44, 10A: an emergency contact has a phone number. Older ones without (e.g. the other legal guardian with an
+        // e-mail address only, from the change to one legal guardian) ask for it here and on the page, which requires it.
+        $missing = EmergencyContact::query()->whereIn('person_id', [$person->id, ...$person->wards()->pluck('people.id')->all()])
+            ->where(fn ($q) => $q->whereNull('phone')->orWhere('phone', ''))->orderBy('name')->pluck('name')->unique()->values();
+        if ($missing->isNotEmpty()) {
+            $tasks[] = ['text' => trans_choice('portal.task_contact_phone', $missing->count(), ['names' => $missing->implode(', ')]), 'url' => route('portal.emergency'), 'urgent' => false];
         }
         // The address goes on the invoices of the person and of the children it pays for (R2).
         if (! $person->hasAddress() && ($invoices->isNotEmpty() || $person->wards()->exists())) {

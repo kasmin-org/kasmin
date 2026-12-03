@@ -27,11 +27,19 @@ einer aktiven Rolle müssen sie zuerst verlieren.
 
 **Jetzt anonymisieren** ersetzt den Namen, kürzt das Geburtsdatum auf das Jahr und löscht den Rest – auch die Anmeldung: jedes
 ihrer Felder (gemerkte Geräte, zweiter Faktor, letzte Anmeldung, Sperre, frühe Anmeldung), und alle Sitzungen, Links in Mails,
-Anmeldecodes und API-Tokens enden sofort. Das kann nicht rückgängig gemacht werden. Informieren Sie die Person selbst. Die Kinder
-einer anonymisierten erziehungsberechtigten Person haben danach keine erziehungsberechtigte Person mehr (sie zahlen selbst, bis die
-Verwaltung ihnen eine gibt); Antworten, die einmal für die Familie gegeben wurden, gehen an ein anderes Kind derselben
-erziehungsberechtigten Person bei derselben Veranstaltung, sonst werden sie gelöscht (siehe
-[Kinder und ihre erziehungsberechtigte Person](families.md)).
+Anmeldecodes und API-Tokens enden sofort. Das kann nicht rückgängig gemacht werden. Informieren Sie die Person selbst. Antworten,
+die einmal für die Familie gegeben wurden, gehen an ein anderes Kind derselben erziehungsberechtigten Person bei derselben
+Veranstaltung, sonst werden sie gelöscht (siehe [Kinder und ihre erziehungsberechtigte Person](families.md)).
+
+**Nicht, solange die Person noch erziehungsberechtigt ist** (Review 0.44, 4B; Paket 09): Ihre Kinder hätten danach keine
+erziehungsberechtigte Person mehr. Die Seite, REST und MCP (auch die Vorschau, in `refused`) sagen, für wen und was zu tun ist,
+z. B. *Diese Person ist noch erziehungsberechtigt für Kim Esche, Lou Esche … Bitte zuerst auf der Seite jedes Kindes eine andere
+erziehungsberechtigte Person eintragen („Erziehungsberechtigte Person wechseln“), dann anonymisieren.* Beispiel: Alex verlangt
+die Löschung, Kim (10) und Lou (8) leben bei Sam. Das Sekretariat öffnet die Seite von Kim, *Erziehungsberechtigte Person
+wechseln* → Sam, ebenso bei Lou; danach lässt sich Alex anonymisieren. Eine Erziehungsberechtigung endet von selbst mit dem
+unter *Organisation → Kinder und Erziehungsberechtigte* eingestellten Alter (Standard 18), eine erziehungsberechtigte Person
+erwachsener Kinder wird also sofort anonymisiert. Die Aufbewahrungsfrist der Sicherheitsblätter löscht nur Antworten und
+anonymisiert niemanden.
 
 Die **Kopie der Daten** (*Personen → (Person) → Daten herunterladen*, im Portal *Kopie meiner Daten*) enthält die Person und die
 Kinder, für die sie erziehungsberechtigt ist, jeweils mit Adresse und erziehungsberechtigter Person, ihre

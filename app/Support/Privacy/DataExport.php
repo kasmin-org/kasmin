@@ -5,6 +5,7 @@ namespace App\Support\Privacy;
 use App\Models\Consent;
 use App\Models\FormResponse;
 use App\Models\GroupWaitlistEntry;
+use App\Models\EmergencyContact;
 use App\Models\Invoice;
 use App\Models\Membership;
 use App\Models\OutgoingMail;
@@ -35,6 +36,9 @@ class DataExport
                 'lines' => $i->lines->map(fn ($l) => ['description' => $l->description, 'amount' => $l->amount_cents / 100, 'discount' => $l->discount_cents / 100, 'discount_label' => $l->discount_label,
                     'member_discount' => (int) $l->member_discount_cents / 100, 'member_discount_label' => $l->member_discount_label])->values()->all(),
                 'payments' => $i->payments->map(fn ($p) => ['paid_on' => $p->paid_on->toDateString(), 'amount' => $p->amount_cents / 100])->values()->all()])->values()->all(),
+            // Review 0.44, 8B: where the person is an emergency contact of a child (made from it, e.g. as the other legal guardian).
+            'emergency_contact_of' => EmergencyContact::query()->where('from_person_id', $person->id)->with('person')->orderBy('id')->get()
+                ->map(fn (EmergencyContact $c) => ['child' => $c->person?->fullName(), 'name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'email' => $c->email])->values()->all(),
             'mails' => OutgoingMail::query()->where('person_id', $person->id)->where('kind', '!=', 'notification')->latest('id')->get()->map(fn (OutgoingMail $m) => ['sent_at' => $m->sent_at?->toIso8601String(), 'to' => $m->to_address, 'subject' => $m->subject])->values()->all(),
         ];
     }

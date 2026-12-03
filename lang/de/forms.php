@@ -29,7 +29,7 @@ return [
     'emergency_own_intro' => 'Wer soll im Notfall angerufen werden? Mehrere Kontakte sind möglich.',
     'contact_note' => 'Hinweis',
     'emergency_saved' => 'Die Notfallkontakte wurden gespeichert.',
-    'contact_n' => 'Kontakt :n', 'contact_name' => 'Name', 'contact_relation' => 'Beziehung (z. B. Großmutter)', 'contact_email' => 'E-Mail (optional)', 'contact_phone' => 'Telefon',
+    'contact_n' => 'Kontakt :n', 'contact_name' => 'Name', 'contact_relation' => 'Beziehung (z. B. Großmutter)', 'contact_email' => 'E-Mail (optional)', 'contact_phone' => 'Telefon', 'contact_phone_missing' => 'Bitte Telefonnummer ergänzen: Ein Notfallkontakt braucht eine.',
     'legal_guardian' => 'erziehungsberechtigt',
     'relations' => ['legal_guardian' => 'erziehungsberechtigt', 'grandparents' => 'Großeltern', 'relative' => 'Verwandte', 'acquaintance' => 'Bekannte', 'neighbour' => 'Nachbar:in'],
     'no_phone' => 'keine Telefonnummer hinterlegt',

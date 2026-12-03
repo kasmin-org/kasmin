@@ -250,7 +250,9 @@ A transfer the bank sent back (e.g. a wrong IBAN) shows on the statement twice: 
 - **A payout of an expense claim:** *Expense claims → Payout came back* with the reason and the incoming payment of +61.70
   (0.41, see [Expense claims → A payout that came back](expenses.md#a-payout-that-came-back)). Kasmin books the payout back on
   the day the money came back, takes the incoming payment off *Unclear payments*, and the claim is open again – pay it out
-  anew to the right IBAN. The outgoing line keeps confirming the first payout: the money did leave.
+  anew to the right IBAN. The outgoing line keeps confirming the first payout: the money did leave. One transfer for several
+  claims (e.g. one transfer per person) comes back as a whole: all its claims are booked back together, the incoming payment is
+  their sum (package 08).
 - **Anything else** (a refund, an advance): reset the outgoing line if it was matched, then ignore it with the reason
   *returned by the bank*, and ignore the incoming line under *Payments* (*Ignore* books it back from *Unclear payments*;
   that booking is no payout and never confirms a line). Transfer the money again to the right IBAN; the new line confirms

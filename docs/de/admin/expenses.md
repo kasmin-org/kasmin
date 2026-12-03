@@ -338,7 +338,29 @@ mit dem Auszug:
 12. Juli  neu ausbezahlt (neue IBAN)  −61,70       0,00        → der nächste Auszug bestätigt sie
 ```
 
-Über REST `POST /expense-claims/{id}/return` mit `reason` und `payment`, über MCP `return_expense_payout`. Eine Auszahlung
+**Eine Überweisung für mehrere Auslagen** (Paket 08, BK6) – *Eine Überweisung je Person* in der SEPA-Datei, oder eine Zeile des
+Kontoauszugs, die für mehrere Auslagen gebucht oder zugeordnet ist: Die Bank schickt die ganze Überweisung zurück, darum bucht der
+*Rückläufer* bei einer dieser Auslagen **alle** gemeinsam zurück, und das zurückgekommene Geld ist **ihre Summe**. Der Dialog nennt die
+Auslagen der Überweisung und die Summe und bietet nur Eingänge über die Summe an; jede Auslage ist wieder freigegeben, jede Person bekommt
+die Mail, und das Protokoll nennt die Auslagen, die gemeinsam zurückkamen. Eine Zeile des Kontoauszugs, die auch andere Buchungen
+bestätigt (z. B. eine Auszahlung und Bankspesen), ist keine Überweisung nur von Auslagen: Der *Rückläufer* wird abgelehnt, bis die Zeile
+zurückgesetzt ist (*Buchhaltung → Zahlungsausgänge*).
+
+```text
+                                    Bank      Offene Auslagen (Kim)   Ungeklärte Zahlungen
+ 1. Juli  Klebstoff 10,00 + Klebeband 5,00, eine Überweisung je Person
+          Auszahlungen (SEPA-Datei)  −15,00       0,00
+ 2. Juli  Auszug −15,00 beiden Auszahlungen zugeordnet
+ 6. Juli  Auszug +15,00 importiert   +15,00                              15,00 wartet
+ 7. Juli  Rückläufer (bei „Klebeband“, Konto aufgelöst):
+          beide Auszahlungen zurück  +15,00      15,00 wieder offen (10,00 + 5,00)
+          Eingang herausgenommen     −15,00                               0,00
+          ──────────────────────────────────────────────────────────────────────────
+          Stand                      −15,00 = Auszug (−15,00 + 15,00)     0,00
+```
+
+Über REST `POST /expense-claims/{id}/return` mit `reason` und `payment` (die Antwort nennt die zurückgekommenen Auslagen in
+`returned`), über MCP `return_expense_payout`. Eine Auszahlung
 von vor dem Start der Buchhaltung ist nicht gebucht: Es gibt nichts zurückzubuchen. Eine **Barauszahlung** (von einem
 Kassakonto) kann nicht von der Bank zurückkommen: Der *Rückläufer* wird nicht angeboten und abgelehnt (REST/MCP `422`); eine
 irrtümlich erfasste Barauszahlung wird storniert, siehe [unten](#eine-barauszahlung-irrtümlich-erfasst). Eine Auslage, die versehentlich

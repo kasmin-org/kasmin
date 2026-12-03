@@ -169,15 +169,25 @@ class ExpensesController extends ApiController
      * A payout that came back (Q33): the bank did not carry it out or sent the money back. reason (required); payment: the
      * id of the incoming payment with which the money came back (not assigned yet, the same amount, on the bank account
      * of the payout) – needed when the statement shows the payout, it is then taken off Unclear payments. The payout is
-     * booked back, the claim is approved again and can be paid out anew (also to a corrected IBAN). 422 otherwise. Logged.
+     * booked back, the claim is approved again and can be paid out anew (also to a corrected IBAN). 422 otherwise (with claims,
+     * the ids of the claims of the transfer). Logged. One transfer for several claims (BK6): all claims of the line come back
+     * together, payment is their sum; the answer lists them in returned.
      */
     public function returnPayout(Request $request, int $claim): JsonResponse
     {
         $this->scope('finance:write');
         $model = ExpenseClaim::query()->findOrFail($claim);
         $data = $request->validate(['reason' => ['required', 'string', 'max:250'], 'payment' => ['sometimes', 'nullable', 'integer']]);
+        $claims = app(ExpenseClaims::class);
+        $transfer = array_map(fn (ExpenseClaim $c) => $c->id, $claims->transfer($model));
+        try {
+            $claims->returnPayout($model, (string) $data['reason'], $this->user(), isset($data['payment']) ? (int) $data['payment'] : null);
+        } catch (AccountingException $e) {
+            return response()->json(['message' => $e->getMessage(), 'claims' => $transfer], 422);
+        }
 
-        return $this->attempt(fn () => app(ExpenseClaims::class)->returnPayout($model, (string) $data['reason'], $this->user(), isset($data['payment']) ? (int) $data['payment'] : null));
+        // BK6: the claims of the same transfer came back with it.
+        return response()->json(['data' => self::claim($model->refresh()), 'returned' => ExpenseClaim::query()->whereKey($transfer)->orderBy('id')->get()->map(fn (ExpenseClaim $c) => self::claim($c))->values()]);
     }
 
     /**

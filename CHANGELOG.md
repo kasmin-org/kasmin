@@ -592,6 +592,13 @@ Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.
 
 ### Changed (package 08)
 
+- **A payout that came back for one transfer of several claims (BK6)** – e.g. *one transfer per person*: *Payout came back* on
+  any of its claims books all claims of the statement line back together, and the incoming payment is their sum (before, it had
+  to be the amount of one claim, so there was no way). The dialog lists the claims and the sum; a line that confirms other
+  bookings as well is refused until it is reset. REST `POST /expense-claims/{id}/return` (`return_expense_payout`) answers with
+  `returned`, a refusal with `claims` ([expenses.md](docs/admin/expenses.md#a-payout-that-came-back)).
+- A *Payout came back* on a cash payout now points to *Cancel cash payout* (BK8).
+
 - **BREAKING: the budget of a closed period is locked (P30).** It stays as the period was closed: the dialog *Budget* shows it
   read only, `PUT /accounting/periods/{id}/budgets` (`save_budgets`) answers `422`, and a cost centre with a budget in a closed
   period cannot be deleted (its budget would move along). To correct it, reopen the period

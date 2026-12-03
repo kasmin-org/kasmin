@@ -24,6 +24,7 @@ use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
+use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\Reports;
 use App\Support\Accounting\Retention;
@@ -33,9 +34,11 @@ use App\Support\Finance\Organisations;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -441,6 +444,65 @@ class BankAndPayoutsTest extends TestCase
         $this->assertBalanced();
     }
 
+    public function test_one_transfer_for_several_claims_comes_back_as_a_whole(): void
+    {
+        // BK6: Kim's claims of 10.00 (glue) and 5.00 (tape) were paid out as one transfer of 15.00 (one transfer per person).
+        // The bank sends the 15.00 back (account closed): both are booked back together, the incoming payment is the sum.
+        $glue = $this->claim('Kim', 'AT483200000012345864', 1000);
+        $tape = $this->claim('Kim', 'AT483200000012345864', 500);
+        $other = $this->claim('Robin', 'DE89370400440532013000', 1830);
+        $this->claims->pay([$glue, $tape, $other], Account::system('bank'), '2027-07-01', true, $this->treasurer);
+        $this->import(['02.07.2027;-15,00;Refund of expenses: Glue, Tape;Kim Example;AT483200000012345864', '02.07.2027;-18,30;Refund;Robin Example;DE89370400440532013000']);
+        $this->assertSame('matched', $this->line(1500)->status);
+        $this->assertSame([$glue->id, $tape->id], array_map(fn (ExpenseClaim $c) => $c->id, $this->claims->transfer($tape->refresh())), 'by id');
+        $this->assertCount(1, $this->claims->transfer($other->refresh()), 'a transfer of its own');
+
+        $this->import(['06.07.2027;10,00;Return part;Bank;', '06.07.2027;15,00;Return: account closed;Bank;']);
+        $part = Payment::query()->where('amount_cents', 1000)->sole();
+        $back = Payment::query()->where('amount_cents', 1500)->sole();
+        // The amount of one claim is not the money of the transfer.
+        $this->refused(fn () => $this->claims->returnPayout($glue->refresh(), 'Account closed', $this->treasurer, $part->id), 'of the same amount ('.Money::format(1500).')');
+        $stale = ExpenseClaim::query()->findOrFail($tape->id); // a second browser still shows the tape as paid
+        // The dialog names both claims and the sum and offers only the 15.00; REST names the claims of the transfer.
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->mountTableAction('payout_return', $tape)
+            ->assertMountedActionModalSee(['(2 claims, '.Money::format(1500).')', 'Kim Example · Craft material · '.Money::format(1000), 'Kim Example · Craft material · '.Money::format(500)]);
+        $this->withToken($this->token())->postJson('/api/v1/expense-claims/'.$tape->id.'/return', ['reason' => 'Account closed', 'payment' => $part->id])
+            ->assertStatus(422)->assertJsonPath('claims', [$glue->id, $tape->id]);
+
+        $answer = $this->withToken($this->token(['finance:read', 'finance:write']))->postJson('/api/v1/expense-claims/'.$tape->id.'/return', ['reason' => 'Account closed', 'payment' => $back->id])->assertOk();
+        $this->assertSame([$glue->id, $tape->id], array_column((array) $answer->json('returned'), 'id'));
+        $this->assertSame(['approved', 'approved', 'paid'], [$glue->refresh()->status, $tape->refresh()->status, $other->refresh()->status]);
+        $this->assertSame(Payment::RETURNED, $back->refresh()->match);
+        $this->assertSame(2, JournalEntry::query()->where('kind', 'expense_payout')->whereNotNull('reverses_id')->whereDate('date', '2027-07-06')->count());
+        $this->assertSame(['matched', 2], [$this->line(1500)->status, $this->line(1500)->entries()->count()], 'the line keeps confirming both payouts: the money did leave');
+        $this->assertSame([1500, 0], [-app(Balances::class)->account(Account::system('open_expenses'), '2027-12-31'), $this->balance('bank') + 1830 - 1000],
+            'Kim is owed 15.00 again; the bank follows the statement (−15.00 −18.30 +10.00 +15.00)');
+        $this->assertEquals([$glue->id, $tape->id], AuditEvent::query()->where('action', 'expense_claim.payout_returned')->where('subject_id', $glue->id)->sole()->meta['together'] ?? null);
+        $this->assertSame(2, OutgoingMail::query()->where('to_address', 'kim@example.org')->where('subject', 'Your refund could not be transferred')->count());
+        // A double click: refused, nothing twice.
+        $this->refused(fn () => $this->claims->returnPayout($stale, 'Account closed', $this->treasurer, $back->id), 'approved');
+        $this->assertSame(2, JournalEntry::query()->whereNotNull('reverses_id')->where('kind', 'expense_payout')->count());
+        $this->assertBalanced();
+    }
+
+    public function test_a_line_that_confirms_other_bookings_as_well_is_reset_first(): void
+    {
+        // BK6: a line matched with a payout and a booking of something else is no transfer of claims alone: refused.
+        $kim = $this->claim('Kim', 'AT483200000012345864', 1000);
+        $this->claims->payOut([$kim], Account::system('bank'), '2027-07-01', 'transferred', false, $this->treasurer);
+        $fees = app(Journal::class)->post(['date' => '2027-07-01', 'text' => 'Fees'], [
+            ['account' => Account::query()->where('name', 'Bank fees')->firstOrFail(), 'debit' => 250], ['account' => 'bank', 'credit' => 250],
+        ]);
+        $this->import(['02.07.2027;-12,50;Several;;', '06.07.2027;12,50;Return;Bank;']);
+        $payout = JournalEntry::query()->where('kind', 'expense_payout')->sole();
+        $this->bank->match($this->line(1250), [$payout->id, $fees->id], $this->treasurer);
+        $this->assertCount(1, $this->claims->transfer($kim->refresh()));
+        $this->refused(fn () => $this->claims->returnPayout($kim, 'Account closed', $this->treasurer, Payment::query()->where('amount_cents', 1250)->sole()->id),
+            'also confirms other bookings than payouts of expense claims');
+        $this->assertSame('paid', $kim->refresh()->status);
+    }
+
     /** A line suggested for the payout is decided first: booked back, the payout could no longer be matched with it. */
     public function test_a_payout_with_a_suggested_line_is_not_booked_back_before_the_line_is_decided(): void
     {
@@ -465,7 +527,7 @@ class BankAndPayoutsTest extends TestCase
     {
         $kim = $this->claim();
         $this->claims->payOut([$kim], Account::system('cash'), '2027-07-10', 'cash', false, $this->treasurer);
-        $this->refused(fn () => $this->claims->returnPayout($kim, 'Wrong person', $this->treasurer), 'Correcting mistakes');
+        $this->refused(fn () => $this->claims->returnPayout($kim, 'Wrong person', $this->treasurer), 'Cancel cash payout');
         $this->assertSame(['paid', -6170, 0], [$kim->refresh()->status, $this->balance('cash'), JournalEntry::query()->whereNotNull('reverses_id')->count()]);
         $this->withToken($this->token())->postJson('/api/v1/expense-claims/'.$kim->id.'/return', ['reason' => 'Wrong person'])->assertStatus(422);
         $this->assertStringContainsString('HTTP 422', $this->tool($this->token(mcp: true), 'return_expense_payout', ['id' => $kim->id, 'reason' => 'Wrong person'], error: true)['message']);
@@ -529,7 +591,14 @@ class BankAndPayoutsTest extends TestCase
         DB::listen(function ($query) use (&$queries) {
             $queries[] = strtolower($query->sql);
         });
+        // What is read before the transaction (the claims of the same transfer, BK6) only tells what to lock; inside it the
+        // claim is locked first.
+        $start = null;
+        Event::listen(TransactionBeginning::class, function () use (&$start, &$queries) {
+            $start ??= count($queries);
+        });
         $this->claims->returnPayout($kim, 'IBAN wrong', $this->treasurer);
+        $queries = array_slice($queries, (int) $start);
         $claim = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "expense_claims"') || str_contains($sql, 'from `expense_claims`')));
         $entry = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "journal_entries"') || str_contains($sql, 'from `journal_entries`')));
         $statement = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'outgoing_payment_entries')));

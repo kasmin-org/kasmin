@@ -393,6 +393,10 @@ class ExpenseClaims
      * of the payout on). It is taken off "Unclear payments" and kept as "came back" (a new import of the statement knows it),
      * and the line keeps confirming the payout: both lines of the statement are in the books, the bank still follows the
      * statement. Without it, such a payout is refused.
+     *
+     * One transfer for several claims (BK6, e.g. "one transfer per person" or a line booked for several claims): the bank
+     * sends the whole transfer back, so every claim of the line comes back at once and the incoming payment is their sum
+     * (transfer()). A line that confirms other bookings as well is refused.
      */
     public function returnPayout(ExpenseClaim $claim, string $reason, ?Person $by = null, ?int $returned = null): ExpenseClaim
     {
@@ -401,15 +405,24 @@ class ExpenseClaims
             throw AccountingException::because('reason');
         }
         $this->expect($claim, ['paid']);
-        $number = DB::transaction(function () use ($claim, $reason, $by, $returned) {
-            $this->lockAndExpect($claim, ['paid']);
+        // The claims of the same transfer (BK6), locked in the order of their ids: two returns at once never wait for each
+        // other in a circle; what is found under the locks must be the same transfer.
+        $expected = array_map(fn (ExpenseClaim $c) => $c->id, $this->transfer($claim));
+        sort($expected);
+        $done = DB::transaction(function () use ($claim, $reason, $by, $returned, $expected) {
+            $locked = [];
+            foreach ($expected as $id) {
+                $member = $id === $claim->id ? $claim : ExpenseClaim::query()->findOrFail($id);
+                $this->lockAndExpect($member, ['paid']);
+                $locked[$id] = $member;
+            }
             // The booking locked first and the statement read with a lock: a line matched with it at the same moment is seen.
             $entry = JournalEntry::query()->with('lines')->where('kind', 'expense_payout')->where('source_type', $claim->getMorphClass())->where('source_id', $claim->id)
                 ->whereNull('reverses_id')->whereDoesntHave('reversal')->lockForUpdate()->first() ?? throw AccountingException::because('expense_return_none');
             $confirmed = BankReconciliation::confirms($entry, true);
             $bank = $entry->lines->firstWhere('credit_cents', '>', 0)?->account_id;
             if (Account::query()->whereKey($bank)->value('money') !== 'bank') {
-                throw AccountingException::because('expense_return_cash'); // cash does not come back from the bank: "Correcting mistakes"
+                throw AccountingException::because('expense_return_cash_cancel'); // cash does not come back from the bank: "Cancel cash payout" (BK8)
             }
             // A line of the statement suggested for this payout: decided first – booked back now, the line (the money that
             // left) could no longer be matched with it and would wait on "Unclear payments".
@@ -417,39 +430,111 @@ class ExpenseClaims
                 ->contains(fn (OutgoingPayment $l) => in_array($entry->id, array_map(intval(...), (array) $l->suggestion), true))) {
                 throw AccountingException::because('expense_return_suggested');
             }
+            // BK6: the claims of the same transfer come back together.
+            $group = [$claim->id => [$claim, $entry]];
+            if ($confirmed) {
+                foreach ($this->transferEntries($entry) as $other) {
+                    if ((int) $other->source_id !== $claim->id) {
+                        $group[(int) $other->source_id] = [$locked[(int) $other->source_id] ?? throw AccountingException::because('expense_return_changed'), $other];
+                    }
+                }
+                ksort($group);
+            }
+            if (array_keys($group) !== $expected) {
+                throw AccountingException::because('expense_return_changed'); // the statement changed meanwhile: decide again
+            }
+            $total = array_sum(array_map(fn (array $pair) => $pair[0]->amount_cents, $group));
             $payment = null;
             if ($returned !== null) {
                 $payment = Payment::query()->whereKey($returned)->lockForUpdate()->first();
                 if ($payment === null || $payment->invoice_id !== null || $payment->parent_id !== null || ! in_array($payment->match, Payment::UNCLEAR, true)
-                    || Payment::query()->where('parent_id', $payment->id)->exists() || $payment->amount_cents !== $claim->amount_cents || app(DocumentBookings::class)->moneyAccountOf($payment)->id !== $bank
+                    || Payment::query()->where('parent_id', $payment->id)->exists() || $payment->amount_cents !== $total || app(DocumentBookings::class)->moneyAccountOf($payment)->id !== $bank
                     || ($claim->paid_on !== null && $payment->paid_on->lt($claim->paid_on))) {
-                    throw AccountingException::because('expense_return_payment', ['amount' => Money::format($claim->amount_cents)]);
+                    throw AccountingException::because('expense_return_payment', ['amount' => Money::format($total)]);
                 }
             } elseif ($confirmed) {
                 throw AccountingException::because('expense_return_confirmed');
             }
-            $day = $payment !== null ? $payment->paid_on : ($claim->paid_on ?? today());
-            $day = Period::of($day)?->isClosed() === false ? $day->copy() : today();
-            $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
-                'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
-            $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
-                'text' => mb_substr(self::text('entry.payout_returned', ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose, 'reason' => $reason]), 0, 250)]
-                + $this->entry($claim, 'expense_payout', $day, 'paid', $by), $lines);
-            $reversal->forceFill(['reverses_id' => $entry->id])->save();
+            $numbers = [];
+            foreach ($group as [$member, $memberEntry]) {
+                $day = $payment !== null ? $payment->paid_on : ($member->paid_on ?? today());
+                $day = Period::of($day)?->isClosed() === false ? $day->copy() : today();
+                $lines = array_values($memberEntry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
+                    'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
+                $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $memberEntry->receipt,
+                    'text' => mb_substr(self::text('entry.payout_returned', ['name' => $member->person->fullName(), 'purpose' => $member->purpose, 'reason' => $reason]), 0, 250)]
+                    + $this->entry($member, 'expense_payout', $day, 'paid', $by), $lines);
+                $reversal->forceFill(['reverses_id' => $memberEntry->id])->save();
+                $member->forceFill(['status' => 'approved', 'paid_on' => null, 'paid_at' => null, 'paid_from_account_id' => null, 'iban' => null, 'account_holder' => null])->save();
+                $numbers[$member->id] = $memberEntry->number;
+            }
             if ($payment !== null) {
                 // The money that came back: off "Unclear payments" again. The row stays, as "came back" (it is the money of
                 // the reversal now): deleted ("Ignore"), importing the statement again would bring it in a second time.
                 app(DocumentBookings::class)->removePayment($payment, 'returned');
                 $payment->forceFill(['match' => Payment::RETURNED, 'suggested_invoice_id' => null])->save();
             }
-            $claim->forceFill(['status' => 'approved', 'paid_on' => null, 'paid_at' => null, 'paid_from_account_id' => null, 'iban' => null, 'account_holder' => null])->save();
 
-            return $entry->number;
+            return ['claims' => array_map(fn (array $pair) => $pair[0], $group), 'numbers' => $numbers];
         });
-        Audit::record('expense_claim.payout_returned', $claim, null, ['reason' => mb_substr($reason, 0, 250), 'booking' => $number, 'payment' => $returned]);
-        $this->mail($claim, 'returned');
+        $together = array_keys($done['claims']);
+        foreach ($done['claims'] as $id => $member) {
+            Audit::record('expense_claim.payout_returned', $member, null, ['reason' => mb_substr($reason, 0, 250), 'booking' => $done['numbers'][$id], 'payment' => $returned]
+                + (count($together) > 1 ? ['together' => $together] : []));
+            $this->mail($member, 'returned');
+        }
 
         return $claim;
+    }
+
+    /**
+     * The claims paid out with the same transfer as this one (BK6): the paid claims whose payouts the line of the statement
+     * that confirms this payout confirms as well – this one included, by id. Only this one while no line confirms it or
+     * when the line confirms other bookings too (returnPayout refuses that).
+     *
+     * @return list<ExpenseClaim>
+     */
+    public function transfer(ExpenseClaim $claim): array
+    {
+        $entry = $claim->status === 'paid' ? self::payoutOf($claim) : null;
+        $claims = [$claim];
+        if ($entry === null || ! BankReconciliation::confirms($entry)) {
+            return $claims;
+        }
+        try {
+            $others = $this->transferEntries($entry);
+        } catch (AccountingException) {
+            return $claims;
+        }
+        foreach (ExpenseClaim::query()->whereIn('id', array_map(fn (JournalEntry $e) => (int) $e->source_id, $others))->whereKeyNot($claim->id)->get() as $other) {
+            $claims[] = $other;
+        }
+        usort($claims, fn (ExpenseClaim $a, ExpenseClaim $b) => $a->id <=> $b->id);
+
+        return $claims;
+    }
+
+    /**
+     * The payouts the lines of the statement confirm that confirm this one (BK6), this one included. Every booking of those
+     * lines must be the payout of a paid expense claim that is not reversed: otherwise the money that came back is not the
+     * transfer of the claims alone (refused).
+     *
+     * @return list<JournalEntry>
+     */
+    private function transferEntries(JournalEntry $entry): array
+    {
+        $lines = DB::table('outgoing_payment_entries')->where('journal_entry_id', $entry->id)->pluck('outgoing_payment_id');
+        $ids = DB::table('outgoing_payment_entries')->whereIn('outgoing_payment_id', $lines)->select('journal_entry_id');
+        $entries = JournalEntry::query()->with('lines')->whereIn('id', $ids)->orderBy('id')->get();
+        $type = (new ExpenseClaim)->getMorphClass();
+        foreach ($entries as $other) {
+            if ($other->kind !== 'expense_payout' || $other->source_type !== $type || $other->reverses_id !== null || $other->reversal()->exists()
+                || ExpenseClaim::query()->whereKey($other->source_id)->value('status') !== 'paid') {
+                throw AccountingException::because('expense_return_mixed');
+            }
+        }
+
+        return array_values($entries->all());
     }
 
     /**

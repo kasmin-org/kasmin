@@ -312,7 +312,28 @@ confirming the first payout. Both lines of the statement are then in the books a
 12 Jul  paid out anew (new IBAN)   −61.70       0.00          → confirmed by the next statement
 ```
 
-Via REST `POST /expense-claims/{id}/return` with `reason` and `payment`, via MCP `return_expense_payout`. A payout from
+**One transfer for several claims** (package 08, BK6) – *One transfer per person* in the SEPA file, or a line of the statement
+booked or matched for several claims: the bank sends the whole transfer back, so *Payout came back* on any of these claims books
+**all of them** back together, and the money that came back is **their sum**. The dialog lists the claims of the transfer and the
+sum and offers only incoming payments of the sum; each claim is approved again, each person gets the mail, and the audit log names
+the claims that came back together. A line of the statement that confirms other bookings as well (e.g. a payout and bank fees)
+is no transfer of claims alone: *Payout came back* is refused until the line is reset (*Accounting → Outgoing payments*).
+
+```text
+                                   Bank      Expenses to pay back (Kim)   Unclear payments
+ 1 Jul  glue 10.00 + tape 5.00, one transfer per person
+        payouts (SEPA file)        −15.00       0.00
+ 2 Jul  statement −15.00 matched with both payouts
+ 6 Jul  statement +15.00 imported  +15.00                                   15.00 waiting
+ 7 Jul  Payout came back (on "tape", account closed):
+        both payouts booked back    +15.00      15.00 owed again (10.00 + 5.00)
+        incoming payment taken off  −15.00                                   0.00
+        ────────────────────────────────────────────────────────────────────────────
+        balance                     −15.00 = statement (−15.00 + 15.00)     0.00
+```
+
+Via REST `POST /expense-claims/{id}/return` with `reason` and `payment` (the answer lists the claims that came back in
+`returned`), via MCP `return_expense_payout`. A payout from
 before the start of the accounting is not in the books: nothing to book back. A payout **in cash** (from a cash account)
 cannot come back from the bank: *Payout came back* is not offered and is refused (REST/MCP `422`); a cash payout recorded by
 mistake is cancelled, see [below](#a-cash-payout-recorded-by-mistake). A claim paid out twice by mistake is not a

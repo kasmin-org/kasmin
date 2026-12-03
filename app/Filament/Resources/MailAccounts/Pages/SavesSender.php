@@ -57,8 +57,9 @@ trait SavesSender
     {
         $sender = SenderProfile::main();
 
-        return $data + ['from_name' => $sender->from_name ?? (string) Settings::get('organisation_name'), 'from_address' => $sender->from_address ?? (string) Settings::get('organisation_email'), 'reply_to' => $sender?->reply_to,
-            // An address stored before (global settings) is the test mode switched on with that address.
-            'mail_test_mode' => Sender::testAddress() !== null, 'mail_test_address' => Sender::testAddress()];
+        return $data + ['from_name' => $sender->from_name ?? (string) Settings::get('organisation_name'), 'from_address' => $sender->from_address ?? (string) Settings::get('organisation_email'), 'reply_to' => $sender?->reply_to]
+            // An address stored before (global settings) is the test mode switched on with that address. Only for administrators:
+            // the state of the form goes to the browser, also that of a hidden section.
+            + (Permissions::administrator() ? ['mail_test_mode' => Sender::testAddress() !== null, 'mail_test_address' => Sender::testAddress()] : []);
     }
 }

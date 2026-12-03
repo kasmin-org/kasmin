@@ -306,7 +306,10 @@ status shows a yellow line **Cron job: PHP for the command line**, for example: 
 finds (/usr/bin/php) is PHP 7.4 (cgi-fcgi), not PHP 8.3 for the command line like the call itself …". The fix: ask the hoster
 for the path of the right PHP (often `/usr/bin/php8.3` or `/usr/local/bin/php83`) and enter it in `.env` as
 `PHP_BINARY=/usr/bin/php8.3`; the next check (at the latest a day later, at once when the path changed) finds it, and the
-commands run as their own processes again.
+commands run as their own processes again. A `PHP_BINARY` that is no program (a typo in the path) is named in the yellow line
+as a PHP that does not answer. A PHP that did not answer at all (under heavy load, for example) is asked again after an hour.
+When the tasks run in the call itself for another reason (no `proc_open()`, `KASMIN_CRON_MODE=in_process`), the line
+disappears.
 
 ### Web address or command line
 
@@ -688,7 +691,9 @@ Traefik needs nothing for Kasmin; the setting gets the address of the Traefik co
   Kasmin            from the right: 203.0.113.7 is not the proxy → visitor 203.0.113.7
   ```
 
-- **nginx:** without `X-Forwarded-For`, `X-Real-IP` counts.
+- **nginx:** without `X-Forwarded-For`, `X-Real-IP` counts. With both, they must name the same visitor (`X-Real-IP` = the
+  last address in `X-Forwarded-For`, as with the lines below); otherwise one of them came from the browser past a proxy that
+  sets only the other, and the address of the connection counts.
 - **Cloudflare:** `CF-Connecting-IP` is the visitor (it replaces `X-Forwarded-For`, which Cloudflare passes on with what the
   browser sent). Without it, the address of the connection counts.
 - **Scheme, host and port with several values** (Apache *appends* to what the browser sent): the **last** value counts – the
@@ -715,8 +720,10 @@ range); entries that are no addresses are ignored and named in the system status
 **Cloudflare in front of a proxy of your own** (Cloudflare → nginx or Traefik → Kasmin) – two ways:
 
 - Choose **Cloudflare** and put the address of your own proxy into `KASMIN_TRUSTED_PROXIES`: it passes `CF-Connecting-IP`
-  on unchanged, and Kasmin trusts it from there. Then only Cloudflare may reach your proxy (firewall: only the
-  [ranges of Cloudflare](https://www.cloudflare.com/ips/)), otherwise anybody can send `CF-Connecting-IP` through it.
+  on unchanged and adds the address it got the request from to `X-Forwarded-For` (Traefik and Caddy do; nginx with
+  `$proxy_add_x_forwarded_for`). Kasmin takes `CF-Connecting-IP` only when that address is one of Cloudflare's; a request that
+  reaches your proxy past Cloudflare counts with the address of your proxy. Better still, let only Cloudflare reach your proxy
+  (firewall: only the [ranges of Cloudflare](https://www.cloudflare.com/ips/)).
 - Let your proxy find the visitor (nginx: `set_real_ip_from` with the ranges of Cloudflare and `real_ip_header
   CF-Connecting-IP`; it then sends the visitor in `X-Real-IP` and `X-Forwarded-For`) and choose that proxy in the setting.
 

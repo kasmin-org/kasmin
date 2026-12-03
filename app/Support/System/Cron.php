@@ -66,6 +66,9 @@ class Cron
     /** The PHP for the command line is checked again after this long (seconds), or when its path or the PHP of the call changes. */
     public const PHP_CHECK_EVERY = 86400;
 
+    /** A PHP for the command line that did not answer at all is asked again after this long (seconds). */
+    public const PHP_RECHECK_SILENT = 3600;
+
     /**
      * Tests: instead of starting the PHP for the command line, what it answers to the check ("<sapi> <major>.<minor>"), null as
      * if it could not be started.
@@ -100,12 +103,22 @@ class Cron
      */
     public static function mode(): string
     {
-        if (config('kasmin.cron_mode') === 'in_process') {
-            return 'in_process';
-        }
         $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
         $procOpen = self::$procOpen ?? (function_exists('proc_open') && ! in_array('proc_open', $disabled, true));
-        if (! $procOpen || self::php() === null) {
+        if (config('kasmin.cron_mode') === 'in_process' || ! $procOpen) {
+            // Not because of the PHP for the command line: an earlier check must not warn about it any more.
+            DB::table('system_meta')->where('key', self::PHP_KEY)->delete();
+
+            return 'in_process';
+        }
+        if (self::php() === null) {
+            // A PHP_BINARY in .env that is no program (a typo in the fix the system status suggests) is named like a PHP that
+            // does not answer; without one, the server simply has no PHP for the command line.
+            $set = getenv('PHP_BINARY');
+            is_string($set) && $set !== ''
+                ? self::storePhpCheck($set, null)
+                : DB::table('system_meta')->where('key', self::PHP_KEY)->delete();
+
             return 'in_process';
         }
 
@@ -123,10 +136,24 @@ class Cron
         $path = (string) self::php();
         $expected = PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
         $known = self::phpCheck();
-        if ($known !== null && $known['path'] === $path && $known['expected'] === $expected && $known['at'] > now()->getTimestamp() - self::PHP_CHECK_EVERY) {
+        // A PHP that did not answer is asked again after an hour: a server under load can miss the 15 s once, and the tasks
+        // should not run in the call itself for a whole day because of it.
+        $every = $known !== null && $known['sapi'] === null ? self::PHP_RECHECK_SILENT : self::PHP_CHECK_EVERY;
+        if ($known !== null && $known['path'] === $path && $known['expected'] === $expected && $known['at'] > now()->getTimestamp() - $every) {
             return $known;
         }
-        $answer = self::$phpAnswer !== null ? (self::$phpAnswer)($path) : self::askPhp($path);
+
+        return self::storePhpCheck($path, self::$phpAnswer !== null ? (self::$phpAnswer)($path) : self::askPhp($path));
+    }
+
+    /**
+     * Stores the answer of the PHP for the command line ("<sapi> <major>.<minor>", null: none) as the last check.
+     *
+     * @return array{path: string, expected: string, sapi: ?string, version: ?string, ok: bool, at: int}
+     */
+    private static function storePhpCheck(string $path, ?string $answer): array
+    {
+        $expected = PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
         $parts = $answer !== null && preg_match('/^([a-z0-9-]+) (\d+\.\d+)$/', trim($answer), $m) === 1 ? [$m[1], $m[2]] : [null, null];
         $check = ['path' => $path, 'expected' => $expected, 'sapi' => $parts[0], 'version' => $parts[1],
             'ok' => $parts[0] === 'cli' && $parts[1] === $expected, 'at' => now()->getTimestamp()];
@@ -164,13 +191,24 @@ class Cron
         return $check !== null && ! $check['ok'] && (CronBudget::state()['mode'] ?? null) === 'in_process' ? $check : null;
     }
 
+    /**
+     * Asks the PHP for the command line for its kind and version ("<sapi> <major>.<minor>"), null when it cannot be started or
+     * does not answer. php-cgi knows no "-r" (it prints its usage and fails): then "-v" tells what it is
+     * ("PHP 7.4.33 (cgi-fcgi) (built: …)"), so the system status can say "php-cgi" instead of "does not answer".
+     */
     private static function askPhp(string $path): ?string
     {
         try {
             $process = new Process([$path, '-r', 'echo PHP_SAPI, " ", PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;'], base_path(), null, null, 15.0);
             $process->run();
+            if ($process->isSuccessful() && preg_match('/^[a-z0-9-]+ \d+\.\d+$/', trim($process->getOutput())) === 1) {
+                return trim($process->getOutput());
+            }
+            $process = new Process([$path, '-v'], base_path(), null, null, 15.0);
+            $process->run();
 
-            return $process->isSuccessful() ? $process->getOutput() : null;
+            // a PHP for the command line that cannot run code does not count as one that answered
+            return preg_match('/^PHP (\d+\.\d+)\.\S* \(([a-z0-9-]+)\)/m', $process->getOutput(), $m) === 1 && $m[2] !== 'cli' ? $m[2].' '.$m[1] : null;
         } catch (Throwable) {
             return null; // cannot be started, or did not answer in time
         }

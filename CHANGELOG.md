@@ -6,42 +6,60 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
-<!-- package 01 mysql-schema -->
+## [0.53.0] - 2026-12-03
 
-Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
+### Added
 
-### Changed (package 01)
+- **Field type *Year since birth*** (`year_since_birth`) for person forms: a choice of *unknown*, *no* and the years from this
+  year back to the birth year of the person, shown as "2010 (Vincent was 3 years old)" / "2010 (Vincent war 3 Jahre alt)";
+  stored as the year (`"2010"`), `"unknown"` or `"no"` like *Year or no/unknown*. Checked against the birth year (without a
+  birth date: the last 30 years in the portal, 1900 to this year by API). In the form builder (de/en label), in REST and MCP
+  form definitions (refused for questions of an event, 422) and answers (a year as a number is stored as text); lists and
+  exports show the year.
+- **Emergency contacts in the safety sheet** as a numbered list: 1. the legal guardian filling in (fixed, from its profile),
+  then further contacts with name, relation, phone and optional e-mail address (help text only: *Optional. Only needed so
+  that the person can request access to their data (GDPR) without an ID document.*), *Applies to all my children* with two
+  or more children, and *Add more*, which works without JavaScript (the form comes back with one more empty row). Saved
+  together with the form; unchanged contacts are not written again.
+- **Relation of an emergency contact** as a choice with suggestions and free text (0.44 item 11: *legal guardian,
+  grandparent, relative, acquaintance, neighbour*) in the portal, on the person page and in the safety sheet; REST and MCP
+  keep a text.
+- **List use *Medication*** for text fields: one row per person in the list *Medication*.
+- Demo data: every second family has a filled in safety sheet; relations of emergency contacts from the suggestions.
 
-- **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
-  one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
-  installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
-  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
-<!-- package 02 cron-followups -->
+### Changed
 
-Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
+- **BREAKING:** the one-click confirmation *Confirm unchanged* is gone, and with it the route
+  `POST /portal/children/{child}/forms/{form}/confirm`. The form is always prefilled with the existing information (intro
+  "We have prefilled all existing information – please check it and confirm." / without answers "Please fill in the form,
+  check your information and confirm it at the very bottom.") and confirmed with the button at the bottom; the summary by
+  e-mail stays.
+- **BREAKING:** default safety sheet: *Severity of the allergy* removed; *Permanent medication* is one free text (type
+  `textarea`, list use `medication`) instead of a repeatable group; *Tetanus* and *TBE* use *Year since birth*; *Other notes
+  for this year* becomes *Other important information you would like to tell us* and is carried over. The form *Emergency
+  contact and health* of the template *Club without children* gets the same medication and information fields.
+- **Update:** an existing safety sheet (or club form) that is still exactly as installed – German or English, every country
+  variant, also when only the form's own settings were saved again in the form builder – gets these changes and a new
+  version; an edited form stays as it is. Stored answers stay; the latest answers of
+  every person are adapted in place: medication rows become lines ("Inhaler, Dose: 2 puffs, Time: mornings"), a severity is
+  added to the allergies text, a note given "for this year" before the update is not prefilled after its period.
+- A form definition saved into an existing form (`PUT /forms/{form}/definition`, MCP, import in the builder) checks its
+  questions against the kind of that form, not the kind named in the file: a definition claiming *person* can no longer
+  put a year since birth into questions of an event, nor one claiming *registration* a custom field into a person form.
+- When the safety sheet shows a contact entered both for all children and for this child only once, saving the sheet keeps
+  the child's entry (with its own e-mail address and note) instead of deleting it.
+- An answer to a question removed from the form no longer counts as a change when the form is saved (no "changed" entry, no
+  notification).
+- Mail templates *Fill in the safety sheet* and *Yearly confirmation of the safety sheet*: the standard text no longer
+  promises one click but asks to check and confirm the prefilled information (standard version 11; existing templates are
+  not changed, the template editor offers the new standard).
+- Documentation: [Forms](docs/admin/forms.md) (year since birth, emergency contacts on the safety sheet, confirmation, update
+  to package 02c), [Children and their legal guardian](docs/admin/families.md#emergency-contacts),
+  [Data protection](docs/admin/privacy.md) (de/en).
 
-### Changed (package 02)
+## [0.52.0] - 2026-12-03
 
-- **The measured budget of a cron call is never below 20 s** (was 10 s). A hoster that stops calls before 20 s (or a
-  `max_execution_time` below 20 s that cannot be lifted) does not meet the minimum requirement of 30 s: the system status shows
-  a red line *Cron job: the hoster stops calls too early* with a text to forward to the hoster (address without the token), and
-  administrators get a system notification; both disappear when a later measurement finds 20 s or more.
-- **Only real stops start a new measurement.** A call gives signs of life while it works (every 10 s while a task runs as its
-  own PHP command, and whenever a task in the call asks for its remaining budget); a call counts as stopped by the hoster only
-  when its budget has ended and it was silent for 90 s. A long single task no longer triggers a measurement.
-
-### Added (package 02)
-
-- **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
-  the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks
-  run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
-  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP.
-
-<!-- package 02b setup-mail-memberships-login -->
-
-Set-up of the mail server at the installation (review 0.50 / 1A) and one membership per person at a time (review 0.50 / 3B).
-
-### Added (package 02b)
+### Added
 
 - **The installers ask for the mail server and test it.** `/install` and `kasmin:install` ask for the SMTP data (host, port,
   TLS or STARTTLS – never unencrypted –, user, password, sender address and name), log in to the server and send a test mail
@@ -65,13 +83,48 @@ Set-up of the mail server at the installation (review 0.50 / 1A) and one members
   `login.link_other_person_shown`, `login.switched`, `logout` (reason `switched`).
 - **The confirmation mail of a sign-up carries a code too**, like the login mail: in the subject ("Confirmation code RZN-FR6
   and confirmation link for demo.example.org") and in a large block, valid only in the browser that signed up (five wrong codes
-  close the entry for 30 minutes); the link works anywhere. The page after the form says "Please confirm your e-mail address …
+  for an address close the entry for 30 minutes); the link works anywhere. The page after the form says "Please confirm your e-mail address …
   You have to *either* click the link in the e-mail *OR* enter the code here." with the code field below – the same page when
   the address was known. A sign-up through the API gets the link only.
 - **Until when a device stays logged in:** *Where you are logged in* (portal, *My data*) shows it for every device, also for
   remembered devices whose browser was closed.
+- **No access code in the first 60 minutes with a local database.** `kasmin-setup.php` installs without the code from
+  `kasmin-setup-code.php` when it is called within 60 minutes after the upload (modification time of the script) **and** the
+  database is local: `localhost`, a Unix socket, `127.0.0.1`/`::1`, a private (10/8, 172.16/12, 192.168/16, fc00::/7) or
+  link-local (fe80::/10) address, an address of the web server itself, or a host name whose every IPv4 and IPv6 address is one
+  of these. Otherwise – later, another public address, a mixed or an unresolvable name – the code is needed as before (with its
+  delays), and the page explains in plain words which host and addresses, why that is a risk, what counts as local and where the
+  code is ([Common installation problems](docs/admin/installation-problems.md)). Without the code a host name is tested at the
+  address that was found local (no second DNS answer).
+- **The one-time token is handed over to /install by itself:** the script sends it in a POST request to the new route
+  `/install/handover`, which keeps it in the session and opens `/install` – never in an address (access log, history,
+  Referer). The token page sends a typed token the same way.
+- **Unix sockets** as database host (a path, in the script and with `--db-host`), written to `.env` as `DB_SOCKET`.
+- **The script warns on servers that ignore .htaccess** (nginx, Caddy, lighttpd, IIS) and installs there only after a
+  confirmation; it refuses a folder below another website (Kasmin needs a domain or subdomain of its own).
+- New page **Common installation problems** / *Typische Probleme bei der Installation* (`docs/admin/installation-problems.md`).
+- **Global settings → Proxy:** *Running behind a proxy?* and the kind – Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik,
+  HAProxy, other reverse proxy – with a short explanation (which headers, what the proxy must send, link to the
+  documentation) and, for a local proxy, its addresses (IP addresses or CIDR ranges, at most /8 or /16, at most 50). Kasmin
+  trusts exactly the headers of that kind (Cloudflare: `CF-Connecting-IP` and `X-Forwarded-Proto`; nginx: `X-Forwarded-For` or
+  `X-Real-IP` and `-Proto`; Apache: `-For`, `-Host`, `-Proto`; Caddy, Traefik: `-For`, `-Proto`, `-Host`; HAProxy: `-For`,
+  `-Proto`; other: `-For`, `-Proto`, `-Host`, `-Port`), and only from the addresses of the proxy; a scheme, host or port with
+  several values counts with its last one. Changes are audit-logged (`settings.proxy_changed`, old and new values). Not
+  available in REST and MCP (422, like the public address). New language file `proxy`.
+- **The address list of Cloudflare** is fetched by the new cron task `kasmin:proxy:check` (hourly; the list once a day from
+  `api.cloudflare.com`, at once when Cloudflare is chosen), checked (only ranges, none wider than /8 or /16, at most 200) and
+  stored with its date; a failure keeps the last list. Without a list no header of Cloudflare is trusted.
+- **Checks of the setting**, once a night (addresses of the audit log and the sessions of the last day) and at the login of an
+  administrator: requests through Cloudflare without the setting, Cloudflare chosen but no request through it for a day, the
+  list of Cloudflare missing or older than 3 days. Each is a system notification (mailed once), a yellow notice on every page
+  of the admin interface for administrators and a line in the system status until it is fixed; it resolves itself.
+- **System status:** the line *Reverse proxy* (kind, addresses, trusted headers, the list of Cloudflare, `KASMIN_TRUSTED_PROXIES`).
+- **A web cron call through Cloudflare** runs at most 90 seconds (Cloudflare ends a request without an answer after 100
+  seconds); its answer says `"source":"proxy"`. The measured budget is unchanged.
+- **The set-up script** counts wrong access codes per visitor behind Cloudflare: `CF-Connecting-IP` only for a request from a
+  range of Cloudflare, which it fetches when needed and keeps a day in `kasmin-setup-cloudflare.php` (deleted at the end).
 
-### Changed (package 02b)
+### Changed
 
 - **BREAKING: at most one membership per person on any day, whatever its type.** Adding a membership of another type while
   one runs on its first day is a change of the type: the running one ends the day before (message on the person page, the old
@@ -103,30 +156,8 @@ Set-up of the mail server at the installation (review 0.50 / 1A) and one members
   not affected. The login mail is a view with texts of the language files (new keys), not a stored mail template, so no
   template of an installation is changed.
 
-<!-- package 02f simple-install -->
-
 Simple installation on web hosting: upload the set-up script into the empty folder of the domain, open it within 60 minutes,
 done – no access code with a local database, no "/public" in any address, /install opens by itself.
-
-### Added (package 02f)
-
-- **No access code in the first 60 minutes with a local database.** `kasmin-setup.php` installs without the code from
-  `kasmin-setup-code.php` when it is called within 60 minutes after the upload (modification time of the script) **and** the
-  database is local: `localhost`, a Unix socket, `127.0.0.1`/`::1`, a private (10/8, 172.16/12, 192.168/16, fc00::/7) or
-  link-local (fe80::/10) address, an address of the web server itself, or a host name whose every IPv4 and IPv6 address is one
-  of these. Otherwise – later, another public address, a mixed or an unresolvable name – the code is needed as before (with its
-  delays), and the page explains in plain words which host and addresses, why that is a risk, what counts as local and where the
-  code is ([Common installation problems](docs/admin/installation-problems.md)). Without the code a host name is tested at the
-  address that was found local (no second DNS answer).
-- **The one-time token is handed over to /install by itself:** the script sends it in a POST request to the new route
-  `/install/handover`, which keeps it in the session and opens `/install` – never in an address (access log, history,
-  Referer). The token page sends a typed token the same way.
-- **Unix sockets** as database host (a path, in the script and with `--db-host`), written to `.env` as `DB_SOCKET`.
-- **The script warns on servers that ignore .htaccess** (nginx, Caddy, lighttpd, IIS) and installs there only after a
-  confirmation; it refuses a folder below another website (Kasmin needs a domain or subdomain of its own).
-- New page **Common installation problems** / *Typische Probleme bei der Installation* (`docs/admin/installation-problems.md`).
-
-### Changed (package 02f)
 
 - **BREAKING: Kasmin is unpacked into the folder of the set-up script** – the folder the domain points to – instead of a
   folder `kasmin/` next to it; the browser form has no target directory any more. The root `.htaccess` passes every request
@@ -141,35 +172,8 @@ done – no access code with a local database, no "/public" in any address, /ins
   (domain to `public/`, or the nginx configuration) and links the new page (new language key `system.web_protection.ignored`).
 - The command line (`--target`) says to point the domain to the target folder (or `public/` on nginx); it needs no code.
 
-<!-- package 02g cloudflare-proxy -->
-
 Kasmin behind a reverse proxy or Cloudflare: the real address of the visitor for limits, audit log and login notices – from
 the headers of the chosen kind of proxy, and only from its addresses.
-
-### Added (package 02g)
-
-- **Global settings → Proxy:** *Running behind a proxy?* and the kind – Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik,
-  HAProxy, other reverse proxy – with a short explanation (which headers, what the proxy must send, link to the
-  documentation) and, for a local proxy, its addresses (IP addresses or CIDR ranges, at most /8 or /16, at most 50). Kasmin
-  trusts exactly the headers of that kind (Cloudflare: `CF-Connecting-IP` and `X-Forwarded-Proto`; nginx: `X-Forwarded-For` or
-  `X-Real-IP` and `-Proto`; Apache: `-For`, `-Host`, `-Proto`; Caddy, Traefik: `-For`, `-Proto`, `-Host`; HAProxy: `-For`,
-  `-Proto`; other: `-For`, `-Proto`, `-Host`, `-Port`), and only from the addresses of the proxy; a scheme, host or port with
-  several values counts with its last one. Changes are audit-logged (`settings.proxy_changed`, old and new values). Not
-  available in REST and MCP (422, like the public address). New language file `proxy`.
-- **The address list of Cloudflare** is fetched by the new cron task `kasmin:proxy:check` (hourly; the list once a day from
-  `api.cloudflare.com`, at once when Cloudflare is chosen), checked (only ranges, none wider than /8 or /16, at most 200) and
-  stored with its date; a failure keeps the last list. Without a list no header of Cloudflare is trusted.
-- **Checks of the setting**, once a night (addresses of the audit log and the sessions of the last day) and at the login of an
-  administrator: requests through Cloudflare without the setting, Cloudflare chosen but no request through it for a day, the
-  list of Cloudflare missing or older than 3 days. Each is a system notification (mailed once), a yellow notice on every page
-  of the admin interface for administrators and a line in the system status until it is fixed; it resolves itself.
-- **System status:** the line *Reverse proxy* (kind, addresses, trusted headers, the list of Cloudflare, `KASMIN_TRUSTED_PROXIES`).
-- **A web cron call through Cloudflare** runs at most 90 seconds (Cloudflare ends a request without an answer after 100
-  seconds); its answer says `"source":"proxy"`. The measured budget is unchanged.
-- **The set-up script** counts wrong access codes per visitor behind Cloudflare: `CF-Connecting-IP` only for a request from a
-  range of Cloudflare, which it fetches when needed and keeps a day in `kasmin-setup-cloudflare.php` (deleted at the end).
-
-### Changed (package 02g)
 
 - Laravel's `TrustProxies` middleware is replaced by Kasmin's: the setting and `KASMIN_TRUSTED_PROXIES` are combined (the
   setting decides the headers, the variable adds addresses; without the setting the variable works as before). The variable is
@@ -180,53 +184,81 @@ the headers of the chosen kind of proxy, and only from its addresses.
   [Docker](docs/admin/docker.md#behind-a-reverse-proxy): the image has no web server in front of PHP, how to name the proxy;
   [System](docs/admin/system.md#system-status): the new status line and warnings.
 
-<!-- package 02c safety-sheet -->
+### Fixed (review before the release)
 
-Safety sheet reworked: always prefilled and confirmed at the bottom, emergency contacts as a numbered list in the form,
-vaccinations as a choice of years since birth, one free text for medication, other important information carried over.
+- **Set-up script, simple install:** the addresses of the host name of the site (`Host` header) no longer count as addresses
+  of the web server. On a server that answers for any host name, a stranger could send a name of their own that leads to the
+  server and to their database, and install Kasmin without the access code with that database.
+- **Proxy, Cloudflare in front of a proxy of `KASMIN_TRUSTED_PROXIES`:** `CF-Connecting-IP` counts only when that proxy got
+  the request from Cloudflare (the last address in `X-Forwarded-For` is one of Cloudflare's). Before, anybody who reached the
+  proxy past Cloudflare could claim any address (limits of logins and forms, audit log); such a request now counts with the
+  address of the proxy and not as one through Cloudflare.
+- **Proxy, nginx:** with both `X-Forwarded-For` and `X-Real-IP` that name different visitors (one of them sent by the browser
+  past an nginx that sets only the other) the address of the connection counts, instead of the header of the browser.
+- **Links in login and confirmation mails** (login, sign-up, public forms, a new address) are on the address of the
+  installation (`public_url`, else `APP_URL`) instead of the host the request named. On a server that answers for any host
+  name, a stranger could ask for the login mail of somebody else with a `Host` header of their own: the link with the token
+  (and, since 02b, the host in the subject) led to their server.
+- **Sign-up codes:** five wrong codes are counted per address over all its sign-ups, not per sign-up – before, signing up the
+  same address again gave five more guesses each time (the login code counts per person in the same way).
 
-### Added (package 02c)
+## [0.51.0] - 2026-12-03
 
-- **Field type *Year since birth*** (`year_since_birth`) for person forms: a choice of *unknown*, *no* and the years from this
-  year back to the birth year of the person, shown as "2010 (Vincent was 3 years old)" / "2010 (Vincent war 3 Jahre alt)";
-  stored as the year (`"2010"`), `"unknown"` or `"no"` like *Year or no/unknown*. Checked against the birth year (without a
-  birth date: the last 30 years in the portal, 1900 to this year by API). In the form builder (de/en label), in REST and MCP
-  form definitions (refused for questions of an event, 422) and answers (a year as a number is stored as text); lists and
-  exports show the year.
-- **Emergency contacts in the safety sheet** as a numbered list: 1. the legal guardian filling in (fixed, from its profile),
-  then further contacts with name, relation, phone and optional e-mail address (help text only: *Optional. Only needed so
-  that the person can request access to their data (GDPR) without an ID document.*), *Applies to all my children* with two
-  or more children, and *Add more*, which works without JavaScript (the form comes back with one more empty row). Saved
-  together with the form; unchanged contacts are not written again.
-- **Relation of an emergency contact** as a choice with suggestions and free text (0.44 item 11: *legal guardian,
-  grandparent, relative, acquaintance, neighbour*) in the portal, on the person page and in the safety sheet; REST and MCP
-  keep a text.
-- **List use *Medication*** for text fields: one row per person in the list *Medication*.
-- Demo data: every second family has a filled in safety sheet; relations of emergency contacts from the suggestions.
+Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
 
-### Changed (package 02c)
+### Changed
 
-- **BREAKING:** the one-click confirmation *Confirm unchanged* is gone, and with it the route
-  `POST /portal/children/{child}/forms/{form}/confirm`. The form is always prefilled with the existing information (intro
-  "We have prefilled all existing information – please check it and confirm." / without answers "Please fill in the form,
-  check your information and confirm it at the very bottom.") and confirmed with the button at the bottom; the summary by
-  e-mail stays.
-- **BREAKING:** default safety sheet: *Severity of the allergy* removed; *Permanent medication* is one free text (type
-  `textarea`, list use `medication`) instead of a repeatable group; *Tetanus* and *TBE* use *Year since birth*; *Other notes
-  for this year* becomes *Other important information you would like to tell us* and is carried over. The form *Emergency
-  contact and health* of the template *Club without children* gets the same medication and information fields.
-- **Update:** an existing safety sheet (or club form) that is still exactly as installed – German or English, every country
-  variant – gets these changes and a new version; an edited form stays as it is. Stored answers stay; the latest answers of
-  every person are adapted in place: medication rows become lines ("Inhaler, Dose: 2 puffs, Time: mornings"), a severity is
-  added to the allergies text, a note given "for this year" before the update is not prefilled after its period.
-- An answer to a question removed from the form no longer counts as a change when the form is saved (no "changed" entry, no
-  notification).
-- Mail templates *Fill in the safety sheet* and *Yearly confirmation of the safety sheet*: the standard text no longer
-  promises one click but asks to check and confirm the prefilled information (standard version 11; existing templates are
-  not changed, the template editor offers the new standard).
-- Documentation: [Forms](docs/admin/forms.md) (year since birth, emergency contacts on the safety sheet, confirmation, update
-  to package 02c), [Children and their legal guardian](docs/admin/families.md#emergency-contacts),
-  [Data protection](docs/admin/privacy.md) (de/en).
+- **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
+  one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
+  installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
+  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
+
+Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
+
+- **The measured budget of a cron call is never below 20 s** (was 10 s). A hoster that stops calls before 20 s (or a
+  `max_execution_time` below 20 s that cannot be lifted) does not meet the minimum requirement of 30 s: the system status shows
+  a red line *Cron job: the hoster stops calls too early* with a text to forward to the hoster (address without the token), and
+  administrators get a system notification; both disappear when a later measurement finds 20 s or more.
+- **Only real stops start a new measurement.** A call gives signs of life while it works (every 10 s while a task runs as its
+  own PHP command, and whenever a task in the call asks for its remaining budget); a call counts as stopped by the hoster only
+  when its budget has ended and it was silent for 90 s. A long single task no longer triggers a measurement.
+
+### Added
+
+- **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
+  the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks
+  run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
+  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP. `php-cgi` (which knows no `-r`) is recognised
+  by its `-v`; a `PHP_BINARY` that is no program is named in the warning; a PHP that did not answer at all is asked again
+  after an hour; the warning disappears when the tasks run in the call for another reason (no `proc_open()`,
+  `KASMIN_CRON_MODE=in_process`).
+
+## [0.50.0] - 2026-12-02
+
+### Added
+
+- **Help links in the portal.** Every page of the portal shows a small link *Help for this page* next to the logo that
+  opens its page of the new portal handbook in the documentation of the installed version, like the admin pages
+  (`Docs::PORTAL_PAGES`, `Docs::forPortalRoute()`); a test makes sure every portal route has a page in English and German.
+- **`compose.yaml`** in the repository: Kasmin with MariaDB 11, a certificate from Let's Encrypt and the passwords of the
+  database and the mailbox as Docker secrets – `docker compose up -d`, then `/install` with the token from the log.
+
+### Documentation
+
+- **Getting started** (`docs/getting-started`, German `docs/de/getting-started`), the first section of the documentation:
+  what Kasmin is and what it needs; the installation on web hosting with the set-up script step by step (upload, access
+  code, unpack, domain, mail server for the first login, `/install` with its token, cron job); the installation with
+  Docker with every line of `compose.yaml` explained; the first login (`/admin` and `/portal`, checking the mails, the
+  system status, saving the key); the first setup with text diagrams – the difference between a membership type and a
+  group, the first member, an event series and an event with price and places, a registration form with the consent to the
+  cancellation conditions, a public form and sending its link.
+- **Portal handbook** (`docs/portal`, German `docs/de/portal`) for legal guardians, participants, members and the team, in
+  simple language: logging in, my data, children, registrations, forms and safety sheet, emergency contacts, invoices and
+  payments, expenses, the team page, messages, copy and deletion of the own data, public forms (and which need
+  JavaScript).
+- The admin pages that describe the portal link to the handbook; *Docker* points to `compose.yaml`; *Events* names the
+  sign-up form instead of `/register`. The documentation check and `DocsGermanTest` require the German counterpart for
+  `getting-started` and `portal` as for `admin`.
 
 <!-- package 02d admin-nav -->
 
@@ -2987,7 +3019,11 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.49.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.53.0...develop
+[0.53.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.53.0
+[0.52.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.52.0
+[0.51.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.51.0
+[0.50.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.50.0
 [0.49.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.49.0
 [0.48.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.48.0
 [0.47.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.2

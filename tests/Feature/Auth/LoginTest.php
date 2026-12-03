@@ -56,6 +56,24 @@ class LoginTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    /**
+     * Review before 0.52: whoever asks for a login mail chooses the Host header of the request. The link (and the host in the
+     * subject) is on the address of the installation, never on that host – otherwise the token would go to a server of theirs.
+     */
+    public function test_the_link_of_a_login_mail_is_on_the_address_of_the_installation_not_on_the_host_of_the_request(): void
+    {
+        config(['app.url' => 'https://camp.example.org']);
+        $this->guardian();
+        Mail::fake();
+        $this->post('http://evil.example/login', ['email' => 'guardian@example.org'])->assertRedirect();
+        Mail::assertSent(LoginLinkMail::class, function (LoginLinkMail $mail) {
+            $this->assertStringStartsWith('https://camp.example.org/login/link/', $mail->url);
+            $this->assertStringEndsWith('login link for camp.example.org', (string) $mail->envelope()->subject);
+
+            return true;
+        });
+    }
+
     public function test_magic_link_needs_a_click_and_works_once(): void
     {
         Mail::fake();

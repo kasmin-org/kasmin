@@ -75,6 +75,9 @@ final class Proxy
     /** @var array{format: int, enabled: bool, type: string|null, addresses: list<string>, cloudflare: list<string>}|null */
     private ?array $config = null;
 
+    /** Whether the request of apply() came through Cloudflare and its CF-Connecting-IP was taken. */
+    private bool $viaCloudflare = false;
+
     /**
      * The compiled settings: from the file, or (file missing or of another version) from the database, then written to the file.
      *
@@ -121,6 +124,7 @@ final class Proxy
      */
     public function apply(Request $request): void
     {
+        $this->viaCloudflare = false;
         $config = $this->config();
         $env = self::expand(self::envAddresses()['valid']);
         if (! $config['enabled'] || $config['type'] === null) {
@@ -132,32 +136,46 @@ final class Proxy
         $trusted = [...($type === 'cloudflare' ? $config['cloudflare'] : $config['addresses']), ...$env];
         $remote = (string) $request->server->get('REMOTE_ADDR', '');
         if ($trusted !== [] && $remote !== '' && IpUtils::checkIp($remote, $trusted)) {
-            $this->normalise($request, $type);
+            $this->normalise($request, $type, $config['cloudflare']);
         }
         Request::setTrustedProxies($trusted, self::HEADERS[$type]);
     }
 
     /**
      * The headers of a request from a trusted proxy. Cloudflare: X-Forwarded-For becomes CF-Connecting-IP (Cloudflare sets it,
-     * whatever the browser sent; without it the address of the connection counts). nginx: X-Real-IP when there is no
-     * X-Forwarded-For. A forwarded scheme, host or port with several values (a proxy that appends to what the browser sent,
-     * like Apache) counts with its last value – the one the nearest proxy added.
+     * whatever the browser sent; without it the address of the connection counts). A proxy of KASMIN_TRUSTED_PROXIES in front
+     * of Kasmin passes CF-Connecting-IP on from anybody who reaches it: the header counts only when the address that proxy saw
+     * (the last one it added to X-Forwarded-For) is one of Cloudflare's – otherwise the address of the connection counts (review
+     * before 0.52). nginx: X-Real-IP when there is no X-Forwarded-For; both, and they disagree on the visitor (one of them came
+     * from the browser through a proxy that sets only the other) – the address of the connection. A forwarded scheme, host or
+     * port with several values (a proxy that appends to what the browser sent, like Apache) counts with its last value – the
+     * one the nearest proxy added.
+     *
+     * @param  list<string>  $cloudflare  the ranges of Cloudflare
      */
-    private function normalise(Request $request, string $type): void
+    private function normalise(Request $request, string $type, array $cloudflare): void
     {
         $headers = $request->headers;
         if ($type === 'cloudflare') {
             $client = trim((string) $headers->get('CF-Connecting-IP'));
-            if (filter_var($client, FILTER_VALIDATE_IP) !== false) {
+            $remote = self::connection($request);
+            $from = $cloudflare !== [] && IpUtils::checkIp($remote, $cloudflare) ? $remote : self::lastForwarded($request);
+            if (filter_var($client, FILTER_VALIDATE_IP) !== false && $from !== null && $cloudflare !== [] && IpUtils::checkIp($from, $cloudflare)) {
                 $headers->set('X-Forwarded-For', $client);
+                $this->viaCloudflare = true;
                 $this->sawCloudflare();
             } else {
                 $headers->remove('X-Forwarded-For');
             }
-        } elseif ($type === 'nginx' && ! $headers->has('X-Forwarded-For')) {
+        } elseif ($type === 'nginx') {
             $real = trim((string) $headers->get('X-Real-IP'));
-            if (filter_var($real, FILTER_VALIDATE_IP) !== false) {
-                $headers->set('X-Forwarded-For', $real);
+            $real = filter_var($real, FILTER_VALIDATE_IP) !== false ? $real : null;
+            if (! $headers->has('X-Forwarded-For')) {
+                if ($real !== null) {
+                    $headers->set('X-Forwarded-For', $real);
+                }
+            } elseif ($real !== null && self::lastForwarded($request) !== $real) {
+                $headers->remove('X-Forwarded-For');
             }
         }
         foreach (['X-Forwarded-Proto', 'X-Forwarded-Host', 'X-Forwarded-Port'] as $name) {
@@ -167,6 +185,21 @@ final class Proxy
                 $headers->set($name, trim((string) end($parts)));
             }
         }
+    }
+
+    /** The last address in X-Forwarded-For (the one the nearest proxy added), if it is one. */
+    private static function lastForwarded(Request $request): ?string
+    {
+        $parts = explode(',', (string) $request->headers->get('X-Forwarded-For'));
+        $last = trim((string) end($parts));
+
+        return filter_var($last, FILTER_VALIDATE_IP) !== false ? $last : null;
+    }
+
+    /** Whether the request apply() was given came through Cloudflare (its CF-Connecting-IP was taken). */
+    public function viaCloudflare(): bool
+    {
+        return $this->viaCloudflare;
     }
 
     /**

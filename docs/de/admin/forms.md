@@ -141,8 +141,8 @@ einer freien Eingabe gibt es eine Auswahl:
 - **Geburtsdatum unbekannt:** Die Auswahl bietet die letzten 30 Jahre ohne Alter an; die API nimmt jedes Jahr von 1900 bis heute an.
 - **Wo:** nur in Personenformularen (*Art: Person*), die die Person kennen; Fragen einer Veranstaltung können den Typ nicht verwenden
   (das Formular bietet ihn nicht an, `PUT /forms/{form}/definition` antwortet 422). In Definitionen und Antworten über REST und MCP
-  heißt der Typ `year_since_birth`, der Wert ist ein Text wie `"2010"` (eine Zahl `2010` wird angenommen und als Text gespeichert);
-  die Wörter der Sprache (*Nein*, *unbekannt* …) werden ebenfalls verstanden.
+  heißt der Typ `year_since_birth`, der Wert ist ein Text wie `"2010"` (eine Zahl `2010` wird angenommen und als Text gespeichert),
+  `"unknown"` oder `"no"` – immer diese englischen Wörter, auch in einer deutschen Installation (`"nein"` wird mit 422 abgelehnt).
 
 Neue Installationen mit der Zeitzone Wien, Berlin oder Zürich bekommen die Versicherungen und das Nummernformat dieses Landes.
 Ein Update ändert bestehende Formulare nicht; ändern Sie die Felder im Formular selbst, wenn Sie die neuen Typen möchten.
@@ -282,6 +282,8 @@ denselben Auswahlmöglichkeiten, derselben Vertraulichkeit, Verwendung in Listen
 Reihenfolge, auf Deutsch oder Englisch und für jede Ländervariante der Versicherungsfragen. Eine einzige Änderung von Ihnen – eine
 Bezeichnung, eine Auswahlmöglichkeit, ein Feld hinzugefügt, entfernt oder verschoben – und das Formular bleibt, wie es ist; ändern Sie
 es dann selbst im Formular, wenn Sie die neuen Fragen möchten.
+Einstellungen des Formulars selbst (Name, Beschreibung, Altersgrenze, Bestätigungszeitraum …) zählen nicht: Ein Formular, das im
+Formular-Baukasten mit unveränderten Fragen noch einmal gespeichert wurde, wird trotzdem aktualisiert.
 
 ```
   vorher (wie installiert)                     nach dem Update

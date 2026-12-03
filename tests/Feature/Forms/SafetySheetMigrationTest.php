@@ -189,6 +189,7 @@ class SafetySheetMigrationTest extends TestCase
         $this->migration()->up();
         $this->assertSame(0, DB::table('forms')->count());
     }
+
     public function test_a_form_only_saved_again_in_the_form_builder_counts_as_unchanged(): void
     {
         // E.g. only the confirmation period changed: the builder writes empty options ("choices": [], "list": null …) and

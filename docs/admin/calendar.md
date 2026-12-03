@@ -212,8 +212,11 @@ are for events that repeat within a season; both work together – create the fi
 - the event stays in the lists, on its public page (with *This event is cancelled.*), in the list of dates (struck through)
   and in the calendar feeds (`STATUS:CANCELLED`, so calendar programs mark or remove it);
 - registration is no longer possible, and the status by date no longer changes it;
-- **registrations stay as they are.** The dialog says how many people are registered: tell them, e.g. with a
-  [mailing](mail.md) to the participants of the event, and cancel registrations or refund as needed;
+- **registrations stay as they are, and the people registered are told** (feedback round 02e): everybody still in the event
+  – registered, requested, confirmed, on the waitlist or with an open offer – gets the message **Event cancelled** (mail
+  template of the same name, group *Registration*; as every registration mail it goes to the legal guardians of a minor and
+  to the person itself for its own registration, by post to somebody who wants letters). Cancel registrations or refund as
+  needed afterwards;
 - **invoices stay, but automatic payment reminders and reminder fees stop** for the invoices of the event while it is
   cancelled; the dialog names the number of open invoices. With *Take place after all* they go on (a reminder that became
   due meanwhile is sent then). Example: deposit due on 29 January, event cancelled on 2 February – no reminder on 5 February
@@ -228,7 +231,51 @@ are for events that repeat within a season; both work together – create the fi
 - Cancelling and *Take place after all* need *Events: edit* for the event (also for the own events); finance roles, which
   open every event for its prices, cannot change its status.
 
-Via the API: `PATCH /api/v1/events/{id}` with `status` `cancelled`, or `POST /api/v1/events/{id}/cancel` with the deposits (below).
+### The dialog: consequences with numbers and a confirmation word
+
+Cancelling cannot be taken back for the families (the mails are gone), so the dialog names what happens, with the real
+numbers, and the button only becomes active once the word **cancel** (German installations: **absagen**) is typed. Example:
+Summer camp with 36 registrations, 2 children on the waitlist; one child has two legal guardians with an address, one family
+wants letters, one adult registered itself, one legal guardian has no address:
+
+```text
+ Cancel “Summer camp 2028”?
+ ┌──────────────────────────────────────────────────────────────────────────────────────┐
+ │ The event does not take place. […] 38 people are registered (counting the waitlist   │
+ │ and open offers); the registrations stay as they are. 38 messages “Event cancelled” │
+ │ go to them or their legal guardians. It has 12 open invoices: […]                    │
+ │                                                                                      │
+ │ [x] Send the message “Event cancelled” to the people registered                     │
+ │ Type “cancel” to confirm: [ cancel           ]                                       │
+ │                                                                                      │
+ │ [ Yes, cancel the event, send 37 e-mails and print 1 letter ]   [ Cancel ]           │
+ └──────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Situation | Button |
+|---|---|
+| 38 mails | *Yes, cancel the event and send 38 e-mails* |
+| 38 mails and 1 letter | *Yes, cancel the event, send 38 e-mails and print 1 letter* (the letter waits under *To print*) |
+| nobody registered, the template *Event cancelled* switched off, nobody with an address, or the switch off | *Yes, cancel the event without sending e-mails* |
+
+- The numbers are counted as the mails are sent: one message per registration and recipient – two legal guardians with an
+  address are two mails, a cancelled or declined registration and a person without an address none.
+- Switch off *Send the message “Event cancelled” …* if you have told everybody already (e.g. by phone); the button then says
+  *without sending e-mails*. Without anybody to tell the switch is not shown.
+- The word is checked on the server as well; upper and lower case and spaces around it do not matter.
+- The text of the mail is the template *Event cancelled* under *Communication → Mail templates* (placeholders of the group
+  *Registration*, e.g. `{{ registration.child }}`). Switched off there, nobody gets a message. Installations with the standard
+  texts get it with the update; it says that the event does not take place and that the organisation will tell separately
+  what happens with amounts paid.
+- Changing the status to *Cancelled* in the form of the event (or `PATCH` with `status` `cancelled`) sends **no** message –
+  use the action *Cancel the event* when the people registered should be told.
+
+Via the API: `POST /api/v1/events/{id}/cancel` with `confirm: true` (required since the feedback round 02e, **BREAKING**),
+`notify` (default `true`; `false` sends nothing) and the deposits (below); the answer names `mails_queued` and
+`letters_queued`. `dry_run: true` answers with the consequences and changes nothing, e.g.
+`{"dry_run": true, "registrations": 38, "mails": 37, "letters": 1, "open_invoices": 12}`; without `confirm` the answer is
+422 with the same numbers in the message. MCP `cancel_event` passes the same arguments through (first with `dry_run`, then,
+after the approval of the human, with `confirm`). `PATCH /api/v1/events/{id}` with `status` `cancelled` sets only the status.
 
 ### Deposits of a cancelled event
 

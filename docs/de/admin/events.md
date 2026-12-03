@@ -25,6 +25,13 @@ Visionssuchende und Unterstützende; ihre Arten, Vorlagen und was davon abhängt
 Anmeldungen sind standardmäßig **sofort verbindlich**. Schalten Sie das aus, dann sind Anmeldungen Anfragen, die das Team
 bestätigt.
 
+### Eine Veranstaltung absagen
+
+*Veranstaltung absagen* auf der Seite einer Veranstaltung setzt den Status *Abgesagt* und schickt den Angemeldeten (auch auf
+der Warteliste oder mit offenem Angebot) die Nachricht *Absage der Veranstaltung*. Der Dialog nennt die Folgen mit den echten
+Zahlen – z. B. den Knopf *Ja, Veranstaltung absagen und 38 E-Mails verschicken* – und wird erst aktiv, wenn das Wort
+**absagen** eingetippt ist. Einzelheiten, Anzahlungen und API: [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
+
 ## Anreise mit dem Bus
 
 In der Veranstaltung unter *Anreise mit dem Bus*: Schalten Sie **Für diese Veranstaltung ist ein Bus gebucht** ein und tragen Sie die **Sitzplätze** ein (ohne Fahrerin oder Fahrer).

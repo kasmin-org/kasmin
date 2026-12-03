@@ -498,11 +498,13 @@ class RestMcpParityTest extends TestCase
             'revenue_account_id' => Account::system('event_income')->id]]);
         $draft->update(['event_id' => $camp->id]);
         app(Invoices::class)->issue($draft);
-        $deposits = ['event' => $camp->public_id, 'deposits_into_result' => ['all'], 'date' => '2027-06-15', 'reason' => 'Camp cancelled'];
+        $deposits = ['event' => $camp->public_id, 'deposits_into_result' => ['all'], 'date' => '2027-06-15', 'reason' => 'Camp cancelled', 'confirm' => true];
         $writeOff = ['event' => $camp->public_id, 'date' => '2027-06-15', 'reason' => 'Camp cancelled'];
 
         $events = $this->token(['events:read', 'events:write']);
-        $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id], 200);
+        $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id], 422); // feedback 02e: confirm is required
+        $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id, 'dry_run' => true], 200);
+        $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id, 'confirm' => true], 200);
         $this->assertSameDecision($events, 'cancel_event', $deposits, 403);
         $scopes = ['events:read', 'events:write', 'finance:read', 'finance:write'];
         foreach ([false, true] as $ai) {
@@ -517,7 +519,7 @@ class RestMcpParityTest extends TestCase
             $this->reset();
         }
         $finance = $this->token($scopes);
-        $this->assertSameDecision($finance, 'cancel_event', ['event' => $camp->public_id], 200);
+        $this->assertSameDecision($finance, 'cancel_event', ['event' => $camp->public_id, 'confirm' => true], 200);
         $decider = $this->token([...$scopes, 'approvals:decide']);
         $this->assertSameDecision($decider, 'cancel_event', $deposits, 200);
         $this->assertSameDecision($decider, 'cancel_event', [...$deposits, 'reason' => ''], 422);

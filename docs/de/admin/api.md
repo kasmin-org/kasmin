@@ -306,8 +306,11 @@ Scopes `events:read` / `events:write`.
 - `POST /events/{id}/cancel` (0.42) sagt eine Veranstaltung ab: Kasmin hält ihre abgegrenzten Anzahlungen an;
   `deposits_into_result` = `"all"` oder eine Liste von `{real_account, cost_center}` (IDs oder Objekte einer Zeile aus
   `GET /accounting/deferrals`, die unverändert geschickt werden kann) bucht diese sofort ins Ergebnis, mit `reason` und `date` (braucht zusätzlich `finance:write` und `approvals:decide`, sonst 403); ein
-  Schritt – lässt sich eine Anzahlung nicht buchen, bleibt die Veranstaltung, wie sie war. Die Antwort enthält `event`,
-  `deposits_held` und `booking`. MCP `cancel_event`. Siehe [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
+  Schritt – lässt sich eine Anzahlung nicht buchen, bleibt die Veranstaltung, wie sie war. Seit der Feedback-Runde 02e
+  (**BREAKING**) ist `confirm: true` Pflicht (sonst 422, die Meldung nennt die Folgen), die Angemeldeten bekommen die Nachricht
+  *Absage der Veranstaltung*, außer `notify` ist `false`, und `dry_run: true` antwortet mit `registrations`, `mails`, `letters`
+  und `open_invoices`, ohne etwas zu ändern. Die Antwort enthält `event`, `deposits_held`, `booking`, `mails_queued` und
+  `letters_queued`. MCP `cancel_event`. Siehe [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` ändert `status` oder `travel` (`bus`, `car`). Mit `status` `cancelled` wird ein
   optionaler `reason` gespeichert; die Familie wird informiert, der Platz geht an die Warteliste, und Rechnungsentwürfe werden

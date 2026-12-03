@@ -236,13 +236,34 @@ class SimpleInstallTest extends TestCase
         $this->assertDirectoryExists($target.'/storage/framework/sessions');
         $this->assertDirectoryExists($target.'/.well-known/acme-challenge');
         $htaccess = (string) file_get_contents($target.'/.htaccess');
-        $this->assertStringStartsWith("# Lines of this folder from before Kasmin was installed (kept by kasmin-setup.php):\nAddHandler php83-cgi .php\n", $htaccess);
-        $this->assertStringContainsString('RewriteRule ^(?!public/)(.*)$ public/$1 [L]', $htaccess);
+        $this->assertStringStartsWith("RewriteRule ^(?!public/)(.*)$ public/$1 [L]\n", $htaccess, 'Kasmin\'s rules first');
+        $this->assertStringEndsWith("# Lines of this folder from before Kasmin was installed (kept by kasmin-setup.php; rewrite rules switched off – Kasmin's\n# rules above pass every request to public/):\nAddHandler php83-cgi .php\n", $htaccess);
         $this->assertStringNotContainsString('kasmin-managed', $htaccess, 'an update never replaces it and drops the line of the hoster');
 
         // The .htaccess of the package goes first: from the moment the other files arrive, it protects them.
         $source = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
         $this->assertStringContainsString("usort(\$names, static fn (\$a, \$b): int => (\$b === '.htaccess') <=> (\$a === '.htaccess'));", $source);
+    }
+
+    /**
+     * Review after 0.52: an old .htaccess that delivers existing files as they are (left over from a CMS) came before Kasmin's rules
+     * and delivered .env and the logs (checked with Apache: 200 with the content of .env). Kasmin's rules come first now, and the
+     * rewrite lines of the old file are comments – also "RewriteEngine Off" and "RewriteBase", which would switch Kasmin's off.
+     */
+    public function test_rewrite_rules_of_an_old_htaccess_never_come_before_kasmin(): void
+    {
+        $kasmin = (string) file_get_contents(base_path('.htaccess'));
+        $old = "AddHandler php83-cgi .php\nRewriteEngine On\nRewriteCond %{REQUEST_FILENAME} -f\nRewriteRule ^.*$ - [L]\n<IfModule mod_rewrite.c>\n  rewriteengine off\n  RewriteBase /old/\n</IfModule>\n";
+        $merged = \ks_merge_htaccess($old, $kasmin);
+
+        $active = array_values(array_filter(array_map('trim', explode("\n", $merged)), fn (string $line): bool => $line !== '' && ! str_starts_with($line, '#')));
+        $rewrite = array_values(array_filter($active, fn (string $line): bool => stripos($line, 'Rewrite') === 0));
+        $this->assertSame(['RewriteEngine On', 'RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]', 'RewriteCond %{REQUEST_FILENAME} -f', 'RewriteRule ^\.well-known/ - [L]', 'RewriteRule ^(?!public/)(.*)$ public/$1 [L]'], $rewrite, 'only Kasmin\'s rewrite lines are active');
+        $this->assertContains('AddHandler php83-cgi .php', $active, 'the PHP version of the hoster stays');
+        $this->assertLessThan((int) strpos($merged, 'AddHandler'), (int) strpos($merged, 'RewriteRule (^|/)'), 'Kasmin\'s rules first');
+        $this->assertStringContainsString('# switched off by kasmin-setup.php: RewriteRule ^.*$ - [L]', $merged);
+        $this->assertStringContainsString('  # switched off by kasmin-setup.php: rewriteengine off', $merged);
+        $this->assertStringNotContainsString('kasmin-managed', $merged);
     }
 
     public function test_a_folder_that_is_not_empty_is_refused(): void

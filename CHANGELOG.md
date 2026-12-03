@@ -12,6 +12,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
   connection string, so a local host with the database name `kasmin;host=203.0.113.66` (or a socket path with `;host=…`, which
   counts as local) connected to that server – in the 60 minutes after the upload without the access code, with a database of a
   stranger. A `;` in the database server or name is now refused before any connection.
+- **Set-up script: rules of an old `.htaccess` came before Kasmin's.** A `.htaccess` left in the folder (e.g. from a CMS) that
+  delivers existing files as they are (`RewriteCond %{REQUEST_FILENAME} -f` + `RewriteRule ^ - [L]`) ran first and delivered
+  `.env` – checked with Apache. Kasmin's rules now come first, and the `Rewrite…` lines of the old file become comments (also
+  `RewriteEngine Off` and `RewriteBase`, which would switch Kasmin's off); other lines such as the PHP version stay. A redirect
+  to `https://` in the old file no longer applies (set it at the hoster). Installations made with 0.52.0 and an old
+  `.htaccess`: see the release notes.
 - **Links on the address of the installation everywhere.** After the login and confirmation mails (0.52.0), the remaining links
   that others get by mail no longer use the host of the request: the notifications of the administrators (a stranger who
   confirmed a sign-up with `Host: evil.example` put that host into the *new sign-up* mail), guest invitations, the mail about an

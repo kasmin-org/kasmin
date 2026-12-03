@@ -426,14 +426,21 @@ function ks_extract(string $zipFile, string $target, ?string $staging = null, ar
 
 /**
  * A .htaccess the hoster put into the folder (e.g. "AddHandler php83-cgi .php" for the PHP version) and the one of Kasmin
- * (02f): the lines of the hoster first, then Kasmin's rules – without the line "kasmin-managed", so that an update of Kasmin
- * never replaces the file and drops the lines of the hoster (WebProtection::replaceRoot()).
+ * (02f) – without the line "kasmin-managed", so that an update of Kasmin never replaces the file and drops the lines of the
+ * hoster (WebProtection::replaceRoot()).
+ *
+ * Review after 0.52: Kasmin's rules first, and the mod_rewrite lines of the old file are switched off (made comments). Rules of
+ * an old file before Kasmin's ran first: a common "existing files are delivered as they are" ("RewriteCond %{REQUEST_FILENAME}
+ * -f" + "RewriteRule ^ - [L]", e.g. left over from a CMS) delivered .env, the logs and every file outside public/. After Kasmin's
+ * rules they would never run (every address ends at Kasmin's last rule), and "RewriteEngine Off" or "RewriteBase" there would
+ * switch them off or bend them – so none of them is kept active. Other lines (the PHP version, headers) work as before.
  */
 function ks_merge_htaccess(string $hoster, string $kasmin): string
 {
     $kasmin = (string) preg_replace('/^.*kasmin-managed.*\n/m', '', $kasmin);
+    $hoster = (string) preg_replace('/^(\s*)(Rewrite\w*\b.*)$/mi', '$1# switched off by kasmin-setup.php: $2', rtrim($hoster));
 
-    return "# Lines of this folder from before Kasmin was installed (kept by kasmin-setup.php):\n".rtrim($hoster)."\n\n".$kasmin;
+    return rtrim($kasmin)."\n\n# Lines of this folder from before Kasmin was installed (kept by kasmin-setup.php; rewrite rules switched off – Kasmin's\n# rules above pass every request to public/):\n".$hoster."\n";
 }
 
 /** Deletes a folder with everything in it (the working folder of the script). */

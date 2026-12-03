@@ -63,6 +63,9 @@ class Settings
         'expense_four_eyes' => '0', // E1d.3: a second person approves expense claims
         'retention_receipt_years' => '7', // R38: receipt files of expense claims and typed bookings; "never" = kept for good
         'retention_iban_days' => '60', // R38, Q17: IBAN copies of paid expense claims, deleted once the bank statement confirms the payout, at the latest these days after it; "never" = kept for good
+        'proxy_enabled' => '0', // 02g: behind a reverse proxy or Cloudflare (App\Support\Proxy\Proxy)
+        'proxy_type' => null, // cloudflare, nginx, apache, caddy, traefik, haproxy, other
+        'proxy_addresses' => '', // the addresses of a proxy of the server (IP addresses and ranges)
     ];
 
     /** @var array<string, string|null> */

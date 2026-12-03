@@ -70,8 +70,7 @@ class MembershipsTest extends TestCase
         $ann = $this->person('Ann');
         $first = Memberships::add($ann, $this->member, '2020-01-01');
         $this->assertSame('running', Memberships::status($first));
-        // Another type may run at the same time; the same type not.
-        Memberships::add($ann, $this->board, '2026-01-01');
+        // The same type never overlaps (another type is a change of the type since 02b: MembershipsOnePerPersonTest).
         try {
             Memberships::add($ann, $this->member, '2027-06-01');
             $this->fail('Two memberships of one type overlap.');
@@ -187,15 +186,16 @@ class MembershipsTest extends TestCase
         $this->login('board');
         $ann = $this->person('Ann');
         $a = Memberships::add($ann, $this->member, '2020-01-01');
-        $b = Memberships::add($ann, $this->board, '2021-01-01');
         $ben = $this->person('Ben');
-        $c = Memberships::add($ben, $this->member, '2027-10-01');
+        $b = Memberships::add($ben, $this->board, '2021-01-01');
+        $c = Memberships::add($ben, $this->member, '2027-10-01'); // a change of the type: the board membership ends on 30 September
         $old = Memberships::add($ben, $this->board, '2010-01-01', '2012-12-31');
+        $this->assertSame('2027-09-30', $b->refresh()->getAttribute('ends_on')?->toDateString());
 
         Livewire::test(ListPeople::class)->callTableBulkAction('end_membership', [$ann, $ben], data: ['ends_on' => '2027-06-30', 'type' => $this->member->id])
             ->assertNotified(trans_choice('memberships.bulk_ended', 1, ['count' => 1]));
         $this->assertSame('2027-06-30', $a->fresh()?->getAttribute('ends_on')?->toDateString());
-        $this->assertNull($b->fresh()?->getAttribute('ends_on'), 'another type stays');
+        $this->assertSame('2027-09-30', $b->refresh()->getAttribute('ends_on')->toDateString(), 'another type stays');
         $this->assertNull($c->fresh()?->getAttribute('ends_on'), 'begins later, stays');
 
         $result = Memberships::endAll([$ann->id, $ben->id], '2027-06-30');

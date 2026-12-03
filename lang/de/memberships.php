@@ -25,4 +25,19 @@ return [
     'example' => 'Beispiel: Eintritt am :date zahlt für :year :fee:joining.', 'example_joining' => ' und :amount Beitrittsgebühr',
     'joining_fee_membership_hint' => 'Was diese Mitgliedschaft für den Beitritt schuldet; die Mitgliedsart schlägt den Betrag vor. 0 = keine, z. B. bei einem Wiedereintritt.',
     'day_format' => 'D. MMMM',
+    // 02b (Review 0.50 / 3B): höchstens eine Mitgliedschaft je Person an jedem Tag.
+    'overlap_other' => 'Die Person hat in diesem Zeitraum die Mitgliedschaft :type vom :from bis :until. Eine Person hat an jedem Tag eine Mitgliedschaft: Beenden Sie diese zuerst (am Vortag), korrigieren Sie ihre Tage oder wählen Sie andere Tage.',
+    'open' => 'offen',
+    'type_changed' => 'Wechsel der Art: Die Mitgliedschaft :type endet am :date.',
+    'one_at_a_time_hint' => 'Eine Person hat an jedem Tag eine Mitgliedschaft. Eine laufende Mitgliedschaft einer anderen Art endet am Tag vor diesem ersten Tag (Wechsel der Art).',
+    'overlaps' => [
+        'label' => 'Gleichzeitige Mitgliedschaften',
+        'detail' => '{1} Eine Person hat gleichzeitige Mitgliedschaften – eine Person hat an jedem Tag nur eine Mitgliedschaft. Bitte korrigieren: eine am Tag vor dem Beginn der anderen beenden oder eine irrtümlich erfasste löschen.|[2,*] :count Personen haben gleichzeitige Mitgliedschaften – eine Person hat an jedem Tag nur eine Mitgliedschaft. Bitte korrigieren: eine am Tag vor dem Beginn der anderen beenden oder eine irrtümlich erfasste löschen.',
+        'at_upgrade' => 'Das Update am :date hat :count gefunden.',
+        'first' => 'Die ersten :count sind aufgelistet.',
+        'show' => 'Personen und ihre Mitgliedschaften anzeigen',
+        'how' => 'Person öffnen, Reiter Mitgliedschaften: die ältere Mitgliedschaft am Tag vor dem Beginn der neueren beenden (oder eine irrtümlich erfasste löschen). Kasmin ändert nichts von selbst.',
+        'notification_title' => 'Gleichzeitige Mitgliedschaften',
+        'notification' => '{1} Eine Person hat gleichzeitige Mitgliedschaften. Eine Person hat an jedem Tag nur eine Mitgliedschaft; Kasmin ändert nichts von selbst. Der Systemstatus listet die Person mit einem Link.|[2,*] :count Personen haben gleichzeitige Mitgliedschaften. Eine Person hat an jedem Tag nur eine Mitgliedschaft; Kasmin ändert nichts von selbst. Der Systemstatus listet sie mit einem Link.',
+    ],
 ];

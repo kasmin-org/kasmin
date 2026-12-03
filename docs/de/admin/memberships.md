@@ -1,7 +1,8 @@
 # Mitgliedschaften
 
 *Personen → Person → Mitgliedschaften* und *Personen → Mitgliedsarten*. Eine Mitgliedschaft sagt, dass eine Person von einem
-ersten bis zu einem letzten Tag Mitglied einer **Mitgliedsart** ist (z. B. *Mitglied*, *Förderndes Mitglied*, *Vorstand*).
+ersten bis zu einem letzten Tag Mitglied einer **Mitgliedsart** ist (z. B. *Mitglied*, *Förderndes Mitglied*, *Ehrenmitglied*) –
+eine Mitgliedschaft zur selben Zeit.
 Mitgliedschaften entscheiden, wer den Mitgliedsbeitrag zahlt, wer in Gruppen mit der Regel *Mitgliedschaft* ist und was die
 Personenseite und die Personenliste zeigen.
 
@@ -21,10 +22,101 @@ Personenseite und die Personenliste zeigen.
 - **Beginnt später**: Der erste Tag kommt noch, z. B. eine heute eingetragene Mitgliedschaft ab 1. Jänner.
 - **Beendet**: Der letzte Tag ist vorbei. Beenden löscht nichts – die Personenseite behält den ganzen Verlauf.
 
-Zwei Mitgliedschaften **derselben Art** überschneiden sich nie. Wer am 30. Juni austritt und am 1. September wieder eintritt, hat
-zwei Mitgliedschaften dieser Art: 2020-01-01 bis 2027-06-30 und ab 2027-09-01. Mitgliedschaften **verschiedener** Arten dürfen
-gleichzeitig laufen (*Mitglied* und *Vorstand*). Eine Überschneidung wird in der Verwaltung mit einer Meldung und in der API mit
-422 (Feld `type`) abgelehnt.
+## Eine Mitgliedschaft zur selben Zeit
+
+Eine Person hat **an jedem Tag höchstens eine Mitgliedschaft**, gleich welcher Art – auch eine Mitgliedschaft für die Dauer einer
+Veranstaltung (siehe [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)). So steht es meist in den
+Statuten: Ein Ehrenmitglied ist eine eigene Art (*Ehrenmitglied*), kein Zusatz zu *Mitglied*; Funktionen wie der Vorstand sind
+[Rollen](roles.md), keine Mitgliedschaften. Wer am 30. Juni austritt und am 1. September wieder eintritt, hat zwei
+Mitgliedschaften nacheinander: 2020-01-01 bis 2027-06-30 und ab 2027-09-01.
+
+### Ein Wechsel der Art
+
+Wird eine Mitgliedschaft einer **anderen Art** hinzugefügt, während an ihrem ersten Tag eine läuft, **wechselt die Art**: Die
+laufende Mitgliedschaft endet **am Tag davor**, die neue beginnt an ihrem ersten Tag. Sonst ist nichts zu tun.
+
+```text
+Kim: Mitglied seit 2020-01-01; ab 2027-04-01 ist Kim Ehrenmitglied
+
+vorher   Mitglied          2020-01-01 ────────────────────────────────────────▶ (offen)
+
+         Mitgliedschaft hinzufügen: Ehrenmitglied, erster Tag 2027-04-01
+
+nachher  Mitglied          2020-01-01 ──────────────── 2027-03-31
+         Ehrenmitglied                                  2027-04-01 ───────────▶ (offen)
+```
+
+- Die Personenseite sagt, welche Mitgliedschaft wann endet: *Wechsel der Art: Die Mitgliedschaft Mitglied endet am 31.03.2027.*
+  Das Protokoll hält *membership.type_changed* bei der alten Mitgliedschaft fest.
+- Eine Mitgliedschaft, die später enden würde (z. B. gekündigt zum 31. Dezember), endet ebenso am Tag vor der neuen.
+- Beiträge: Der Jahreslauf zählt einen Jahresbeitrag je Person und Jahr, den der zuerst begonnenen Mitgliedschaft (siehe
+  [Grenzen](#grenzen)): Kim zahlt für 2027 den Beitrag von *Mitglied* und ab 2028 den von *Ehrenmitglied* (hier keinen).
+- Die neue Mitgliedschaft schuldet die Beitrittsgebühr ihrer Art, wie jede neue Mitgliedschaft; setzen Sie sie bei
+  *Mitgliedschaft hinzufügen* auf 0, wenn ein Wechsel der Art keine kosten soll.
+
+### Was abgelehnt wird
+
+Alles andere, wodurch eine Person an einem Tag zwei Mitgliedschaften hätte, wird abgelehnt – in der Verwaltung mit einer
+Meldung, in der REST-API und über MCP mit 422 (Feld `type`). Nichts wird von selbst beendet oder gelöscht. Kim ist *Mitglied*
+ab 2020-01-01 (offen):
+
+| Kim fügt hinzu oder ändert … | Antwort |
+|---|---|
+| noch einmal *Mitglied* ab 2027-06-01 | abgelehnt: *Die Person hat in diesem Zeitraum schon eine Mitgliedschaft dieser Art.* (wie bisher) |
+| *Ehrenmitglied* ab 2020-01-01 (dem ersten Tag der laufenden) | abgelehnt: Die laufende würde enden, bevor sie begonnen hat – korrigieren oder löschen Sie sie |
+| *Ehrenmitglied* von 2019-01-01 bis 2020-06-30 (bevor die laufende begann) | abgelehnt, mit *Mitglied vom 01.01.2020 bis offen* |
+| *Bearbeiten* einer beendeten Mitgliedschaft mit leerem letztem Tag, während die nächste folgt | abgelehnt: Das Korrigieren der Tage beendet nie eine andere Mitgliedschaft |
+
+Auch eine Mitgliedschaft, die **später beginnt**, wird nie von selbst beendet. Lee hat *Mitglied* ab 2027-09-01:
+
+```text
+Lee      Mitglied                                     2027-09-01 ──────▶ (offen)
+         Ehrenmitglied ab 2027-04-01, offen         → abgelehnt: „… die Mitgliedschaft Mitglied vom 01.09.2027 bis offen …"
+         Ehrenmitglied 2027-04-01 bis 2027-08-31    → angenommen (endet am Tag davor)
+```
+
+### Überall gleich
+
+Die Regel steht an einer Stelle der Geschäftslogik, und jeder Weg hinein verwendet sie:
+
+| Weg | Was passiert |
+|---|---|
+| Personenseite, *Mitgliedschaft hinzufügen* | Wechsel der Art mit Meldung, oder eine Ablehnung als Meldung |
+| REST `POST /people/{id}/memberships`, MCP `add_membership` | Wechsel der Art – die Antwort listet alle Mitgliedschaften, die beendete mit ihrem neuen `ends_on`; sonst 422 |
+| Personenseite *Bearbeiten*, REST `PATCH /people/{id}/memberships/{nummer}`, MCP `update_membership` | beendet nichts; eine Überschneidung antwortet 422 |
+| Import (Datei, Webling, REST `POST /people`, MCP) | eine Art, die die Person hat (oder hatte), wird wie bisher nicht noch einmal importiert; eine andere Art ist ein Wechsel der Art, und ein [Rückgängigmachen](import.md) des Imports lässt die alte Mitgliedschaft wieder laufen; ein Konflikt ist eine Meldung der Zeile (*membership_type Ehrenmitglied: Die Person hat in diesem Zeitraum die Mitgliedschaft Mitglied vom …*), der Rest der Zeile wird importiert |
+| Formular *Bewerbung* ([Anmeldung und öffentliche Formulare](registration.md)) | wer eine laufende oder später beginnende Jahres-Mitgliedschaft hat – gleich welcher Art –, bekommt keine neue: Ein Formular wechselt nie die Art eines Mitglieds, das tut das Büro |
+| Anmeldung zu einer Veranstaltung mit Mitgliedschaft für ihre Dauer | nur für Nicht-Mitglieder, nie an Tagen, die eine andere Mitgliedschaft abdeckt ([Details](event-memberships.md)) |
+| *Mitgliedschaft beenden zum …*, *Löschen* | entfernen nur Tage, machen nie eine Überschneidung |
+
+### Gleichzeitige Mitgliedschaften aus älteren Versionen
+
+Ältere Versionen erlaubten Mitgliedschaften **verschiedener** Arten zur selben Zeit (z. B. *Mitglied* und *Vorstandsmitglied*).
+Das Update **ändert keine davon** – welche richtig ist, weiß nur die Organisation. Es hält fest, wie viele Personen es gefunden
+hat, und ab dann:
+
+- zeigt *Verwaltung → Systemstatus* die Warnung **Gleichzeitige Mitgliedschaften** mit der Zahl der Personen und listet sie
+  (höchstens 50) mit ihren gleichzeitigen Mitgliedschaften und einem Link zur Person auf;
+- meldet eine **Systembenachrichtigung** es den Administratorinnen und Administratoren (die Glocke, einmal auch per Mail); sie
+  verschwindet von selbst, sobald die letzte Person korrigiert ist.
+
+```text
+Gleichzeitige Mitgliedschaften – 2 Personen haben gleichzeitige Mitgliedschaften …     [Warnung]
+  Das Update am 12.01.2028 hat 2 gefunden.
+  Ann Beispiel
+    • Mitglied 01.01.2020 – offen
+    • Vorstandsmitglied 01.01.2024 – offen
+  Ben Beispiel
+    • Mitglied 01.01.2020 – 01.01.2024
+    • Ehrenmitglied 01.01.2024 – offen               (beide am 1. Jänner 2024)
+```
+
+Korrigieren Sie jede Person auf der Personenseite, Reiter *Mitgliedschaften*: Beenden Sie die ältere Mitgliedschaft am Tag vor
+dem Beginn der neueren (Ann: *Mitglied* → *Bearbeiten* → letzter Tag 2023-12-31; Ben ebenso), oder löschen Sie eine irrtümlich
+eingetragene. Eine Funktion wie *Vorstandsmitglied* gehört in eine [Rolle](roles.md): Rolle vergeben, dann die Mitgliedschaft
+löschen. Die Liste wird bei jedem Aufruf der Seite berechnet – eine korrigierte Person verschwindet sofort daraus. Auch eine
+Veranstaltung, die über eine Mitgliedschaft verschoben wird, kann eine Überschneidung ergeben (siehe
+[Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)); sie erscheint ebenso in der Liste.
 
 ## Auf der Personenseite
 
@@ -33,9 +125,9 @@ beendet). Wer Personen sehen darf (Ansehen), sieht ihn; wer Personen ändern dar
 
 | Aktion | Was passiert |
 |---|---|
-| *Mitgliedschaft hinzufügen* | Art, erster Tag (vorbelegt heute), optional letzter Tag und – bei Arten mit Beitrittsgebühr – die Beitrittsgebühr dieser Mitgliedschaft (siehe unten) |
+| *Mitgliedschaft hinzufügen* | Art, erster Tag (vorbelegt heute), optional letzter Tag und – bei Arten mit Beitrittsgebühr – die Beitrittsgebühr dieser Mitgliedschaft (siehe unten). Eine laufende Mitgliedschaft einer anderen Art endet am Tag davor ([Wechsel der Art](#ein-wechsel-der-art)) |
 | *Mitgliedschaft beenden* | der letzte Tag, vorbelegt heute; sichtbar, solange eine Mitgliedschaft keinen oder einen künftigen letzten Tag hat |
-| *Bearbeiten* | korrigiert den ersten oder letzten Tag (ein leerer letzter Tag lässt eine beendete Mitgliedschaft wieder laufen – wenn keine weitere dieser Art folgt) |
+| *Bearbeiten* | korrigiert den ersten oder letzten Tag (ein leerer letzter Tag lässt eine beendete Mitgliedschaft wieder laufen – wenn keine weitere Mitgliedschaft folgt) |
 | *Löschen* | für eine irrtümlich eingetragene Mitgliedschaft; sie verschwindet aus dem Verlauf. Zum Beenden einen letzten Tag eintragen |
 
 Jede Änderung steht im Protokoll (*Membership.created*, *.updated*, *.deleted*).
@@ -49,7 +141,7 @@ MCP oder einen Import gleichermaßen (siehe [Stammdatenfelder](person-fields.md)
 
 *Personen → Personen* zeigt drei Spalten, die sich ausblenden lassen: **Mitgliedschaft** (die Art; *(beendet)* oder *(beginnt
 später)*, wenn sie nicht läuft), **Mitglied seit** und **Mitglied bis**. Eine Zeile zeigt eine Mitgliedschaft: die laufende (von
-mehreren die zuerst begonnene), sonst die als Nächstes beginnende, sonst die zuletzt beendete.
+mehreren aus älteren Versionen die zuerst begonnene), sonst die als Nächstes beginnende, sonst die zuletzt beendete.
 
 Der Filter **Mitgliedschaft** findet Personen nach dem Stand ihrer Mitgliedschaft **an einem Tag** (leer = heute), einer Art oder
 aller Arten:
@@ -166,8 +258,8 @@ Art *Mitglied*: Jahresbeitrag 40,00, *50 % ab 01.07*, Beitrittsgebühr 30,00 in 
   Beitrag einer anderen Art. Eine **Beitrittsgebühr** schuldet jede Mitgliedschaft, die eine hat, auch eine zweite im selben Jahr.
 - Der Beitrag als Rate einer Veranstaltung (*Art: Mitgliedsbeitrag* in den Raten einer Veranstaltung) ist immer der volle
   Jahresbeitrag; Regel des Eintrittsjahres und Beitrittsgebühr gehören zum Jahreslauf.
-- Kasmin beendet Mitgliedschaften nicht von selbst (z. B. nach einem nicht bezahlten Beitrag); dafür gibt es *Mitgliedschaft beenden
-  zum …*.
+- Kasmin beendet Mitgliedschaften nicht von selbst (z. B. nach einem nicht bezahlten Beitrag) – nur ein
+  [Wechsel der Art](#ein-wechsel-der-art) beendet die laufende Mitgliedschaft; dafür gibt es *Mitgliedschaft beenden zum …*.
 
 ## REST-API und MCP
 
@@ -176,10 +268,12 @@ Scopes `people:read` / `people:write`:
 - `GET /people/{id}/memberships` – alle Mitgliedschaften einer Person mit `status` (`running`, `future`, `ended`), `joining_fee`
   und `joining_fee_installments`.
 - `POST /people/{id}/memberships` (`type` = ID oder Name, `starts_on` vorbelegt heute, `ends_on`, optional `joining_fee` und
-  `joining_fee_installments`; vorbelegt die der Art, `0` erlässt sie). Eine Überschneidung mit einer Mitgliedschaft derselben Art
-  antwortet 422.
+  `joining_fee_installments`; vorbelegt die der Art, `0` erlässt sie). Eine laufende Mitgliedschaft einer anderen Art endet am Tag
+  davor (Wechsel der Art; die Antwort listet sie mit ihrem neuen `ends_on`); dieselbe Art noch einmal oder eine Mitgliedschaft, die
+  an oder nach `starts_on` beginnt, antwortet 422 (Feld `type`).
 - `PATCH /people/{id}/memberships/{nummer}` (`ends_on` = der letzte Tag, `null` lässt sie wieder laufen; `starts_on` korrigiert den
-  ersten Tag), `DELETE /people/{id}/memberships/{nummer}` (eine irrtümlich eingetragene Mitgliedschaft).
+  ersten Tag; eine Überschneidung mit irgendeiner anderen Mitgliedschaft antwortet 422), `DELETE /people/{id}/memberships/{nummer}`
+  (eine irrtümlich eingetragene Mitgliedschaft).
 - `POST /memberships/end` (`people` = Liste von Personen-IDs, `ends_on`, optional `type`): *Mitgliedschaft beenden zum …*; die
   Antwort zählt `ended`, `later` und `people`.
 - Mitgliedsarten: `joining_fee`, `joining_fee_installments`, `first_year` (`full`, `cutoff`, `monthly`), `first_year_from` (`MM-TT`,
@@ -188,3 +282,15 @@ Scopes `people:read` / `people:write`:
   `list_membership_types`, `create_membership_type`, `update_membership_type`.
 
 Beispiel: `POST /memberships/end` mit `{"people": ["01J…", "01K…"], "ends_on": "2027-12-31", "type": "Mitglied"}`.
+
+Beispiel eines Wechsels der Art: `POST /people/01J…/memberships` mit `{"type": "Ehrenmitglied", "starts_on": "2027-04-01"}`
+am 15. März 2027 antwortet 201 mit
+
+```json
+{"data": [
+  {"id": 42, "name": "Ehrenmitglied", "starts_on": "2027-04-01", "ends_on": null, "status": "future"},
+  {"id": 17, "name": "Mitglied", "starts_on": "2020-01-01", "ends_on": "2027-03-31", "status": "running"}
+]}
+```
+
+(gekürzt: jeder Eintrag hat alle Felder von `GET`).

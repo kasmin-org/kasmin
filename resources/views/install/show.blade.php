@@ -94,6 +94,69 @@
             <span class="mb-1 block text-sm font-medium">{{ __('install.admin_email') }}</span>
             <input type="email" name="admin_email" required maxlength="254" value="{{ old('admin_email', $given['admin_email'] ?? '') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
         </label>
+        {{-- 02b: the mail server for the mail with the login link; tested before anything is installed. --}}
+        @php $input = 'w-full rounded-lg border border-kasmin-200 px-3 py-2'; $mail = old('mail', $given['mail'] ?? 'smtp'); @endphp
+        <fieldset class="rounded-lg border border-kasmin-200 p-3" data-mail>
+            <legend class="px-1 text-sm font-semibold">{{ __('install.mail.title') }}</legend>
+            <p class="mb-2 text-sm text-kasmin-700">{{ __('install.mail.hint') }}</p>
+            @error('mail')<p class="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-mail-error>{{ $message }}</p>@enderror
+            @foreach (['smtp' => __('install.mail.smtp'), 'later' => __('install.mail.later')] as $value => $label)
+                <label class="flex items-start gap-2 py-1">
+                    <input type="radio" name="mail" value="{{ $value }}" @checked($mail === $value) required class="mt-1">
+                    <span>{{ $label }}</span>
+                </label>
+            @endforeach
+            <div class="mt-2 space-y-3 border-l-2 border-kasmin-100 pl-3" data-smtp>
+                <div class="grid gap-3 sm:grid-cols-3">
+                    <label class="block sm:col-span-2">
+                        <span class="mb-1 block text-sm font-medium">{{ __('install.mail.host') }}</span>
+                        <input name="smtp_host" maxlength="255" autocomplete="off" placeholder="smtp.example.org" value="{{ old('smtp_host', $given['smtp_host'] ?? '') }}" class="{{ $input }}">
+                    </label>
+                    <label class="block">
+                        <span class="mb-1 block text-sm font-medium">{{ __('install.mail.port') }}</span>
+                        <input name="smtp_port" inputmode="numeric" maxlength="5" placeholder="465" value="{{ old('smtp_port', $given['smtp_port'] ?? '') }}" class="{{ $input }}">
+                    </label>
+                </div>
+                <label class="block">
+                    <span class="mb-1 block text-sm font-medium">{{ __('install.mail.encryption') }}</span>
+                    <select name="smtp_encryption" class="{{ $input }}">
+                        @foreach (['ssl', 'tls'] as $value)
+                            <option value="{{ $value }}" @selected(old('smtp_encryption', $given['smtp_encryption'] ?? 'ssl') === $value)>{{ __('install.mail.encryptions.'.$value) }}</option>
+                        @endforeach
+                    </select>
+                    <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.mail.encryption_hint') }}</span>
+                </label>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-1 block text-sm font-medium">{{ __('install.mail.username') }}</span>
+                        <input name="smtp_username" maxlength="255" autocomplete="off" value="{{ old('smtp_username', $given['smtp_username'] ?? '') }}" class="{{ $input }}">
+                    </label>
+                    <label class="block">
+                        <span class="mb-1 block text-sm font-medium">{{ __('install.mail.password') }}</span>
+                        <input type="password" name="smtp_password" maxlength="255" autocomplete="new-password" class="{{ $input }}">
+                        <span class="mt-1 block text-sm text-kasmin-700">{{ isset($given['smtp_password_given']) ? __('install.mail.password_given') : __('install.mail.password_hint') }}</span>
+                    </label>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-1 block text-sm font-medium">{{ __('install.mail.from_address') }}</span>
+                        <input type="email" name="mail_from_address" maxlength="254" placeholder="camp@example.org" value="{{ old('mail_from_address', $given['mail_from_address'] ?? '') }}" class="{{ $input }}">
+                    </label>
+                    <label class="block">
+                        <span class="mb-1 block text-sm font-medium">{{ __('install.mail.from_name') }}</span>
+                        <input name="mail_from_name" maxlength="120" value="{{ old('mail_from_name', $given['mail_from_name'] ?? '') }}" class="{{ $input }}">
+                        <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.mail.from_name_hint') }}</span>
+                    </label>
+                </div>
+                <p class="text-sm text-kasmin-700">{{ __('install.mail.test_hint') }}</p>
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="checkbox" name="mail_skip_test" value="1" @checked(old('mail_skip_test')) class="mt-1">
+                    <span>{{ __('install.mail.skip_test') }}</span>
+                </label>
+            </div>
+            <p class="mt-3 text-sm text-kasmin-700" data-mail-later>{{ __('install.mail.later_hint') }}</p>
+            <p class="mt-2 text-sm text-kasmin-700" data-mail-direct>{{ __('install.mail.direct_hint') }}</p>
+        </fieldset>
         <fieldset class="rounded-lg border border-kasmin-200 p-3" data-disclaimer>
             <legend class="px-1 text-sm font-semibold">{{ __('system.disclaimer.title') }}</legend>
             <p class="mb-2 text-sm text-kasmin-700">{{ __('install.disclaimer_hint') }}</p>

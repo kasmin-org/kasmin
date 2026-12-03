@@ -15,10 +15,14 @@ use App\Support\Auth\Permissions;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Language;
 use App\Support\People\Children;
+use App\Support\Proxy\CloudflareIps;
+use App\Support\Proxy\Proxy;
+use App\Support\Proxy\ProxyMonitor;
 use App\Support\Settings;
 use App\Support\System\Updater;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
@@ -28,13 +32,18 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
 
 /**
- * Global settings (S01, B11), for administrators only: language of the installation, public address, test mode, times, approvals, backups, automatic updates and AI.
+ * Global settings (S01, B11), for administrators only: language of the installation, public address, test mode, times, approvals, backups, automatic updates, AI and
+ * the reverse proxy (02g).
  */
 class GlobalSettingsPage extends SettingsPage
 {
     use InArea;
+
+    /** @var array{enabled: bool, type: string|null, addresses: string}|null the proxy settings before saving (02g) */
+    protected ?array $proxyBefore = null;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
 
@@ -60,12 +69,12 @@ class GlobalSettingsPage extends SettingsPage
     protected static function keys(): array
     {
         return ['default_locale', 'public_url', 'mail_test_address', 'mailing_approval_above', 'backup_keep', 'embed_origins', 'timezone', 'digest_time', 'approval_days',
-            'approval_summary_time', 'ai_processing', 'backup_remote_url', 'backup_remote_user', 'auto_update_days', 'auto_update_time'];
+            'approval_summary_time', 'ai_processing', 'backup_remote_url', 'backup_remote_user', 'auto_update_days', 'auto_update_time', Proxy::TYPE, Proxy::ADDRESSES];
     }
 
     protected static function switches(): array
     {
-        return ['auto_update', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Children::SETTING];
+        return ['auto_update', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Children::SETTING, Proxy::ENABLED];
     }
 
     protected static function section(): string
@@ -123,6 +132,24 @@ class GlobalSettingsPage extends SettingsPage
                 TextInput::make('approval_days')->label(__('admin.settings.approval_days'))->numeric()->minValue(1)->maxValue(60)->placeholder('7'),
                 TextInput::make('approval_summary_time')->label(__('admin.settings.approval_summary_time'))->regex('/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/')->placeholder('07:00')->hintIcon(...$hint('approval_summary_time')),
             ]),
+            // 02g: behind a reverse proxy or Cloudflare; the warnings of ProxyMonitor link here (#proxy).
+            Section::make(__('proxy.section'))->id('proxy')->description(__('proxy.section_hint'))->visible(fn () => Permissions::administrator())->schema([
+                Checkbox::make(Proxy::ENABLED)->label(__('proxy.enabled'))->live(),
+                Select::make(Proxy::TYPE)->label(__('proxy.type'))->searchable()->live()->options(fn () => (array) __('proxy.types'))
+                    ->visible(fn ($get) => (bool) $get(Proxy::ENABLED))->required(fn ($get) => (bool) $get(Proxy::ENABLED))->in(Proxy::TYPES),
+                Text::make(fn ($get) => self::proxyExplanation($get(Proxy::TYPE)))->visible(fn ($get) => (bool) $get(Proxy::ENABLED) && in_array($get(Proxy::TYPE), Proxy::TYPES, true)),
+                TextInput::make(Proxy::ADDRESSES)->label(__('proxy.addresses'))->helperText(__('proxy.addresses_hint'))->maxLength(1000)->placeholder('127.0.0.1')
+                    ->visible(fn ($get) => (bool) $get(Proxy::ENABLED) && in_array($get(Proxy::TYPE), Proxy::TYPES, true) && $get(Proxy::TYPE) !== 'cloudflare')
+                    ->required(fn ($get) => (bool) $get(Proxy::ENABLED) && $get(Proxy::TYPE) !== 'cloudflare')
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        $parsed = Proxy::parse((string) $value);
+                        if ($parsed['invalid'] !== []) {
+                            $fail(__('proxy.addresses_invalid', ['entries' => implode(', ', $parsed['invalid'])]));
+                        } elseif (count($parsed['valid']) > Proxy::MAX_ADDRESSES) {
+                            $fail(__('proxy.addresses_too_many', ['max' => Proxy::MAX_ADDRESSES]));
+                        }
+                    }),
+            ]),
             Section::make(__('system.auto_update.title'))->visible(fn () => Permissions::administrator())->description(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.update.docker'))->columns(['md' => 3])->schema([
                 Toggle::make('auto_update')->label(__('system.auto_update.enabled'))->inline(false)->disabled(fn () => ! app(Updater::class)->available()),
                 TextInput::make('auto_update_days')->label(__('system.auto_update.days'))->numeric()->minValue(0)->maxValue(90)->required(),
@@ -140,6 +167,17 @@ class GlobalSettingsPage extends SettingsPage
                     ->helperText(__('admin.settings.ai_hint')),
             ]),
         ];
+    }
+
+    /** The explanation of a kind of proxy below its choice: what Kasmin trusts, what the proxy must send, the documentation. */
+    public static function proxyExplanation(mixed $type): HtmlString
+    {
+        if (! is_string($type) || ! in_array($type, Proxy::TYPES, true)) {
+            return new HtmlString('');
+        }
+
+        return new HtmlString(e(__('proxy.explain.'.$type)).' '.e(__('proxy.trusts', ['headers' => implode(', ', Proxy::HEADER_NAMES[$type])]))
+            .' <a href="'.e(ProxyMonitor::docsUrl()).'" target="_blank" rel="noopener" class="underline">'.e(__('proxy.docs')).'</a>');
     }
 
     /** @return list<Action> */
@@ -208,6 +246,10 @@ class GlobalSettingsPage extends SettingsPage
 
     protected function storing(string $key, mixed $value): mixed
     {
+        $this->proxyBefore ??= ProxyMonitor::current(); // 02g: the first field saved; the audit log gets the old and the new values
+        if ($key === Proxy::ADDRESSES && $value !== null) {
+            return implode(', ', Proxy::parse((string) $value)['valid']);
+        }
         if ($key === Children::SETTING) {
             Children::set($value === '1', 'global'); // checked again, with the old and the new value in the audit log
         }
@@ -220,6 +262,14 @@ class GlobalSettingsPage extends SettingsPage
 
     protected function saved(array $data): void
     {
+        if ($this->proxyBefore !== null) {
+            $fetched = app(ProxyMonitor::class)->saved($this->proxyBefore);
+            if ($fetched === false) {
+                Notification::make()->title(__('proxy.fetch_failed', ['error' => CloudflareIps::error() ?? '–']))->warning()->persistent()->send();
+            } elseif ($fetched === true) {
+                Notification::make()->title(__('proxy.fetched', ['count' => count(CloudflareIps::ranges())]))->success()->send();
+            }
+        }
         foreach (['backup_remote_password', 'backup_passphrase'] as $secret) { // empty = unchanged; never shown again
             if (filled($data[$secret] ?? null)) {
                 RemoteBackup::storeSecret($secret, (string) $data[$secret]);

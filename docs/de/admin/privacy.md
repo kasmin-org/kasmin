@@ -26,7 +26,7 @@ die an die Person gezahlt haben (Auslagen, Vorschüsse, Rückzahlungen), sobald 
 einer aktiven Rolle müssen sie zuerst verlieren.
 
 **Jetzt anonymisieren** ersetzt den Namen, kürzt das Geburtsdatum auf das Jahr und löscht den Rest – auch die Anmeldung: jedes
-ihrer Felder (gemerktes Gerät, zweiter Faktor, letzte Anmeldung, Sperre, frühe Anmeldung), und alle Sitzungen, Links in Mails,
+ihrer Felder (gemerkte Geräte, zweiter Faktor, letzte Anmeldung, Sperre, frühe Anmeldung), und alle Sitzungen, Links in Mails,
 Anmeldecodes und API-Tokens enden sofort. Das kann nicht rückgängig gemacht werden. Informieren Sie die Person selbst. Die Kinder
 einer anonymisierten erziehungsberechtigten Person haben danach keine erziehungsberechtigte Person mehr (sie zahlen selbst, bis die
 Verwaltung ihnen eine gibt); Antworten, die einmal für die Familie gegeben wurden, gehen an ein anderes Kind derselben

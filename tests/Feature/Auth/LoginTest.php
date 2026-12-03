@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Mail\LoginLinkMail;
 use App\Models\AuditEvent;
 use App\Models\Form;
+use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
@@ -38,11 +39,39 @@ class LoginTest extends TestCase
         return self::loginAddress($person->id, $email);
     }
 
+    /**
+     * A login mail as this browser asks for it: its code works here (02b).
+     *
+     * @return array{token: string, code: string|null, model: LoginToken}
+     */
+    private function issueHere(Person $person): array
+    {
+        return app(LoginLinks::class)->issue($person, browser: LoginLinks::browser(app('session.store')));
+    }
+
     public function test_unknown_address_gets_the_same_answer_and_no_mail(): void
     {
         Mail::fake();
         $this->post('/login', ['email' => 'nobody@example.org'])->assertRedirect('/login/code');
         Mail::assertNothingSent();
+    }
+
+    /**
+     * Review before 0.52: whoever asks for a login mail chooses the Host header of the request. The link (and the host in the
+     * subject) is on the address of the installation, never on that host – otherwise the token would go to a server of theirs.
+     */
+    public function test_the_link_of_a_login_mail_is_on_the_address_of_the_installation_not_on_the_host_of_the_request(): void
+    {
+        config(['app.url' => 'https://camp.example.org']);
+        $this->guardian();
+        Mail::fake();
+        $this->post('http://evil.example/login', ['email' => 'guardian@example.org'])->assertRedirect();
+        Mail::assertSent(LoginLinkMail::class, function (LoginLinkMail $mail) {
+            $this->assertStringStartsWith('https://camp.example.org/login/link/', $mail->url);
+            $this->assertStringEndsWith('login link for camp.example.org', (string) $mail->envelope()->subject);
+
+            return true;
+        });
     }
 
     public function test_magic_link_needs_a_click_and_works_once(): void
@@ -103,8 +132,8 @@ class LoginTest extends TestCase
     public function test_code_login_and_brute_force_protection(): void
     {
         $user = $this->guardian();
-        ['code' => $code] = app(LoginLinks::class)->issue($user);
-        $this->assertMatchesRegularExpression('/^[0-9A-HJ-NP-RTV-Z]{3}-[0-9A-HJ-NP-RTV-Z]{3}$/', $code);
+        ['code' => $code] = $this->issueHere($user);
+        $this->assertMatchesRegularExpression('/^[0-9A-HJ-NP-RTV-Z]{3}-[0-9A-HJ-NP-RTV-Z]{3}$/', (string) $code);
         $wrong = $code === '111-111' ? '222-222' : '111-111';
 
         for ($i = 0; $i < 5; $i++) {
@@ -112,7 +141,7 @@ class LoginTest extends TestCase
         }
         // After five wrong attempts the code entry is closed for this person – also for a fresh code …
         $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $code])->assertSessionHasErrors('code');
-        ['code' => $fresh, 'token' => $link] = app(LoginLinks::class)->issue($user);
+        ['code' => $fresh, 'token' => $link] = $this->issueHere($user);
         $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $fresh])->assertSessionHasErrors('code');
         $this->assertGuest();
         $this->assertDatabaseHas('audit_events', ['action' => 'login.code_locked']);
@@ -122,7 +151,7 @@ class LoginTest extends TestCase
         $this->assertAuthenticatedAs($user);
         auth()->logout();
         $this->travel(31)->minutes();
-        ['code' => $later] = app(LoginLinks::class)->issue($user);
+        ['code' => $later] = $this->issueHere($user);
         $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $later])->assertRedirect('/portal');
         $this->assertAuthenticatedAs($user);
     }
@@ -130,7 +159,7 @@ class LoginTest extends TestCase
     public function test_wrong_codes_do_not_lock_the_link_of_the_same_mail(): void
     {
         $user = $this->guardian();
-        ['code' => $code, 'token' => $link] = app(LoginLinks::class)->issue($user);
+        ['code' => $code, 'token' => $link] = $this->issueHere($user);
         $wrong = $code === '111-111' ? '222-222' : '111-111';
         for ($i = 0; $i < 6; $i++) {
             $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $wrong])->assertSessionHasErrors('code');
@@ -151,8 +180,8 @@ class LoginTest extends TestCase
     public function test_codes_may_be_typed_in_lower_case_without_hyphen_and_with_look_alikes(): void
     {
         $user = $this->guardian();
-        ['code' => $code] = app(LoginLinks::class)->issue($user);
-        $typed = strtr(strtolower(str_replace('-', ' ', $code)), ['0' => 'o', '1' => 'i', '5' => 's', 'v' => 'u']);
+        ['code' => $code] = $this->issueHere($user);
+        $typed = strtr(strtolower(str_replace('-', ' ', (string) $code)), ['0' => 'o', '1' => 'i', '5' => 's', 'v' => 'u']);
         $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $typed])->assertRedirect('/portal');
         $this->assertAuthenticatedAs($user);
     }
@@ -160,8 +189,8 @@ class LoginTest extends TestCase
     public function test_only_the_code_of_the_newest_mail_counts_but_older_links_work(): void
     {
         $user = $this->guardian();
-        ['code' => $old, 'token' => $oldLink] = app(LoginLinks::class)->issue($user);
-        ['code' => $new] = app(LoginLinks::class)->issue($user);
+        ['code' => $old, 'token' => $oldLink] = $this->issueHere($user);
+        ['code' => $new] = $this->issueHere($user);
         if ($old !== $new) {
             $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $old])->assertSessionHasErrors('code');
         }
@@ -174,7 +203,7 @@ class LoginTest extends TestCase
         $user = $this->guardian();
         $codes = [];
         for ($i = 0; $i < 10; $i++) {
-            $codes[] = app(LoginLinks::class)->issue($user)['code'];
+            $codes[] = $this->issueHere($user)['code'];
         }
         // Wrong guesses are counted per person, not per open code.
         // From many IP addresses, so the limit per address of the requests does not hide it.
@@ -205,7 +234,7 @@ class LoginTest extends TestCase
         config(['kasmin.second_factor' => true]);
         $user = $this->guardian('admin@example.org');
         $user->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        ['token' => $token] = app(LoginLinks::class)->issue($user);
+        ['token' => $token] = $this->issueHere($user);
 
         $this->post('/login/link/'.$token)->assertRedirect('/two-factor');
         $this->get('/admin')->assertRedirect('/two-factor');

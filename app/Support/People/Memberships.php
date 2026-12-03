@@ -6,15 +6,26 @@ use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Memberships of a person (V2): added, ended and corrected the same way in the admin interface, in bulk and through the
- * API. A membership runs from its first day (starts_on) to its last day (ends_on, empty = open). Two memberships of the
- * same type never overlap; memberships of different types may (e.g. "Member" and "Board"). Ending never deletes: the
- * history shows who was a member, of which type, from when to when.
+ * Memberships of a person (V2): added, ended and corrected the same way in the admin interface, in bulk, through the API
+ * (and so MCP), the import and the application forms. A membership runs from its first day (starts_on) to its last day
+ * (ends_on, empty = open). Ending never deletes: the history shows who was a member, of which type, from when to when.
+ *
+ * At most one membership per person on any day (02b, review 0.50 / 3B), whatever its type – also one for the duration of an
+ * event. The rules, all checked here under a lock of the person:
+ * - Adding a membership of another type while one runs on its first day is a change of the type: the running one ends the
+ *   day before (plan()). The same type again is refused, as before.
+ * - A membership that begins on or after the new first day is never ended or deleted by itself: refused, with its type and
+ *   days in the message. Exception: a membership for the duration of an event that has not begun, whose first day the new
+ *   yearly membership covers – the person is a member then and needs none (EventMemberships deletes it, as before).
+ * - Correcting the days (change()) ends nothing: an overlap is refused.
+ * Overlaps from before 02b are reported on the system status page (MembershipOverlaps), never changed.
  */
 final class Memberships
 {
@@ -34,14 +45,94 @@ final class Memberships
     /** Whether another membership of the type overlaps the period from $startsOn to $endsOn (null = open). */
     public static function overlaps(Person $person, int $typeId, string $startsOn, ?string $endsOn, ?int $except = null): bool
     {
-        return $person->memberships()->where('membership_type_id', $typeId)->when($except !== null, fn ($q) => $q->whereKeyNot($except))
+        return self::overlapping($person, $startsOn, $endsOn, $except)->where('membership_type_id', $typeId)->exists();
+    }
+
+    /** Whether another membership of any type overlaps the period from $startsOn to $endsOn (null = open), 02b. */
+    public static function overlapsAny(Person|int $person, string $startsOn, ?string $endsOn, ?int $except = null): bool
+    {
+        return self::overlapping($person, $startsOn, $endsOn, $except)->exists();
+    }
+
+    /** Whether a yearly membership of the person runs on $day or begins later (02b: an application then adds none). */
+    public static function isMemberFrom(Person $person, string $day): bool
+    {
+        return $person->memberships()->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day))
+            ->whereHas('type', fn ($q) => $q->where('validity', 'year'))->exists();
+    }
+
+    /**
+     * The other memberships of the person that overlap the period from $startsOn to $endsOn (null = open).
+     *
+     * @return Builder<Membership>
+     */
+    private static function overlapping(Person|int $person, string $startsOn, ?string $endsOn, ?int $except): Builder
+    {
+        return Membership::query()->where('person_id', $person instanceof Person ? $person->id : $person)->when($except !== null, fn ($q) => $q->whereKeyNot($except))
             ->when($endsOn !== null, fn ($q) => $q->whereDate('starts_on', '<=', $endsOn))
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $startsOn))->exists();
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $startsOn));
+    }
+
+    /**
+     * What adding a membership of $type from $startsOn to $endsOn does to the other memberships of the person (02b): the ones
+     * that run on the new first day and began before it end the day before – a change of the type. Read it under the lock of
+     * the person (add() does); the import calls it first to keep the old days for its rollback.
+     *
+     * @return Collection<int, Membership> the memberships that would end on the day before $startsOn
+     *
+     * @throws ValidationException the same type again, a membership that begins on or after the new first day, or a last day
+     *                             before the first
+     */
+    public static function plan(Person $person, MembershipType $type, string $startsOn, ?string $endsOn): Collection
+    {
+        if ($endsOn !== null && $endsOn < $startsOn) {
+            throw ValidationException::withMessages(['ends_on' => [__('memberships.end_before_start')]]);
+        }
+        $ending = new Collection;
+        foreach (self::overlapping($person, $startsOn, $endsOn, null)->with('type')->orderBy('starts_on')->orderBy('id')->get() as $other) {
+            if (self::givesWay($other, $type, $startsOn, $endsOn)) {
+                continue;
+            }
+            if ((int) $other->membership_type_id === $type->id) {
+                throw ValidationException::withMessages(['type' => [__('memberships.overlap')]]);
+            }
+            if ((string) $other->getAttribute('starts_on')?->toDateString() >= $startsOn) {
+                throw self::overlapError($other);
+            }
+            $ending->push($other);
+        }
+
+        return $ending;
+    }
+
+    /**
+     * A membership for the duration of an event that has not begun gives way to a yearly membership that covers its first
+     * day: whoever is a member on the first day needs none, and EventMemberships deletes it once the new one is saved.
+     */
+    private static function givesWay(Membership $other, MembershipType $type, string $startsOn, ?string $endsOn): bool
+    {
+        $first = (string) $other->getAttribute('starts_on')?->toDateString();
+
+        return $type->validity === 'year' && $other->type?->validity === 'event' && $other->participation_id !== null
+            && $first > today()->toDateString() && $startsOn <= $first && ($endsOn === null || $endsOn >= $first);
+    }
+
+    /** "Overlaps the membership Member from 01.01.2020 (open)": which one, so that it can be found and corrected. */
+    private static function overlapError(Membership $other): ValidationException
+    {
+        $ends = $other->getAttribute('ends_on');
+
+        return ValidationException::withMessages(['type' => [__('memberships.overlap_other', [
+            'type' => $other->type?->label() ?? '?', 'from' => $other->getAttribute('starts_on')?->isoFormat('L'),
+            'until' => $ends !== null ? $ends->isoFormat('L') : __('memberships.open'),
+        ])]]);
     }
 
     /**
      * A new membership; $startsOn defaults to today. Memberships of a type for the duration of an event only come from
-     * registrations (V3, EventMemberships), never by hand, from an application form or an import.
+     * registrations (V3, EventMemberships), never by hand, from an application form or an import. A membership of another
+     * type that runs on the first day ends the day before (02b, plan()); the returned membership names them in "replaced", for
+     * the message.
      *
      * @throws ValidationException
      */
@@ -58,9 +149,15 @@ final class Memberships
         // Checked and created under a lock of the person: two requests at the same moment never make two overlapping ones.
         return DB::transaction(function () use ($person, $type, $startsOn, $endsOn, $fee): Membership {
             Person::query()->whereKey($person->id)->lockForUpdate()->first();
-            self::check($person, $type->id, $startsOn, $endsOn, null);
+            $ending = self::plan($person, $type, $startsOn, $endsOn);
+            $dayBefore = Carbon::parse($startsOn)->subDay()->toDateString();
+            foreach ($ending as $old) {
+                $old->update(['ends_on' => $dayBefore]);
+                Audit::record('membership.type_changed', $old, null, ['ends_on' => $dayBefore, 'new_type' => $type->id]);
+            }
             /** @var Membership $membership */
             $membership = $person->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => $startsOn, 'ends_on' => $endsOn] + $fee);
+            $membership->replaced = array_values($ending->all());
 
             return $membership;
         });
@@ -125,14 +222,23 @@ final class Memberships
         });
     }
 
-    /** @throws ValidationException */
+    /**
+     * Correcting the days ends nothing (02b): every other membership must lie outside them, except one for the duration of an
+     * event that gives way to a yearly membership (givesWay()).
+     *
+     * @throws ValidationException
+     */
     private static function check(Person $person, int $typeId, string $startsOn, ?string $endsOn, ?int $except): void
     {
         if ($endsOn !== null && $endsOn < $startsOn) {
             throw ValidationException::withMessages(['ends_on' => [__('memberships.end_before_start')]]);
         }
-        if (self::overlaps($person, $typeId, $startsOn, $endsOn, $except)) {
-            throw ValidationException::withMessages(['type' => [__('memberships.overlap')]]);
+        $type = MembershipType::query()->find($typeId);
+        foreach (self::overlapping($person, $startsOn, $endsOn, $except)->with('type')->orderBy('starts_on')->orderBy('id')->get() as $other) {
+            if ($type !== null && self::givesWay($other, $type, $startsOn, $endsOn)) {
+                continue;
+            }
+            throw (int) $other->membership_type_id === $typeId ? ValidationException::withMessages(['type' => [__('memberships.overlap')]]) : self::overlapError($other);
         }
     }
 }

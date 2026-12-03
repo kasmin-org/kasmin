@@ -6,6 +6,155 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-03
+
+### Added
+
+- **The installers ask for the mail server and test it.** `/install` and `kasmin:install` ask for the SMTP data (host, port,
+  TLS or STARTTLS – never unencrypted –, user, password, sender address and name), log in to the server and send a test mail
+  to the first administrator **before anything is installed**; a failed test names the step and the answer of the server and
+  brings the form back (never with the password), or is skipped knowingly with a warning. The data become the mail account and
+  the sender of *E-mail sending*, the password encrypted. Before, the mail with the first login link went nowhere on web
+  hosting. Without a mail server the page after the installation says how to set one up in `.env`. Direct delivery without
+  SMTP is not offered there: it cannot be checked reliably, and login mails need SMTP.
+- **The set-up script can take the mail server already** (form and `--smtp-*` options): it tests it with a small client of its
+  own (certificate checked, `AUTH PLAIN`/`LOGIN`) before downloading and writes it to `.env` as `KASMIN_MAIL_*`; `/install`
+  shows it, tests it again and removes the lines after the installation. After an error the form of the script keeps what was
+  entered (never a password).
+- **System status: *Memberships at the same time*** – people whose memberships overlap (from older versions), with their
+  memberships and a link, and a system notification for the administrators; nothing is changed by itself. The update notes how
+  many it found.
+- **A login link in a browser where somebody else is logged in** shows a page instead of being ignored: "This login link belongs
+  to Robin Example; Kim Example is logged in in this browser." It shows the code of that login mail to type into the browser that
+  asked for it, and a button *Log in here in this browser instead* (POST with the form token) that logs the other person out
+  (session and remembered device end, the cookie is replaced) and logs in the person of the link. Showing the page uses nothing;
+  the same person already logged in simply goes on. For login links and links in other mails (limited, without a code). Audit
+  `login.link_other_person_shown`, `login.switched`, `logout` (reason `switched`).
+- **The confirmation mail of a sign-up carries a code too**, like the login mail: in the subject ("Confirmation code RZN-FR6
+  and confirmation link for demo.example.org") and in a large block, valid only in the browser that signed up (five wrong codes
+  for an address close the entry for 30 minutes); the link works anywhere. The page after the form says "Please confirm your e-mail address …
+  You have to *either* click the link in the e-mail *OR* enter the code here." with the code field below – the same page when
+  the address was known. A sign-up through the API gets the link only.
+- **Until when a device stays logged in:** *Where you are logged in* (portal, *My data*) shows it for every device, also for
+  remembered devices whose browser was closed.
+- **No access code in the first 60 minutes with a local database.** `kasmin-setup.php` installs without the code from
+  `kasmin-setup-code.php` when it is called within 60 minutes after the upload (modification time of the script) **and** the
+  database is local: `localhost`, a Unix socket, `127.0.0.1`/`::1`, a private (10/8, 172.16/12, 192.168/16, fc00::/7) or
+  link-local (fe80::/10) address, an address of the web server itself, or a host name whose every IPv4 and IPv6 address is one
+  of these. Otherwise – later, another public address, a mixed or an unresolvable name – the code is needed as before (with its
+  delays), and the page explains in plain words which host and addresses, why that is a risk, what counts as local and where the
+  code is ([Common installation problems](docs/admin/installation-problems.md)). Without the code a host name is tested at the
+  address that was found local (no second DNS answer).
+- **The one-time token is handed over to /install by itself:** the script sends it in a POST request to the new route
+  `/install/handover`, which keeps it in the session and opens `/install` – never in an address (access log, history,
+  Referer). The token page sends a typed token the same way.
+- **Unix sockets** as database host (a path, in the script and with `--db-host`), written to `.env` as `DB_SOCKET`.
+- **The script warns on servers that ignore .htaccess** (nginx, Caddy, lighttpd, IIS) and installs there only after a
+  confirmation; it refuses a folder below another website (Kasmin needs a domain or subdomain of its own).
+- New page **Common installation problems** / *Typische Probleme bei der Installation* (`docs/admin/installation-problems.md`).
+- **Global settings → Proxy:** *Running behind a proxy?* and the kind – Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik,
+  HAProxy, other reverse proxy – with a short explanation (which headers, what the proxy must send, link to the
+  documentation) and, for a local proxy, its addresses (IP addresses or CIDR ranges, at most /8 or /16, at most 50). Kasmin
+  trusts exactly the headers of that kind (Cloudflare: `CF-Connecting-IP` and `X-Forwarded-Proto`; nginx: `X-Forwarded-For` or
+  `X-Real-IP` and `-Proto`; Apache: `-For`, `-Host`, `-Proto`; Caddy, Traefik: `-For`, `-Proto`, `-Host`; HAProxy: `-For`,
+  `-Proto`; other: `-For`, `-Proto`, `-Host`, `-Port`), and only from the addresses of the proxy; a scheme, host or port with
+  several values counts with its last one. Changes are audit-logged (`settings.proxy_changed`, old and new values). Not
+  available in REST and MCP (422, like the public address). New language file `proxy`.
+- **The address list of Cloudflare** is fetched by the new cron task `kasmin:proxy:check` (hourly; the list once a day from
+  `api.cloudflare.com`, at once when Cloudflare is chosen), checked (only ranges, none wider than /8 or /16, at most 200) and
+  stored with its date; a failure keeps the last list. Without a list no header of Cloudflare is trusted.
+- **Checks of the setting**, once a night (addresses of the audit log and the sessions of the last day) and at the login of an
+  administrator: requests through Cloudflare without the setting, Cloudflare chosen but no request through it for a day, the
+  list of Cloudflare missing or older than 3 days. Each is a system notification (mailed once), a yellow notice on every page
+  of the admin interface for administrators and a line in the system status until it is fixed; it resolves itself.
+- **System status:** the line *Reverse proxy* (kind, addresses, trusted headers, the list of Cloudflare, `KASMIN_TRUSTED_PROXIES`).
+- **A web cron call through Cloudflare** runs at most 90 seconds (Cloudflare ends a request without an answer after 100
+  seconds); its answer says `"source":"proxy"`. The measured budget is unchanged.
+- **The set-up script** counts wrong access codes per visitor behind Cloudflare: `CF-Connecting-IP` only for a request from a
+  range of Cloudflare, which it fetches when needed and keeps a day in `kasmin-setup-cloudflare.php` (deleted at the end).
+
+### Changed
+
+- **BREAKING: at most one membership per person on any day, whatever its type.** Adding a membership of another type while
+  one runs on its first day is a change of the type: the running one ends the day before (message on the person page, the old
+  membership with its new `ends_on` in the answer of `POST /people/{id}/memberships`, audit `membership.type_changed`). The
+  same type again, a membership that begins on or after the new first day and every correction (`PATCH`) that would overlap
+  another membership are refused (422, field `type`). Before, memberships of different types could run at the same time. One
+  rule for the admin interface, REST and MCP, the import (a change of the type there is undone by a rollback; a conflict is a
+  message of the row) and the application forms (a member of any type gets no second membership from a form).
+- Memberships for the duration of an event are not made on days another membership covers (of any type; before: of the same
+  type); a yearly membership that begins during an event ends the one of the event the day before; a moved event checks its
+  registrations again (a member on the new first day needs none).
+- `kasmin:install` asks for the mail server in a terminal: scripts that run it with a terminal and without the new options
+  get one question more (`--no-mail` skips it).
+- **BREAKING: a portal login is remembered for 30 days from the last use, not 400 days from the login.** Every use starts the
+  30 days again (at most one renewal per device and day, with a new secret in the cookie – rotation; a device stays logged in 29 to
+  30 days after its last use). Every remembered device has its own row (`remembered_devices`, only the hash of the secret):
+  *Log out* ends only the device it is pressed on (before: every remembered device of the person), *Log out everywhere else*, the
+  emergency lock, anonymising and merging end all. Administrators and logins with links from mails are never remembered, as
+  before. Devices remembered by an older version are taken over at their next use with 30 days.
+- **Confirming a sign-up logs the person in** (link or code) and leads to the portal, instead of a further login link page; the
+  usual rules apply (minimum age, lock, administrators never remembered). Confirmed with the link where somebody else is logged in:
+  the address is confirmed, then the page of a link elsewhere ("This confirmation belongs to …") with a code for the browser
+  that signed up and *Log in here in this browser instead*.
+- **BREAKING: the login code is in the subject of the login mail and works only in the browser that asked for it.** Subject
+  "Login code RZN-FR6 and login link for demo.example.org" (host of the public address), in the body a large code block with
+  where to enter it. The same code typed into another browser is refused ("requested in another browser", not counted as a
+  guess); the link works in every browser. Login mails nobody asked for in a browser (sent by the administration, a child's
+  first login set up by a legal guardian, a sign-up through the API) carry only the link. REST and MCP use API tokens and are
+  not affected. The login mail is a view with texts of the language files (new keys), not a stored mail template, so no
+  template of an installation is changed.
+
+<!-- package 02f simple-install -->
+
+Simple installation on web hosting: upload the set-up script into the empty folder of the domain, open it within 60 minutes,
+done – no access code with a local database, no "/public" in any address, /install opens by itself.
+
+- **BREAKING: Kasmin is unpacked into the folder of the set-up script** – the folder the domain points to – instead of a
+  folder `kasmin/` next to it; the browser form has no target directory any more. The root `.htaccess` passes every request
+  internally to `public/`; pointing the domain to `public/` stays possible (expert option, the way for nginx). The folder must
+  be empty except the script, its code file and what hosters put into a new folder (`.well-known/`, `cgi-bin/`, `.user.ini`,
+  `php.ini`, `.ftpquota`, `error_log`, a placeholder `index.html`/`index.htm`, a `.htaccess` whose lines are kept above
+  Kasmin's rules). Download and unpacking use a working folder inside the target, removed at the end and after errors (no
+  longer the temporary folder of the server); the package's `.htaccess` is moved in first.
+- **BREAKING: the script always deletes itself and `kasmin-setup-code.php`** after unpacking, and ends its session (the box
+  *Delete this setup script afterwards* is gone). It no longer shows the address with the token.
+- **System status, *Files outside public/*:** the error now says that the web server ignores `.htaccess`, names both ways out
+  (domain to `public/`, or the nginx configuration) and links the new page (new language key `system.web_protection.ignored`).
+- The command line (`--target`) says to point the domain to the target folder (or `public/` on nginx); it needs no code.
+
+<!-- package 02g cloudflare-proxy -->
+
+Kasmin behind a reverse proxy or Cloudflare: the real address of the visitor for limits, audit log and login notices – from
+the headers of the chosen kind of proxy, and only from its addresses.
+
+- Laravel's `TrustProxies` middleware is replaced by Kasmin's: the setting and `KASMIN_TRUSTED_PROXIES` are combined (the
+  setting decides the headers, the variable adds addresses; without the setting the variable works as before). The variable is
+  now read through `config('kasmin.trusted_proxies')` and accepts `PRIVATE_SUBNETS`; entries that are no addresses are ignored
+  and named in the system status. The settings are compiled into `storage/framework/kasmin-proxy.php`, so a request needs no
+  database query for them.
+- Documentation: new section *Reverse proxies and Cloudflare* in [Hosting](docs/admin/hosting.md#reverse-proxy) (de/en);
+  [Docker](docs/admin/docker.md#behind-a-reverse-proxy): the image has no web server in front of PHP, how to name the proxy;
+  [System](docs/admin/system.md#system-status): the new status line and warnings.
+
+### Fixed (review before the release)
+
+- **Set-up script, simple install:** the addresses of the host name of the site (`Host` header) no longer count as addresses
+  of the web server. On a server that answers for any host name, a stranger could send a name of their own that leads to the
+  server and to their database, and install Kasmin without the access code with that database.
+- **Proxy, Cloudflare in front of a proxy of `KASMIN_TRUSTED_PROXIES`:** `CF-Connecting-IP` counts only when that proxy got
+  the request from Cloudflare (the last address in `X-Forwarded-For` is one of Cloudflare's). Before, anybody who reached the
+  proxy past Cloudflare could claim any address (limits of logins and forms, audit log); such a request now counts with the
+  address of the proxy and not as one through Cloudflare.
+- **Proxy, nginx:** with both `X-Forwarded-For` and `X-Real-IP` that name different visitors (one of them sent by the browser
+  past an nginx that sets only the other) the address of the connection counts, instead of the header of the browser.
+- **Links in login and confirmation mails** (login, sign-up, public forms, a new address) are on the address of the
+  installation (`public_url`, else `APP_URL`) instead of the host the request named. On a server that answers for any host
+  name, a stranger could ask for the login mail of somebody else with a `Host` header of their own: the link with the token
+  (and, since 02b, the host in the subject) led to their server.
+- **Sign-up codes:** five wrong codes are counted per address over all its sign-ups, not per sign-up – before, signing up the
+  same address again gave five more guesses each time (the login code counts per person in the same way).
+
 ## [0.51.0] - 2026-12-03
 
 Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
@@ -2662,7 +2811,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.51.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.52.0...develop
+[0.52.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.52.0
 [0.51.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.51.0
 [0.50.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.50.0
 [0.49.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.49.0

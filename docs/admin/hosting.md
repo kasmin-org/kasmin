@@ -163,6 +163,7 @@ Every call runs Kasmin's own runner once. It looks at the clock and starts what 
 | `kasmin:privacy:retention` | deletes or anonymises data whose time of retention is up | daily from 3:30 |
 | `kasmin:accounting:retention` | retention of accounting data and receipts | daily from 3:40 |
 | `kasmin:person-fields:remind` | reminders of dates of custom fields (e.g. a certificate that expires) | daily from 6:45 |
+| `kasmin:proxy:check` | the address list of Cloudflare (once a day; after a failure again an hour later) and the compiled proxy settings; at night whether the [proxy setting](#reverse-proxy) fits the requests of the last day | hourly; the check from 04:20 |
 
 Every call also notes its time (the **heartbeat**). A daily or hourly task runs once at the first call after its time, so a
 call that comes a few minutes late does no harm, and a task that waits for the next call (see below) loses nothing. Each task
@@ -514,25 +515,38 @@ needs MariaDB 10.11 or MySQL 8.4 or newer …*; with MariaDB 10.11.9 or MySQL 8.
 
 Kasmin consists of the folder `public/` – the only one the web server may deliver from – and everything next to it:
 the configuration `.env` (the key of the installation and the password of the database), `storage/` (logs, backups,
-uploaded receipts, imports), `vendor/` and the code. **The domain must point to `public/`**:
+uploaded receipts, imports), `vendor/` and the code. Since package 02f the **domain points to the folder of Kasmin**, and
+its `.htaccess` passes every request **internally** to `public/` – never with a redirect, so no address contains `/public`:
 
 ```
-kasmin/                     ← the folder of Kasmin (target directory of the set-up script)
+kasmin/                     ← the domain points HERE (the set-up script was uploaded here)
+├── .htaccess               passes /install, /admin … internally to public/, refuses everything else
 ├── .env                    never public: key of the installation, database password
 ├── storage/                never public: logs, backups, uploads
 ├── vendor/, app/, config/ …
-└── public/                 ← the domain points HERE (document root)
+└── public/                 what the web server delivers
     └── index.php
+
+https://kasmin.example.org/install   →   kasmin/public/index.php   (the address stays /install)
+https://kasmin.example.org/.env      →   403 Forbidden
+https://kasmin.example.org/storage/… →   passed to public/storage/… – not the folder kasmin/storage/
 ```
 
-On shared hosting this is easy to get wrong, and some hosters cannot point a domain to a subfolder. Since 0.46.2 Kasmin
-has a **second line of defence** for Apache (the web server of most shared hosting):
+**Experts: the domain on `public/`.** Pointing the domain to `kasmin/public/` instead works just as well and is the way for
+web servers that ignore `.htaccess` files (nginx): then the web server cannot reach anything else at all. The addresses are
+the same, `APP_URL` stays without `/public`. Install as usual (the script into the empty folder `kasmin/`), then change the
+folder of the domain to `kasmin/public/`.
 
-- `kasmin/.htaccess` passes every request to `public/` and refuses hidden files such as `.env` – if the domain points to
-  `kasmin/`, Kasmin still works and nothing outside `public/` is delivered. Files that exist in `kasmin/.well-known/`
+Since 0.46.2 Kasmin protects the folder for Apache (the web server of most shared hosting):
+
+- `kasmin/.htaccess` passes every request to `public/` and refuses hidden files such as `.env` – nothing outside
+  `public/` is delivered. Files that exist in `kasmin/.well-known/`
   (hosters put the challenge for renewing the HTTPS certificate there) are delivered as they are. Without the Apache module
   `mod_rewrite` (which Kasmin needs anyway) the file refuses everything (Apache 2.4, and since 0.46.3 also the old Apache
   2.2) – also when the domain points to `public/` and the hoster reads the `.htaccess` files of the folders above it.
+  If the folder held a `.htaccess` of the hoster before (e.g. `AddHandler php83-cgi .php` for the PHP version), the set-up
+  script keeps its lines on top of Kasmin's rules and leaves out the line `kasmin-managed` (since 02f), so that no update
+  replaces the file.
 - `.htaccess` files with *deny everything* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` and `vendor/` – with `Require all denied` (Apache 2.4),
   `Deny from all` (Apache 2.2) and, since 0.46.3, a rewrite rule that refuses everything (for OpenLiteSpeed, see below).
@@ -546,17 +560,246 @@ has a **second line of defence** for Apache (the web server of most shared hosti
   on for the site (CyberPanel switches it on). Then `kasmin/.htaccess` works as described, and the files in the other
   folders refuse everything with their rewrite rule. Tested with OpenLiteSpeed 1.9: with the option switched off, `.env`
   and `storage/` were delivered – then the domain must point to `public/`.
-- **nginx ignores `.htaccess` files.** There the domain must point to `public/`, or the configuration must refuse the
-  rest, for example `location ~ ^/(?!public/) { deny all; }` when the root is the folder of Kasmin.
+- **nginx ignores `.htaccess` files** (and Apache with `AllowOverride None`). There the domain must point to `public/`; the
+  configuration for nginx and what the set-up script says on such a server are in
+  [Common installation problems](installation-problems.md#servers-that-ignore-htaccess-nginx).
 
 **The system status checks it** (*Files outside public/*): about once an hour Kasmin asks its own address for
 `/.env`, `/composer.json`, `/vendor/composer/installed.json` and a test file it puts into `storage/` for the moment. If one
 of them comes back – also after a redirect of the server itself, e.g. from `http://` to `https://` or to `www.` (since
 0.46.3; a redirect to another host is not followed) – the status shows an **error** and the administrators get a notification: *The web server delivers
-files that must never be public: /.env, /storage/…*. Then point the domain to `public/` at once and, because the key and
+files that must never be public: /.env, /storage/… It ignores the .htaccess files of Kasmin (for example nginx …)* – since
+02f with what to do and a link to [Common installation problems](installation-problems.md#servers-that-ignore-htaccess-nginx).
+Then point the domain to `public/` at once (or add the rules for nginx) and, because the key and
 the database password may have been read, create a new database password at your hoster (and put it into `.env`). The
 check is skipped in the official Docker image (it serves `public/` only) and for an address on the server itself
 (`localhost`); if the address cannot be reached from the server, nothing is shown.
+
+## Reverse proxies and Cloudflare
+
+<a id="reverse-proxy"></a>
+
+A **reverse proxy** takes the requests of the browsers and passes them on to Kasmin: a web server of your own in front of it
+(nginx, Apache, Caddy, Traefik, HAProxy), the front server of a hoster, or **Cloudflare** (since 02g also in front of kasmin.org
+and the demos). Kasmin then sees every connection coming from the proxy, not from the visitor. Without a setting this has
+consequences:
+
+- **Limits per address** count for all visitors together: sending login codes (5 per minute), entering codes and opening login
+  links (10 per minute each), public forms and registrations (5 per minute), the installer, the second factor, the REST API
+  without a token. Behind Cloudflare a whole region shares one or a few servers of Cloudflare – one visitor who types a wrong
+  code ten times blocks the others.
+- The **audit log**, the mail about every login of an administrator and the sessions show the address of the proxy.
+- Behind a proxy that provides HTTPS, Kasmin sees `http`: addresses in pages may start with `http://`.
+
+The proxy tells Kasmin the real values in **headers**. Kasmin may only believe them when the request really comes from the
+proxy – anybody else could send the same headers and claim any address:
+
+```
+ browser 203.0.113.7 ──► Cloudflare 173.245.48.10 ──► Kasmin
+                          sends CF-Connecting-IP: 203.0.113.7
+                                X-Forwarded-Proto: https
+
+ Kasmin sees a connection from 173.245.48.10
+   ├─ setting "Cloudflare" and 173.245.48.10 in the list of Cloudflare → visitor 203.0.113.7, https
+   └─ otherwise                                                       → visitor 173.245.48.10, http
+
+ attacker 198.51.100.9 ──────────────────────────────► Kasmin   (directly, with CF-Connecting-IP: 10.0.0.1)
+   198.51.100.9 is no address of Cloudflare                       → the header is ignored: visitor 198.51.100.9
+```
+
+### The setting
+
+*Administration → Global settings → Proxy* (administrators; a warning links straight to it):
+
+1. **Running behind a proxy?** – off: Kasmin trusts no header (only `KASMIN_TRUSTED_PROXIES`, [below](#kasmin_trusted_proxies-and-the-setting)).
+2. **Kind of proxy** (searchable): Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik, HAProxy, Other reverse proxy. Below
+   the choice a short text says which headers Kasmin then trusts, what the proxy must send, and links here.
+3. **Addresses of the proxy** – for every kind except Cloudflare: the IP addresses or ranges (CIDR) the proxy connects from,
+   separated by commas, e.g. `127.0.0.1` (the proxy runs on the same server), `10.0.0.5, 10.0.0.6` or `172.16.0.0/12` (a Docker
+   network). At most 50 entries; a range wider than `/8` (IPv4) or `/16` (IPv6) is refused – it would trust the headers of
+   nearly anybody. For Cloudflare Kasmin uses the list of Cloudflare ([below](#the-address-list-of-cloudflare)).
+
+Every change is written to the **audit log** (category System, action `settings.proxy_changed`) with the old and the new values.
+The setting is **not available in the REST API and MCP** (answer 422 "changed only in the admin interface", like the public
+address): a wrong value would let anybody claim any address.
+
+### Which headers each kind sends
+
+Kasmin trusts exactly the headers the proxy sends **by itself** (or with the line given), and only from its addresses:
+
+| Kind | Kasmin trusts | What the proxy must do |
+|---|---|---|
+| Cloudflare | `CF-Connecting-IP` (address), `X-Forwarded-Proto` | nothing – Cloudflare sets both and overwrites what the browser sent. SSL/TLS mode "Full (strict)" |
+| nginx | `X-Forwarded-For` (or `X-Real-IP` without it), `X-Forwarded-Proto` | nginx sends **none** by itself: the `proxy_set_header` lines below |
+| Apache (mod_proxy) | `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` | mod_proxy sends `X-Forwarded-For`, `-Host` and `-Server` (Kasmin needs no `-Server`), but **not** the scheme: `RequestHeader set X-Forwarded-Proto "https"` |
+| Caddy | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` | nothing – `reverse_proxy` sends them |
+| Traefik | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` | nothing – Traefik sends them |
+| HAProxy | `X-Forwarded-For`, `X-Forwarded-Proto` | `option forwardfor`; for the scheme `http-request set-header X-Forwarded-Proto https if { ssl_fc }`. The **PROXY protocol** (`send-proxy`) is **not supported** |
+| Other reverse proxy | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Port` | set these headers itself and replace what the browser sent |
+
+The standard header `Forwarded` (RFC 7239) is not read. Examples (Kasmin listens on `127.0.0.1:8080`, the proxy provides HTTPS):
+
+```
+# nginx – in the server block of the site
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+```
+# Apache (mod_proxy, mod_proxy_http, mod_headers) – in the <VirtualHost *:443>
+ProxyPreserveHost On
+ProxyPass        / http://127.0.0.1:8080/
+ProxyPassReverse / http://127.0.0.1:8080/
+RequestHeader set X-Forwarded-Proto "https"
+```
+
+```
+# Caddy (Caddyfile)
+camp.example.org {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+```
+# HAProxy
+frontend web
+    bind :443 ssl crt /etc/haproxy/camp.pem
+    default_backend kasmin
+backend kasmin
+    option forwardfor
+    http-request set-header X-Forwarded-Proto https if { ssl_fc }
+    server kasmin 127.0.0.1:8080
+```
+
+Traefik needs nothing for Kasmin; the setting gets the address of the Traefik container or its Docker network.
+
+### How Kasmin reads the headers
+
+- **Only from the addresses of the proxy.** From any other address every forwarded header is ignored – also a correct-looking
+  one. A request directly to the server (past the proxy) is counted with its own address.
+- **`X-Forwarded-For`** is read from the right: addresses of the proxy are skipped, the first other one is the visitor. What the
+  browser put in front itself is never used:
+
+  ```
+  browser sends     X-Forwarded-For: 198.51.100.1          (made up)
+  nginx (127.0.0.1) X-Forwarded-For: 198.51.100.1, 203.0.113.7
+  Kasmin            from the right: 203.0.113.7 is not the proxy → visitor 203.0.113.7
+  ```
+
+- **nginx:** without `X-Forwarded-For`, `X-Real-IP` counts. With both, they must name the same visitor (`X-Real-IP` = the
+  last address in `X-Forwarded-For`, as with the lines below); otherwise one of them came from the browser past a proxy that
+  sets only the other, and the address of the connection counts.
+- **Cloudflare:** `CF-Connecting-IP` is the visitor (it replaces `X-Forwarded-For`, which Cloudflare passes on with what the
+  browser sent). Without it, the address of the connection counts.
+- **Scheme, host and port with several values** (Apache *appends* to what the browser sent): the **last** value counts – the
+  one the nearest proxy added. `X-Forwarded-Proto: http, https` from Apache means `https`.
+
+### KASMIN_TRUSTED_PROXIES and the setting
+
+The environment variable `KASMIN_TRUSTED_PROXIES` (comma-separated, for the [container](docker.md#behind-a-reverse-proxy) or a
+server of your own) works as before and is **combined** with the setting:
+
+| Setting | `KASMIN_TRUSTED_PROXIES` | Trusted addresses | Trusted headers |
+|---|---|---|---|
+| off | empty | none | none |
+| off | `10.0.0.5` | 10.0.0.5 | every `X-Forwarded-*` (For, Host, Port, Proto, Prefix, AWS ELB) – as before 02g |
+| nginx, `127.0.0.1` | empty | 127.0.0.1 | those of nginx |
+| nginx, `127.0.0.1` | `10.0.0.5` | 127.0.0.1 **and** 10.0.0.5 | those of nginx (also from 10.0.0.5) |
+| Cloudflare | empty | the list of Cloudflare | those of Cloudflare |
+| Cloudflare | `172.18.0.2` | the list of Cloudflare **and** 172.18.0.2 | those of Cloudflare (also from 172.18.0.2) |
+
+So the setting decides the **headers**, the variable only adds **addresses**. The variable also takes wider ranges (up to
+`0.0.0.0/0`, which trusts everybody – never on a server reachable from the internet) and `PRIVATE_SUBNETS` (every private
+range); entries that are no addresses are ignored and named in the system status (warning).
+
+**Cloudflare in front of a proxy of your own** (Cloudflare → nginx or Traefik → Kasmin) – two ways:
+
+- Choose **Cloudflare** and put the address of your own proxy into `KASMIN_TRUSTED_PROXIES`: it passes `CF-Connecting-IP`
+  on unchanged and adds the address it got the request from to `X-Forwarded-For` (Traefik and Caddy do; nginx with
+  `$proxy_add_x_forwarded_for`). Kasmin takes `CF-Connecting-IP` only when that address is one of Cloudflare's; a request that
+  reaches your proxy past Cloudflare counts with the address of your proxy. Better still, let only Cloudflare reach your proxy
+  (firewall: only the [ranges of Cloudflare](https://www.cloudflare.com/ips/)).
+- Let your proxy find the visitor (nginx: `set_real_ip_from` with the ranges of Cloudflare and `real_ip_header
+  CF-Connecting-IP`; it then sends the visitor in `X-Real-IP` and `X-Forwarded-For`) and choose that proxy in the setting.
+
+### The address list of Cloudflare
+
+The ranges of Cloudflare are **not part of Kasmin**; they change now and then. The cron job (task `kasmin:proxy:check`, every
+hour) asks `https://api.cloudflare.com/client/v4/ips` for them:
+
+- **once a day** (when the stored list is older than 20 hours), and **at once** when an administrator chooses Cloudflare and the
+  list is missing or older than a day (the page says whether it worked);
+- the answer is **checked**: only IPv4 and IPv6 ranges with a prefix, none wider than `/8` or `/16`, at least one IPv4 range,
+  at most 200 – anything else refuses the whole answer;
+- it is stored in the database with its time (system status: *Cloudflare: 22 address ranges from 03.12.2026*);
+- a **failed** request keeps the last list; the next try comes an hour later (Cloudflare chosen) or six hours later (not
+  chosen). After **3 days** without a new list the system status warns, and with Cloudflare chosen the administrators get a
+  notification. New ranges of Cloudflare are not trusted until then;
+- **without any list** Kasmin trusts no header of Cloudflare: every visitor counts with the address of the Cloudflare server.
+  The system status says so (warning).
+
+The list is fetched also when Cloudflare is not chosen – it is needed for the check below. That is one request a day to
+Cloudflare, which sees the address of the server (as GitHub does for the [check for new versions](upgrading.md#checking-for-new-versions-since-0471)).
+The server must reach `api.cloudflare.com` over HTTPS.
+
+### Does the setting fit? The checks
+
+Not on every request. Once a night (from 04:20) the cron job compares the addresses Kasmin recorded during the last day – the
+audit log and, with sessions in the database, the sessions – with the list of Cloudflare; and the **login of an administrator**
+checks the address of its own request at once.
+
+| Situation | Warning | Fixed when |
+|---|---|---|
+| requests come from Cloudflare, the setting is not "Cloudflare" (also nginx without the real address) | **Requests come through Cloudflare** – limits count for many visitors together, the audit log shows Cloudflare | Cloudflare is chosen (at once on saving), or no address of Cloudflare was recorded for a day |
+| setting "Cloudflare" (for a day or longer), no request through Cloudflare for a day | **No request through Cloudflare** – headers of Cloudflare are trusted needlessly | a request or the login of an administrator through Cloudflare, or another kind chosen |
+| setting "Cloudflare", list missing or older than 3 days | **No address list of Cloudflare** / **Address list of Cloudflare outdated** | a new list is fetched, or another kind chosen |
+
+A warning is a **system notification** (mailed **once** to the administrators, [system notifications](system.md#system-notifications)),
+a **yellow notice on every page** of the admin interface for administrators and a line in the
+[system status](system.md#system-status) – from the moment it is found until it is fixed, with the link *Open the proxy
+settings*. It resolves itself. That a request came through Cloudflare is noted without the database: the time of a small file
+next to the compiled settings, touched at most once an hour.
+
+### Cost per request
+
+The settings are needed on every request, before anything else. Kasmin compiles them into a small PHP file,
+`storage/framework/kasmin-proxy.php` (kind, addresses, the list of Cloudflare), which PHP keeps in OPcache. It is written again
+when the settings are saved, when a new list of Cloudflare comes, and every hour by the cron job (e.g. after a restored
+backup). Measured on the PHP of the Docker image (20,000 runs, 22 ranges of Cloudflare): reading the file **0.03 ms**, the same
+query of the settings in SQLite **0.06 ms** – with MariaDB on another server usually 0.1–0.5 ms. Without the file (not
+writable, or before the installation) every request asks the database once instead.
+
+### Behind Cloudflare: 100 seconds
+
+Cloudflare ends a request that has had no answer after **100 seconds** (error 524). Pages of Kasmin answer within 30 seconds.
+The **cron job by its web address** runs its tasks before it answers, within its [budget](#one-call-one-time-budget-for-all-tasks-since-048)
+– up to 240 seconds where the hoster does not stop it. Kasmin adapts by itself: a call that comes **through Cloudflare** (from an
+address of its list, or with Cloudflare chosen through your own proxy) gets **at most 90 seconds** (100 minus 10 %, like a
+measured stop of a hoster); its answer says `"source":"proxy"`. The [measurement of the budget](#how-kasmin-measures-the-budget)
+waits after the answer and is not affected, so a call that comes directly (the cron service calls the address of the server,
+past Cloudflare, or the command line) keeps the full budget.
+
+```
+ cron service ──► Cloudflare ──► /system/cron   budget min(240 s measured, 90 s) = 90 s → answers in time
+ cron service ─────────────────► /system/cron   budget 240 s (directly to the server)
+```
+
+### The set-up script
+
+[kasmin-setup.php](installation.md) answers a wrong access code after a delay that grows per address. It cannot read the
+settings (they are in the database it installs), so:
+
+- a request with `CF-Connecting-IP` from a range of Cloudflare counts with the address of the visitor. The script asks
+  Cloudflare for the ranges only for such a request (5 seconds at most), keeps them a day in `kasmin-setup-cloudflare.php` next
+  to itself (a PHP file that shows nothing over HTTP) and deletes it at the end with the access code;
+- the header from anybody else is ignored; without a list (Cloudflare not reachable) the address of the connection counts;
+- behind a proxy of your own the address of the proxy counts: all visitors share the delay. That makes the script slower for
+  them, never easier to guess – the code has 60 bits, and at most three wrong codes wait at a time.
 
 ## Demo instances
 

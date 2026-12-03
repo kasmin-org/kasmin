@@ -230,11 +230,12 @@ class Cron
 
     /**
      * Runs one call. $probeNow false: a measurement that is due is left to the caller (the web cron answers first and measures
-     * after the answer, see HookController); the answer says so in "probe".
+     * after the answer, see HookController); the answer says so in "probe". $maxSeconds: the budget of this call at most (02g: a
+     * call through Cloudflare; source "proxy").
      *
      * @return array{mode: string, budget: int, source: string, ran: list<string>, failed: list<string>, deferred: list<string>, probe: bool}
      */
-    public function run(bool $probeNow = true): array
+    public function run(bool $probeNow = true, ?int $maxSeconds = null): array
     {
         $started = $this->started = now();
         $this->id = Str::random(12);
@@ -247,6 +248,10 @@ class Cron
         CronBudget::update(['max_execution_time' => (int) ini_get('max_execution_time'), 'time_limit' => $timeLimit, 'mode' => $mode]);
         CronBudget::noteBudget();
         $budget = CronBudget::current();
+        // 02g: a call through Cloudflare must answer within its 100 seconds (HookController); the measurement is not changed.
+        if ($maxSeconds !== null && $budget['seconds'] > $maxSeconds) {
+            $budget = ['seconds' => $maxSeconds, 'source' => 'proxy'];
+        }
         if ($timeLimit) {
             @set_time_limit(CronBudget::cap() + self::GRACE); // PHP's own limit never ends the call before the hoster does
         }

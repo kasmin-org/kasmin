@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureSchemaIsCompatible;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\TrustProxies;
 use App\Support\Accounting\AccountingException;
 use App\Support\System\BootCache;
 use App\Support\System\DatabaseErrors;
@@ -34,11 +35,9 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Behind a reverse proxy: addresses whose X-Forwarded-* headers are trusted (comma-separated).
-        $proxies = array_filter(array_map('trim', explode(',', (string) getenv('KASMIN_TRUSTED_PROXIES'))));
-        if ($proxies !== []) {
-            $middleware->trustProxies(at: array_values($proxies));
-        }
+        // 02g: behind a reverse proxy or Cloudflare – the setting of the global settings and KASMIN_TRUSTED_PROXIES decide which
+        // addresses and headers are trusted (App\Support\Proxy\Proxy).
+        $middleware->replace(Illuminate\Http\Middleware\TrustProxies::class, TrustProxies::class);
         // For every request, also the admin interface, the API and Livewire.
         $middleware->prepend(EnsureSchemaIsCompatible::class);
         $middleware->append(SetLocale::class); // web, API and hooks: the language of the installation
@@ -46,9 +45,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Public forms work in frames of other websites, where browsers send no cookies. They change nothing before the
         // address is confirmed by mail, and they never use a login.
         // Unsubscribing uses signed links, and mail programs send no form token (one-click, RFC 8058).
-        $middleware->validateCsrfTokens(except: ['f/*', 'mail/preferences/*', 'newsletter/unsubscribe/*']);
+        // The set-up script hands the one-time token of /install over from its own page, before Kasmin has a session (02f); the
+        // token itself is the secret – without the right one the request changes nothing.
+        $middleware->validateCsrfTokens(except: ['f/*', 'mail/preferences/*', 'newsletter/unsubscribe/*', 'install/handover']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A wrong field of the installer brings the form back with what was entered – never with the password of the mail server (02b).
+        $exceptions->dontFlash(['smtp_password']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

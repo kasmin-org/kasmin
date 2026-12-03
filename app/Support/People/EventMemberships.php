@@ -21,7 +21,9 @@ use Illuminate\Support\Facades\DB;
  *   open request or an offer), but it begins only on the first day.
  * - Cancelled before the first day it is deleted (it never applied); cancelled later it ends on the day of the cancellation.
  * - When the event is moved, the membership moves with it.
- * - Every event makes its own membership: who comes twice is a member twice and pays twice.
+ * - Every event makes its own membership: who comes twice is a member twice and pays twice. Never two at the same time (02b):
+ *   on days that another membership covers (of any type, e.g. a second event at the same time) none is made; the fee is
+ *   charged all the same (RL3).
  * - The fee is a line of its own on the invoice of the first instalment (Billing); none for members and for a place of 0.
  */
 class EventMemberships
@@ -173,8 +175,9 @@ class EventMemberships
                 $dates = ['starts_on' => $event->starts_at->toDateString(), 'ends_on' => $event->ends_at->toDateString()];
                 if ($membership === null) {
                     $person = Person::query()->find($participation->person_id);
-                    // Already a member of the type on these days (e.g. two events at the same time): no second membership.
-                    if ($person === null || Memberships::overlaps($person, $type->id, $dates['starts_on'], $dates['ends_on'])) {
+                    // Already a membership on these days (e.g. two events at the same time): no second one – a person has at most
+                    // one membership on any day, whatever its type (02b).
+                    if ($person === null || Memberships::overlapsAny($person, $dates['starts_on'], $dates['ends_on'])) {
                         return;
                     }
                     $created = $person->memberships()->create($dates + ['membership_type_id' => $type->id, 'participation_id' => $participation->id, 'joining_fee_cents' => 0, 'joining_fee_installments' => 1]);
@@ -220,12 +223,18 @@ class EventMemberships
             ->whereHas('event', fn ($q) => $q->where('starts_at', '>', now()))->get()->each(fn (Participation $p) => $this->sync($p));
     }
 
-    /** The event was moved: its memberships move with it, those that ended with a cancellation stay as they are. */
+    /**
+     * The event was moved: its memberships move with it, those that ended with a cancellation stay as they are. Then each
+     * registration is checked again (02b): who is a member on the new first day needs none before it begins.
+     */
     public function moved(Event $event): void
     {
-        $memberships = Membership::query()->whereHas('participation', fn ($q) => $q->where('event_id', $event->id)->whereIn('status', self::ACCEPTED))->get();
+        $memberships = Membership::query()->with('participation')->whereHas('participation', fn ($q) => $q->where('event_id', $event->id)->whereIn('status', self::ACCEPTED))->get();
         foreach ($memberships as $membership) {
             $membership->update(['starts_on' => $event->starts_at->toDateString(), 'ends_on' => $event->ends_at->toDateString()]);
+            if ($membership->participation !== null) {
+                $this->sync($membership->participation);
+            }
         }
     }
 }

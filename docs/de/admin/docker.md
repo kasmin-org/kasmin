@@ -61,7 +61,11 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 | `KASMIN_MAIL_RATE_PER_MINUTE`, `_PER_HOUR`, `_PER_DAY` | Grenzen des Anbieters |
 | `KASMIN_IMAP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_SENT_FOLDER` | Antworten und Kopien gesendeter Mails |
 
-Das Standardkonto für Mail in der Datenbank wird auch für die Mails zur Anmeldung verwendet.
+Das Standardkonto für Mail in der Datenbank wird auch für die Mails zur Anmeldung verwendet. Wird im Browser installiert
+(`/install`), zeigen seine Felder zum Mailserver diese Variablen (das Passwort nur als *vorhanden*), und der Mailserver wird
+[geprüft](installation.md#mailserver) – Anmeldung und Testmail an die erste Person mit Administrationsrechten –, bevor etwas
+installiert wird; was das Formular nicht fragt (IMAP, Grenzen, Antwortadresse), kommt aus den Variablen. Eine Installation ohne
+Browser (der Container installiert sich selbst) übernimmt die Variablen wie sie sind, ungeprüft.
 
 ### Container (immer aus der Umgebung gelesen)
 
@@ -72,7 +76,7 @@ Das Standardkonto für Mail in der Datenbank wird auch für die Mails zur Anmeld
 | `KASMIN_TLS` | `auto` (Voreinstellung), `custom`, `letsencrypt`, `selfsigned`, `off` |
 | `KASMIN_TLS_CERT`, `KASMIN_TLS_KEY`, `KASMIN_TLS_WATCH_SECONDS` | eigenes Zertifikat, siehe unten |
 | `KASMIN_LETSENCRYPT_EMAIL`, `KASMIN_ACME_SERVER` | Let's Encrypt, siehe unten |
-| `KASMIN_TRUSTED_PROXIES` | Adressen Ihres Reverse Proxys (durch Beistriche getrennt) |
+| `KASMIN_TRUSTED_PROXIES` | Adressen Ihres Reverse Proxys (durch Beistriche getrennt); kombiniert mit dem Proxy der globalen Einstellungen, siehe [unten](#hinter-einem-reverse-proxy) |
 | `KASMIN_SCHEDULER`, `KASMIN_AUTO_UPGRADE` | standardmäßig `true` |
 
 Diese können nicht aus der Datenbank kommen, weil sie gebraucht werden, um sie zu erreichen oder zu schützen.
@@ -109,8 +113,64 @@ System* und starten Sie den Container neu.
 
 ### Hinter einem Reverse Proxy
 
-`KASMIN_TLS=off` und `KASMIN_TRUSTED_PROXIES=<address of the proxy>`: Der Proxy stellt HTTPS bereit und leitet an Port 80 weiter. Machen Sie
-Port 80 eines solchen Containers nie aus dem Internet erreichbar.
+Das Image hat **keinen eigenen Webserver vor PHP**: Apache mit `mod_php` antwortet direkt auf den Ports 80 und 443, ohne
+`mod_remoteip`. PHP sieht die Adresse der Verbindung, und nur Kasmin entscheidet, welchen weitergeleiteten Kopfzeilen es glaubt –
+nach denselben Regeln wie auf jedem Server ([Hosting → Reverse-Proxys und Cloudflare](hosting.md#reverse-proxy)). Das
+Zugriffsprotokoll von Apache (die Ausgabe des Containers) zeigt daher die Adresse der Verbindung, das Audit-Log von Kasmin die
+Besucher:innen.
+
+```
+ Browser 203.0.113.7 ──► Proxy (Traefik, Caddy, nginx: HTTPS) ──► Container :80   Apache + PHP (Kasmin)
+                         172.30.0.2                                REMOTE_ADDR 172.30.0.2
+                         X-Forwarded-For: 203.0.113.7              vertraute Adresse? ja   → Besucher:in 203.0.113.7
+ irgendwer ─────────────────────────────────────────────────────► Container :80   (Port versehentlich offen)
+                         X-Forwarded-For: 10.0.0.1                 vertraute Adresse? nein → Kopfzeile ignoriert
+```
+
+`KASMIN_TLS=off` (der Proxy stellt HTTPS bereit und leitet an Port 80 weiter), und nennen Sie Kasmin den Proxy – auf einem von
+zwei Wegen oder beiden:
+
+- **Die Einstellung** *Administration → Globale Einstellungen → Proxy*: die Art (Traefik, Caddy, nginx …) und die Adresse oder
+  das Netz des Proxys. Kasmin vertraut genau den Kopfzeilen dieser Art. Empfohlen.
+- **`KASMIN_TRUSTED_PROXIES`** mit der Adresse oder dem Netz des Proxys: wirkt schon vor der ersten Anmeldung und bleibt beim
+  Container. Ohne die Einstellung wird jeder `X-Forwarded-*`-Kopfzeile dieser Adressen vertraut (wie vor 02g); mit der
+  Einstellung kommen ihre Adressen zu denen der Einstellung dazu, mit den Kopfzeilen der gewählten Art.
+
+```yaml
+services:
+  kasmin:
+    image: ghcr.io/kasmin-org/kasmin:latest
+    environment:
+      KASMIN_TLS: "off"
+      KASMIN_TRUSTED_PROXIES: "172.30.0.0/24"   # das Netz des Proxys, unten
+    networks: [proxy]
+  traefik:
+    image: traefik:v3
+    networks: [proxy]
+    # …
+networks:
+  proxy:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+```
+
+Machen Sie Port 80 eines solchen Containers nie aus dem Internet erreichbar: Anfragen am Proxy vorbei zählen zwar mit ihrer
+eigenen Adresse (ihre Kopfzeilen werden ignoriert), umgehen aber, was der Proxy tut.
+
+**Direkt hinter Cloudflare** (Cloudflare erreicht Port 443 des Containers): Wählen Sie **Cloudflare** in der Einstellung; keine
+Variable. Kasmin ruft die Adressbereiche von Cloudflare selbst ab. Stellen Sie den SSL/TLS-Modus von Cloudflare auf
+„Vollständig (streng)“, mit Let's Encrypt oder einem Zertifikat von Cloudflare für den Ursprungsserver (`KASMIN_TLS=custom`).
+
+**Cloudflare vor einem eigenen Proxy:** Wählen Sie **Cloudflare** und setzen Sie `KASMIN_TRUSTED_PROXIES` auf das Netz Ihres
+Proxys; er reicht `CF-Connecting-IP` weiter und hängt die Adresse von Cloudflare an `X-Forwarded-For` an (Traefik tut das).
+Kasmin nimmt `CF-Connecting-IP` nur aus Anfragen, die Ihr Proxy von Cloudflare bekam; lassen Sie Ihren Proxy trotzdem nur
+Verbindungen von Cloudflare annehmen.
+
+**Die Adresse der Verbindung in Docker:** Ein veröffentlichter Port (`ports: "443:443"`) behält normalerweise die Adresse der
+Besucher:innen. Mit dem Userland-Proxy von Docker (rootless Docker, manche IPv6-Einrichtungen) scheint jede Verbindung vom
+Gateway des Docker-Netzes zu kommen (z. B. `172.17.0.1`). Dann kann Kasmin die Besucher:innen ohne einen Proxy, der Kopfzeilen
+sendet, nicht kennen – tragen Sie das Gateway **nicht** als Proxy ein: Es würde Kopfzeilen vertrauen, die jede:r senden kann.
 
 ### Weitere Zertifizierungsstellen
 

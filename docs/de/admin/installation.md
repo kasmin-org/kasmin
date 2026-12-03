@@ -31,19 +31,51 @@ keine Bedingung.
 
 > Schritt für Schritt, mit der ersten Anmeldung und der Ersteinrichtung: [Erste Schritte](../getting-started/overview.md).
 
-1. Legen Sie in der Verwaltungsoberfläche Ihres Hostings eine leere MariaDB-/MySQL-Datenbank an.
-2. Laden Sie `installer/kasmin-setup.php` aus dem Repository herunter und laden Sie die Datei auf Ihren Webspace hoch.
-3. Öffnen Sie sie im Browser. Sie fragt nach einem **Zugangscode**, den sie in die Datei `kasmin-setup-code.php` neben dem
-   Skript geschrieben hat: Lesen Sie ihn über FTP oder den Dateimanager Ihres Hostings. So kann nur installieren, wer
-   Zugriff auf den Webspace hat. Siehe [Der Zugangscode](#der-zugangscode-des-setup-skripts) unten. Erst nach dem richtigen
-   Code lädt die Seite die Versionen von GitHub (seit 0.47.2); der Code öffnet die Seite in Ihrem Browser für 30 Minuten.
-4. Wählen Sie eine Version (die letzten 10 Versionen werden mit Datum und Änderungen angeführt) – oder, nur zum Testen, haken Sie den
-   *Entwicklungsmodus* an und wählen Sie die Entwicklungsversion eines Branches (seit 0.47 hat nur `develop` eine).
-5. Geben Sie das Zielverzeichnis und die Daten der Datenbank ein. Das Skript prüft die Datenbank (InnoDB, **MariaDB 10.11
-   oder MySQL 8.4** oder neuer), lädt das Paket **nur über HTTPS und nur aus den Versionen von Kasmin auf GitHub**
-   herunter, **prüft seine SHA-256-Prüfsumme** (ein Paket ohne Prüfsumme wird nie installiert), entpackt es und schreibt
-   die Konfigurationsdatei `.env`. Am Ende zeigt es eine Adresse wie `https://lager.example.org/install?token=3f9c…` –
-   **notieren Sie sie**: Sie enthält das [Einmal-Token](#das-einmal-token-von-install) des nächsten Schritts.
+Seit Paket 02f braucht das Setup-Skript nur einen leeren Ordner: **in den leeren Ordner Ihrer Domain hochladen, innerhalb von
+60 Minuten öffnen, fertig.** Kein Zugangscode per FTP, kein zweiter Ordner, kein Umstellen des Wurzelverzeichnisses.
+
+```text
+Ihr Webspace (FTP)                           Browser
+─────────────────────────────────────        ──────────────────────────────────────────────────────
+kasmin/        ← leer, die Domain
+│                kasmin.example.org
+│                zeigt hierher
+└─ kasmin-setup.php   ← 1. hochladen
+                                             2. innerhalb von 60 Minuten:
+                                                https://kasmin.example.org/kasmin-setup.php
+                                                Version, Datenbank (localhost), Mailserver
+                                                → „Herunterladen, prüfen und entpacken“
+kasmin/        ← 3. Kasmin liegt im selben Ordner
+├─ .htaccess        gibt jede Anfrage an public/ weiter
+├─ .env             Konfiguration – nie ausgeliefert
+├─ app/ config/ storage/ vendor/ …
+└─ public/          index.php, Stile, Skripte
+   (kasmin-setup.php und kasmin-setup-code.php sind gelöscht)
+                                             4. /install öffnet sich von selbst:
+                                                Organisation, erste Person mit Administrationsrechten
+                                                → Anmeldelink per Mail
+```
+
+1. Legen Sie in der Verwaltungsoberfläche Ihres Hostings eine leere MariaDB-/MySQL-Datenbank an und notieren Sie Host (auf
+   Webhosting fast immer `localhost`), Name, Benutzer und Passwort.
+2. Lassen Sie die Domain oder Subdomain für Kasmin (z. B. `kasmin.example.org`) auf einen **neuen, leeren Ordner** zeigen
+   (z. B. `kasmin/`). Kasmin braucht eine eigene Domain oder Subdomain; in einem Unterordner einer anderen Website läuft es
+   nicht.
+3. Laden Sie `installer/kasmin-setup.php` aus dem Repository herunter und laden Sie die Datei in diesen Ordner hoch (FTP, FTPS
+   oder der Dateimanager Ihres Hostings).
+4. Öffnen Sie `https://kasmin.example.org/kasmin-setup.php` im Browser **innerhalb von 60 Minuten nach dem Hochladen**. Mit
+   einer Datenbank auf dem Webserver selbst oder im internen Netz Ihres Hostings (`localhost` und Ähnliches) ist kein
+   Zugangscode nötig. Später, oder mit einer Datenbank anderswo, fragt das Skript nach einem Zugangscode aus einer Datei auf
+   Ihrem Webspace und sagt, warum – siehe
+   [Typische Probleme bei der Installation](installation-problems.md#der-zugangscode-wann-das-skript-danach-fragt).
+5. Wählen Sie eine Version (die letzten 10 Versionen werden mit Datum und Änderungen angeführt) – oder, nur zum Testen, haken
+   Sie den *Entwicklungsmodus* an und wählen Sie die Entwicklungsversion eines Branches (seit 0.47 hat nur `develop` eine).
+6. Geben Sie die Daten der Datenbank ein. Das Skript prüft die Datenbank (InnoDB, **MariaDB 10.11 oder MySQL 8.4** oder
+   neuer), lädt das Paket **nur über HTTPS und nur aus den Versionen von Kasmin auf GitHub** herunter, **prüft seine
+   SHA-256-Prüfsumme** (ein Paket ohne Prüfsumme wird nie installiert), entpackt es **in denselben Ordner** und schreibt die
+   Konfigurationsdatei `.env`. Die `.htaccess` des Ordners gibt jede Anfrage an den Unterordner `public/` darin weiter – in
+   keiner Adresse von Kasmin steht `/public`. Danach **löscht sich das Skript selbst** samt seiner Code-Datei
+   `kasmin-setup-code.php`.
    In den Daten der Datenbank ist jedes Zeichen erlaubt (ein Passwort wie `a\b$c"d#e` wird so geschrieben, dass Kasmin es
    genau so zurückliest) – außer dem, was Kasmin aus `.env` anders lesen würde: Zeilenumbrüche und andere Steuerzeichen,
    die Wörter `true`, `false`, `empty` und `null` (auch in Klammern, in beliebiger Schreibung) und ein Wert in passenden
@@ -57,25 +89,42 @@ keine Bedingung.
      oder mehr zufällige Buchstaben und Ziffern aus einem Passwort-Manager.
    - **Benutzername oder Name der Datenbank:** Legen Sie dort eine Datenbank (oder einen Benutzer) mit einem anderen Namen an
      und starten Sie die Einrichtung damit erneut.
-6. Richten Sie das Wurzelverzeichnis Ihrer Domain auf den Ordner `public` im Zielverzeichnis (siehe
-   [Hosting → Der Ordner der Domain](hosting.md#der-ordner-der-domain-public), falls Ihr Hosting das nicht kann) und
-   öffnen Sie die Adresse mit dem Token:
-   Name der Organisation, **Sprache** (Deutsch oder Englisch – die eine Sprache der Installation, siehe
+
+   Optional tragen Sie hier schon den **Mailserver (SMTP)** ein: Das Skript prüft ihn (Anmeldung und eine Testmail an Ihre
+   Adresse), bevor es etwas herunterlädt, und schreibt ihn für den nächsten Schritt in `.env` – siehe
+   [Mailserver](#mailserver). Leer gelassen fragt `/install` danach.
+7. Der **Installationsassistent `/install` öffnet sich von selbst**: Das Skript übergibt sein
+   [Einmal-Token](#das-einmal-token-von-install) im Hintergrund – Sie sehen oder kopieren es nie. Geben Sie den
+   Namen der Organisation, **Sprache** (Deutsch oder Englisch – die eine Sprache der Installation, siehe
    [System](system.md#sprache)), die [**Vorlage**](#vorlagen) (*Kinder- und Jugendlager* oder *Verein ohne Kinder*),
    **Standardinhalte** in dieser Sprache (oder keine – nicht empfohlen), ob die [**Buchhaltung**](#buchhaltung) verwendet wird –
-   dann die Häkchen *Budgets*, *Kostenstellen* und *Fonds* – und die erste Person mit Administrationsrechten. Bestätigen Sie unter dem Formular den [Haftungsausschluss](#haftungsausschluss);
+   dann die Häkchen *Budgets*, *Kostenstellen* und *Fonds* –, die erste Person mit Administrationsrechten und den
+   [**Mailserver**](#mailserver) an (vorausgefüllt mit dem, was Sie im Skript eingetragen haben), den er prüft, bevor er etwas
+   installiert: Angemeldet wird mit Link oder Code per Mail.
+   Bestätigen Sie unter dem Formular den [Haftungsausschluss](#haftungsausschluss);
    ohne Bestätigung wird nichts installiert. Der Installer prüft auch, dass die Datenbank InnoDB kann, und bricht sonst
    mit einer klaren Meldung ab.
-7. **Den Cronjob einrichten** (Pflicht): Ohne ihn geht keine Mail hinaus, auch kein Anmeldecode. Ohne SSH: `KASMIN_HOOK_TOKEN`
+8. **Den Cronjob einrichten** (Pflicht): Ohne ihn geht keine Mail der Warteschlange hinaus (Erinnerungen, Rechnungen,
+   Aussendungen); nur die Mails mit Anmeldelinks und -codes gehen sofort. Ohne SSH: `KASMIN_HOOK_TOKEN`
    (mindestens 32 zufällige Zeichen) in `.env` eintragen und den Cronjob des Hostings alle 5 Minuten (oder jede Minute)
    `https://<Ihre Domain>/system/cron?token=<Token>` aufrufen lassen – siehe
    [Hosting → Der Cronjob](hosting.md#der-cronjob-erforderlich), mit den typischen Fehlern.
-8. Nach der ersten Anmeldung: **den Schlüssel der Installation sichern** (*Administration → System → Systemstatus →
+9. Nach der ersten Anmeldung: **den Schlüssel der Installation sichern** (*Administration → System → Systemstatus →
    Schlüssel sichern*). Er ist in keinem Backup enthalten; ohne ihn lassen sich Sicherheitsblätter und IBANs nach dem
    Verlust des Servers nicht mehr lesen – siehe [System → Schlüssel sichern](system.md#schlüssel-sichern). Kasmin
    erinnert die Administrator:innen, bis es erledigt ist.
 
+**Für Fachleute: das Wurzelverzeichnis auf `public/`.** Die Domain stattdessen auf den Unterordner `public/` zu richten (wie
+vor 02f, und der Weg für nginx), funktioniert weiterhin: Installieren Sie wie oben und stellen Sie danach den Ordner der
+Domain auf `kasmin/public` – sonst ändert sich nichts, die Adressen bleiben gleich. Siehe
+[Hosting → Der Ordner der Domain](hosting.md#der-ordner-der-domain-public).
+
 ### Der Zugangscode des Setup-Skripts
+
+Seit 02f fragt das Skript nur in zwei Fällen nach dem Code: **mehr als 60 Minuten nach dem Hochladen** oder mit einer
+**Datenbank, die nicht lokal ist** – die Regeln und was die Seite dann sagt, stehen in
+[Typische Probleme bei der Installation](installation-problems.md#der-zugangscode-wann-das-skript-danach-fragt). Ohne den
+Code könnte eine fremde Person, die die Seite findet, Kasmin mit einer eigenen Datenbank in Ihren Ordner entpacken.
 
 Seit 0.46.2 steht der Code in einer **PHP-Datei** (`kasmin-setup-code.php`), die gleich an ihrem Anfang endet: Ruft jemand
 sie im Browser auf, führt der Webserver sie aus und zeigt **nichts**. Über FTP gelesen sieht sie so aus:
@@ -114,14 +163,17 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
   30 Minuten offen) – so sperren Sie einen Code aus, den jemand anderer gesehen hat.
 - Ältere Versionen schrieben den Code in `kasmin-setup-code.txt`, eine Datei, die der Webserver jeder Person auslieferte,
   die danach fragte. Das Skript löscht eine solche Datei, wenn es startet.
-- *Dieses Setup-Skript danach löschen* (standardmäßig angehakt) löscht das Skript und die Code-Datei, sobald Kasmin
-  entpackt ist.
+- Sobald Kasmin entpackt ist, **löscht das Skript sich selbst und die Code-Datei immer** (seit 02f; vorher ein Häkchen,
+  das standardmäßig gesetzt war). Im Ordner von Kasmin gibt dessen `.htaccess` ohnehin jede Anfrage an `public/` weiter,
+  beide wären also nicht mehr aufrufbar; lässt der Webspace das Löschen nicht zu, nennt die Seite sie und bittet, sie per
+  FTP zu löschen.
 
 **Die Release-Liste und das Limit von GitHub (seit 0.47.1).** Das Skript liest die Liste der Versionen von GitHub. GitHub
 beantwortet ohne Anmeldung höchstens **60 Abfragen pro Stunde von einer IP-Adresse** – und bei Shared Hosting gehen viele
 Kundinnen und Kunden über dieselbe Adresse hinaus, das Limit können also andere aufbrauchen. Das Skript fragt GitHub deshalb
 **erst nach dem richtigen Zugangscode** (seit 0.47.2 – vorher fragte jeder Aufruf der Seite, auch der einer fremden Person,
-die nur ihre Adresse kannte), höchstens **einmal je Aufruf** der Seite und merkt sich die Liste **10 Minuten** in der PHP-Sitzung Ihres Browsers (nicht in
+die nur ihre Adresse kannte) oder in den ersten 60 Minuten nach dem Hochladen (seit 02f, wenn die Seite ohne Code arbeitet),
+höchstens **einmal je Aufruf** der Seite und merkt sich die Liste **10 Minuten** in der PHP-Sitzung Ihres Browsers (nicht in
 einer Datei: dort kann sie niemand sonst ändern); Neuladen, Sprachwechsel oder Installieren in dieser Zeit fragen niemanden.
 Ist das Limit erreicht, sagt die Seite das mit der Uhrzeit, zu der es endet, z. B. *GitHub erlaubt wieder Abfragen um 14:37
 (13:37 UTC), in etwa 23 Minuten; laden Sie die Seite dann neu* – und sie fragt vorher nicht noch einmal. Die Kommandozeile
@@ -152,16 +204,94 @@ selbst zur ersten Administratorin oder zum ersten Administrator machen. Seit 0.4
 
 | Wie Kasmin entpackt wurde | Wo das Token steht |
 |---|---|
-| Setup-Skript im Browser | die Adresse, die es am Ende zeigt (`…/install?token=…`); auch `KASMIN_INSTALL_TOKEN` in der Datei `.env` des Zielverzeichnisses (FTP) |
+| Setup-Skript im Browser | übergibt das Skript selbst an `/install` (seit 02f: in einer POST-Anfrage an `/install/handover`, nie in einer Adresse – also weder im Zugriffsprotokoll des Webservers noch im Verlauf des Browsers oder in einem Referer); auch `KASMIN_INSTALL_TOKEN` in der Datei `.env` des Ordners von Kasmin (FTP) |
 | Setup-Skript auf der Kommandozeile | die letzte Zeile seiner Ausgabe; auch in `.env` |
 | ZIP von Hand hochgeladen, ohne das Skript | Kasmin schreibt beim ersten Aufruf von `/install` eines in `storage/app/private/install-token.txt` – lesen Sie es über FTP oder den Dateimanager Ihres Hostings |
 | Docker | das Protokoll des Containers: `docker logs kasmin` zeigt `Not installed yet: open https://…/install?token=…`; oder setzen Sie die Variable `KASMIN_INSTALL_TOKEN` selbst |
 
-Ohne Token zeigt `/install` eine Seite, die erklärt, wo es steht, mit einem Feld zum Eintippen (Antwort `403`). Mit dem
+Ohne Token zeigt `/install` eine Seite, die erklärt, wo es steht, mit einem Feld zum Eintippen (Antwort `403`; seit 02f
+wird auch das Feld per POST gesendet). Mit dem
 richtigen Token öffnet sich das Formular; das Token gilt, bis die Installation fertig ist, danach ist `/install` für immer
 geschlossen (es leitet nur noch auf die Startseite um), die Datei `install-token.txt` wird gelöscht und seit 0.47.1 die Zeile
 `KASMIN_INSTALL_TOKEN` aus der `.env` entfernt (jede andere Zeile der Datei bleibt, wie sie ist; eine Installation von 0.46.2
 bis 0.47.0 verliert sie mit ihrem nächsten Update). Für all das ist keine Shell nötig.
+
+### Mailserver
+
+Bei Kasmin melden Sie sich mit einem Link oder Code per Mail an – auch die erste Person mit Administrationsrechten, gleich nach
+der Installation. Auf Webhosting braucht diese Mail den **Postausgangsserver (SMTP)** eines Postfachs; die Daten nennt Ihr
+Hosting oder Mail-Anbieter (oft in der Hilfe für Mailprogramme). Deshalb fragt `/install` danach (optional
+auch schon das Setup-Skript), **prüft ihn, bevor etwas installiert wird**, und speichert ihn als Mailkonto der
+Installation – dasselbe wie unter *Verwaltung → E-Mail-Versand* ([Mail](mail.md#versand-mailkonto-und-absender)), das
+Passwort verschlüsselt mit dem Schlüssel der Installation.
+
+| Feld | Beispiel | Hinweis |
+|---|---|---|
+| Server (Host) | `smtp.example.org` | ein Hostname, ohne `https://` und ohne Port |
+| Verschlüsselung | *TLS (SSL), meist Port 465* oder *STARTTLS, meist Port 587* | Kasmin sendet **nur verschlüsselt** und prüft das Zertifikat; eine unverschlüsselte Wahl gibt es nicht |
+| Port | `465` | leer: 465 bei TLS, 587 bei STARTTLS |
+| Benutzername | `lager@example.org` | oft die Mailadresse; leer, wenn der Server keine Anmeldung braucht |
+| Passwort | | wird verschlüsselt gespeichert; nach einem Fehler erneut eingeben (das Formular behält es nie) |
+| Absenderadresse | `lager@example.org` | viele Server senden nur mit der Adresse des Postfachs |
+| Absendername | `Beispiel-Lager` | leer: der Name der Organisation |
+
+**Die Prüfung.** Bei *Installieren* verbindet sich Kasmin mit dem Server (höchstens 10 Sekunden), meldet sich an und schickt
+eine **Testmail an die Adresse der ersten Person mit Administrationsrechten**. Erst dann wird etwas installiert:
+
+```text
+/install ── Installieren ──▶ verbinden + verschlüsseln ──▶ anmelden ──▶ Testmail an die erste Admin-Person ──▶ installieren
+                                    │                          │                 │                             „Die Testmail an
+                                    ▼                          ▼                 ▼                              admin@… wurde verschickt."
+                     „hat die Verbindung oder die Anmeldung    „hat die Testmail an admin@… abgelehnt:
+                      nicht angenommen: 535 5.7.8 …"            550 5.7.1 Sender address rejected"
+                                    └────────── das Formular kommt zurück: korrigieren und erneut versuchen ──────────┘
+```
+
+- Eine fehlgeschlagene Prüfung nennt den Schritt und die Antwort des Servers (z. B. *535 5.7.8 Authentication failed*:
+  Benutzer oder Passwort falsch; *Connection could not be established*: Server, Port oder Verschlüsselung falsch, oder das
+  Hosting sperrt den Port; *Sender address rejected*: die Adresse des Postfachs als Absender verwenden). Es wird nichts
+  installiert, das Formular behält die Eingaben – außer dem Passwort.
+- **Ohne Prüfung installieren** (ein Häkchen unter den Feldern): nur, wenn Sie sicher sind, dass die Daten stimmen, z. B. wenn
+  der Server den Webserver nicht hereinlässt, für andere aber funktioniert. Die Seite nach der Installation warnt dann, dass
+  die Anmeldemail womöglich nicht ankommt.
+- **Jetzt keinen Mailserver:** Die zweite Wahl installiert ohne. Auf Webhosting geht die Anmeldemail dann nirgendwohin – die
+  Seite nach der Installation sagt das; siehe *Danach* unten.
+- **Direkter Versand** (ohne SMTP, an den Mailserver jeder Empfängerin und jedes Empfängers) ist eine Einstellung unter
+  *E-Mail-Versand*, nicht des Installers: Er lässt sich nicht verlässlich prüfen – ob solche Mails ankommen oder im Spam landen,
+  entscheiden die empfangenden Server, und viele Hoster sperren den Port –, und die Mails mit Anmeldelinks brauchen immer SMTP.
+
+**Aus dem Setup-Skript.** Haben Sie den Mailserver in `kasmin-setup.php` eingetragen, hat es ihn schon geprüft (Anmeldung und
+Testmail, vor dem Herunterladen) und als `KASMIN_MAIL_HOST`, `KASMIN_MAIL_PORT`, `KASMIN_MAIL_ENCRYPTION`,
+`KASMIN_MAIL_USERNAME`, `KASMIN_MAIL_PASSWORD`, `KASMIN_MAIL_FROM_ADDRESS`, `KASMIN_MAIL_FROM_NAME` und `KASMIN_ADMIN_EMAIL`
+in `.env` geschrieben. `/install` füllt seine Felder damit (das Passwort nur als *vorhanden*: Feld leer lassen, um es zu
+verwenden), prüft noch einmal und entfernt die Zeilen nach der Installation aus `.env` – ab dann zählt nur die Datenbank. Ein
+Passwort, das `.env` nicht halten kann (Zeilenumbrüche, `true`, `false`, `empty`, `null`, ein Wert in Anführungszeichen),
+lehnt das Skript ab, mit dem Hinweis, den Mailserver stattdessen in `/install` einzutragen, wo jedes Zeichen möglich ist.
+
+**Danach.** Nach der ersten Anmeldung ändert *Verwaltung → E-Mail-Versand* alles (auch IMAP, Grenzen, DKIM). Kann sich noch
+niemand anmelden:
+
+- *Kein Mailserver* wurde gewählt: Tragen Sie ihn per FTP in die Datei `.env` im Ordner von Kasmin ein – er gilt, solange in
+  der Datenbank kein Mailkonto gespeichert ist:
+
+  ```ini
+  MAIL_MAILER=smtp
+  MAIL_SCHEME=smtps
+  MAIL_HOST=smtp.example.org
+  MAIL_PORT=465
+  MAIL_USERNAME=lager@example.org
+  MAIL_PASSWORD="das Passwort"
+  MAIL_FROM_ADDRESS=lager@example.org
+  MAIL_FROM_NAME="Beispiel-Lager"
+  ```
+
+  Für STARTTLS auf Port 587: `MAIL_SCHEME=smtp` und `MAIL_PORT=587`. Fordern Sie dann den Anmeldelink erneut an und tragen Sie
+  den Mailserver nach der Anmeldung unter *E-Mail-Versand* ein (die Zeilen in `.env` braucht es dann nicht mehr).
+- Der Mailserver wurde *ohne Prüfung* gespeichert und ist falsch: Das gespeicherte Mailkonto zählt vor `.env`. Korrigieren Sie
+  in der Datenbank-Verwaltung Ihres Hostings (z. B. phpMyAdmin) die Spalten `smtp_host`, `smtp_port`, `smtp_encryption`
+  (`ssl` oder `tls`) und `smtp_username` der Tabelle `mail_accounts`. Das Passwort ist verschlüsselt gespeichert und lässt
+  sich dort nicht eintippen: Ist es falsch, löschen Sie die Zeilen von `sender_profiles` und danach von `mail_accounts` (nach
+  der Installation gibt es je eine) und verwenden Sie die Zeilen in `.env` wie oben.
 
 ## Mit Docker
 
@@ -178,11 +308,24 @@ php kasmin-setup.php --target=/srv/kasmin --db-host=localhost --db-name=kasmin -
 cd /srv/kasmin && php artisan kasmin:install
 ```
 
+Der Zielordner muss leer sein oder darf noch nicht bestehen. Richten Sie die Domain auf ihn (seine `.htaccess` gibt jede
+Anfrage an `public/` weiter) oder, bei nginx, auf seinen Unterordner `public/`
+([warum](installation-problems.md#server-die-htaccess-nicht-beachten-nginx)). Auf der Kommandozeile ist kein Zugangscode
+nötig: Wer sie ausführen kann, hat den Webspace ohnehin. `--db-host` nimmt auch einen Unix-Socket als Pfad
+(`--db-host=/run/mysqld/mysqld.sock`; in `.env` als `DB_SOCKET` geschrieben).
+
 `kasmin:install` fragt nach der [Vorlage](#vorlagen) (`--template=camp` oder `--template=club` ohne Frage; ein Skript ohne
 Terminal bekommt das Lager), nach der [Buchhaltung](#buchhaltung) (`--accounting`, `--budgets`, `--cost-centers`, `--funds` mit
-`yes` oder `no` ohne Fragen), zeigt den Haftungsausschluss und fragt nach der Bestätigung; `--accept-disclaimer` bestätigt
+`yes` oder `no` ohne Fragen), nach dem [Mailserver](#mailserver) (`--smtp-host`, `--smtp-port`, `--smtp-encryption=ssl|tls`,
+`--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; geprüft wie in `/install` – eine fehlgeschlagene
+Prüfung hält ein Skript an und bietet im Terminal an, die Daten zu korrigieren, sie ohne Prüfung zu speichern oder ohne
+weiterzumachen; `--skip-mail-test` speichert sie ungeprüft, `--no-mail` installiert ohne Mailserver; ein Skript ohne Terminal
+und ohne `--smtp-host` installiert ohne, mit einer Warnung), zeigt den Haftungsausschluss und fragt nach der Bestätigung; `--accept-disclaimer` bestätigt
 ihn ohne Frage (für Skripte). Ein Skript ohne Terminal, das die Option nicht mitgibt, installiert trotzdem, und eine
 Administratorin oder ein Administrator bestätigt den Haftungsausschluss auf der Systemseite (*Über Kasmin*).
+
+Das Setup-Skript nimmt den Mailserver mit denselben Optionen und `--admin-email` (die Adresse der Testmail) und schreibt ihn
+für `/install` und `kasmin:install` in `.env` (beide übernehmen ihn von dort).
 
 `php kasmin-setup.php --list` zeigt die Versionen, `--list-branches` die Entwicklungs-Builds, `--release=v0.1.0` oder
 `--branch=develop` wählt eine aus, `--source=file.zip` installiert ein lokales Paket (das verwenden die CI-Tests). Ein

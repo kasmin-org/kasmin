@@ -11,12 +11,21 @@
  *   php kasmin-setup.php --target=/path/to/kasmin [--release=v0.1.0 | --branch=develop | --source=file.zip [--sha256=file|hash]]
  *       --db-host=127.0.0.1 --db-port=3306 --db-name=kasmin --db-user=kasmin --db-password=secret
  *       [--db-driver=mariadb|mysql] [--app-url=https://example.org]
+ *       [--smtp-host=smtp.example.org --smtp-encryption=ssl|tls [--smtp-port=465] [--smtp-username=…] [--smtp-password=…]
+ *        --mail-from=camp@example.org [--mail-from-name=…] --admin-email=admin@example.org [--skip-mail-test]]
+ *   The mail server is optional here: given, it is tested (login and a test mail to --admin-email) and written to .env for
+ *   /install, which asks for it otherwise (02b).
  *   A package without a SHA-256 checksum is never installed (--source: the file <zip>.sha256 next to it, or --sha256).
  *
- * In the browser the script asks for an access code that only someone with access to the web space can read: it is in
+ * 02f (simple install): upload the script into the EMPTY folder the domain points to and open it there; Kasmin is unpacked into
+ * that same folder (its .htaccess passes every request to public/, so no address contains "/public"). Within 60 minutes after
+ * the upload (the modification time of this file) and with a local database (ks_database_locality()) no access code is needed;
+ * at the end the script deletes itself and hands the one-time token of /install over in a POST request (ks_handover_form()).
+ *
+ * Otherwise the script asks in the browser for an access code that only someone with access to the web space can read: it is in
  * the file kasmin-setup-code.php next to the script (a PHP file that shows nothing when it is called over HTTP). Every
  * wrong code is answered only after a delay (2 seconds, a little longer for every further wrong code from the same
- * address); nobody can lock the script for others. Deleting kasmin-setup-code.php via FTP creates a new code. Only after
+ * address; behind Cloudflare the address of the visitor, 02g: ks_client_address()); nobody can lock the script for others. Deleting kasmin-setup-code.php via FTP creates a new code. Only after
  * the right code does the script ask GitHub for the releases (0.47.2): a stranger who calls the page uses up none of the
  * 60 requests per hour that GitHub allows the IP address of the server, which other customers of the hoster share.
  *
@@ -46,9 +55,35 @@ const KASMIN_RELEASES_TTL = 600;
 const KASMIN_UNLOCK_TTL = 1800;
 // The values of .env that come from the form or the command line (ks_check_env_values()).
 const KASMIN_ENTERED_ENV = ['APP_URL', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'];
+// The mail server (02b, review 0.50 / 1A): written to .env for /install, which shows it, tests it again and stores it in the
+// database (then the lines are removed). Key of the form => name in .env.
+const KASMIN_MAIL_ENV = ['host' => 'KASMIN_MAIL_HOST', 'port' => 'KASMIN_MAIL_PORT', 'encryption' => 'KASMIN_MAIL_ENCRYPTION', 'username' => 'KASMIN_MAIL_USERNAME',
+    'password' => 'KASMIN_MAIL_PASSWORD', 'from_address' => 'KASMIN_MAIL_FROM_ADDRESS', 'from_name' => 'KASMIN_MAIL_FROM_NAME', 'admin_email' => 'KASMIN_ADMIN_EMAIL'];
+// Seconds to wait for the mail server: the request of the web page must end within 30 seconds.
+const KASMIN_SMTP_TIMEOUT = 10;
+// 02f: within this many seconds after the upload (modification time of this file) a local database needs no access code. A time
+// more than KASMIN_UPLOAD_CLOCK_SKEW seconds in the future (an FTP program that kept the time of the original file on a wrong
+// clock) counts as no upload time: the code is needed.
+const KASMIN_UPLOAD_WINDOW = 3600;
+const KASMIN_UPLOAD_CLOCK_SKEW = 300;
+// 02f: what may already be in the folder Kasmin is unpacked into, besides this script and its code file: what hosters put into
+// a new folder (the folder for renewing the HTTPS certificate, a CGI folder, PHP settings, a placeholder page, an error log).
+// Anything else means the folder is not empty – Kasmin is never unpacked over another website.
+const KASMIN_TOLERATED = ['.well-known', 'cgi-bin', '.user.ini', 'php.ini', '.ftpquota', 'error_log', 'index.html', 'index.htm', '.htaccess'];
+// 02f: the working folder of the script in the target (download and unpacking); removed at the end, also after an error.
+const KASMIN_WORK_PREFIX = '.kasmin-setup-';
 // The oldest database servers Kasmin supports (0.46.2): the oldest versions that still receive security updates.
 const KASMIN_MIN_MARIADB = '10.11';
 const KASMIN_MIN_MYSQL = '8.4';
+// 02g: behind Cloudflare every request comes from a server of Cloudflare. The delay after a wrong access code counts per visitor
+// only when the request comes from an address range of Cloudflare: then CF-Connecting-IP is the address of the visitor. The
+// ranges are asked from Cloudflare (only when a request has this header) and kept in this file next to the script for a day;
+// after a failed request the script asks again after KASMIN_CLOUDFLARE_RETRY seconds at the earliest.
+const KASMIN_CLOUDFLARE_FILE = 'kasmin-setup-cloudflare.php';
+const KASMIN_CLOUDFLARE_URL = 'https://api.cloudflare.com/client/v4/ips';
+const KASMIN_CLOUDFLARE_TTL = 86400;
+const KASMIN_CLOUDFLARE_RETRY = 600;
+const KASMIN_CLOUDFLARE_TIMEOUT = 5;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Shared functions
@@ -82,8 +117,8 @@ function ks_check_rate_limit(int $status, array $headers, ?int $now = null): voi
     throw new KasminRateLimited(min(max($reset, $now + 60), $now + 3600));
 }
 
-/** Downloads over HTTPS only – also every redirect – with the certificate checked. */
-function ks_http_get(string $url): string
+/** Downloads over HTTPS only – also every redirect – with the certificate checked; at most $timeout seconds. */
+function ks_http_get(string $url, int $timeout = 300): string
 {
     $headers = ['User-Agent: kasmin-setup', 'Accept: application/vnd.github+json'];
     $received = [];
@@ -107,7 +142,7 @@ function ks_http_get(string $url): string
             CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_TIMEOUT => 300,
+            CURLOPT_TIMEOUT => $timeout,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
         ]);
@@ -126,7 +161,7 @@ function ks_http_get(string $url): string
             throw new RuntimeException("Only HTTPS downloads are allowed: {$url}");
         }
         $context = stream_context_create([
-            'http' => ['header' => implode("\r\n", $headers), 'timeout' => 300, 'follow_location' => 0, 'ignore_errors' => true],
+            'http' => ['header' => implode("\r\n", $headers), 'timeout' => $timeout, 'follow_location' => 0, 'ignore_errors' => true],
             'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
         ]);
         $body = @file_get_contents($url, false, $context);
@@ -308,34 +343,129 @@ function ks_download_and_verify(string $zipUrlOrFile, ?string $sha, string $tmpD
     return $file;
 }
 
-function ks_extract(string $zipFile, string $target): void
+/**
+ * The entries of the target folder that may stay (02f): this script and its code file ($keep), what hosters put into a new
+ * folder (KASMIN_TOLERATED) and working folders of the script. Anything else: the folder is not empty, nothing is unpacked –
+ * Kasmin never lands over another website. Returns the entries that are there.
+ *
+ * @param  list<string>  $keep
+ * @return list<string>
+ */
+function ks_check_target(string $target, array $keep = []): array
 {
-    if (is_dir($target) && count(array_diff((array) scandir($target), ['.', '..'])) > 0) {
-        throw new RuntimeException("The target directory is not empty: {$target}");
+    if (! is_dir($target)) {
+        return [];
     }
-    $zip = new ZipArchive();
+    $entries = array_values(array_diff((array) scandir($target), ['.', '..']));
+    $allowed = array_merge(KASMIN_TOLERATED, $keep, [KASMIN_CODE_FILE]);
+    $foreign = array_values(array_filter($entries, static fn ($e): bool => ! in_array($e, $allowed, true) && ! str_starts_with((string) $e, KASMIN_WORK_PREFIX)));
+    if ($foreign !== []) {
+        $list = implode(', ', array_slice($foreign, 0, 10)).(count($foreign) > 10 ? ', …' : '');
+        throw new RuntimeException("The folder is not empty: {$target} contains {$list}. Kasmin is unpacked only into an empty folder (besides the set-up script) – create a new, empty folder for the domain and upload the script there, or delete these files via FTP. / Der Ordner ist nicht leer: {$target} enthält {$list}. Kasmin wird nur in einen leeren Ordner entpackt (außer dem Setup-Skript) – legen Sie einen neuen, leeren Ordner für die Domain an und laden Sie das Skript dorthin hoch, oder löschen Sie diese Dateien per FTP.");
+    }
+
+    return array_map('strval', $entries);
+}
+
+/**
+ * Unpacks the package into $target (02f: also the folder of this script). The ZIP is first unpacked into $staging (a working
+ * folder inside $target, so that moving is only renaming), then every entry of its top level is moved into $target – the
+ * .htaccess first, so that from the moment the other files arrive nothing outside public/ is delivered. The package contains
+ * no file at its top level that the folder may already hold (the script itself is in installer/), except .htaccess: one the
+ * hoster put there (e.g. the PHP version) is kept on top of Kasmin's rules (ks_merge_htaccess()).
+ *
+ * @param  list<string>  $keep  this script and other files that may be in $target (ks_check_target())
+ */
+function ks_extract(string $zipFile, string $target, ?string $staging = null, array $keep = []): void
+{
+    $existing = ks_check_target($target, $keep);
+    $zip = new ZipArchive;
     if ($zip->open($zipFile) !== true) {
         throw new RuntimeException('The package cannot be opened.');
     }
+    $top = [];
     for ($i = 0; $i < $zip->numFiles; $i++) {
         $name = (string) $zip->getNameIndex($i);
-        if (str_contains($name, '..') || str_starts_with($name, '/')) {
+        if (str_contains($name, '..') || str_starts_with($name, '/') || str_contains($name, '\\')) {
             throw new RuntimeException('The package contains an unsafe path.');
         }
+        $top[explode('/', $name, 2)[0]] = true;
+    }
+    $collisions = array_values(array_diff(array_intersect(array_keys($top), $existing), ['.htaccess']));
+    if ($collisions !== []) {
+        throw new RuntimeException('These files are in the folder and in the package: '.implode(', ', $collisions).'. Delete them via FTP and run the setup again. / Diese Dateien liegen im Ordner und im Paket: '.implode(', ', $collisions).'. Löschen Sie sie per FTP und starten Sie die Einrichtung erneut.');
     }
     @mkdir($target, 0755, true);
-    $zip->extractTo($target);
+    $staging ??= $target.'/'.KASMIN_WORK_PREFIX.bin2hex(random_bytes(8)).'/unpack';
+    @mkdir($staging, 0755, true);
+    $zip->extractTo($staging);
     $zip->close();
     // ZIP files do not contain empty directories; Laravel needs these to exist and be writable.
     foreach (['storage/app/private', 'storage/app/public', 'storage/framework/cache/data', 'storage/framework/sessions', 'storage/framework/views', 'storage/logs', 'bootstrap/cache'] as $dir) {
-        @mkdir($target.'/'.$dir, 0775, true);
+        @mkdir($staging.'/'.$dir, 0775, true);
+    }
+    $names = array_values(array_diff((array) scandir($staging), ['.', '..']));
+    usort($names, static fn ($a, $b): int => ($b === '.htaccess') <=> ($a === '.htaccess'));
+    foreach ($names as $name) {
+        $from = $staging.'/'.$name;
+        $to = $target.'/'.$name;
+        if ($name === '.htaccess' && is_file($to)) {
+            $ours = (string) file_get_contents($from);
+            $theirs = (string) file_get_contents($to);
+            if (file_put_contents($to, str_contains($theirs, 'kasmin-managed') ? $ours : ks_merge_htaccess($theirs, $ours)) === false) {
+                throw new RuntimeException("The file {$to} cannot be written.");
+            }
+
+            continue;
+        }
+        if (! @rename($from, $to)) {
+            throw new RuntimeException("{$name} cannot be moved into {$target}. Check the permissions of the folder (FTP), delete what was unpacked and run the setup again. / {$name} kann nicht nach {$target} verschoben werden. Prüfen Sie die Rechte des Ordners (FTP), löschen Sie das Entpackte und starten Sie die Einrichtung erneut.");
+        }
     }
 }
 
-/** @param array<string, string> $db */
-function ks_test_database(array $db): void
+/**
+ * A .htaccess the hoster put into the folder (e.g. "AddHandler php83-cgi .php" for the PHP version) and the one of Kasmin
+ * (02f): the lines of the hoster first, then Kasmin's rules – without the line "kasmin-managed", so that an update of Kasmin
+ * never replaces the file and drops the lines of the hoster (WebProtection::replaceRoot()).
+ */
+function ks_merge_htaccess(string $hoster, string $kasmin): string
 {
-    $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $db['host'], (int) $db['port'], $db['name']);
+    $kasmin = (string) preg_replace('/^.*kasmin-managed.*\n/m', '', $kasmin);
+
+    return "# Lines of this folder from before Kasmin was installed (kept by kasmin-setup.php):\n".rtrim($hoster)."\n\n".$kasmin;
+}
+
+/** Deletes a folder with everything in it (the working folder of the script). */
+function ks_remove_tree(string $path): void
+{
+    if (is_link($path) || is_file($path)) {
+        @unlink($path);
+
+        return;
+    }
+    if (! is_dir($path)) {
+        return;
+    }
+    foreach (array_diff((array) scandir($path), ['.', '..']) as $entry) {
+        ks_remove_tree($path.'/'.$entry);
+    }
+    @rmdir($path);
+}
+
+/**
+ * $address (02f): connect to this address instead of resolving the host name again – the address that ks_database_locality()
+ * found local. Otherwise a name whose DNS answer changes between the check and the connection (DNS rebinding) could pass the
+ * check with a local address and then lead to a database on the internet.
+ *
+ * @param  array<string, string>  $db
+ */
+function ks_test_database(array $db, ?string $address = null): void
+{
+    // 02f: a path is a Unix socket of a database on this server.
+    $dsn = str_starts_with($db['host'], '/')
+        ? sprintf('mysql:unix_socket=%s;dbname=%s;charset=utf8mb4', $db['host'], $db['name'])
+        : sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $address ?? $db['host'], (int) $db['port'], $db['name']);
     $pdo = new PDO($dsn, $db['user'], $db['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10]);
     // Kasmin needs InnoDB (transactions, row locks, foreign keys); stop before anything is downloaded.
     $support = $pdo->query("select SUPPORT from information_schema.ENGINES where ENGINE = 'InnoDB'");
@@ -398,17 +528,21 @@ function ks_env_value_hint(string $key): string
             ."\nWas tun: Ändern Sie das Passwort der Datenbank bei Ihrem Hoster – in der Datenbank-Verwaltung im Kundenmenü Ihres Webhostings (z. B. KAS → Datenbanken bei all-inkl.com, sonst „Datenbanken“ oder „MySQL“) – auf eines ohne Zeilenumbrüche, nicht true, false, empty oder null und nicht in Anführungszeichen; starten Sie dann die Einrichtung erneut und geben Sie das neue Passwort ein.",
         'DB_USERNAME', 'DB_DATABASE' => "\nWhat to do: create a database (or user) with another name in the database administration of the panel of your web hosting, then run the setup again with it."
             ."\nWas tun: Legen Sie in der Datenbank-Verwaltung im Kundenmenü Ihres Webhostings eine Datenbank (oder einen Benutzer) mit einem anderen Namen an und starten Sie die Einrichtung damit erneut.",
+        // 02b: the mail server is stored in the database by /install, where every character works.
+        'KASMIN_MAIL_PASSWORD', 'KASMIN_MAIL_USERNAME', 'KASMIN_MAIL_FROM_NAME' => "\nWhat to do: leave the mail server empty here and enter it in the next step (/install) – there every character works."
+            ."\nWas tun: Lassen Sie den Mailserver hier leer und tragen Sie ihn im nächsten Schritt (/install) ein – dort ist jedes Zeichen möglich.",
         default => '',
     };
 }
 
 /**
  * Writes the configuration, with a one-time token for the web installer /install (0.46.2): only who ran this script
- * knows it. Returns the token.
+ * knows it. Returns the token. With $mail (ks_mail_settings()) also the mail server for /install (02b).
  *
- * @param array<string, string> $db
+ * @param  array<string, string>  $db
+ * @param  array<string, string>|null  $mail
  */
-function ks_write_env(string $target, array $db, string $appUrl): string
+function ks_write_env(string $target, array $db, string $appUrl, ?array $mail = null): string
 {
     $token = bin2hex(random_bytes(16));
     $example = $target.'/.env.example';
@@ -419,7 +553,8 @@ function ks_write_env(string $target, array $db, string $appUrl): string
         'APP_KEY' => 'base64:'.base64_encode(random_bytes(32)),
         'APP_URL' => $appUrl,
         'DB_CONNECTION' => $db['driver'],
-        'DB_HOST' => $db['host'],
+        // 02f: a Unix socket (a path) goes to DB_SOCKET, which Laravel uses instead of the host.
+        'DB_HOST' => str_starts_with($db['host'], '/') ? 'localhost' : $db['host'],
         'DB_PORT' => $db['port'],
         'DB_DATABASE' => $db['name'],
         'DB_USERNAME' => $db['user'],
@@ -430,7 +565,14 @@ function ks_write_env(string $target, array $db, string $appUrl): string
         'LOG_DAILY_DAYS' => '14',
         'LOG_LEVEL' => 'warning',
     ];
-    ks_check_env_values(array_intersect_key($values, array_flip(KASMIN_ENTERED_ENV))); // what was entered, not "false" of APP_DEBUG
+    if (str_starts_with($db['host'], '/')) {
+        $values['DB_SOCKET'] = $db['host'];
+    }
+    $entered = array_intersect_key($values, array_flip(KASMIN_ENTERED_ENV)); // what was entered, not "false" of APP_DEBUG
+    foreach ($mail === null ? [] : ks_mail_env($mail) as $key => $value) {
+        $values[$key] = $entered[$key] = $value;
+    }
+    ks_check_env_values($entered);
     foreach ($values as $key => $value) {
         $line = $key.'='.(preg_match('/[\s#"\'\\\\$]/', $value) ? '"'.addcslashes($value, '"\\$').'"' : $value);
         $pattern = '/^#?\s*'.preg_quote($key, '/').'=.*$/m';
@@ -445,25 +587,191 @@ function ks_write_env(string $target, array $db, string $appUrl): string
 }
 
 /**
- * Returns the one-time token of the web installer.
+ * Returns the one-time token of the web installer. With $mail the mail server is tested first (a login and a test mail to the
+ * first administrator, unless $testMail is false) and written to .env for /install (02b). $keep: files that may be in $target
+ * (02f: the script itself, when it unpacks Kasmin into its own folder). Download and unpacking happen in a working folder in
+ * $target that is removed at the end, also after an error – nothing is left in the temporary folder of the server.
  *
- * @param array<string, string> $db
+ * @param  array<string, string>  $db
+ * @param  array<string, string>|null  $mail
+ * @param  list<string>  $keep
+ * @param  ?string  $address  the database server is tested at this address (ks_test_database())
  */
-function ks_install(string $source, ?string $sha, string $target, array $db, string $appUrl): string
+function ks_install(string $source, ?string $sha, string $target, array $db, string $appUrl, ?array $mail = null, bool $testMail = true, array $keep = [], ?string $address = null): string
 {
     // Before the database is asked or anything downloaded (ks_write_env() checks all values again).
-    ks_check_env_values(array_combine(KASMIN_ENTERED_ENV, [$appUrl, $db['driver'], $db['host'], $db['port'], $db['name'], $db['user'], $db['password']]));
-    $tmp = sys_get_temp_dir().'/kasmin-setup-'.bin2hex(random_bytes(4));
-    @mkdir($tmp, 0700, true);
+    ks_check_env_values(array_combine(KASMIN_ENTERED_ENV, [$appUrl, $db['driver'], $db['host'], $db['port'], $db['name'], $db['user'], $db['password']]) + ($mail === null ? [] : ks_mail_env($mail)));
+    ks_check_target($target, $keep);
+    @mkdir($target, 0755, true);
+    // Working folders of an earlier call that was stopped (e.g. by the time limit of PHP) are removed.
+    foreach ((array) glob($target.'/'.KASMIN_WORK_PREFIX.'*', GLOB_ONLYDIR) as $old) {
+        if (is_string($old) && (int) @filemtime($old) < time() - 600) {
+            ks_remove_tree($old);
+        }
+    }
+    $work = $target.'/'.KASMIN_WORK_PREFIX.bin2hex(random_bytes(8));
+    if (! @mkdir($work, 0700)) {
+        throw new RuntimeException("The folder {$target} cannot be written. / Der Ordner {$target} ist nicht beschreibbar.");
+    }
     try {
-        ks_test_database($db);
-        $zip = ks_download_and_verify($source, $sha, $tmp);
-        ks_extract($zip, $target);
+        ks_test_database($db, $address);
+        if ($mail !== null && $testMail) {
+            ks_smtp_test($mail);
+        }
+        $zip = ks_download_and_verify($source, $sha, $work);
+        ks_extract($zip, $target, $work.'/unpack', $keep);
 
-        return ks_write_env($target, $db, $appUrl);
+        return ks_write_env($target, $db, $appUrl, $mail);
     } finally {
-        @unlink($tmp.'/kasmin.zip');
-        @rmdir($tmp);
+        ks_remove_tree($work);
+    }
+}
+
+/**
+ * The mail server from the form or the command line (02b); null when no server is given – /install asks for it then.
+ * Encrypted only: "ssl" is TLS from the start (port 465), "tls" STARTTLS (port 587). Messages in English and German.
+ *
+ * @param  array<string, mixed>  $in  host, port, encryption, username, password, from_address, from_name, admin_email
+ * @return array<string, string>|null
+ */
+function ks_mail_settings(array $in): ?array
+{
+    $v = static fn (string $key): string => trim((string) ($in[$key] ?? ''));
+    if ($v('host') === '') {
+        return null;
+    }
+    $encryption = $v('encryption') === '' ? 'ssl' : $v('encryption');
+    if (! in_array($encryption, ['ssl', 'tls'], true)) {
+        throw new RuntimeException('Encryption of the mail server: ssl (TLS, port 465) or tls (STARTTLS, port 587) – Kasmin never sends unencrypted. / Verschlüsselung des Mailservers: ssl (TLS, Port 465) oder tls (STARTTLS, Port 587) – Kasmin sendet nie unverschlüsselt.');
+    }
+    if (preg_match('/^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])$/', $v('host')) !== 1) {
+        throw new RuntimeException('The mail server is a host name such as smtp.example.org (without https:// and without a port). / Der Mailserver ist ein Hostname wie smtp.example.org (ohne https:// und ohne Port).');
+    }
+    $port = $v('port') === '' ? ($encryption === 'ssl' ? '465' : '587') : $v('port');
+    if (! ctype_digit($port) || (int) $port < 1 || (int) $port > 65535) {
+        throw new RuntimeException('The port of the mail server is a number (usually 465 or 587). / Der Port des Mailservers ist eine Zahl (meist 465 oder 587).');
+    }
+    foreach (['from_address' => 'sender address / Absenderadresse', 'admin_email' => 'address of the first administrator / Adresse der ersten Person mit Administrationsrechten'] as $key => $label) {
+        if (filter_var($v($key), FILTER_VALIDATE_EMAIL) === false) {
+            throw new RuntimeException("Mail server: the {$label} is missing or not an e-mail address.");
+        }
+    }
+
+    return ['host' => $v('host'), 'port' => $port, 'encryption' => $encryption, 'username' => $v('username'), 'password' => (string) ($in['password'] ?? ''),
+        'from_address' => strtolower($v('from_address')), 'from_name' => $v('from_name'), 'admin_email' => strtolower($v('admin_email'))];
+}
+
+/**
+ * The lines of .env for the mail server; empty values are left out.
+ *
+ * @param  array<string, string>  $mail
+ * @return array<string, string>
+ */
+function ks_mail_env(array $mail): array
+{
+    $lines = [];
+    foreach (KASMIN_MAIL_ENV as $key => $name) {
+        if (($mail[$key] ?? '') !== '') {
+            $lines[$name] = $mail[$key];
+        }
+    }
+
+    return $lines;
+}
+
+/**
+ * Tests the mail server (02b): connects (TLS from the start, or STARTTLS without an unencrypted fallback; the certificate is
+ * checked), logs in (PLAIN or LOGIN) and sends a test mail to the first administrator – the way the mail with the login link
+ * will take. A small client of its own: the script runs before Kasmin and its libraries are unpacked. The message of a failure
+ * names the step and the answer of the server, never the password.
+ *
+ * @param  array<string, string>  $mail  ks_mail_settings()
+ * @param  (callable(string, int, bool): resource)|null  $connect  for the tests: opens the connection (true: TLS from the start)
+ */
+function ks_smtp_test(array $mail, ?callable $connect = null): void
+{
+    $connect ??= static function (string $host, int $port, bool $tls) {
+        $context = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => trim($host, '[]')]]);
+        $errno = 0;
+        $errstr = '';
+        $stream = @stream_socket_client(($tls ? 'ssl://' : 'tcp://').$host.':'.$port, $errno, $errstr, KASMIN_SMTP_TIMEOUT, STREAM_CLIENT_CONNECT, $context);
+        if ($stream === false) {
+            throw new RuntimeException(trim("{$errstr} ({$errno})"));
+        }
+
+        return $stream;
+    };
+    $step = 'login';
+    $stream = null;
+    try {
+        $stream = $connect($mail['host'], (int) $mail['port'], $mail['encryption'] === 'ssl');
+        stream_set_timeout($stream, KASMIN_SMTP_TIMEOUT);
+        // One command and its answer (several lines "250-…" end with "250 …").
+        $command = static function (?string $line, array $codes) use ($stream): string {
+            if ($line !== null && @fwrite($stream, $line."\r\n") === false) {
+                throw new RuntimeException('the connection was closed');
+            }
+            $answer = '';
+            while (($row = fgets($stream, 1024)) !== false) {
+                $answer .= $row;
+                if (strlen($row) < 4 || $row[3] !== '-') {
+                    break;
+                }
+            }
+            if ($answer === '') {
+                throw new RuntimeException(stream_get_meta_data($stream)['timed_out'] ? 'no answer within '.KASMIN_SMTP_TIMEOUT.' seconds' : 'the connection was closed');
+            }
+            if (! in_array((int) substr($answer, 0, 3), $codes, true)) {
+                throw new RuntimeException(trim((string) preg_replace('/\s+/', ' ', $answer)));
+            }
+
+            return $answer;
+        };
+        $name = preg_match('/^[A-Za-z0-9.-]+$/', (string) gethostname()) === 1 ? (string) gethostname() : 'localhost';
+        $command(null, [220]);
+        $features = $command('EHLO '.$name, [250]);
+        if ($mail['encryption'] === 'tls') {
+            if (stripos($features, 'STARTTLS') === false) {
+                throw new RuntimeException('the server offers no STARTTLS – try TLS on port 465');
+            }
+            $command('STARTTLS', [220]);
+            if (@stream_socket_enable_crypto($stream, true, STREAM_CRYPTO_METHOD_TLS_CLIENT) !== true) {
+                throw new RuntimeException('the encryption (STARTTLS) failed – is the certificate valid for '.$mail['host'].'?');
+            }
+            $features = $command('EHLO '.$name, [250]);
+        }
+        if ($mail['username'] !== '') {
+            if (preg_match('/^250[ -]AUTH[ =].*\bPLAIN\b/mi', $features) === 1) {
+                $command('AUTH PLAIN '.base64_encode("\0".$mail['username']."\0".$mail['password']), [235]);
+            } elseif (preg_match('/^250[ -]AUTH[ =].*\bLOGIN\b/mi', $features) === 1) {
+                $command('AUTH LOGIN', [334]);
+                $command(base64_encode($mail['username']), [334]);
+                $command(base64_encode($mail['password']), [235]);
+            } else {
+                throw new RuntimeException('the server offers no login (AUTH PLAIN or LOGIN)');
+            }
+        }
+        $step = 'send';
+        $command('MAIL FROM:<'.$mail['from_address'].'>', [250]);
+        $command('RCPT TO:<'.$mail['admin_email'].'>', [250, 251]);
+        $command('DATA', [354]);
+        $from = $mail['from_name'] !== '' ? '=?UTF-8?B?'.base64_encode($mail['from_name']).'?= <'.$mail['from_address'].'>' : $mail['from_address'];
+        $body = "This is the test mail of kasmin-setup.php: the mail server {$mail['host']} works. The mail with your login link takes the same way.\r\n"
+            ."Das ist die Testmail von kasmin-setup.php: Der Mailserver {$mail['host']} funktioniert. Die Mail mit Ihrem Anmeldelink nimmt denselben Weg.\r\n";
+        $message = 'Date: '.date('r')."\r\nFrom: {$from}\r\nTo: <{$mail['admin_email']}>\r\nSubject: Kasmin: test mail / Testmail\r\n"
+            .'Message-ID: <'.bin2hex(random_bytes(12)).'@'.substr((string) strrchr($mail['from_address'], '@'), 1).">\r\n"
+            ."MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n".$body;
+        $command((string) preg_replace('/^\./m', '..', $message).'.', [250]);
+        @fwrite($stream, "QUIT\r\n");
+    } catch (Throwable $e) {
+        $error = str_replace([$mail['password'], base64_encode($mail['password'])], '***', $e->getMessage());
+        throw new RuntimeException($step === 'login'
+            ? "The mail server did not accept the connection or the login: {$error} – check server, port, encryption, user and password, or tick \"Continue without the test\". / Der Mailserver hat die Verbindung oder die Anmeldung nicht angenommen – prüfen Sie Server, Port, Verschlüsselung, Benutzer und Passwort oder kreuzen Sie „Ohne Prüfung weiter“ an."
+            : "The login at the mail server worked, but it refused the test mail to {$mail['admin_email']}: {$error} – check the sender address (many servers send only from the address of the mailbox). / Die Anmeldung am Mailserver hat geklappt, aber er hat die Testmail an {$mail['admin_email']} abgelehnt – prüfen Sie die Absenderadresse (viele Server senden nur mit der Adresse des Postfachs).");
+    } finally {
+        if (is_resource($stream)) {
+            fclose($stream);
+        }
     }
 }
 
@@ -510,7 +818,7 @@ function ks_code_file_content(string $code, array $wrong): string
 
     return "<?php exit; /* Kasmin set-up – this file shows nothing in the browser. Read it via FTP.\n"
         ."Access code: {$code}\n"
-        ."A wrong code is answered after a delay (".KASMIN_CODE_DELAY.' seconds, longer for more wrong codes from the same address); delete this file for a new code.'."\n"
+        .'A wrong code is answered after a delay ('.KASMIN_CODE_DELAY.' seconds, longer for more wrong codes from the same address); delete this file for a new code.'."\n"
         .$lines."*/\n";
 }
 
@@ -569,7 +877,7 @@ function ks_check_access_code(string $dir, string $input, string $client = '', ?
             unset($wrong[$key]);
         } else {
             // Still waiting: the answer to the last wrong code of an address is not sent before its time plus its delay.
-            $waiting = static fn (array $entry): bool => $entry[1] + ks_code_delay($entry[0]) > $now;
+            $waiting = static fn (array $entry): bool => $now < $entry[1] + ks_code_delay($entry[0]);
             $previous = $wrong[$key] ?? null;
             $count = ($previous[0] ?? 0) + 1;
             if (($previous === null || ! $waiting($previous)) && count(array_filter($wrong, $waiting)) < KASMIN_CODE_MAX_WAITING) {
@@ -625,15 +933,16 @@ function ks_unlocked(array $session, string $code, ?int $now = null): bool
 /**
  * The release list for the page: only for a session opened with the access code $code (ks_unlocked()) – before, every call
  * of the page asked GitHub, also one by a stranger, and used up one of the 60 requests per hour of the shared IP address.
+ * 02f: also in the first 60 minutes after the upload ($window), when the page installs without the code with a local database.
  * Returns the list or null with the message why it is missing.
  *
  * @param  array<string, mixed>  $session
  * @param  (callable(string): string)|null  $get  for tests
  * @return array{0: list<array<string, mixed>>|null, 1: ?string}
  */
-function ks_web_releases(array &$session, string $lang, string $code, ?callable $get = null, ?int $now = null): array
+function ks_web_releases(array &$session, string $lang, string $code, ?callable $get = null, ?int $now = null, bool $window = false): array
 {
-    if (! ks_unlocked($session, $code, $now)) {
+    if (! $window && ! ks_unlocked($session, $code, $now)) {
         return [null, null];
     }
     try {
@@ -643,6 +952,391 @@ function ks_web_releases(array &$session, string $lang, string $code, ?callable 
     } catch (Throwable $e) {
         return [null, ($lang === 'en' ? 'GitHub is not reachable: ' : 'GitHub ist nicht erreichbar: ').$e->getMessage()];
     }
+}
+
+/**
+ * Seconds left of the time after the upload in which a local database needs no access code (02f): KASMIN_UPLOAD_WINDOW after
+ * the modification time of $file (this script – an upload via FTP sets it, a new upload sets it again); 0 when the time is over,
+ * unknown, or more than KASMIN_UPLOAD_CLOCK_SKEW in the future (then it is not the time of the upload).
+ */
+function ks_upload_window(string $file, ?int $now = null): int
+{
+    clearstatcache(true, $file);
+    $mtime = @filemtime($file);
+    $now ??= time();
+    if ($mtime === false || $mtime > $now + KASMIN_UPLOAD_CLOCK_SKEW) {
+        return 0;
+    }
+
+    return max(0, min(KASMIN_UPLOAD_WINDOW, $mtime + KASMIN_UPLOAD_WINDOW - $now));
+}
+
+/**
+ * The kind of an IP address (02f): "loopback" (127.0.0.0/8, ::1), "private" (10/8, 172.16/12, 192.168/16, fc00::/7),
+ * "link-local" (fe80::/10) or "public" (everything else); null when it is no IP address. An IPv4 address written as IPv6
+ * (::ffff:10.0.0.1) counts as the IPv4 address.
+ */
+function ks_address_class(string $address): ?string
+{
+    $binary = @inet_pton(trim($address, '[] '));
+    if ($binary === false) {
+        return null;
+    }
+    if (strlen($binary) === 16 && str_starts_with($binary, str_repeat("\0", 10)."\xff\xff")) {
+        $binary = substr($binary, 12);
+    }
+    $in = static fn (string $network, int $bits): bool => ks_binary_in_range($binary, (string) inet_pton($network), $bits);
+    foreach ([['127.0.0.0', 8, 'loopback'], ['::1', 128, 'loopback'], ['10.0.0.0', 8, 'private'], ['172.16.0.0', 12, 'private'], ['192.168.0.0', 16, 'private'], ['fc00::', 7, 'private'], ['fe80::', 10, 'link-local']] as [$network, $bits, $class]) {
+        if ($in($network, $bits)) {
+            return $class;
+        }
+    }
+
+    return 'public';
+}
+
+/** Whether an address (inet_pton) lies in the range of $network (inet_pton) with $bits bits of prefix; IPv4 and IPv6 never match. */
+function ks_binary_in_range(string $binary, string $network, int $bits): bool
+{
+    if (strlen($network) !== strlen($binary) || $bits < 0 || $bits > strlen($binary) * 8) {
+        return false;
+    }
+    $bytes = intdiv($bits, 8);
+    $rest = $bits % 8;
+    if (substr($binary, 0, $bytes) !== substr($network, 0, $bytes)) {
+        return false;
+    }
+
+    return $rest === 0 || ((ord($binary[$bytes]) ^ ord($network[$bytes])) & (0xFF << (8 - $rest)) & 0xFF) === 0;
+}
+
+/** Whether an IP address lies in a range "address/bits" (02g). */
+function ks_in_range(string $address, string $range): bool
+{
+    [$network, $bits] = array_pad(explode('/', $range, 2), 2, null);
+    $binary = @inet_pton(trim($address, '[] '));
+    $net = @inet_pton((string) $network);
+    if ($binary === false || $net === false || $bits === null || ! ctype_digit($bits)) {
+        return false;
+    }
+
+    return ks_binary_in_range($binary, $net, (int) $bits);
+}
+
+/**
+ * The ranges of an answer of Cloudflare's API (02g, the same rules as Kasmin's CloudflareIps): only ranges, none wider than /8
+ * (IPv4) or /16 (IPv6), at least one IPv4 range, at most 200; anything else refuses the whole answer (empty list).
+ *
+ * @return list<string>
+ */
+function ks_cloudflare_validate(mixed $answer): array
+{
+    $result = is_array($answer) && ($answer['success'] ?? false) === true && is_array($answer['result'] ?? null) ? $answer['result'] : [];
+    $lists = [[$result['ipv4_cidrs'] ?? null, FILTER_FLAG_IPV4, 8, 32], [$result['ipv6_cidrs'] ?? [], FILTER_FLAG_IPV6, 16, 128]];
+    if (! is_array($lists[0][0]) || $lists[0][0] === [] || ! is_array($lists[1][0])) {
+        return [];
+    }
+    $ranges = [];
+    foreach ($lists as [$list, $family, $min, $max]) {
+        foreach ($list as $range) {
+            $parts = is_string($range) ? explode('/', $range, 2) : [];
+            if (count($parts) !== 2 || filter_var($parts[0], FILTER_VALIDATE_IP, $family) === false || ! ctype_digit($parts[1])
+                || (int) $parts[1] < $min || (int) $parts[1] > $max) {
+                return [];
+            }
+            $ranges[] = strtolower((string) $range);
+        }
+    }
+
+    return count($ranges) > 200 ? [] : array_values(array_unique($ranges));
+}
+
+/**
+ * The address ranges of Cloudflare (02g): from the file next to the script while it is younger than a day, else asked from
+ * Cloudflare (at most every KASMIN_CLOUDFLARE_RETRY seconds); a failure keeps the ranges of the file. The file is a PHP file
+ * that shows nothing over HTTP, like the one of the access code, and is deleted at the end (ks_cleanup()).
+ *
+ * @param  (callable(string): string)|null  $get  for tests
+ * @return list<string>
+ */
+function ks_cloudflare_ranges(string $dir, ?callable $get = null, ?int $now = null): array
+{
+    $now ??= time();
+    $file = $dir.'/'.KASMIN_CLOUDFLARE_FILE;
+    $content = is_file($file) ? (string) @file_get_contents($file) : '';
+    preg_match('/^Fetched: (\d+)$/m', $content, $fetched);
+    preg_match('/^Tried: (\d+)$/m', $content, $tried);
+    preg_match_all('/^Range: (\S+)$/m', $content, $stored);
+    $ranges = $stored[1];
+    if ((int) ($fetched[1] ?? 0) > $now - KASMIN_CLOUDFLARE_TTL || (int) ($tried[1] ?? 0) > $now - KASMIN_CLOUDFLARE_RETRY) {
+        return $ranges;
+    }
+    try {
+        $fresh = ks_cloudflare_validate(json_decode(($get ?? static fn (string $url): string => ks_http_get($url, KASMIN_CLOUDFLARE_TIMEOUT))(KASMIN_CLOUDFLARE_URL), true));
+    } catch (Throwable) {
+        $fresh = [];
+    }
+    $at = $fresh !== [] ? $now : (int) ($fetched[1] ?? 0);
+    $ranges = $fresh !== [] ? $fresh : $ranges;
+    $lines = implode('', array_map(static fn (string $range): string => "Range: {$range}\n", $ranges));
+    @file_put_contents($file, "<?php exit; /* Kasmin set-up – address ranges of Cloudflare (deleted at the end).\nFetched: {$at}\nTried: {$now}\n{$lines}*/\n", LOCK_EX);
+
+    return $ranges;
+}
+
+/**
+ * The address a wrong access code is counted for (02g): the address of the connection – or, for a request from an address range
+ * of Cloudflare, the address of the visitor in CF-Connecting-IP. The header of anybody else is ignored, and without a list of
+ * Cloudflare (it cannot be fetched) the address of the connection counts: then all visitors behind one server of Cloudflare
+ * share their delay, which only makes the script slower for them, never easier to guess (60 bits).
+ *
+ * @param  array<string, mixed>  $server  $_SERVER
+ * @param  (callable(string): string)|null  $get  for tests
+ */
+function ks_client_address(array $server, string $dir, ?callable $get = null, ?int $now = null): string
+{
+    $remote = (string) ($server['REMOTE_ADDR'] ?? '');
+    $visitor = trim((string) ($server['HTTP_CF_CONNECTING_IP'] ?? ''));
+    if ($visitor === '' || filter_var($visitor, FILTER_VALIDATE_IP) === false || filter_var($remote, FILTER_VALIDATE_IP) === false) {
+        return $remote;
+    }
+    foreach (ks_cloudflare_ranges($dir, $get, $now) as $range) {
+        if (ks_in_range($remote, $range)) {
+            return $visitor;
+        }
+    }
+
+    return $remote;
+}
+
+/** An IP address in one spelling (IPv6 shortened, lower case), so that two spellings of one address compare equal. */
+function ks_normal_address(string $address): string
+{
+    $binary = @inet_pton(trim($address, '[] '));
+
+    return $binary === false ? $address : (string) inet_ntop($binary);
+}
+
+/**
+ * Every IPv4 and IPv6 address of a host name (02f): gethostbynamel() (also the file /etc/hosts) and the A and AAAA records of
+ * the DNS. An empty list: the name cannot be resolved.
+ *
+ * @return list<string>
+ */
+function ks_resolve(string $host): array
+{
+    $host = trim($host, '[] ');
+    if ($host === '') {
+        return [];
+    }
+    if (ks_address_class($host) !== null) {
+        return [ks_normal_address($host)];
+    }
+    $addresses = [];
+    foreach ((array) @gethostbynamel($host) as $address) {
+        $addresses[] = (string) $address;
+    }
+    if (function_exists('dns_get_record')) {
+        foreach ((array) @dns_get_record($host, DNS_A | DNS_AAAA) as $record) {
+            $address = is_array($record) ? ($record['ip'] ?? $record['ipv6'] ?? null) : null;
+            if (is_string($address)) {
+                $addresses[] = $address;
+            }
+        }
+    }
+
+    return array_values(array_unique(array_map('ks_normal_address', array_filter($addresses, static fn ($a): bool => ks_address_class($a) !== null))));
+}
+
+/**
+ * The addresses of this web server (02f): SERVER_ADDR (LOCAL_ADDR on IIS) and the addresses of the name of the computer
+ * (gethostname()). Never those of the host name of the site (HTTP_HOST, review before 0.52): whoever calls the page chooses
+ * the Host header, and whoever owns a domain chooses its addresses – a name of the caller that leads both to this server and
+ * to a database of their own would have made that database "own" on a server that answers for any host name (a VPS, a
+ * default virtual host).
+ *
+ * @param  array<string, mixed>  $server  $_SERVER
+ * @param  (callable(string): list<string>)|null  $resolve  ks_resolve(); for tests
+ * @return list<string>
+ */
+function ks_own_addresses(array $server, ?callable $resolve = null, ?string $hostname = null): array
+{
+    $resolve ??= 'ks_resolve';
+    $own = [];
+    foreach (['SERVER_ADDR', 'LOCAL_ADDR'] as $key) {
+        if (is_string($server[$key] ?? null) && ks_address_class($server[$key]) !== null) {
+            $own[] = ks_normal_address($server[$key]);
+        }
+    }
+    $hostname ??= (string) gethostname();
+    if ($hostname !== '') {
+        $own = array_merge($own, $resolve($hostname));
+    }
+
+    return array_values(array_unique($own));
+}
+
+/**
+ * Whether the database host is local (02f), so that the script may install without the access code in the first hour after
+ * the upload: "localhost", a Unix socket (a path), or an address – given, or every one a host name resolves to – that is
+ * loopback, private, link-local or an address of this web server ($own, ks_own_addresses()). A name that resolves to no
+ * address, or to any public address that is not this server, is not local.
+ *
+ * kind: socket, localhost, address or name; addresses: address => loopback, private, link-local, own or public.
+ *
+ * @param  list<string>  $own
+ * @param  (callable(string): list<string>)|null  $resolve  ks_resolve(); for tests
+ * @return array{local: bool, host: string, kind: string, addresses: array<string, string>, own: list<string>}
+ */
+function ks_database_locality(string $host, array $own, ?callable $resolve = null): array
+{
+    $host = trim($host);
+    $result = ['local' => false, 'host' => $host, 'kind' => 'name', 'addresses' => [], 'own' => $own];
+    if (str_starts_with($host, '/')) {
+        return ['local' => true, 'kind' => 'socket'] + $result;
+    }
+    if (strtolower($host) === 'localhost') {
+        return ['local' => true, 'kind' => 'localhost'] + $result;
+    }
+    $isAddress = ks_address_class($host) !== null;
+    $addresses = $isAddress ? [ks_normal_address($host)] : ($host === '' ? [] : ($resolve ?? 'ks_resolve')($host));
+    foreach ($addresses as $address) {
+        $address = ks_normal_address($address);
+        $class = (string) ks_address_class($address);
+        $result['addresses'][$address] = $class === 'public' && in_array($address, $own, true) ? 'own' : $class;
+    }
+    $result['kind'] = $isAddress ? 'address' : 'name';
+    $result['local'] = $result['addresses'] !== [] && ! in_array('public', $result['addresses'], true);
+
+    return $result;
+}
+
+/**
+ * Why the database needs the access code (02f), in plain words for the page: which host, which addresses, why that is a risk,
+ * what counts as local and where the code is. Paragraphs are separated by an empty line.
+ *
+ * @param  array{local: bool, host: string, kind: string, addresses: array<string, string>, own: list<string>}  $check  ks_database_locality()
+ */
+function ks_locality_message(array $check, string $lang): string
+{
+    $en = $lang === 'en';
+    $labels = $en
+        ? ['loopback' => 'this computer', 'private' => 'internal network', 'link-local' => 'internal network, link-local', 'own' => 'an address of this web server', 'public' => 'a public address on the internet, not this web server']
+        : ['loopback' => 'dieser Rechner', 'private' => 'internes Netz', 'link-local' => 'internes Netz, link-local', 'own' => 'eine Adresse dieses Webservers', 'public' => 'eine öffentliche Adresse im Internet, nicht dieser Webserver'];
+    $list = implode(', ', array_map(static fn (string $a, string $c): string => "{$a} ({$labels[$c]})", array_keys($check['addresses']), array_values($check['addresses'])));
+    $host = $check['host'];
+    $public = array_keys(array_filter($check['addresses'], static fn (string $c): bool => $c === 'public'));
+    if ($check['addresses'] === []) {
+        $what = $en
+            ? "The access code is needed for this database. The database server \"{$host}\" cannot be resolved: this web server finds no address for the name (neither IPv4 nor IPv6). Perhaps it is mistyped, or only the internal name service of your hoster knows it. So the script cannot see whether the database is on this web server or somewhere on the internet."
+            : "Für diese Datenbank ist der Zugangscode nötig. Der Datenbankserver „{$host}“ lässt sich nicht auflösen: Dieser Webserver findet zu dem Namen keine Adresse (weder IPv4 noch IPv6). Vielleicht ist er vertippt, oder nur der interne Namensdienst Ihres Hostings kennt ihn. Damit kann das Skript nicht erkennen, ob die Datenbank auf diesem Webserver liegt oder irgendwo im Internet.";
+    } elseif ($check['kind'] === 'address') {
+        $what = $en
+            ? "The access code is needed for this database. The database server is given as the address {$host} – a public address on the internet, and not an address of this web server."
+            : "Für diese Datenbank ist der Zugangscode nötig. Der Datenbankserver ist als Adresse {$host} angegeben – eine öffentliche Adresse im Internet und keine Adresse dieses Webservers.";
+    } elseif (count($public) < count($check['addresses'])) {
+        $what = $en
+            ? "The access code is needed for this database. The database server \"{$host}\" leads to several addresses: {$list}. Every one of them must be local, because the connection may go to any of them – and ".implode(', ', $public).' is not.'
+            : "Für diese Datenbank ist der Zugangscode nötig. Der Datenbankserver „{$host}“ führt zu mehreren Adressen: {$list}. Jede davon muss lokal sein, weil die Verbindung zu jeder davon gehen kann – und ".implode(', ', $public).' ist es nicht.';
+    } else {
+        $what = $en
+            ? "The access code is needed for this database. The database server \"{$host}\" leads to {$list}."
+            : "Für diese Datenbank ist der Zugangscode nötig. Der Datenbankserver „{$host}“ führt zu {$list}.";
+    }
+    // Its public addresses: loopback and private ones are named above already.
+    $ownPublic = array_values(array_filter($check['own'], static fn (string $a): bool => ks_address_class($a) === 'public'));
+    $own = $ownPublic === [] ? '' : ($en ? ' (here: ' : ' (hier: ').implode(', ', $ownPublic).')';
+    $paragraphs = $en ? [
+        $what,
+        'Why: in the first 60 minutes after the upload this script installs without the access code only with a local database – one on this web server or in the internal network of your hoster. Such a database can only be used with the user name and password from the control panel of this web hosting, which only you have. A database on the internet, on the other hand, can be set up by anybody. If the script accepted it without the code, a stranger who found this page before you could install Kasmin into your folder with a database of their own: an installation under the address of your organisation that they control, and that would store the data of everybody who registers in their database.',
+        "What counts as local: localhost, 127.0.0.1, ::1, a Unix socket (a path such as /var/run/mysqld/mysqld.sock), or a host name whose every address is local: 127.x.x.x or ::1 (this computer), 10.x.x.x, 172.16.x.x to 172.31.x.x, 192.168.x.x, fc00::/7 or fe80::/10 (internal network), or an address of this web server{$own}.",
+        'What to do now: enter the access code below. It is in the file '.KASMIN_CODE_FILE.' in this folder, next to the script. Read it with an FTP(S) program or the file manager of your hoster – opened in the browser, the file shows nothing. If your database is in fact on this web server, check its host name in the database administration of your hosting control panel (often it is simply localhost) and try again.',
+    ] : [
+        $what,
+        'Warum: In den ersten 60 Minuten nach dem Hochladen installiert dieses Skript ohne Zugangscode nur mit einer lokalen Datenbank – einer auf diesem Webserver oder im internen Netz Ihres Hostings. So eine Datenbank lässt sich nur mit Benutzer und Passwort aus dem Kundenmenü dieses Webhostings verwenden, die nur Sie haben. Eine Datenbank im Internet kann dagegen jede Person einrichten. Nähme das Skript sie ohne Code an, könnte eine fremde Person, die diese Seite vor Ihnen findet, Kasmin mit ihrer eigenen Datenbank in Ihren Ordner installieren: eine Installation unter der Adresse Ihrer Organisation, die sie steuert und die die Daten aller, die sich anmelden, in ihrer Datenbank speichert.',
+        "Was als lokal gilt: localhost, 127.0.0.1, ::1, ein Unix-Socket (ein Pfad wie /var/run/mysqld/mysqld.sock) oder ein Hostname, dessen Adressen alle lokal sind: 127.x.x.x oder ::1 (dieser Rechner), 10.x.x.x, 172.16.x.x bis 172.31.x.x, 192.168.x.x, fc00::/7 oder fe80::/10 (internes Netz) oder eine Adresse dieses Webservers{$own}.",
+        'Was jetzt zu tun ist: Geben Sie unten den Zugangscode ein. Er steht in der Datei '.KASMIN_CODE_FILE.' in diesem Ordner, neben dem Skript. Lesen Sie sie mit einem FTP(S)-Programm oder dem Dateimanager Ihres Hostings – im Browser geöffnet zeigt die Datei nichts. Liegt Ihre Datenbank doch auf diesem Webserver, prüfen Sie ihren Hostnamen in der Datenbank-Verwaltung im Kundenmenü Ihres Webhostings (oft ist es einfach localhost) und versuchen Sie es erneut.',
+    ];
+
+    return implode("\n\n", $paragraphs);
+}
+
+/** Why the access code is needed when the 60 minutes after the upload are over (02f); $uploaded: modification time of the script. */
+function ks_window_message(string $lang, ?int $uploaded = null): string
+{
+    $at = $uploaded === null ? '' : ' ('.date('d.m.Y H:i', $uploaded).')';
+
+    return $lang === 'en'
+        ? "This script was uploaded more than 60 minutes ago{$at}, so it needs the access code. Only in the first 60 minutes after the upload does it install without the code (and only with a local database): the longer a set-up page is reachable, the likelier a stranger finds it.\n\nEither upload kasmin-setup.php again – the 60 minutes start again –, or enter the access code. It is in the file ".KASMIN_CODE_FILE.' in this folder, next to the script; read it with an FTP(S) program or the file manager of your hoster (opened in the browser, the file shows nothing).'
+        : "Dieses Skript wurde vor mehr als 60 Minuten hochgeladen{$at}, deshalb braucht es den Zugangscode. Nur in den ersten 60 Minuten nach dem Hochladen installiert es ohne Code (und nur mit einer lokalen Datenbank): Je länger eine Einrichtungsseite erreichbar ist, desto eher findet sie eine fremde Person.\n\nLaden Sie kasmin-setup.php entweder erneut hoch – die 60 Minuten beginnen von vorn –, oder geben Sie den Zugangscode ein. Er steht in der Datei ".KASMIN_CODE_FILE.' in diesem Ordner, neben dem Skript; lesen Sie sie mit einem FTP(S)-Programm oder dem Dateimanager Ihres Hostings (im Browser geöffnet zeigt die Datei nichts).';
+}
+
+/**
+ * The path of the folder of the script in the address (02f), e.g. "/kasmin" for https://example.org/kasmin/kasmin-setup.php;
+ * "" when the script is at the top of the domain. Kasmin needs a domain or subdomain of its own: in a folder below another
+ * address its pages would not be found.
+ */
+function ks_subfolder(string $scriptName): string
+{
+    $dir = str_replace('\\', '/', dirname('/'.ltrim($scriptName, '/')));
+
+    return rtrim($dir === '.' ? '' : $dir, '/');
+}
+
+/**
+ * Whether the web server ignores .htaccess files (02f), from SERVER_SOFTWARE: nginx, Caddy, lighttpd, IIS and the development
+ * server of PHP. Apache and LiteSpeed read them (also nginx in front of Apache, which names Apache); an unknown server counts
+ * as one that reads them – the system status of Kasmin checks it afterwards.
+ */
+function ks_ignores_htaccess(string $software): bool
+{
+    $software = strtolower($software);
+    if (str_contains($software, 'apache') || str_contains($software, 'litespeed')) {
+        return false;
+    }
+    foreach (['nginx', 'caddy', 'lighttpd', 'microsoft-iis', 'development server'] as $server) {
+        if (str_contains($software, $server)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * The page after unpacking hands the one-time token over to /install (02f): a form that sends it with POST to /install/handover,
+ * which keeps it in the session and opens /install – the token is never part of an address, so it is neither in the access
+ * log of the web server nor in the history of the browser or a Referer. JavaScript sends the form at once; without it, the
+ * button does.
+ */
+function ks_handover_form(string $appUrl, string $token, string $lang): string
+{
+    $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES);
+
+    return '<form method="post" action="'.$h(rtrim($appUrl, '/').'/install/handover').'" id="handover">'
+        .'<input type="hidden" name="token" value="'.$h($token).'">'
+        .'<input type="hidden" name="lang" value="'.($lang === 'en' ? 'en' : 'de').'">'
+        .'<button type="submit">'.$h($lang === 'en' ? 'Continue to the installation' : 'Weiter zur Installation').'</button>'
+        .'</form><script>document.getElementById("handover").submit();</script>';
+}
+
+/**
+ * After the installation (02f): deletes the access code file and this script – in the folder of Kasmin the .htaccess passes
+ * every request to public/ anyway, so they could not be called any more. Returns the files that could not be deleted (the page
+ * asks to delete them via FTP).
+ *
+ * @return list<string>
+ */
+function ks_cleanup(string $dir, string $script): array
+{
+    $left = [];
+    foreach ([$dir.'/'.KASMIN_CODE_FILE, $dir.'/'.KASMIN_CLOUDFLARE_FILE, $script] as $file) {
+        if (is_file($file) && ! @unlink($file)) {
+            $left[] = basename($file);
+        }
+    }
+
+    return $left;
 }
 
 // Tests load only the functions above (tests/Feature/Install/SetupScriptTest.php).
@@ -655,7 +1349,8 @@ if (defined('KASMIN_SETUP_FUNCTIONS_ONLY')) {
 // ---------------------------------------------------------------------------------------------------------------
 
 if (PHP_SAPI === 'cli') {
-    $o = getopt('', ['target:', 'release:', 'branch:', 'source:', 'sha256:', 'db-driver:', 'db-host:', 'db-port:', 'db-name:', 'db-user:', 'db-password:', 'app-url:', 'list', 'list-branches']);
+    $o = getopt('', ['target:', 'release:', 'branch:', 'source:', 'sha256:', 'db-driver:', 'db-host:', 'db-port:', 'db-name:', 'db-user:', 'db-password:', 'app-url:', 'list', 'list-branches',
+        'smtp-host:', 'smtp-port:', 'smtp-encryption:', 'smtp-username:', 'smtp-password:', 'mail-from:', 'mail-from-name:', 'admin-email:', 'skip-mail-test']);
     try {
         if (isset($o['list']) || isset($o['list-branches'])) {
             foreach (ks_release_list(isset($o['list-branches'])) as $r) {
@@ -692,8 +1387,14 @@ if (PHP_SAPI === 'cli') {
             'user' => (string) ($o['db-user'] ?? 'kasmin'), 'password' => (string) ($o['db-password'] ?? ''),
         ];
         $appUrl = rtrim((string) ($o['app-url'] ?? 'http://localhost'), '/');
-        $token = ks_install($source, $sha, $target, $db, $appUrl);
-        echo "Kasmin unpacked to {$target}. Point the web server to {$target}/public and open:\n{$appUrl}/install?token={$token}\n";
+        // 02b: the mail server is optional here; /install asks for it otherwise.
+        $mail = ks_mail_settings(['host' => $o['smtp-host'] ?? '', 'port' => $o['smtp-port'] ?? '', 'encryption' => $o['smtp-encryption'] ?? '', 'username' => $o['smtp-username'] ?? '',
+            'password' => $o['smtp-password'] ?? '', 'from_address' => $o['mail-from'] ?? '', 'from_name' => $o['mail-from-name'] ?? '', 'admin_email' => $o['admin-email'] ?? '']);
+        $token = ks_install($source, $sha, $target, $db, $appUrl, $mail, ! isset($o['skip-mail-test']));
+        if ($mail !== null) {
+            echo isset($o['skip-mail-test']) ? "Mail server stored without the test.\n" : "Test mail sent to {$mail['admin_email']}.\n";
+        }
+        echo "Kasmin unpacked to {$target}. Point the domain to {$target} (its .htaccess passes every request to public/; or, on nginx\nand as an expert, to {$target}/public) and open:\n{$appUrl}/install?token={$token}\n";
         exit(0);
     } catch (Throwable $e) {
         fwrite(STDERR, 'Error: '.($e instanceof KasminRateLimited ? ks_rate_limit_message($e, 'en') : $e->getMessage())."\n");
@@ -715,10 +1416,17 @@ $lang = ($_GET['lang'] ?? $_SESSION['lang'] ?? 'de') === 'en' ? 'en' : 'de';
 $_SESSION['lang'] = $lang;
 $t = static fn (string $de, string $en): string => htmlspecialchars($lang === 'en' ? $en : $de, ENT_QUOTES);
 $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES);
+$paragraphs = static fn (string $text): string => '<p>'.implode('</p><p>', array_map($h, explode("\n\n", $text))).'</p>';
 
+// 02f: Kasmin is unpacked into the folder of this script – the folder the domain points to; its .htaccess passes every request
+// to public/. In the first 60 minutes after the upload a local database needs no access code (ks_upload_window()).
+$target = __DIR__;
+$window = ks_upload_window(__FILE__);
+$subfolder = ks_subfolder((string) ($_SERVER['SCRIPT_NAME'] ?? '/'));
+$ignoresHtaccess = ks_ignores_htaccess((string) ($_SERVER['SERVER_SOFTWARE'] ?? ''));
+$error = $message = $handover = $mailTest = $mail = $needCode = null;
+$left = [];
 // Access code: only someone with access to the web space (FTP) can read it (see ks_access_code()).
-$codeFile = __DIR__.'/'.KASMIN_CODE_FILE;
-$error = $message = $installLink = null;
 $accessCode = ''; // the current code: a session opened with another one is closed (ks_unlocked())
 try {
     $accessCode = ks_access_code(__DIR__)['code'];
@@ -726,8 +1434,6 @@ try {
     $error = $e->getMessage();
 }
 $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
-
-$target = dirname(__DIR__).'/kasmin';
 $development = ! empty($_REQUEST['development']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -735,59 +1441,82 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (! hash_equals($_SESSION['csrf'], (string) ($_POST['csrf'] ?? ''))) {
             throw new RuntimeException('Session expired, please reload the page.');
         }
-        if (($_POST['step'] ?? '') === 'code') {
-            // Step 1 (0.47.2): the access code opens the session; a new session id, so that one known before does not count.
-            if (! ks_check_access_code(__DIR__, (string) ($_POST['code'] ?? ''), (string) ($_SERVER['REMOTE_ADDR'] ?? ''))) {
+        if (trim((string) ($_POST['code'] ?? '')) !== '') {
+            // The access code (0.47.2: a step of its own; 02f: also in the form, when the database needs it) opens the session; a
+            // new session id, so that one known before does not count.
+            if (! ks_check_access_code(__DIR__, (string) $_POST['code'], ks_client_address($_SERVER, __DIR__))) {
                 throw new RuntimeException($lang === 'en' ? 'Wrong access code.' : 'Falscher Zugangscode.');
             }
             session_regenerate_id(true);
             ks_unlock($_SESSION, $accessCode);
-        } elseif (! ks_unlocked($_SESSION, $accessCode)) {
+        } elseif (($_POST['step'] ?? '') === 'code' || ($window === 0 && ! ks_unlocked($_SESSION, $accessCode))) {
             throw new RuntimeException($lang === 'en' ? 'Please enter the access code (again).' : 'Bitte geben Sie den Zugangscode (erneut) ein.');
         }
     } catch (Throwable $e) {
         $error = $e->getMessage();
     }
 }
+$unlocked = ks_unlocked($_SESSION, $accessCode);
 
-// The release list: only after the right access code (0.47.2), at most one request to GitHub per call, kept for 10 minutes in
-// the session (0.47.1) – reloading the page, switching the language or installing does not ask again. A reached limit of
-// GitHub says when it ends.
-[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode);
+// The release list: only after the right access code (0.47.2) or in the first 60 minutes after the upload (02f), at most one
+// request to GitHub per call, kept for 10 minutes in the session (0.47.1) – reloading the page, switching the language or
+// installing does not ask again. A reached limit of GitHub says when it ends.
+[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode, null, null, $window > 0);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] ?? '') === 'install') {
     try {
-        $target = rtrim((string) ($_POST['target'] ?? $target), '/');
-        $tag = (string) ($_POST['release'] ?? '');
-        if ($githubReleases === null) {
-            throw new RuntimeException((string) $githubError);
-        }
-        $release = array_values(array_filter(ks_release_list($development, null, $githubReleases), fn ($r) => $r['tag'] === $tag))[0] ?? null;
-        if ($release === null || $release['zip'] === null) {
-            throw new RuntimeException('Release not found.');
+        if ($subfolder !== '') {
+            throw new RuntimeException($lang === 'en' ? 'Kasmin needs a domain or subdomain of its own that points to this folder (see above).' : 'Kasmin braucht eine eigene Domain oder Subdomain, die auf diesen Ordner zeigt (siehe oben).');
         }
         $db = [
-            'driver' => ($_POST['db_driver'] ?? '') === 'mysql' ? 'mysql' : 'mariadb', 'host' => (string) ($_POST['db_host'] ?? ''),
+            'driver' => ($_POST['db_driver'] ?? '') === 'mysql' ? 'mysql' : 'mariadb', 'host' => trim((string) ($_POST['db_host'] ?? '')),
             'port' => (string) (($_POST['db_port'] ?? '') ?: '3306'), 'name' => (string) ($_POST['db_name'] ?? ''),
             'user' => (string) ($_POST['db_user'] ?? ''), 'password' => (string) ($_POST['db_password'] ?? ''),
         ];
-        $scheme = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $appUrl = rtrim((string) (($_POST['app_url'] ?? '') ?: $scheme.'://'.$_SERVER['HTTP_HOST']), '/');
-        $installLink = $appUrl.'/install?token='.ks_install($release['zip'], $release['sha'], $target, $db, $appUrl);
-        if (! empty($_POST['delete_self'])) {
-            @unlink($codeFile);
-            @unlink(__FILE__);
+        // 02f: without the access code only with a local database – else the page explains why the code is needed.
+        $locality = $unlocked ? null : ks_database_locality($db['host'], ks_own_addresses($_SERVER));
+        if ($locality !== null && ! $locality['local']) {
+            $needCode = ks_locality_message($locality, $lang);
+        } else {
+            $tag = (string) ($_POST['release'] ?? '');
+            if ($githubReleases === null) {
+                throw new RuntimeException((string) $githubError);
+            }
+            $release = array_values(array_filter(ks_release_list($development, null, $githubReleases), fn ($r) => $r['tag'] === $tag))[0] ?? null;
+            if ($release === null || $release['zip'] === null) {
+                throw new RuntimeException('Release not found.');
+            }
+            if ($ignoresHtaccess && empty($_POST['server_configured'])) {
+                throw new RuntimeException($lang === 'en' ? 'This web server ignores .htaccess files: first configure it as described above, then tick the box.' : 'Dieser Webserver beachtet keine .htaccess-Dateien: Richten Sie ihn erst wie oben beschrieben ein und kreuzen Sie dann das Kästchen an.');
+            }
+            $scheme = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $appUrl = rtrim((string) (($_POST['app_url'] ?? '') ?: $scheme.'://'.$_SERVER['HTTP_HOST']), '/');
+            // 02b: the mail server for the mail with the login link – optional here, /install asks for it otherwise.
+            $mail = ks_mail_settings(['host' => $_POST['smtp_host'] ?? '', 'port' => $_POST['smtp_port'] ?? '', 'encryption' => $_POST['smtp_encryption'] ?? '', 'username' => $_POST['smtp_username'] ?? '',
+                'password' => $_POST['smtp_password'] ?? '', 'from_address' => $_POST['mail_from_address'] ?? '', 'from_name' => $_POST['mail_from_name'] ?? '', 'admin_email' => $_POST['admin_email'] ?? '']);
+            $mailTest = $mail === null ? null : (empty($_POST['mail_skip_test']) ? 'passed' : 'skipped');
+            // Without the code, a host name is tested at the address that was found local (no second DNS answer).
+            $address = $locality !== null && $locality['kind'] === 'name' ? (string) array_key_first($locality['addresses']) : null;
+            $token = ks_install($release['zip'], $release['sha'], $target, $db, $appUrl, $mail, $mailTest === 'passed', [basename(__FILE__)], $address);
+            // 02f: the script and its code file go (the .htaccess of Kasmin no longer lets anybody call them anyway), and so does
+            // the session of the script; the token goes to /install in a POST request, never in an address.
+            $left = ks_cleanup(__DIR__, __FILE__);
+            $handover = ks_handover_form($appUrl, $token, $lang);
+            $_SESSION = [];
+            session_destroy();
+            setcookie('kasmin_setup', '', ['expires' => 1, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict']);
+            $message = $target;
         }
-        unset($_SESSION['kasmin_unlocked']); // done: the session opens nothing any more
-        $message = $target;
     } catch (Throwable $e) {
         $error = $e->getMessage();
     }
 }
 
-$unlocked = ks_unlocked($_SESSION, $accessCode);
+// The code field in the form: when the database needs it, or after a wrong code.
+$askCode = ! $unlocked && ($needCode !== null || trim((string) ($_POST['code'] ?? '')) !== '');
+$open = $unlocked || $window > 0;
 $releases = $githubReleases === null ? [] : ks_release_list($development, null, $githubReleases);
-if ($unlocked && $githubReleases === null) {
+if ($open && $githubReleases === null && $message === null) {
     $error ??= $githubError;
 }
 $checks = ks_requirements($target);
@@ -798,6 +1527,7 @@ $checks = ks_requirements($target);
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
     <title>Kasmin Setup</title>
     <style>
         body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem 1rem; background: #f3faf3; color: #14501C; }
@@ -807,27 +1537,42 @@ $checks = ks_requirements($target);
         input[type=checkbox] { width: auto; }
         button { width: 100%; margin-top: 1.25rem; padding: .8rem; border: 0; border-radius: .5rem; background: #1DA029; color: #fff; font-size: 1rem; font-weight: 600; }
         .error { background: #fdecec; color: #8a1c1c; padding: .75rem; border-radius: .5rem; }
+        .notice { background: #fff6e0; color: #6b4a00; padding: .25rem .75rem; border-radius: .5rem; margin: .75rem 0; }
         .ok { background: #dcf1dd; padding: .75rem; border-radius: .5rem; }
         .row { display: flex; gap: .5rem; align-items: center; }
         small { color: #187f22; }
+        pre { white-space: pre-wrap; font-size: .85rem; }
     </style>
 </head>
 <body>
 <main>
     <p style="text-align:right"><a href="?lang=de">Deutsch</a> · <a href="?lang=en">English</a></p>
     <h1>Kasmin Setup</h1>
-    <?php if ($error): ?><p class="error"><?= $h($error) ?></p><?php endif; ?>
-    <?php if ($message): ?>
-        <div class="ok">
-            <p><?= $t('Kasmin wurde entpackt nach:', 'Kasmin was unpacked to:') ?> <code><?= $h($message) ?></code></p>
-            <p><?= $t('Stellen Sie jetzt das Verzeichnis der Domain auf', 'Now point the document root of your domain to') ?> <code><?= $h($message) ?>/public</code> <?= $t('und öffnen Sie danach diese Adresse:', 'and then open this address:') ?></p>
-            <p><a href="<?= $h((string) $installLink) ?>"><code><?= $h((string) $installLink) ?></code></a></p>
-            <p><small><?= $t('Notieren Sie die Adresse: Sie enthält ein Einmal-Token, ohne das /install nicht startet. Es steht bis zur Installation auch als KASMIN_INSTALL_TOKEN in der Datei .env im Zielverzeichnis (per FTP lesbar); danach entfernt Kasmin die Zeile.', 'Write the address down: it contains a one-time token without which /install does not start. Until the installation it is also in the file .env in the target directory as KASMIN_INSTALL_TOKEN (readable via FTP); afterwards Kasmin removes the line.') ?></small></p>
+    <?php if ($error) { ?><p class="error" role="alert"><?= $h($error) ?></p><?php } ?>
+    <?php if ($message) { ?>
+        <div class="ok" data-handover>
+            <p><?= $t('Kasmin wurde in diesen Ordner entpackt, und dieses Setup-Skript hat sich gelöscht. Weiter geht es mit dem Installationsassistenten (/install) – er öffnet sich von selbst.', 'Kasmin was unpacked into this folder, and this set-up script has deleted itself. Next comes the installation wizard (/install) – it opens by itself.') ?></p>
+            <?php if ($mailTest === 'passed') { ?><p><?= $t('Die Testmail an', 'The test mail to') ?> <code><?= $h((string) ($mail['admin_email'] ?? '')) ?></code> <?= $t('wurde verschickt; /install zeigt den Mailserver und prüft ihn noch einmal.', 'was sent; /install shows the mail server and tests it once more.') ?></p><?php } ?>
+            <?php if ($mailTest === 'skipped') { ?><p><?= $t('Der Mailserver wurde ohne Prüfung übernommen; /install prüft ihn.', 'The mail server was taken without the test; /install tests it.') ?></p><?php } ?>
+            <?php if ($left !== []) { ?><p class="error"><?= $t('Diese Dateien ließen sich nicht löschen – löschen Sie sie bitte per FTP:', 'These files could not be deleted – please delete them via FTP:') ?> <code><?= $h(implode(', ', $left)) ?></code></p><?php } ?>
+            <?= (string) $handover ?>
+            <p><small><?= $t('Öffnet sich /install nicht: Das Einmal-Token steht als KASMIN_INSTALL_TOKEN in der Datei .env dieses Ordners (per FTP lesbar); /install fragt danach.', 'If /install does not open: the one-time token is in the file .env of this folder as KASMIN_INSTALL_TOKEN (readable via FTP); /install asks for it.') ?></small></p>
         </div>
-    <?php else: ?>
+    <?php } else { ?>
         <h2><?= $t('Voraussetzungen', 'Requirements') ?></h2>
-        <ul><?php foreach ($checks as $c): ?><li><?= $c['ok'] ? '✓' : '✗' ?> <?= $h($c['label']) ?></li><?php endforeach; ?></ul>
-        <?php if (! $unlocked): ?>
+        <ul><?php foreach ($checks as $c) { ?><li><?= $c['ok'] ? '✓' : '✗' ?> <?= $h($c['label']) ?></li><?php } ?></ul>
+        <?php if ($subfolder !== '') { ?>
+            <div class="error" role="alert"><?= $paragraphs($lang === 'en'
+                ? "This script is called in the folder {$subfolder} of the domain. Kasmin needs a domain or subdomain of its own (e.g. kasmin.example.org) whose folder is this one: in a folder below another website its pages would not be found.\n\nIn the control panel of your hoster, create a subdomain and point it to this folder, then open the script there (https://<subdomain>/kasmin-setup.php)."
+                : "Dieses Skript wird im Ordner {$subfolder} der Domain aufgerufen. Kasmin braucht eine eigene Domain oder Subdomain (z. B. kasmin.example.org), deren Ordner dieser ist: In einem Ordner unterhalb einer anderen Website würden seine Seiten nicht gefunden.\n\nLegen Sie im Kundenmenü Ihres Hostings eine Subdomain an, die auf diesen Ordner zeigt, und öffnen Sie das Skript dort (https://<subdomain>/kasmin-setup.php).") ?></div>
+        <?php } ?>
+        <?php if ($ignoresHtaccess) { ?>
+            <div class="error" role="alert"><?= $paragraphs($lang === 'en'
+                ? 'This web server ('.((string) ($_SERVER['SERVER_SOFTWARE'] ?? '')).") ignores .htaccess files. Kasmin's .htaccess, which passes every request to the folder public/ and refuses everything else, does not work here – without further set-up anybody could download the file .env (the key of the installation and the password of the database).\n\nBefore you install: point the document root of the domain to the folder public/ in this folder (".__DIR__.'/public), or add the rules for nginx from the documentation ("Common installation problems" → Servers that ignore .htaccess). Then tick the box at the end of the form.'
+                : 'Dieser Webserver ('.((string) ($_SERVER['SERVER_SOFTWARE'] ?? '')).") beachtet keine .htaccess-Dateien. Die .htaccess von Kasmin, die jede Anfrage an den Ordner public/ weitergibt und alles andere abweist, wirkt hier nicht – ohne weitere Einrichtung könnte jede Person die Datei .env herunterladen (den Schlüssel der Installation und das Passwort der Datenbank).\n\nVor der Installation: Stellen Sie das Wurzelverzeichnis der Domain auf den Ordner public/ in diesem Ordner (".__DIR__.'/public), oder übernehmen Sie die Regeln für nginx aus der Dokumentation („Typische Probleme bei der Installation“ → Server, die .htaccess nicht beachten). Kreuzen Sie dann das Kästchen am Ende des Formulars an.') ?></div>
+        <?php } ?>
+        <?php if (! $open) { ?>
+        <div class="notice"><?= $paragraphs(ks_window_message($lang, @filemtime(__FILE__) ?: null)) ?></div>
         <form method="post">
             <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
             <input type="hidden" name="step" value="code">
@@ -836,10 +1581,22 @@ $checks = ks_requirements($target);
             <small><?= $t('Steht in der Datei kasmin-setup-code.php neben diesem Skript (per FTP lesen; im Browser zeigt sie nichts). Ein falscher Code wird erst nach einigen Sekunden beantwortet. Erst danach lädt die Seite die Versionen von GitHub.', 'Found in the file kasmin-setup-code.php next to this script (read it via FTP; in the browser it shows nothing). A wrong code is answered only after a few seconds. Only then does the page load the versions from GitHub.') ?></small>
             <button type="submit"><?= $t('Weiter', 'Continue') ?></button>
         </form>
-        <?php else: ?>
+        <?php } else { ?>
+        <?php if (! $unlocked && $needCode === null) { ?>
+            <div class="notice"><p><?= $lang === 'en'
+                ? 'No access code is needed for another '.$h((string) max(1, (int) ceil($window / 60))).' minutes – if the database is on this web server or in the internal network of your hoster (e.g. localhost). Otherwise the page asks for the code from the file kasmin-setup-code.php (FTP) and says why.'
+                : 'Noch '.$h((string) max(1, (int) ceil($window / 60))).' Minuten ist kein Zugangscode nötig – wenn die Datenbank auf diesem Webserver oder im internen Netz Ihres Hostings liegt (z. B. localhost). Sonst fragt die Seite nach dem Code aus der Datei kasmin-setup-code.php (FTP) und sagt, warum.' ?></p></div>
+        <?php } ?>
         <form method="post">
             <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
             <input type="hidden" name="step" value="install">
+            <?php if ($askCode) { ?>
+                <div class="error" role="alert" data-code-needed><?= $needCode !== null ? $paragraphs($needCode) : '' ?>
+                    <label><?= $t('Zugangscode', 'Access code') ?></label>
+                    <input name="code" required autocomplete="off">
+                    <small><?= $t('Datei kasmin-setup-code.php in diesem Ordner, per FTP(S) lesen. Geben Sie auch die Passwörter unten erneut ein.', 'File kasmin-setup-code.php in this folder, read via FTP(S). Please enter the passwords below again as well.') ?></small>
+                </div>
+            <?php } ?>
             <div class="row" style="margin-top:1rem">
                 <input type="checkbox" id="dev" name="development" value="1" <?= $development ? 'checked' : '' ?> onchange="location.search='?development='+(this.checked?1:'')">
                 <label for="dev" style="margin:0"><?= $t('Entwicklungsmodus (Branch statt Release – nicht für den Echtbetrieb)', 'Development mode (branch instead of release – not for production)') ?></label>
@@ -847,36 +1604,57 @@ $checks = ks_requirements($target);
 
             <label><?= $development ? $t('Branch', 'Branch') : $t('Version', 'Version') ?></label>
             <select name="release" required>
-                <?php foreach ($releases as $r): ?>
-                    <option value="<?= $h($r['tag']) ?>"><?= $h($r['name']) ?> (<?= $h($r['date']) ?>)</option>
-                <?php endforeach; ?>
+                <?php foreach ($releases as $r) { ?>
+                    <option value="<?= $h($r['tag']) ?>" <?= ($_POST['release'] ?? '') === $r['tag'] ? 'selected' : '' ?>><?= $h($r['name']) ?> (<?= $h($r['date']) ?>)</option>
+                <?php } ?>
             </select>
-            <small><?php foreach (array_slice($releases, 0, KASMIN_MAX_RELEASES) as $r): ?><a href="<?= $h($r['url']) ?>" target="_blank" rel="noopener"><?= $h($r['name']) ?></a> · <?php endforeach; ?><?= $t('Änderungen ansehen', 'view changes') ?></small>
+            <small><?php foreach (array_slice($releases, 0, KASMIN_MAX_RELEASES) as $r) { ?><a href="<?= $h($r['url']) ?>" target="_blank" rel="noopener"><?= $h($r['name']) ?></a> · <?php } ?><?= $t('Änderungen ansehen', 'view changes') ?></small>
 
-            <label><?= $t('Zielverzeichnis', 'Target directory') ?></label>
-            <input name="target" value="<?= $h($target) ?>" required>
-            <small><?= $t('Am besten außerhalb des öffentlichen Webverzeichnisses; die Domain zeigt danach auf den Unterordner public.', 'Preferably outside the public web folder; the domain then points to its public subfolder.') ?></small>
+            <p><small><?= $t('Kasmin wird in diesen Ordner entpackt:', 'Kasmin is unpacked into this folder:') ?> <code><?= $h($target) ?></code>. <?= $t('Seine .htaccess leitet jede Anfrage an den Unterordner public/ weiter; in keiner Adresse steht „/public“.', 'Its .htaccess passes every request to the subfolder public/; no address contains "/public".') ?></small></p>
 
+            <?php // After an error the form keeps what was entered (02b: the test of the mail server may fail) – never a password.
+            $old = static fn (string $key, string $default = ''): string => $h(is_string($_POST[$key] ?? null) ? $_POST[$key] : $default); ?>
             <h2><?= $t('Datenbank (MariaDB oder MySQL)', 'Database (MariaDB or MySQL)') ?></h2>
             <label>Driver</label>
-            <select name="db_driver"><option value="mariadb">MariaDB</option><option value="mysql">MySQL</option></select>
-            <label>Host</label><input name="db_host" value="localhost" required>
-            <label>Port</label><input name="db_port" value="3306">
-            <label><?= $t('Datenbankname', 'Database name') ?></label><input name="db_name" required>
-            <label><?= $t('Benutzer', 'User') ?></label><input name="db_user" required>
+            <select name="db_driver"><option value="mariadb">MariaDB</option><option value="mysql" <?= ($_POST['db_driver'] ?? '') === 'mysql' ? 'selected' : '' ?>>MySQL</option></select>
+            <label>Host</label><input name="db_host" value="<?= $old('db_host', 'localhost') ?>" required>
+            <small><?= $t('Meist localhost. Ein Unix-Socket als Pfad, z. B. /var/run/mysqld/mysqld.sock.', 'Usually localhost. A Unix socket as a path, e.g. /var/run/mysqld/mysqld.sock.') ?></small>
+            <label>Port</label><input name="db_port" value="<?= $old('db_port', '3306') ?>">
+            <label><?= $t('Datenbankname', 'Database name') ?></label><input name="db_name" value="<?= $old('db_name') ?>" required>
+            <label><?= $t('Benutzer', 'User') ?></label><input name="db_user" value="<?= $old('db_user') ?>" required>
             <label><?= $t('Passwort', 'Password') ?></label><input name="db_password" type="password">
             <label><?= $t('Adresse der Installation (URL)', 'Address of the installation (URL)') ?></label>
-            <input name="app_url" placeholder="https://kasmin.example.org">
+            <input name="app_url" placeholder="https://kasmin.example.org" value="<?= $old('app_url') ?>">
+            <small><?= $t('Leer: die Adresse dieser Seite ohne den Dateinamen. Ohne „/public“.', 'Empty: the address of this page without the file name. Without "/public".') ?></small>
 
-            <div class="row" style="margin-top:1rem">
-                <input type="checkbox" id="del" name="delete_self" value="1" checked>
-                <label for="del" style="margin:0"><?= $t('Dieses Setup-Skript danach löschen', 'Delete this setup script afterwards') ?></label>
+            <h2><?= $t('Mailserver (SMTP) – optional', 'Mail server (SMTP) – optional') ?></h2>
+            <p><small><?= $t('Kasmin schickt den Anmeldelink per E-Mail – auch an Sie gleich nach der Installation. Tragen Sie hier den Postausgangsserver ein, prüft das Skript ihn (Anmeldung und eine Testmail an Ihre Adresse) und /install übernimmt ihn. Leer lassen: /install fragt danach. Kasmin sendet nur verschlüsselt. Direkter Versand ohne SMTP lässt sich nicht verlässlich prüfen und reicht für Anmeldemails nicht.', 'Kasmin sends the login link by e-mail – also to you right after the installation. If you enter the outgoing mail server here, the script tests it (a login and a test mail to your address) and /install takes it over. Leave it empty: /install asks for it. Kasmin sends only encrypted. Direct delivery without SMTP cannot be checked reliably and is not enough for login mails.') ?></small></p>
+            <label><?= $t('Ihre E-Mail-Adresse (erste Person mit Administrationsrechten)', 'Your e-mail address (first administrator)') ?></label><input name="admin_email" type="email" value="<?= $old('admin_email') ?>">
+            <label><?= $t('Server (Host)', 'Server (host)') ?></label><input name="smtp_host" placeholder="smtp.example.org" value="<?= $old('smtp_host') ?>" autocomplete="off">
+            <label><?= $t('Verschlüsselung', 'Encryption') ?></label>
+            <select name="smtp_encryption"><option value="ssl">TLS (SSL), <?= $t('meist Port 465', 'usually port 465') ?></option><option value="tls" <?= ($_POST['smtp_encryption'] ?? '') === 'tls' ? 'selected' : '' ?>>STARTTLS, <?= $t('meist Port 587', 'usually port 587') ?></option></select>
+            <label>Port</label><input name="smtp_port" inputmode="numeric" placeholder="465 / 587" value="<?= $old('smtp_port') ?>">
+            <label><?= $t('Benutzer (oft die Mailadresse)', 'User (often the mail address)') ?></label><input name="smtp_username" value="<?= $old('smtp_username') ?>" autocomplete="off">
+            <label><?= $t('Passwort', 'Password') ?></label><input name="smtp_password" type="password" autocomplete="new-password">
+            <label><?= $t('Absenderadresse', 'Sender address') ?></label><input name="mail_from_address" type="email" value="<?= $old('mail_from_address') ?>">
+            <label><?= $t('Absendername (leer: Name der Organisation)', 'Sender name (empty: name of the organisation)') ?></label><input name="mail_from_name" value="<?= $old('mail_from_name') ?>">
+            <div class="row" style="margin-top:.75rem">
+                <input type="checkbox" id="skipmail" name="mail_skip_test" value="1" <?= ! empty($_POST['mail_skip_test']) ? 'checked' : '' ?>>
+                <label for="skipmail" style="margin:0;font-weight:400"><?= $t('Ohne Prüfung weiter (nur, wenn die Daten sicher stimmen; /install prüft erneut)', 'Continue without the test (only if the data are surely right; /install tests again)') ?></label>
             </div>
-            <p style="margin-top:1rem"><small><?= $t('Kasmin ist freie Software unter der AGPL-3.0, ohne jede Gewährleistung und ohne Anspruch auf Support, Ersatz oder Schadenersatz; die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust. Den vollständigen Haftungsausschluss bestätigen Sie im nächsten Schritt (/install).', 'Kasmin is free software under the AGPL-3.0, without any warranty and without a claim to support, replacement or damages; you use it at your own risk, also in case of data loss. You confirm the full disclaimer in the next step (/install).') ?></small></p>
+            <?php if ($ignoresHtaccess) { ?>
+            <div class="row" style="margin-top:1rem">
+                <input type="checkbox" id="configured" name="server_configured" value="1" <?= ! empty($_POST['server_configured']) ? 'checked' : '' ?>>
+                <label for="configured" style="margin:0"><?= $t('Der Webserver ist eingerichtet wie oben beschrieben (Wurzelverzeichnis public/ oder Regeln für nginx)', 'The web server is set up as described above (document root public/ or the rules for nginx)') ?></label>
+            </div>
+            <?php } ?>
+
+            <p style="margin-top:1rem"><small><?= $t('Nach dem Entpacken löscht sich dieses Skript samt kasmin-setup-code.php selbst und öffnet den Installationsassistenten.', 'After unpacking, this script deletes itself and kasmin-setup-code.php and opens the installation wizard.') ?></small></p>
+            <p><small><?= $t('Kasmin ist freie Software unter der AGPL-3.0, ohne jede Gewährleistung und ohne Anspruch auf Support, Ersatz oder Schadenersatz; die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust. Den vollständigen Haftungsausschluss bestätigen Sie im nächsten Schritt (/install).', 'Kasmin is free software under the AGPL-3.0, without any warranty and without a claim to support, replacement or damages; you use it at your own risk, also in case of data loss. You confirm the full disclaimer in the next step (/install).') ?></small></p>
             <button type="submit"><?= $t('Herunterladen, prüfen und entpacken', 'Download, verify and unpack') ?></button>
         </form>
-        <?php endif; ?>
-    <?php endif; ?>
+        <?php } ?>
+    <?php } ?>
 </main>
 </body>
 </html>

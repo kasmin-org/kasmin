@@ -178,6 +178,21 @@ class PublicFormsTest extends TestCase
         $this->assertSame(1, $robin->memberships()->count(), 'no overlapping second membership, no second joining fee');
     }
 
+    /** 02b: an application never changes the type of a member (one membership per person on any day) – the office does. */
+    public function test_an_application_of_a_member_of_another_type_adds_none(): void
+    {
+        $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
+        $honorary = MembershipType::query()->create(['name' => 'Honorary member', 'pays_fee' => false]);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+        $robin->memberships()->create(['membership_type_id' => $honorary->id, 'starts_on' => '2020-01-01', 'joining_fee_cents' => 0]);
+        $form = $this->form('application', ['membership_type_id' => $type->id, 'needs_approval' => false]);
+        $this->send($form);
+        $this->post('/confirm/'.$this->token());
+        $this->assertSame(1, $robin->memberships()->count());
+        $this->assertNull($robin->memberships()->sole()->getAttribute('ends_on'), 'the honorary membership runs on');
+    }
+
     public function test_declined_and_expired_submissions_keep_no_data(): void
     {
         $form = $this->form('application');

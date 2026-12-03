@@ -12,7 +12,7 @@
         <p class="mb-2 font-semibold">{{ $wrong ? __('install.token.wrong') : __('install.token.needed') }}</p>
         <p class="mb-2">{{ __('install.token.why') }}</p>
         <ul class="list-disc space-y-1 pl-5">
-            <li>{{ __('install.token.from_setup') }}</li>
+            <li>{{ __('install.token.from_setup_handover') }}</li>
             @if ($configured)
                 <li>{{ __('install.token.from_env') }}</li>
             @else
@@ -21,7 +21,8 @@
             <li>{{ __('install.token.from_docker') }}</li>
         </ul>
     </div>
-    <form method="get" action="{{ url('/install') }}" class="space-y-3">
+    {{-- 02f: POST, so that the token is not part of an address (access log, history of the browser, Referer). --}}
+    <form method="post" action="{{ url('/install/handover') }}" class="space-y-3">
         <input type="hidden" name="lang" value="{{ app()->getLocale() }}">
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('install.token.label') }}</span>

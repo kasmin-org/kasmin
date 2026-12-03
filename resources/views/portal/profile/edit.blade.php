@@ -40,9 +40,11 @@
     @if ($sessions !== [])
         <h2 class="mb-2 text-lg font-semibold">{{ __('portal.sessions') }}</h2>
         <p class="mb-2 text-sm">{{ __('portal.sessions_hint') }}</p>
+        <p class="mb-2 text-sm text-kasmin-700">{{ __('portal.sessions_duration', ['days' => \App\Support\Auth\RememberedDevices::DAYS, 'minutes' => (int) config('session.lifetime', 120)]) }}</p>
         <ul class="mb-3 text-sm" data-sessions>
             @foreach ($sessions as $s)
-                <li class="border-b border-kasmin-100 py-2">{{ $s['device'] }} · {{ $s['ip'] }} · {{ $s['last']->isoFormat('LLL') }}@if ($s['current']) · <strong>{{ __('portal.sessions_this') }}</strong>@endif</li>
+                <li class="border-b border-kasmin-100 py-2">{{ $s['device'] }} · {{ $s['ip'] }} · {{ $s['last']->isoFormat('LLL') }}@if ($s['current']) · <strong>{{ __('portal.sessions_this') }}</strong>@endif
+                    <br><span class="text-kasmin-700" data-until="{{ $s['until']->toIso8601String() }}">{{ __('portal.sessions_until', ['date' => $s['until']->isoFormat('LLL')]) }}</span></li>
             @endforeach
         </ul>
         @if (collect($sessions)->contains('current', false))

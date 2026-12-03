@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Settings, also "Use children and legal guardians" (V6), the switches of the accounting ("Use accounting", "Use cost centres", "Use funds", "Use budgets") and the four-eyes principle of
- * expense claims. Scope: settings:write. The settings in INTERFACE_ONLY are changed only in the admin interface: bank data, public address, mail test mode, embedding, time zone and
+ * expense claims. Scope: settings:write. The settings in INTERFACE_ONLY are changed only in the admin interface: bank data, public address, mail test mode, embedding, time zone, reverse proxy (02g) and
  * AI settings could be misused to redirect payments, logins or data, and the retention periods let the nightly run delete data (Q42). The retention periods of receipt files and
  * IBAN copies are part of the answer (read only).
  */
@@ -50,6 +50,8 @@ class SettingsController extends ApiController
         'retention_safety_years' => 'deletes health and safety data', 'retention_invoice_years' => 'deletes invoices and payments of anonymised people',
         'retention_audit_years' => 'deletes the audit log', 'audit_ip_days' => 'deletes IP addresses of the audit log', 'retention_mail_years' => 'deletes the mail log',
         'backup_keep' => 'deletes backups', 'backup_remote_url' => 'address of backups', 'backup_remote_user' => 'address of backups',
+        // 02g: which headers give the address of the browser – a wrong value would let anybody claim any address (limits, audit log).
+        'proxy_enabled' => 'trusted proxy headers', 'proxy_type' => 'trusted proxy headers', 'proxy_addresses' => 'trusted proxy headers',
     ];
 
     /** The retention periods of the accounting: read only, shown as numbers (null = kept for good). */

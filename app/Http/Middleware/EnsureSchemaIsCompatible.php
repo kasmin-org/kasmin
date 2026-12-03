@@ -55,7 +55,7 @@ class EnsureSchemaIsCompatible
             app()->forgetInstance(RateLimiter::class);
             AppServiceProvider::defineRateLimiters();
 
-            return $request->is('install') ? $next($request) : redirect('/install');
+            return $request->is('install', 'install/handover') ? $next($request) : redirect('/install');
         }
 
         return response()->view('system.schema', [

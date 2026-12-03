@@ -64,6 +64,8 @@ Route::get('/', function () {
 
 Route::get('/install', [InstallController::class, 'show'])->name('install');
 Route::post('/install', [InstallController::class, 'store'])->middleware('throttle:install');
+// 02f: the set-up script (and the token page) hand the one-time token over in a POST request, never in an address.
+Route::post('/install/handover', [InstallController::class, 'handover'])->middleware('throttle:install')->name('install.handover');
 
 Route::get('/mail-images/{file}', [MailImageController::class, 'show'])->where('file', '[A-Za-z0-9_.-]+')->name('mail.image');
 Route::get('/mail/preferences/{person}', [MailPreferencesController::class, 'show'])->middleware('signed')->name('mail.preferences');
@@ -106,9 +108,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'send'])->middleware('throttle:login-send')->name('login.send');
     Route::get('/login/code', [LoginController::class, 'showCode'])->name('login.code');
     Route::post('/login/code', [LoginController::class, 'consumeCode'])->middleware('throttle:login-code')->name('login.code.consume');
-    Route::get('/login/link/{token}', [LoginController::class, 'showLink'])->name('login.link');
-    Route::post('/login/link/{token}', [LoginController::class, 'consumeLink'])->middleware('throttle:login-link')->name('login.link.consume');
 });
+// Links also in a browser where somebody is logged in (02b): the page says whose link it is and offers to switch.
+Route::get('/login/link/{token}', [LoginController::class, 'showLink'])->name('login.link');
+Route::post('/login/link/{token}', [LoginController::class, 'consumeLink'])->middleware('throttle:login-link')->name('login.link.consume');
+Route::post('/login/link/{token}/switch', [LoginController::class, 'switchLink'])->middleware('throttle:login-link')->name('login.link.switch');
 
 // Approval links of automations (AT03, AT04): the token is personal, one-time and expiring; GET only shows the plan.
 Route::get('/approvals/done', [ApprovalController::class, 'done'])->name('approvals.done');

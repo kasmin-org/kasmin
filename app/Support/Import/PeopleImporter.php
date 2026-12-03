@@ -21,6 +21,7 @@ use App\Support\People\Children;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
+use App\Support\People\Memberships;
 use App\Support\People\PersonFields;
 use App\Support\Records\Records;
 use App\Support\Settings;
@@ -649,13 +650,24 @@ class PeopleImporter
         } catch (ValidationException) {
             return; // reported by the check of the row
         }
+        // A membership of the type from an earlier import (or entered by hand) is not imported again.
         if ($type === null || $person->memberships()->where('membership_type_id', $type->id)->exists()) {
             return;
         }
-        $membership = $person->memberships()->create([
-            'membership_type_id' => $type->id, 'starts_on' => $row['membership_start'] ?? now()->toDateString(), 'ends_on' => $row['membership_end'] ?? null,
-            'joining_fee_cents' => 0, // imported members have joined before (V18)
-        ]);
+        // The rules of every other way in (02b): at most one membership per person on any day; one of another type that runs on
+        // the first day ends the day before (a change of the type) – its old days are kept for the rollback.
+        $startsOn = (string) ($row['membership_start'] ?? now()->toDateString());
+        $endsOn = isset($row['membership_end']) && $row['membership_end'] !== '' ? (string) $row['membership_end'] : null;
+        try {
+            foreach (Memberships::plan($person, $type, $startsOn, $endsOn) as $ending) {
+                $this->recordUpdated($ending);
+            }
+            $membership = Memberships::add($person, $type, $startsOn, $endsOn, 0, 1); // imported members have joined before (V18)
+        } catch (ValidationException $e) {
+            $this->rowMessages[] = 'membership_type '.$type->label().': '.collect($e->errors())->flatten()->first();
+
+            return;
+        }
         $this->recordCreated($membership);
     }
 

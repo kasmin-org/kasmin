@@ -1,7 +1,8 @@
 # Memberships
 
 *People → person → Memberships* and *People → Membership types*. A membership says that a person is a member of a
-**membership type** (e.g. *Member*, *Supporting member*, *Board*) from a first day to a last day. Memberships decide who
+**membership type** (e.g. *Member*, *Supporting member*, *Honorary member*) from a first day to a last day – one membership at
+a time. Memberships decide who
 pays the yearly membership fee, who is in groups by the rule *Membership* and what the person page and the list of people
 show.
 
@@ -21,10 +22,100 @@ show.
 - **Begins later**: the first day is still to come, e.g. a membership added today for 1 January.
 - **Ended**: the last day has passed. Ending never deletes anything – the person page keeps the whole history.
 
-Two memberships **of the same type** never overlap. Somebody who leaves on 30 June and comes back on 1 September has two
-memberships of the type: 2020-01-01 to 2027-06-30 and from 2027-09-01. Memberships of **different** types may run at the
-same time (*Member* and *Board*). An overlap is refused with a message in the admin interface and with 422 (field `type`)
-in the API.
+## One membership at a time
+
+A person has **at most one membership on any day**, whatever its type – also a membership for the duration of an event (see
+[Membership for the duration of an event](event-memberships.md)). This is what statutes usually say: an honorary member is a
+type of its own (*Honorary member*), not something added to *Member*; functions such as the board are [roles](roles.md), not
+memberships. Somebody who leaves on 30 June and comes back on 1 September has two memberships one after the other:
+2020-01-01 to 2027-06-30 and from 2027-09-01.
+
+### A change of the type
+
+Adding a membership of **another type** while one runs on its first day **changes the type**: the running membership ends
+**the day before**, the new one begins on its first day. Nothing else has to be done.
+
+```text
+Kim: Member since 2020-01-01; from 2027-04-01 Kim is an honorary member
+
+before   Member            2020-01-01 ────────────────────────────────────────▶ (open)
+
+         Add membership: Honorary member, first day 2027-04-01
+
+after    Member            2020-01-01 ──────────────── 2027-03-31
+         Honorary member                                2027-04-01 ───────────▶ (open)
+```
+
+- The person page says which membership ended and when: *Change of the type: the membership Member ends on 31/03/2027.*
+  The audit log records *membership.type_changed* for the old membership.
+- A membership that would end later (e.g. notice given for 31 December) ends the day before the new one as well.
+- Fees: the yearly run counts one yearly fee per person and year, the one of the membership that began first (see
+  [Limits](#limits)): Kim pays the fee of *Member* for 2027, and from 2028 the one of *Honorary member* (here none).
+- The new membership owes the joining fee of its type, like every new membership; set it to 0 on *Add membership* if a change
+  of the type should not cost one.
+
+### What is refused
+
+Everything else that would give a person two memberships on one day is refused – with a message in the admin interface and
+with 422 (field `type`) in the REST API and MCP. Nothing is ended or deleted by itself. Kim is a *Member* from 2020-01-01
+(open):
+
+| Kim adds or changes … | Answer |
+|---|---|
+| *Member* again from 2027-06-01 | refused: *The person already has a membership of this type in this period.* (as before) |
+| *Honorary member* from 2020-01-01 (the first day of the running one) | refused: the running one would end before it began – correct or delete it |
+| *Honorary member* from 2019-01-01 to 2020-06-30 (before the running one began) | refused, naming *Member from 01/01/2020 to open* |
+| *Edit* of an ended membership with an empty last day while the next one follows | refused: correcting the days never ends another membership |
+
+A membership that **begins later** is never ended by itself either. Lee has *Member* from 2027-09-01:
+
+```text
+Lee      Member                                       2027-09-01 ──────▶ (open)
+         Honorary member from 2027-04-01, open      → refused: "… the membership Member from 01/09/2027 to open …"
+         Honorary member 2027-04-01 to 2027-08-31   → accepted (ends the day before)
+```
+
+### Everywhere the same
+
+The rule sits in one place of the business logic, and every way in uses it:
+
+| Way in | What happens |
+|---|---|
+| person page, *Add membership* | change of the type with a message, or a refusal as a message |
+| REST `POST /people/{id}/memberships`, MCP `add_membership` | change of the type – the answer lists all memberships, the ended one with its new `ends_on`; otherwise 422 |
+| person page *Edit*, REST `PATCH /people/{id}/memberships/{number}`, MCP `update_membership` | ends nothing; an overlap answers 422 |
+| import (file, Webling, REST `POST /people`, MCP) | a type the person already has (or had) is not imported again, as before; another type is a change of the type, and a [rollback](import.md) of the import lets the old membership run again; a conflict is a message of the row (*membership_type Honorary member: The person has the membership Member from …*), the rest of the row is imported |
+| application form ([Registration and public forms](registration.md)) | a person whose yearly membership runs or begins later – of any type – gets no new one: a form never changes the type of a member, the office does |
+| registration for an event with a membership for its duration | only for non-members, never on days another membership covers ([details](event-memberships.md)) |
+| *End membership on …*, *Delete* | only remove days, never make an overlap |
+
+### Memberships at the same time from older versions
+
+Older versions allowed memberships of **different** types at the same time (e.g. *Member* and *Board member*). The update
+**changes none of them** – which one is right only the organisation knows. It notes how many people it found, and from then
+on:
+
+- *Administration → System status* shows the warning **Memberships at the same time** with the number of people and lists
+  them (at most 50) with their memberships at the same time and a link to the person;
+- a **system notification** tells the administrators (the bell, and a mail once); it goes away by itself when the last person
+  is corrected.
+
+```text
+Memberships at the same time – 2 people have memberships at the same time …        [Warning]
+  The update on 12/01/2028 found 2.
+  Ann Example
+    • Member 01/01/2020 – open
+    • Board member 01/01/2024 – open
+  Ben Example
+    • Member 01/01/2020 – 01/01/2024
+    • Honorary member 01/01/2024 – open          (both on 1 January 2024)
+```
+
+Correct each person on the person page, tab *Memberships*: end the older membership on the day before the newer one begins
+(Ann: *Member* → *Edit* → last day 2023-12-31; Ben the same), or delete one that was entered by mistake. A function such as
+*Board member* belongs into a [role](roles.md): give the role, then delete the membership. The list is computed on every call
+of the page – a corrected person leaves it at once. An event that is moved over a membership can also cause an overlap (see
+[Membership for the duration of an event](event-memberships.md)); it is listed the same way.
 
 ## On the person page
 
@@ -33,9 +124,9 @@ ended). Who may see people (view) sees it; who may change people (edit) can
 
 | Action | What happens |
 |---|---|
-| *Add membership* | type, first day (default today), optional last day and – for types with a joining fee – the joining fee of this membership (see below) |
+| *Add membership* | type, first day (default today), optional last day and – for types with a joining fee – the joining fee of this membership (see below). A running membership of another type ends the day before ([change of the type](#a-change-of-the-type)) |
 | *End membership* | the last day, default today; shown while a membership has no last day or one in the future |
-| *Edit* | corrects the first or the last day (an empty last day lets an ended membership run again – if no other one of the type follows) |
+| *Edit* | corrects the first or the last day (an empty last day lets an ended membership run again – if no other membership follows) |
 | *Delete* | for a membership entered by mistake; it disappears from the history. To end a membership, give it a last day |
 
 Every change is in the audit log (*Membership.created*, *.updated*, *.deleted*).
@@ -47,8 +138,8 @@ person gets the next number when its first membership of a yearly type is added 
 ## In the list of people
 
 *People → People* shows three columns, which can be hidden: **Membership** (the type; *(ended)* or *(begins later)* when it
-is not running), **Member since** and **Member until**. A row shows one membership: the running one (of several, the one that
-began first), else the one that begins next, else the last one that ended.
+is not running), **Member since** and **Member until**. A row shows one membership: the running one (of several from older
+versions, the one that began first), else the one that begins next, else the last one that ended.
 
 The filter **Membership** finds people by the state of their membership **on a day** (empty = today), of one type or of any:
 
@@ -159,7 +250,8 @@ In 2028 all four pay 40.00, Dana also the joining fee of 30.00.
   another type. A **joining fee** is owed by each membership that has one, also by a second membership of the year.
 - The fee as an instalment of an event (*kind: membership fee* in the instalments of an event) is always the full yearly fee; the
   rule of the first year and the joining fee belong to the yearly run.
-- Kasmin does not end memberships by itself (e.g. after an unpaid fee); use *End membership on …*.
+- Kasmin does not end memberships by itself (e.g. after an unpaid fee) – only a [change of the type](#a-change-of-the-type) ends
+  the running membership; use *End membership on …*.
 
 ## REST API and MCP
 
@@ -168,9 +260,12 @@ Scopes `people:read` / `people:write`:
 - `GET /people/{id}/memberships` – all memberships of a person with `status` (`running`, `future`, `ended`), `joining_fee` and
   `joining_fee_installments`.
 - `POST /people/{id}/memberships` (`type` = id or name, `starts_on` default today, `ends_on`, optional `joining_fee` and
-  `joining_fee_installments`; default those of the type, `0` waives it). An overlap with a membership of the same type answers 422.
+  `joining_fee_installments`; default those of the type, `0` waives it). A running membership of another type ends the day
+  before (change of the type; the answer lists it with its new `ends_on`); the same type again or a membership that begins on
+  or after `starts_on` answers 422 (field `type`).
 - `PATCH /people/{id}/memberships/{number}` (`ends_on` = the last day, `null` lets it run again; `starts_on` corrects the first
-  day), `DELETE /people/{id}/memberships/{number}` (a membership entered by mistake).
+  day; an overlap with any other membership answers 422), `DELETE /people/{id}/memberships/{number}` (a membership entered by
+  mistake).
 - `POST /memberships/end` (`people` = list of person ids, `ends_on`, optional `type`): *End membership on …*; the answer counts
   `ended`, `later` and `people`.
 - Membership types: `joining_fee`, `joining_fee_installments`, `first_year` (`full`, `cutoff`, `monthly`), `first_year_from`
@@ -179,3 +274,15 @@ Scopes `people:read` / `people:write`:
   `list_membership_types`, `create_membership_type`, `update_membership_type`.
 
 Example: `POST /memberships/end` with `{"people": ["01J…", "01K…"], "ends_on": "2027-12-31", "type": "Member"}`.
+
+Example of a change of the type: `POST /people/01J…/memberships` with `{"type": "Honorary member", "starts_on": "2027-04-01"}`
+on 15 March 2027 answers 201 with
+
+```json
+{"data": [
+  {"id": 42, "name": "Honorary member", "starts_on": "2027-04-01", "ends_on": null, "status": "future"},
+  {"id": 17, "name": "Member", "starts_on": "2020-01-01", "ends_on": "2027-03-31", "status": "running"}
+]}
+```
+
+(shortened: every item has all the fields of `GET`).

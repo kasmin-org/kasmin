@@ -27,9 +27,9 @@ published form, the old one keeps forwarding to it; still change the links on yo
 | Kind | After the confirmation |
 |---|---|
 | Register for an event | the person is registered in the chosen role (age rule, places and waitlist apply) |
-| Application | waits under *Events → Forms → Submissions*; after approval: membership, group and welcome mail. Without approval it is done at once |
+| Application | waits under *Events → Forms → Submissions*; after approval: membership, group and welcome mail. Without approval it is done at once. Who has a running or later yearly membership (of any type) gets no new one: a form never changes the type of a member ([Memberships](memberships.md#everywhere-the-same)) |
 | Newsletter | the person is subscribed to the newsletter (only while the newsletter is on, see [Newsletter](newsletter.md)), optionally a group |
-| Sign-up (family account) | a legal guardian signs up (name, e-mail, consent); after the confirmation the person exists with this address as its confirmed login address and is logged in, optionally in a group. Children are added in the portal |
+| Sign-up (family account) | a legal guardian signs up (name, e-mail, consent); after the confirmation (link or code) the person exists with this address as its confirmed login address and is logged in, optionally in a group. Children are added in the portal |
 
 **Signing up** is only possible through a form of the kind *Sign-up (family account)*. Every installation has one, and it
 is **switched off** – also after the update from an older version, where everybody could sign up before. Switch it on (and
@@ -42,6 +42,43 @@ moment.
 Nothing happens before the link in the mail is opened **and** confirmed with the button (valid 3 days). Known people are
 recognised by address **and** name; their data is never overwritten. The page never shows whether an address is known.
 Submitted data is encrypted and deleted once it is carried out, declined or expired.
+
+### Confirming a sign-up (family account)
+
+Since 02b the confirmation mail of a sign-up carries a **link and a code**, like the login mail ([Login](login.md#login-mail-and-code)):
+
+```text
+ Subject: Confirmation code RZN-FR6 and confirmation link for demo.example.org
+ … [ Confirm ] …   ┌ Your confirmation code ┐
+                   │      R Z N - F R 6      │
+                   └─────────────────────────┘
+ Either click the link above OR enter the code on the page "Enter code" in the same browser in which you signed up.
+```
+
+The page after the form says: **"Please confirm your e-mail address. We have sent you an e-mail. You have to *either* click the
+link in the e-mail *OR* enter the code here."** with the field for the code below. It looks the same whether or not the address
+was known (a known address gets a login mail with link and code instead; its code works on the same page).
+
+- The **code** works only in the browser that filled in the form (the confirmation mail shows it in the subject, so it is readable on
+  a locked phone). Five wrong codes for an address – over all its sign-ups, so a new sign-up gives no new guesses – close
+  the code entry for 30 minutes; the link keeps working.
+- The **link** works in every browser: its page asks for the button *Confirm* (mail scanners confirm nothing).
+- **Confirming logs the person in** and leads to the portal, where *Add child* follows. The usual rules apply: the minimum age, a
+  lock, administrative roles (an address that already belongs to an administrator gets the login with its report and is never
+  remembered). The login is a full login, remembered for 30 days from the last use ([Login](login.md#how-long-a-login-lasts)).
+- **Somebody else logged in** in the browser where the link is confirmed: the address is confirmed anyway, then the page says
+  "This confirmation belongs to Robin Example; Kim Example is logged in in this browser." with a code for the browser that signed up
+  and the button *Log in here in this browser instead* ([Login](login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
+- A sign-up through the API (`POST /api/v1/public/forms/{slug}`) has no browser: its confirmation mail carries only the link.
+
+```text
+ form sent ──► page "Please confirm your e-mail address" (code field)
+     │
+     ├── code typed on this page (same browser) ─────────────────► confirmed + logged in ──► portal
+     ├── link opened anywhere → Confirm, nobody logged in ───────► confirmed + logged in ──► portal
+     └── link opened → Confirm, another person logged in ───────► confirmed; choice: code for the first browser,
+                                                                    or "Log in here in this browser instead"
+```
 
 ### Address
 

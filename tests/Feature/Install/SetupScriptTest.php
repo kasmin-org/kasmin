@@ -96,6 +96,50 @@ class SetupScriptTest extends TestCase
         $this->assertTrue(\ks_check_access_code($this->dir, $new, '198.51.100.7', $sleep));
     }
 
+    public function test_behind_cloudflare_the_delay_counts_per_visitor_and_the_header_of_anybody_else_is_ignored(): void
+    {
+        // 02g: the ranges are asked from Cloudflare only for a request with CF-Connecting-IP, and kept a day next to the script.
+        $asked = 0;
+        $answer = json_encode(['success' => true, 'result' => ['ipv4_cidrs' => ['173.245.48.0/20'], 'ipv6_cidrs' => ['2400:cb00::/32']]]);
+        $get = function (string $url) use (&$asked, &$answer): string {
+            $this->assertSame('https://api.cloudflare.com/client/v4/ips', $url);
+            $asked++;
+
+            return (string) $answer;
+        };
+        $now = 1_800_000_000;
+        $this->assertSame('192.0.2.5', \ks_client_address(['REMOTE_ADDR' => '192.0.2.5'], $this->dir, $get, $now));
+        $this->assertSame(0, $asked, 'no header, no request to Cloudflare');
+        $this->assertSame('203.0.113.7', \ks_client_address(['REMOTE_ADDR' => '173.245.48.10', 'HTTP_CF_CONNECTING_IP' => '203.0.113.7'], $this->dir, $get, $now));
+        $this->assertSame('203.0.113.8', \ks_client_address(['REMOTE_ADDR' => '2400:cb00::1', 'HTTP_CF_CONNECTING_IP' => '203.0.113.8'], $this->dir, $get, $now));
+        $this->assertSame('192.0.2.5', \ks_client_address(['REMOTE_ADDR' => '192.0.2.5', 'HTTP_CF_CONNECTING_IP' => '203.0.113.7'], $this->dir, $get, $now), 'not from Cloudflare');
+        $this->assertSame('173.245.48.10', \ks_client_address(['REMOTE_ADDR' => '173.245.48.10', 'HTTP_CF_CONNECTING_IP' => 'x'], $this->dir, $get, $now));
+        $this->assertSame(1, $asked, 'kept in the file');
+        $file = $this->dir.'/kasmin-setup-cloudflare.php';
+        $run = new Process([PHP_BINARY, $file]);
+        $run->run();
+        $this->assertSame('', $run->getOutput(), 'the file shows nothing over HTTP');
+
+        // A day later asked again; a wrong answer keeps the ranges, and the next try waits ten minutes.
+        $answer = json_encode(['success' => true, 'result' => ['ipv4_cidrs' => ['0.0.0.0/0'], 'ipv6_cidrs' => []]]);
+        $this->assertSame('203.0.113.7', \ks_client_address(['REMOTE_ADDR' => '173.245.48.10', 'HTTP_CF_CONNECTING_IP' => '203.0.113.7'], $this->dir, $get, $now + 86401));
+        $this->assertSame('192.0.2.5', \ks_client_address(['REMOTE_ADDR' => '192.0.2.5', 'HTTP_CF_CONNECTING_IP' => '203.0.113.7'], $this->dir, $get, $now + 86500));
+        $this->assertSame(2, $asked);
+        $this->assertSame([], \ks_cloudflare_validate(['success' => true, 'result' => ['ipv4_cidrs' => ['173.245.48.1'], 'ipv6_cidrs' => []]]));
+        $this->assertSame(['173.245.48.0/20'], \ks_cloudflare_validate(['success' => true, 'result' => ['ipv4_cidrs' => ['173.245.48.0/20']]]));
+
+        // Without any list (Cloudflare not reachable) the address of the connection counts.
+        unlink($file);
+        $failing = function () use (&$asked): string {
+            $asked++;
+
+            throw new RuntimeException('not reachable');
+        };
+        $this->assertSame('173.245.48.10', \ks_client_address(['REMOTE_ADDR' => '173.245.48.10', 'HTTP_CF_CONNECTING_IP' => '203.0.113.7'], $this->dir, $failing, $now));
+        $this->assertSame([], \ks_cleanup($this->dir, $this->dir.'/kasmin-setup.php'));
+        $this->assertFileDoesNotExist($file, 'deleted at the end');
+    }
+
     public function test_many_wrong_codes_at_once_hold_only_a_few_php_workers(): void
     {
         // Review before 0.47.1: every waiting answer holds a PHP worker; 100 wrong codes at once held 100 of them.
@@ -267,9 +311,10 @@ class SetupScriptTest extends TestCase
         $this->assertSame(1, substr_count($web, 'ks_check_access_code('));
         $this->assertLessThan(strpos($web, 'ks_web_releases('), strpos($web, 'ks_check_access_code('), 'the code before the list');
         $this->assertMatchesRegularExpression('/ks_check_access_code\(.*?session_regenerate_id\(true\);\s*ks_unlock\(\$_SESSION, \$accessCode\);/s', $web);
-        $this->assertStringContainsString('elseif (! ks_unlocked($_SESSION, $accessCode)) {', $web);
+        // 02f: without the code only in the first 60 minutes after the upload – then also the database must be local.
+        $this->assertStringContainsString('elseif (($_POST[\'step\'] ?? \'\') === \'code\' || ($window === 0 && ! ks_unlocked($_SESSION, $accessCode))) {', $web);
         $this->assertSame(substr_count($web, 'ks_unlocked($_SESSION'), substr_count($web, 'ks_unlocked($_SESSION, $accessCode)'), 'every check with the current code');
-        $this->assertStringContainsString('ks_web_releases($_SESSION, $lang, $accessCode)', $web);
+        $this->assertStringContainsString('ks_web_releases($_SESSION, $lang, $accessCode, null, null, $window > 0)', $web);
     }
 
     public function test_the_release_list_is_not_cached_in_the_temporary_folder_and_takes_only_kasmin_downloads(): void
@@ -426,5 +471,118 @@ class SetupScriptTest extends TestCase
         $this->assertSame(['MariaDB', '10.6.12'], \ks_database_version('5.5.5-10.6.12-MariaDB'));
         $this->assertSame(['MySQL', '8.4.3'], \ks_database_version('8.4.3'));
         $this->assertSame(['MySQL', '8.0.36'], \ks_database_version('8.0.36-0ubuntu0.22.04.1'));
+    }
+
+    /** @return array<string, string> */
+    private function mail(string $encryption = 'ssl'): array
+    {
+        return (array) \ks_mail_settings(['host' => 'smtp.example.org', 'encryption' => $encryption, 'username' => 'camp@example.org', 'password' => 'pw-Secret',
+            'from_address' => 'Camp@Example.org', 'from_name' => 'Example Camp', 'admin_email' => 'Admin@Example.org']);
+    }
+
+    /**
+     * A mail server of the tests: its answers are written in advance, what the script sends is read afterwards.
+     *
+     * @return array{0: \Closure(string, int, bool): resource, 1: resource}
+     */
+    private function server(string $answers): array
+    {
+        $pair = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        $this->assertIsArray($pair);
+        [$client, $server] = $pair;
+        fwrite($server, $answers);
+
+        return [fn (string $host, int $port, bool $tls) => $client, $server];
+    }
+
+    /** @param  resource  $server */
+    private function sent($server): string
+    {
+        stream_set_blocking($server, false);
+
+        return (string) stream_get_contents($server);
+    }
+
+    public function test_02b_the_mail_server_is_optional_and_checked_before_anything_is_done(): void
+    {
+        $this->assertNull(\ks_mail_settings(['host' => ' ', 'admin_email' => 'admin@example.org']), 'empty: /install asks for it');
+        $this->assertSame(['host' => 'smtp.example.org', 'port' => '465', 'encryption' => 'ssl', 'username' => 'camp@example.org', 'password' => 'pw-Secret',
+            'from_address' => 'camp@example.org', 'from_name' => 'Example Camp', 'admin_email' => 'admin@example.org'], $this->mail());
+        $this->assertSame('587', $this->mail('tls')['port']);
+        foreach ([['encryption' => 'none'], ['host' => 'https://smtp.example.org'], ['port' => '99999'], ['from_address' => 'no'], ['admin_email' => '']] as $wrong) {
+            try {
+                \ks_mail_settings(array_replace(['host' => 'smtp.example.org', 'from_address' => 'a@example.org', 'admin_email' => 'b@example.org'], $wrong));
+                $this->fail('accepted: '.json_encode($wrong));
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString(' / ', $e->getMessage(), 'English and German');
+            }
+        }
+    }
+
+    public function test_02b_the_test_logs_in_and_sends_a_test_mail_to_the_first_administrator(): void
+    {
+        [$connect, $server] = $this->server("220 smtp.example.org ESMTP\r\n250-smtp.example.org\r\n250-AUTH LOGIN PLAIN\r\n250 8BITMIME\r\n235 2.7.0 ok\r\n250 ok\r\n250 ok\r\n354 go on\r\n250 queued\r\n");
+        \ks_smtp_test($this->mail(), $connect);
+        $sent = $this->sent($server);
+        $this->assertStringContainsString('AUTH PLAIN '.base64_encode("\0camp@example.org\0pw-Secret")."\r\n", $sent);
+        $this->assertStringContainsString("MAIL FROM:<camp@example.org>\r\nRCPT TO:<admin@example.org>\r\nDATA\r\n", $sent);
+        $this->assertStringContainsString("Subject: Kasmin: test mail / Testmail\r\n", $sent);
+        $this->assertStringContainsString('From: =?UTF-8?B?'.base64_encode('Example Camp').'?= <camp@example.org>', $sent);
+        $this->assertStringContainsString("\r\n.\r\nQUIT\r\n", $sent);
+
+        // LOGIN when the server offers no PLAIN.
+        [$connect, $server] = $this->server("220 hi\r\n250-hi\r\n250 AUTH=LOGIN\r\n334 VXNlcm5hbWU6\r\n334 UGFzc3dvcmQ6\r\n235 ok\r\n250 ok\r\n250 ok\r\n354 go\r\n250 ok\r\n");
+        \ks_smtp_test($this->mail(), $connect);
+        $this->assertStringContainsString("AUTH LOGIN\r\n".base64_encode('camp@example.org')."\r\n".base64_encode('pw-Secret')."\r\n", $this->sent($server));
+    }
+
+    public function test_02b_a_failed_test_names_the_step_and_the_answer_never_the_password(): void
+    {
+        $cases = [
+            "220 hi\r\n250-hi\r\n250 AUTH PLAIN\r\n535 5.7.8 Authentication failed\r\n" => ['did not accept the connection or the login', '535 5.7.8 Authentication failed'],
+            "220 hi\r\n250-hi\r\n250 AUTH PLAIN\r\n235 ok\r\n250 ok\r\n550 5.1.1 Recipient unknown\r\n" => ['refused the test mail to admin@example.org', '550 5.1.1 Recipient unknown'],
+            "220 hi\r\n250 hi\r\n" => ['did not accept', 'no login'],
+        ];
+        foreach ($cases as $answers => [$step, $answer]) {
+            [$connect, $server] = $this->server($answers); // the server stays open while the script talks to it
+            try {
+                \ks_smtp_test($this->mail(), $connect);
+                $this->fail('passed: '.$answer);
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString($step, $e->getMessage());
+                $this->assertStringContainsString($answer, $e->getMessage());
+                $this->assertStringNotContainsString('pw-Secret', $e->getMessage());
+            }
+        }
+        // STARTTLS is required: a server without it is refused before the login (never unencrypted).
+        [$connect, $server] = $this->server("220 hi\r\n250-hi\r\n250 AUTH PLAIN\r\n");
+        try {
+            \ks_smtp_test($this->mail('tls'), $connect);
+            $this->fail('logged in without encryption');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('no STARTTLS', $e->getMessage());
+        }
+        $this->assertStringNotContainsString('AUTH', $this->sent($server));
+    }
+
+    public function test_02b_the_mail_server_is_written_to_env_for_install_and_odd_values_are_refused(): void
+    {
+        file_put_contents($this->dir.'/.env.example', "APP_KEY=\nMAIL_MAILER=log\n");
+        $db = ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'];
+        \ks_write_env($this->dir, $db, 'https://camp.example.org', ['password' => 'a$b "c" #d', 'from_name' => ''] + $this->mail());
+        $values = Dotenv::parse((string) file_get_contents($this->dir.'/.env'));
+        $this->assertSame(['smtp.example.org', '465', 'ssl', 'camp@example.org', 'a$b "c" #d', 'camp@example.org', 'admin@example.org'],
+            [$values['KASMIN_MAIL_HOST'] ?? null, $values['KASMIN_MAIL_PORT'] ?? null, $values['KASMIN_MAIL_ENCRYPTION'] ?? null, $values['KASMIN_MAIL_USERNAME'] ?? null,
+                $values['KASMIN_MAIL_PASSWORD'] ?? null, $values['KASMIN_MAIL_FROM_ADDRESS'] ?? null, $values['KASMIN_ADMIN_EMAIL'] ?? null]);
+        $this->assertArrayNotHasKey('KASMIN_MAIL_FROM_NAME', $values, 'empty: the name of the organisation');
+
+        // A password .env cannot keep: refused with the way out – /install, where every character works.
+        try {
+            \ks_install('https://example.org/never.zip', null, $this->dir.'/target', $db, 'https://camp.example.org', ['password' => 'null'] + $this->mail());
+            $this->fail('accepted');
+        } catch (RuntimeException $e) {
+            $this->assertStringStartsWith('KASMIN_MAIL_PASSWORD: ', $e->getMessage());
+            $this->assertStringContainsString('enter it in the next step (/install)', $e->getMessage());
+        }
     }
 }

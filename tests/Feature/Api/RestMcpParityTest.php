@@ -548,11 +548,15 @@ class RestMcpParityTest extends TestCase
             $this->withToken($token)->patchJson('/api/v1/settings', [$key => $value])->assertStatus(422)->assertJsonPath('interface_only', [$key])
                 ->assertJsonPath('message', "These settings are changed only in the admin interface: {$key}.");
         }
-        foreach (['ai_processing' => 'all', 'organisation_iban' => 'AT483200000012345864', 'retention_audit_years' => 1, 'backup_keep' => 1] as $key => $value) {
+        // 02g: the reverse proxy decides which addresses the limits and the audit log see.
+        $this->assertSameDecision($token, 'update_settings', ['proxy_type' => 'cloudflare'], 422);
+        foreach (['ai_processing' => 'all', 'organisation_iban' => 'AT483200000012345864', 'retention_audit_years' => 1, 'backup_keep' => 1,
+            'proxy_enabled' => true, 'proxy_type' => 'nginx', 'proxy_addresses' => '0.0.0.0/0'] as $key => $value) {
             $this->withToken($token)->patchJson('/api/v1/settings', [$key => $value])->assertStatus(422)->assertJsonPath('interface_only', [$key]);
         }
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.retention_receipt_years', 7)->assertJsonPath('data.retention_iban_days', 60);
         $this->assertSame([null, '0'], [DB::table('system_meta')->where('key', 'retention_receipt_years')->value('value'), Settings::get('expense_four_eyes')]);
+        $this->assertSame(0, DB::table('system_meta')->whereIn('key', ['proxy_enabled', 'proxy_type', 'proxy_addresses'])->count());
     }
 
     public function test_the_migration_keeps_what_existing_tokens_could_do(): void

@@ -57,6 +57,11 @@ zu zwei Stunden früher oder später ablaufen.
   siehe [InnoDB](#innodb-die-speicher-engine-der-tabellen) unten
 - **der Schlüssel der Installation**: eine Warnung, solange er noch nie gesichert wurde – siehe [Schlüssel sichern](#schlüssel-sichern)
 - installierte und neueste Version von Kasmin
+- **Reverse-Proxy** (seit 02g): ob Kasmin einem Proxy vertraut und welchen Kopfzeilen – „Kein Proxy eingestellt“, „nginx unter
+  127.0.0.1; vertraute Kopfzeilen: …“, „Cloudflare: 22 Adressbereiche vom 03.12.2026 …“ –, `KASMIN_TRUSTED_PROXIES` und
+  Einträge darin, die keine Adressen sind (Warnung), eine **Warnung**, wenn Cloudflare ohne Liste seiner Adressen oder mit
+  einer älter als 3 Tage gewählt ist, und jede offene Warnung der Proxy-Einstellung (Anfragen über Cloudflare ohne die
+  Einstellung, Cloudflare gewählt, aber nicht verwendet) – siehe [Hosting → Reverse-Proxys und Cloudflare](hosting.md#reverse-proxy)
 - **DNS-Einträge für Mail** jeder Absenderdomain: SPF, DKIM und DMARC, jeweils mit einem konkreten Vorschlag für den DNS-Eintrag.
   DMARC sollte `p=reject` verwenden; alles Schwächere wird als Warnung angezeigt. Bei *direkter Zustellung* (an die
   Mailserver der Empfänger, ohne SMTP-Relay) signiert Kasmin jede Mail mit DKIM – erzeugen Sie den Schlüssel beim
@@ -77,6 +82,10 @@ und werden **einmal** per E-Mail gesendet:
 - eine neuere Version von Kasmin ist verfügbar
 - der Schlüssel der Installation wurde noch nie gesichert (bis er es ist, siehe [Schlüssel sichern](#schlüssel-sichern))
 - Tabellen der Datenbank verwenden nicht InnoDB (siehe [InnoDB](#innodb-die-speicher-engine-der-tabellen))
+- die Proxy-Einstellung passt nicht zu den Anfragen (seit 02g): *Anfragen kommen über Cloudflare*, *Keine Anfrage über
+  Cloudflare*, *Keine Adressliste von Cloudflare* / *Adressliste von Cloudflare veraltet*. Sie bleiben außerdem als **gelber
+  Hinweis auf jeder Seite** der Verwaltung für Administrator:innen, bis sie behoben sind, und erledigen sich von selbst – siehe
+  [Hosting → Passt die Einstellung?](hosting.md#passt-die-einstellung-die-prüfungen)
 
 ## Schlüssel sichern
 

@@ -34,6 +34,8 @@ final class CronTasks
             new CronTask('kasmin:privacy:retention', due: fn () => DueOnce::day('kasmin:privacy:retention', '03:30')),
             new CronTask('kasmin:accounting:retention', due: fn () => DueOnce::day('kasmin:accounting:retention', '03:40'), lockMinutes: 1440),
             new CronTask('kasmin:person-fields:remind', due: fn () => DueOnce::day('kasmin:person-fields:remind', '06:45')),
+            // 02g: the address list of Cloudflare (daily, after a failure again an hour later) and the nightly check of the proxy setting.
+            new CronTask('kasmin:proxy:check', due: fn () => DueOnce::hour('kasmin:proxy:check'), lockMinutes: 60),
         ];
     }
 

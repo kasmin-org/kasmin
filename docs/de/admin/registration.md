@@ -28,9 +28,9 @@ Formulars, leitet die alte weiterhin dorthin weiter; ändern Sie die Links auf I
 | Art | Nach der Bestätigung |
 |---|---|
 | Anmeldung zu einer Veranstaltung | die Person wird in der gewählten Rolle angemeldet (Altersgrenzen, Plätze und Warteliste gelten) |
-| Bewerbung | wartet unter *Veranstaltungen → Formulare → Einsendungen*; nach der Freigabe: Mitgliedschaft, Gruppe und Willkommensmail. Ohne Freigabe geschieht das sofort |
+| Bewerbung | wartet unter *Veranstaltungen → Formulare → Einsendungen*; nach der Freigabe: Mitgliedschaft, Gruppe und Willkommensmail. Ohne Freigabe geschieht das sofort. Wer eine laufende oder später beginnende Jahres-Mitgliedschaft hat (gleich welcher Art), bekommt keine neue: Ein Formular wechselt nie die Art eines Mitglieds ([Mitgliedschaften](memberships.md#überall-gleich)) |
 | Newsletter | die Person ist für den Newsletter eingetragen (nur, solange der Newsletter an ist, siehe [Newsletter](newsletter.md)), auf Wunsch eine Gruppe |
-| Registrierung (Familienkonto) | eine erziehungsberechtigte Person registriert sich (Name, E-Mail, Einwilligung); nach der Bestätigung gibt es die Person mit dieser Adresse als bestätigter Anmelde-Adresse, und sie ist angemeldet, auf Wunsch in einer Gruppe. Kinder kommen im Portal dazu |
+| Registrierung (Familienkonto) | eine erziehungsberechtigte Person registriert sich (Name, E-Mail, Einwilligung); nach der Bestätigung (Link oder Code) gibt es die Person mit dieser Adresse als bestätigter Anmelde-Adresse, und sie ist angemeldet, auf Wunsch in einer Gruppe. Kinder kommen im Portal dazu |
 
 **Registrieren** geht nur über ein Formular der Art *Registrierung (Familienkonto)*. Jede Installation hat eines, und es ist
 **ausgeschaltet** – auch nach dem Update von einer älteren Version, bei der sich bisher alle registrieren konnten. Schalten Sie
@@ -44,6 +44,48 @@ möglich ist.
 Nichts passiert, bevor der Link in der Mail geöffnet **und** mit der Schaltfläche bestätigt wurde (3 Tage gültig). Bekannte Personen
 werden an Adresse **und** Name erkannt; ihre Daten werden nie überschrieben. Die Seite zeigt nie, ob eine Adresse bekannt ist.
 Eingesendete Daten werden verschlüsselt und gelöscht, sobald sie ausgeführt, abgelehnt oder abgelaufen sind.
+
+### Eine Registrierung bestätigen (Familienkonto)
+
+Seit 02b enthält die Bestätigungsmail einer Registrierung **einen Link und einen Code**, wie die Anmeldemail
+([Anmelden](login.md#anmeldemail-und-code)):
+
+```text
+ Betreff: Bestätigungs-Code RZN-FR6 und Bestätigungs-Link für demo.example.org
+ … [ Bestätigen ] …   ┌ Ihr Bestätigungs-Code ┐
+                      │     R Z N - F R 6     │
+                      └───────────────────────┘
+ Klicken Sie entweder auf den Link oben ODER geben Sie den Code auf der Seite „Code eingeben“ im selben Browser ein, in dem Sie
+ sich registriert haben.
+```
+
+Die Seite nach dem Formular sagt: **„Bitte bestätigen Sie Ihre E-Mail-Adresse. Wir haben Ihnen eine E-Mail geschickt. Sie müssen
+*entweder* auf den Link in der E-Mail klicken *ODER* den Code hier eingeben.“** und darunter das Feld für den Code. Sie sieht gleich
+aus, ob die Adresse bekannt war oder nicht (eine bekannte Adresse bekommt stattdessen eine Anmeldemail mit Link und Code; deren
+Code funktioniert auf derselben Seite).
+
+- Der **Code** gilt nur in dem Browser, in dem das Formular ausgefüllt wurde (die Bestätigungsmail zeigt ihn im Betreff, auf einem
+  gesperrten Handy ist er also lesbar). Fünf falsche Codes für eine Adresse – über alle ihre Registrierungen, eine neue Registrierung bringt
+  also keine neuen Versuche – sperren die Eingabe für 30 Minuten; der Link funktioniert weiter.
+- Der **Link** funktioniert in jedem Browser: Seine Seite verlangt die Schaltfläche *Bestätigen* (Linkprüfer bestätigen nichts).
+- **Die Bestätigung meldet die Person an** und führt ins Portal, wo *Kind hinzufügen* folgt. Es gelten die üblichen Regeln: das
+  Mindestalter, eine Sperre, Verwaltungsrollen (eine Adresse, die schon einer Administratorin gehört, bekommt die Anmeldung mit
+  Meldung und wird nie gemerkt). Die Anmeldung ist vollständig und bleibt 30 Tage ab der letzten Verwendung gemerkt
+  ([Anmelden](login.md#wie-lange-eine-anmeldung-gilt)).
+- **Jemand anderes angemeldet** in dem Browser, in dem der Link bestätigt wird: Die Adresse wird trotzdem bestätigt, dann sagt die
+  Seite „Diese Bestätigung gehört zu Robin Beispiel; in diesem Browser ist Kim Beispiel angemeldet.“, mit einem Code für den Browser
+  der Registrierung und der Schaltfläche *Stattdessen hier in diesem Browser anmelden*
+  ([Anmelden](login.md#ein-link-in-einem-browser-in-dem-jemand-anderes-angemeldet-ist)).
+- Eine Registrierung über die API (`POST /api/v1/public/forms/{slug}`) hat keinen Browser: Ihre Bestätigungsmail enthält nur den Link.
+
+```text
+ Formular gesendet ──► Seite „Bitte bestätigen Sie Ihre E-Mail-Adresse“ (Feld für den Code)
+     │
+     ├── Code auf dieser Seite eingegeben (selber Browser) ──────► bestätigt + angemeldet ──► Portal
+     ├── Link irgendwo geöffnet → Bestätigen, niemand angemeldet ► bestätigt + angemeldet ──► Portal
+     └── Link geöffnet → Bestätigen, andere Person angemeldet ──► bestätigt; Auswahl: Code für den ersten Browser
+                                                                    oder „Stattdessen hier in diesem Browser anmelden“
+```
 
 ### Adresse
 

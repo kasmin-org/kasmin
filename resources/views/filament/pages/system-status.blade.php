@@ -22,6 +22,25 @@
                                 <span class="ml-2 text-xs text-gray-500">{{ __('system.engine.convert_hint') }}</span>
                             </form>
                         @endif
+                        @if (! empty($check['overlaps']))
+                            {{-- 02b: people with memberships at the same time, to be corrected by hand. --}}
+                            <details class="mt-1 text-sm" open data-membership-overlaps>
+                                <summary class="cursor-pointer underline">{{ __('memberships.overlaps.show') }}</summary>
+                                <ul class="mt-2 space-y-2">
+                                    @foreach ($check['overlaps'] as $found)
+                                        <li style="border-top:1px solid rgba(128,128,128,.2);padding-top:.4rem">
+                                            <a class="font-medium underline" href="{{ $found['url'] }}">{{ $found['person']->fullName() }}</a>
+                                            <ul class="list-disc pl-5">
+                                                @foreach ($found['memberships'] as $membership)
+                                                    <li style="overflow-wrap:anywhere">{{ \App\Support\People\MembershipOverlaps::describe($membership) }}</li>
+                                                @endforeach
+                                            </ul>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                                <p class="mt-2 text-gray-500">{{ __('memberships.overlaps.how') }}</p>
+                            </details>
+                        @endif
                         @if (! empty($check['items']))
                             <details class="mt-1 text-sm" data-requirements>
                                 <summary class="cursor-pointer underline">{{ __('system.requirements.show') }}</summary>

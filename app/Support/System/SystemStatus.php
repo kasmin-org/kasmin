@@ -8,6 +8,8 @@ use App\Support\Backup\RemoteBackup;
 use App\Support\Forms\FieldLabels;
 use App\Support\Install\Requirements;
 use App\Support\Mail\Sender;
+use App\Support\People\MembershipOverlaps;
+use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Illuminate\Support\Carbon;
@@ -104,8 +106,10 @@ class SystemStatus
         $exposed = app(WebProtection::class)->exposed();
         if ($exposed !== null) {
             $checks[] = [
-                'key' => 'web_protection', 'label' => __('system.web_protection.label'), 'status' => $exposed === [] ? 'ok' : 'error', 'url' => self::docsUrl('admin/hosting'),
-                'detail' => $exposed === [] ? __('system.web_protection.ok') : __('system.web_protection.exposed', ['files' => implode(', ', $exposed)]),
+                // 02f: the error says what to do when the web server ignores .htaccess (nginx), with the page that shows how.
+                'key' => 'web_protection', 'label' => __('system.web_protection.label'), 'status' => $exposed === [] ? 'ok' : 'error',
+                'url' => self::docsUrl($exposed === [] ? 'admin/hosting' : 'admin/installation-problems'),
+                'detail' => $exposed === [] ? __('system.web_protection.ok') : __('system.web_protection.ignored', ['files' => implode(', ', $exposed)]),
             ];
         }
         // P06 (0.46.2): OPcache, and whether the server notices changed files by itself (Kasmin empties it after an update).
@@ -211,6 +215,8 @@ class SystemStatus
         ];
 
         $checks = [...$checks, ...FieldLabels::checks()]; // R14: forms with a label twice from before 0.34
+        $checks = [...$checks, ...MembershipOverlaps::checks()]; // 02b: memberships at the same time from before 02b
+        $checks = [...$checks, ...ProxyMonitor::checks()]; // 02g: reverse proxy and Cloudflare, with the open warnings
 
         return array_values(array_filter($checks, fn ($c) => $c['key'] !== 'requirements' || $c['status'] === 'ok'));
     }
@@ -291,7 +297,7 @@ class SystemStatus
             $files = implode(', ', $exposed);
             $notifications->raise('files_exposed', 'danger',
                 ['de' => (string) __('system.web_protection.notification_title', [], 'de'), 'en' => (string) __('system.web_protection.notification_title', [], 'en')],
-                ['de' => (string) __('system.web_protection.exposed', ['files' => $files], 'de'), 'en' => (string) __('system.web_protection.exposed', ['files' => $files], 'en')],
+                ['de' => (string) __('system.web_protection.ignored', ['files' => $files], 'de'), 'en' => (string) __('system.web_protection.ignored', ['files' => $files], 'en')],
                 self::docsUrl('admin/hosting'));
         } elseif ($exposed === []) {
             $notifications->resolve('files_exposed');
@@ -316,6 +322,7 @@ class SystemStatus
                 $latest['url']);
         }
         FieldLabels::notify($notifications); // R14
+        MembershipOverlaps::notify($notifications); // 02b
     }
 
     /**

@@ -9,7 +9,8 @@ data of the person – its e-mail addresses, its age, a lock – and from nothin
 - Everyone logs in with their e-mail address: Kasmin sends a **one-time login link** and a **code of six characters**
   such as `K7M-2QX` (valid for 30 minutes). The link opens a confirmation page; the login happens only after pressing *Continue*,
   so automatic link scanners of mail providers cannot log anybody in. The code is for the case that the link
-  opens in another browser.
+  opens in another browser. Since 02b the code stands in the **subject** of the mail and works **only in the browser that asked
+  for the mail**; the link works in every browser ([Login mail and code](#login-mail-and-code)).
 - The code uses [Base32H](https://base32h.github.io): digits and letters without I, O, S and U, so it can be read aloud
   without mix-ups. Typing is forgiving: lower case, with or without the hyphen, and O for 0, I for 1, S for 5 and U
   for V all work. Six characters give about a billion possibilities.
@@ -40,8 +41,126 @@ data of the person – its e-mail addresses, its age, a lock – and from nothin
 - Every login, failed login, logout and confirmation is written to the **audit log**, including the login
   method and the ID of the token used (never the token itself).
 
-**Devices.** *My data* in the portal lists where the person is logged in (kind of browser, IP address, last use). *Log out everywhere
-else* ends all other logins, also remembered ones.
+**Devices.** *My data* in the portal lists where the person is logged in (kind of browser, IP address, last use) and **until when**
+each device stays logged in. *Log out everywhere else* ends all other logins, also remembered ones. How long a login lasts:
+[How long a login lasts](#how-long-a-login-lasts).
+
+## How long a login lasts
+
+Since 02b a full login in the portal (with a login link or a code) is remembered on the device for **30 days from its last use**
+(BREAKING: before, Laravel's 400 days from the login). There is no checkbox "stay logged in": every full portal login is
+remembered, as before.
+
+- **Every use starts the 30 days again** (sliding). A device used every two weeks stays logged in for good; a device nobody uses for
+  30 days is logged out and needs a new link or code.
+- **Renewed at most once a day.** The first request at least 24 hours after the last renewal renews the device: its secret in the
+  cookie is replaced (rotation) and the 30 days start again. All other requests write nothing. Because of this daily step a device
+  stays logged in **between 29 and 30 days** after its last use.
+- **Every device on its own.** Each remembered device has its own secret (only its SHA-256 hash is stored). *Log out* ends the
+  device you are on – the other devices stay logged in (before 02b it ended all remembered devices). *Log out everywhere else*, the
+  emergency lock, anonymising and merging duplicates end all of them.
+- **Never remembered, as before:** people with an administrative role (every login of theirs is reported) and limited logins with a
+  link from another mail (invoice, newsletter). Their session ends after **120 minutes without a request** (`SESSION_LIFETIME`).
+- **Right after the update** a device remembered by an older version is taken over at its next use, with 30 days from then on.
+
+```text
+ day 0    login with a link            → remembered until day 30
+ day 12   portal opened (first today)  → renewed, new secret: until day 42
+ day 12   opened again                 → nothing written (renewed today already)
+ day 40   portal opened                → renewed: until day 70
+ day 70   not used since day 40        → logged out; log in again with a link or code
+```
+
+**Example** of *Where you are logged in* on 10 March 2027, 9:00:
+
+| Device | Last use | Logged in until |
+|---|---|---|
+| Firefox, Linux (this device) | 10 March 2027, 9:00 | 9 April 2027, 9:00 (remembered) |
+| Safari, iOS | 1 March 2027, 10:00 | 31 March 2027, 10:00 (remembered, browser closed since) |
+| Chrome, Android | 10 March 2027, 8:00 | 10 March 2027, 10:00 (link from an invoice mail: 120 minutes without use) |
+
+*Log out everywhere else* here reports "2 other devices were logged out."
+
+**Why 30 days.** A lost or shared device should not stay a key to the data of the children for more than a year. People who use the
+portal regularly do not notice anything; somebody who comes back after a summer break logs in once with a link or code.
+
+## Login mail and code
+
+The login mail carries a link and a code:
+
+```text
+ Subject: Login code RZN-FR6 and login link for demo.example.org
+
+ Hello Robin,
+ use this link to log in:
+ [ Log in now ]
+
+ ┌──────────────────────────────┐
+ │       Your login code        │
+ │          R Z N - F R 6       │   large, monospace, easy to copy
+ └──────────────────────────────┘
+ Enter the code on the page "Enter code" in the same browser in which you requested the login. It does not work in another
+ browser – the link above works in every browser.
+```
+
+- The **code is in the subject**, so it shows in the notification of a phone – often without opening the mail. The host is the one
+  of the link, i.e. the public address of the installation (`public_url` or `APP_URL`) – never the host name the request for
+  the mail named (`Host` header): whoever asks for a mail chooses it, and the link with the token must not lead to their server.
+  The same holds for the links in the mails confirming a sign-up, a form or a new address.
+- Because a code on a locked phone can be read by others, it **only works in the browser that asked for the mail**: that browser
+  keeps a random secret in its session, and the login token keeps its SHA-256 hash. The right code typed into another browser is
+  refused with *This code belongs to a login that was requested in another browser* (audit `login.failed`, reason
+  `other_browser`; it does not count as a wrong guess). The **link** works in every browser.
+- **Mails nobody asked for in a browser carry only the link**, no code: a login link sent by the administration (*Send login link*),
+  the first login of a child set up by a legal guardian, a sign-up through the API, links created on the server. Their subject is
+  *Login link for demo.example.org*.
+- **The confirmation mail of a sign-up** works the same way (code in the subject, only in the browser that signed up; the link
+  anywhere), and confirming logs the person in ([Registration](registration.md#confirming-a-sign-up-family-account)).
+- **REST API and MCP** log in with API tokens, never with codes: nothing changes for them. A public sign-up through the API for an
+  address that already logs in sends the login mail with the link only.
+- **During the update** to 02b: codes of mails sent before it work for their last minutes as before (they have no binding).
+- The texts of the login mail come from the language files (`auth_link.mail_*`), not from a mail template of the organisation:
+  there is nothing to adopt under *Mail templates*.
+
+```text
+ Phone: notification "Login code RZN-FR6 and login link for demo.example.org"
+          │
+          ├── code typed into the laptop that asked for it ─────────────► logged in
+          ├── code typed into another browser ────────────────────────► refused ("requested in another browser")
+          └── link opened anywhere ──► page "Confirm login" → Continue ──► logged in
+```
+
+## A link in a browser where somebody else is logged in
+
+Up to 02b a login link opened in a browser where another person was logged in was silently ignored. Since 02b the page says so:
+
+> This login link belongs to Robin Example; Kim Example is logged in in this browser.
+
+It offers two ways:
+
+1. **Enter the code in the other browser** – the code of this very login mail, large, to type into the browser that asked for it
+   (the code only works there anyway). Links in other mails (invoice, newsletter) have no code; the page suggests opening the link
+   in another browser instead (e.g. a private window).
+2. **Log in here in this browser instead** (button, POST with the form token): Kim is logged out in this browser – the session and
+   its remembered device end, the cookie is replaced – and Robin is logged in with the link (a link from another mail gives the usual
+   limited login). The status line says *Kim Example was logged out; Robin Example is now logged in.*
+
+Showing the page **uses nothing**: the link stays valid until the button is pressed (a GET never changes anything). A link whose
+person is already logged in in this browser simply goes on to the portal; a login link opened in a limited session of the same person
+asks for *Continue* and gives the full login. The audit log notes `login.link_other_person_shown` (the link, who is logged in),
+`login.switched` and `logout` (reason `switched`).
+
+```text
+ link opened
+    │
+    ├── nobody logged in ─────────────────► "Confirm login" → Continue → logged in
+    ├── the same person logged in ────────► portal (nothing used)
+    │       └── limited, link is a login link ──► "Confirm login" → full login
+    └── another person logged in ─────────► page "Somebody else is logged in in this browser"
+            ├── code shown → typed into the browser that asked for it → logged in there
+            └── "Log in here in this browser instead" (POST) → other person logged out → logged in
+```
+
 
 ## The person is the login
 
@@ -51,7 +170,7 @@ account held is a field of the person:
 
 | Field of the person | What it holds |
 |---|---|
-| Remembered device | the token behind the cookie of a remembered device (renewed by a lock, so the cookie stops working) |
+| Remembered device | the token of cookies of versions before 02b (renewed by a lock); since 02b every remembered device has a row of its own ([How long a login lasts](#how-long-a-login-lasts)) |
 | Second factor | the secret of the authenticator app (encrypted) and when it was confirmed |
 | Last login | when the person last logged in |
 | Emergency lock | since when, the reason, and who locked the login |
@@ -133,7 +252,7 @@ guardian, the invoices of a member, the admin interface of a role (see [The port
  administrative role? ── yes ──► second factor (where switched on), mail to all administrators, never remembered
           │ no
           ▼
- portal (the device is remembered until the person logs out)
+ portal (remembered on the device for 30 days from the last use)
 ```
 
 **Examples** (minimum age 14, *Use children and legal guardians* on):
@@ -300,7 +419,7 @@ an AI assistant does not lock anybody out on its own. Such a token does not see 
 **What it ends at once:**
 
 - every session of the person stored in the database;
-- remembered devices: their token is renewed, so the cookie stops working;
+- remembered devices: they are deleted (and the token of older cookies renewed), so the cookie stops working;
 - all login links and codes, and the links in mails (invoices, reminders, newsletter);
 - open approval links of automations;
 - a pending change of the address in the portal;
@@ -344,7 +463,7 @@ tokens that ended with the lock stay invalid: the person logs in again with a ne
           │ no
           ▼
  locked (time, reason, by whom) ──┬──► sessions in the database deleted
-                                  ├──► remembered devices: token renewed
+                                  ├──► remembered devices ended
                                   ├──► login links, codes and links in mails deleted
                                   ├──► open approval links deleted
                                   ├──► pending change of the address deleted
@@ -405,7 +524,7 @@ invoices; **legal guardians** their children; members of a **group** get the off
 
 ## Anonymising and merging duplicates
 
-- **Anonymising** empties every field of the login (remembered device, second factor, last login, lock, early login) and ends all
+- **Anonymising** empties every field of the login (remembered devices, second factor, last login, lock, early login) and ends all
   sessions, links and tokens; the e-mail addresses are deleted anyway ([Data protection](privacy.md)).
 - **Merging duplicates**: the duplicate is logged out everywhere, its links and tokens end. The kept person keeps its second factor
   or takes over the one of the duplicate; a lock of either of the two stays; the later last login counts. The e-mail addresses of the

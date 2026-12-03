@@ -4,8 +4,10 @@ namespace App\Console\Commands;
 
 use App\Support\Install\Defaults;
 use App\Support\Install\Installer;
+use App\Support\Install\InstallMail;
 use App\Support\Install\InstallToken;
 use App\Support\Install\Requirements;
+use App\Support\Mail\SmtpCheckFailed;
 use App\Support\System\Disclaimer;
 use Illuminate\Console\Command;
 
@@ -22,7 +24,16 @@ class InstallCommand extends Command
         {--accounting= : Use the accounting: yes or no; asked if not given, yes without a terminal}
         {--budgets= : With the accounting, use budgets: yes or no; asked if not given, no without a terminal}
         {--cost-centers= : With the accounting, use cost centres: yes or no; asked if not given, no without a terminal}
-        {--funds= : With the accounting, use funds (needs cost centres): yes or no; asked if not given, no without a terminal}';
+        {--funds= : With the accounting, use funds (needs cost centres): yes or no; asked if not given, no without a terminal}
+        {--smtp-host= : Mail server (SMTP) for the mails with login links; asked if not given (none without a terminal)}
+        {--smtp-port= : Port of the mail server (default 465 with ssl, 587 with tls)}
+        {--smtp-encryption= : ssl (TLS from the start, port 465) or tls (STARTTLS, port 587); never unencrypted}
+        {--smtp-username= : User name at the mail server}
+        {--smtp-password= : Password at the mail server (better: asked, or KASMIN_MAIL_PASSWORD)}
+        {--mail-from= : Sender address of the mails}
+        {--mail-from-name= : Sender name (default: the name of the organisation)}
+        {--skip-mail-test : Store the mail server without the login and the test mail to the first administrator}
+        {--no-mail : Install without a mail server (the first administrator gets no login mail on web hosting)}';
 
     protected $description = 'Install Kasmin into an empty database';
 
@@ -71,9 +82,17 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
+        // 02b: the mail server for the mails with login links, tested like in the web installer (messages in the language chosen).
+        app()->setLocale(in_array($locale, ['de', 'en'], true) ? $locale : 'en');
+        $mail = $this->mail($organisation, mb_strtolower($adminEmail), in_array($locale, ['de', 'en'], true) ? $locale : 'en');
+        if (is_string($mail)) {
+            $this->error($mail);
+
+            return self::FAILURE;
+        }
+
         // N4: the disclaimer is shown before installing. Confirmed with the option or on the question; without either
         // (a script without a terminal) Kasmin is installed and an administrator confirms it on the system page.
-        app()->setLocale(in_array($locale, ['de', 'en'], true) ? $locale : 'en');
         $this->newLine();
         $this->line('<comment>'.__('system.disclaimer.title').'</comment>');
         $this->line(Disclaimer::text());
@@ -88,16 +107,105 @@ class InstallCommand extends Command
             $accepted = true;
         }
 
-        $installer->install($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting);
+        $installer->install($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail === false ? null : $mail);
         app(InstallToken::class)->forget(); // 0.47.1: as the web installer – the token of /install opens nothing any more
+        InstallMail::forgetEnv();
         if ($accepted) {
             app(Disclaimer::class)->accept('cli', $adminName.' <'.mb_strtolower($adminEmail).'>');
         } else {
             $this->warn('The disclaimer is not confirmed yet: an administrator confirms it on the system page (Administration → System status).');
         }
+        if ($mail === false) {
+            $this->warn('No mail server is set up: on web hosting the first administrator gets no login mail. Set it up in the file .env (see the documentation on installation, section "Mail server").');
+        }
         $this->info('Kasmin '.config('kasmin.version').' is installed.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The mail server (02b): from the options (or KASMIN_MAIL_* of the set-up script), else asked in a terminal; tested with a
+     * login and a test mail to the first administrator. In a terminal a failed test offers to correct the data, to store
+     * them without the test or to go on without a mail server. False: no mail server; a text is the error.
+     *
+     * @return array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|false|string
+     */
+    private function mail(string $organisation, string $adminEmail, string $locale): array|false|string
+    {
+        $given = InstallMail::given();
+        if ($this->option('no-mail')) {
+            return false;
+        }
+        $input = [
+            'smtp_host' => $this->option('smtp-host') ?? $given['smtp_host'] ?? null, 'smtp_port' => $this->option('smtp-port') ?? $given['smtp_port'] ?? null,
+            'smtp_encryption' => $this->option('smtp-encryption') ?? $given['smtp_encryption'] ?? 'ssl', 'smtp_username' => $this->option('smtp-username') ?? $given['smtp_username'] ?? null,
+            'smtp_password' => $this->option('smtp-password'), 'mail_from_address' => $this->option('mail-from') ?? $given['mail_from_address'] ?? null,
+            'mail_from_name' => $this->option('mail-from-name') ?? $given['mail_from_name'] ?? null,
+        ];
+        $interactive = $this->input->isInteractive();
+        if (($input['smtp_host'] ?? '') === '') {
+            if (! $interactive || ! $this->confirm('Set up the mail server (SMTP) for the login mails now? Without it the first administrator gets no login mail on web hosting', true)) {
+                return false;
+            }
+        }
+        $skip = (bool) $this->option('skip-mail-test');
+        while (true) {
+            if ($interactive) {
+                $input = $this->askMail($input, $adminEmail);
+            }
+            if (! in_array($input['smtp_encryption'], ['ssl', 'tls'], true)) {
+                return '--smtp-encryption is ssl (TLS, port 465) or tls (STARTTLS, port 587); Kasmin never sends unencrypted.';
+            }
+            if (($input['smtp_host'] ?? '') === '' || ! filter_var($input['mail_from_address'] ?? '', FILTER_VALIDATE_EMAIL)) {
+                return 'The mail server needs --smtp-host and a valid --mail-from (or --no-mail).';
+            }
+            $smtp = InstallMail::settings($input, $organisation);
+            if ($skip) {
+                $this->warn('The mail server is stored without the test: the login mail to '.$adminEmail.' may not arrive.');
+
+                return $smtp;
+            }
+            try {
+                app(InstallMail::class)->test($smtp, $adminEmail, $locale);
+                $this->info('Test mail sent to '.$adminEmail.'.');
+
+                return $smtp;
+            } catch (SmtpCheckFailed $e) {
+                $message = InstallMail::failure($e, $adminEmail);
+                if (! $interactive) {
+                    return $message.' (--skip-mail-test stores it without the test, --no-mail installs without a mail server.)';
+                }
+                $this->error($message);
+                $next = $this->choice('What now?', ['correct' => 'Correct the data', 'skip' => 'Store them without the test (the login mail may not arrive)', 'none' => 'Install without a mail server'], 'correct');
+                if ($next === 'none') {
+                    return false;
+                }
+                $skip = $next === 'skip';
+                if ($skip) {
+                    $interactive = false; // store what was entered
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function askMail(array $input, string $adminEmail): array
+    {
+        $this->line('A login at the mail server and a test mail to '.$adminEmail.' check the data.');
+        $input['smtp_host'] = $this->ask('Mail server (host), e.g. smtp.example.org', $input['smtp_host'] ?? null);
+        $encryption = $this->choice('Encryption', ['ssl' => 'TLS from the start, usually port 465', 'tls' => 'STARTTLS, usually port 587'], $input['smtp_encryption'] ?? 'ssl');
+        $input['smtp_encryption'] = $encryption === 'tls' ? 'tls' : 'ssl';
+        $input['smtp_port'] = $this->ask('Port', (string) ($input['smtp_port'] ?? InstallMail::PORTS[$input['smtp_encryption']]));
+        $input['smtp_username'] = $this->ask('User name (often the mail address; empty: none)', $input['smtp_username'] ?? null);
+        $password = $this->secret('Password'.(isset(InstallMail::given()['smtp_password_given']) ? ' (empty: the one of the set-up script)' : ''));
+        $input['smtp_password'] = is_string($password) && $password !== '' ? $password : $input['smtp_password'] ?? null;
+        $input['mail_from_address'] = $this->ask('Sender address', $input['mail_from_address'] ?? $input['smtp_username'] ?? null);
+        $input['mail_from_name'] = $this->ask('Sender name (empty: the name of the organisation)', $input['mail_from_name'] ?? null);
+
+        return $input;
     }
 
     /**

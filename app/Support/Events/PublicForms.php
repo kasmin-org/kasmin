@@ -16,6 +16,7 @@ use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Language;
 use App\Support\Mail\Composer;
+use App\Support\Mail\MailLinks;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
 use App\Support\People\Children;
@@ -27,6 +28,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -57,7 +59,7 @@ class PublicForms
             'public_form_id' => $form->id, 'token_hash' => hash('sha256', $token), 'data' => $data, 'expires_at' => now()->addDays(self::CONFIRM_DAYS),
         ]);
         Mail::to((string) $data['email'])->locale(Language::current())
-            ->send(new ConfirmSubmissionMail((string) $data['first_name'], $form->titleText(), route('public.confirm', $token), self::CONFIRM_DAYS));
+            ->send(new ConfirmSubmissionMail((string) $data['first_name'], $form->titleText(), MailLinks::route('public.confirm', $token), self::CONFIRM_DAYS));
     }
 
     public function find(string $token): ?PublicSubmission
@@ -217,12 +219,18 @@ class PublicForms
             GroupMembers::join($group, $person->id, 'public_form', trigger: false);
         }
         if ($form->kind === 'application') {
-            // A member whose membership of the type still runs (also one that ends later, e.g. after giving notice) gets no
-            // second one – and no second joining fee; otherwise a new one from today, checked like every other (V2).
+            // A member whose yearly membership still runs or begins later (also one that ends later, e.g. after giving notice) –
+            // of any type since 02b – gets no second one and no second joining fee: a form never changes the type of a member,
+            // the office does. Otherwise a new one from today, checked like every other (V2, Memberships::add()).
             // Only a type for a calendar year: one for the duration of an event comes from registrations (V3).
             $type = $form->membership_type_id !== null ? MembershipType::query()->whereKey($form->membership_type_id)->where('validity', 'year')->first() : null;
-            if ($type !== null && ! Memberships::overlaps($person, $type->id, now()->toDateString(), null)) {
-                Memberships::add($person, $type);
+            if ($type !== null && ! Memberships::isMemberFrom($person, now()->toDateString())) {
+                try {
+                    Memberships::add($person, $type);
+                } catch (ValidationException $e) {
+                    // e.g. a membership for an event that has begun: the application stays, the office decides.
+                    Audit::record('public_form.membership_refused', $person, null, ['form' => $form->slug, 'reason' => collect($e->errors())->flatten()->first()], 'system');
+                }
             }
             app(Composer::class)->queue('application_welcome', $person);
         }

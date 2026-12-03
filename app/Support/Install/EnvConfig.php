@@ -227,7 +227,18 @@ class EnvConfig
         }
         Settings::set('initial_admin_email', Str::lower($adminEmail));
         $mail = $this->columns(self::MAIL);
-        if (isset($mail['smtp_host'])) {
+        $installed = MailAccount::main();
+        if ($installed !== null) {
+            // 02b: the installer stored the mail server it tested (its form was filled with these variables); the variables add
+            // what the form does not ask for (IMAP, limits, reply-to) and are compared with it from now on (differences()).
+            $installed->fill(array_diff_key($mail, array_flip(['smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_password'])))->save();
+            Settings::set(self::MAIL_ACCOUNT, (string) $installed->id);
+            $profile = SenderProfile::main();
+            if ($profile !== null) {
+                $profile->fill(array_intersect_key($this->columns(self::SENDER), ['reply_to' => true]))->save();
+                Settings::set(self::SENDER_PROFILE, (string) $profile->id);
+            }
+        } elseif (isset($mail['smtp_host'])) {
             $account = MailAccount::query()->create($mail + [
                 'name' => 'SMTP', 'delivery' => 'smtp', 'smtp_port' => ($mail['smtp_encryption'] ?? 'ssl') === 'ssl' ? 465 : 587, 'smtp_encryption' => 'ssl', 'is_default' => true,
             ]);

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\Audit\Audit;
 use App\Support\Demo\DemoData;
 use App\Support\Install\Installer;
+use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Settings;
 use App\Support\System\Cron;
@@ -146,7 +147,9 @@ class HookController extends Controller
         // 0.48: Kasmin's runner directly (no "schedule:run", which needs proc_open() for every command): the tasks within the
         // shared budget, as own PHP commands or – without proc_open() – in this request (review 0.45 / 1A, 13B).
         $cron = app(Cron::class);
-        $result = $cron->run(probeNow: false);
+        // 02g: Cloudflare ends a request without an answer after 100 seconds – a call through it gets at most 90 seconds (10 %
+        // below, as a measured stop of a hoster). The measurement after the answer is not affected.
+        $result = $cron->run(probeNow: false, maxSeconds: ProxyMonitor::throughCloudflare($request) ? ProxyMonitor::CLOUDFLARE_BUDGET : null);
         $response = response()->json(['ok' => true] + $result);
         if ($result['probe']) {
             // The daily measurement only waits: after the answer (PHP-FPM sends it and goes on), so that the cron service gets

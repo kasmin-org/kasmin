@@ -1,0 +1,385 @@
+<?php
+
+namespace Tests\Feature\Install;
+
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Symfony\Component\Process\Process;
+use Tests\TestCase;
+use ZipArchive;
+
+/**
+ * Package 02f "simple install" of the set-up script installer/kasmin-setup.php: upload it into the empty folder of the domain,
+ * open it there, done. Without the access code only in the first 60 minutes after the upload and with a local database; Kasmin
+ * is unpacked into the folder of the script, which deletes itself and hands the one-time token over to /install.
+ */
+class SimpleInstallTest extends TestCase
+{
+    private string $dir;
+
+    /** A resolver for the tests: no DNS. */
+    private const NAMES = [
+        'db.internal' => ['10.0.0.5'],
+        'db6.internal' => ['fd00::5'],
+        'db.link' => ['fe80::1'],
+        'db.loop' => ['127.0.0.2'],
+        'db.example.net' => ['203.0.113.10'],
+        'mixed.example.net' => ['10.0.0.5', '203.0.113.10'],
+        'mixed6.example.net' => ['192.168.1.20', '2001:db8::20'],
+        'w0123.webhost.example' => ['198.51.100.20'],
+        'w0123.webhost.example.both' => ['198.51.100.20', '2001:db8::77'],
+        'webserver.local' => ['198.51.100.20'],
+        'camp.example.org' => ['198.51.100.20', '2001:db8::77'],
+        'evil.example' => ['203.0.113.66'],
+        'evil-mixed.example' => ['198.51.100.20', '203.0.113.66'],
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (! defined('KASMIN_SETUP_FUNCTIONS_ONLY')) {
+            define('KASMIN_SETUP_FUNCTIONS_ONLY', true);
+        }
+        require_once base_path('installer/kasmin-setup.php');
+        $this->dir = sys_get_temp_dir().'/kasmin-simple-install-'.Str::random(8);
+        File::ensureDirectoryExists($this->dir);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->dir);
+        parent::tearDown();
+    }
+
+    /** @return list<string> */
+    private static function resolve(string $host): array
+    {
+        return self::NAMES[$host] ?? [];
+    }
+
+    /**
+     * @param  list<string>  $own
+     * @return array{local: bool, host: string, kind: string, addresses: array<string, string>, own: list<string>}
+     */
+    private function locality(string $host, array $own = ['198.51.100.20']): array
+    {
+        return \ks_database_locality($host, $own, self::resolve(...));
+    }
+
+    public function test_no_access_code_only_in_the_60_minutes_after_the_upload(): void
+    {
+        $script = $this->dir.'/kasmin-setup.php';
+        file_put_contents($script, '<?php');
+        $now = 1_800_000_000;
+        $at = function (int $mtime) use ($script, $now): int {
+            touch($script, $mtime);
+
+            return \ks_upload_window($script, $now);
+        };
+
+        $this->assertSame(3600, $at($now), 'just uploaded: 60 minutes');
+        $this->assertSame(1800, $at($now - 1800), 'half an hour ago');
+        $this->assertSame(1, $at($now - 3599));
+        $this->assertSame(0, $at($now - 3600), 'the 60 minutes are over');
+        $this->assertSame(0, $at($now - 86400), 'uploaded yesterday');
+        $this->assertSame(3600, $at($now + 120), 'a clock a little ahead: at most 60 minutes');
+        $this->assertSame(0, $at($now + 3600), 'a time far in the future (the FTP program kept the time of the file) is no upload time');
+        $this->assertSame(0, \ks_upload_window($this->dir.'/missing.php', $now));
+    }
+
+    public function test_every_address_class_is_recognised(): void
+    {
+        $expected = [
+            '127.0.0.1' => 'loopback', '127.8.9.10' => 'loopback', '::1' => 'loopback', '[::1]' => 'loopback',
+            '10.0.0.1' => 'private', '10.255.255.255' => 'private', '172.16.0.1' => 'private', '172.31.255.254' => 'private', '192.168.1.1' => 'private',
+            'fc00::1' => 'private', 'fd12:3456::1' => 'private', 'FD00::5' => 'private', '::ffff:10.0.0.1' => 'private',
+            'fe80::1' => 'link-local', 'febf:ffff::1' => 'link-local',
+            '172.15.255.255' => 'public', '172.32.0.1' => 'public', '192.169.0.1' => 'public', '11.0.0.1' => 'public', '203.0.113.10' => 'public',
+            '2001:db8::1' => 'public', 'fec0::1' => 'public', 'fe00::1' => 'public', '::ffff:203.0.113.10' => 'public', '0.0.0.0' => 'public',
+        ];
+        foreach ($expected as $address => $class) {
+            $this->assertSame($class, \ks_address_class($address), $address);
+        }
+        foreach (['localhost', 'db.example.net', '', '10.0.0', '/var/run/mysqld/mysqld.sock'] as $noAddress) {
+            $this->assertNull(\ks_address_class($noAddress), $noAddress);
+        }
+    }
+
+    public function test_only_a_local_database_needs_no_access_code(): void
+    {
+        // Local: localhost, a Unix socket, loopback, private and link-local addresses, an address of this web server.
+        foreach (['localhost' => 'localhost', 'LOCALHOST' => 'localhost', '/var/run/mysqld/mysqld.sock' => 'socket', '127.0.0.1' => 'address', '::1' => 'address',
+            '[::1]' => 'address', '10.1.2.3' => 'address', '172.20.0.4' => 'address', '192.168.0.9' => 'address', 'fd00::9' => 'address', 'fe80::9' => 'address',
+            'db.internal' => 'name', 'db6.internal' => 'name', 'db.link' => 'name', 'db.loop' => 'name', 'w0123.webhost.example' => 'name', '198.51.100.20' => 'address'] as $host => $kind) {
+            $check = $this->locality($host);
+            $this->assertTrue($check['local'], $host);
+            $this->assertSame($kind, $check['kind'], $host);
+        }
+        // At a web host whose database name leads to the public address of the web server itself (e.g. all-inkl.com).
+        $this->assertSame(['198.51.100.20' => 'own'], $this->locality('w0123.webhost.example')['addresses']);
+        $this->assertSame(['10.0.0.5' => 'private'], $this->locality('db.internal')['addresses']);
+
+        // Not local: another public address, a name that leads to one, a mixed one, a name that cannot be resolved.
+        $this->assertFalse($this->locality('203.0.113.10')['local']);
+        $this->assertSame(['203.0.113.10' => 'public'], $this->locality('db.example.net')['addresses']);
+        $this->assertFalse($this->locality('db.example.net')['local']);
+        $this->assertFalse($this->locality('mixed.example.net')['local'], 'one public address is enough to need the code');
+        $this->assertSame(['10.0.0.5' => 'private', '203.0.113.10' => 'public'], $this->locality('mixed.example.net')['addresses']);
+        $this->assertFalse($this->locality('mixed6.example.net')['local'], 'also when the public address is IPv6');
+        $this->assertFalse($this->locality('w0123.webhost.example.both')['local'], 'an IPv6 address that is not this server');
+        $this->assertTrue($this->locality('w0123.webhost.example.both', ['198.51.100.20', '2001:db8::77'])['local']);
+        $this->assertFalse($this->locality('nowhere.invalid')['local'], 'unresolvable');
+        $this->assertSame([], $this->locality('nowhere.invalid')['addresses']);
+        $this->assertFalse($this->locality('')['local']);
+        $this->assertFalse($this->locality('198.51.100.20', [])['local'], 'the address of the web server counts only when it is one');
+    }
+
+    public function test_without_the_code_the_database_is_tested_at_the_address_found_local(): void
+    {
+        // DNS rebinding: a name that is local when it is checked and leads to the internet when the script connects. The test
+        // connection goes to the address that was checked – here nothing listens on port 1, so the error is "refused", not a
+        // failed look-up of the name.
+        try {
+            \ks_test_database(['host' => 'db.nowhere.invalid', 'port' => '1', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'], '127.0.0.1');
+            $this->fail('connected');
+        } catch (\PDOException $e) {
+            $this->assertStringContainsString('[2002]', $e->getMessage());
+            $this->assertStringNotContainsString('getaddrinfo', $e->getMessage());
+        }
+    }
+
+    public function test_the_own_addresses_of_the_web_server(): void
+    {
+        $resolve = self::resolve(...);
+        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20'], $resolve, 'unknown.host'));
+        $this->assertSame(['198.51.100.20'], \ks_own_addresses([], $resolve, 'webserver.local'), 'the name of the computer');
+        $this->assertSame(['10.1.1.1', '198.51.100.20'], \ks_own_addresses(['LOCAL_ADDR' => '10.1.1.1'], $resolve, 'webserver.local'));
+        // The Host header proves nothing (review before 0.52): whoever calls the page chooses it, also a name of their own.
+        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'Camp.Example.org:443'], $resolve, ''));
+        $this->assertSame([], \ks_own_addresses(['HTTP_HOST' => 'camp.example.org'], $resolve, ''), 'without an address of the server itself, the Host header proves nothing');
+        $this->assertSame(['2001:db8::77'], \ks_own_addresses(['SERVER_ADDR' => '2001:0DB8:0:0::77'], $resolve, ''), 'one spelling of IPv6');
+
+        // The attack: a name of the caller that leads to this server AND to their database, sent as Host header to a server that
+        // answers for any host name (a VPS, a default virtual host). Their database must never count as an address of this server.
+        $own = \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil-mixed.example'], $resolve, '');
+        $this->assertSame(['198.51.100.20'], $own);
+        $this->assertFalse(\ks_database_locality('203.0.113.66', $own, $resolve)['local']);
+        $this->assertFalse(\ks_database_locality('evil-mixed.example', $own, $resolve)['local']);
+    }
+
+    public function test_the_page_explains_why_the_access_code_is_needed(): void
+    {
+        $public = \ks_locality_message($this->locality('db.example.net'), 'en');
+        foreach (['"db.example.net"', '203.0.113.10 (a public address on the internet, not this web server)', 'Why:', 'a stranger', 'a database of their own',
+            'What counts as local: localhost, 127.0.0.1, ::1, a Unix socket', '10.x.x.x, 172.16.x.x to 172.31.x.x, 192.168.x.x, fc00::/7 or fe80::/10',
+            'an address of this web server (here: 198.51.100.20)', 'kasmin-setup-code.php', 'FTP(S)', 'often it is simply localhost'] as $text) {
+            $this->assertStringContainsString($text, $public);
+        }
+        $this->assertSame(4, substr_count($public, "\n\n") + 1, 'four paragraphs');
+
+        $mixed = \ks_locality_message($this->locality('mixed.example.net'), 'en');
+        $this->assertStringContainsString('10.0.0.5 (internal network), 203.0.113.10 (a public address on the internet, not this web server)', $mixed);
+        $this->assertStringContainsString('Every one of them must be local', $mixed);
+        $this->assertStringContainsString('cannot be resolved', \ks_locality_message($this->locality('nowhere.invalid'), 'en'));
+        $this->assertStringContainsString('given as the address 203.0.113.10', \ks_locality_message($this->locality('203.0.113.10'), 'en'));
+
+        $german = \ks_locality_message($this->locality('mixed.example.net'), 'de');
+        foreach (['Für diese Datenbank ist der Zugangscode nötig', '„mixed.example.net“', 'internes Netz', 'Warum:', 'fremde Person', 'Was als lokal gilt', 'kasmin-setup-code.php', 'FTP(S)'] as $text) {
+            $this->assertStringContainsString($text, $german);
+        }
+        $this->assertStringContainsString('lässt sich nicht auflösen', \ks_locality_message($this->locality('nowhere.invalid'), 'de'));
+
+        // After the 60 minutes.
+        $late = \ks_window_message('en', (int) mktime(14, 5, 0, 1, 15, 2027));
+        $this->assertStringContainsString('more than 60 minutes ago (15.01.2027 14:05)', $late);
+        $this->assertStringContainsString('upload kasmin-setup.php again', $late);
+        $this->assertStringContainsString('kasmin-setup-code.php', $late);
+        $this->assertStringContainsString('vor mehr als 60 Minuten hochgeladen', \ks_window_message('de'));
+    }
+
+    public function test_kasmin_is_unpacked_into_the_folder_of_the_script_without_collisions(): void
+    {
+        $target = $this->dir.'/www';
+        File::ensureDirectoryExists($target.'/.well-known/acme-challenge');
+        file_put_contents($target.'/kasmin-setup.php', '<?php // the script');
+        file_put_contents($target.'/kasmin-setup-code.php', '<?php exit;');
+        file_put_contents($target.'/.htaccess', "AddHandler php83-cgi .php\n"); // the PHP version, set by the hoster
+        $zip = $this->package(['.htaccess' => "# kasmin-managed\nRewriteRule ^(?!public/)(.*)$ public/$1 [L]\n", 'public/index.php' => '<?php', '.env.example' => "APP_KEY=\n",
+            'installer/kasmin-setup.php' => '<?php // the copy in the package', 'storage/.htaccess' => 'Require all denied']);
+
+        \ks_extract($zip, $target, $target.'/.kasmin-setup-test/unpack', ['kasmin-setup.php']);
+        File::deleteDirectory($target.'/.kasmin-setup-test');
+
+        $this->assertFileExists($target.'/public/index.php');
+        $this->assertFileExists($target.'/installer/kasmin-setup.php', 'the copy in the package lives in installer/');
+        $this->assertSame('<?php // the script', file_get_contents($target.'/kasmin-setup.php'), 'the script itself is not overwritten');
+        $this->assertDirectoryExists($target.'/storage/framework/sessions');
+        $this->assertDirectoryExists($target.'/.well-known/acme-challenge');
+        $htaccess = (string) file_get_contents($target.'/.htaccess');
+        $this->assertStringStartsWith("# Lines of this folder from before Kasmin was installed (kept by kasmin-setup.php):\nAddHandler php83-cgi .php\n", $htaccess);
+        $this->assertStringContainsString('RewriteRule ^(?!public/)(.*)$ public/$1 [L]', $htaccess);
+        $this->assertStringNotContainsString('kasmin-managed', $htaccess, 'an update never replaces it and drops the line of the hoster');
+
+        // The .htaccess of the package goes first: from the moment the other files arrive, it protects them.
+        $source = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
+        $this->assertStringContainsString("usort(\$names, static fn (\$a, \$b): int => (\$b === '.htaccess') <=> (\$a === '.htaccess'));", $source);
+    }
+
+    public function test_a_folder_that_is_not_empty_is_refused(): void
+    {
+        $zip = $this->package(['.htaccess' => '# kasmin-managed', 'index.html' => 'x', 'public/index.php' => '<?php']);
+        $target = $this->dir.'/site';
+        File::ensureDirectoryExists($target.'/wp-content');
+        file_put_contents($target.'/wp-config.php', '<?php');
+        file_put_contents($target.'/kasmin-setup.php', '<?php');
+        try {
+            \ks_extract($zip, $target, null, ['kasmin-setup.php']);
+            $this->fail('unpacked over another website');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('The folder is not empty', $e->getMessage());
+            $this->assertStringContainsString('wp-config.php, wp-content', $e->getMessage());
+            $this->assertStringContainsString('Der Ordner ist nicht leer', $e->getMessage());
+        }
+        $this->assertFileDoesNotExist($target.'/public/index.php');
+
+        // What a hoster puts into a new folder may stay – but nothing of it is overwritten.
+        File::deleteDirectory($target);
+        File::ensureDirectoryExists($target);
+        file_put_contents($target.'/index.html', 'Coming soon');
+        try {
+            \ks_extract($zip, $target);
+            $this->fail('overwrote a file of the folder');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('in the folder and in the package: index.html', $e->getMessage());
+        }
+        $this->assertSame('Coming soon', file_get_contents($target.'/index.html'));
+    }
+
+    public function test_after_an_error_nothing_is_left_in_the_folder(): void
+    {
+        // The database cannot be reached: the working folder of the script goes, the folder is as before.
+        $target = $this->dir.'/www';
+        File::ensureDirectoryExists($target);
+        file_put_contents($target.'/kasmin-setup.php', '<?php');
+        File::ensureDirectoryExists($target.'/.kasmin-setup-0123456789abcdef'); // left by a call that PHP stopped
+        touch($target.'/.kasmin-setup-0123456789abcdef', time() - 3600);
+        try {
+            \ks_install('https://example.org/never.zip', 'x', $target, ['driver' => 'mariadb', 'host' => '127.0.0.1', 'port' => '1', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'],
+                'https://camp.example.org', null, true, ['kasmin-setup.php']);
+            $this->fail('installed without a database');
+        } catch (\Throwable) {
+            // expected: no database on port 1
+        }
+        $this->assertSame(['kasmin-setup.php'], array_values(array_diff((array) scandir($target), ['.', '..'])));
+        $this->assertSame([], preg_grep('#/kasmin-setup-[0-9a-f]{8}$#', glob(sys_get_temp_dir().'/kasmin-setup-*') ?: []), 'nothing in the temporary folder of the server');
+    }
+
+    public function test_the_script_and_its_code_file_are_deleted_and_the_token_is_handed_over_in_a_post_request(): void
+    {
+        file_put_contents($this->dir.'/kasmin-setup.php', '<?php');
+        file_put_contents($this->dir.'/kasmin-setup-code.php', '<?php exit;');
+        $this->assertSame([], \ks_cleanup($this->dir, $this->dir.'/kasmin-setup.php'));
+        $this->assertFileDoesNotExist($this->dir.'/kasmin-setup.php');
+        $this->assertFileDoesNotExist($this->dir.'/kasmin-setup-code.php');
+        $this->assertSame([], \ks_cleanup($this->dir, $this->dir.'/kasmin-setup.php'), 'nothing left, nothing to report');
+
+        $token = str_repeat('ab', 16);
+        $form = \ks_handover_form('https://camp.example.org/', $token, 'en');
+        $this->assertStringContainsString('<form method="post" action="https://camp.example.org/install/handover" id="handover">', $form);
+        $this->assertStringContainsString('<input type="hidden" name="token" value="'.$token.'">', $form);
+        $this->assertSame(1, substr_count($form, $token), 'the token only in the body of the request, never in an address');
+        $this->assertStringContainsString('name="lang" value="en"', $form);
+        $this->assertStringContainsString('document.getElementById("handover").submit();', $form, 'sent at once');
+        $this->assertStringContainsString('<button type="submit">Continue to the installation</button>', $form, 'and without JavaScript by the button');
+        $this->assertStringContainsString('Weiter zur Installation', \ks_handover_form('https://camp.example.org', $token, 'de'));
+        $this->assertStringContainsString('&quot;', \ks_handover_form('https://camp.example.org/"x', $token, 'de'), 'escaped');
+    }
+
+    public function test_the_web_page_installs_into_its_folder_checks_the_database_first_and_cleans_up(): void
+    {
+        $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
+        $web = substr($script, (int) strpos($script, '// Web'));
+        $this->assertStringContainsString('$target = __DIR__;', $web);
+        $this->assertStringNotContainsString("\$_POST['target']", $web, 'no other target folder in the browser');
+        $this->assertStringNotContainsString('install?token=', $web, 'the token is never shown or put into an address');
+        $this->assertStringContainsString('<meta name="referrer" content="no-referrer">', $web);
+        // The database is checked before anything else of the installation, also before the list of GitHub is used.
+        $locality = (int) strpos($web, 'ks_database_locality($db[\'host\'], ks_own_addresses($_SERVER))');
+        $this->assertGreaterThan(0, $locality);
+        $this->assertLessThan((int) strpos($web, 'ks_release_list($development, null, $githubReleases), fn'), $locality);
+        $this->assertLessThan((int) strpos($web, 'ks_install('), $locality);
+        $this->assertStringContainsString('$locality = $unlocked ? null :', $web);
+        $this->assertStringContainsString("ks_install(\$release['zip'], \$release['sha'], \$target, \$db, \$appUrl, \$mail, \$mailTest === 'passed', [basename(__FILE__)], \$address);", $web);
+        $this->assertStringContainsString("\$address = \$locality !== null && \$locality['kind'] === 'name' ? (string) array_key_first(\$locality['addresses']) : null;", $web);
+        $this->assertMatchesRegularExpression('/ks_install\(.*?\$left = ks_cleanup\(__DIR__, __FILE__\);\s*\$handover = ks_handover_form\(\$appUrl, \$token, \$lang\);\s*\$_SESSION = \[\];\s*session_destroy\(\);/s', $web);
+    }
+
+    public function test_the_page_warns_about_a_subfolder_and_servers_that_ignore_htaccess(): void
+    {
+        $this->assertSame('', \ks_subfolder('/kasmin-setup.php'));
+        $this->assertSame('', \ks_subfolder('kasmin-setup.php'));
+        $this->assertSame('/kasmin', \ks_subfolder('/kasmin/kasmin-setup.php'));
+        $this->assertSame('/a/b', \ks_subfolder('/a/b/kasmin-setup.php'));
+
+        foreach (['nginx/1.26.2', 'Caddy', 'lighttpd/1.4.76', 'Microsoft-IIS/10.0', 'PHP/8.5.0 (Development Server)'] as $ignores) {
+            $this->assertTrue(\ks_ignores_htaccess($ignores), $ignores);
+        }
+        foreach (['Apache', 'Apache/2.4.62 (Debian)', 'LiteSpeed', 'OpenLiteSpeed/1.9', 'nginx + Apache', ''] as $reads) {
+            $this->assertFalse(\ks_ignores_htaccess($reads), $reads);
+        }
+    }
+
+    public function test_a_unix_socket_is_written_as_db_socket(): void
+    {
+        copy(base_path('.env.example'), $this->dir.'/.env.example');
+        \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => '/var/run/mysqld/mysqld.sock', 'port' => '3306', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'], 'https://camp.example.org');
+        $env = (string) file_get_contents($this->dir.'/.env');
+        $this->assertStringContainsString("\nDB_HOST=localhost\n", $env);
+        $this->assertMatchesRegularExpression('#^DB_SOCKET=/var/run/mysqld/mysqld\.sock$#m', $env);
+        $this->assertStringContainsString("'unix_socket' => env('DB_SOCKET', '')", (string) file_get_contents(base_path('config/database.php')), 'Laravel reads it');
+    }
+
+    /**
+     * The page itself, served by the development server of PHP: after the 60 minutes it asks for the access code and says why;
+     * GitHub is not asked.
+     */
+    public function test_after_the_60_minutes_the_page_asks_for_the_code_and_says_why(): void
+    {
+        $site = $this->dir.'/site';
+        File::ensureDirectoryExists($site);
+        copy(base_path('installer/kasmin-setup.php'), $site.'/kasmin-setup.php');
+        touch($site.'/kasmin-setup.php', time() - 7200);
+        $port = random_int(20000, 60000);
+        $server = new Process([PHP_BINARY, '-S', '127.0.0.1:'.$port, '-t', $site]);
+        $server->start();
+        try {
+            $page = '';
+            for ($i = 0; $i < 50 && $page === ''; $i++) {
+                usleep(100_000);
+                $page = (string) @file_get_contents('http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en');
+            }
+            $this->assertStringContainsString('This script was uploaded more than 60 minutes ago', $page);
+            $this->assertStringContainsString('name="step" value="code"', $page);
+            $this->assertStringNotContainsString('name="db_host"', $page, 'no form without the code');
+            $this->assertStringContainsString('ignores .htaccess files', $page, 'the development server of PHP reads no .htaccess');
+            $this->assertFileExists($site.'/kasmin-setup-code.php');
+        } finally {
+            $server->stop();
+        }
+    }
+
+    /** @param  array<string, string>  $files */
+    private function package(array $files): string
+    {
+        $zip = $this->dir.'/package-'.Str::random(4).'.zip';
+        $archive = new ZipArchive;
+        $archive->open($zip, ZipArchive::CREATE);
+        foreach ($files as $name => $content) {
+            $archive->addFromString($name, $content);
+        }
+        $archive->close();
+
+        return $zip;
+    }
+}

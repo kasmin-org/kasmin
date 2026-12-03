@@ -581,6 +581,8 @@ jobs:
             echo "KASMIN_ADMIN_PHONE=$(link admin@example.org)"
             echo "KASMIN_GROUPS_DESKTOP=$(link admin@example.org)"
             echo "KASMIN_GROUPS_PHONE=$(link admin@example.org)"
+            echo "KASMIN_NAV_DESKTOP=$(link admin@example.org)"
+            echo "KASMIN_NAV_PHONE=$(link admin@example.org)"
             echo "KASMIN_APPROVAL_DESKTOP=$(echo "$links" | sed -n 1p)"
             echo "KASMIN_APPROVAL_PHONE=$(echo "$links" | sed -n 2p)"
           } >> "$GITHUB_ENV"

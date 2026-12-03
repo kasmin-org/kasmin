@@ -395,9 +395,10 @@ Uhrzeit, Titel (verlinkt auf die öffentliche Seite), Ort, veranstaltende Person
 und einem Link zum Abonnieren des Feeds. Filter wie beim Feed (`?series=3`, `?recurrence=7`) und `?limit=20` (bis 200, Standard
 50).
 
-Um sie auf der Website des Vereins zu zeigen, tragen Sie die Website unter *Administration → Globale Einstellungen → Websites, die
-öffentliche Seiten einbetten dürfen* ein (wie bei [öffentlichen Formularen](event-planning.md#öffentliche-seite-und-einbettung))
-und fügen den Code aus *Veranstaltungen → Kalender und Website* ein:
+Um sie auf der Website des Vereins zu zeigen, fügen Sie den Code aus *Veranstaltungen → Kalender und Website* ein – jede Website
+darf die Liste mit `?embed=1` einbetten, einzurichten ist nichts (seit der Feedback-Runde 02e; vorher musste die Website in den
+globalen Einstellungen eingetragen sein). Eingebettet zeigt die Liste immer, was ein Gast sieht, ohne Anmeldung; welche Seiten
+eingebettet werden dürfen und warum: [öffentliche Formulare](event-planning.md#öffentliche-seite-und-einbettung).
 
 ```html
 <iframe src="https://ihr-kasmin.example/calendar?series=3&embed=1" style="width:100%;height:700px;border:0"></iframe>

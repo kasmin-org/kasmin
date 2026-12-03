@@ -105,7 +105,7 @@ und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht dense
 | Protokoll | bearbeiten | – | – | – | – | – | ansehen (*Finanzen und Buchhaltung*) |
 
 Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle hat: Rollen, API-Tokens, Webhooks, Systemstatus,
-öffentliche Adresse, Websites für die Einbettung, Zeitzone und KI-Einstellungen und die Notfall-Sperre einer Anmeldung.
+öffentliche Adresse, Zeitzone und KI-Einstellungen und die Notfall-Sperre einer Anmeldung.
 
 **Rollen und API-Tokens.** Ein Token handelt für die Administratorin oder den Administrator, die oder der es erstellt hat, aber
 nur mit den angekreuzten Scopes. Seit Paket 02e zeigt der Dialog *Token erstellen* sie nach Bereichen wie die Zeilen oben –

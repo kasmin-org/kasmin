@@ -964,7 +964,6 @@ und speichert nichts von der Anfrage:
 | `organisation_iban`, `organisation_bic`, `organisation_bank` | Rechnungseinstellungen | Zahlungen gingen anderswohin | nein |
 | `public_url` | Globale Einstellungen | Anmeldungen und Links gingen anderswohin | nein |
 | `mail_test_address` | E-Mail-Versand (Testmodus) | jede Mail ginge dorthin | nein |
-| `embed_origins` | Globale Einstellungen | andere Websites würden die Seiten zeigen | nein |
 | `timezone` | Globale Einstellungen (bei der Einrichtung gewählt) | alle gespeicherten Zeiten | nein |
 | `ai_processing` | Globale Einstellungen → KI-Assistenten | die Grenze für KI-Assistenten selbst | nein |
 
@@ -1074,7 +1073,7 @@ Absichtlich nicht über MCP verfügbar:
   Adresse seiner Wahl senden. Ein Token für KI-Assistenten wird dafür auch in der REST-API abgelehnt. `update_webhook` benennt
   einen Webhook um, ändert die Ereignisse und schaltet ihn ein oder aus.
 - Die [Einstellungen nur in der Verwaltung](#einstellungen-nur-in-der-verwaltung) (Bankdaten, Aufbewahrungsfristen,
-  öffentliche Adresse, Mail-Testmodus, Einbettung, die KI-Einstellung selbst), API-Tokens und die eigenen Einstellungen einer
+  öffentliche Adresse, Mail-Testmodus, die KI-Einstellung selbst), API-Tokens und die eigenen Einstellungen einer
   Person für Benachrichtigungen.
 - **Die geheime Adresse eines persönlichen Kalender-Feeds**: Nur die Person erstellt sie im Portal; `get_calendar_link` sagt, ob es
   eine gibt, `revoke_calendar_link` beendet sie.

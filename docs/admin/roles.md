@@ -97,8 +97,8 @@ its own (two roles cannot have the same name). Defaults:
 | Safety sheets and health data | edit | – | – | edit | – | – | – |
 | Audit log | edit | – | – | – | – | – | view (*Finance and accounting*) |
 
-Only administrators, whatever permissions a role has: roles, API tokens, webhooks, system status, public address, websites for
-embedding, time zone and AI settings, and the emergency lock of a login.
+Only administrators, whatever permissions a role has: roles, API tokens, webhooks, system status, public address, time
+zone and AI settings, and the emergency lock of a login.
 
 **Roles and API tokens.** A token acts for the administrator who created it, but only with the scopes ticked for it. Since
 package 02e the dialog *Create token* shows them by area like the rows above – *People*, *Events*, *Safety sheet / health

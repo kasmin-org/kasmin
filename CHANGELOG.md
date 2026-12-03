@@ -326,6 +326,18 @@ Feedback round of 2 December 2026.
   `/admin/system/key`). The system status keeps the line *Save the key* with a link *Save it on the Backups page*, and the
   reminder *Save the key of the installation* says and links the same (open reminders are updated by the next system check)
   ([system.md](docs/admin/system.md#saving-the-key)).
+- **BREAKING: any website may embed the public pages in embed mode; the setting *Websites that may embed public pages* is
+  gone** (item 12). Public event pages, public forms (also the answer after sending) and the list of dates with `?embed=1`
+  send `Content-Security-Policy: frame-ancestors *` and no `X-Frame-Options`; every other page – administration, portal,
+  login, installation, sign-up, system pages, the API, and the same public pages without `?embed=1` – keeps
+  `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`. The setting `embed_origins` is removed from the global
+  settings, the settings of the API (`PATCH /settings` with it answers 422 *Not available*, before 422 *interface only*) and
+  the stored values (migration). An embedded page always acts as a guest: the session cookie stays `SameSite=Lax` (`none`
+  from `.env` is replaced by `lax`). Forms in a frame keep working without it (no CSRF token for `/f/…`; proof of work,
+  honeypot and 5 per minute protect them); a sign-up form in a frame is now sent in the whole window (`target="_top"`)
+  because its next page needs the session, and documents linked on an embedded event page open in the whole window. *Events
+  → Calendar and website* says that any website may embed the list
+  ([event-planning.md](docs/admin/event-planning.md#public-page-and-embedding), [calendar.md](docs/admin/calendar.md#list-of-dates-on-the-website)).
 - **DKIM only where Kasmin signs** (item 10): the mail account chooses *Send through*: *Mail server of the provider (with
   login)*, *SMTP relay without signature* or *direct delivery*. Only the relay and direct delivery show the DKIM fields and
   *Generate DKIM key*, sign the mails and get a DKIM line in the system status, which now reads exactly
@@ -350,7 +362,10 @@ Feedback round of 2 December 2026.
   required field, web cron links), `PublicUrlInstallTest` and `SetupScriptTest` (detected address, confirmation, refusals),
   `KeyBackupTest` (the form on the page *Backups*, the link of the system status and the reminder, the way back),
   `DkimSigningModesTest` (DKIM fields and action per way of sending, hidden data kept, signing only for relay and direct,
-  DKIM line only there with the record compared, DKIM domain, missing key, migration).
+  DKIM line only there with the record compared, DKIM domain, missing key, migration),
+  `EmbedFramingTest` (embeddable pages with and without `?embed`, all other pages, SameSite of the session cookie, forms in a
+  frame without the session with proof of work and rate limit, CSRF for a POST from another website, sign-up in the whole
+  window, migration).
 
 ## [0.49.0] - 2026-12-02
 

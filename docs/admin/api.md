@@ -925,7 +925,6 @@ and saves nothing of the request:
 | `organisation_iban`, `organisation_bic`, `organisation_bank` | Invoice settings | payments would go elsewhere | no |
 | `public_url` | Global settings | logins and links would go elsewhere | no |
 | `mail_test_address` | E-mail sending (test mode) | every mail would go there | no |
-| `embed_origins` | Global settings | other websites would show the pages | no |
 | `timezone` | Global settings (chosen at the set-up) | all stored times | no |
 | `ai_processing` | Global settings → AI assistants | the limit of AI assistants itself | no |
 
@@ -1035,7 +1034,7 @@ Not available via MCP, on purpose:
   address of its choice. A token for AI assistants is refused for this in the REST API as well. `update_webhook` renames,
   changes the events and switches a webhook on or off.
 - The [settings of the admin interface only](#settings-only-in-the-admin-interface) (bank data, retention periods, public
-  address, mail test mode, embedding, the AI setting itself), API tokens, and the own notification settings of a person.
+  address, mail test mode, the AI setting itself), API tokens, and the own notification settings of a person.
 - **The secret address of a personal calendar feed**: only the person makes it in the portal; `get_calendar_link` says whether
   there is one, `revoke_calendar_link` ends it.
 

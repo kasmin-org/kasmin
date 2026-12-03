@@ -368,9 +368,10 @@ logging in. Only the person decides who gets it, so it is made only in the porta
 public page), place, organiser, *Registration open*, cancelled ones struck through – and a link to subscribe to the feed.
 Filters as for the feed (`?series=3`, `?recurrence=7`) and `?limit=20` (up to 200, default 50).
 
-To show it on the website of the organisation, add the website under *Administration → Global settings → Websites that may
-embed public pages* (as for [public forms](event-planning.md#public-page-and-embedding)) and insert the code from *Events →
-Calendar and website*:
+To show it on the website of the organisation, insert the code from *Events → Calendar and website* – any website may embed
+the list with `?embed=1`, nothing has to be set up (since the feedback round 02e; before, the website had to be entered in the
+global settings). Embedded, the list always shows what a guest sees, without a login; which pages may be embedded and why:
+[public forms](event-planning.md#public-page-and-embedding).
 
 ```html
 <iframe src="https://your-kasmin.example/calendar?series=3&embed=1" style="width:100%;height:700px;border:0"></iframe>

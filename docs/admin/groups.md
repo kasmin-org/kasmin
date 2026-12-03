@@ -80,7 +80,8 @@ were made in – one change is enough for the whole chain:
 ```
 
 Groups that name each other (A needs B, B needs A) are recalculated once each, in the order of their numbers, never in a
-circle; the next change or the hourly run catches up.
+circle; the next change or the hourly run catches up. A rule on a [custom field](person-fields.md) that is only for some groups
+depends on these groups in the same way – only the values of their members count –, so it comes after them as well.
 
 **Many changes at once** – an import, an invoice run, the season wizard, a mass action – are recalculated **once at the end**
 of the request for all the people they changed, not row by row. The import works in blocks of about 20 seconds; each block
@@ -89,7 +90,8 @@ every other change – also after an import, which itself runs without automatio
 
 **Time limit.** A request at a web hoster may take 30 seconds. The recalculation at its end takes **at most 5 seconds**; who is
 left is handed to the cron job: its hourly recalculation of all groups then runs at its **next call** (normally within a few
-minutes), not only in the next hour. Measured with 128 MB and 30 s (the webhoster suite, SQLite, 4,000 people, three groups with
+minutes), not only in the next hour. Within a call of the cron job the recalculation never goes beyond the time budget of the
+call. Measured with 128 MB and 30 s (the webhoster suite, SQLite, 4,000 people, three groups with
 rules):
 
 | Situation | Time | Peak memory | Recalculated in the request |
@@ -165,7 +167,8 @@ was **applies to everybody** from then on – check it before, if it shall stay 
 | *Knife course* only for Team, Kitchen | *Knife course* only for Kitchen |
 | form *Camp sheet* only for Team | *Camp sheet* for **everybody** |
 
-The stored values stay; for everybody a field now shows them. Each change is in the audit log (the field, the form and the
+The stored values stay; for everybody a field now shows them, and groups with rules on the field take them into account at
+once. Each change is in the audit log (the field, the form and the
 group). Through REST and MCP the same list comes as answer `409` until the deletion is confirmed (see
 [API](api.md#groups)).
 

@@ -465,6 +465,14 @@ Groups with rules at once, deleting groups used by fields and forms, "Does not a
   with rules in the import of 2,000 people, and in `FourThousandPeopleTest` 200 and 4,000 changed people at the end of one
   request.
 
+### Fixed (review of packages 03 and 04)
+
+- Removing people from a group in bulk now recalculates the groups with rules at once (the mass action bypassed it).
+- A rule on a custom field that is only for some groups comes after these groups and follows them (recalculating, saving
+  the group, the hourly run); deleting the last group of a field recalculates the groups with rules on the field for
+  everybody with a value.
+- In a call of the cron job the recalculation of groups with rules keeps to the time budget of the call.
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

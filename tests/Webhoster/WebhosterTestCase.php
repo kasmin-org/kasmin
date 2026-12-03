@@ -83,6 +83,12 @@ abstract class WebhosterTestCase extends TestCase
         return $result;
     }
 
+    /** A line of text among the measurements (e.g. how much of a task a request managed). */
+    protected static function note(string $text): void
+    {
+        file_put_contents(storage_path('logs/webhoster-limits.md'), '| '.$text." | | | |\n", FILE_APPEND);
+    }
+
     /** One line per measured operation, for the summary of the CI job. */
     private static function report(string $label, float $seconds, int $peak, int $added): void
     {

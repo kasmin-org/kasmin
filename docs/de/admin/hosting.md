@@ -319,7 +319,10 @@ im Aufruf selbst (wie ohne `proc_open()`), und der Systemstatus zeigt eine gelbe
 zum Beispiel: „Das PHP für die Kommandozeile, das der Server findet (/usr/bin/php), ist PHP 7.4 (cgi-fcgi) und nicht PHP 8.3 für
 die Kommandozeile wie der Aufruf selbst …“. Abhilfe: den Hoster nach dem Pfad des richtigen PHP fragen (oft `/usr/bin/php8.3` oder
 `/usr/local/bin/php83`) und ihn in `.env` als `PHP_BINARY=/usr/bin/php8.3` eintragen; die nächste Prüfung (spätestens einen Tag
-später, sofort, wenn sich der Pfad geändert hat) findet es, und die Befehle laufen wieder als eigene Prozesse.
+später, sofort, wenn sich der Pfad geändert hat) findet es, und die Befehle laufen wieder als eigene Prozesse. Ein `PHP_BINARY`,
+das kein Programm ist (Tippfehler im Pfad), nennt die gelbe Zeile als PHP, das nicht antwortet. Ein PHP, das gar nicht
+geantwortet hat (etwa bei hoher Last), fragt Kasmin schon nach einer Stunde wieder. Laufen die Aufgaben aus einem anderen Grund
+im Aufruf selbst (kein `proc_open()`, `KASMIN_CRON_MODE=in_process`), verschwindet die Zeile.
 
 ### Webadresse oder Kommandozeile
 
@@ -563,8 +566,21 @@ Seit 0.46.2 schützt Kasmin den Ordner für Apache (den Webserver der meisten We
   alles (Apache 2.4 und seit 0.46.3 auch das alte Apache 2.2) – auch wenn die Domain auf `public/` zeigt und das Hosting
   die `.htaccess`-Dateien der Ordner darüber liest.
   Lag im Ordner vorher eine `.htaccess` des Hostings (z. B. `AddHandler php83-cgi .php` für die PHP-Version), behält das
-  Setup-Skript ihre Zeilen über den Regeln von Kasmin und lässt die Zeile `kasmin-managed` weg (seit 02f), damit kein Update
-  die Datei ersetzt.
+  Setup-Skript ihre Zeilen **unter** den Regeln von Kasmin und lässt die Zeile `kasmin-managed` weg (seit 02f), damit kein Update
+  die Datei ersetzt. Seit 0.52.1 werden ihre `Rewrite…`-Zeilen zu Kommentaren (`# switched off by kasmin-setup.php: …`): Eine
+  von einem CMS übrig gebliebene Regel, die vorhandene Dateien unverändert ausliefert, würde sonst `.env` ausliefern, und
+  `RewriteEngine Off` oder `RewriteBase` würden die Regeln von Kasmin abschalten. Andere Zeilen (PHP-Version, Header) wirken wie
+  bisher. Eine Weiterleitung auf `https://` aus der alten Datei gilt nicht mehr – stellen Sie sie im Kundenmenü Ihres Hostings
+  ein (meist *HTTPS erzwingen*).
+
+  ```text
+  vorher (0.52.0)                     seit 0.52.1
+  ---------------------------------   ------------------------------------------------
+  alte Zeilen (RewriteRule ^ - [L])   Regeln von Kasmin: .env → 403, alles → public/
+  Regeln von Kasmin                   alte Zeilen, Rewrite… als Kommentar
+  GET /.env → 200 (ausgeliefert)      GET /.env → 403
+  ```
+
 - `.htaccess`-Dateien mit *alles verweigern* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` und `vendor/` – mit `Require all denied` (Apache 2.4),
   `Deny from all` (Apache 2.2) und seit 0.46.3 einer Rewrite-Regel, die alles verweigert (für OpenLiteSpeed, siehe unten).
@@ -714,7 +730,9 @@ Traefik braucht für Kasmin nichts; die Einstellung bekommt die Adresse des Trae
   Kasmin            von rechts: 203.0.113.7 ist nicht der Proxy → Besucher:in 203.0.113.7
   ```
 
-- **nginx:** Ohne `X-Forwarded-For` zählt `X-Real-IP`.
+- **nginx:** Ohne `X-Forwarded-For` zählt `X-Real-IP`. Mit beiden müssen sie dieselbe Person nennen (`X-Real-IP` = die letzte
+  Adresse in `X-Forwarded-For`, wie mit den Zeilen unten); sonst kam einer davon vom Browser an einem Proxy vorbei, der nur den
+  anderen setzt, und es zählt die Adresse der Verbindung.
 - **Cloudflare:** `CF-Connecting-IP` ist die Besucherin oder der Besucher (sie ersetzt `X-Forwarded-For`, das Cloudflare mit
   dem weiterreicht, was der Browser gesendet hat). Ohne sie zählt die Adresse der Verbindung.
 - **Schema, Host und Port mit mehreren Werten** (Apache *hängt an*, was der Browser gesendet hat): Der **letzte** Wert zählt –
@@ -743,9 +761,10 @@ weitere Bereiche (bis `0.0.0.0/0`, das allen vertraut – nie auf einem Server, 
 **Cloudflare vor einem eigenen Proxy** (Cloudflare → nginx oder Traefik → Kasmin) – zwei Wege:
 
 - **Cloudflare** wählen und die Adresse des eigenen Proxys in `KASMIN_TRUSTED_PROXIES` eintragen: Er reicht
-  `CF-Connecting-IP` unverändert weiter, und Kasmin vertraut ihr von dort. Dann darf nur Cloudflare Ihren Proxy erreichen
-  (Firewall: nur die [Bereiche von Cloudflare](https://www.cloudflare.com/ips/)), sonst kann jede:r `CF-Connecting-IP`
-  durch ihn senden.
+  `CF-Connecting-IP` unverändert weiter und hängt die Adresse, von der er die Anfrage bekam, an `X-Forwarded-For` an (Traefik
+  und Caddy tun das; nginx mit `$proxy_add_x_forwarded_for`). Kasmin nimmt `CF-Connecting-IP` nur, wenn diese Adresse eine von
+  Cloudflare ist; eine Anfrage, die Ihren Proxy an Cloudflare vorbei erreicht, zählt mit der Adresse Ihres Proxys. Besser
+  noch: Nur Cloudflare darf Ihren Proxy erreichen (Firewall: nur die [Bereiche von Cloudflare](https://www.cloudflare.com/ips/)).
 - Den eigenen Proxy die Besucher:innen ermitteln lassen (nginx: `set_real_ip_from` mit den Bereichen von Cloudflare und
   `real_ip_header CF-Connecting-IP`; er sendet die Adresse dann in `X-Real-IP` und `X-Forwarded-For`) und diesen Proxy in der
   Einstellung wählen.
@@ -757,8 +776,10 @@ Die Bereiche von Cloudflare sind **nicht Teil von Kasmin**; sie ändern sich ab 
 
 - **einmal am Tag** (wenn die gespeicherte Liste älter als 20 Stunden ist), und **sofort**, wenn eine Administratorin oder ein
   Administrator Cloudflare wählt und die Liste fehlt oder älter als einen Tag ist (die Seite sagt, ob es geklappt hat);
-- die Antwort wird **geprüft**: nur IPv4- und IPv6-Bereiche mit Präfix, keiner weiter als `/8` oder `/16`, mindestens ein
-  IPv4-Bereich, höchstens 200 – alles andere verwirft die ganze Antwort;
+- die Antwort wird **geprüft**: nur IPv4- und IPv6-Bereiche mit Präfix, keiner weiter als `/8` oder `/16`, keiner, der einen
+  internen Bereich überschneidet (`10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7` und die anderen privaten, Loopback- und
+  reservierten), mindestens ein IPv4-Bereich, höchstens 200, höchstens 64 KB und ohne Weiterleitung (seit 0.52.1) – alles
+  andere verwirft die ganze Antwort;
 - sie wird mit ihrer Uhrzeit in der Datenbank gespeichert (Systemstatus: *Cloudflare: 22 Adressbereiche vom 03.12.2026*);
 - eine **fehlgeschlagene** Abfrage behält die letzte Liste; der nächste Versuch kommt eine Stunde später (Cloudflare gewählt)
   oder sechs Stunden später (nicht gewählt). Nach **3 Tagen** ohne neue Liste warnt der Systemstatus, und mit Cloudflare

@@ -159,17 +159,21 @@ class RuleGroupRefresh
         return $ids;
     }
 
-    /** The end of the time for the recalculation, null without a limit (the command line without a cron call). */
+    /**
+     * The end of the time for the recalculation, null without a limit (the command line without a cron call). Within a call
+     * of the cron job never after the end of its shared budget (a task that used it up hands everything over at once).
+     */
     private static function until(): ?float
     {
         if (self::$seconds !== null) {
             return microtime(true) + self::$seconds;
         }
-        if ((int) ini_get('max_execution_time') <= 0 && TimeBudget::deadline() === null) {
+        $deadline = TimeBudget::deadline();
+        if ((int) ini_get('max_execution_time') <= 0 && $deadline === null) {
             return null;
         }
 
-        return microtime(true) + self::SECONDS;
+        return min(microtime(true) + self::SECONDS, $deadline ?? INF);
     }
 
     /** @param  list<int>  $ids */

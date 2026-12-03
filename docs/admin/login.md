@@ -104,7 +104,12 @@ The login mail carries a link and a code:
 ```
 
 - The **code is in the subject**, so it shows in the notification of a phone – often without opening the mail. The host is the one
-  of the link, i.e. the public address of the installation (`public_url` or `APP_URL`).
+  of the link, i.e. the public address of the installation (`public_url` or `APP_URL`) – never the host name the request for
+  the mail named (`Host` header): whoever asks for a mail chooses it, and the link with the token must not lead to their server.
+  The same holds for the links in the mails confirming a sign-up, a form or a new address, for guest invitations, for the
+  notifications of the administrators (e.g. *new sign-up*, written in the request of whoever confirmed it) and for the personal
+  links in queued mails – also when the web cron (`/system/cron`) sends them: there the address and its scheme are those of the
+  installation, not the host or `http://` the cron service called.
 - Because a code on a locked phone can be read by others, it **only works in the browser that asked for the mail**: that browser
   keeps a random secret in its session, and the login token keeps its SHA-256 hash. The right code typed into another browser is
   refused with *This code belongs to a login that was requested in another browser* (audit `login.failed`, reason
@@ -504,6 +509,8 @@ The copy of the data of a person has a section `login` with the same facts (addr
 login, second factor, lock with its reason, early login).
 
 ## The portal for everybody who may log in
+
+> How the portal looks for the people who use it, page by page: the [portal handbook](../portal/overview.md) (login: [Logging in](../portal/login.md)).
 
 Whoever may log in sees in the portal:
 

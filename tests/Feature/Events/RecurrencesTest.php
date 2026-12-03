@@ -158,11 +158,11 @@ class RecurrencesTest extends TestCase
         $type = MembershipType::query()->create(['name' => 'Evening member', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 100]);
         $yearly = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 3000]);
         $this->evening->update(['membership_fee' => 'extra']);
-        $this->evening->roles()->update(['name' => 'Visitor', 'for_guests' => true, 'sort' => 2, 'member_discount_percent' => 10, 'event_membership_type_id' => $type->id]);
+        $this->evening->roles()->update(['name' => 'Visitor', 'sort' => 2, 'member_discount_percent' => 10, 'event_membership_type_id' => $type->id]);
         $this->evening->roles()->create(['name' => 'Hosts', 'kind' => 'care', 'registered_by' => 'self', 'sort' => 1, 'member_discount_cents' => 200]);
         $dates = app(Recurrences::class)->create($this->evening, ['frequency' => 'monthly', 'count' => 3])->events()->get()->all();
-        $roles = fn (Event $e) => $e->roles()->get()->map(fn (EventRole $r) => [$r->role_key, $r->name, $r->kind, $r->for_guests, $r->member_discount_cents, $r->member_discount_percent, $r->event_membership_type_id])->all();
-        $this->assertSame([['hosts', 'Hosts', 'care', false, 200, 0, null], ['guest', 'Visitor', 'participant', true, 0, 10, $type->id]], $roles($dates[1]), 'names, kinds, order and keys');
+        $roles = fn (Event $e) => $e->roles()->get()->map(fn (EventRole $r) => [$r->role_key, $r->name, $r->kind, $r->member_discount_cents, $r->member_discount_percent, $r->event_membership_type_id])->all();
+        $this->assertSame([['hosts', 'Hosts', 'care', 200, 0, null], ['guest', 'Visitor', 'participant', 0, 10, $type->id]], $roles($dates[1]), 'names, kinds, order and keys');
         $this->assertSame('extra', $dates[1]->refresh()->membership_fee);
 
         // A registration for a date makes a member for that date, not for the first one.

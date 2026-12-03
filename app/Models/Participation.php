@@ -24,7 +24,6 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $offer_expires_at
  * @property int|null $price_cents
  * @property string|null $price_reason
- * @property int|null $guest_of_id
  * @property string|null $offer_mode
  * @property int|null $notified_position
  * @property list<string>|null $waitlist_flags

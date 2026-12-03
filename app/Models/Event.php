@@ -28,7 +28,6 @@ use Illuminate\Support\Facades\DB;
  * @property bool $registration_binding
  * @property Carbon|null $age_reference_date
  * @property Carbon|null $answers_until
- * @property int $max_guests
  * @property Carbon|null $reserve_reminder_on
  * @property bool $reserve_auto_release
  * @property Carbon|null $reserve_reminded_at
@@ -66,7 +65,7 @@ class Event extends Model
     protected $guarded = ['id', 'public_id'];
 
     /** Defaults like in the database, also before the model is reloaded. */
-    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'max_guests' => 0, 'registration_binding' => true, 'reserve_auto_release' => false, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'sibling_order' => 'oldest', 'deferrals_held' => false, 'membership_fee' => 'included'];
+    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'registration_binding' => true, 'reserve_auto_release' => false, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'sibling_order' => 'oldest', 'deferrals_held' => false, 'membership_fee' => 'included'];
 
     protected static function booted(): void
     {

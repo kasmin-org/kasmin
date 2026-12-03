@@ -9,14 +9,12 @@ use App\Models\Automation;
 use App\Models\Event;
 use App\Models\EventDivision;
 use App\Models\EventRole;
-use App\Models\GuestInvitation;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\FlatRates;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
-use App\Support\Events\Guests;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
@@ -78,7 +76,6 @@ class ParticipantRolesTest extends TestCase
         $roles = DB::table('event_roles')->where('event_id', $event->id)->orderBy('sort')->get();
         $this->assertSame(['Kind', 'Nachwuchs-Betreuung', 'Team', 'Gast'], $roles->pluck('name')->all());
         $this->assertSame(['participant', 'care', 'team', 'participant'], $roles->pluck('kind')->all());
-        $this->assertSame([0, 0, 0, 1], $roles->pluck('for_guests')->map(fn ($v) => (int) $v)->all());
         (require database_path('migrations/2027_06_10_000100_free_event_roles.php'))->up(); // runs again without harm
         $this->assertSame(4, DB::table('event_roles')->where('event_id', $event->id)->count());
     }
@@ -97,7 +94,7 @@ class ParticipantRolesTest extends TestCase
         $this->assertSame('role', EventRole::keyFor('!!!'));
 
         $template = $second->roles()->create(['role_key' => 'staff']);
-        $this->assertSame(['Team', 'team', false], [$template->name, $template->kind, $template->for_guests]);
+        $this->assertSame(['Team', 'team'], [$template->name, $template->kind]);
         $this->assertSame('vision SEEKERS', EventRole::catalogue()['vision_seekers'], 'the newest name, trimmed');
         $this->assertSame('vision_seekers', EventRole::catalogueKey('VISION seekers'));
         $this->assertSame('junior_counsellor', EventRole::catalogueKey('junior_counsellor'));
@@ -159,27 +156,6 @@ class ParticipantRolesTest extends TestCase
         app(Divisions::class)->propose($division);
         $placed = app(Divisions::class)->placed($division);
         $this->assertNotSame($placed[$helpers[0]->id], $placed[$helpers[1]->id], 'one helper per group before a second one');
-    }
-
-    public function test_guests_register_in_the_role_for_guests_and_without_one_nobody_is_invited(): void
-    {
-        $event = $this->event();
-        $event->update(['max_guests' => 1]);
-        $event->roles()->createMany([
-            ['name' => 'Members', 'kind' => 'participant', 'registered_by' => 'self'],
-            ['name' => 'Companions', 'kind' => 'participant', 'registered_by' => 'self', 'for_guests' => true],
-        ]);
-        $host = app(Registrations::class)->register($event, $this->adult(), 'members', null, true);
-        $guests = app(Guests::class);
-        $this->assertSame(1, $guests->left($host->load('event.roles')));
-        $guests->invite($host, 'friend@example.org', 'en');
-        $invitation = GuestInvitation::query()->sole();
-        $guest = $guests->accept($invitation, ['first_name' => 'Fran', 'last_name' => 'Friend', 'birth_date' => '1992-02-02']);
-        $this->assertSame(['companions', $host->id], [$guest->role_key, $guest->guest_of_id]);
-
-        $event->roles()->where('role_key', 'companions')->update(['for_guests' => false]);
-        $this->assertSame('', Guests::roleKey($event->refresh()));
-        $this->assertSame(0, $guests->left($host->refresh()->load('event.roles')));
     }
 
     public function test_the_portal_offers_every_role_that_fits_with_its_name(): void
@@ -261,23 +237,19 @@ class ParticipantRolesTest extends TestCase
         $seekers->delete();
     }
 
-    public function test_the_event_form_saves_free_roles_with_unique_names_and_one_role_for_guests(): void
+    public function test_the_event_form_saves_free_roles_with_unique_names(): void
     {
         $this->actingAs($this->admin);
-        $base = ['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00', 'max_guests' => 0, 'sibling_mode' => 'none', 'sibling_order' => 'oldest'];
+        $base = ['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00', 'sibling_mode' => 'none', 'sibling_order' => 'oldest'];
         Livewire::test(CreateEvent::class)->fillForm($base + ['roles' => [
-            ['name' => 'Seekers', 'kind' => 'participant', 'registered_by' => 'self', 'for_guests' => false],
-            ['name' => ' seekers', 'kind' => 'care', 'registered_by' => 'self', 'for_guests' => false],
-        ]])->call('create')->assertHasFormErrors();
-        Livewire::test(CreateEvent::class)->fillForm($base + ['roles' => [
-            ['name' => 'Seekers', 'kind' => 'participant', 'registered_by' => 'self', 'for_guests' => true],
-            ['name' => 'Friends', 'kind' => 'participant', 'registered_by' => 'self', 'for_guests' => true],
+            ['name' => 'Seekers', 'kind' => 'participant', 'registered_by' => 'self'],
+            ['name' => ' seekers', 'kind' => 'care', 'registered_by' => 'self'],
         ]])->call('create')->assertHasFormErrors();
         $this->assertSame(0, Event::query()->where('title', 'Quest')->count());
 
         Livewire::test(CreateEvent::class)->fillForm($base + ['roles' => [
-            ['name' => 'Seekers', 'kind' => 'participant', 'registered_by' => 'self', 'for_guests' => false],
-            ['name' => 'Supporters', 'kind' => 'care', 'registered_by' => 'self', 'for_guests' => true],
+            ['name' => 'Seekers', 'kind' => 'participant', 'registered_by' => 'self'],
+            ['name' => 'Supporters', 'kind' => 'care', 'registered_by' => 'self'],
         ]])->call('create')->assertHasNoFormErrors();
         $roles = Event::query()->where('title', 'Quest')->sole()->roles()->get();
         $this->assertSame(['Seekers', 'Supporters'], $roles->pluck('name')->all());
@@ -290,7 +262,7 @@ class ParticipantRolesTest extends TestCase
     {
         $this->actingAs($this->admin);
         $page = Livewire::test(CreateEvent::class)->fillForm(['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00',
-            'max_guests' => 0, 'sibling_mode' => 'none', 'sibling_order' => 'oldest']);
+            'sibling_mode' => 'none', 'sibling_order' => 'oldest']);
         $item = (string) array_key_first((array) $page->get('data.roles'));
         $page->set("data.roles.{$item}.template", 'staff')
             ->assertSet("data.roles.{$item}.name", 'Team')->assertSet("data.roles.{$item}.kind", 'team')->assertSet("data.roles.{$item}.registered_by", 'admin')
@@ -304,13 +276,13 @@ class ParticipantRolesTest extends TestCase
     public function test_rest_creates_and_changes_roles_by_name_id_or_template(): void
     {
         $token = $this->token(['events:read', 'events:write']);
-        $created = $this->withToken($token)->postJson('/api/v1/events', ['title' => 'Quest', 'starts_at' => '2027-09-01', 'ends_at' => '2027-09-04', 'max_guests' => 1, 'roles' => [
+        $created = $this->withToken($token)->postJson('/api/v1/events', ['title' => 'Quest', 'starts_at' => '2027-09-01', 'ends_at' => '2027-09-04', 'roles' => [
             ['name' => 'Vision seekers', 'kind' => 'participant', 'registered_by' => 'self', 'price' => 450, 'min_age' => 18],
-            ['name' => 'Supporters', 'kind' => 'care', 'registered_by' => 'self', 'price' => 200, 'for_guests' => true],
+            ['name' => 'Supporters', 'kind' => 'care', 'registered_by' => 'self', 'price' => 200],
             ['role' => 'staff'],
         ], 'prices' => [['role' => 'Vision seekers', 'until_date' => '2027-05-01', 'price' => 400]]])->assertCreated()
             ->assertJsonPath('data.roles.0.name', 'Vision seekers')->assertJsonPath('data.roles.0.kind', 'participant')->assertJsonPath('data.roles.0.price', 450)
-            ->assertJsonPath('data.roles.1.for_guests', true)->assertJsonPath('data.roles.2.name', 'Team')->assertJsonPath('data.roles.2.kind', 'team')->assertJsonPath('data.roles.2.registered_by', 'admin')
+            ->assertJsonMissingPath('data.roles.1.for_guests')->assertJsonPath('data.roles.2.name', 'Team')->assertJsonPath('data.roles.2.kind', 'team')->assertJsonPath('data.roles.2.registered_by', 'admin')
             ->assertJsonPath('data.prices.0.role', 'Vision seekers')->assertJsonMissingPath('data.roles.0.role')->json('data');
         $event = Event::query()->where('public_id', $created['id'])->sole();
         $this->assertSame(['vision_seekers', 'supporters', 'staff'], $event->roles()->pluck('role_key')->all());
@@ -322,9 +294,8 @@ class ParticipantRolesTest extends TestCase
             ->assertJsonCount(2, 'data.roles')->assertJsonPath('data.roles.0.name', 'Seekers')->assertJsonPath('data.roles.0.price', 450)->assertJsonPath('data.prices.0.role', 'Seekers');
         $this->assertSame(['vision_seekers', 'supporters'], $event->roles()->pluck('role_key')->all());
 
-        // Refused: two roles of one name, two roles for guests, an unknown id, a new role without a name, a price for no role.
+        // Refused: two roles of one name, an unknown id, a new role without a name, a price for no role.
         $this->withToken($token)->patchJson($url, ['roles' => [['name' => 'Cooks'], ['name' => ' cooks ']]])->assertUnprocessable()->assertJsonValidationErrors('roles.1.name');
-        $this->withToken($token)->patchJson($url, ['roles' => [['name' => 'Seekers', 'for_guests' => true], ['name' => 'Supporters']]])->assertUnprocessable()->assertJsonValidationErrors('roles');
         $this->withToken($token)->patchJson($url, ['roles' => [['id' => 999999]]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.id');
         $this->withToken($token)->patchJson($url, ['roles' => [['kind' => 'team']]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.name');
         $this->withToken($token)->patchJson($url, ['prices' => [['role' => 'Cooks', 'price' => 10]]])->assertUnprocessable()->assertJsonValidationErrors('prices.0.role');

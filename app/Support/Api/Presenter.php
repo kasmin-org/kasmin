@@ -66,14 +66,14 @@ class Presenter
                 $data[$key] = $e->getAttribute($key);
             }
             $data += [
-                'registration_binding' => $e->registration_binding, 'max_guests' => $e->max_guests, 'public_page' => $e->public_page, 'reserve_auto_release' => $e->reserve_auto_release,
+                'registration_binding' => $e->registration_binding, 'public_page' => $e->public_page, 'reserve_auto_release' => $e->reserve_auto_release,
                 'announce_at' => $e->announce_at?->toIso8601String(), 'registration_opens_at' => $e->registration_opens_at?->toIso8601String(),
                 'registration_closes_at' => $e->registration_closes_at?->toIso8601String(), 'age_reference_date' => $e->age_reference_date?->toDateString(),
                 'answers_until' => $e->answers_until?->toDateString(), 'reserve_reminder_on' => $e->reserve_reminder_on?->toDateString(),
             ];
             $data += ['bus_booked' => (bool) $e->getAttribute('bus_booked'), 'bus_seats' => $e->getAttribute('bus_seats'), 'bus' => Bus::status($e)];
             $data['roles'] = $e->roles->map(fn (EventRole $r) => [
-                'id' => $r->id, 'name' => $r->label(), 'kind' => $r->kind, 'for_guests' => $r->for_guests, 'capacity' => $r->capacity, 'reserve_places' => $r->reserve_places, 'occupied' => $r->occupied(),
+                'id' => $r->id, 'name' => $r->label(), 'kind' => $r->kind, 'capacity' => $r->capacity, 'reserve_places' => $r->reserve_places, 'occupied' => $r->occupied(),
                 'bookable_left' => $r->bookableLeft(), 'waitlist' => $r->waitlistLength(), 'min_age' => $r->min_age, 'max_age' => $r->max_age,
                 'price' => $r->price_cents / 100, 'role_discount' => $r->role_discount_cents / 100, 'registered_by' => $r->registered_by,
                 'member_discount' => $r->member_discount_cents / 100, 'member_discount_percent' => $r->member_discount_percent, // V5

@@ -28,7 +28,7 @@ class EventTemplateDefaults
             ['key' => 'deposit', 'label' => ['de' => 'Anzahlung', 'en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 0, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'sort' => 1],
             ['key' => 'balance', 'label' => ['de' => 'Restbetrag', 'en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-05-01', 'discounts_apply' => true, 'refundable' => true, 'refund_until_days' => 30, 'sort' => 2],
         ]);
-        $alumni = $make($de ? 'Ehemaligen-/Team-Veranstaltung' : 'Alumni / team event', ['ends_at' => '2027-07-05 14:00', 'max_guests' => 1]);
+        $alumni = $make($de ? 'Ehemaligen-/Team-Veranstaltung' : 'Alumni / team event', ['ends_at' => '2027-07-05 14:00']);
         $alumni->roles()->createMany([
             ['role_key' => 'staff', 'capacity' => null, 'min_age' => 15, 'registered_by' => 'self', 'counts_as_sibling' => false],
             ['role_key' => 'guest', 'capacity' => null, 'min_age' => 15, 'registered_by' => 'self', 'counts_as_sibling' => false],

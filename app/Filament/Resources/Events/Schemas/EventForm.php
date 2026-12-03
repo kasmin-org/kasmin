@@ -55,7 +55,6 @@ class EventForm
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.binding_hint')),
                 DatePicker::make('age_reference_date')->label(__('admin.event.age_reference'))
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.age_reference_hint')),
-                TextInput::make('max_guests')->label(__('public.guests'))->numeric()->minValue(0)->maxValue(10)->default(0)->required(),
                 TextInput::make('address')->label(__('admin.event.address'))->maxLength(250),
                 TextInput::make('map_url')->label(__('admin.event.map'))->url()->startsWith(['https://'])->maxLength(500),
                 TextInput::make('return_point')->label(__('admin.event.return_point'))->maxLength(200),
@@ -104,7 +103,6 @@ class EventForm
                                 $set('kind', $template['kind']);
                                 $set('registered_by', Children::used() || $template['registered_by'] !== 'guardian' ? $template['registered_by'] : 'self');
                                 $set('counts_as_sibling', $template['counts_as_sibling']);
-                                $set('for_guests', $template['for_guests']);
                                 $set('role_key', self::newRoleKey((string) EventRole::templateName((string) $state), $get));
                             }),
                         Hidden::make('id')->dehydrated(false),
@@ -141,9 +139,6 @@ class EventForm
                             ->dehydrateStateUsing(fn ($state) => (int) $state),
                         Toggle::make('counts_as_sibling')->label(__('admin.finance.counts_as_sibling'))->default(true)->inline(false)->visible(fn () => Children::used())
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.counts_as_sibling_hint')),
-                        Toggle::make('for_guests')->label(__('participant_roles.for_guests'))->default(false)->inline(false)
-                            ->rule(static fn (Field $component) => self::oneInRepeater($component, 'for_guests', __('participant_roles.one_for_guests')))
-                            ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('participant_roles.for_guests_hint')),
                         Select::make('waitlist_order')->label(__('events.waitlist_order'))->multiple()->reorderable()->options(collect(__('events.waitlist_criteria'))->only(Waitlist::CRITERIA)->all())->columnSpanFull()
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.waitlist_order_hint')),
                         Select::make('registration_form_id')->searchable()->label(__('admin.event.registration_form'))->options(fn () => Form::query()->where('kind', 'registration')->get()->mapWithKeys(fn (Form $f) => [$f->id => $f->label()])->all())
@@ -255,25 +250,6 @@ class EventForm
             $item = (string) str($component->getStatePath())->after($repeater->getStatePath().'.')->before('.');
             foreach ((array) $repeater->getRawState() as $key => $row) {
                 if ((string) $key !== $item && is_array($row) && Records::normalise((string) ($row[$field] ?? '')) === Records::normalise($value)) {
-                    $fail($message);
-
-                    return;
-                }
-            }
-        };
-    }
-
-    /** At most one item of the repeater has the switch on (the role of the guests, V4). */
-    private static function oneInRepeater(Field $component, string $field, string $message): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail) use ($component, $field, $message): void {
-            $repeater = $component->getParentRepeater();
-            if ($repeater === null || ! $value) {
-                return;
-            }
-            $item = (string) str($component->getStatePath())->after($repeater->getStatePath().'.')->before('.');
-            foreach ((array) $repeater->getRawState() as $key => $row) {
-                if ((string) $key !== $item && is_array($row) && (bool) ($row[$field] ?? false)) {
                     $fail($message);
 
                     return;

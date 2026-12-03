@@ -166,6 +166,7 @@ Jeder Aufruf führt Kasmins eigene Ablaufsteuerung einmal aus. Sie sieht auf die
 | `kasmin:privacy:retention` | löscht oder anonymisiert Daten, deren Aufbewahrungsfrist um ist | täglich ab 3:30 |
 | `kasmin:accounting:retention` | Aufbewahrung der Buchhaltungsdaten und Belege | täglich ab 3:40 |
 | `kasmin:person-fields:remind` | Erinnerungen an Daten von Stammdatenfeldern (z. B. ein Nachweis, der abläuft) | täglich ab 6:45 |
+| `kasmin:proxy:check` | die Adressliste von Cloudflare (einmal am Tag; nach einem Fehlschlag eine Stunde später wieder) und die kompilierten Proxy-Einstellungen; in der Nacht, ob die [Proxy-Einstellung](#reverse-proxy) zu den Anfragen des letzten Tages passt | stündlich; die Prüfung ab 04:20 |
 
 Jeder Aufruf merkt sich außerdem seine Uhrzeit (das **Lebenszeichen**). Eine tägliche oder stündliche Aufgabe läuft einmal beim
 ersten Aufruf nach ihrer Uhrzeit; ein Aufruf, der ein paar Minuten zu spät kommt, schadet also nicht, und eine Aufgabe, die auf
@@ -591,6 +592,241 @@ Domain dann sofort auf `public/` (oder übernehmen Sie die Regeln für nginx) un
 Datenbankpasswort an (und tragen Sie es in `.env` ein). Im offiziellen Docker-Image (es liefert nur `public/` aus) und für
 eine Adresse auf dem Server selbst (`localhost`) entfällt die Prüfung; ist die Adresse vom Server aus nicht erreichbar,
 wird nichts angezeigt.
+
+## Reverse-Proxys und Cloudflare
+
+<a id="reverse-proxy"></a>
+
+Ein **Reverse-Proxy** nimmt die Anfragen der Browser entgegen und reicht sie an Kasmin weiter: ein eigener Webserver davor (nginx,
+Apache, Caddy, Traefik, HAProxy), der Frontserver eines Hosters oder **Cloudflare** (seit 02g auch vor kasmin.org und den
+Demos). Kasmin sieht dann jede Verbindung vom Proxy kommen, nicht von den Besucher:innen. Ohne Einstellung hat das Folgen:
+
+- **Grenzen je Adresse** gelten für alle gemeinsam: Anmeldecodes senden (5 je Minute), Codes eingeben und Anmeldelinks öffnen
+  (je 10 je Minute), öffentliche Formulare und Anmeldungen (5 je Minute), der Installer, der zweite Faktor, die REST-API ohne
+  Token. Hinter Cloudflare teilt sich eine ganze Region einen oder wenige Server von Cloudflare – wer zehnmal einen falschen
+  Code tippt, sperrt die anderen.
+- Das **Audit-Log**, die Mail zu jeder Anmeldung einer Administratorin oder eines Administrators und die Sitzungen zeigen die
+  Adresse des Proxys.
+- Hinter einem Proxy, der HTTPS bereitstellt, sieht Kasmin `http`: Adressen in Seiten können mit `http://` beginnen.
+
+Der Proxy teilt Kasmin die echten Werte in **Kopfzeilen** (Headern) mit. Kasmin darf ihnen nur glauben, wenn die Anfrage
+wirklich vom Proxy kommt – sonst könnte jede:r dieselben Kopfzeilen senden und eine beliebige Adresse behaupten:
+
+```
+ Browser 203.0.113.7 ──► Cloudflare 173.245.48.10 ──► Kasmin
+                          sendet CF-Connecting-IP: 203.0.113.7
+                                 X-Forwarded-Proto: https
+
+ Kasmin sieht eine Verbindung von 173.245.48.10
+   ├─ Einstellung „Cloudflare“ und 173.245.48.10 in der Liste von Cloudflare → Besucher:in 203.0.113.7, https
+   └─ sonst                                                                 → Besucher:in 173.245.48.10, http
+
+ Angreifer 198.51.100.9 ─────────────────────────────► Kasmin   (direkt, mit CF-Connecting-IP: 10.0.0.1)
+   198.51.100.9 ist keine Adresse von Cloudflare                  → die Kopfzeile wird ignoriert: 198.51.100.9
+```
+
+### Die Einstellung
+
+*Administration → Globale Einstellungen → Proxy* (Administrator:innen; eine Warnung verlinkt direkt dorthin):
+
+1. **Betrieb hinter einem Proxy?** – aus: Kasmin vertraut keiner Kopfzeile (nur `KASMIN_TRUSTED_PROXIES`, [unten](#kasmin_trusted_proxies-und-die-einstellung)).
+2. **Art des Proxys** (durchsuchbar): Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik, HAProxy, Sonstiger Reverse-Proxy.
+   Unter der Auswahl sagt ein kurzer Text, welchen Kopfzeilen Kasmin dann vertraut, was der Proxy senden muss, und verlinkt
+   hierher.
+3. **Adressen des Proxys** – für jede Art außer Cloudflare: die IP-Adressen oder Bereiche (CIDR), von denen der Proxy verbindet,
+   durch Beistriche getrennt, z. B. `127.0.0.1` (der Proxy läuft auf demselben Server), `10.0.0.5, 10.0.0.6` oder
+   `172.16.0.0/12` (ein Docker-Netz). Höchstens 50 Einträge; ein Bereich weiter als `/8` (IPv4) oder `/16` (IPv6) wird
+   abgelehnt – er würde den Kopfzeilen fast aller vertrauen. Für Cloudflare verwendet Kasmin die Liste von Cloudflare
+   ([unten](#die-adressliste-von-cloudflare)).
+
+Jede Änderung kommt ins **Audit-Log** (Kategorie System, Aktion `settings.proxy_changed`) mit dem alten und dem neuen Wert. Die
+Einstellung gibt es **nicht über die REST-API und MCP** (Antwort 422 „nur in der Verwaltung änderbar“, wie die öffentliche
+Adresse): Ein falscher Wert ließe jede:n eine beliebige Adresse behaupten.
+
+### Welche Kopfzeilen jede Art sendet
+
+Kasmin vertraut genau den Kopfzeilen, die der Proxy **von selbst** sendet (oder mit der angegebenen Zeile), und nur von seinen
+Adressen:
+
+| Art | Kasmin vertraut | Was der Proxy tun muss |
+|---|---|---|
+| Cloudflare | `CF-Connecting-IP` (Adresse), `X-Forwarded-Proto` | nichts – Cloudflare setzt beide und überschreibt, was der Browser gesendet hat. SSL/TLS-Modus „Vollständig (streng)“ |
+| nginx | `X-Forwarded-For` (ohne sie `X-Real-IP`), `X-Forwarded-Proto` | nginx sendet **keine** von selbst: die `proxy_set_header`-Zeilen unten |
+| Apache (mod_proxy) | `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` | mod_proxy sendet `X-Forwarded-For`, `-Host` und `-Server` (Kasmin braucht `-Server` nicht), aber **nicht** das Schema: `RequestHeader set X-Forwarded-Proto "https"` |
+| Caddy | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` | nichts – `reverse_proxy` sendet sie |
+| Traefik | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` | nichts – Traefik sendet sie |
+| HAProxy | `X-Forwarded-For`, `X-Forwarded-Proto` | `option forwardfor`; für das Schema `http-request set-header X-Forwarded-Proto https if { ssl_fc }`. Das **PROXY-Protokoll** (`send-proxy`) wird **nicht unterstützt** |
+| Sonstiger Reverse-Proxy | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Port` | diese Kopfzeilen selbst setzen und ersetzen, was der Browser gesendet hat |
+
+Die Standard-Kopfzeile `Forwarded` (RFC 7239) wird nicht gelesen. Beispiele (Kasmin hört auf `127.0.0.1:8080`, der Proxy stellt
+HTTPS bereit):
+
+```
+# nginx – im server-Block der Website
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+```
+# Apache (mod_proxy, mod_proxy_http, mod_headers) – im <VirtualHost *:443>
+ProxyPreserveHost On
+ProxyPass        / http://127.0.0.1:8080/
+ProxyPassReverse / http://127.0.0.1:8080/
+RequestHeader set X-Forwarded-Proto "https"
+```
+
+```
+# Caddy (Caddyfile)
+camp.example.org {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+```
+# HAProxy
+frontend web
+    bind :443 ssl crt /etc/haproxy/camp.pem
+    default_backend kasmin
+backend kasmin
+    option forwardfor
+    http-request set-header X-Forwarded-Proto https if { ssl_fc }
+    server kasmin 127.0.0.1:8080
+```
+
+Traefik braucht für Kasmin nichts; die Einstellung bekommt die Adresse des Traefik-Containers oder seines Docker-Netzes.
+
+### Wie Kasmin die Kopfzeilen liest
+
+- **Nur von den Adressen des Proxys.** Von jeder anderen Adresse wird jede weitergeleitete Kopfzeile ignoriert – auch eine,
+  die richtig aussieht. Eine Anfrage direkt an den Server (am Proxy vorbei) zählt mit ihrer eigenen Adresse.
+- **`X-Forwarded-For`** wird von rechts gelesen: Adressen des Proxys werden übersprungen, die erste andere ist die
+  Besucherin oder der Besucher. Was der Browser selbst davorgesetzt hat, wird nie verwendet:
+
+  ```
+  Browser sendet    X-Forwarded-For: 198.51.100.1          (erfunden)
+  nginx (127.0.0.1) X-Forwarded-For: 198.51.100.1, 203.0.113.7
+  Kasmin            von rechts: 203.0.113.7 ist nicht der Proxy → Besucher:in 203.0.113.7
+  ```
+
+- **nginx:** Ohne `X-Forwarded-For` zählt `X-Real-IP`.
+- **Cloudflare:** `CF-Connecting-IP` ist die Besucherin oder der Besucher (sie ersetzt `X-Forwarded-For`, das Cloudflare mit
+  dem weiterreicht, was der Browser gesendet hat). Ohne sie zählt die Adresse der Verbindung.
+- **Schema, Host und Port mit mehreren Werten** (Apache *hängt an*, was der Browser gesendet hat): Der **letzte** Wert zählt –
+  der, den der nächste Proxy angefügt hat. `X-Forwarded-Proto: http, https` von Apache bedeutet `https`.
+
+### KASMIN_TRUSTED_PROXIES und die Einstellung
+
+Die Umgebungsvariable `KASMIN_TRUSTED_PROXIES` (durch Beistriche getrennt, für den
+[Container](docker.md#hinter-einem-reverse-proxy) oder einen eigenen Server) wirkt wie bisher und wird mit der Einstellung
+**kombiniert**:
+
+| Einstellung | `KASMIN_TRUSTED_PROXIES` | Vertraute Adressen | Vertraute Kopfzeilen |
+|---|---|---|---|
+| aus | leer | keine | keine |
+| aus | `10.0.0.5` | 10.0.0.5 | jede `X-Forwarded-*` (For, Host, Port, Proto, Prefix, AWS ELB) – wie vor 02g |
+| nginx, `127.0.0.1` | leer | 127.0.0.1 | die von nginx |
+| nginx, `127.0.0.1` | `10.0.0.5` | 127.0.0.1 **und** 10.0.0.5 | die von nginx (auch von 10.0.0.5) |
+| Cloudflare | leer | die Liste von Cloudflare | die von Cloudflare |
+| Cloudflare | `172.18.0.2` | die Liste von Cloudflare **und** 172.18.0.2 | die von Cloudflare (auch von 172.18.0.2) |
+
+Die Einstellung entscheidet also über die **Kopfzeilen**, die Variable fügt nur **Adressen** hinzu. Die Variable nimmt auch
+weitere Bereiche (bis `0.0.0.0/0`, das allen vertraut – nie auf einem Server, der aus dem Internet erreichbar ist) und
+`PRIVATE_SUBNETS` (jeder private Bereich); Einträge, die keine Adressen sind, werden ignoriert und im Systemstatus genannt
+(Warnung).
+
+**Cloudflare vor einem eigenen Proxy** (Cloudflare → nginx oder Traefik → Kasmin) – zwei Wege:
+
+- **Cloudflare** wählen und die Adresse des eigenen Proxys in `KASMIN_TRUSTED_PROXIES` eintragen: Er reicht
+  `CF-Connecting-IP` unverändert weiter, und Kasmin vertraut ihr von dort. Dann darf nur Cloudflare Ihren Proxy erreichen
+  (Firewall: nur die [Bereiche von Cloudflare](https://www.cloudflare.com/ips/)), sonst kann jede:r `CF-Connecting-IP`
+  durch ihn senden.
+- Den eigenen Proxy die Besucher:innen ermitteln lassen (nginx: `set_real_ip_from` mit den Bereichen von Cloudflare und
+  `real_ip_header CF-Connecting-IP`; er sendet die Adresse dann in `X-Real-IP` und `X-Forwarded-For`) und diesen Proxy in der
+  Einstellung wählen.
+
+### Die Adressliste von Cloudflare
+
+Die Bereiche von Cloudflare sind **nicht Teil von Kasmin**; sie ändern sich ab und zu. Der Cronjob (Aufgabe
+`kasmin:proxy:check`, stündlich) fragt `https://api.cloudflare.com/client/v4/ips` danach:
+
+- **einmal am Tag** (wenn die gespeicherte Liste älter als 20 Stunden ist), und **sofort**, wenn eine Administratorin oder ein
+  Administrator Cloudflare wählt und die Liste fehlt oder älter als einen Tag ist (die Seite sagt, ob es geklappt hat);
+- die Antwort wird **geprüft**: nur IPv4- und IPv6-Bereiche mit Präfix, keiner weiter als `/8` oder `/16`, mindestens ein
+  IPv4-Bereich, höchstens 200 – alles andere verwirft die ganze Antwort;
+- sie wird mit ihrer Uhrzeit in der Datenbank gespeichert (Systemstatus: *Cloudflare: 22 Adressbereiche vom 03.12.2026*);
+- eine **fehlgeschlagene** Abfrage behält die letzte Liste; der nächste Versuch kommt eine Stunde später (Cloudflare gewählt)
+  oder sechs Stunden später (nicht gewählt). Nach **3 Tagen** ohne neue Liste warnt der Systemstatus, und mit Cloudflare
+  gewählt bekommen die Administrator:innen eine Benachrichtigung. Neuen Bereichen von Cloudflare wird bis dahin nicht
+  vertraut;
+- **ohne jede Liste** vertraut Kasmin keiner Kopfzeile von Cloudflare: Alle zählen mit der Adresse des Cloudflare-Servers. Der
+  Systemstatus sagt das (Warnung).
+
+Die Liste wird auch abgerufen, wenn Cloudflare nicht gewählt ist – sie wird für die Prüfung unten gebraucht. Das ist eine
+Abfrage am Tag bei Cloudflare, das die Adresse des Servers sieht (wie GitHub bei der
+[Prüfung auf neue Versionen](upgrading.md#nach-neuen-versionen-fragen-seit-0471)). Der Server muss `api.cloudflare.com` über
+HTTPS erreichen.
+
+### Passt die Einstellung? Die Prüfungen
+
+Nicht bei jeder Anfrage. Einmal in der Nacht (ab 04:20) vergleicht der Cronjob die Adressen, die Kasmin am letzten Tag
+festgehalten hat – das Audit-Log und, mit Sitzungen in der Datenbank, die Sitzungen –, mit der Liste von Cloudflare; und die
+**Anmeldung einer Administratorin oder eines Administrators** prüft die Adresse ihrer eigenen Anfrage sofort.
+
+| Lage | Warnung | Behoben, wenn |
+|---|---|---|
+| Anfragen kommen von Cloudflare, die Einstellung ist nicht „Cloudflare“ (auch nginx ohne die echte Adresse) | **Anfragen kommen über Cloudflare** – Grenzen gelten für viele gemeinsam, das Audit-Log zeigt Cloudflare | Cloudflare gewählt ist (sofort beim Speichern), oder einen Tag lang keine Adresse von Cloudflare festgehalten wurde |
+| Einstellung „Cloudflare“ (seit einem Tag oder länger), seit einem Tag keine Anfrage über Cloudflare | **Keine Anfrage über Cloudflare** – den Kopfzeilen von Cloudflare wird unnötig vertraut | eine Anfrage oder die Anmeldung einer Administratorin oder eines Administrators über Cloudflare, oder eine andere Art gewählt |
+| Einstellung „Cloudflare“, Liste fehlt oder ist älter als 3 Tage | **Keine Adressliste von Cloudflare** / **Adressliste von Cloudflare veraltet** | eine neue Liste abgerufen ist, oder eine andere Art gewählt |
+
+Eine Warnung ist eine **Systembenachrichtigung** (**einmal** an die Administrator:innen gemailt,
+[Systembenachrichtigungen](system.md#systembenachrichtigungen)), ein **gelber Hinweis auf jeder Seite** der Verwaltung für
+Administrator:innen und eine Zeile im [Systemstatus](system.md#systemstatus) – vom Erkennen bis zur Behebung, mit dem Link
+*Proxy-Einstellungen öffnen*. Sie erledigt sich von selbst. Dass eine Anfrage über Cloudflare kam, wird ohne Datenbank
+festgehalten: als Uhrzeit einer kleinen Datei neben den kompilierten Einstellungen, höchstens einmal je Stunde berührt.
+
+### Aufwand je Anfrage
+
+Die Einstellungen werden bei jeder Anfrage gebraucht, vor allem anderen. Kasmin schreibt sie in eine kleine PHP-Datei,
+`storage/framework/kasmin-proxy.php` (Art, Adressen, die Liste von Cloudflare), die PHP im OPcache hält. Sie wird neu
+geschrieben, wenn die Einstellungen gespeichert werden, wenn eine neue Liste von Cloudflare kommt, und jede Stunde vom Cronjob
+(z. B. nach einem wiederhergestellten Backup). Gemessen mit dem PHP des Docker-Images (20.000 Durchläufe, 22 Bereiche von
+Cloudflare): die Datei lesen **0,03 ms**, dieselbe Abfrage der Einstellungen in SQLite **0,06 ms** – mit MariaDB auf einem
+anderen Server meist 0,1–0,5 ms. Ohne die Datei (nicht beschreibbar, oder vor der Installation) fragt jede Anfrage stattdessen
+einmal die Datenbank.
+
+### Hinter Cloudflare: 100 Sekunden
+
+Cloudflare beendet eine Anfrage, die nach **100 Sekunden** keine Antwort hat (Fehler 524). Seiten von Kasmin antworten in
+30 Sekunden. Der **Cronjob über seine Webadresse** führt seine Aufgaben aus, bevor er antwortet, im Rahmen seines
+[Budgets](#ein-aufruf-ein-zeitbudget-für-alle-aufgaben-seit-048) – bis zu 240 Sekunden, wo der Hoster nicht abbricht. Kasmin
+passt sich selbst an: Ein Aufruf, der **über Cloudflare** kommt (von einer Adresse seiner Liste, oder mit Cloudflare gewählt
+über Ihren eigenen Proxy), bekommt **höchstens 90 Sekunden** (100 minus 10 %, wie ein gemessener Abbruch eines Hosters); seine
+Antwort sagt `"source":"proxy"`. Die [Messung des Budgets](#wie-kasmin-das-budget-misst) wartet nach der Antwort und ist nicht
+betroffen; ein Aufruf, der direkt kommt (der Cron-Dienst ruft die Adresse des Servers auf, an Cloudflare vorbei, oder die
+Kommandozeile), behält das volle Budget.
+
+```
+ Cron-Dienst ──► Cloudflare ──► /system/cron   Budget min(240 s gemessen, 90 s) = 90 s → antwortet rechtzeitig
+ Cron-Dienst ─────────────────► /system/cron   Budget 240 s (direkt zum Server)
+```
+
+### Das Einrichtungsskript
+
+[kasmin-setup.php](installation.md) beantwortet einen falschen Zugangscode nach einer Wartezeit, die je Adresse wächst. Es kann
+die Einstellungen nicht lesen (sie stehen in der Datenbank, die es installiert), daher:
+
+- eine Anfrage mit `CF-Connecting-IP` aus einem Bereich von Cloudflare zählt mit der Adresse der Besucherin oder des Besuchers.
+  Das Skript fragt Cloudflare nur bei einer solchen Anfrage nach den Bereichen (höchstens 5 Sekunden), hält sie einen Tag in
+  `kasmin-setup-cloudflare.php` neben sich (eine PHP-Datei, die über HTTP nichts zeigt) und löscht sie am Ende mit dem
+  Zugangscode;
+- die Kopfzeile von allen anderen wird ignoriert; ohne Liste (Cloudflare nicht erreichbar) zählt die Adresse der Verbindung;
+- hinter einem eigenen Proxy zählt die Adresse des Proxys: Alle teilen sich die Wartezeit. Das macht das Skript für sie
+  langsamer, nie leichter zu erraten – der Code hat 60 Bit, und höchstens drei falsche Codes warten gleichzeitig.
 
 ## Demo-Instanzen
 

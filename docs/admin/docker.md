@@ -110,7 +110,7 @@ installs itself) takes the variables as they are, untested.
 | `KASMIN_TLS` | `auto` (default), `custom`, `letsencrypt`, `selfsigned`, `off` |
 | `KASMIN_TLS_CERT`, `KASMIN_TLS_KEY`, `KASMIN_TLS_WATCH_SECONDS` | own certificate, see below |
 | `KASMIN_LETSENCRYPT_EMAIL`, `KASMIN_ACME_SERVER` | Let's Encrypt, see below |
-| `KASMIN_TRUSTED_PROXIES` | addresses of your reverse proxy (comma-separated) |
+| `KASMIN_TRUSTED_PROXIES` | addresses of your reverse proxy (comma-separated); combined with the proxy of the global settings, see [below](#behind-a-reverse-proxy) |
 | `KASMIN_SCHEDULER`, `KASMIN_AUTO_UPGRADE` | `true` by default |
 
 These cannot come from the database, because they are needed to reach or protect it.
@@ -147,8 +147,60 @@ System* and restart the container.
 
 ### Behind a reverse proxy
 
-`KASMIN_TLS=off` and `KASMIN_TRUSTED_PROXIES=<address of the proxy>`: the proxy provides HTTPS and forwards to port 80. Never
-expose port 80 of such a container to the internet.
+The image has **no web server of its own in front of PHP**: Apache with `mod_php` answers directly on ports 80 and 443, without
+`mod_remoteip`. PHP sees the address of the connection, and only Kasmin decides which forwarded headers it believes – the same
+rules as on any server ([Hosting → Reverse proxies and Cloudflare](hosting.md#reverse-proxy)). The access log of Apache (the
+output of the container) therefore shows the address of the connection, the audit log of Kasmin the visitor.
+
+```
+ browser 203.0.113.7 ──► proxy (Traefik, Caddy, nginx: HTTPS) ──► container :80   Apache + PHP (Kasmin)
+                         172.30.0.2                                REMOTE_ADDR 172.30.0.2
+                         X-Forwarded-For: 203.0.113.7              trusted address? yes → visitor 203.0.113.7
+ anybody ───────────────────────────────────────────────────────► container :80   (port open by mistake)
+                         X-Forwarded-For: 10.0.0.1                 trusted address? no  → header ignored
+```
+
+`KASMIN_TLS=off` (the proxy provides HTTPS and forwards to port 80), and tell Kasmin the proxy – in one of two ways, or both:
+
+- **The setting** *Administration → Global settings → Proxy*: the kind (Traefik, Caddy, nginx …) and the address or network of
+  the proxy. Kasmin trusts exactly the headers of that kind. Recommended.
+- **`KASMIN_TRUSTED_PROXIES`** with the address or network of the proxy: works before the first login and is kept with the
+  container. Without the setting every `X-Forwarded-*` header of these addresses is trusted (as before 02g); with the setting
+  its addresses are added to those of the setting, with the headers of the chosen kind.
+
+```yaml
+services:
+  kasmin:
+    image: ghcr.io/kasmin-org/kasmin:latest
+    environment:
+      KASMIN_TLS: "off"
+      KASMIN_TRUSTED_PROXIES: "172.30.0.0/24"   # the network of the proxy, below
+    networks: [proxy]
+  traefik:
+    image: traefik:v3
+    networks: [proxy]
+    # …
+networks:
+  proxy:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+```
+
+Never publish port 80 of such a container to the internet: requests past the proxy count with their own address (their headers
+are ignored), but they bypass what the proxy does.
+
+**Directly behind Cloudflare** (Cloudflare reaches port 443 of the container): choose **Cloudflare** in the setting; no variable.
+Kasmin fetches the address ranges of Cloudflare itself. Set the SSL/TLS mode of Cloudflare to "Full (strict)", with Let's
+Encrypt or a certificate of Cloudflare for the origin (`KASMIN_TLS=custom`).
+
+**Cloudflare in front of your own proxy:** choose **Cloudflare** and set `KASMIN_TRUSTED_PROXIES` to the network of your proxy;
+it passes `CF-Connecting-IP` on. Your proxy must then accept connections only from Cloudflare.
+
+**The address of the connection in Docker:** publishing a port (`ports: "443:443"`) normally keeps the address of the visitor.
+With Docker's userland proxy (rootless Docker, some IPv6 setups) every connection seems to come from the gateway of the Docker
+network (e.g. `172.17.0.1`). Then Kasmin cannot know the visitor without a proxy that sends headers – do **not** enter the
+gateway as a proxy: it would trust headers that anybody can send.
 
 ### Further certificate authorities
 

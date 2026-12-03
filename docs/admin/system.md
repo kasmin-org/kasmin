@@ -57,6 +57,11 @@ to two hours earlier or later.
   [InnoDB](#innodb-the-storage-engine-of-the-tables) below
 - **the key of the installation**: a warning while it has never been saved – see [Saving the key](#saving-the-key)
 - installed and latest Kasmin version
+- **reverse proxy** (since 02g): whether Kasmin trusts a proxy and which headers – "No proxy set", "nginx at 127.0.0.1; trusted
+  headers: …", "Cloudflare: 22 address ranges from 03.12.2026 …" –, `KASMIN_TRUSTED_PROXIES` and entries of it that are no
+  addresses (warning), a **warning** when Cloudflare is chosen without a list of its addresses or with one older than 3 days,
+  and every open warning of the proxy setting (requests through Cloudflare without the setting, Cloudflare chosen but not
+  used) – see [Hosting → Reverse proxies and Cloudflare](hosting.md#reverse-proxy)
 - **mail DNS records** of every sender domain: SPF, DKIM and DMARC, each with a concrete suggestion for the DNS
   record. DMARC should use `p=reject`; anything weaker is shown as a warning. With *direct delivery* (to the
   recipients' mail servers, without an SMTP relay) Kasmin signs every mail with DKIM – generate the key at the mail
@@ -77,6 +82,10 @@ sent **once** by e-mail:
 - a newer Kasmin version is available
 - the key of the installation has never been saved (until it is, see [Saving the key](#saving-the-key))
 - tables of the database do not use InnoDB (see [InnoDB](#innodb-the-storage-engine-of-the-tables))
+- the proxy setting does not fit the requests (since 02g): *Requests come through Cloudflare*, *No request through Cloudflare*,
+  *No address list of Cloudflare* / *Address list of Cloudflare outdated*. These also stay as a **yellow notice on every page**
+  of the admin interface for administrators until they are fixed, and resolve themselves – see
+  [Hosting → Does the setting fit?](hosting.md#does-the-setting-fit-the-checks)
 
 ## Saving the key
 

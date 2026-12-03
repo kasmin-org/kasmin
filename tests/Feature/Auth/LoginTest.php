@@ -68,7 +68,7 @@ class LoginTest extends TestCase
         $this->post('http://evil.example/login', ['email' => 'guardian@example.org'])->assertRedirect();
         Mail::assertSent(LoginLinkMail::class, function (LoginLinkMail $mail) {
             $this->assertStringStartsWith('https://camp.example.org/login/link/', $mail->url);
-            $this->assertStringEndsWith('login link for camp.example.org', $mail->envelope()->subject);
+            $this->assertStringEndsWith('login link for camp.example.org', (string) $mail->envelope()->subject);
 
             return true;
         });

@@ -138,7 +138,7 @@ class SignUpConfirmationTest extends TestCase
         Mail::fake();
         $this->post('http://evil.example'.(string) parse_url($this->formUrl, PHP_URL_PATH), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1', 'age_confirmed' => '1'])
             ->assertRedirect();
-        Mail::assertSent(ConfirmSignUpMail::class, fn (ConfirmSignUpMail $mail) => str_starts_with($mail->url, 'https://camp.example.org/') && str_ends_with($mail->envelope()->subject, 'camp.example.org'));
+        Mail::assertSent(ConfirmSignUpMail::class, fn (ConfirmSignUpMail $mail) => str_starts_with($mail->url, 'https://camp.example.org/') && str_ends_with((string) $mail->envelope()->subject, 'camp.example.org'));
     }
 
     public function test_the_link_confirms_and_logs_in_in_any_browser(): void

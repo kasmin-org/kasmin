@@ -10521,13 +10521,13 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 1
+			count: 2
 			path: app/Support/Forms/FormDefinitions.php
 
 		-
 			message: '#^Casting to string something that''s already string\.$#'
 			identifier: cast.useless
-			count: 1
+			count: 2
 			path: app/Support/Forms/FormDefinitions.php
 
 		-
@@ -11385,7 +11385,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 1
+			count: 2
 			path: app/Support/Mail/MailLinks.php
 
 		-
@@ -11721,7 +11721,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 7
+			count: 11
 			path: app/Support/People/EmergencyContacts.php
 
 		-
@@ -11732,6 +11732,18 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(array\<mixed\>\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: array\<string, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Support/People/EmergencyContacts.php
+
+		-
+			message: '#^Parameter \#3 \$all of method App\\Support\\People\\EmergencyContacts\:\:withHiddenDuplicates\(\) expects list\<array\<string, mixed\>\>, list\<non\-empty\-array\<mixed\>\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Support/People/EmergencyContacts.php
+
+		-
+			message: '#^Parameter \#4 \$child of method App\\Support\\People\\EmergencyContacts\:\:withHiddenDuplicates\(\) expects list\<array\<string, mixed\>\>, list\<array\<mixed\>\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Support/People/EmergencyContacts.php
@@ -12135,7 +12147,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 7
+			count: 8
 			path: app/Support/People/SignUps.php
 
 		-
@@ -12249,7 +12261,7 @@ parameters:
 		-
 			message: '#^Casting to string something that''s already string\.$#'
 			identifier: cast.useless
-			count: 1
+			count: 2
 			path: app/Support/Proxy/Proxy.php
 
 		-
@@ -13369,7 +13381,7 @@ parameters:
 			path: database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet.php
 
 		-
-			message: '#^Method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet\.php\:27\:\:options\(\) should return array\<string, mixed\>\|null but returns array\<mixed\>\.$#'
+			message: '#^Method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet\.php\:27\:\:options\(\) should return array\<string, mixed\>\|null but returns array\<mixed\>\|null\.$#'
 			identifier: return.type
 			count: 1
 			path: database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet.php
@@ -17379,13 +17391,19 @@ parameters:
 		-
 			message: '#^Cannot call method safetySheet\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 4
 			path: tests/Feature/Forms/SafetySheetMigrationTest.php
 
 		-
 			message: '#^Cannot call method up\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 6
+			count: 7
+			path: tests/Feature/Forms/SafetySheetMigrationTest.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
 			path: tests/Feature/Forms/SafetySheetMigrationTest.php
 
 		-
@@ -17403,7 +17421,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$fields of method Tests\\Feature\\Forms\\SafetySheetMigrationTest\:\:oldForm\(\) expects list\<array\<string, mixed\>\>, mixed given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 4
 			path: tests/Feature/Forms/SafetySheetMigrationTest.php
 
 		-
@@ -17981,6 +17999,24 @@ parameters:
 			identifier: cast.useless
 			count: 1
 			path: tests/Feature/Mail/MailOperationTest.php
+
+		-
+			message: '#^Access to an undefined property Livewire\\Component\:\:\$data\.$#'
+			identifier: property.notFound
+			count: 2
+			path: tests/Feature/Mail/MailTestModeTest.php
+
+		-
+			message: '#^Cannot access offset ''mail_test_address'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/Mail/MailTestModeTest.php
+
+		-
+			message: '#^Cannot access offset ''mail_test_mode'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/Mail/MailTestModeTest.php
 
 		-
 			message: '#^Cannot call method assertFormFieldHidden\(\) on mixed\.$#'
@@ -19219,6 +19255,12 @@ parameters:
 			path: tests/Feature/Schema/SchemaSnapshotTest.php
 
 		-
+			message: '#^Parameter \#3 \$options of static method Tests\\Support\\SchemaSnapshot\:\:key\(\) expects array\<string, mixed\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/Schema/SchemaSnapshotTest.php
+
+		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -19301,6 +19343,12 @@ parameters:
 			identifier: ternary.shortNotAllowed
 			count: 1
 			path: tests/Feature/System/DocsGermanTest.php
+
+		-
+			message: '#^Casting to string something that''s already string\.$#'
+			identifier: cast.useless
+			count: 1
+			path: tests/Feature/System/DocsTest.php
 
 		-
 			message: '#^Cannot call method getContent\(\) on mixed\.$#'

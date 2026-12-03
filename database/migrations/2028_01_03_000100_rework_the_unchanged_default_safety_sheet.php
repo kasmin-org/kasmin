@@ -167,7 +167,7 @@ return new class extends Migration
         }
         // Saving the form in the form builder (e.g. only its confirmation period) writes empty options too – "choices": [],
         // "list": null, "other": false; they mean the same as none.
-        $options = array_filter($options, fn ($value) => $value !== null && $value !== false && $value !== []);
+        $options = array_filter($options, fn ($value) => ! in_array($value, [null, false, []], true));
 
         return $options === [] ? null : $options;
     }

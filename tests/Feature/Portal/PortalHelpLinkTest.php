@@ -19,14 +19,13 @@ class PortalHelpLinkTest extends TestCase
         config(['kasmin.version' => '0.50.0']);
         $person = self::loginAddress(Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']), 'alex@example.org');
 
-        $this->actingAs($person)->get('/portal')->assertOk()
-            ->assertSee('data-help-link', false)->assertSee('https://www.kasmin.org/docs/0.50.0/portal/overview/', false)->assertSee('Help for this page');
-        $this->actingAs($person)->get('/portal/profile')->assertOk()->assertSee('https://www.kasmin.org/docs/0.50.0/portal/my-data/', false);
-        $this->actingAs($person)->get('/portal/emergency-contacts')->assertOk()->assertSee('https://www.kasmin.org/docs/0.50.0/portal/emergency-contacts/', false);
+        $this->actingAs($person)->get('/portal')->assertOk()->assertSeeHtml('data-help-link')->assertSeeHtml('https://www.kasmin.org/docs/0.50.0/portal/overview/')->assertSee('Help for this page');
+        $this->actingAs($person)->get('/portal/profile')->assertOk()->assertSeeHtml('https://www.kasmin.org/docs/0.50.0/portal/my-data/');
+        $this->actingAs($person)->get('/portal/emergency-contacts')->assertOk()->assertSeeHtml('https://www.kasmin.org/docs/0.50.0/portal/emergency-contacts/');
     }
 
     public function test_pages_outside_the_portal_have_no_help_link(): void
     {
-        $this->get('/login')->assertOk()->assertDontSee('data-help-link', false);
+        $this->get('/login')->assertOk()->assertDontSeeHtml('data-help-link');
     }
 }

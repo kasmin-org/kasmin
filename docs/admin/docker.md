@@ -195,7 +195,9 @@ Kasmin fetches the address ranges of Cloudflare itself. Set the SSL/TLS mode of 
 Encrypt or a certificate of Cloudflare for the origin (`KASMIN_TLS=custom`).
 
 **Cloudflare in front of your own proxy:** choose **Cloudflare** and set `KASMIN_TRUSTED_PROXIES` to the network of your proxy;
-it passes `CF-Connecting-IP` on. Your proxy must then accept connections only from Cloudflare.
+it passes `CF-Connecting-IP` on and adds the address of Cloudflare to `X-Forwarded-For` (Traefik does). Kasmin takes
+`CF-Connecting-IP` only from requests your proxy got from Cloudflare; still, let your proxy accept connections only from
+Cloudflare.
 
 **The address of the connection in Docker:** publishing a port (`ports: "443:443"`) normally keeps the address of the visitor.
 With Docker's userland proxy (rootless Docker, some IPv6 setups) every connection seems to come from the gateway of the Docker

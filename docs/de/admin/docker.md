@@ -197,7 +197,9 @@ Variable. Kasmin ruft die Adressbereiche von Cloudflare selbst ab. Stellen Sie d
 „Vollständig (streng)“, mit Let's Encrypt oder einem Zertifikat von Cloudflare für den Ursprungsserver (`KASMIN_TLS=custom`).
 
 **Cloudflare vor einem eigenen Proxy:** Wählen Sie **Cloudflare** und setzen Sie `KASMIN_TRUSTED_PROXIES` auf das Netz Ihres
-Proxys; er reicht `CF-Connecting-IP` weiter. Ihr Proxy darf dann nur Verbindungen von Cloudflare annehmen.
+Proxys; er reicht `CF-Connecting-IP` weiter und hängt die Adresse von Cloudflare an `X-Forwarded-For` an (Traefik tut das).
+Kasmin nimmt `CF-Connecting-IP` nur aus Anfragen, die Ihr Proxy von Cloudflare bekam; lassen Sie Ihren Proxy trotzdem nur
+Verbindungen von Cloudflare annehmen.
 
 **Die Adresse der Verbindung in Docker:** Ein veröffentlichter Port (`ports: "443:443"`) behält normalerweise die Adresse der
 Besucher:innen. Mit dem Userland-Proxy von Docker (rootless Docker, manche IPv6-Einrichtungen) scheint jede Verbindung vom

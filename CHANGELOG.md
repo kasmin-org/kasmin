@@ -185,6 +185,12 @@ the headers of the chosen kind of proxy, and only from its addresses.
 - **Set-up script, simple install:** the addresses of the host name of the site (`Host` header) no longer count as addresses
   of the web server. On a server that answers for any host name, a stranger could send a name of their own that leads to the
   server and to their database, and install Kasmin without the access code with that database.
+- **Proxy, Cloudflare in front of a proxy of `KASMIN_TRUSTED_PROXIES`:** `CF-Connecting-IP` counts only when that proxy got
+  the request from Cloudflare (the last address in `X-Forwarded-For` is one of Cloudflare's). Before, anybody who reached the
+  proxy past Cloudflare could claim any address (limits of logins and forms, audit log); such a request now counts with the
+  address of the proxy and not as one through Cloudflare.
+- **Proxy, nginx:** with both `X-Forwarded-For` and `X-Real-IP` that name different visitors (one of them sent by the browser
+  past an nginx that sets only the other) the address of the connection counts, instead of the header of the browser.
 
 ## [0.49.0] - 2026-12-02
 

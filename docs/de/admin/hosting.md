@@ -713,7 +713,9 @@ Traefik braucht für Kasmin nichts; die Einstellung bekommt die Adresse des Trae
   Kasmin            von rechts: 203.0.113.7 ist nicht der Proxy → Besucher:in 203.0.113.7
   ```
 
-- **nginx:** Ohne `X-Forwarded-For` zählt `X-Real-IP`.
+- **nginx:** Ohne `X-Forwarded-For` zählt `X-Real-IP`. Mit beiden müssen sie dieselbe Person nennen (`X-Real-IP` = die letzte
+  Adresse in `X-Forwarded-For`, wie mit den Zeilen unten); sonst kam einer davon vom Browser an einem Proxy vorbei, der nur den
+  anderen setzt, und es zählt die Adresse der Verbindung.
 - **Cloudflare:** `CF-Connecting-IP` ist die Besucherin oder der Besucher (sie ersetzt `X-Forwarded-For`, das Cloudflare mit
   dem weiterreicht, was der Browser gesendet hat). Ohne sie zählt die Adresse der Verbindung.
 - **Schema, Host und Port mit mehreren Werten** (Apache *hängt an*, was der Browser gesendet hat): Der **letzte** Wert zählt –
@@ -742,9 +744,10 @@ weitere Bereiche (bis `0.0.0.0/0`, das allen vertraut – nie auf einem Server, 
 **Cloudflare vor einem eigenen Proxy** (Cloudflare → nginx oder Traefik → Kasmin) – zwei Wege:
 
 - **Cloudflare** wählen und die Adresse des eigenen Proxys in `KASMIN_TRUSTED_PROXIES` eintragen: Er reicht
-  `CF-Connecting-IP` unverändert weiter, und Kasmin vertraut ihr von dort. Dann darf nur Cloudflare Ihren Proxy erreichen
-  (Firewall: nur die [Bereiche von Cloudflare](https://www.cloudflare.com/ips/)), sonst kann jede:r `CF-Connecting-IP`
-  durch ihn senden.
+  `CF-Connecting-IP` unverändert weiter und hängt die Adresse, von der er die Anfrage bekam, an `X-Forwarded-For` an (Traefik
+  und Caddy tun das; nginx mit `$proxy_add_x_forwarded_for`). Kasmin nimmt `CF-Connecting-IP` nur, wenn diese Adresse eine von
+  Cloudflare ist; eine Anfrage, die Ihren Proxy an Cloudflare vorbei erreicht, zählt mit der Adresse Ihres Proxys. Besser
+  noch: Nur Cloudflare darf Ihren Proxy erreichen (Firewall: nur die [Bereiche von Cloudflare](https://www.cloudflare.com/ips/)).
 - Den eigenen Proxy die Besucher:innen ermitteln lassen (nginx: `set_real_ip_from` mit den Bereichen von Cloudflare und
   `real_ip_header CF-Connecting-IP`; er sendet die Adresse dann in `X-Real-IP` und `X-Forwarded-For`) und diesen Proxy in der
   Einstellung wählen.

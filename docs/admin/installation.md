@@ -108,8 +108,8 @@ kasmin/        ← 3. Kasmin is in the same folder
    `KASMIN_HOOK_TOKEN` (at least 32 random characters) into `.env` and let the cron job of your hosting call
    `https://<your domain>/system/cron?token=<token>` every 5 minutes (or every minute) – see
    [Hosting → The cron job](hosting.md#the-cron-job-required), with the typical errors.
-9. After the first login: **save the key of the installation** (*Administration → System → System status → Save the
-   key*). It is not part of any backup; without it, safety sheets and IBANs cannot be read after a loss of the server –
+9. After the first login: **save the key of the installation** (*Administration → System → Backups → Save the
+   key*; the system status and a reminder link there). It is not part of any backup; without it, safety sheets and IBANs cannot be read after a loss of the server –
    see [System → Saving the key](system.md#saving-the-key). Kasmin reminds the administrators until it is done.
 
 **Experts: the document root on `public/`.** Pointing the domain to the subfolder `public/` instead (as before 02f, and the

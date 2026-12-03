@@ -102,7 +102,9 @@ to two hours earlier or later.
   [Hosting → Database versions](hosting.md#database-versions-since-0462)
 - **storage engine of the tables** (MariaDB/MySQL only): an **error** if a table does not use InnoDB – see
   [InnoDB](#innodb-the-storage-engine-of-the-tables) below
-- **the key of the installation**: a warning while it has never been saved – see [Saving the key](#saving-the-key)
+- **the key of the installation**: a warning while it has never been saved, with the link *Save it on the Backups page*
+  (since the feedback round 02e the key is saved on the page *Backups*, before on this page) – see
+  [Saving the key](#saving-the-key)
 - installed and latest Kasmin version
 - **reverse proxy** (since 02g): whether Kasmin trusts a proxy and which headers – "No proxy set", "nginx at 127.0.0.1; trusted
   headers: …", "Cloudflare: 22 address ranges from 03.12.2026 …" –, `KASMIN_TRUSTED_PROXIES` and entries of it that are no
@@ -127,7 +129,8 @@ sent **once** by e-mail:
 - the installed PHP version is the lowest one still supported (with its end-of-support date) – update PHP before
   newer Kasmin versions require a newer PHP (see [versioning](../development/versioning.md))
 - a newer Kasmin version is available
-- the key of the installation has never been saved (until it is, see [Saving the key](#saving-the-key))
+- the key of the installation has never been saved (until it is; the notification links to the page *Backups*, see
+  [Saving the key](#saving-the-key))
 - tables of the database do not use InnoDB (see [InnoDB](#innodb-the-storage-engine-of-the-tables))
 - the proxy setting does not fit the requests (since 02g): *Requests come through Cloudflare*, *No request through Cloudflare*,
   *No address list of Cloudflare* / *Address list of Cloudflare outdated*. These also stay as a **yellow notice on every page**
@@ -168,7 +171,19 @@ key, the new installation reads everything as before.
 
 ### Saving it
 
-*Administration → System → System status → Save the key* (administrators only; other roles do not see it):
+*Administration → System → Backups → Save the key* (administrators only; other roles do not see the page). Until the
+feedback round 02e this section was on the page *System status*; it moved to the backups because the key belongs to
+them: a backup only opens safety sheets, IBANs and the passwords of the settings together with the key. The system
+status still checks whether the key was saved and links to the page *Backups*:
+
+```
+  System status: "Save the key – never saved"  ── Save it on the Backups page ──┐
+  Notification "Save the key of the installation" ── click ──────────────────────┤
+                                                                                 ▼
+  Administration → System → Backups:  backups … · Save the key (file or shown once)
+```
+
+The steps:
 
 1. Choose **how**:
    - **Download as a file, encrypted with a password of your choice** (recommended). The password has at least 12
@@ -185,7 +200,7 @@ Five wrong codes within 15 minutes close the confirmation for that administrator
 (*system.key_shown*, *system.key_downloaded*), every code sent and every failed confirmation is in the audit log – with
 the fingerprint of the key, never the key itself.
 
-**Kasmin remembers when** the key was saved last and by whom; the system page and the system status show it. While it
+**Kasmin remembers when** the key was saved last and by whom; the page *Backups* and the system status show it. While it
 has **never** been saved, the administrators get the system notification *Save the key of the installation* (once by
 mail, at the top of the admin interface until dismissed). The date belongs to the key that is in use: the
 **fingerprint** (the first 16 characters of the SHA-256 of the key, e.g. `bc052dc5801396d8`) is stored with it. If the

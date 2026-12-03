@@ -116,8 +116,8 @@ kasmin/        ← 3. Kasmin liegt im selben Ordner
    (mindestens 32 zufällige Zeichen) in `.env` eintragen und den Cronjob des Hostings alle 5 Minuten (oder jede Minute)
    `https://<Ihre Domain>/system/cron?token=<Token>` aufrufen lassen – siehe
    [Hosting → Der Cronjob](hosting.md#der-cronjob-erforderlich), mit den typischen Fehlern.
-9. Nach der ersten Anmeldung: **den Schlüssel der Installation sichern** (*Administration → System → Systemstatus →
-   Schlüssel sichern*). Er ist in keinem Backup enthalten; ohne ihn lassen sich Sicherheitsblätter und IBANs nach dem
+9. Nach der ersten Anmeldung: **den Schlüssel der Installation sichern** (*Administration → System → Datensicherungen →
+   Schlüssel sichern*; Systemstatus und eine Erinnerung verlinken dorthin). Er ist in keinem Backup enthalten; ohne ihn lassen sich Sicherheitsblätter und IBANs nach dem
    Verlust des Servers nicht mehr lesen – siehe [System → Schlüssel sichern](system.md#schlüssel-sichern). Kasmin
    erinnert die Administrator:innen, bis es erledigt ist.
 

@@ -103,7 +103,9 @@ zu zwei Stunden früher oder später ablaufen.
   [Hosting → Datenbank-Versionen](hosting.md#datenbank-versionen-seit-0462)
 - **Speicher-Engine der Tabellen** (nur MariaDB/MySQL): ein **Fehler**, wenn eine Tabelle nicht InnoDB verwendet –
   siehe [InnoDB](#innodb-die-speicher-engine-der-tabellen) unten
-- **der Schlüssel der Installation**: eine Warnung, solange er noch nie gesichert wurde – siehe [Schlüssel sichern](#schlüssel-sichern)
+- **der Schlüssel der Installation**: eine Warnung, solange er noch nie gesichert wurde, mit dem Link *Sichern auf der
+  Seite Datensicherungen* (seit der Feedback-Runde 02e wird der Schlüssel auf der Seite *Datensicherungen* gesichert,
+  vorher auf dieser Seite) – siehe [Schlüssel sichern](#schlüssel-sichern)
 - installierte und neueste Version von Kasmin
 - **Reverse-Proxy** (seit 02g): ob Kasmin einem Proxy vertraut und welchen Kopfzeilen – „Kein Proxy eingestellt“, „nginx unter
   127.0.0.1; vertraute Kopfzeilen: …“, „Cloudflare: 22 Adressbereiche vom 03.12.2026 …“ –, `KASMIN_TRUSTED_PROXIES` und
@@ -128,7 +130,8 @@ und werden **einmal** per E-Mail gesendet:
 - die installierte PHP-Version ist die niedrigste, die noch unterstützt wird (mit dem Datum ihres Supportendes) – aktualisieren Sie PHP, bevor
   neuere Versionen von Kasmin ein neueres PHP verlangen (siehe [Versionierung](../../development/versioning.md))
 - eine neuere Version von Kasmin ist verfügbar
-- der Schlüssel der Installation wurde noch nie gesichert (bis er es ist, siehe [Schlüssel sichern](#schlüssel-sichern))
+- der Schlüssel der Installation wurde noch nie gesichert (bis er es ist; die Benachrichtigung verlinkt auf die Seite
+  *Datensicherungen*, siehe [Schlüssel sichern](#schlüssel-sichern))
 - Tabellen der Datenbank verwenden nicht InnoDB (siehe [InnoDB](#innodb-die-speicher-engine-der-tabellen))
 - die Proxy-Einstellung passt nicht zu den Anfragen (seit 02g): *Anfragen kommen über Cloudflare*, *Keine Anfrage über
   Cloudflare*, *Keine Adressliste von Cloudflare* / *Adressliste von Cloudflare veraltet*. Sie bleiben außerdem als **gelber
@@ -169,7 +172,20 @@ Mailkonto neu eingerichtet. Mit dem gesicherten Schlüssel liest die neue Instal
 
 ### Sichern
 
-*Administration → System → Systemstatus → Schlüssel sichern* (nur Administrator:innen; andere Rollen sehen es nicht):
+*Administration → System → Datensicherungen → Schlüssel sichern* (nur Administrator:innen; andere Rollen sehen die Seite
+nicht). Bis zur Feedback-Runde 02e stand dieser Abschnitt auf der Seite *Systemstatus*; er ist zu den Datensicherungen
+gewandert, weil der Schlüssel zu ihnen gehört: Eine Sicherung öffnet Sicherheitsblätter, IBANs und die Passwörter der
+Einstellungen nur zusammen mit dem Schlüssel. Der Systemstatus prüft weiterhin, ob der Schlüssel gesichert wurde, und
+verlinkt auf die Seite *Datensicherungen*:
+
+```
+  Systemstatus: „Schlüssel sichern – noch nie gesichert“ ── Sichern auf der Seite Datensicherungen ──┐
+  Benachrichtigung „Schlüssel der Installation sichern“ ── Klick ─────────────────────────────────────┤
+                                                                                                      ▼
+  Administration → System → Datensicherungen:  Sicherungen … · Schlüssel sichern (Datei oder einmal anzeigen)
+```
+
+Die Schritte:
 
 1. Wählen Sie, **wie**:
    - **Als Datei herunterladen, verschlüsselt mit einem selbst gewählten Passwort** (empfohlen). Das Passwort hat
@@ -187,7 +203,7 @@ Fünf falsche Codes innerhalb von 15 Minuten schließen die Bestätigung für di
 (*system.key_shown*, *system.key_downloaded*), jeder gesendete Code und jede fehlgeschlagene Bestätigung steht im
 Protokoll – mit dem Fingerabdruck des Schlüssels, nie dem Schlüssel selbst.
 
-**Kasmin merkt sich**, wann und von wem der Schlüssel zuletzt gesichert wurde; die Systemseite und der Systemstatus
+**Kasmin merkt sich**, wann und von wem der Schlüssel zuletzt gesichert wurde; die Seite *Datensicherungen* und der Systemstatus
 zeigen es. Solange er **noch nie** gesichert wurde, bekommen die Administrator:innen die Systembenachrichtigung
 *Schlüssel der Installation sichern* (einmal per Mail, oben in der Verwaltung, bis sie ausgeblendet wird). Das Datum
 gehört zum Schlüssel, der gerade verwendet wird: Gespeichert wird der **Fingerabdruck** (die ersten 16 Zeichen des

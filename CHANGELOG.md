@@ -320,6 +320,12 @@ Feedback round of 2 December 2026.
   made, then only their number (a migration clears jobs that ended before); *Make it again* deletes the file of the folder
   before as soon as the new one is ready; deleting an event deletes the files of its camp folders at once
   ([lists.md](docs/admin/lists.md#camp-folder)).
+- **Saving the key of the installation is on the page *Backups*** (item 9), next to what it is needed for: a backup opens
+  safety sheets, IBANs and the passwords of the settings only together with the key. Permissions, the confirmation (second
+  factor or code by mail) and the audit log are unchanged; its form posts to `/admin/system/backups/key` (before
+  `/admin/system/key`). The system status keeps the line *Save the key* with a link *Save it on the Backups page*, and the
+  reminder *Save the key of the installation* says and links the same (open reminders are updated by the next system check)
+  ([system.md](docs/admin/system.md#saving-the-key)).
 
 ### Tests (package 02e)
 
@@ -332,7 +338,8 @@ Feedback round of 2 December 2026.
   version, only pages the person may open, results with page, section and field), `TokenScopeGridTest` (every scope in
   exactly one cell, presets without health data and SEPA, reading added, summary de/en, the dialog stores single scopes),
   `PublicUrlTest` (rules of the address, proposal from APP_URL and the last admin request, red status, one notification,
-  required field, web cron links), `PublicUrlInstallTest` and `SetupScriptTest` (detected address, confirmation, refusals).
+  required field, web cron links), `PublicUrlInstallTest` and `SetupScriptTest` (detected address, confirmation, refusals),
+  `KeyBackupTest` (the form on the page *Backups*, the link of the system status and the reminder, the way back).
 
 ## [0.49.0] - 2026-12-02
 

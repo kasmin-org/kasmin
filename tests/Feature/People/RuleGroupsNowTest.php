@@ -21,6 +21,7 @@ use App\Support\People\GroupMembers;
 use App\Support\People\PersonFields;
 use App\Support\People\RuleGroupRefresh;
 use App\Support\System\DueOnce;
+use App\Support\System\TimeBudget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
@@ -310,6 +311,22 @@ class RuleGroupsNowTest extends TestCase
         $this->assertTrue(DueOnce::hour('kasmin:groups:update'), 'the next call of the cron job recalculates everybody');
         app(GroupMembers::class)->updateAll();
         $this->assertTrue($this->in($this->adults, $kim));
+    }
+
+    /** Review before 0.50: the 5 s came on top of the shared budget of a call of the cron job, also when it was used up. */
+    public function test_a_call_of_the_cron_job_keeps_to_its_budget(): void
+    {
+        $kim = $this->child('Kim');
+        app(RuleGroupRefresh::class)->flush();
+        $kim->update(['birth_date' => '1990-01-01']);
+
+        TimeBudget::until(microtime(true) - 1.0, fn () => app(RuleGroupRefresh::class)->flush());
+        $this->assertFalse($this->in($this->adults, $kim), 'the budget of the call is used up');
+        $this->assertSame(1, app(RuleGroupRefresh::class)->handedOver);
+
+        $kim->update(['birth_date' => '1991-01-01']);
+        TimeBudget::until(microtime(true) + 60.0, fn () => app(RuleGroupRefresh::class)->flush());
+        $this->assertTrue($this->in($this->adults, $kim), 'time left');
     }
 
     public function test_values_for_fields_of_a_group_by_rules_are_accepted_after_the_change(): void

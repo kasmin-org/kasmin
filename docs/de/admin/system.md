@@ -408,8 +408,43 @@ erstellen Sie den Container neu; das Upgrade der Datenbank läuft mit `php artis
 
 ## Eine Einstellung finden
 
-*Administration → Organisation*, *Administration → Globale Einstellungen*, *Buchhaltung → Rechnungseinstellungen* und *Buchhaltung → Buchhaltungseinstellungen* haben oben ein Suchfeld: Tippen Sie ein Wort (z. B. *IBAN* oder *Aufbewahrung*), und nur die passenden
-Einstellungen bleiben sichtbar.
+Jede Einstellungsseite hat oben ein Suchfeld: *Administration → Globale Einstellungen*, *Administration → Organisation*,
+*Administration → E-Mail-Versand*, *Kommunikation → Newsletter*, *Buchhaltung → Rechnungseinstellungen* und
+*Buchhaltung → Buchhaltungseinstellungen*. Tippen Sie ein Wort (z. B. *IBAN* oder *Aufbewahrung*):
+
+1. **Zuerst die offene Seite.** Nur die passenden Einstellungen und Abschnitte bleiben sichtbar; nichts geht an den Server.
+2. **Dann alle Einstellungsseiten** (seit Paket 02e). Passt auf der offenen Seite nichts, zeigt das Feld die Treffer auf den
+   anderen Einstellungsseiten – höchstens 8 –, jeweils als *Gefunden in: Seite → Abschnitt* mit dem Namen des Felds. Ein
+   Klick öffnet die Seite, scrollt zum Feld und rahmt es einige Sekunden orange ein (und setzt den Cursor hinein). Passt ein
+   ganzer Abschnitt (seine Überschrift oder Beschreibung), öffnet sich der Abschnitt. *Administration → Löschung und
+   Aufbewahrung* wird mit durchsucht (nach den Überschriften ihrer Abschnitte).
+
+Beispiel: Auf *Administration → Organisation* findet das Wort *Adresse* die Adresse der Organisation auf der Seite selbst.
+Die Wörter *Links Zertifikat* finden dort nichts; dann zeigt das Feld *Gefunden in: Globale Einstellungen → System –
+Öffentliche Adresse*. Jedes Wort muss vorkommen (in der Bezeichnung, im Hinweis hinter dem Fragezeichen, im Text unter dem
+Feld oder in Überschrift und Beschreibung des Abschnitts); Groß- und Kleinschreibung spielen keine Rolle.
+
+```text
+Suchfeld ──► Treffer auf der offenen Seite? ──ja──► nur sie bleiben sichtbar
+                         │ nein
+                         ▼
+          Verzeichnis der anderen Einstellungsseiten (nur die, die die Person öffnen darf)
+                         │
+                         ▼
+   „Gefunden in: Globale Einstellungen → System – Öffentliche Adresse“ ──Klick──► Seite#in=System&find=…
+                                                                                (scrollt hin, hebt das Feld hervor)
+```
+
+Nur Seiten, die die Person öffnen darf, erscheinen: Wer die Rolle Finanzen hat, findet die Rechnungs- und
+Buchhaltungseinstellungen, nie die globalen Einstellungen oder den E-Mail-Versand. Ein Abschnitt, der auf seiner Seite
+ausgeblendet ist (z. B. *Buchhaltung* in den globalen Einstellungen, solange die Buchhaltung aus ist), öffnet die Seite ohne
+Sprung.
+
+Das Verzeichnis der anderen Seiten liest Kasmin aus den Formularen der Seiten (Überschriften, Bezeichnungen, Hinweise,
+Hilfetexte) – für eine Suche wird keine Seite aufgebaut. Es entsteht einmal je Sprache und Version (und neu, wenn *Kinder und
+Erziehungsberechtigte verwenden* oder *Buchhaltung verwenden* sich ändern, die Abschnitte umbenennen) und bleibt im Cache;
+ein Update auf eine neue Version baut es neu. Der Browser bekommt das Verzeichnis der Seiten, die die Person öffnen darf, mit
+der Seite und sucht darin, ohne den Server zu fragen.
 
 ## Hilfe
 

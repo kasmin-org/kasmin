@@ -275,6 +275,13 @@ Feedback round of 2 December 2026.
   season*, the preview of a mail template and *Accounting → Reports*. Every select of the administration with growing lists
   (events, groups, series, event and mail templates, forms, public forms, membership types, accounts, cost centres, funds,
   periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/admin/lists.md#choosing-event-list-and-role-searchable)).
+- **The settings search looks on all settings pages** (item 4): the field *Search in the settings* first filters the open
+  page as before; when nothing matches there, it lists the matches on the other settings pages (global settings,
+  organisation, e-mail sending, newsletter, invoice and accounting settings, deletion and retention) as *Found in: Global
+  settings → System – Public URL*, at most 8, each a link that scrolls to the section and highlights the field. The index is
+  read from the page schemas (headings, labels, hints, helper texts) once per language and version and cached; only pages the
+  person may open are listed. The page *E-mail sending* has the search field now as well
+  ([system.md](docs/admin/system.md#finding-a-setting)).
 
 ### Changed (package 02e)
 
@@ -301,7 +308,8 @@ Feedback round of 2 December 2026.
   selects) and the GUI test `tests/e2e/combobox.spec.ts` (typing, keyboard, tapping on the phone; login links
   `KASMIN_COMBOBOX_DESKTOP` / `KASMIN_COMBOBOX_PHONE`), `CostCenterSwitchTest` (toggle opens the dialog, cancelling springs
   back, saving never switches on), `MailTestModeTest`, `CampFolderInBackgroundTest` (people forgotten, older file deleted,
-  files of a deleted event).
+  files of a deleted event), `SettingsSearchTest` (index of every settings page from the schemas, cache per language and
+  version, only pages the person may open, results with page, section and field).
 
 ## [0.49.0] - 2026-12-02
 

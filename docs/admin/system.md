@@ -395,8 +395,41 @@ recreate the container; the database upgrade runs with `php artisan kasmin:upgra
 
 ## Finding a setting
 
-*Administration → Organisation*, *Administration → Global settings*, *Accounting → Invoice settings* and *Accounting → Accounting settings* have a search field at the top: type a word (e.g. *IBAN* or *retention*) and only the matching
-settings stay visible.
+Every settings page has a search field at the top: *Administration → Global settings*, *Administration → Organisation*,
+*Administration → E-mail sending*, *Communication → Newsletter*, *Accounting → Invoice settings* and
+*Accounting → Accounting settings*. Type a word (e.g. *IBAN* or *retention*):
+
+1. **First the open page.** Only the matching settings and sections stay visible; nothing is sent to the server.
+2. **Then all settings pages** (since package 02e). If nothing on the open page matches, the field lists the matches on the
+   other settings pages – at most 8 –, each as *Found in: page → section* with the name of the field. A click opens that
+   page, scrolls to the field and frames it in orange for a few seconds (and puts the cursor into it). A match of a whole
+   section (its heading or its description) opens the section. *Administration → Deletion and retention* is searched as
+   well (by its section headings).
+
+Example: on *Administration → Organisation* the word *address* finds the address of the organisation on the page itself. The
+words *links certificate* find nothing there; the field then shows *Found in: Global settings → System – Public URL*. Every
+word must appear (in the label, the hint behind the question mark, the text below the field or the heading and
+description of the section); upper and lower case do not matter.
+
+```text
+search field ──► matches on the open page? ──yes──► only they stay visible
+                         │ no
+                         ▼
+          index of the other settings pages (only those the person may open)
+                         │
+                         ▼
+   "Found in: Global settings → System – Public URL"  ──click──► page#in=System&find=Public%20URL
+                                                                 (scrolls there, highlights the field)
+```
+
+Only pages the person may open appear: a treasurer finds the invoice and accounting settings, never the global settings or
+the mail sending. A section that is hidden on its page (e.g. *Accounting* in the global settings while the accounting is
+off) opens the page without jumping.
+
+The index of the other pages is read from the forms of the pages (headings, labels, hints, helper texts) – no page is
+rendered for a search. It is built once per language and version (and again when *Use children and legal guardians* or
+*Use accounting* change, which rename sections) and kept in the cache; an update to a new version builds it anew. The
+browser gets the index of the pages the person may open with the page and searches in it without asking the server.
 
 ## Help
 

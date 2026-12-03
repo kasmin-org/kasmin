@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-03
+
 ### Added
 
 - **The installers ask for the mail server and test it.** `/install` and `kasmin:install` ask for the SMTP data (host, port,
@@ -2807,7 +2809,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.51.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.52.0...develop
+[0.52.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.52.0
 [0.51.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.51.0
 [0.50.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.50.0
 [0.49.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.49.0

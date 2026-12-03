@@ -305,7 +305,10 @@ status shows a yellow line **Cron job: PHP for the command line**, for example: 
 finds (/usr/bin/php) is PHP 7.4 (cgi-fcgi), not PHP 8.3 for the command line like the call itself …". The fix: ask the hoster
 for the path of the right PHP (often `/usr/bin/php8.3` or `/usr/local/bin/php83`) and enter it in `.env` as
 `PHP_BINARY=/usr/bin/php8.3`; the next check (at the latest a day later, at once when the path changed) finds it, and the
-commands run as their own processes again.
+commands run as their own processes again. A `PHP_BINARY` that is no program (a typo in the path) is named in the yellow line
+as a PHP that does not answer. A PHP that did not answer at all (under heavy load, for example) is asked again after an hour.
+When the tasks run in the call itself for another reason (no `proc_open()`, `KASMIN_CRON_MODE=in_process`), the line
+disappears.
 
 ### Web address or command line
 

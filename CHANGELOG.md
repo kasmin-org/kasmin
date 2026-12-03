@@ -36,7 +36,10 @@ Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
 - **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
   the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks
   run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
-  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP.
+  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP. `php-cgi` (which knows no `-r`) is recognised
+  by its `-v`; a `PHP_BINARY` that is no program is named in the warning; a PHP that did not answer at all is asked again
+  after an hour; the warning disappears when the tasks run in the call for another reason (no `proc_open()`,
+  `KASMIN_CRON_MODE=in_process`).
 
 ## [0.50.0] - 2026-12-02
 

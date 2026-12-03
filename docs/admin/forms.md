@@ -3,15 +3,18 @@
 Kasmin has configurable **person forms**. Every label and text is entered once, in the language of your installation.
 With the standard content two forms are installed:
 
-- **Safety sheet** – insurance, diet, intolerances, allergies (with severity), permanent medication (name, dose,
-  time, who gives it), special medical needs, vaccinations (year / no / unknown), swimming, photo consents
-  (internal and publication separately), notes for this year. Applies **until the age of 16** (configurable) and
-  has to be **confirmed every year**.
+- **Safety sheet** – emergency contacts, insurance, diet, intolerances, allergies, permanent medication (one free text),
+  special medical needs, vaccinations against tetanus and TBE (a [year since birth](#year-since-birth), "no" or
+  "unknown"), swimming, photo consents (internal and publication separately) and *Other important information you would
+  like to tell us* (carried over). Applies **until the age of 16** (configurable) and has to be **confirmed every year**.
 - **General information** – T-shirt size and "I need new T-shirts".
 
 With the [template](installation.md#templates) *Club without children* the form **Emergency contact and health** is
-installed instead: insurance, diet, intolerances, allergies, permanent medication, special medical needs and notes, for
-adults, confirmed every year.
+installed instead: insurance, diet, intolerances, allergies, permanent medication (one free text), special medical needs and
+other important information, for adults, confirmed every year.
+
+Package 02c changed both forms; installations whose form is still exactly as installed get the change with the update (see
+[Update to package 02c](#update-to-package-02c)).
 
 ## For children, for adults or for everybody
 
@@ -39,8 +42,8 @@ While *Use children and legal guardians* is off, everybody is an adult.
 ```
 
 **Adults fill in their own forms** – the safety sheet included – in the portal under *My registrations* (their own page, with their forms),
-see the values of the last year pre-filled, confirm them once a year with one click and keep their **emergency
-contacts** under *Emergency contacts* (the form links there). The start page of the portal asks for a missing or
+see the values of the last year pre-filled, check and confirm them once a year at the bottom of the form and keep their
+**emergency contacts** in the form itself (their own list starts at 1) or under *Emergency contacts*. The start page of the portal asks for a missing or
 expired sheet before an event the person is registered for, and the automation *Safety sheet reminders* writes to the
 person itself. Versions, encryption, rights and the audit log are the same as for children.
 
@@ -78,8 +81,8 @@ installations; every group must exist in the installation that imports it.
 ## Form builder
 
 Administrators edit forms under *Forms*: fields with type (text, long text, choice, multiple choice, yes/no, number,
-date, year or no/unknown, phone, e-mail, "none or text", repeatable group, person, consent, and in questions of an event
-*custom field*), labels and **help texts (tooltips)**,
+date, year or no/unknown, [year since birth](#year-since-birth) (person forms only), phone, e-mail, "none or text",
+repeatable group, person, consent, and in questions of an event *custom field*), labels and **help texts (tooltips)**,
 required, **confidentiality** (normal, health, ID/insurance number), carry-over to the next
 year and use in lists. Every change creates a new **form version**; existing answers keep theirs.
 
@@ -96,6 +99,47 @@ year and use in lists. Every change creates a new **form version**; existing ans
   name and number.
 
 - **Custom field** (questions of an event only): see [Questions that write into custom fields](#questions-that-write-into-custom-fields).
+- **List use** *Medication* (package 02c): a text field with this list use is a column of the list *Medication* – one row
+  per person with its text. Repeatable groups with the list use *Medical* still give one row per medicine.
+
+### Year since birth
+
+The type **Year since birth** (package 02c) asks for a year in the life of the person, e.g. the last vaccination against
+tetanus. It offers a choice instead of a free entry:
+
+- *unknown* and *no* first,
+- then every year **from this year back to the birth year**, each with the age the person reached in that year.
+
+**Example:** Vincent was born on 30 November 2007; in 2026 the sheet of his legal guardian offers:
+
+```
+  Tetanus vaccination *
+  ┌────────────────────────────────────────┐
+  │ –                                      │
+  │ unknown                                │
+  │ no                                     │
+  │ 2026 (Vincent was 19 years old)        │
+  │ …                                      │
+  │ 2010 (Vincent was 3 years old)         │   ← stored: "2010"
+  │ 2008 (Vincent was 1 year old)          │
+  │ 2007 (the year Vincent was born)       │
+  └────────────────────────────────────────┘
+```
+
+- **Stored** is the year as text (`"2010"`), or `"unknown"` / `"no"` – the same values as the older type *Year or
+  no/unknown*, so a field can change from that type to this one without touching the answers.
+- **Shown** with the age where the person is known: the portal, the read-only view of a child, the person page, the
+  summary by e-mail and the camp folder show "2010 (Vincent was 3 years old)". Lists and exports show the year ("2010")
+  or "unknown" / "no".
+- **The age** is the year minus the birth year – the age the person reached in that year (Vincent turned 3 in 2010).
+- **Checked:** a year from the birth year to this year, *unknown* or *no*. A birth date in the future (a typing error)
+  still offers this year.
+- **Unknown birth date:** the choice offers the last 30 years without an age; the API accepts any year from 1900 to this
+  year.
+- **Where:** person forms only (*Kind: Person*), which know the person; questions of an event cannot use it (the builder
+  does not offer it, `PUT /forms/{form}/definition` answers 422). In definitions and answers by REST and MCP the type is
+  `year_since_birth`, the value a text such as `"2010"` (a number `2010` is accepted and stored as text); the words of
+  the language (*nein*, *unknown* …) are understood too.
 
 New installations whose time zone is Vienna, Berlin or Zurich get the carriers and the number format of that country.
 Existing forms are not changed by an update; change the fields in the form builder if you want the new types.
@@ -162,16 +206,100 @@ sheets and health data* (view to see them, edit to change them), up to ten – a
 of each of its children. A child's sheet shows its legal guardian, its own contacts and those of its legal guardian, each
 contact once (see [Children and their legal guardian](families.md#emergency-contacts)).
 
+### On the safety sheet (package 02c)
+
+The emergency contacts are the first part of a form with *Emergency contacts on top* (the safety sheet), as a **numbered
+list**:
+
+```
+  Emergency contacts
+  1. Alex Ash (legal guardian)                          ← the person filling in: fixed,
+     +43 660 1234567 · alex@example.org                   changed in the own profile
+  2. [Robin Birch     ] [legal guardian ▾] [+43 1 999 ] [robin@example.org]
+                                                        Optional. Only needed so that …
+     [x] Applies to all my children                     ← only with two or more children
+  3. [Grandma Ash     ] [grandparents   ▾] [+43 1 234 ] [                 ]
+  4. [                ] [               ▾] [          ] [                 ]  ← one empty row
+  [ + Add more ]
+```
+
+- **1.** is the legal guardian who fills in the sheet, with the phone numbers and e-mail address of its profile; it
+  cannot be changed here (link *Go to the profile*).
+- **2., 3. …** are the further contacts: name, **relation**, phone and an optional **e-mail address**. The only help
+  text at the e-mail address: *Optional. Only needed so that the person can request access to their data (GDPR) without
+  an ID document.*
+- **Relation** is a choice with suggestions and free text (0.44 item 11): *legal guardian, grandparents, relative,
+  acquaintance, neighbour* – or anything typed. Stored is the text, as before; REST and MCP send and read a text. The same
+  field is used on the page *Emergency contacts* of the portal and on the person page of the administration.
+- **Applies to all my children** (shown when the legal guardian has two or more children; on by default for new rows):
+  on, the contact belongs to the legal guardian and appears on the sheets of all its children; off, it belongs to this
+  child only (e.g. the other legal guardian). With one child the rows keep where they belong, new ones go to the legal
+  guardian.
+- **Add more** without JavaScript sends the form back with everything entered and **one more empty row** – nothing is
+  saved yet. With JavaScript the next prepared row appears at once. Up to ten further contacts.
+- **Saved together** with the form when it is confirmed: rows without name and phone are left out, a name without a phone
+  number is refused at the row. A note the administration wrote at a contact stays. Unchanged contacts are not written
+  again (no entry in the audit log).
+- An **adult** filling in its own sheet has no fixed row: its own contacts start at 1.
+
 ## Confirmation and history
 
-Legal guardians fill in the form in the portal with last year's values pre-filled, adults their own (see above). The address of a form in the portal names it
+Legal guardians fill in the form in the portal, adults their own (see above). The address of a form in the portal names it
 by its **number** (since 0.34, R15), e.g. `/portal/children/01J…/forms/12`; addresses with the internal name of earlier versions
-(`…/forms/safety_sheet`) are not forwarded – open the form from the portal again. When the confirmation is due
-they can confirm everything unchanged with one click. Every save or confirmation is a new version with date and
-person; the history shows which fields changed.
+(`…/forms/safety_sheet`) are not forwarded – open the form from the portal again.
+
+Since package 02c there is **no confirmation with one click**: the form is always **prefilled** with the existing
+information and is confirmed with the button at the bottom after a look at everything.
+
+```
+  existing answers?   intro at the top of the form
+  ─────────────────   ──────────────────────────────────────────────────────────────────────────
+  yes                 "We have prefilled all existing information – please check it and confirm."
+  no                  "Please fill in the form, check your information and confirm it at the very bottom."
+
+  … emergency contacts … questions … summary by e-mail (as before) … [ Save and confirm ]
+```
+
+Every save or confirmation is a new version with date and person; the history shows which fields changed. Sending the
+prefilled form unchanged is recorded as *confirmed unchanged*. An answer to a question that was removed from the form
+since does not count as a change. The **summary by e-mail** can still be chosen when the form is sent (see
+*Confidentiality*).
+
+**Carried over** fields are prefilled in the next period; a field without *Carry over* is empty again once the
+confirmation is due. *Other important information you would like to tell us* is carried over (before package 02c it was
+*Other notes for this year*, not carried over).
 
 An event can ask for a **newer confirmation** (*Events → Safety sheet not older than … days*): from that number of days
 before the start, sheets confirmed earlier count as not confirmed.
+
+## Update to package 02c
+
+The update changes the safety sheet – and the form *Emergency contact and health* of the template *Club without
+children* – **only if it is still exactly as installed**: every field with the same key, type, label, help text, choices,
+confidentiality, list use, *required* and *carry over*, in the same order, in German or English and for every country
+variant of the insurance questions. One change of yours – a label, a choice, a field added, removed or moved – and the
+form stays as it is; change it in the form builder if you want the new questions.
+
+```
+  before (as installed)                        after the update
+  ───────────────────────────────────────      ──────────────────────────────────────────────────────
+  Severity of the allergy (choice)             removed; a given severity is added to the allergies:
+                                               "Wasps" + "Emergency medication available" →
+                                               "Wasps
+                                                Severity of the allergy: Emergency medication available"
+  Permanent medication (rows)                  one free text, list use "Medication"; rows become lines:
+    Inhaler | 2 puffs | mornings | –           "Inhaler, Dose: 2 puffs, Time: mornings"
+  Tetanus / TBE (year or no/unknown)           year since birth; the answers stay ("2019", "no" …)
+  Other notes for this year (not carried       Other important information you would like to tell us
+  over)                                        (carried over)
+```
+
+- **Answers stay.** The latest answers of every person are adapted in place – same version, same confirmation date;
+  older versions keep the old form of the answers (the history and the list *Changes* may show *Permanent medication*
+  as changed once, compared with a version from before the update).
+- **Notes given before:** a note *for this year* given before the update is prefilled while its period lasts and not
+  after it, as promised when it was given. New answers are carried over.
+- The form gets a new **version**. Running the update again changes nothing more.
 
 ## Mails and reminders
 

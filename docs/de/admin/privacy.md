@@ -42,6 +42,11 @@ Art, Zeitpunkt, Quelle und Text – auch die Zustimmungen zu einer Mitgliedschaf
 `event_membership`, mit der Veranstaltung, `source` *self* oder *other* und wer sie gegeben hat, z. B. eine erziehungsberechtigte
 Person).
 
+**Notfallkontakte ohne Zugang** (z. B. Großeltern auf einem Sicherheitsblatt) haben ebenfalls ein Recht auf Auskunft. Ihre
+E-Mail-Adresse ist freiwillig; das Sicherheitsblatt erklärt sie mit nur einem Satz: *Optional. Nur nötig, damit die Person eine
+Datenauskunft (DSGVO) ohne Ausweis anfordern kann.* Eine Anfrage von genau dieser Adresse kann ohne Ausweis beantwortet werden;
+ohne Adresse prüfen Sie die Identität wie sonst auch. Die Adresse wird für nichts anderes verwendet.
+
 ## Aufbewahrung vertraulicher Daten
 
 Angaben aus Formularen mit Gesundheits- oder Ausweisdaten (z. B. das Sicherheitsblatt) werden jede Nacht automatisch gelöscht, wenn die

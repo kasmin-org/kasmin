@@ -180,6 +180,54 @@ the headers of the chosen kind of proxy, and only from its addresses.
   [Docker](docs/admin/docker.md#behind-a-reverse-proxy): the image has no web server in front of PHP, how to name the proxy;
   [System](docs/admin/system.md#system-status): the new status line and warnings.
 
+<!-- package 02c safety-sheet -->
+
+Safety sheet reworked: always prefilled and confirmed at the bottom, emergency contacts as a numbered list in the form,
+vaccinations as a choice of years since birth, one free text for medication, other important information carried over.
+
+### Added (package 02c)
+
+- **Field type *Year since birth*** (`year_since_birth`) for person forms: a choice of *unknown*, *no* and the years from this
+  year back to the birth year of the person, shown as "2010 (Vincent was 3 years old)" / "2010 (Vincent war 3 Jahre alt)";
+  stored as the year (`"2010"`), `"unknown"` or `"no"` like *Year or no/unknown*. Checked against the birth year (without a
+  birth date: the last 30 years in the portal, 1900 to this year by API). In the form builder (de/en label), in REST and MCP
+  form definitions (refused for questions of an event, 422) and answers (a year as a number is stored as text); lists and
+  exports show the year.
+- **Emergency contacts in the safety sheet** as a numbered list: 1. the legal guardian filling in (fixed, from its profile),
+  then further contacts with name, relation, phone and optional e-mail address (help text only: *Optional. Only needed so
+  that the person can request access to their data (GDPR) without an ID document.*), *Applies to all my children* with two
+  or more children, and *Add more*, which works without JavaScript (the form comes back with one more empty row). Saved
+  together with the form; unchanged contacts are not written again.
+- **Relation of an emergency contact** as a choice with suggestions and free text (0.44 item 11: *legal guardian,
+  grandparents, relative, acquaintance, neighbour*) in the portal, on the person page and in the safety sheet; REST and MCP
+  keep a text.
+- **List use *Medication*** for text fields: one row per person in the list *Medication*.
+- Demo data: every second family has a filled in safety sheet; relations of emergency contacts from the suggestions.
+
+### Changed (package 02c)
+
+- **BREAKING:** the one-click confirmation *Confirm unchanged* is gone, and with it the route
+  `POST /portal/children/{child}/forms/{form}/confirm`. The form is always prefilled with the existing information (intro
+  "We have prefilled all existing information – please check it and confirm." / without answers "Please fill in the form,
+  check your information and confirm it at the very bottom.") and confirmed with the button at the bottom; the summary by
+  e-mail stays.
+- **BREAKING:** default safety sheet: *Severity of the allergy* removed; *Permanent medication* is one free text (type
+  `textarea`, list use `medication`) instead of a repeatable group; *Tetanus* and *TBE* use *Year since birth*; *Other notes
+  for this year* becomes *Other important information you would like to tell us* and is carried over. The form *Emergency
+  contact and health* of the template *Club without children* gets the same medication and information fields.
+- **Update:** an existing safety sheet (or club form) that is still exactly as installed – German or English, every country
+  variant – gets these changes and a new version; an edited form stays as it is. Stored answers stay; the latest answers of
+  every person are adapted in place: medication rows become lines ("Inhaler, Dose: 2 puffs, Time: mornings"), a severity is
+  added to the allergies text, a note given "for this year" before the update is not prefilled after its period.
+- An answer to a question removed from the form no longer counts as a change when the form is saved (no "changed" entry, no
+  notification).
+- Mail templates *Fill in the safety sheet* and *Yearly confirmation of the safety sheet*: the standard text no longer
+  promises one click but asks to check and confirm the prefilled information (standard version 11; existing templates are
+  not changed, the template editor offers the new standard).
+- Documentation: [Forms](docs/admin/forms.md) (year since birth, emergency contacts on the safety sheet, confirmation, update
+  to package 02c), [Children and their legal guardian](docs/admin/families.md#emergency-contacts),
+  [Data protection](docs/admin/privacy.md) (de/en).
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

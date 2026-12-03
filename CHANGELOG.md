@@ -574,6 +574,13 @@ Input is trimmed on every way in; values stored before are cleaned once (backlog
 
 Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.42 (P30, P31, BH3, BH4, BH5, PA2, BK6, BK8, PR2, PR5).
 
+### Added (package 08)
+
+- **System account *Other receivables* (BH5)** – an asset for money others owe back that is no invoice of Kasmin, e.g. a supplier
+  paid twice: the second statement line is booked on it and the return as well. Existing installations get it with the migration
+  `2028_01_25_000100_add_other_receivables`; an own asset account named *Other receivables* / *Sonstige Forderungen* becomes the
+  system account instead of a second one ([correcting-mistakes.md](docs/admin/correcting-mistakes.md#paid-twice-to-a-supplier-other-receivables)).
+
 ### Changed (package 08)
 
 - **BREAKING: the budget of a closed period is locked (P30).** It stays as the period was closed: the dialog *Budget* shows it

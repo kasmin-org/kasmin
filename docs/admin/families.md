@@ -197,7 +197,7 @@ optional. The lists *Emergency contacts*, the camp folder and the safety sheets 
 
 Since package 02c the legal guardian also keeps the contacts **in the safety sheet itself**, as a numbered list: 1. itself
 (fixed), then the contacts of the child and its own ones, with *Applies to all my children* to choose where a contact
-belongs (shown with two or more children). The **relation** is a choice with suggestions (*legal guardian, grandparents,
+belongs (shown with two or more children). The **relation** is a choice with suggestions (*legal guardian, grandparent,
 relative, acquaintance, neighbour*) and free text – in the portal, on the person page and in the sheet; REST and MCP keep
 sending a text. The e-mail address is optional; its help text says why it may be useful: *Only needed so that the person can
 request access to their data (GDPR) without an ID document.* Details: [Forms – on the safety sheet](forms.md#on-the-safety-sheet-package-02c).

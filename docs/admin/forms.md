@@ -218,7 +218,7 @@ list**:
   2. [Robin Birch     ] [legal guardian ▾] [+43 1 999 ] [robin@example.org]
                                                         Optional. Only needed so that …
      [x] Applies to all my children                     ← only with two or more children
-  3. [Grandma Ash     ] [grandparents   ▾] [+43 1 234 ] [                 ]
+  3. [Grandma Ash     ] [grandparent    ▾] [+43 1 234 ] [                 ]
   4. [                ] [               ▾] [          ] [                 ]  ← one empty row
   [ + Add more ]
 ```
@@ -228,7 +228,7 @@ list**:
 - **2., 3. …** are the further contacts: name, **relation**, phone and an optional **e-mail address**. The only help
   text at the e-mail address: *Optional. Only needed so that the person can request access to their data (GDPR) without
   an ID document.*
-- **Relation** is a choice with suggestions and free text (0.44 item 11): *legal guardian, grandparents, relative,
+- **Relation** is a choice with suggestions and free text (0.44 item 11): *legal guardian, grandparent, relative,
   acquaintance, neighbour* – or anything typed. Stored is the text, as before; REST and MCP send and read a text. The same
   field is used on the page *Emergency contacts* of the portal and on the person page of the administration.
 - **Applies to all my children** (shown when the legal guardian has two or more children; on by default for new rows):

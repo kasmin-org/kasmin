@@ -199,7 +199,7 @@ vaccinations as a choice of years since birth, one free text for medication, oth
   or more children, and *Add more*, which works without JavaScript (the form comes back with one more empty row). Saved
   together with the form; unchanged contacts are not written again.
 - **Relation of an emergency contact** as a choice with suggestions and free text (0.44 item 11: *legal guardian,
-  grandparents, relative, acquaintance, neighbour*) in the portal, on the person page and in the safety sheet; REST and MCP
+  grandparent, relative, acquaintance, neighbour*) in the portal, on the person page and in the safety sheet; REST and MCP
   keep a text.
 - **List use *Medication*** for text fields: one row per person in the list *Medication*.
 - Demo data: every second family has a filled in safety sheet; relations of emergency contacts from the suggestions.

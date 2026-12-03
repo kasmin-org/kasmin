@@ -228,6 +228,34 @@ vaccinations as a choice of years since birth, one free text for medication, oth
   to package 02c), [Children and their legal guardian](docs/admin/families.md#emergency-contacts),
   [Data protection](docs/admin/privacy.md) (de/en).
 
+<!-- package 02d admin-nav -->
+
+Admin top bar fits on every common screen width: no dashboard entry (the logo opens it), the search shrinks to a button.
+
+### Changed (package 02d)
+
+- **Top bar of the admin interface:** the entry *Dashboard* is gone from the areas at the top; the **logo** opens the
+  dashboard and its text says so ("Kasmin – go to the dashboard" / "Kasmin – zum Dashboard", also as tooltip). On the phone
+  the dashboard stays the first entry of the menu with the areas, on a computer the same list stays on the left of the
+  dashboard.
+- **Global search** from 1024 to 1439 px: a magnifier button next to the bell instead of the field; a click, `Ctrl+K` /
+  `⌘K` or the Tab key opens the field over the bar. From 1440 px the field is shown as before. Between 1024 and 1279 px
+  the areas show their names without icons.
+- **Navigation on the left** (computers): less space above, between the groups and per entry, so that an area with a usual
+  number of pages (e.g. *Events*) fits on a 1366 × 768 screen without a scroll bar.
+
+### Fixed (package 02d)
+
+- The areas at the top scrolled sideways and *Administration* was cut off (e.g. at 1280 px or with a scaled Windows
+  display), and the left navigation of *Events* showed a scroll bar on laptop screens.
+
+### Tests (package 02d)
+
+- GUI test `tests/e2e/admin-nav.spec.ts`: no overflow of the top bar at 1024, 1280, 1366, 1440 and 1920 px, the search
+  opens from its button and with `Ctrl+K`, the left navigation of *Events* fits at 1366 × 768, and on the phone the
+  dashboard is in the menu (login links `KASMIN_NAV_DESKTOP` / `KASMIN_NAV_PHONE` in the CI job). `AreasTest`: no
+  dashboard link among the areas, the logo links to the dashboard, the search button is there.
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

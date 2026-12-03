@@ -41,7 +41,7 @@ class GroupsController extends ApiController
     {
         $this->scope('people:write');
         $group = Group::query()->create($this->data($request, true));
-        app(GroupMembers::class)->update($group);
+        app(GroupMembers::class)->updateWithDependents($group);
 
         return response()->json(['data' => $this->present($group->loadCount('people')->load('event'))], 201);
     }
@@ -52,7 +52,7 @@ class GroupsController extends ApiController
         $this->scope('people:write');
         $model = Group::query()->findOrFail($group);
         $model->update($this->data($request, false));
-        app(GroupMembers::class)->update($model);
+        app(GroupMembers::class)->updateWithDependents($model);
 
         return response()->json(['data' => $this->present($model->loadCount('people')->load('event'))]);
     }

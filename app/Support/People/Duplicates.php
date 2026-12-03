@@ -154,6 +154,8 @@ class Duplicates
             $duplicate->delete();
             Audit::record('person.merged', $keep, ['merged' => $snapshot]);
         });
+        // Memberships, registrations, roles, groups and values moved through the query builder (G3, 0.50).
+        app(RuleGroupRefresh::class)->mark((int) $keep->id);
     }
 
     private function mergeLogin(Person $keep, Person $duplicate): void

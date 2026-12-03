@@ -41,15 +41,105 @@ class GroupMembers
     /** @var array<int, list<int>> role ids through groups by person, while the rules of a group are checked */
     private array $groupRoles = [];
 
-    /** Recalculates all dynamic and event groups; returns the number of changes. */
+    /** The kinds of groups whose members come from rules (G3). */
+    public const RULE_KINDS = ['dynamic', 'event'];
+
+    /**
+     * Recalculates all dynamic and event groups (the hourly run); returns the number of changes. A group with the rule "is
+     * in group X" comes after group X (G3, 0.50), so it sees the members X has after this run, not those of an hour ago.
+     */
     public function updateAll(): int
     {
-        return Group::query()->whereIn('kind', ['dynamic', 'event'])->get()->sum(fn (Group $g) => $this->update($g));
+        return self::ordered(Group::query()->whereIn('kind', self::RULE_KINDS)->get())->sum(fn (Group $g) => $this->update($g));
+    }
+
+    /**
+     * Recalculates a group and then the groups with rules that depend on it ("is in group X", also through further groups),
+     * in their order – after its rules were changed or its members were recalculated by hand (G3, 0.50).
+     */
+    public function updateWithDependents(Group $group): int
+    {
+        $changes = $this->update($group);
+        if ($changes === 0) {
+            return 0; // nobody joined or left: the groups that depend on it stay as they are
+        }
+        foreach (self::dependents($group) as $dependent) {
+            $changes += $this->update($dependent);
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Groups with rules in the order in which they are recalculated: a group after the groups its rules "is in group X"
+     * name (G3, 0.50). Groups that name each other (A needs B, B needs A) keep the order of their ids among themselves – each
+     * is recalculated once, never in a loop; the next change or the hourly run catches up.
+     *
+     *   Adults (age ≥ 18) ──► Adult team (Adults + Team) ──► Adult team with car (Adult team + field "car")
+     *
+     * @param  Collection<int, Group>|EloquentCollection<int, Group>  $groups
+     * @return Collection<int, Group>
+     */
+    public static function ordered(Collection $groups): Collection
+    {
+        $byId = collect($groups)->keyBy(fn (Group $g) => (int) $g->id);
+        $needs = [];
+        foreach ($byId as $id => $group) {
+            $needs[$id] = array_values(array_filter(array_unique(self::namedGroups($group)), fn (int $other) => $other !== $id && $byId->has($other)));
+        }
+        $ordered = [];
+        $done = [];
+        $ids = $byId->keys()->sort()->values()->all();
+        while (count($ordered) < count($ids)) {
+            $next = null;
+            foreach ($ids as $id) {
+                if (! isset($done[$id]) && array_diff($needs[$id], array_keys($done)) === []) {
+                    $next = $id;
+                    break;
+                }
+            }
+            // A circle: the first group left (by id) goes next, whatever it waits for.
+            $next ??= collect($ids)->first(fn (int $id) => ! isset($done[$id]));
+            $done[$next] = true;
+            $ordered[] = $byId->get($next) ?? throw new \LogicException('Unknown group '.$next);
+        }
+
+        return collect($ordered);
+    }
+
+    /** @return list<int> the groups a rule "is in group X" of this group names */
+    private static function namedGroups(Group $group): array
+    {
+        if ($group->kind !== 'dynamic') {
+            return [];
+        }
+
+        return array_values(array_map(fn (array $rule) => (int) ($rule['value'] ?? 0), array_filter((array) (($group->filter ?? [])['rules'] ?? []), fn ($rule) => is_array($rule) && ($rule['field'] ?? null) === 'group')));
+    }
+
+    /**
+     * The groups with rules that depend on the group, directly or through other groups, in the order of ordered().
+     *
+     * @return Collection<int, Group>
+     */
+    public static function dependents(Group $group): Collection
+    {
+        $all = Group::query()->where('kind', 'dynamic')->get();
+        $found = [];
+        for ($next = [(int) $group->id]; $next !== [];) {
+            $more = $all->filter(fn (Group $g) => ! isset($found[(int) $g->id]) && (int) $g->id !== (int) $group->id && array_intersect(self::namedGroups($g), $next) !== [])->modelKeys();
+            foreach ($more as $id) {
+                $found[(int) $id] = true;
+            }
+            $next = array_map('intval', $more);
+        }
+
+        return self::ordered($all->filter(fn (Group $g) => isset($found[(int) $g->id]))->values());
     }
 
     public function update(Group $group): int
     {
-        if (! in_array($group->kind, ['dynamic', 'event'], true)) {
+        if (! in_array($group->kind, self::RULE_KINDS, true)) {
             return 0;
         }
         $should = $this->matching($group);
@@ -85,7 +175,7 @@ class GroupMembers
     {
         $result = [];
         foreach ($groups as $group) {
-            if (! in_array($group->kind, ['dynamic', 'event'], true)) {
+            if (! in_array($group->kind, self::RULE_KINDS, true)) {
                 continue;
             }
             $fits = $this->matching($group, $person->id)->contains($person->id);
@@ -99,21 +189,56 @@ class GroupMembers
             $changed = $fits ? self::join($group, $person->id, $group->kind) : self::leave($group, $person->id);
             if ($changed) {
                 Audit::record('group.members_updated', $group, null, ['joined' => $fits ? 1 : 0, 'left' => $fits ? 0 : 1], 'system');
+                // Groups that depend on this one ("is in group X") follow at the end of the request (G3, 0.50).
+                app(RuleGroupRefresh::class)->mark($person->id);
             }
         }
 
         return $result;
     }
 
-    /** @return Collection<int, int> ids of the people who belong to the group now (or only whether $only does) */
-    public function matching(Group $group, ?int $only = null): Collection
+    /**
+     * Recalculates one group with rules for some people only (G3, 0.50: RuleGroupRefresh after a change of these people):
+     * they join or leave as the hourly run would put them, and the automations of the group run. Returns [joined, left].
+     *
+     * @param  list<int>  $ids
+     * @return array{int, int}
+     */
+    public function refreshPeople(Group $group, array $ids): array
+    {
+        if ($ids === [] || ! in_array($group->kind, self::RULE_KINDS, true)) {
+            return [0, 0];
+        }
+        $should = $this->matching($group, $ids);
+        $has = DB::table('group_memberships')->where('group_id', $group->id)->whereIn('person_id', $ids)
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))->pluck('person_id')->map(fn ($id) => (int) $id)->unique();
+        $joined = 0;
+        $left = 0;
+        foreach ($should->diff($has) as $id) {
+            $joined += self::join($group, (int) $id, $group->kind) ? 1 : 0;
+        }
+        foreach ($has->diff($should) as $id) {
+            $left += self::leave($group, (int) $id) ? 1 : 0;
+        }
+        if ($joined > 0 || $left > 0) {
+            Audit::record('group.members_updated', $group, null, ['joined' => $joined, 'left' => $left], 'system');
+        }
+
+        return [$joined, $left];
+    }
+
+    /**
+     * @param  int|list<int>|null  $only  only these people (one person: refreshPerson; some: refreshPeople)
+     * @return Collection<int, int> ids of the people who belong to the group now (or which of $only do)
+     */
+    public function matching(Group $group, int|array|null $only = null): Collection
     {
         $filter = $group->filter ?? [];
         if ($group->kind === 'event') {
             $statuses = $filter['statuses'] ?? EventLists::STATUSES;
 
             return $group->event_id === null ? collect() : Participation::query()->where('event_id', $group->event_id)->whereIn('status', $statuses)
-                ->when($only !== null, fn ($q) => $q->where('person_id', $only))
+                ->when($only !== null, fn ($q) => $q->whereIn('person_id', (array) $only))
                 ->when(! empty($filter['roles']), fn ($q) => $q->whereIn('role_key', $filter['roles']))
                 ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->pluck('person_id')->unique()->map(fn ($id) => (int) $id)->values();
         }
@@ -137,7 +262,7 @@ class GroupMembers
             'groups' => in_array('group', $fields, true), 'roleAssignments' => in_array('role', $fields, true),
         ]));
         $ids = [];
-        Person::query()->whereNull('anonymised_at')->when($only !== null, fn ($q) => $q->whereKey($only))->with($relations)
+        Person::query()->whereNull('anonymised_at')->when($only !== null, fn ($q) => $q->whereKey((array) $only))->with($relations)
             ->chunkById(500, function (EloquentCollection $people) use ($rules, $any, $event, $group, &$ids): void {
                 foreach ($people as $person) {
                     /** @var Person $person */
@@ -213,8 +338,11 @@ class GroupMembers
         return $this->ruleFields[(string) $ref] ??= app(PersonFields::class)->findActive(is_int($ref) ? $ref : trim((string) $ref));
     }
 
-    /** @param  list<array<string, mixed>>  $rules */
-    private function loadFieldValues(array $rules, ?int $only = null): void
+    /**
+     * @param  list<array<string, mixed>>  $rules
+     * @param  int|list<int>|null  $only
+     */
+    private function loadFieldValues(array $rules, int|array|null $only = null): void
     {
         $this->fieldValues = [];
         $fields = collect($rules)->filter(fn (array $r) => $r['field'] === 'person_field')->map(fn (array $r) => $this->ruleField($r))->filter()->keyBy('id');
@@ -222,7 +350,7 @@ class GroupMembers
             return;
         }
         // Only values of people the field is for (P8): a hidden value does not put anybody into a group.
-        foreach (PersonFieldValue::query()->whereIn('person_field_id', $fields->keys())->when($only !== null, fn ($q) => $q->where('person_id', $only))->applying()->get() as $row) {
+        foreach (PersonFieldValue::query()->whereIn('person_field_id', $fields->keys())->when($only !== null, fn ($q) => $q->whereIn('person_id', (array) $only))->applying()->get() as $row) {
             $field = $fields->get($row->person_field_id);
             $value = match ($field?->type) {
                 'number' => $row->number_value === null ? null : (float) $row->number_value,
@@ -357,6 +485,7 @@ class GroupMembers
         }
         Permissions::forget(); // roles through the group (V17)
         GroupRoles::membersChanged($group, $personId, true, $source);
+        self::changed($group, $personId);
         if ($trigger) {
             Triggers::group('on_group_joined', $group, $personId);
         }
@@ -379,9 +508,23 @@ class GroupMembers
         if ($ended > 0) {
             Permissions::forget(); // roles through the group (V17)
             GroupRoles::membersChanged($group, $personId, false, $source);
+            self::changed($group, $personId);
             Triggers::group('on_group_left', $group, $personId);
         }
 
         return $ended > 0;
+    }
+
+    /**
+     * A person joined or left a group kept by hand (or by payments, forms, automations): groups with rules that read groups
+     * ("is in group X") or roles through groups are recalculated for the person at the end of the request (G3, 0.50). The
+     * groups with rules themselves are recalculated in their order by whoever changes them (updateAll, updateWithDependents,
+     * RuleGroupRefresh), so their changes are not marked again.
+     */
+    private static function changed(Group $group, int $personId): void
+    {
+        if (! in_array($group->kind, self::RULE_KINDS, true)) {
+            app(RuleGroupRefresh::class)->mark($personId);
+        }
     }
 }

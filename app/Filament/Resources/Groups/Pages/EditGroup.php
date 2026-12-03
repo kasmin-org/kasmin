@@ -17,7 +17,7 @@ class EditGroup extends EditRecord
     {
         /** @var Group $group */
         $group = $this->getRecord();
-        app(GroupMembers::class)->update($group);
+        app(GroupMembers::class)->updateWithDependents($group); // and the groups that read it (G3)
     }
 
     protected function getHeaderActions(): array

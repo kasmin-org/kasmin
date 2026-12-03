@@ -338,7 +338,7 @@ Kim:   kim@example.org (nicht bestätigt, importiert, Kim war noch nie angemelde
 anonymisiert ist), öffnet sie aber keine Anmeldung – ihr fehlt die Verwendung *Anmeldung*, z. B. nach dem Zusammenführen doppelter
 Einträge, oder sie ist eine weitere, noch nicht bestätigte Anmelde-Adresse –, geht eine kurze Mail an **diese Adresse**: *„Mit
 dieser Adresse ist keine Anmeldung möglich. Bitte verwenden Sie die Adresse, mit der Sie sich bisher angemeldet haben, oder wenden
-Sie sich an <Organisation>.“* Sie nennt weder die richtige Adresse noch die Person, geht höchstens **einmal pro Tag** und Adresse
+Sie sich an (Name der Organisation).“* Sie nennt weder die richtige Adresse noch die Person, geht höchstens **einmal pro Tag** und Adresse
 hinaus (Protokoll *login.no_login_address*) und nie, solange ein Update der Datenbank aussteht. Unbekannte Adressen bekommen
 nichts, und die Seite antwortet in jedem Fall gleich – niemand erfährt daraus, ob eine Adresse bekannt ist.
 

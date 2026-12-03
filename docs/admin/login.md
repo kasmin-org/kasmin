@@ -323,7 +323,7 @@ Kim:   kim@example.org (not confirmed, imported, Kim never logged in)
 \* **A known address without login gets a notice (P27).** Is the address known to Kasmin (at a person who is not anonymised)
 but does not open a login – it lacks the purpose *Login*, e.g. after merging duplicates, or it is a further login address not
 confirmed yet –, a short mail goes to **this address**: *"Logging in is not possible with this address. Please use the address
-you have logged in with so far, or contact <organisation>."* It names neither the right address nor the person, goes out at most
+you have logged in with so far, or contact (name of the organisation)."* It names neither the right address nor the person, goes out at most
 **once a day** per address (audit log *login.no_login_address*) and never while an upgrade of the database is pending. Unknown
 addresses get nothing, and the page answers the same in every case – nobody learns from it whether an address is known.
 

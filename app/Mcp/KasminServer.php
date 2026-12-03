@@ -26,7 +26,7 @@ Rules:
 - Roles give rights: assign_role and remove_role only on the explicit wish of the human; they need the permission approvals:decide, and the role administrator is never available.
 - Every person with a confirmed e-mail address may log in (get_login says why not). lock_login and unlock_login are an emergency action of administrators: only on the explicit wish of the human, with a reason; they need the permission approvals:decide. set_early_login (a child before the minimum age) only on the explicit wish of the human.
 - Money goes where an IBAN says: giving an organisation (supplier) an IBAN or another one needs the permission approvals:decide, and only on the explicit wish of the human. Releasing money (approve_expense_claim, pay_expense_claims, pay_supplier_invoice(s), book_outgoing_payment as a payout or supplier payment) and booking deposits into the result (write_off_deferrals, cancel_event with deposits_into_result) need the permission approvals:decide and only happen on the decision of a human; these tools record what a human has paid. A SEPA file (sepa, or way sepa of pay_expense_claims) needs the permission finance:sepa and only on the explicit wish of the human.
-- Files (documents of an event, PDFs) cannot be read or uploaded here; webhooks are created in the admin interface.
+- Files (documents of an event, the PDF of an invoice, lists as PDF, XLSX or CSV, receipts, letters and labels, the camp folder) come as an embedded resource with the same rights as REST, up to 8 MB (larger ones via REST). A file goes to the provider of the assistant with everything in it (names, addresses, health data in the camp folder and in confidential lists): download one only when the human asks for the file; the data themselves are in the tools that read. Files cannot be uploaded here; webhooks are created in the admin interface.
 - Imports: import_preview first, review errors and family suggestions with the human, then import_people with a stable source name and source_id per row (a long import answers status "running": continue_import until it is "imported"); rollback_import if something went wrong.
 TXT)]
 class KasminServer extends Server
@@ -57,15 +57,15 @@ class KasminServer extends Server
         Tools\GetCalendarAddresses::class, Tools\GetCalendarLink::class, Tools\RevokeCalendarLink::class, // calendar feeds (0.36)
         Tools\ListEventTemplates::class, Tools\CreateEventTemplate::class, Tools\UpdateEventTemplate::class, Tools\DeleteEventTemplate::class,
         Tools\ListRegistrationRounds::class, Tools\SaveRegistrationRounds::class,
-        Tools\ListEventDocuments::class, Tools\DeleteEventDocument::class,
+        Tools\ListEventDocuments::class, Tools\DownloadEventDocument::class, Tools\DeleteEventDocument::class,
         Tools\ListParticipants::class, Tools\RegisterParticipant::class, Tools\UpdateParticipationStatus::class, Tools\SetParticipationTravel::class,
         Tools\OfferPlace::class, Tools\AssignReservePlace::class, Tools\ReleaseReservePlaces::class,
         Tools\ListDivisions::class, Tools\CreateDivision::class, Tools\DeleteDivision::class, Tools\ProposeDivision::class, Tools\MoveDivisionMember::class,
         Tools\AddDivisionUnit::class, Tools\UpdateDivisionUnit::class, Tools\DeleteDivisionUnit::class,
-        Tools\ListEventLists::class, Tools\GetEventList::class, Tools\GetStatistics::class, Tools\GetAgeGroupMembers::class, Tools\GetDashboard::class,
-        Tools\StartCampFolder::class, Tools\GetCampFolder::class, Tools\ContinueCampFolder::class, // 0.49: camp folder in the background (the file not over MCP until 0.53)
+        Tools\ListEventLists::class, Tools\GetEventList::class, Tools\ExportEventList::class, Tools\GetStatistics::class, Tools\GetAgeGroupMembers::class, Tools\GetDashboard::class,
+        Tools\DownloadEventCampFolder::class, Tools\StartCampFolder::class, Tools\GetCampFolder::class, Tools\ContinueCampFolder::class, Tools\DownloadCampFolder::class, // 0.49: camp folder in the background; the files over MCP (package 05)
         // Finance
-        Tools\ListInvoices::class, Tools\GetInvoice::class, Tools\CreateInvoice::class, Tools\RecordPayment::class, Tools\IssueInvoice::class, Tools\SendInvoice::class, Tools\CancelInvoice::class,
+        Tools\ListInvoices::class, Tools\GetInvoice::class, Tools\DownloadInvoicePdf::class, Tools\CreateInvoice::class, Tools\RecordPayment::class, Tools\IssueInvoice::class, Tools\SendInvoice::class, Tools\CancelInvoice::class,
         Tools\ListPayments::class, Tools\AssignPayment::class, Tools\BookPaymentElsewhere::class, Tools\IgnorePayment::class, Tools\ListRefunds::class, Tools\MarkRefundDone::class, Tools\KeepRefundAsCredit::class, Tools\ListArchivedInvoices::class,
         // Accounting
         Tools\ListAccounts::class, Tools\CreateAccount::class, Tools\UpdateAccount::class, Tools\DeleteAccount::class,
@@ -74,7 +74,7 @@ class KasminServer extends Server
         Tools\ListFunds::class, Tools\CreateFund::class, Tools\UpdateFund::class, Tools\TransferBetweenFunds::class, Tools\DeleteFund::class,
         Tools\ListPeriods::class, Tools\CheckBookingDate::class, Tools\CreatePeriod::class, Tools\UpdatePeriod::class, Tools\GetAllocationKeys::class, Tools\SaveAllocationKey::class, Tools\GetBudgets::class, Tools\SaveBudgets::class, Tools\CopyBudgets::class, Tools\BookDocuments::class,
         Tools\ClosePeriodPreview::class, Tools\ClosePeriod::class, Tools\ReopenPeriod::class,
-        Tools\ListBookings::class, Tools\GetBooking::class, Tools\CreateBooking::class, Tools\ReverseBooking::class, Tools\GetReport::class, Tools\GetReportPack::class, Tools\ExportJournal::class,
+        Tools\ListBookings::class, Tools\GetBooking::class, Tools\DownloadReceipt::class, Tools\CreateBooking::class, Tools\ReverseBooking::class, Tools\GetReport::class, Tools\GetReportPack::class, Tools\ExportJournal::class,
         Tools\ListExpenseClaims::class, Tools\CreateExpenseClaim::class, Tools\ApproveExpenseClaim::class, Tools\RejectExpenseClaim::class, Tools\DonateExpenseClaim::class, Tools\PayExpenseClaims::class, Tools\ReturnExpensePayout::class,
         Tools\ListAdvances::class, Tools\CreateAdvance::class, Tools\RecordAdvanceReturn::class, Tools\SettleAdvance::class, Tools\CancelAdvanceReturn::class, Tools\CancelAdvanceWriteOff::class, Tools\CancelAdvance::class,
         Tools\ListEventFlatRates::class, Tools\SaveEventFlatRates::class, Tools\CopyEventFlatRates::class, Tools\AssignFlatRate::class,
@@ -98,7 +98,7 @@ class KasminServer extends Server
         Tools\ListMailTemplates::class, Tools\GetMailTemplate::class, Tools\UpdateMailTemplate::class, Tools\PreviewMailTemplate::class,
         Tools\ListMailTemplateVersions::class, Tools\RestoreMailTemplateVersion::class,
         Tools\ListMailings::class, Tools\GetMailing::class, Tools\CreateMailing::class, Tools\PrepareMailing::class, Tools\RequestMailingRelease::class,
-        Tools\ListOutgoingMails::class, Tools\ListBadAddresses::class, Tools\ClearBadAddress::class, Tools\ListLetters::class, Tools\MarkLettersPrinted::class,
+        Tools\ListOutgoingMails::class, Tools\ListBadAddresses::class, Tools\ClearBadAddress::class, Tools\ListLetters::class, Tools\DownloadLettersPart::class, Tools\DownloadLabels::class, Tools\MarkLettersPrinted::class,
         Tools\StartLettersPdf::class, Tools\GetLettersPdf::class, Tools\ContinueLettersPdf::class, Tools\DownloadLettersPdf::class, // 0.46: letters PDF in the background
         Tools\MarkLettersPdfPrinted::class, // 0.46.1: marking the letters of the file, not the download
         Tools\ListSenderProfiles::class, Tools\CreateSenderProfile::class, Tools\UpdateSenderProfile::class,

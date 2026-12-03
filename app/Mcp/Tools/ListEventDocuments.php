@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_event_documents')]
-#[Description('The documents of an event (e.g. the packing list) with title, file name and who may see them (participants or public). Files cannot be read or added via MCP; that is done in the admin interface or the REST API.')]
+#[Description('The documents of an event (e.g. the packing list) with title, file name and who may see them (participants or public). The file itself: download_event_document; documents are added in the admin interface or via REST.')]
 #[IsReadOnly]
 class ListEventDocuments extends ApiTool
 {

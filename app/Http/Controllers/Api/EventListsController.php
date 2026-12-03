@@ -128,7 +128,7 @@ class EventListsController extends ApiController
         $data = $request->validate(['format' => ['required', Rule::in(ListExport::FORMATS)], 'role' => ['sometimes', 'nullable', 'string', 'max:100']]);
         $role = $this->role($model, $data['role'] ?? null);
         $list = $this->build($request, $model, $key, $role, $key === 'participants' ? $this->fields($request, $key) : []);
-        Audit::record('list.exported', $model, null, ['list' => $key, 'format' => $data['format'], 'role' => $role, 'confidential' => $list->confidential, 'channel' => 'api']);
+        Audit::record('list.exported', $model, null, ['list' => $key, 'format' => $data['format'], 'role' => $role, 'confidential' => $list->confidential, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
         $name = ListExport::fileName(str($model->title.'-'.$list->title)->ascii()->toString(), (string) $data['format']);
 
         return response(app(ListExport::class)->render($list, (string) $data['format'], $model->title), 200, [
@@ -155,7 +155,7 @@ class EventListsController extends ApiController
             return response()->json(['message' => 'The camp folder of '.$people.' participants is made in the background (more than '.CampFolderJobs::$perBlock.'): POST /events/'.$model->public_id.'/camp-folder/jobs.',
                 'error' => 'too_large', 'participants' => $people, 'limit' => CampFolderJobs::$perBlock], 422);
         }
-        Audit::record('camp_folder.exported', $person ?? $model, null, ['event_id' => $model->id, 'channel' => 'api']);
+        Audit::record('camp_folder.exported', $person ?? $model, null, ['event_id' => $model->id, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
         $name = ListExport::fileName(str($model->title.'-'.__('lists.folder').($person !== null ? '-'.$person->fullName() : ''))->ascii()->toString(), 'pdf');
 
         return response(app(CampFolder::class)->render($model, $person), 200, [
@@ -210,7 +210,7 @@ class EventListsController extends ApiController
         if ($model->status !== 'done' || $model->file === null || ! Storage::disk('local')->exists($model->file)) {
             return response()->json(['message' => $model->status === 'failed' ? 'The camp folder failed: '.$model->error : 'The camp folder is still being made.', 'data' => CampFolderJobs::data($model)], 409);
         }
-        Audit::record('camp_folder.exported', Event::query()->find($model->event_id), null, ['event_id' => $model->event_id, 'job' => $model->id, 'pages' => $model->stats['pages'] ?? null, 'channel' => 'api']);
+        Audit::record('camp_folder.exported', Event::query()->find($model->event_id), null, ['event_id' => $model->event_id, 'job' => $model->id, 'pages' => $model->stats['pages'] ?? null, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 
         return response()->download(Storage::disk('local')->path($model->file), PrintJobs::fileName($model), ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store']);
     }

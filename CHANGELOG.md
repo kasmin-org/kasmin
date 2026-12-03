@@ -6,6 +6,148 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Changed
+
+- **Top bar of the admin interface:** the entry *Dashboard* is gone from the areas at the top; the **logo** opens the
+  dashboard and its text says so ("Kasmin – go to the dashboard" / "Kasmin – zum Dashboard", also as tooltip). On the phone
+  the dashboard stays the first entry of the menu with the areas, on a computer the same list stays on the left of the
+  dashboard.
+- **Global search** from 1024 to 1439 px: a magnifier button next to the bell instead of the field; a click, `Ctrl+K` /
+  `⌘K` or the Tab key opens the field over the bar. From 1440 px the field is shown as before. Between 1024 and 1279 px
+  the areas show their names without icons.
+- **Navigation on the left** (computers): less space above, between the groups and per entry, so that an area with a usual
+  number of pages (e.g. *Events*) fits on a 1366 × 768 screen without a scroll bar.
+- **BREAKING: the public address is required** (item 5). *Global settings → System → Public URL* must be filled in to save
+  the page: `https://` (`http://` only for `localhost`, `127.x.x.x`, `[::1]`, `*.localhost`), optionally a port or folder,
+  no user, `?`, `#` or the address of a page (`/admin`, `/install`, `/public` …). The set-up script and `/install` show the
+  address they were opened with (corrected by the browser behind a proxy) for confirmation; `/install` stores it, the script
+  writes it as `APP_URL`. Installations without one get a proposal (the address an administrator opened the admin interface
+  with last, else `APP_URL`), a red line *Public URL* in the system status and one notification (mailed once) until the
+  global settings are saved; until then links of commands and the web cron job use the proposal. The public address wins
+  over `APP_URL`; the system status names `APP_URL` when it differs. The web cron job now makes the links of its mails with
+  the public address instead of the address the cron service called ([system.md](docs/admin/system.md#public-address),
+  [installation.md](docs/admin/installation.md#on-ordinary-web-hosting-recommended-way)).
+- **The dialog *Create token* has no box *Health and safety data* any more** (item 7): the switch of the token is on exactly
+  when `health:read` or `health:write` is ticked; the reading of every area with a write or admin scope is added when the
+  token is created (e.g. `finance:sepa` alone becomes `finance:read`, `finance:sepa`).
+- **BREAKING (API): `POST /events/{id}/cancel` needs `confirm: true`** (422 without, the message names the consequences);
+  `notify` (default `true`) sends the message *Event cancelled*, `dry_run: true` answers with `registrations`, `mails`,
+  `letters` and `open_invoices`, and the answer names `mails_queued` and `letters_queued`. MCP `cancel_event` takes the same
+  arguments.
+- **Cost centres are switched on with a toggle** (item 3): *Use cost centres* is a toggle in the section *Accounting* of the
+  global settings like budgets and funds (the button *Switch on cost centres …* at the top is gone); switching it on opens the
+  set-up dialog, and only finishing it saves – cancelled, the toggle springs back. Switching off is saved with the page as
+  before ([accounting.md](docs/admin/accounting.md#switching-cost-centres-on-later)).
+- **Mail test mode on the page *E-mail sending*** (item 6), as a toggle: the address appears only while it is on and is then
+  required and a valid e-mail address. An address set before is the toggle switched on; switching off clears it. The yellow
+  bar and the warning of the system status stay; changes are in the audit log ([mail.md](docs/admin/mail.md#test-mode)).
+- **Camp folders in the background** (item 8, review 0.49 / 7B, 8B, 9B): a job keeps the ids of its people only while it is
+  made, then only their number (a migration clears jobs that ended before); *Make it again* deletes the file of the folder
+  before as soon as the new one is ready; deleting an event deletes the files of its camp folders at once
+  ([lists.md](docs/admin/lists.md#camp-folder)).
+- **Saving the key of the installation is on the page *Backups*** (item 9), next to what it is needed for: a backup opens
+  safety sheets, IBANs and the passwords of the settings only together with the key. Permissions, the confirmation (second
+  factor or code by mail) and the audit log are unchanged; its form posts to `/admin/system/backups/key` (before
+  `/admin/system/key`). The system status keeps the line *Save the key* with a link *Save it on the Backups page*, and the
+  reminder *Save the key of the installation* says and links the same (open reminders are updated by the next system check)
+  ([system.md](docs/admin/system.md#saving-the-key)).
+- **BREAKING: any website may embed the public pages in embed mode; the setting *Websites that may embed public pages* is
+  gone** (item 12). Public event pages, public forms (also the answer after sending) and the list of dates with `?embed=1`
+  send `Content-Security-Policy: frame-ancestors *` and no `X-Frame-Options`; every other page – administration, portal,
+  login, installation, sign-up, system pages, the API, and the same public pages without `?embed=1` – keeps
+  `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`. The setting `embed_origins` is removed from the global
+  settings, the settings of the API (`PATCH /settings` with it answers 422 *Not available*, before 422 *interface only*) and
+  the stored values (migration). An embedded page always acts as a guest: the session cookie stays `SameSite=Lax` (`none`
+  from `.env` is replaced by `lax`). Forms in a frame keep working without it (no CSRF token for `/f/…`; proof of work,
+  honeypot and 5 per minute protect them); a sign-up form in a frame is now sent in the whole window (`target="_top"`)
+  because its next page needs the session, and documents linked on an embedded event page open in the whole window. *Events
+  → Calendar and website* says that any website may embed the list
+  ([event-planning.md](docs/admin/event-planning.md#public-page-and-embedding), [calendar.md](docs/admin/calendar.md#list-of-dates-on-the-website)).
+- **DKIM only where Kasmin signs** (item 10): the mail account chooses *Send through*: *Mail server of the provider (with
+  login)*, *SMTP relay without signature* or *direct delivery*. Only the relay and direct delivery show the DKIM fields and
+  *Generate DKIM key*, sign the mails and get a DKIM line in the system status, which now reads exactly
+  `<selector>._domainkey.<DKIM domain>` and compares it with the public key of the account (red when missing, different or
+  no key yet; long records in parts are joined). With the provider (it signs itself) there are no DKIM fields, no signature
+  by Kasmin – also not with a key from before – and no DKIM line; the guessing of common selectors of providers is gone. SPF
+  and DMARC stay for every way. A migration makes SMTP accounts with a key generated in Kasmin *SMTP relay without
+  signature*; the others stay with the provider, their DKIM data kept but unused. Mail accounts are not in the REST API
+  ([mail.md](docs/admin/mail.md#who-signs-with-dkim), [system.md](docs/admin/system.md#system-status)).
+- *Communication → To print*: its introduction is now the explanation of the page (the key `letters.intro` is gone).
+
+### Fixed
+
+- The areas at the top scrolled sideways and *Administration* was cut off (e.g. at 1280 px or with a scaled Windows
+  display), and the left navigation of *Events* showed a scroll bar on laptop screens.
+
+### Tests
+
+- GUI test `tests/e2e/admin-nav.spec.ts`: no overflow of the top bar at 1024, 1280, 1366, 1440 and 1920 px, the search
+  opens from its button and with `Ctrl+K`, the left navigation of *Events* fits at 1366 × 768, and on the phone the
+  dashboard is in the menu (login links `KASMIN_NAV_DESKTOP` / `KASMIN_NAV_PHONE` in the CI job). `AreasTest`: no
+  dashboard link among the areas, the logo links to the dashboard, the search button is there.
+
+Feedback round of 2 December 2026.
+
+- `EventCancellationNoticeTest` (numbers, button texts de/en, typed word, notices and letters, REST `confirm`/`dry_run`/`notify`,
+  parity in `RestMcpParityTest`), `SearchableFiltersTest` (combobox on the lists page, role falls back, the rule for growing
+  selects) and the GUI test `tests/e2e/combobox.spec.ts` (typing, keyboard, tapping on the phone; login links
+  `KASMIN_COMBOBOX_DESKTOP` / `KASMIN_COMBOBOX_PHONE`), `CostCenterSwitchTest` (toggle opens the dialog, cancelling springs
+  back, saving never switches on), `MailTestModeTest`, `CampFolderInBackgroundTest` (people forgotten, older file deleted,
+  files of a deleted event), `SettingsSearchTest` (index of every settings page from the schemas, cache per language and
+  version, only pages the person may open, results with page, section and field), `TokenScopeGridTest` (every scope in
+  exactly one cell, presets without health data and SEPA, reading added, summary de/en, the dialog stores single scopes),
+  `PublicUrlTest` (rules of the address, proposal from APP_URL and the last admin request, red status, one notification,
+  required field, web cron links), `PublicUrlInstallTest` and `SetupScriptTest` (detected address, confirmation, refusals),
+  `KeyBackupTest` (the form on the page *Backups*, the link of the system status and the reminder, the way back),
+  `DkimSigningModesTest` (DKIM fields and action per way of sending, hidden data kept, signing only for relay and direct,
+  DKIM line only there with the record compared, DKIM domain, missing key, migration),
+  `EmbedFramingTest` (embeddable pages with and without `?embed`, all other pages, SameSite of the session cookie, forms in a
+  frame without the session with proof of work and rate limit, CSRF for a POST from another website, sign-up in the whole
+  window, migration).
+
+Every page of the navigation says under its heading what it is for.
+
+- `PageExplanationTest` (every page of the navigation and the dashboard has a text in German and English, short, with
+  examples, without keys left over; the text stands under the heading before the help link on *Event series*, *New season*
+  and *Lists*, in German on a German installation; none on a page of a single record).
+
+### Added
+
+- **Cancelling an event tells the people registered and asks for a typed confirmation** (item 1). The dialog of *Cancel the
+  event* names the consequences with the real numbers – registrations (also waitlist and open offers), messages, open
+  invoices – and its button says what happens, e.g. *Yes, cancel the event and send 38 e-mails* (*… without sending e-mails*
+  when nobody is told); it is only active once **cancel** / **absagen** is typed (checked on the server too). New standard
+  mail template *Event cancelled* / *Absage der Veranstaltung* (group *Registration*, routed like every registration mail; a
+  migration adds it to installations with the standard texts); a switch in the dialog sends nothing, e.g. when everybody was
+  told already. Changing the status in the form or with `PATCH` still sends nothing
+  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+- **Searchable selects** (item 2): the filters *Event*, *List* and *Role* of *Events → Lists* are a combobox – typing filters,
+  only an existing entry can be chosen, arrow keys/Enter/Escape and tapping on the phone; the same on *Statistics*, *New
+  season*, the preview of a mail template and *Accounting → Reports*. Every select of the administration with growing lists
+  (events, groups, series, event and mail templates, forms, public forms, membership types, accounts, cost centres, funds,
+  periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/admin/lists.md#choosing-event-list-and-role-searchable)).
+- **The settings search looks on all settings pages** (item 4): the field *Search in the settings* first filters the open
+  page as before; when nothing matches there, it lists the matches on the other settings pages (global settings,
+  organisation, e-mail sending, newsletter, invoice and accounting settings, deletion and retention) as *Found in: Global
+  settings → System – Public URL*, at most 8, each a link that scrolls to the section and highlights the field. The index is
+  read from the page schemas (headings, labels, hints, helper texts) once per language and version and cached; only pages the
+  person may open are listed. The page *E-mail sending* has the search field now as well
+  ([system.md](docs/admin/system.md#finding-a-setting)).
+- **API tokens: scopes in a grid by area** (item 7): the dialog *Create token* shows the scopes in rows (People, Events, Safety
+  sheet / health data, Communication, Accounting, Automations, Administration) and columns Read / Write / Admin, with a row
+  *Global / everything*, single scopes to expand, partly set boxes and presets *Read only*, *Website (public dates and forms)*
+  and *AI assistant* (the last one also switches MCP on). Writing ticks reading, admin ticks both; unticking reading removes
+  the others. Health data and `finance:sepa` are never set by *Global* or the box of a whole area – only on their own, with a
+  warning. A summary in plain words follows every tick (*This token may: … It may not see any health data.*). Tokens still
+  store single scopes; the REST API is unchanged ([api.md](docs/admin/api.md#choosing-the-scopes-the-grid-by-area-since-package-02e)).
+- **Explanations under the heading** (feedback round of 2 December 2026, item 11): the list page of every resource and every
+  page of its own in the navigation (57 pages) and the dashboard show under their title, in one to three sentences, what the
+  page is for, with two examples from different areas – e.g. *Event series*: “A series brings together events that repeat –
+  e.g. the summer camp every year or the weekly choir rehearsal.” The link *Help for this page* follows right after it. Pages
+  to create, edit or view a record show none. One place for all of them: `PageExplanation` reads
+  `admin.explanations.<key>` (the class name without *Resource*/*Page* in snake case) through the render hook of the page
+  heading; a page without a text shows none ([system.md](docs/admin/system.md#help)).
+
 ## [0.53.0] - 2026-12-03
 
 ### Added
@@ -259,169 +401,6 @@ Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
 - The admin pages that describe the portal link to the handbook; *Docker* points to `compose.yaml`; *Events* names the
   sign-up form instead of `/register`. The documentation check and `DocsGermanTest` require the German counterpart for
   `getting-started` and `portal` as for `admin`.
-
-<!-- package 02d admin-nav -->
-
-Admin top bar fits on every common screen width: no dashboard entry (the logo opens it), the search shrinks to a button.
-
-### Changed (package 02d)
-
-- **Top bar of the admin interface:** the entry *Dashboard* is gone from the areas at the top; the **logo** opens the
-  dashboard and its text says so ("Kasmin – go to the dashboard" / "Kasmin – zum Dashboard", also as tooltip). On the phone
-  the dashboard stays the first entry of the menu with the areas, on a computer the same list stays on the left of the
-  dashboard.
-- **Global search** from 1024 to 1439 px: a magnifier button next to the bell instead of the field; a click, `Ctrl+K` /
-  `⌘K` or the Tab key opens the field over the bar. From 1440 px the field is shown as before. Between 1024 and 1279 px
-  the areas show their names without icons.
-- **Navigation on the left** (computers): less space above, between the groups and per entry, so that an area with a usual
-  number of pages (e.g. *Events*) fits on a 1366 × 768 screen without a scroll bar.
-
-### Fixed (package 02d)
-
-- The areas at the top scrolled sideways and *Administration* was cut off (e.g. at 1280 px or with a scaled Windows
-  display), and the left navigation of *Events* showed a scroll bar on laptop screens.
-
-### Tests (package 02d)
-
-- GUI test `tests/e2e/admin-nav.spec.ts`: no overflow of the top bar at 1024, 1280, 1366, 1440 and 1920 px, the search
-  opens from its button and with `Ctrl+K`, the left navigation of *Events* fits at 1366 × 768, and on the phone the
-  dashboard is in the menu (login links `KASMIN_NAV_DESKTOP` / `KASMIN_NAV_PHONE` in the CI job). `AreasTest`: no
-  dashboard link among the areas, the logo links to the dashboard, the search button is there.
-
-<!-- package 02e feedback -->
-
-Feedback round of 2 December 2026.
-
-### Added (package 02e)
-
-- **Cancelling an event tells the people registered and asks for a typed confirmation** (item 1). The dialog of *Cancel the
-  event* names the consequences with the real numbers – registrations (also waitlist and open offers), messages, open
-  invoices – and its button says what happens, e.g. *Yes, cancel the event and send 38 e-mails* (*… without sending e-mails*
-  when nobody is told); it is only active once **cancel** / **absagen** is typed (checked on the server too). New standard
-  mail template *Event cancelled* / *Absage der Veranstaltung* (group *Registration*, routed like every registration mail; a
-  migration adds it to installations with the standard texts); a switch in the dialog sends nothing, e.g. when everybody was
-  told already. Changing the status in the form or with `PATCH` still sends nothing
-  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
-- **Searchable selects** (item 2): the filters *Event*, *List* and *Role* of *Events → Lists* are a combobox – typing filters,
-  only an existing entry can be chosen, arrow keys/Enter/Escape and tapping on the phone; the same on *Statistics*, *New
-  season*, the preview of a mail template and *Accounting → Reports*. Every select of the administration with growing lists
-  (events, groups, series, event and mail templates, forms, public forms, membership types, accounts, cost centres, funds,
-  periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/admin/lists.md#choosing-event-list-and-role-searchable)).
-- **The settings search looks on all settings pages** (item 4): the field *Search in the settings* first filters the open
-  page as before; when nothing matches there, it lists the matches on the other settings pages (global settings,
-  organisation, e-mail sending, newsletter, invoice and accounting settings, deletion and retention) as *Found in: Global
-  settings → System – Public URL*, at most 8, each a link that scrolls to the section and highlights the field. The index is
-  read from the page schemas (headings, labels, hints, helper texts) once per language and version and cached; only pages the
-  person may open are listed. The page *E-mail sending* has the search field now as well
-  ([system.md](docs/admin/system.md#finding-a-setting)).
-- **API tokens: scopes in a grid by area** (item 7): the dialog *Create token* shows the scopes in rows (People, Events, Safety
-  sheet / health data, Communication, Accounting, Automations, Administration) and columns Read / Write / Admin, with a row
-  *Global / everything*, single scopes to expand, partly set boxes and presets *Read only*, *Website (public dates and forms)*
-  and *AI assistant* (the last one also switches MCP on). Writing ticks reading, admin ticks both; unticking reading removes
-  the others. Health data and `finance:sepa` are never set by *Global* or the box of a whole area – only on their own, with a
-  warning. A summary in plain words follows every tick (*This token may: … It may not see any health data.*). Tokens still
-  store single scopes; the REST API is unchanged ([api.md](docs/admin/api.md#choosing-the-scopes-the-grid-by-area-since-package-02e)).
-
-### Changed (package 02e)
-
-- **BREAKING: the public address is required** (item 5). *Global settings → System → Public URL* must be filled in to save
-  the page: `https://` (`http://` only for `localhost`, `127.x.x.x`, `[::1]`, `*.localhost`), optionally a port or folder,
-  no user, `?`, `#` or the address of a page (`/admin`, `/install`, `/public` …). The set-up script and `/install` show the
-  address they were opened with (corrected by the browser behind a proxy) for confirmation; `/install` stores it, the script
-  writes it as `APP_URL`. Installations without one get a proposal (the address an administrator opened the admin interface
-  with last, else `APP_URL`), a red line *Public URL* in the system status and one notification (mailed once) until the
-  global settings are saved; until then links of commands and the web cron job use the proposal. The public address wins
-  over `APP_URL`; the system status names `APP_URL` when it differs. The web cron job now makes the links of its mails with
-  the public address instead of the address the cron service called ([system.md](docs/admin/system.md#public-address),
-  [installation.md](docs/admin/installation.md#on-ordinary-web-hosting-recommended-way)).
-- **The dialog *Create token* has no box *Health and safety data* any more** (item 7): the switch of the token is on exactly
-  when `health:read` or `health:write` is ticked; the reading of every area with a write or admin scope is added when the
-  token is created (e.g. `finance:sepa` alone becomes `finance:read`, `finance:sepa`).
-- **BREAKING (API): `POST /events/{id}/cancel` needs `confirm: true`** (422 without, the message names the consequences);
-  `notify` (default `true`) sends the message *Event cancelled*, `dry_run: true` answers with `registrations`, `mails`,
-  `letters` and `open_invoices`, and the answer names `mails_queued` and `letters_queued`. MCP `cancel_event` takes the same
-  arguments.
-- **Cost centres are switched on with a toggle** (item 3): *Use cost centres* is a toggle in the section *Accounting* of the
-  global settings like budgets and funds (the button *Switch on cost centres …* at the top is gone); switching it on opens the
-  set-up dialog, and only finishing it saves – cancelled, the toggle springs back. Switching off is saved with the page as
-  before ([accounting.md](docs/admin/accounting.md#switching-cost-centres-on-later)).
-- **Mail test mode on the page *E-mail sending*** (item 6), as a toggle: the address appears only while it is on and is then
-  required and a valid e-mail address. An address set before is the toggle switched on; switching off clears it. The yellow
-  bar and the warning of the system status stay; changes are in the audit log ([mail.md](docs/admin/mail.md#test-mode)).
-- **Camp folders in the background** (item 8, review 0.49 / 7B, 8B, 9B): a job keeps the ids of its people only while it is
-  made, then only their number (a migration clears jobs that ended before); *Make it again* deletes the file of the folder
-  before as soon as the new one is ready; deleting an event deletes the files of its camp folders at once
-  ([lists.md](docs/admin/lists.md#camp-folder)).
-- **Saving the key of the installation is on the page *Backups*** (item 9), next to what it is needed for: a backup opens
-  safety sheets, IBANs and the passwords of the settings only together with the key. Permissions, the confirmation (second
-  factor or code by mail) and the audit log are unchanged; its form posts to `/admin/system/backups/key` (before
-  `/admin/system/key`). The system status keeps the line *Save the key* with a link *Save it on the Backups page*, and the
-  reminder *Save the key of the installation* says and links the same (open reminders are updated by the next system check)
-  ([system.md](docs/admin/system.md#saving-the-key)).
-- **BREAKING: any website may embed the public pages in embed mode; the setting *Websites that may embed public pages* is
-  gone** (item 12). Public event pages, public forms (also the answer after sending) and the list of dates with `?embed=1`
-  send `Content-Security-Policy: frame-ancestors *` and no `X-Frame-Options`; every other page – administration, portal,
-  login, installation, sign-up, system pages, the API, and the same public pages without `?embed=1` – keeps
-  `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`. The setting `embed_origins` is removed from the global
-  settings, the settings of the API (`PATCH /settings` with it answers 422 *Not available*, before 422 *interface only*) and
-  the stored values (migration). An embedded page always acts as a guest: the session cookie stays `SameSite=Lax` (`none`
-  from `.env` is replaced by `lax`). Forms in a frame keep working without it (no CSRF token for `/f/…`; proof of work,
-  honeypot and 5 per minute protect them); a sign-up form in a frame is now sent in the whole window (`target="_top"`)
-  because its next page needs the session, and documents linked on an embedded event page open in the whole window. *Events
-  → Calendar and website* says that any website may embed the list
-  ([event-planning.md](docs/admin/event-planning.md#public-page-and-embedding), [calendar.md](docs/admin/calendar.md#list-of-dates-on-the-website)).
-- **DKIM only where Kasmin signs** (item 10): the mail account chooses *Send through*: *Mail server of the provider (with
-  login)*, *SMTP relay without signature* or *direct delivery*. Only the relay and direct delivery show the DKIM fields and
-  *Generate DKIM key*, sign the mails and get a DKIM line in the system status, which now reads exactly
-  `<selector>._domainkey.<DKIM domain>` and compares it with the public key of the account (red when missing, different or
-  no key yet; long records in parts are joined). With the provider (it signs itself) there are no DKIM fields, no signature
-  by Kasmin – also not with a key from before – and no DKIM line; the guessing of common selectors of providers is gone. SPF
-  and DMARC stay for every way. A migration makes SMTP accounts with a key generated in Kasmin *SMTP relay without
-  signature*; the others stay with the provider, their DKIM data kept but unused. Mail accounts are not in the REST API
-  ([mail.md](docs/admin/mail.md#who-signs-with-dkim), [system.md](docs/admin/system.md#system-status)).
-
-### Tests (package 02e)
-
-- `EventCancellationNoticeTest` (numbers, button texts de/en, typed word, notices and letters, REST `confirm`/`dry_run`/`notify`,
-  parity in `RestMcpParityTest`), `SearchableFiltersTest` (combobox on the lists page, role falls back, the rule for growing
-  selects) and the GUI test `tests/e2e/combobox.spec.ts` (typing, keyboard, tapping on the phone; login links
-  `KASMIN_COMBOBOX_DESKTOP` / `KASMIN_COMBOBOX_PHONE`), `CostCenterSwitchTest` (toggle opens the dialog, cancelling springs
-  back, saving never switches on), `MailTestModeTest`, `CampFolderInBackgroundTest` (people forgotten, older file deleted,
-  files of a deleted event), `SettingsSearchTest` (index of every settings page from the schemas, cache per language and
-  version, only pages the person may open, results with page, section and field), `TokenScopeGridTest` (every scope in
-  exactly one cell, presets without health data and SEPA, reading added, summary de/en, the dialog stores single scopes),
-  `PublicUrlTest` (rules of the address, proposal from APP_URL and the last admin request, red status, one notification,
-  required field, web cron links), `PublicUrlInstallTest` and `SetupScriptTest` (detected address, confirmation, refusals),
-  `KeyBackupTest` (the form on the page *Backups*, the link of the system status and the reminder, the way back),
-  `DkimSigningModesTest` (DKIM fields and action per way of sending, hidden data kept, signing only for relay and direct,
-  DKIM line only there with the record compared, DKIM domain, missing key, migration),
-  `EmbedFramingTest` (embeddable pages with and without `?embed`, all other pages, SameSite of the session cookie, forms in a
-  frame without the session with proof of work and rate limit, CSRF for a POST from another website, sign-up in the whole
-  window, migration).
-
-<!-- package 02h page-explanations -->
-
-Every page of the navigation says under its heading what it is for.
-
-### Added (package 02h)
-
-- **Explanations under the heading** (feedback round of 2 December 2026, item 11): the list page of every resource and every
-  page of its own in the navigation (57 pages) and the dashboard show under their title, in one to three sentences, what the
-  page is for, with two examples from different areas – e.g. *Event series*: “A series brings together events that repeat –
-  e.g. the summer camp every year or the weekly choir rehearsal.” The link *Help for this page* follows right after it. Pages
-  to create, edit or view a record show none. One place for all of them: `PageExplanation` reads
-  `admin.explanations.<key>` (the class name without *Resource*/*Page* in snake case) through the render hook of the page
-  heading; a page without a text shows none ([system.md](docs/admin/system.md#help)).
-
-### Changed (package 02h)
-
-- *Communication → To print*: its introduction is now the explanation of the page (the key `letters.intro` is gone).
-
-### Tests (package 02h)
-
-- `PageExplanationTest` (every page of the navigation and the dashboard has a text in German and English, short, with
-  examples, without keys left over; the text stands under the heading before the help link on *Event series*, *New season*
-  and *Lists*, in German on a German installation; none on a page of a single record).
 
 ## [0.49.0] - 2026-12-02
 

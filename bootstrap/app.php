@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureSchemaIsCompatible;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\TrustProxies;
 use App\Support\Accounting\AccountingException;
 use App\Support\System\BootCache;
 use App\Support\System\DatabaseErrors;
@@ -34,11 +35,9 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Behind a reverse proxy: addresses whose X-Forwarded-* headers are trusted (comma-separated).
-        $proxies = array_filter(array_map('trim', explode(',', (string) getenv('KASMIN_TRUSTED_PROXIES'))));
-        if ($proxies !== []) {
-            $middleware->trustProxies(at: array_values($proxies));
-        }
+        // 02g: behind a reverse proxy or Cloudflare – the setting of the global settings and KASMIN_TRUSTED_PROXIES decide which
+        // addresses and headers are trusted (App\Support\Proxy\Proxy).
+        $middleware->replace(Illuminate\Http\Middleware\TrustProxies::class, TrustProxies::class);
         // For every request, also the admin interface, the API and Livewire.
         $middleware->prepend(EnsureSchemaIsCompatible::class);
         $middleware->append(SetLocale::class); // web, API and hooks: the language of the installation

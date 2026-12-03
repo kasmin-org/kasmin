@@ -28,6 +28,13 @@ return [
     'runtime' => env('KASMIN_RUNTIME'),
 
     /*
+     * Addresses of reverse proxies (IP addresses or ranges, comma-separated) whose forwarded headers are trusted, for
+     * the container or a server without the admin interface (02g). Combined with the proxy of the global settings:
+     * docs/admin/hosting.md, section "Reverse proxies and Cloudflare".
+     */
+    'trusted_proxies' => env('KASMIN_TRUSTED_PROXIES'),
+
+    /*
      * Large PDFs ask PHP for 256 MB for their request where the hoster allows it (Requirements::moreMemory()). false
      * behaves like a hoster that fixes the limit of the package: the CI job "Webhoster limits" proves 128 MB this way.
      */

@@ -17,6 +17,7 @@ use App\Support\Automations\Triggers;
 use App\Support\Install\AfterMigrations;
 use App\Support\Language;
 use App\Support\People\PersonFields;
+use App\Support\Proxy\Proxy;
 use App\Support\RuntimeSettings;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
@@ -58,6 +59,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SchemaGuard::class);
+        // 02g: the compiled proxy settings, read once per request.
+        $this->app->singleton(Proxy::class);
         // The own events of the people asked about in this request or job (Permissions::ownEvents).
         $this->app->scoped(Permissions::CACHE, fn () => new \ArrayObject);
     }

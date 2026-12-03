@@ -579,7 +579,7 @@ class CronTest extends TestCase
         $this->assertSame('in_process', Cron::mode());
         $answer = 'cli '.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
         $this->travel(2)->hours();
-        $this->assertSame('in_process', Cron::mode());
+        $this->assertSame(['in_process', 'cgi-fcgi'], [Cron::mode(), Cron::phpCheck()['sapi'] ?? null], 'the wrong answer still counts');
     }
 
     /** The warning about the PHP for the command line only stays while it is the reason why the tasks run in the call. */
@@ -594,8 +594,7 @@ class CronTest extends TestCase
         // A PHP_BINARY in .env that is no program: named, not silently ignored.
         putenv('PHP_BINARY=/nowhere/php8.3');
         (new Cron([]))->run(probeNow: false);
-        $problem = Cron::phpProblem();
-        $this->assertIsArray($problem);
+        $problem = Cron::phpProblem(); // null would fail the next line
         $this->assertSame('/nowhere/php8.3', $problem['path']);
         $this->assertStringContainsString('(/nowhere/php8.3) does not answer', SystemStatus::phpText($problem));
         putenv('PHP_BINARY');

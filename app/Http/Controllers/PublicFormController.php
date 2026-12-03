@@ -6,9 +6,7 @@ use App\Models\Event;
 use App\Models\Form;
 use App\Models\PublicForm;
 use App\Support\Auth\ProofOfWork;
-use App\Support\Events\Guests;
 use App\Support\Events\PublicForms;
-use App\Support\Events\RegistrationException;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Newsletter;
 use App\Support\People\EventMemberships;
@@ -19,12 +17,11 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Public forms, confirmation of the address, and personal guest invitations (PF01–PF04, PA05). Whether an address is
- * already known is never revealed.
+ * Public forms and confirmation of the address (PF01–PF04). Whether an address is already known is never revealed.
  */
 class PublicFormController extends Controller
 {
-    public function __construct(private readonly PublicForms $forms, private readonly Guests $guests, private readonly RegistrationAnswers $answers) {}
+    public function __construct(private readonly PublicForms $forms, private readonly RegistrationAnswers $answers) {}
 
     public function show(string $slug): View|RedirectResponse
     {
@@ -121,43 +118,6 @@ class PublicFormController extends Controller
         $result = $this->forms->confirm($submission);
 
         return view('public.done', ['status' => $result->status, 'note' => $result->note, 'title' => $result->publicForm?->titleText()]);
-    }
-
-    public function guest(string $token): View
-    {
-        $invitation = $this->guests->find($token);
-        $event = $invitation?->participation?->event;
-        if ($event === null) {
-            return view('public.confirm', ['token' => $token, 'form' => null]);
-        }
-
-        return view('public.form', [
-            'title' => $event->title, 'intro' => __('public.guest_intro', ['host' => $invitation->participation->person?->fullName()]), 'state' => 'open', 'form' => null,
-            'fields' => $this->answers->form($event, Guests::roleKey($event))->fields ?? collect(), 'action' => route('public.guest.store', $token),
-            'askNewsletter' => false, 'askEmail' => false, 'askBirthDate' => true, 'places' => null, 'sent' => false,
-            'membershipConsent' => $this->membershipConsent($event, Guests::roleKey($event), true),
-        ]);
-    }
-
-    public function acceptGuest(Request $request, string $token): View|RedirectResponse
-    {
-        $invitation = $this->guests->find($token);
-        $event = $invitation?->participation?->event;
-        if ($event === null) {
-            return view('public.confirm', ['token' => $token, 'form' => null]);
-        }
-        $data = $this->data($request, $this->answers->form($event, Guests::roleKey($event)), false, true);
-        if (($consent = $this->membershipConsent($event, Guests::roleKey($event), true)) !== null) {
-            $request->validate(['membership_consent' => ['accepted']], ['membership_consent.accepted' => __('event_memberships.consent_required')]);
-            $data['membership_consent'] = $consent;
-        }
-        try {
-            $this->guests->accept($invitation, $data);
-        } catch (RegistrationException $e) {
-            return back()->withInput()->withErrors(['event' => $e->getMessage()]);
-        }
-
-        return view('public.done', ['status' => 'done', 'note' => null, 'title' => $event->title]);
     }
 
     /**

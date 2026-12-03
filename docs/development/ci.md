@@ -167,6 +167,21 @@ blocks the merge even though *Documentation* itself is not a required check. **W
 changes, the matrix of `tests-docs-only` and the required checks change with it.** The other matrix job, *Upgrade*, has
 no stand-in: do not make its checks required.
 
+**Why not from the job *Documentation* itself (checked in December 2026).** It would save the four short jobs, but GitHub offers
+no way that works for every pull request:
+
+- A required check is matched by the **name of a check run**, and every job – every entry of a matrix – reports exactly
+  one check run under its one name. The job *Documentation* can therefore report its own name, never four.
+- Making *Documentation* a matrix of four entries named `Tests (PHP …)` runs the Markdown lint and the link check four
+  times, takes away the name *Documentation* and, in a full run, gives two check runs of the same name on one commit
+  (the stand-in and the real test) – a rule set could then take the passed stand-in for the failed test. A matrix that
+  exists only in the fast path is the job `tests-docs-only` again, only harder to read.
+- The job could create the four check runs itself through the Checks API, but that needs the permission
+  `checks: write`, which the token of a pull request **from a fork** never has: the checks of every contribution from a
+  fork would wait for ever.
+
+So `tests-docs-only` stays: four jobs of a few seconds that start after *Documentation* and report its result.
+
 #### The documentation check
 
 The job **Documentation (Markdown lint, links, languages)** works offline (no link to the internet is followed):
@@ -220,6 +235,31 @@ request. A maintainer sets once (*Settings* → *Rules* and *Settings* → *Acti
 - **Actions:** *Allow GitHub Actions to create and approve pull requests* on, so that *Update develop after a release*
   can open that pull request. A pull request opened with the `GITHUB_TOKEN` starts no CI run; close and reopen it to get
   one.
+
+## Code style, static analysis and accessibility
+
+The job **Code style, static analysis, audit** (`quality`) runs, in this order: `composer validate --strict`, Pint
+(`vendor/bin/pint --test`), PHPStan (`vendor/bin/phpstan analyse --memory-limit=1G`: level 10 with Larastan, the strict
+rules and the disallowed calls; the errors of the older code in `phpstan-baseline.neon`, which only shrinks), Rector as
+a dry run (`vendor/bin/rector --dry-run`: fails when `rector.php` would still rewrite code) and `composer audit`. The
+rules, the baseline and how it is reduced: [guidelines, section 3](guidelines.md#3-foundations-and-standards).
+PHPStan needs about a minute and stays within 1 GB per process; Rector about two minutes (its cache lives in
+`/tmp/rector` and is not kept between runs).
+
+The job **GUI tests (phone and desktop)** (`gui`) runs `tests/e2e` with Playwright against the Docker image.
+`accessibility.spec.ts` checks the pages with axe-core for WCAG 2.2 AA (tags `wcag2a`, `wcag2aa`, `wcag21a`,
+`wcag21aa`, `wcag22aa`): the start page, login and code page, the sign-up, a public form (also with its error messages)
+and the calendar; the portal of a demo legal guardian (overview, a child, profile, emergency contacts); and pages of
+the admin interface (dashboard, people, new person, events, invoices, organisation settings). The job creates the login
+links (`KASMIN_A11Y_PORTAL_*`, `KASMIN_A11Y_ADMIN_*`); without them the portal and admin parts are skipped. Every
+violation is listed with its rule, element and HTML; known exceptions go into `EXCEPTIONS` in the spec, with a reason.
+
+Locally, against a running instance (e.g. `php artisan serve` with demo data):
+
+```sh
+npm ci && npx playwright install chromium
+KASMIN_URL=http://127.0.0.1:8000 npx playwright test tests/e2e/accessibility.spec.ts
+```
 
 ## Test matrix
 

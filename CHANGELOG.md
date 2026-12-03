@@ -501,6 +501,34 @@ import (review 0.43, G7).
   tool), `BankImportBellTest` (lifecycle over two persons, other file and other account, German text, no bank data);
   webhoster suite: a document of 8 MB over MCP.
 
+<!-- package 06 tools -->
+
+Quality tools of the technology package: Rector, PHPStan level 10 with a baseline, accessibility checks with axe-core.
+
+### Added (package 06)
+
+- **Rector** with rector-laravel (`rector.php`): PHP up to 8.3, Laravel up to 13 (properties stay properties, no move to
+  attributes), dead code, code quality, Laravel code quality and collections. Applied once to `app/`, `config/`,
+  `database/`, `routes/` and `tests/` (310 files: typed class constants, first-class callables, `latest()`/`oldest()`,
+  `to_route()`, `??=`, removed unused variables, …); rules that change behaviour or only churn are skipped with their
+  reason. The CI job *Code style, static analysis, audit* runs `vendor/bin/rector --dry-run`.
+- **Accessibility checks** (WCAG 2.2 AA, axe-core via `@axe-core/playwright`) in the GUI tests at phone and desktop size:
+  start page, login, code page, sign-up, a public form (also with errors), calendar, the portal of a legal guardian and
+  pages of the admin interface. Known exceptions have one place (`EXCEPTIONS` in `tests/e2e/accessibility.spec.ts`);
+  there are none.
+- **Disallowed calls** (spaze/phpstan-disallowed-calls): debug output, `exit`/`die`, `env()` outside `config/`,
+  `eval`/`extract`, program execution, `phpinfo`, `putenv` and starting processes, each allowed only where needed.
+
+### Changed (package 06)
+
+- **PHPStan level 10** (was 8) with the **strict rules**; the 6,169 errors of the existing code are in
+  `phpstan-baseline.neon`, which only shrinks (`reportUnmatchedIgnoredErrors`); new code is checked in full.
+- **Contrast of the buttons:** white text on the Kasmin green had 3.4:1 (WCAG AA needs 4.5:1); the button greens of the
+  portal and the public pages are darker (5.1:1, hover 6.7:1). The logo keeps its colour.
+- Developer guidelines (de/en): Rector and axe-core are part of the CI (no longer *planned*), the PHPStan level, the
+  baseline and how it is reduced, the disallowed calls. `ci.md`: what the quality and GUI jobs check, and why the
+  fast path keeps the job `tests-docs-only` (the job *Documentation* cannot report the four required test checks).
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

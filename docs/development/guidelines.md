@@ -47,17 +47,41 @@ here and a tool contradict each other, the rule wins and the tool is adjusted.
 | Framework | [Laravel](https://laravel.com/docs) (conventions of the official documentation), [Filament](https://filamentphp.com/docs) for the administration, [Livewire](https://livewire.laravel.com/docs) + Blade for the portal |
 | Autoloading | [PSR-4](https://www.php-fig.org/psr/psr-4/) |
 | Code style | [PER Coding Style 2.0](https://www.php-fig.org/per/coding-style/), checked with **Laravel Pint** (preset `laravel`) |
-| Static analysis | **PHPStan / Larastan**, level 8, step by step to 9 and 10 (with a baseline) |
-| Modernisation | **Rector** with the rules for PHP and Laravel (dry run in the CI; *planned*) |
+| Static analysis | **PHPStan / Larastan**, level **10** with the **strict rules** and **disallowed calls**; the errors of the older code are in a baseline that only shrinks (below) |
+| Modernisation | **Rector** with the rules for PHP 8.3 and Laravel 13, dead code and code quality (`rector.php`; dry run in the CI) |
 | Tests | **PHPUnit** + **ParaTest**, browser tests with **Playwright** |
 | Security | [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) **level 2**, [OWASP Top 10](https://owasp.org/Top10/), [OWASP Laravel Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Laravel_Cheat_Sheet.html) |
 | Data protection | GDPR: data minimisation, right of access (Art. 15), erasure/anonymisation (Art. 17), data portability (Art. 20) |
-| Accessibility | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level **AA**, checked with **axe-core** in the browser tests (*planned*) |
+| Accessibility | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level **AA**, checked with **axe-core** in the browser tests (`tests/e2e/accessibility.spec.ts`) |
 | Versions | [Semantic Versioning 2.0.0](https://semver.org) (details: [`versioning.md`](versioning.md)) |
 | Changelog | [Keep a Changelog 1.1](https://keepachangelog.com/en/1.1.0/) |
 | Dependencies | `composer audit`, `npm audit`, **Dependabot** (Composer, npm, GitHub Actions) |
 
-Tools marked *planned* are decided but not yet part of the CI; until then the rule applies without the automatic check.
+All these tools run in the CI ([`ci.md`](ci.md)); a pull request passes only when they pass.
+
+**PHPStan baseline.** `phpstan-baseline.neon` lists the errors that the older code had when the level was raised to 10
+and the strict rules came in. It never grows:
+
+- New code is checked in full: a new error is reported even in a file of the baseline (the baseline counts the errors
+  of each kind per file; one more fails the run). Never add an error to the baseline – fix it, or, where PHPStan is
+  wrong, ignore that one line with `@phpstan-ignore <identifier>` and a reason.
+- `reportUnmatchedIgnoredErrors` is on: when an error of the baseline is fixed, the run fails until its entry is
+  removed, so the baseline only shrinks. After fixing errors run
+  `vendor/bin/phpstan analyse --generate-baseline` and commit the smaller file (check in the diff that only entries
+  disappeared).
+- Step by step: whoever changes a file fixes its entries in the baseline as well, where it is little work; larger
+  areas (e.g. the types of the arrays of a module) come as a change of their own.
+
+**Disallowed calls** (`phpstan.neon`): debug output (`dd`, `dump`, `var_dump`, `print_r`/`var_export` without
+`true`), `exit`/`die` (only in the command-line scripts of the CI), `env()` outside `config/`, `eval`/`extract`,
+the program execution functions (`exec`, `shell_exec`, `system`, `passthru`, `proc_open`, `popen`; only two tests),
+`phpinfo` (only the system page of the administrators), `putenv` (only tests) and starting processes outside
+`App\Support\System\Cron`. A new exception names the file in `allowIn` with a reason.
+
+**Rector** (`rector.php`): the CI runs `vendor/bin/rector --dry-run`; code that Rector would rewrite fails the check –
+run `vendor/bin/rector`, review and commit the result. Rules that change behaviour or only rewrite much code without a
+gain are skipped in `rector.php`, each with its reason. When the oldest supported PHP or Laravel version rises, the
+sets in `rector.php` rise with it.
 
 ## 4. Structure of the code
 
@@ -115,8 +139,10 @@ Tools marked *planned* are decided but not yet part of the CI; until then the ru
   SQLite – pull requests with the oldest supported PHP version and the PHP version of the Docker image (8.3 and 8.5),
   `develop` and the weekly run with all of them and the experimental next one (see [`ci.md`](ci.md)).
 - **Webhoster limits:** a test suite of its own checks heavy operations with 128 MB and 30 seconds.
-- **Browser tests** at phone and desktop size, with **axe-core** for accessibility (*planned*).
-- Before every push: Pint, PHPStan, the affected tests. Before every release: the whole suite.
+- **Browser tests** at phone and desktop size, with **axe-core** for accessibility (WCAG 2.2 AA: public pages, portal,
+  pages of the administration). Known exceptions are listed in one place, `EXCEPTIONS` in
+  `tests/e2e/accessibility.spec.ts`, each with its reason.
+- Before every push: Pint, PHPStan, Rector (dry run), the affected tests. Before every release: the whole suite.
 - **Review before and after every release:** an independent review for bugs and security holes (with the ASVS
   checklist); findings before the release are fixed, findings after it come as a PATCH release.
 

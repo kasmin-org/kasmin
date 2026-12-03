@@ -37,7 +37,7 @@ final class CloudflareIps
     public const int MAX_RANGES = 200;
 
     /** An answer larger than this is no list of Cloudflare (review after 0.52; the real one has about 1.5 KB). */
-    public const MAX_BYTES = 65536;
+    public const int MAX_BYTES = 65536;
 
     /** @return list<string> the stored ranges (empty: none yet) */
     public static function ranges(): array

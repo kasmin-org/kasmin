@@ -257,7 +257,7 @@ class SimpleInstallTest extends TestCase
         $old = "AddHandler php83-cgi .php\nRewriteEngine On\nRewriteCond %{REQUEST_FILENAME} -f\nRewriteRule ^.*$ - [L]\n<IfModule mod_rewrite.c>\n  rewriteengine off\n  RewriteBase /old/\n</IfModule>\n";
         $merged = \ks_merge_htaccess($old, $kasmin);
 
-        $active = array_values(array_filter(array_map('trim', explode("\n", $merged)), fn (string $line): bool => $line !== '' && ! str_starts_with($line, '#')));
+        $active = array_values(array_filter(array_map(trim(...), explode("\n", $merged)), fn (string $line): bool => $line !== '' && ! str_starts_with($line, '#')));
         $rewrite = array_values(array_filter($active, fn (string $line): bool => stripos($line, 'Rewrite') === 0));
         $this->assertSame(['RewriteEngine On', 'RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]', 'RewriteCond %{REQUEST_FILENAME} -f', 'RewriteRule ^\.well-known/ - [L]', 'RewriteRule ^(?!public/)(.*)$ public/$1 [L]'], $rewrite, 'only Kasmin\'s rewrite lines are active');
         $this->assertContains('AddHandler php83-cgi .php', $active, 'the PHP version of the hoster stays');

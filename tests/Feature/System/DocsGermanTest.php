@@ -12,7 +12,7 @@ use Tests\TestCase;
 class DocsGermanTest extends TestCase
 {
     /** The sections of the documentation that must exist in both languages (also checked by tests/ci/check-docs.php). */
-    private const SECTIONS = ['admin', 'getting-started', 'portal'];
+    private const array SECTIONS = ['admin', 'getting-started', 'portal'];
 
     public function test_every_page_exists_in_both_languages(): void
     {

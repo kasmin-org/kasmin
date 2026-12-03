@@ -5,3 +5,65 @@
 @source '../../../../app/Livewire/**/*';
 @source '../../../views/filament/**/*';
 @source '../../../views/livewire/**/*';
+
+/*
+ * 02d: the top bar fits on every common screen width without scrolling. From 1024 px (where the areas move into the
+ * bar) up to 1439 px the search field is a button that opens it as an overlay; the field stays in the page, visually
+ * hidden, so Ctrl+K / Cmd+K and the Tab key still reach it and open it.
+ */
+.fi-topbar .kasmin-search-toggle {
+    display: none;
+}
+
+@media (width >= 64rem) and (width < 90rem) {
+    .fi-topbar .kasmin-search-toggle {
+        display: flex;
+    }
+
+    .fi-topbar .fi-global-search-ctn {
+        position: relative;
+    }
+
+    .fi-topbar .fi-global-search {
+        position: absolute;
+        inset-inline-end: 0;
+        top: 50%;
+        translate: 0 -50%;
+        z-index: 10;
+        width: 20rem;
+    }
+
+    .fi-topbar .fi-global-search:not(:focus-within) {
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/* Up to 1279 px the areas show their names without icons, so that the longer English names fit as well. */
+@media (width >= 64rem) and (width < 80rem) {
+    [data-areas] .fi-tabs-item > .fi-icon {
+        display: none;
+    }
+}
+
+/*
+ * 02d: a tighter navigation on the left on computers, so that the pages of an area fit on a laptop screen
+ * (1366 × 768) without a scroll bar. Only an area with more pages than fit (e.g. Accounting) still scrolls.
+ */
+@media (width >= 64rem) {
+    .fi-sidebar-nav {
+        padding-block: 1rem;
+        row-gap: 1rem;
+    }
+
+    .fi-sidebar-nav-groups {
+        row-gap: 1rem;
+    }
+
+    .fi-sidebar-item-btn {
+        padding-block: 0.375rem;
+    }
+}

@@ -1,0 +1,445 @@
+<?php
+
+namespace Tests\Feature\System;
+
+use App\Filament\Pages\GlobalSettingsPage;
+use App\Models\AuditEvent;
+use App\Models\Person;
+use App\Models\Role;
+use App\Models\SystemNotification;
+use App\Support\Auth\LoginLinks;
+use App\Support\Install\Defaults;
+use App\Support\Proxy\CloudflareIps;
+use App\Support\Proxy\Proxy;
+use App\Support\Proxy\ProxyMonitor;
+use App\Support\Settings;
+use App\Support\System\CronTasks;
+use App\Support\System\SystemStatus;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+/**
+ * 02g: Kasmin behind a reverse proxy or Cloudflare – which headers are trusted from whom, the list of Cloudflare, the checks
+ * of the setting, and the settings page.
+ */
+class ProxyTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** Two ranges of Cloudflare as its API answers them. */
+    private const ANSWER = ['success' => true, 'errors' => [], 'messages' => [], 'result' => [
+        'ipv4_cidrs' => ['173.245.48.0/20', '104.16.0.0/13'], 'ipv6_cidrs' => ['2400:cb00::/32'], 'etag' => 'abc',
+    ]];
+
+    private const CLOUDFLARE = '173.245.48.10';
+
+    private const VISITOR = '203.0.113.7';
+
+    private ?string $cache = null;
+
+    /** What Cloudflare answers in this test (Http::fake keeps the first stub of an address, so the answer is swapped here). */
+    private mixed $answer = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->artisan('kasmin:upgrade', ['--no-backup' => true])->run(); // @phpstan-ignore method.nonObject
+        app(Defaults::class)->install('en');
+        app()->setLocale('en');
+        $this->answer = Http::response(self::ANSWER);
+        Http::fake([CloudflareIps::URL => fn () => $this->answer]);
+        Http::preventStrayRequests();
+        // What a controller sees of the request.
+        Route::get('/proxy-probe', fn (Request $request) => response()->json([
+            'ip' => $request->ip(), 'secure' => $request->isSecure(), 'host' => $request->getHost(), 'port' => $request->getPort(),
+        ]));
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->cache !== null) {
+            @unlink($this->cache);
+            @unlink($this->cache.'.cloudflare');
+            @rmdir(dirname($this->cache));
+        }
+        Request::setTrustedProxies([], 0);
+        parent::tearDown();
+    }
+
+    private function useCacheFile(): string
+    {
+        $dir = sys_get_temp_dir().'/kasmin-proxy-'.bin2hex(random_bytes(4));
+        mkdir($dir);
+        $this->cache = $dir.'/kasmin-proxy.php';
+        config(['kasmin.proxy_cache' => $this->cache]);
+
+        return $this->cache;
+    }
+
+    private function proxy(string $type, string $addresses = ''): void
+    {
+        Settings::set(Proxy::ENABLED, '1');
+        Settings::set(Proxy::TYPE, $type);
+        Settings::set(Proxy::ADDRESSES, $addresses);
+        app(Proxy::class)->refresh();
+    }
+
+    private function storeCloudflareList(): void
+    {
+        $this->answer = Http::response(self::ANSWER);
+        $this->assertTrue(CloudflareIps::refresh());
+    }
+
+    /** @param  array<string, mixed>|string  $body */
+    private function cloudflareAnswers(array|string $body, int $status = 200): void
+    {
+        $this->answer = Http::response($body, $status);
+    }
+
+    /**
+     * With the full address: a relative one is completed with the host of the request before (which may be forwarded).
+     *
+     * @param  array<string, string>  $headers
+     * @return array{ip: string, secure: bool, host: string, port: int}
+     */
+    private function probe(string $from, array $headers): array
+    {
+        /** @var array{ip: string, secure: bool, host: string, port: int} */
+        return $this->flushHeaders()->withServerVariables(['REMOTE_ADDR' => $from])->withHeaders($headers)->get('http://localhost/proxy-probe')->assertOk()->json();
+    }
+
+    private function administrator(string $email = 'admin@example.org'): Person
+    {
+        $person = Person::factory()->create(['locale' => 'en']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+
+        return self::loginAddress($person->id, $email);
+    }
+
+    /** @return array<string, array{0: string, 1: string, 2: array<string, string>, 3: string, 4: bool}> type, from, headers, address, https */
+    public static function requests(): array
+    {
+        $spoof = ['X-Forwarded-For' => '198.51.100.1', 'X-Real-IP' => '198.51.100.1', 'CF-Connecting-IP' => '198.51.100.1', 'X-Forwarded-Proto' => 'https'];
+
+        return [
+            'nginx: X-Forwarded-For and the scheme from the proxy' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
+            'nginx: X-Real-IP without X-Forwarded-For' => ['nginx', '10.0.0.5', ['X-Real-IP' => self::VISITOR], self::VISITOR, false],
+            'nginx: an address the browser put in front is not taken' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1, '.self::VISITOR], self::VISITOR, false],
+            'nginx: a range of the setting' => ['nginx', '172.18.0.3', ['X-Forwarded-For' => self::VISITOR], self::VISITOR, false],
+            'nginx: headers of anybody else are ignored' => ['nginx', '192.0.2.44', $spoof, '192.0.2.44', false],
+            'nginx: CF-Connecting-IP is not an nginx header' => ['nginx', '10.0.0.5', ['CF-Connecting-IP' => self::VISITOR], '10.0.0.5', false],
+            'apache: X-Forwarded-For' => ['apache', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
+            'apache: headers of anybody else are ignored' => ['apache', '192.0.2.44', $spoof, '192.0.2.44', false],
+            'caddy' => ['caddy', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
+            'traefik' => ['traefik', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
+            'traefik: headers of anybody else are ignored' => ['traefik', '192.0.2.44', $spoof, '192.0.2.44', false],
+            'haproxy' => ['haproxy', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
+            'haproxy: X-Real-IP is not taken' => ['haproxy', '10.0.0.5', ['X-Real-IP' => self::VISITOR], '10.0.0.5', false],
+            'other' => ['other', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
+            'other: headers of anybody else are ignored' => ['other', '192.0.2.44', $spoof, '192.0.2.44', false],
+            'cloudflare: CF-Connecting-IP, not X-Forwarded-For' => ['cloudflare', self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR, 'X-Forwarded-For' => '198.51.100.1', 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
+            'cloudflare: IPv6 range' => ['cloudflare', '2400:cb00::1', ['CF-Connecting-IP' => self::VISITOR], self::VISITOR, false],
+            'cloudflare: without CF-Connecting-IP the connection counts' => ['cloudflare', self::CLOUDFLARE, ['X-Forwarded-For' => '198.51.100.1'], self::CLOUDFLARE, false],
+            'cloudflare: headers of anybody else are ignored' => ['cloudflare', '192.0.2.44', $spoof, '192.0.2.44', false],
+            'cloudflare: the local proxy address of another kind is not trusted' => ['cloudflare', '10.0.0.5', $spoof, '10.0.0.5', false],
+        ];
+    }
+
+    /** @param  array<string, string>  $headers */
+    #[DataProvider('requests')]
+    public function test_each_kind_of_proxy_is_trusted_with_its_headers_and_only_from_its_addresses(string $type, string $from, array $headers, string $address, bool $https): void
+    {
+        $this->storeCloudflareList();
+        $this->proxy($type, $type === 'cloudflare' ? '' : '10.0.0.5, 172.18.0.0/16');
+
+        $seen = $this->probe($from, $headers);
+
+        $this->assertSame([$address, $https], [$seen['ip'], $seen['secure']]);
+    }
+
+    public function test_the_host_and_port_are_taken_only_from_the_kinds_that_send_them_and_with_the_value_of_the_nearest_proxy(): void
+    {
+        $headers = ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Host' => 'evil.example, kasmin.example', 'X-Forwarded-Port' => '8443', 'X-Forwarded-Proto' => 'http, https'];
+        $this->proxy('apache', '10.0.0.5');
+        $seen = $this->probe('10.0.0.5', $headers);
+        // Apache appends to what the browser sent: the last value is the one of the proxy.
+        $this->assertSame(['kasmin.example', true, 443], [$seen['host'], $seen['secure'], $seen['port']]);
+
+        $this->proxy('other', '10.0.0.5');
+        $this->assertSame(['kasmin.example', 8443], [($seen = $this->probe('10.0.0.5', $headers))['host'], $seen['port']]);
+
+        foreach (['haproxy', 'nginx'] as $type) {
+            $this->proxy($type, '10.0.0.5');
+            $this->assertSame('localhost', $this->probe('10.0.0.5', $headers)['host'], $type.' sends no X-Forwarded-Host');
+        }
+        $this->storeCloudflareList();
+        $this->proxy('cloudflare');
+        $this->assertSame('localhost', $this->probe(self::CLOUDFLARE, $headers + ['CF-Connecting-IP' => self::VISITOR])['host']);
+    }
+
+    public function test_without_a_list_of_cloudflare_no_header_of_cloudflare_is_trusted_and_the_status_says_so(): void
+    {
+        $this->proxy('cloudflare');
+
+        $this->assertSame(self::CLOUDFLARE, $this->probe(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR])['ip']);
+        $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'proxy');
+        $this->assertSame('warning', $check['status'] ?? null);
+        $this->assertStringContainsString('no list of its addresses yet', (string) ($check['detail'] ?? ''));
+    }
+
+    public function test_the_environment_alone_works_as_before_and_adds_its_addresses_to_the_setting(): void
+    {
+        config(['kasmin.trusted_proxies' => '10.0.0.9, not-an-address']);
+        app(Proxy::class)->refresh();
+        // No setting: every X-Forwarded-* header of these addresses, as before 02g.
+        $seen = $this->probe('10.0.0.9', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Host' => 'kasmin.example', 'X-Forwarded-Proto' => 'https']);
+        $this->assertSame([self::VISITOR, 'kasmin.example', true], [$seen['ip'], $seen['host'], $seen['secure']]);
+        $this->assertSame('192.0.2.44', $this->probe('192.0.2.44', ['X-Forwarded-For' => self::VISITOR])['ip']);
+        $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'proxy');
+        $this->assertSame('warning', $check['status'] ?? null);
+        $this->assertStringContainsString('not-an-address', (string) ($check['detail'] ?? ''));
+
+        // With the setting: the addresses of both, the headers of the chosen kind.
+        $this->proxy('nginx', '10.0.0.5');
+        $this->assertSame(self::VISITOR, $this->probe('10.0.0.5', ['X-Forwarded-For' => self::VISITOR])['ip']);
+        $seen = $this->probe('10.0.0.9', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Host' => 'kasmin.example']);
+        $this->assertSame([self::VISITOR, 'localhost'], [$seen['ip'], $seen['host']]);
+
+        // Cloudflare behind a proxy of the container: CF-Connecting-IP also from the addresses of the environment.
+        $this->storeCloudflareList();
+        $this->proxy('cloudflare');
+        $this->assertSame(self::VISITOR, $this->probe('10.0.0.9', ['CF-Connecting-IP' => self::VISITOR, 'X-Forwarded-For' => '198.51.100.1'])['ip']);
+        $this->assertSame(self::VISITOR, $this->probe(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR])['ip']);
+    }
+
+    public function test_switched_off_the_settings_trust_nothing(): void
+    {
+        $this->proxy('nginx', '10.0.0.5');
+        Settings::set(Proxy::ENABLED, '0');
+        app(Proxy::class)->refresh();
+
+        $this->assertSame('10.0.0.5', $this->probe('10.0.0.5', ['X-Forwarded-For' => self::VISITOR])['ip']);
+    }
+
+    public function test_the_settings_are_read_from_a_compiled_file_without_the_database(): void
+    {
+        $file = $this->useCacheFile();
+        $this->proxy('nginx', '10.0.0.5');
+        $this->assertFileExists($file);
+
+        // Changed behind its back: a new request still reads the file – no query of the settings.
+        DB::table('system_meta')->where('key', Proxy::ADDRESSES)->update(['value' => '10.0.0.6']);
+        DB::enableQueryLog();
+        $config = (new Proxy)->config();
+        $this->assertSame(['10.0.0.5'], $config['addresses']);
+        $this->assertSame([], array_filter(DB::getQueryLog(), fn (array $q) => str_contains($q['query'], 'system_meta')));
+
+        // The cron job writes it again (e.g. after a restored backup); a missing file is compiled from the database.
+        $this->artisan('kasmin:proxy:check')->assertSuccessful(); // @phpstan-ignore method.nonObject
+        $this->assertSame(['10.0.0.6'], (new Proxy)->config()['addresses']);
+        unlink($file);
+        $compiled = (new Proxy)->config();
+        $this->assertSame(['10.0.0.6'], $compiled['addresses']);
+        $this->assertFileExists($file);
+    }
+
+    public function test_the_list_of_cloudflare_is_checked_and_a_failure_keeps_the_last_one(): void
+    {
+        $this->storeCloudflareList();
+        $this->assertSame(['173.245.48.0/20', '104.16.0.0/13', '2400:cb00::/32'], CloudflareIps::ranges());
+        Http::assertSentCount(1);
+
+        $bad = [
+            'an address without prefix' => ['ipv4_cidrs' => ['173.245.48.1'], 'ipv6_cidrs' => []],
+            'everything' => ['ipv4_cidrs' => ['0.0.0.0/0'], 'ipv6_cidrs' => []],
+            'too wide' => ['ipv4_cidrs' => ['10.0.0.0/7'], 'ipv6_cidrs' => []],
+            'IPv6 in the IPv4 list' => ['ipv4_cidrs' => ['2400:cb00::/32'], 'ipv6_cidrs' => []],
+            'text' => ['ipv4_cidrs' => ['<script>'], 'ipv6_cidrs' => []],
+            'no IPv4 range' => ['ipv4_cidrs' => [], 'ipv6_cidrs' => ['2400:cb00::/32']],
+            'too many' => ['ipv4_cidrs' => array_map(fn (int $i) => "10.{$i}.0.0/16", range(0, 200)), 'ipv6_cidrs' => []],
+        ];
+        foreach ($bad as $why => $result) {
+            $this->cloudflareAnswers(['success' => true, 'result' => $result]);
+            $this->assertFalse(CloudflareIps::refresh(), $why);
+            $this->assertCount(3, CloudflareIps::ranges(), $why);
+        }
+        $this->cloudflareAnswers('', 500);
+        $this->assertFalse(CloudflareIps::refresh());
+        $this->assertSame('HTTP 500', CloudflareIps::error());
+        $this->cloudflareAnswers(['success' => false, 'errors' => [['message' => 'no']]]);
+        $this->assertFalse(CloudflareIps::refresh());
+        $this->assertCount(3, CloudflareIps::ranges());
+    }
+
+    public function test_the_list_is_fetched_once_a_day_retried_after_a_failure_and_an_old_one_is_reported_after_three_days(): void
+    {
+        $this->travelTo('2027-03-01 04:00');
+        $this->storeCloudflareList();
+        $this->proxy('cloudflare');
+        $this->cloudflareAnswers('', 503);
+        $this->travel(2)->hours();
+        $this->assertNull(CloudflareIps::refreshIfDue(), 'fetched less than a day ago');
+        $this->travel(20)->hours();
+        $this->assertFalse(CloudflareIps::refreshIfDue());
+        $this->travel(30)->minutes();
+        $this->assertNull(CloudflareIps::refreshIfDue(), 'Cloudflare chosen: again after an hour');
+        $this->travel(31)->minutes();
+        $this->assertFalse(CloudflareIps::refreshIfDue());
+
+        app(ProxyMonitor::class)->checkList();
+        $this->assertSame(0, SystemNotification::query()->where('key', ProxyMonitor::STALE)->count(), 'two days old: no warning yet');
+        $this->travelTo('2027-03-04 05:00');
+        $this->artisan('kasmin:proxy:check')->assertSuccessful(); // @phpstan-ignore method.nonObject
+        $warning = SystemNotification::query()->where('key', ProxyMonitor::STALE)->whereNull('resolved_at')->sole();
+        $this->assertSame('warning', $warning->level);
+        $this->assertStringContainsString('no newer one for 3 days', $warning->text('message', 'en'));
+        $this->assertSame(self::VISITOR, $this->probe(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR])['ip'], 'the old list stays in use');
+
+        $this->storeCloudflareList();
+        $this->artisan('kasmin:proxy:check')->assertSuccessful(); // @phpstan-ignore method.nonObject
+        $this->assertNotNull($warning->refresh()->resolved_at);
+    }
+
+    public function test_the_cron_job_has_the_task_and_without_cloudflare_it_retries_after_six_hours(): void
+    {
+        $this->assertNotNull(CronTasks::find('kasmin:proxy:check'));
+        $this->travelTo('2027-03-01 04:00');
+        $this->cloudflareAnswers('', 503);
+        $this->assertFalse(CloudflareIps::refreshIfDue());
+        $this->travel(5)->hours();
+        $this->assertNull(CloudflareIps::refreshIfDue());
+        $this->travel(1)->hours();
+        $this->assertFalse(CloudflareIps::refreshIfDue());
+        $this->assertSame([], CloudflareIps::ranges());
+        // No setting: no warning about the list.
+        app(ProxyMonitor::class)->checkList();
+        $this->assertSame(0, SystemNotification::query()->count());
+    }
+
+    public function test_requests_from_cloudflare_without_the_setting_are_reported_until_cloudflare_is_chosen(): void
+    {
+        $admin = $this->administrator();
+        $this->storeCloudflareList();
+        // Recorded during the last day: a session and an entry of the audit log from addresses of Cloudflare.
+        DB::table('sessions')->insert(['id' => 'abc', 'user_id' => null, 'ip_address' => self::CLOUDFLARE, 'user_agent' => 'x', 'payload' => '', 'last_activity' => now()->getTimestamp()]);
+        AuditEvent::query()->forceCreate(['occurred_at' => now()->subHours(3), 'actor_type' => 'system', 'action' => 'login.failed', 'ip' => '104.16.0.9']);
+        AuditEvent::query()->forceCreate(['occurred_at' => now()->subDays(3), 'actor_type' => 'system', 'action' => 'login.failed', 'ip' => '104.16.0.10']);
+
+        $this->assertSame(['104.16.0.9', self::CLOUDFLARE], ProxyMonitor::recordedCloudflareAddresses());
+        $this->artisan('kasmin:proxy:check', ['--now' => true])->assertSuccessful(); // @phpstan-ignore method.nonObject
+        $warning = SystemNotification::query()->where('key', ProxyMonitor::UNSET)->sole();
+        $this->assertSame('warning', $warning->level);
+        $this->assertStringContainsString('#proxy', (string) $warning->url);
+        $this->assertSame(1, DB::table('outgoing_mails')->where('to_address', 'admin@example.org')->where('subject', 'like', '%Requests come through Cloudflare%')->count());
+        // Mailed once, however often the cron job finds it again.
+        $this->artisan('kasmin:proxy:check', ['--now' => true])->assertSuccessful(); // @phpstan-ignore method.nonObject
+        $this->assertSame(1, DB::table('outgoing_mails')->where('subject', 'like', '%Requests come through Cloudflare%')->count());
+
+        // Visible on every page of the admin interface and in the system status until it is fixed.
+        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin')->assertOk()->assertSee('Requests come through Cloudflare')->assertSee('Open the proxy settings');
+        $this->assertSame('warning', collect(app(SystemStatus::class)->checks())->firstWhere('key', 'proxy_warning')['status'] ?? null);
+
+        Livewire::test(GlobalSettingsPage::class)->fillForm([Proxy::ENABLED => true, Proxy::TYPE => 'cloudflare'])->call('save')->assertHasNoFormErrors();
+        $this->assertNotNull($warning->refresh()->resolved_at);
+        $this->get('/admin')->assertOk()->assertDontSee('Requests come through Cloudflare');
+    }
+
+    public function test_cloudflare_chosen_but_no_request_through_it_for_a_day_is_reported(): void
+    {
+        $this->administrator();
+        $this->useCacheFile();
+        $this->travelTo('2027-03-01 10:00');
+        $this->storeCloudflareList();
+        $this->proxy('cloudflare');
+        Settings::set(Proxy::CHANGED_AT, now()->toIso8601String());
+        $monitor = app(ProxyMonitor::class);
+
+        $this->travel(12)->hours();
+        $monitor->checkUnused();
+        $this->assertSame(0, SystemNotification::query()->where('key', ProxyMonitor::UNUSED)->count(), 'chosen less than a day ago');
+        $this->travel(13)->hours();
+        $monitor->checkUnused();
+        $warning = SystemNotification::query()->where('key', ProxyMonitor::UNUSED)->whereNull('resolved_at')->sole();
+
+        // A request through Cloudflare notes the time in a file (no database); the next check resolves the warning.
+        $this->probe(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR]);
+        $this->assertFileExists($this->cache.'.cloudflare');
+        $this->assertNotNull(Proxy::cloudflareSeenAt());
+        $monitor->checkUnused();
+        $this->assertNotNull($warning->refresh()->resolved_at);
+
+        // A request from anybody else with the header does not count.
+        unlink($this->cache.'.cloudflare');
+        $this->probe('192.0.2.44', ['CF-Connecting-IP' => self::VISITOR]);
+        $this->assertFileDoesNotExist($this->cache.'.cloudflare');
+    }
+
+    public function test_the_login_of_an_administrator_through_cloudflare_is_checked_at_once(): void
+    {
+        $admin = $this->administrator();
+        $this->storeCloudflareList();
+        ['token' => $token] = app(LoginLinks::class)->issue($admin);
+        $this->withServerVariables(['REMOTE_ADDR' => self::CLOUDFLARE])->post('/login/link/'.$token)->assertRedirect('/admin');
+        $this->assertSame(1, SystemNotification::query()->where('key', ProxyMonitor::UNSET)->whereNull('resolved_at')->count());
+
+        // With Cloudflare chosen the login counts as a request through Cloudflare.
+        auth()->logout();
+        $this->proxy('cloudflare');
+        app(ProxyMonitor::class)->saved(['enabled' => false, 'type' => null, 'addresses' => '']);
+        ['token' => $token] = app(LoginLinks::class)->issue($admin);
+        $this->withServerVariables(['REMOTE_ADDR' => self::CLOUDFLARE])->withHeaders(['CF-Connecting-IP' => self::VISITOR])->post('/login/link/'.$token)->assertRedirect('/admin');
+        $this->assertNotNull(Settings::get(Proxy::SEEN_AT));
+        $this->assertStringContainsString(self::VISITOR, (string) DB::table('outgoing_mails')->latest('id')->value('html'), 'the notice of the login has the address of the visitor');
+        $this->assertSame(0, SystemNotification::query()->where('key', ProxyMonitor::UNSET)->whereNull('resolved_at')->count());
+    }
+
+    public function test_the_settings_page_checks_the_addresses_logs_the_change_and_fetches_the_list_for_cloudflare(): void
+    {
+        $this->actingAs($this->administrator())->withSession(['two_factor_passed' => true]);
+        Livewire::test(GlobalSettingsPage::class)->assertSchemaStateSet([Proxy::ENABLED => false])->assertFormFieldHidden(Proxy::TYPE)
+            ->fillForm([Proxy::ENABLED => true, Proxy::TYPE => 'nginx'])->assertFormFieldVisible(Proxy::ADDRESSES)
+            ->assertSee('proxy_set_header')
+            ->fillForm([Proxy::ADDRESSES => '127.0.0.1, 0.0.0.0/0, example.org'])->call('save')
+            ->assertHasFormErrors([Proxy::ADDRESSES])
+            ->fillForm([Proxy::ADDRESSES => ''])->call('save')->assertHasFormErrors([Proxy::ADDRESSES => 'required'])
+            ->fillForm([Proxy::ADDRESSES => " 127.0.0.1 ,172.18.0.0/16\n::1 "])->call('save')->assertHasNoFormErrors();
+        Settings::flush();
+        $this->assertSame(['1', 'nginx', '127.0.0.1, 172.18.0.0/16, ::1'], [Settings::get(Proxy::ENABLED), Settings::get(Proxy::TYPE), Settings::get(Proxy::ADDRESSES)]);
+        $entry = AuditEvent::query()->where('action', 'settings.proxy_changed')->sole();
+        $this->assertEquals(['before' => ['enabled' => false, 'type' => null, 'addresses' => ''], 'after' => ['enabled' => true, 'type' => 'nginx', 'addresses' => '127.0.0.1, 172.18.0.0/16, ::1']], $entry->changes);
+        $this->assertSame('system', $entry->category);
+
+        // Cloudflare: no field for addresses; the list is fetched at once.
+        $this->cloudflareAnswers(self::ANSWER);
+        Livewire::test(GlobalSettingsPage::class)->fillForm([Proxy::TYPE => 'cloudflare'])->assertFormFieldHidden(Proxy::ADDRESSES)
+            ->assertSee('CF-Connecting-IP')->call('save')->assertHasNoFormErrors()->assertNotified(__('proxy.fetched', ['count' => 3]));
+        Http::assertSentCount(1);
+        $this->assertSame(2, AuditEvent::query()->where('action', 'settings.proxy_changed')->count());
+        $this->assertSame(self::VISITOR, $this->probe(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR])['ip']);
+
+        // Saved again unchanged: no entry, no request.
+        Livewire::test(GlobalSettingsPage::class)->call('save')->assertHasNoFormErrors();
+        $this->assertSame(2, AuditEvent::query()->where('action', 'settings.proxy_changed')->count());
+        Http::assertSentCount(1);
+
+        // A failed fetch says so.
+        Settings::set(CloudflareIps::AT, now()->subDays(2)->toIso8601String());
+        $this->cloudflareAnswers('', 502);
+        Livewire::test(GlobalSettingsPage::class)->fillForm([Proxy::ENABLED => false])->call('save')
+            ->fillForm([Proxy::ENABLED => true, Proxy::TYPE => 'cloudflare'])->call('save')->assertHasNoFormErrors()
+            ->assertNotified(__('proxy.fetch_failed', ['error' => 'HTTP 502']));
+    }
+
+    public function test_the_addresses_of_the_setting_and_of_the_environment_are_checked(): void
+    {
+        $this->assertSame(['valid' => ['127.0.0.1', '10.0.0.0/8', 'fd00::/16'], 'invalid' => ['10.0.0.0/7', 'fd00::/15', 'x', '1.2.3.4/33']],
+            Proxy::parse('127.0.0.1 10.0.0.0/8; fd00::/16, 10.0.0.0/7 fd00::/15 x 1.2.3.4/33'));
+        $this->assertSame(['valid' => ['0.0.0.0/0', 'PRIVATE_SUBNETS'], 'invalid' => ['*']], Proxy::parse('0.0.0.0/0, private_subnets, *', strict: false));
+    }
+}

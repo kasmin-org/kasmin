@@ -9,6 +9,7 @@ use App\Support\Forms\FieldLabels;
 use App\Support\Install\Requirements;
 use App\Support\Mail\Sender;
 use App\Support\People\MembershipOverlaps;
+use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Illuminate\Support\Carbon;
@@ -215,6 +216,7 @@ class SystemStatus
 
         $checks = [...$checks, ...FieldLabels::checks()]; // R14: forms with a label twice from before 0.34
         $checks = [...$checks, ...MembershipOverlaps::checks()]; // 02b: memberships at the same time from before 02b
+        $checks = [...$checks, ...ProxyMonitor::checks()]; // 02g: reverse proxy and Cloudflare, with the open warnings
 
         return array_values(array_filter($checks, fn ($c) => $c['key'] !== 'requirements' || $c['status'] === 'ok'));
     }

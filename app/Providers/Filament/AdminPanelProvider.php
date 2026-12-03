@@ -11,7 +11,9 @@ use App\Http\Middleware\RequireSecondFactor;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\NotificationBell;
 use App\Livewire\SystemNotificationsPopup;
+use App\Support\Auth\Permissions;
 use App\Support\Mail\Sender;
+use App\Support\Proxy\ProxyMonitor;
 use App\Support\System\Docs;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
@@ -62,6 +64,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Sender::testAddress() !== null ? view('filament.test-mode', ['address' => Sender::testAddress()]) : '')
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Livewire::mount(SystemNotificationsPopup::class))
+            // 02g: a proxy setting that does not fit the requests stays visible for administrators until it is fixed.
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Permissions::administrator() && ($warnings = ProxyMonitor::open())->isNotEmpty()
+                ? view('filament.proxy-warning', ['warnings' => $warnings, 'url' => ProxyMonitor::settingsUrl()]) : '')
             // 0.46: the bell with the notifications for the person itself (a letters PDF is ready), polling while one is made.
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => Livewire::mount(NotificationBell::class))
             ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_AFTER, fn () => view('filament.help-link', ['url' => Docs::forRoute(request()->route()?->getName())]))

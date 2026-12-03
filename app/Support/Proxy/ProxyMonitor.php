@@ -1,0 +1,263 @@
+<?php
+
+namespace App\Support\Proxy;
+
+use App\Models\Person;
+use App\Models\SystemNotification;
+use App\Support\Audit\Audit;
+use App\Support\Settings;
+use App\Support\System\Docs;
+use App\Support\System\SystemNotifications;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpFoundation\IpUtils;
+
+/**
+ * Whether the proxy setting fits the requests (02g). Not on every request: once a night the cron job compares the addresses
+ * Kasmin recorded during the last day (sessions, audit log) with the list of Cloudflare, and the login of an administrator
+ * checks the address of its own request.
+ *
+ *   requests from Cloudflare, setting not "Cloudflare"  → warning UNSET  (limits count per Cloudflare server)
+ *   setting "Cloudflare", no request through it a day   → warning UNUSED (headers trusted needlessly)
+ *   setting "Cloudflare", list missing or 3 days old     → warning STALE
+ *
+ * Each warning is a system notification (mailed once to the administrators) and a yellow notice on every page of the admin
+ * interface and in the system status, until it is fixed; it resolves itself then.
+ */
+final class ProxyMonitor
+{
+    public const UNSET = 'proxy_cloudflare_unset';
+
+    public const UNUSED = 'proxy_cloudflare_unused';
+
+    public const STALE = 'proxy_cloudflare_list';
+
+    /** At most this many recorded addresses per source are compared each night. */
+    private const CHECKED = 5000;
+
+    public function __construct(private readonly SystemNotifications $notifications) {}
+
+    public static function cloudflareChosen(): bool
+    {
+        return Settings::bool(Proxy::ENABLED) && Settings::get(Proxy::TYPE) === 'cloudflare';
+    }
+
+    /** The section of the global settings. */
+    public static function settingsUrl(): string
+    {
+        return url('/admin/settings/global').'#proxy';
+    }
+
+    /** The section of the documentation (an anchor in both languages). */
+    public static function docsUrl(?string $locale = null): string
+    {
+        return Docs::url('admin/hosting', $locale).'#reverse-proxy';
+    }
+
+    /** Once a night (cron job): the three checks. */
+    public function nightly(): void
+    {
+        $this->checkRecorded();
+        $this->checkUnused();
+        $this->checkList();
+    }
+
+    /** Addresses recorded during the last day that belong to Cloudflare. */
+    public function checkRecorded(): void
+    {
+        if (self::cloudflareChosen()) {
+            $this->notifications->resolve(self::UNSET);
+
+            return;
+        }
+        $found = self::recordedCloudflareAddresses();
+        $found === [] ? $this->notifications->resolve(self::UNSET) : $this->raiseUnset(count($found));
+    }
+
+    /** Cloudflare chosen a day ago or longer, and no request or login through it during the last day. */
+    public function checkUnused(): void
+    {
+        if (! self::cloudflareChosen() || CloudflareIps::ranges() === []) {
+            $this->notifications->resolve(self::UNUSED);
+
+            return;
+        }
+        $changed = Settings::get(Proxy::CHANGED_AT);
+        if ($changed !== null && $changed !== '' && now()->subDay()->lt($changed)) {
+            return; // chosen less than a day ago
+        }
+        $seen = Proxy::cloudflareSeenAt();
+        if ($seen !== null && $seen->gt(now()->subDay())) {
+            $this->notifications->resolve(self::UNUSED);
+        } else {
+            $this->raise(self::UNUSED, 'unused', []);
+        }
+    }
+
+    /** Cloudflare chosen, but its list is missing or older than CloudflareIps::STALE_DAYS days. */
+    public function checkList(): void
+    {
+        if (self::cloudflareChosen() && CloudflareIps::stale()) {
+            $at = CloudflareIps::fetchedAt();
+            $this->raise(self::STALE, $at === null ? 'none' : 'stale', ['date' => $at?->isoFormat('L') ?? '–', 'days' => CloudflareIps::STALE_DAYS, 'error' => CloudflareIps::error() ?? '–']);
+        } else {
+            $this->notifications->resolve(self::STALE);
+        }
+    }
+
+    /**
+     * The login of an administrator: its own request is checked at once (LoginController). Through Cloudflare without the
+     * setting → warning; with the setting → noted as seen.
+     */
+    public function atAdminLogin(Person $person, Request $request): void
+    {
+        if (! $person->isAdministrator()) {
+            return;
+        }
+        $connection = Proxy::connection($request);
+        // Cloudflare's header used: the connection came from Cloudflare, or from a proxy of KASMIN_TRUSTED_PROXIES behind it.
+        $resolved = self::cloudflareChosen() && $request->headers->has('CF-Connecting-IP') && $request->ip() !== $connection;
+        if (! $resolved && ! CloudflareIps::contains($connection)) {
+            return;
+        }
+        if (self::cloudflareChosen()) {
+            Settings::set(Proxy::SEEN_AT, now()->toIso8601String());
+            $this->notifications->resolve(self::UNUSED);
+        } else {
+            $this->raiseUnset(1);
+        }
+    }
+
+    /**
+     * The proxy settings were saved (admin interface): audit log with the old and the new values, the time of the change, the
+     * list of Cloudflare at once when Cloudflare is chosen and the list is missing or older than a day, the compiled settings,
+     * and the warnings that the change fixed.
+     *
+     * @param  array{enabled: bool, type: string|null, addresses: string}  $before
+     * @return bool|null whether the list of Cloudflare was fetched; null: not needed
+     */
+    public function saved(array $before): ?bool
+    {
+        $after = self::current();
+        if ($after === $before) {
+            return null;
+        }
+        Settings::set(Proxy::CHANGED_AT, now()->toIso8601String());
+        Audit::record('settings.proxy_changed', null, ['before' => $before, 'after' => $after], ['section' => 'global']);
+        $fetched = null;
+        if (self::cloudflareChosen()) {
+            $at = CloudflareIps::fetchedAt();
+            if ($at === null || $at->lt(now()->subDay())) {
+                $fetched = CloudflareIps::refresh();
+            }
+            $this->notifications->resolve(self::UNSET);
+        } else {
+            $this->notifications->resolve(self::UNUSED);
+        }
+        app(Proxy::class)->refresh();
+        $this->checkList();
+
+        return $fetched;
+    }
+
+    /** @return array{enabled: bool, type: string|null, addresses: string} */
+    public static function current(): array
+    {
+        $enabled = Settings::bool(Proxy::ENABLED);
+
+        return ['enabled' => $enabled, 'type' => $enabled ? Settings::get(Proxy::TYPE) : null, 'addresses' => $enabled ? (string) Settings::get(Proxy::ADDRESSES) : ''];
+    }
+
+    /**
+     * The distinct addresses of the last day (sessions in the database, audit log) that are Cloudflare's.
+     *
+     * @return list<string>
+     */
+    public static function recordedCloudflareAddresses(): array
+    {
+        $ranges = CloudflareIps::ranges();
+        if ($ranges === []) {
+            return [];
+        }
+        $since = now()->subDay();
+        $addresses = DB::table('audit_events')->where('occurred_at', '>=', $since)->whereNotNull('ip')->distinct()->orderBy('ip')->limit(self::CHECKED)->pluck('ip');
+        if (Schema::hasTable('sessions') && Schema::hasColumn('sessions', 'ip_address')) {
+            $addresses = $addresses->merge(DB::table('sessions')->where('last_activity', '>=', $since->getTimestamp())->whereNotNull('ip_address')
+                ->distinct()->orderBy('ip_address')->limit(self::CHECKED)->pluck('ip_address'));
+        }
+
+        $found = $addresses->filter(fn ($ip) => is_string($ip) && filter_var($ip, FILTER_VALIDATE_IP) !== false && IpUtils::checkIp($ip, $ranges))
+            ->map(fn ($ip) => (string) $ip)->unique()->sort()->all();
+
+        return array_values($found);
+    }
+
+    /** @return Collection<int, SystemNotification> the warnings that are open now */
+    public static function open(): Collection
+    {
+        return SystemNotification::query()->whereIn('key', [self::UNSET, self::UNUSED, self::STALE])->whereNull('resolved_at')->orderBy('id')->get();
+    }
+
+    private function raiseUnset(int $count): void
+    {
+        $this->raise(self::UNSET, 'unset', ['count' => $count]);
+    }
+
+    /** @param  array<string, string|int>  $replace */
+    private function raise(string $key, string $text, array $replace): void
+    {
+        $this->notifications->raise($key, 'warning',
+            ['de' => (string) __('proxy.warning.'.$text.'_title', $replace, 'de'), 'en' => (string) __('proxy.warning.'.$text.'_title', $replace, 'en')],
+            ['de' => (string) __('proxy.warning.'.$text, $replace, 'de'), 'en' => (string) __('proxy.warning.'.$text, $replace, 'en')],
+            self::settingsUrl());
+    }
+
+    /**
+     * The checks of the system status: how Kasmin trusts a proxy now, and the open warnings.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function checks(): array
+    {
+        $env = Proxy::envAddresses();
+        $config = app(Proxy::class)->config();
+        $type = $config['enabled'] ? $config['type'] : null;
+        $status = 'ok';
+        $parts = [];
+        if ($type === null) {
+            $parts[] = $env['valid'] === [] ? __('proxy.status.off') : __('proxy.status.env', ['addresses' => implode(', ', $env['valid'])]);
+            $status = $env['valid'] === [] ? 'info' : 'ok';
+        } elseif ($type === 'cloudflare') {
+            $at = CloudflareIps::fetchedAt();
+            $count = count(CloudflareIps::ranges());
+            $headers = implode(', ', Proxy::HEADER_NAMES['cloudflare']);
+            if ($count === 0) {
+                $status = 'warning';
+                $parts[] = __('proxy.status.cloudflare_none', ['error' => CloudflareIps::error() ?? '–']);
+            } else {
+                $parts[] = __('proxy.status.cloudflare', ['count' => $count, 'date' => $at?->isoFormat('L') ?? '–', 'headers' => $headers]);
+                if (CloudflareIps::stale()) {
+                    $status = 'warning';
+                    $parts[] = __('proxy.status.cloudflare_stale', ['days' => CloudflareIps::STALE_DAYS, 'error' => CloudflareIps::error() ?? '–']);
+                }
+            }
+        } else {
+            $parts[] = __('proxy.status.local', ['type' => __('proxy.types.'.$type), 'addresses' => implode(', ', $config['addresses']) ?: '–', 'headers' => implode(', ', Proxy::HEADER_NAMES[$type])]);
+        }
+        if ($type !== null && $env['valid'] !== []) {
+            $parts[] = __('proxy.status.env_also', ['addresses' => implode(', ', $env['valid'])]);
+        }
+        if ($env['invalid'] !== []) {
+            $status = 'warning';
+            $parts[] = __('proxy.status.env_invalid', ['entries' => implode(', ', $env['invalid'])]);
+        }
+        $checks = [['key' => 'proxy', 'label' => __('proxy.status.label'), 'status' => $status, 'detail' => implode(' ', $parts), 'url' => self::docsUrl()]];
+        foreach (self::open() as $warning) {
+            $checks[] = ['key' => 'proxy_warning', 'label' => $warning->text('title'), 'status' => 'warning', 'detail' => $warning->text('message'), 'url' => self::settingsUrl()];
+        }
+
+        return $checks;
+    }
+}

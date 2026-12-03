@@ -12,6 +12,7 @@ use App\Support\Auth\LegacyLogins;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\People\SignUps;
+use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Illuminate\Http\RedirectResponse;
@@ -279,6 +280,8 @@ class LoginController extends Controller
 
         // The notice uses tables that may still be upgraded.
         $pending ? rescue(fn () => app(AdminLoginNotice::class)->send($person, $request, $method), report: false) : app(AdminLoginNotice::class)->send($person, $request, $method);
+        // 02g: the login of an administrator checks whether its request came through Cloudflare (ProxyMonitor); never stops the login.
+        rescue(fn () => app(ProxyMonitor::class)->atAdminLogin($person, $request), report: ! $pending);
         // The second factor also before the upgrade – except for the upgrade to 0.34, whose secrets are still in the old table.
         $secondFactor = $person->requiresSecondFactor() && ! $legacy;
         if ($pending && ! $secondFactor) {

@@ -124,10 +124,13 @@ class SafetySheetTest extends TestCase
         $this->assertSame(['Alex Grand'], $guardian->emergencyContacts()->pluck('name')->all(), 'empty rows are left out');
         $this->get('/portal/emergency-contacts')->assertOk()->assertSee('Alex Grand');
 
-        // A note the administration wrote stays when the person saves the contacts again in the portal.
+        // A note the administration wrote is for the administration only (P44): the portal neither shows nor changes it, and it
+        // stays when the person saves the contacts again – also with a changed phone number; a note sent along is ignored.
         $guardian->emergencyContacts()->update(['note' => 'Only in the afternoon']);
-        $this->get('/portal/emergency-contacts')->assertSeeHtml('value="Only in the afternoon"');
-        $this->post('/portal/emergency-contacts', ['contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234', 'note' => 'Only in the afternoon']]])->assertRedirect('/portal');
+        $this->get('/portal/emergency-contacts')->assertOk()->assertDontSee('Only in the afternoon')->assertDontSeeHtml('[note]');
+        $this->post('/portal/emergency-contacts', ['contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 999', 'note' => 'Changed in the portal'], ['name' => 'Pat New', 'phone' => '+43 1 555', 'note' => 'Mine']]])->assertRedirect('/portal');
+        $this->assertSame(['Only in the afternoon', null], $guardian->emergencyContacts()->orderBy('sort')->pluck('note')->all());
+        $this->post('/portal/emergency-contacts', ['contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234']]])->assertRedirect('/portal');
         $this->assertSame(['Only in the afternoon'], $guardian->emergencyContacts()->pluck('note')->all());
 
         $forms = app(Forms::class);

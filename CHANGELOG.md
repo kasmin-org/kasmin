@@ -661,6 +661,9 @@ Small items from the reviews.
   `PATCH /people/{id}/fields`, with the scope of the field's area) and `country`; MCP `create_person` the same. A `membership_type`
   still creates the membership without a joining fee, as an import; the fee comes with `POST /people/{id}/memberships`
   ([api.md](docs/admin/api.md#people)).
+- **The note of an emergency contact is for the administration only (P44).** The portal no longer shows or takes it (page
+  *Emergency contacts* and the safety sheet); saving the contacts in the portal keeps the note of each stored contact (same name
+  and phone, else name, else phone) ([families.md](docs/admin/families.md#emergency-contacts)).
 
 ## [0.49.0] - 2026-12-02
 

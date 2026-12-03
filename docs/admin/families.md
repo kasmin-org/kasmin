@@ -195,6 +195,12 @@ for safety data – like the emergency list); with REST `GET/PUT /people/{id}/em
 token for AI assistants only while AI processing of all data is allowed). Name and phone are required, the e-mail address is
 optional. The lists *Emergency contacts*, the camp folder and the safety sheets show the same order.
 
+**The note of a contact is for the administration only** (P44, package 09): it is written on the person page or through REST/MCP
+(`note`) and never shown in the portal – neither on the page *Emergency contacts* nor in the safety sheet. When the legal
+guardian saves the contacts in the portal, each contact keeps its note: the stored contact with the same name and phone number,
+else the same name, else the same phone number. Example: the office notes "only reachable in the afternoon" for Grandma; Alex
+changes Grandma's phone number in the portal – the note stays, and Alex never sees it. A note sent from the portal is ignored.
+
 Since package 02c the legal guardian also keeps the contacts **in the safety sheet itself**, as a numbered list: 1. itself
 (fixed), then the contacts of the child and its own ones, with *Applies to all my children* to choose where a contact
 belongs (shown with two or more children). The **relation** is a choice with suggestions (*legal guardian, grandparent,

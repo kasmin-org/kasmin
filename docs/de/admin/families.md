@@ -205,6 +205,13 @@ Tokens; ein Token für KI-Assistenten nur, solange die KI-Verarbeitung aller Dat
 die E-Mail-Adresse ist freiwillig. Die Listen *Notfallkontakte*, die Lagermappe und die Sicherheitsblätter zeigen dieselbe
 Reihenfolge.
 
+**Die Notiz zu einem Kontakt ist nur für die Verwaltung** (P44, Paket 09): Sie wird auf der Personenseite oder über REST/MCP
+(`note`) eingetragen und im Portal nie gezeigt – weder auf der Seite *Notfallkontakte* noch im Sicherheitsblatt. Speichert die
+erziehungsberechtigte Person die Kontakte im Portal, behält jeder Kontakt seine Notiz: die des gespeicherten Kontakts mit gleichem
+Namen und gleicher Telefonnummer, sonst mit gleichem Namen, sonst mit gleicher Telefonnummer. Beispiel: Das Büro notiert bei der
+Oma „nur nachmittags erreichbar“; Alex ändert im Portal die Telefonnummer der Oma – die Notiz bleibt, und Alex sieht sie nie. Eine
+aus dem Portal geschickte Notiz wird nicht übernommen.
+
 Seit Paket 02c pflegt die erziehungsberechtigte Person die Kontakte auch **im Sicherheitsblatt selbst**, als nummerierte Liste: als
 Nummer 1 sie selbst (fest), dann die Kontakte des Kindes und ihre eigenen, mit *Gilt für alle meine Kinder*, um zu wählen, wem ein Kontakt
 gehört (sichtbar bei zwei oder mehr Kindern). Die **Beziehung** ist eine Auswahl mit Vorschlägen (*erziehungsberechtigt, Großeltern,

@@ -39,6 +39,9 @@ class EmergencyContacts
                 'phone' => mb_substr($phone, 0, 40), 'email' => ($e = mb_strtolower(trim((string) ($contact['email'] ?? '')))) !== '' ? mb_substr($e, 0, 254) : null, 'note' => ($n = trim((string) ($contact['note'] ?? ''))) !== '' ? mb_substr($n, 0, 250) : null];
         }
         $rows = array_slice($rows, 0, self::MAX);
+        if ($source === 'portal') {
+            $rows = $this->keepNotes($person, $rows);
+        }
         DB::transaction(function () use ($person, $rows) {
             $person->emergencyContacts()->get()->each(fn (EmergencyContact $c) => $c->delete());
             foreach ($rows as $sort => $row) {
@@ -48,6 +51,49 @@ class EmergencyContacts
         Audit::record('person.emergency_contacts_changed', $person, null, ['count' => count($rows), 'source' => $source]);
 
         return count($rows);
+    }
+
+    /**
+     * P44: the note of a contact is for the administration only – the portal neither shows nor takes it. A row saved in the
+     * portal keeps the note of the stored contact it is (same name and phone number, else the same name or the same phone
+     * number); what the portal sends as a note is ignored.
+     *
+     * @param  list<array<array-key, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function keepNotes(Person $owner, array $rows): array
+    {
+        $stored = $owner->emergencyContacts()->orderBy('sort')->get()->filter(fn (EmergencyContact $c) => trim((string) $c->note) !== '')->values();
+        $digits = fn (string $phone) => (string) preg_replace('/\D/', '', $phone);
+        $name = fn (string $value) => mb_strtolower(trim($value));
+        $result = [];
+        foreach ($rows as $row) {
+            $rowName = $name(is_scalar($row['name'] ?? null) ? (string) $row['name'] : '');
+            $rowPhone = $digits(is_scalar($row['phone'] ?? null) ? (string) $row['phone'] : '');
+            $match = null;
+            foreach ([
+                fn (EmergencyContact $c) => $name($c->name) === $rowName && $digits($c->phone) === $rowPhone,
+                fn (EmergencyContact $c) => $name($c->name) === $rowName,
+                fn (EmergencyContact $c) => $rowPhone !== '' && $digits($c->phone) === $rowPhone,
+            ] as $test) {
+                $found = $stored->filter($test);
+                if ($found->count() === 1) {
+                    $match = $found->keys()->first();
+                    break;
+                }
+            }
+            $kept = [];
+            foreach ($row as $key => $value) {
+                $kept[(string) $key] = $value;
+            }
+            $kept['note'] = $match !== null ? $stored->get($match)?->note : null;
+            if ($match !== null) {
+                $stored->forget($match); // a stored note goes to one row only
+            }
+            $result[] = $kept;
+        }
+
+        return $result;
     }
 
     /**
@@ -80,11 +126,13 @@ class EmergencyContacts
      * appears once, as the own one. An adult filling in its own sheet sees its own contacts. The person filling in is not
      * part of these rows: it comes first anyway.
      *
-     * @return list<array{name: string, relation: string, phone: string, email: string, note: string, all: bool}>
+     * The note of the administration is not part of them (P44).
+     *
+     * @return list<array{name: string, relation: string, phone: string, email: string, all: bool}>
      */
     public function sheetRows(Person $person, Person $by): array
     {
-        $row = fn (EmergencyContact $c, bool $all) => ['name' => $c->name, 'relation' => (string) $c->relation, 'phone' => $c->phone, 'email' => (string) $c->email, 'note' => (string) $c->note, 'all' => $all];
+        $row = fn (EmergencyContact $c, bool $all) => ['name' => $c->name, 'relation' => (string) $c->relation, 'phone' => $c->phone, 'email' => (string) $c->email, 'all' => $all];
         if ($person->is($by)) {
             return array_values($person->emergencyContacts()->orderBy('sort')->get()->map(fn (EmergencyContact $c) => $row($c, false))->all());
         }
@@ -118,6 +166,9 @@ class EmergencyContacts
             }
         }
         foreach ($lists as [$owner, $list]) {
+            if ($source === 'portal') {
+                $list = $this->keepNotes($owner, $list); // the notes of the administration stay (P44)
+            }
             // Only what changed is written: confirming the sheet unchanged changes no contacts and writes no log entry.
             $before = array_values($owner->emergencyContacts()->orderBy('sort')->get()->map(fn (EmergencyContact $c) => self::compare($c->toArray()))->all());
             if ($before !== array_map(self::compare(...), $list)) {

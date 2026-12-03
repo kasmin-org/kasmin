@@ -216,9 +216,15 @@ vaccinations as a choice of years since birth, one free text for medication, oth
   for this year* becomes *Other important information you would like to tell us* and is carried over. The form *Emergency
   contact and health* of the template *Club without children* gets the same medication and information fields.
 - **Update:** an existing safety sheet (or club form) that is still exactly as installed – German or English, every country
-  variant – gets these changes and a new version; an edited form stays as it is. Stored answers stay; the latest answers of
+  variant, also when only the form's own settings were saved again in the form builder – gets these changes and a new
+  version; an edited form stays as it is. Stored answers stay; the latest answers of
   every person are adapted in place: medication rows become lines ("Inhaler, Dose: 2 puffs, Time: mornings"), a severity is
   added to the allergies text, a note given "for this year" before the update is not prefilled after its period.
+- A form definition saved into an existing form (`PUT /forms/{form}/definition`, MCP, import in the builder) checks its
+  questions against the kind of that form, not the kind named in the file: a definition claiming *person* can no longer
+  put a year since birth into questions of an event, nor one claiming *registration* a custom field into a person form.
+- When the safety sheet shows a contact entered both for all children and for this child only once, saving the sheet keeps
+  the child's entry (with its own e-mail address and note) instead of deleting it.
 - An answer to a question removed from the form no longer counts as a change when the form is saved (no "changed" entry, no
   notification).
 - Mail templates *Fill in the safety sheet* and *Yearly confirmation of the safety sheet*: the standard text no longer

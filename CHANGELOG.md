@@ -423,6 +423,48 @@ Guest invitations ("+1", PA05) removed: external guests register through a publi
   `GuestInvitationsRemovedTest` (routes and pages gone, REST ignores and no longer shows the fields, no MCP tool mentions them);
   the tests of the invitations are removed.
 
+<!-- package 04 rule-groups-now -->
+
+Groups with rules at once, deleting groups used by fields and forms, "Does not apply" (review 0.43: G2, G3/3A, G9).
+
+### Changed (package 04)
+
+- **Groups with rules follow every change at once (G3 / 3A).** A change that a rule reads – birth date, anonymisation, a value
+  of a custom field, a membership, a registration, a role (also through a group), joining or leaving a group, deleting a group,
+  merging duplicates – marks the person, on every way (person page, lists and mass actions, portal, public forms, REST/MCP,
+  import, payments, automations). At the end of the action, request or command, after the commit, the groups with rules are
+  recalculated for the marked people only, groups with the rule *Member of group* after the groups they name (no circles).
+  Many changes in one request (import block, invoice run, season wizard, mass action) are recalculated once at the end; the
+  automations of the groups run at once, also after an import. At most 5 s per request (128 MB, 30 s: the import of 2,000
+  people stays at 23 s per request); what is left goes to the next call of the cron job, which runs the hourly recalculation
+  early. The hourly run stays for dates (birthdays, memberships and roles from/until a date, `today+30`, ended events) and as a
+  safety net, and now also goes through the groups in their order. A new group with rules has its members when it is created
+  in the admin interface; saving or *Recalculate* takes the dependent groups along
+  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
+- **A group that custom fields or person forms are only for can be deleted (G2).** It drops out of their setting; a field or
+  form whose last group it was applies to everybody. The delete dialog (also in bulk) names the fields and forms, marks those
+  that then apply to everybody and links to the documentation ([groups.md](docs/admin/groups.md#deleting-a-group)). Each change
+  is logged (`group.deleted_from_settings`).
+- **Forms only for groups: "Does not apply" (G9).** A person who was never in the groups of such a form sees *Does not apply*
+  (*Gilt nicht*) instead of *No longer needed*, which stays for people who left the groups or reached the age limit.
+
+### Added (package 04)
+
+- **`DELETE /groups/{id}`** (MCP `delete_group`, people:write; a group with roles only with an administrator's token with
+  roles:write): a group used by custom fields or forms answers `409` with them (`last`: they apply to everybody afterwards)
+  until `confirm=true`; the answer names them the same way.
+- **`status_text`** next to `status` in `GET /people/{id}/forms` and `GET /people/{id}/forms/{form}` (*Does not apply*, *No
+  longer needed*, …).
+
+### Tests (package 04)
+
+- `RuleGroupsNowTest` (person page, REST for person data, membership, role and registration, portal, dependent groups and
+  circles, import once at the end with its automation, REST import, mass action, roles through a group, hourly run for an age,
+  after the commit and not in a rolled back transaction, hand-over to the cron job), `GroupDeletionTest` (dialog, bulk, REST
+  409/confirm and MCP, members and dependent groups), "Does not apply" in `PersonFieldGroupsTest`; webhoster suite: three groups
+  with rules in the import of 2,000 people, and in `FourThousandPeopleTest` 200 and 4,000 changed people at the end of one
+  request.
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

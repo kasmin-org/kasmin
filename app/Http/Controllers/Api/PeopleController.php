@@ -52,10 +52,15 @@ class PeopleController extends ApiController
     /**
      * Create a person (with address, legal guardian, groups) – the same fields as one import row; guardian2_… becomes an
      * emergency contact of the child (P38). Recorded as an import batch with source "api", so it can be rolled back.
+     *
+     * P43: the country (two letters) and custom fields (fields: field id, internal key or exact name => value, as
+     * PATCH /people/{id}/fields) are taken over as well; a field needs the scope of its area. A membership_type creates the
+     * membership as an import does: without a joining fee – the fee comes with POST /people/{id}/memberships.
      */
     public function store(Request $request): JsonResponse
     {
         $this->scope('people:write');
+        /** @var array<string, mixed> $row */
         $row = $request->validate([
             'first_name' => ['required', 'string', 'max:120'], 'last_name' => ['required', 'string', 'max:120'],
             'birth_date' => ['nullable', 'date'], 'gender' => ['nullable', 'string', 'max:32'],
@@ -67,7 +72,14 @@ class PeopleController extends ApiController
             'guardian2_first_name' => ['nullable', 'string', 'max:100'], 'guardian2_last_name' => ['nullable', 'string', 'max:100'],
             'guardian2_email' => ['nullable', 'email'], 'guardian2_phone' => ['nullable', 'string', 'max:40'],
             'source_id' => ['nullable', 'string', 'max:120'], 'postal_mail' => ['sometimes', 'boolean'],
+            'country' => ['nullable', 'string', 'size:2', 'alpha'], 'fields' => ['nullable', 'array', 'max:100'],
         ]);
+        // Custom fields as the import reads them ("field:<reference>"): it checks the field, the right and the value.
+        $fields = $request->input('fields');
+        foreach (is_array($fields) ? $fields : [] as $ref => $value) {
+            $row[PeopleImporter::FIELD_PREFIX.$ref] = $value;
+        }
+        unset($row['fields']);
         $importer = app(PeopleImporter::class);
         $plan = $importer->plan([$row], 'api');
         if (($plan['rows'][0]['action'] ?? '') === 'error') {

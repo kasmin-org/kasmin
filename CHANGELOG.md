@@ -657,6 +657,10 @@ Small items from the reviews.
 - **Without children no templates *Child* and *Junior counsellor* for a new role (P42).** While *Use children and legal guardians*
   is off, the event form offers only *Team* and *Guest*; REST and MCP still accept every template key
   ([participant-roles.md](docs/admin/participant-roles.md)).
+- **`POST /people` takes custom fields and the country (P43)** – `fields` (field id or exact name => value, checked as by
+  `PATCH /people/{id}/fields`, with the scope of the field's area) and `country`; MCP `create_person` the same. A `membership_type`
+  still creates the membership without a joining fee, as an import; the fee comes with `POST /people/{id}/memberships`
+  ([api.md](docs/admin/api.md#people)).
 
 ## [0.49.0] - 2026-12-02
 

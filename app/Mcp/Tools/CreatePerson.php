@@ -46,6 +46,8 @@ class CreatePerson extends ApiTool
             'street' => $schema->string()->description('street'),
             'postal_code' => $schema->string()->description('postcode'),
             'city' => $schema->string()->description('city'),
+            'country' => $schema->string()->description('country, two letters (ISO 3166-1), e.g. AT'),
+            'fields' => $schema->object()->description('custom fields: field id or exact name => value (as set_person_field_values); a field needs the scope of its area'),
             'postal_mail' => $schema->boolean()->description('by post: letters instead of mails; without it, a new adult without e-mail gets letters'),
         ];
     }

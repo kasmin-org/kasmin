@@ -194,6 +194,11 @@ Scopes `people:read` / `people:write`.
   and address (`street`, `postal_code`, `city`, `country` with two letters, e.g. `AT`). `GET /people/{id}` shows
   `address` and `legal_guardian` (id and name of the legal guardian, who also pays; `null` without one). **BREAKING
   0.44:** `legal_guardians` (a list) and `payer` are gone; up to 0.33 it had `families`.
+  `POST /people` also takes the `country` and custom fields as `fields` – an object of field id or exact name => value, checked
+  as by `PATCH /people/{id}/fields` (scope of the area of the field; nothing is created when one is wrong) – since package 09
+  (P43). Example: `{"first_name": "Kim", "last_name": "Ash", "country": "AT", "fields": {"Member since": "2027-03-01"}}`. A
+  `membership_type` creates the membership as an import does, **without a joining fee** (as for members who joined before); for a
+  new member who owes the fee create the person first and then the membership with `POST /people/{id}/memberships`.
 - Contact data: `GET|POST /people/{id}/contact-points` (`type` `email` or `phone`, `value`, `purposes`,
   `is_primary`), `DELETE /people/{id}/contact-points/{number}`. An e-mail address with `login` in `purposes` is a login address
   ([Login](login.md#who-may-log-in)); an address can be the login of one person only – a second one answers `422`. A

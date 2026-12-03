@@ -202,6 +202,12 @@ Scopes `people:read` / `people:write`.
   und Adresse ändern (`street`, `postal_code`, `city`, `country` mit zwei Buchstaben, z. B. `AT`). `GET /people/{id}` zeigt
   `address` und `legal_guardian` (ID und Name der erziehungsberechtigten Person, die auch zahlt; `null` ohne). **BREAKING 0.44:**
   `legal_guardians` (eine Liste) und `payer` entfallen; bis 0.33 stand dort `families`.
+  `POST /people` nimmt seit Paket 09 (P43) auch das Land (`country`) und Stammdatenfelder als `fields` – ein Objekt aus Feld-ID
+  oder genauem Namen => Wert, geprüft wie bei `PATCH /people/{id}/fields` (Scope des Bereichs des Felds; ist eines falsch, wird
+  nichts angelegt). Beispiel: `{"first_name": "Kim", "last_name": "Ash", "country": "AT", "fields": {"Eintrittsdatum":
+  "2027-03-01"}}`. Ein `membership_type` legt die Mitgliedschaft wie ein Import an, **ohne Beitrittsgebühr** (wie für Mitglieder,
+  die schon früher beigetreten sind); für ein neues Mitglied, das die Gebühr schuldet, zuerst die Person anlegen und dann die
+  Mitgliedschaft mit `POST /people/{id}/memberships`.
 - Kontaktdaten: `GET|POST /people/{id}/contact-points` (`type` `email` oder `phone`, `value`, `purposes`,
   `is_primary`), `DELETE /people/{id}/contact-points/{number}`. Eine E-Mail-Adresse mit `login` in `purposes` ist eine
   Anmelde-Adresse ([Anmelden](login.md#wer-sich-anmelden-darf)); eine Adresse kann nur die Anmeldung einer Person sein – eine zweite

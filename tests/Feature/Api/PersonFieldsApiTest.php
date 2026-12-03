@@ -122,6 +122,37 @@ class PersonFieldsApiTest extends TestCase
         $this->assertSame($badge->id, PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $badge->id)->value('person_field_id'));
     }
 
+    /** P43: POST /people (and create_person) takes custom fields and the country as PATCH does; a membership brings no fee. */
+    public function test_creating_a_person_takes_custom_fields_and_the_country(): void
+    {
+        PersonField::query()->create(['name' => 'Spirit name', 'type' => 'text']);
+        PersonField::query()->create(['name' => 'Badge', 'type' => 'date', 'view_area' => 'safety', 'edit_area' => 'safety']);
+        PersonField::query()->create(['name' => 'Duties', 'type' => 'choices', 'choices' => ['Kitchen', 'Tents']]);
+        $people = $this->token(['people:read', 'people:write']);
+
+        $created = $this->withToken($people)->postJson('/api/v1/people', ['first_name' => 'Kim', 'last_name' => 'Ash', 'country' => 'at',
+            'fields' => ['Spirit name' => 'Owl', 'Duties' => ['Tents']]])->assertCreated();
+        $kim = Person::query()->where('public_id', $created->json('data.id'))->sole();
+        $this->assertSame('AT', $kim->country);
+        $this->withToken($people)->getJson("/api/v1/people/{$kim->public_id}/fields")->assertOk()
+            ->assertJsonPath('data.0.value', 'Owl')->assertJsonPath('data.1.value', ['Tents']);
+
+        // Checked as PATCH checks them: nothing is created for a wrong field, value, right or country.
+        $before = Person::query()->count();
+        $this->withToken($people)->postJson('/api/v1/people', ['first_name' => 'Sam', 'last_name' => 'Ash', 'fields' => ['Nope' => 'x']])->assertUnprocessable();
+        $this->withToken($people)->postJson('/api/v1/people', ['first_name' => 'Sam', 'last_name' => 'Ash', 'fields' => ['Duties' => ['Cooking']]])->assertUnprocessable();
+        $this->withToken($people)->postJson('/api/v1/people', ['first_name' => 'Sam', 'last_name' => 'Ash', 'fields' => ['Badge' => '2027-06-30']])->assertUnprocessable();
+        $this->withToken($people)->postJson('/api/v1/people', ['first_name' => 'Sam', 'last_name' => 'Ash', 'country' => 'Austria'])->assertUnprocessable()->assertJsonValidationErrors('country');
+        $this->assertSame($before, Person::query()->count());
+
+        // MCP passes the same through.
+        Settings::set('ai_processing', 'non_confidential');
+        $answer = $this->tool($this->token(['people:read', 'people:write'], true), 'create_person', ['first_name' => 'Robin', 'last_name' => 'Ash', 'country' => 'DE', 'fields' => ['Spirit name' => 'Fox']]);
+        $robin = Person::query()->where('first_name', 'Robin')->sole();
+        $this->assertSame('DE', $robin->country);
+        $this->assertSame('Fox', data_get($answer, 'data.fields.0.value'));
+    }
+
     public function test_the_list_of_people_filters_by_a_field(): void
     {
         $aid = PersonField::query()->create(['name' => 'First aid until', 'type' => 'date']);

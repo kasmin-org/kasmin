@@ -32,11 +32,11 @@ class GroupForm
         return $schema->components([
             Section::make(__('admin.group.singular'))->columns(['md' => 2])->columnSpanFull()->schema([
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(150),
-                Select::make('parent_id')->label(__('admin.group.parent'))->options(fn (?Group $record) => Group::query()->when($record, fn ($q) => $q->whereKeyNot($record?->id))->orderBy('name')->pluck('name', 'id')->all()),
+                Select::make('parent_id')->searchable()->label(__('admin.group.parent'))->options(fn (?Group $record) => Group::query()->when($record, fn ($q) => $q->whereKeyNot($record?->id))->orderBy('name')->pluck('name', 'id')->all()),
                 // A group with roles stays kept by hand and without waitlist (V17).
                 Select::make('kind')->label(__('admin.form.kind'))->options(__('admin.group.kinds'))->default('manual')->required()->live()
                     ->disabled(fn (?Group $record) => $record !== null && GroupRoles::grantsRoles($record))->helperText(fn (?Group $record) => $record !== null && GroupRoles::grantsRoles($record) ? __('roles.group_keeps_manual') : null),
-                Select::make('event_id')->label(__('admin.event.singular'))->options(fn () => Event::query()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all())->live()
+                Select::make('event_id')->searchable()->label(__('admin.event.singular'))->options(fn () => Event::query()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all())->live()
                     ->visible($kind('dynamic', 'event'))->required($kind('event'))->helperText(fn ($get) => $get('kind') === 'dynamic' ? __('admin.group.event_hint') : null),
                 Select::make('filter.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status'))->default(['registered', 'confirmed', 'attended'])->visible($kind('event')),
                 Select::make('filter.roles')->label(__('admin.event.role'))->multiple()->options(fn ($get) => EventRole::optionsOf(filled($get('event_id')) ? (int) $get('event_id') : null))->visible($kind('event')),
@@ -62,7 +62,7 @@ class GroupForm
         return Repeater::make($name)->label(__('admin.group.rules'))->hiddenLabel()->columns(['md' => 4])->addActionLabel(__('admin.group.add_rule'))
             ->schema([
                 Select::make('field')->label(__('admin.group.field'))->options(fn () => (array) __('admin.group.fields') + (self::customFields() !== [] ? ['person_field' => (string) __('person_fields.rule')] : []))->required()->live(),
-                Select::make('value')->label(__('admin.group.value'))->visible(fn ($get) => filled($get('field')) && ! in_array($get('field'), ['age', 'person_field'], true))->required(fn ($get) => ! in_array($get('field'), ['age', 'events', 'person_field'], true))
+                Select::make('value')->searchable()->label(__('admin.group.value'))->visible(fn ($get) => filled($get('field')) && ! in_array($get('field'), ['age', 'person_field'], true))->required(fn ($get) => ! in_array($get('field'), ['age', 'events', 'person_field'], true))
                     ->options(fn ($get) => match ($get('field')) {
                         'membership' => MembershipType::query()->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all(),
                         'role' => Role::query()->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->label()])->all(),

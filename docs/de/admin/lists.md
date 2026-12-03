@@ -31,6 +31,30 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 - Ab der Altersgrenze des Sicherheitsblatts erscheinen Personen nicht mehr auf diesen Listen.
 - Jede Ansicht und jeder Export einer vertraulichen Liste wird protokolliert (ohne die Werte).
 
+### Veranstaltung, Liste und Rolle wählen (durchsuchbar)
+
+Die drei Felder oben sind **durchsuchbare Auswahllisten** (seit der Feedback-Runde 02e): Ein Klick oder die Tab-Taste ins
+Feld öffnet die ganze Liste; Tippen filtert sie – *som* findet *Sommerlager 2028* und *Herbstfahrt (Somerset)*, Groß- und
+Kleinschreibung und Akzente sind egal. Gewählt werden kann nur ein Eintrag der Liste: mit den Pfeiltasten und Enter, per Klick
+oder am Handy durch Antippen. Escape, Tab oder das Verlassen des Felds ohne Auswahl stellen den gewählten Eintrag wieder her.
+Beispiel:
+
+```text
+ Veranstaltung                 Liste                 Rolle
+ [ som                    ]    [ Teilnehmende  ]     [ Alle Rollen ]
+ ┌──────────────────────────┐
+ │ Sommerlager 2028         │  ← Pfeiltasten, Enter
+ │ Herbstfahrt (Somerset)   │
+ └──────────────────────────┘
+```
+
+Hat die neu gewählte Veranstaltung die gewählte Rolle nicht, gilt wieder *Alle Rollen*. Dieselbe durchsuchbare Auswahl gibt es
+unter *Statistik* (Veranstaltung, Rolle), *Neue Saison* (die Veranstaltung, die kopiert wird), in der Vorschau einer
+Mailvorlage (Veranstaltung) und unter *Buchhaltung → Berichte* (Periode, Kostenstelle, Konto); und jede Auswahl der Verwaltung,
+deren Einträge mit den Jahren mehr werden – Veranstaltungen, Gruppen, Veranstaltungsreihen, Veranstaltungsvorlagen,
+Mailvorlagen, Formulare, öffentliche Formulare, Mitgliedschaftsarten, Konten, Kostenstellen, Fonds, Perioden, Vorschüsse –,
+lässt sich durch Tippen durchsuchen (ein Test prüft diese Regel auch für neue Auswahlfelder).
+
 ### Fragen der Veranstaltung in den Listen Küche und Medizinisches
 
 Vereine ohne Sicherheitsblatt – oder Lager, die etwas nur für eine Veranstaltung fragen – fragen *Ernährung* oder

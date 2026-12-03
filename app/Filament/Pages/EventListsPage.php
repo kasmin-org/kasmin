@@ -88,8 +88,14 @@ class EventListsPage extends Page
         $this->logView();
     }
 
-    public function updated(): void
+    public function updated(string $property = ''): void
     {
+        // Only existing entries can be chosen (feedback round 02e): a role the event does not have – e.g. after choosing
+        // another event – falls back to all roles.
+        if (in_array($property, ['event', 'role'], true) && $this->role !== ''
+            && ! Event::query()->whereKey($this->event)->whereHas('roles', fn ($q) => $q->where('role_key', $this->role))->exists()) {
+            $this->role = '';
+        }
         $this->logView();
     }
 

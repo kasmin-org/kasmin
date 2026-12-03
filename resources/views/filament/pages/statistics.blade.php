@@ -6,18 +6,9 @@
 @endphp
 <x-filament-panels::page>
     <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end">
-        <label class="text-sm">{{ __('reports.event') }}<br>
-            <select wire:model.live="event" class="rounded-lg border-gray-300 dark:bg-white/5">
-                @foreach ($events as $id => $title)<option value="{{ $id }}">{{ $title }}</option>@endforeach
-            </select>
-        </label>
-        <label class="text-sm">{{ __('reports.role') }}<br>
-            <select wire:model.live="role" class="rounded-lg border-gray-300 dark:bg-white/5">
-                <option value="participants">{{ __('participant_roles.participants') }}</option>
-                <option value="">{{ __('reports.all_roles') }}</option>
-                @foreach ($roleOptions as $key => $name)<option value="{{ $key }}">{{ $name }}</option>@endforeach
-            </select>
-        </label>
+        {{-- Feedback round 02e: searchable selects. --}}
+        <x-combobox wire:model.live="event" :options="$events" :current="$this->event" :label="__('reports.event')" />
+        <x-combobox wire:model.live="role" :options="['participants' => __('participant_roles.participants'), '' => __('reports.all_roles')] + $roleOptions" :current="$this->role" :label="__('reports.role')" />
     </div>
 
     @if ($model)

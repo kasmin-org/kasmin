@@ -130,7 +130,7 @@ class PeriodResource extends Resource
                 Text::make(__('accounting.periods.keys_hint')),
                 ...$sources()->map(fn (CostCenter $s) => Section::make(__('accounting.periods.key_of', ['name' => $s->name]))->schema([
                     Repeater::make('k'.$s->id)->hiddenLabel()->addActionLabel(__('accounting.periods.add_target'))->columns(['md' => 3])->schema([
-                        Select::make('target')->label(__('accounting.cost_center'))->required()
+                        Select::make('target')->searchable()->label(__('accounting.cost_center'))->required()
                             ->options(fn () => CostCenter::query()->where('carries', true)->orderBy('name')->pluck('name', 'id')->all()),
                         Select::make('kind')->label(__('accounting.periods.kind'))->required()->live()->options(__('accounting.periods.kinds')),
                         MoneyInput::input('amount', __('accounting.amount'))->visible(fn ($get) => $get('kind') === 'fixed'),

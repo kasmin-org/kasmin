@@ -92,7 +92,7 @@ class FlatRatesRelationManager extends RelationManager
                 ->formatStateUsing(fn (?string $state) => EventFlatRate::unitLabel($state)),
             Select::make('account_id')->label(__('accounting.expenses.admin.account'))->default(fn () => ExpenseClaims::defaultAccount()?->id)
                 ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
-            Select::make('cost_center_id')->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
+            Select::make('cost_center_id')->searchable()->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
                 ->placeholder(__('accounting.flat_rates.event_cost_center'))->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
         ]);
     }

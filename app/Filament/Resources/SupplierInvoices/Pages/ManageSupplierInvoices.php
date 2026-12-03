@@ -57,11 +57,11 @@ class ManageSupplierInvoices extends ManageRecords
                 Section::make(__('accounting.assets.from_invoice'))->description(__('accounting.assets.from_invoice_hint'))->columns(2)->visible($isAsset)->schema([
                     TextInput::make('asset_name')->label(__('accounting.assets.name'))->maxLength(120)->placeholder(__('accounting.suppliers.text')),
                     TextInput::make('useful_life_years')->label(__('accounting.assets.life'))->required($isAsset)->integer()->minValue(1)->maxValue(100),
-                    Select::make('depreciation_account_id')->label(__('accounting.assets.depreciation_account'))
+                    Select::make('depreciation_account_id')->searchable()->label(__('accounting.assets.depreciation_account'))
                         ->options(fn () => FixedAssets::depreciationAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                         ->default(fn () => Account::query()->where('system_key', 'depreciation')->value('id')),
                 ]),
-                Select::make('cost_center_id')->label(__('accounting.suppliers.cost_center'))->visible(fn () => Accounting::costCenters())
+                Select::make('cost_center_id')->searchable()->label(__('accounting.suppliers.cost_center'))->visible(fn () => Accounting::costCenters())
                     ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('event_id')->label(__('accounting.suppliers.event'))->searchable()->options(fn () => AccountingFields::events())
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.suppliers.event_hint')),

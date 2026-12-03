@@ -102,7 +102,7 @@ class ExpenseClaimResource extends Resource
                 })->description(fn (ExpenseClaim $record) => $record->waived && $record->status === 'submitted' ? __('accounting.expenses.admin.waived') : $record->paid_on?->isoFormat('L')),
         ])->filters([
             SelectFilter::make('status')->label(__('accounting.expenses.admin.status'))->multiple()->options(__('accounting.expenses.status'))->default(ExpenseClaim::OPEN),
-            SelectFilter::make('event_id')->label(__('accounting.expenses.admin.event'))->relationship('event', 'title'),
+            SelectFilter::make('event_id')->searchable()->preload()->label(__('accounting.expenses.admin.event'))->relationship('event', 'title'),
         ])->recordActions([
             ActionGroup::make([
                 Action::make('receipt')->label(__('accounting.expenses.admin.receipt'))->icon('heroicon-o-paper-clip')->color('gray')
@@ -164,7 +164,7 @@ class ExpenseClaimResource extends Resource
             ->schema([
                 Select::make('account_id')->label(__('accounting.expenses.admin.account'))->required()
                     ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
-                Select::make('cost_center_id')->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
+                Select::make('cost_center_id')->searchable()->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
                     ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
                 // The day of the receipt, or today when its period is closed (R12: the period shows next to it).
                 BookingDate::make('date', __('accounting.expenses.admin.booked_on'))->required()
@@ -195,7 +195,7 @@ class ExpenseClaimResource extends Resource
                     ->options(__('accounting.expenses.admin.ways'))->helperText(__('accounting.expenses.admin.way_hint'))
                     ->afterStateUpdated(fn ($state, $set) => $set('account_id', $accounts(is_string($state) ? $state : null)->first()?->id)),
                 // Every bank and cash account; choosing a cash account means "paid in cash".
-                Select::make('account_id')->label(__('accounting.expenses.admin.from'))->required()->live()
+                Select::make('account_id')->searchable()->label(__('accounting.expenses.admin.from'))->required()->live()
                     ->options(fn () => ExpenseClaims::moneyAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                     ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id)
                     ->afterStateUpdated(function ($state, $get, $set) {

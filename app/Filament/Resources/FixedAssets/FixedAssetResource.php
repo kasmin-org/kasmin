@@ -95,13 +95,13 @@ class FixedAssetResource extends Resource
             DatePicker::make('acquired_on')->label(__('accounting.assets.acquired_on'))->required()->default(now())->maxDate(now())->live()->disabled($fixed),
             MoneyInput::input('cost_cents', __('accounting.assets.cost'))->required()->disabled($fixed),
             TextInput::make('useful_life_years')->label(__('accounting.assets.life'))->required()->integer()->minValue(1)->maxValue(100)->disabled($booked),
-            Select::make('account_id')->label(__('accounting.assets.account'))->required()->disabled($fixed)
+            Select::make('account_id')->searchable()->label(__('accounting.assets.account'))->required()->disabled($fixed)
                 ->options(fn () => FixedAssets::assetAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                 ->default(fn () => Account::query()->where('system_key', 'fixed_assets')->value('id')),
-            Select::make('depreciation_account_id')->label(__('accounting.assets.depreciation_account'))->required()
+            Select::make('depreciation_account_id')->searchable()->label(__('accounting.assets.depreciation_account'))->required()
                 ->options(fn () => FixedAssets::depreciationAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                 ->default(fn () => Account::query()->where('system_key', 'depreciation')->value('id')),
-            Select::make('cost_center_id')->label(__('accounting.assets.cost_center'))->visible(fn () => Accounting::costCenters())
+            Select::make('cost_center_id')->searchable()->label(__('accounting.assets.cost_center'))->visible(fn () => Accounting::costCenters())
                 ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
             ...($new ? [
                 Radio::make('acquisition')->label(__('accounting.assets.acquisition'))->options(__('accounting.assets.acquisitions'))->default('existing')->required()->live(),

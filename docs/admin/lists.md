@@ -31,6 +31,28 @@ or CSV. Only people who take part are listed (registered, confirmed, attended).
 - From the age limit of the safety sheet on, people no longer appear on these lists.
 - Every view and export of a confidential list is logged (without the values).
 
+### Choosing event, list and role (searchable)
+
+The three fields at the top are **searchable selects** (since the feedback round 02e): click or tab into the field, the
+whole list opens; typing filters it – *som* finds *Summer camp 2028* and *Autumn trip (Somerset)*, upper and lower case and
+accents do not matter. Only an entry of the list can be chosen: with the arrow keys and Enter, by clicking or by tapping on a
+phone. Escape, Tab or leaving the field without choosing puts the chosen entry back. Example:
+
+```text
+ Event                         List                  Role
+ [ som                    ]    [ Participants  ]     [ All roles ]
+ ┌──────────────────────────┐
+ │ Summer camp 2028         │  ← arrow keys, Enter
+ │ Autumn trip (Somerset)   │
+ └──────────────────────────┘
+```
+
+A role the newly chosen event does not have falls back to *All roles*. The same searchable select is used on *Statistics*
+(event, role), *New season* (the event to copy), the preview of a mail template (event) and *Accounting → Reports*
+(period, cost centre, account), and every select of the administration whose entries grow over the years – events, groups,
+event series, event templates, mail templates, forms, public forms, membership types, accounts, cost centres, funds,
+periods, advances – can be searched by typing (a test checks this rule for new selects).
+
 ### Questions of the event in the kitchen and medical lists
 
 Clubs without a safety sheet – or camps that ask something only for one event – ask *Diet* or *Allergies* as a question

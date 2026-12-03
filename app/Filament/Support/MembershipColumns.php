@@ -78,7 +78,7 @@ final class MembershipColumns
     public static function filter(): Filter
     {
         return Filter::make('membership_state')->label(__('memberships.filter'))->schema([
-            Select::make('type')->label(__('memberships.type'))->placeholder(__('memberships.all_types'))
+            Select::make('type')->searchable()->label(__('memberships.type'))->placeholder(__('memberships.all_types'))
                 ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()),
             Select::make('state')->label(__('memberships.filter_state'))->options(__('memberships.filter_states')),
             DatePicker::make('on')->label(__('memberships.filter_on')),
@@ -125,7 +125,7 @@ final class MembershipColumns
             ->visible(fn () => Permissions::current('people', 'edit'))->requiresConfirmation()->modalDescription(__('memberships.bulk_end_hint'))
             ->schema([
                 DatePicker::make('ends_on')->label(__('memberships.ends_on'))->required()->default(now()),
-                Select::make('type')->label(__('memberships.type'))->placeholder(__('memberships.all_types'))
+                Select::make('type')->searchable()->label(__('memberships.type'))->placeholder(__('memberships.all_types'))
                     ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()),
             ])
             ->action(function (Collection $records, array $data): void {

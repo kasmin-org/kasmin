@@ -498,43 +498,61 @@ class EventLists
     }
 
     /**
-     * One row per medicine with dose and time.
+     * One row per medicine with dose and time (a repeatable group with list use "medical"), or – since package 02c – one row
+     * per person with the free text of a field with list use "medication" (the safety sheet asks one free text). With fields
+     * of both kinds, a row of a group shows its parts in one column.
      *
      * @param  Collection<int, Participation>  $participants
      */
     private function medication(Event $event, Collection $participants): ListTable
     {
-        $subs = [];
-        $rows = [];
-        $marks = [];
+        $fields = [];
         foreach ($this->safetyForms() as $form) {
-            foreach ($form->fields->filter(fn (FormField $f) => $f->type === 'repeater' && in_array('medical', $f->list_use ?? [], true)) as $field) {
-                $subs = $field->subFields();
-                foreach ($participants as $p) {
-                    $person = $this->person($p);
-                    if ($this->forms->status($form, $person) === 'not_applicable') {
-                        continue;
-                    }
-                    $response = $this->forms->current($form, $person);
-                    if ($response === null) {
-                        $rows[] = [$person->fullName(), (string) __('forms.status.missing'), ...array_map(fn () => '', array_slice($subs, 1))];
-
-                        continue;
-                    }
-                    $changed = in_array($field->key, $this->changedSince($form, $person, $event) ?? [], true);
-                    $items = $response->values[$field->key] ?? [];
-                    foreach (is_array($items) ? $items : [] as $item) {
-                        if ($changed) {
-                            $marks[count($rows).':1'] = true;
-                        }
-                        $rows[] = [$person->fullName(), ...array_map(fn (string $s) => (string) ((is_array($item) ? $item[$s] ?? '' : '') ?: '–'), $subs)];
-                    }
+            foreach ($form->fields as $field) {
+                $group = $field->type === 'repeater' && in_array('medical', $field->list_use ?? [], true);
+                if ($group || ($field->type !== 'repeater' && in_array('medication', $field->list_use ?? [], true))) {
+                    $fields[] = [$form, $field];
                 }
-                $headers = [__('lists.name'), ...array_map(fn (string $s) => $field->subFieldLabel($s), $subs)];
             }
         }
+        $groupsOnly = $fields !== [] && collect($fields)->every(fn (array $f) => $f[1]->type === 'repeater');
+        $subs = $groupsOnly ? $fields[0][1]->subFields() : [];
+        $rows = [];
+        $marks = [];
+        foreach ($fields as [$form, $field]) {
+            foreach ($participants as $p) {
+                $person = $this->person($p);
+                if ($this->forms->status($form, $person) === 'not_applicable') {
+                    continue;
+                }
+                $response = $this->forms->current($form, $person);
+                if ($response === null) {
+                    $rows[] = [$person->fullName(), (string) __('forms.status.missing'), ...array_map(fn () => '', array_slice($subs, 1))];
 
-        return $this->table('medication', $headers ?? [__('lists.name')], $rows, $marks);
+                    continue;
+                }
+                $changed = in_array($field->key, $this->changedSince($form, $person, $event) ?? [], true);
+                $value = $response->values[$field->key] ?? null;
+                $items = $field->type === 'repeater' ? (is_array($value) ? $value : []) : (in_array($value, [null, '', FormField::NONE], true) ? [] : [$value]);
+                foreach ($items as $item) {
+                    if ($changed) {
+                        $marks[count($rows).':1'] = true;
+                    }
+                    $rows[] = match (true) {
+                        $groupsOnly => [$person->fullName(), ...array_map(fn (string $s) => (string) ((is_array($item) ? $item[$s] ?? '' : '') ?: '–'), $subs)],
+                        is_array($item) => [$person->fullName(), implode(' · ', array_filter(array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $item))) ?: '–'],
+                        default => [$person->fullName(), FormValue::text($field, $item) ?? '–'],
+                    };
+                }
+            }
+        }
+        $headers = match (true) {
+            $groupsOnly => [__('lists.name'), ...array_map(fn (string $s) => $fields[0][1]->subFieldLabel($s), $subs)],
+            $fields !== [] => [__('lists.name'), count($fields) === 1 ? $fields[0][1]->labelText() : __('lists.titles.medication')],
+            default => [__('lists.name')],
+        };
+
+        return $this->table('medication', $headers, $rows, $marks);
     }
 
     /**

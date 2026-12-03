@@ -29,7 +29,7 @@ class FormField extends Model
     use Auditable;
     use HasInternalKey;
 
-    public const TYPES = ['text', 'textarea', 'select', 'multiselect', 'yes_no', 'number', 'date', 'year_or_no', 'phone', 'email', 'none_or_text', 'repeater', 'person', 'consent', 'person_field'];
+    public const TYPES = ['text', 'textarea', 'select', 'multiselect', 'yes_no', 'number', 'date', 'year_or_no', 'year_since_birth', 'phone', 'email', 'none_or_text', 'repeater', 'person', 'consent', 'person_field'];
 
     /** Value of a "none" answer (distinct from "not answered", SF03). */
     public const NONE = ':none';

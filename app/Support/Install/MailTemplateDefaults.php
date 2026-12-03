@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
  */
 class MailTemplateDefaults
 {
-    public const VERSION = 10;
+    public const VERSION = 11;
 
     public function install(): void
     {
@@ -96,17 +96,17 @@ class MailTemplateDefaults
             ]],
             'safety_sheet_request' => ['safety_sheet', 'guardians', ['de' => 'Sicherheitsblatt ausfüllen', 'en' => 'Fill in the safety sheet'], [
                 'Bitte Sicherheitsblatt ausfüllen oder bestätigen',
-                '<p>{{ salutation }}</p><p>für {{ event.title }} brauchen wir das aktuelle Sicherheitsblatt{% if children|length > 0 %} von {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} und {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %}. Wenn sich nichts geändert hat, bestätigen Sie die Angaben im Portal mit einem Klick.</p>'.$button('Sicherheitsblatt öffnen').'<p>Die Angaben selbst stehen aus Datenschutzgründen nicht in dieser E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
+                '<p>{{ salutation }}</p><p>für {{ event.title }} brauchen wir das aktuelle Sicherheitsblatt{% if children|length > 0 %} von {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} und {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %}. Bestehende Angaben sind im Portal schon vorausgefüllt – bitte kontrollieren und bestätigen Sie sie.</p>'.$button('Sicherheitsblatt öffnen').'<p>Die Angaben selbst stehen aus Datenschutzgründen nicht in dieser E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
             ], [
                 'Please fill in or confirm the safety sheet',
-                '<p>{{ salutation }}</p><p>for {{ event.title }} we need the current safety sheet{% if children|length > 0 %} of {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} and {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %}. If nothing has changed, confirm the information in the portal with one click.</p>'.$button('Open the safety sheet').'<p>For data protection reasons the information itself is not included in this e-mail.</p><p>Kind regards<br>{{ organisation.name }}</p>',
+                '<p>{{ salutation }}</p><p>for {{ event.title }} we need the current safety sheet{% if children|length > 0 %} of {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} and {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %}. Existing information is already prefilled in the portal – please check and confirm it.</p>'.$button('Open the safety sheet').'<p>For data protection reasons the information itself is not included in this e-mail.</p><p>Kind regards<br>{{ organisation.name }}</p>',
             ]],
             'safety_sheet_confirm' => ['safety_sheet', 'guardians', ['de' => 'Sicherheitsblatt jährlich bestätigen', 'en' => 'Yearly confirmation of the safety sheet'], [
                 'Bitte Sicherheitsblatt bestätigen',
-                '<p>{{ salutation }}</p><p>vor {{ event.title }} brauchen wir die Bestätigung, dass das Sicherheitsblatt{% if children|length > 0 %} von {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} und {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %} noch stimmt. Wenn sich nichts geändert hat, genügt ein Klick im Portal.</p>'.$button('Sicherheitsblatt öffnen').'<p>Die Angaben selbst stehen aus Datenschutzgründen nicht in dieser E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
+                '<p>{{ salutation }}</p><p>vor {{ event.title }} brauchen wir die Bestätigung, dass das Sicherheitsblatt{% if children|length > 0 %} von {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} und {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %} noch stimmt. Die Angaben sind im Portal vorausgefüllt – bitte kontrollieren und unten bestätigen.</p>'.$button('Sicherheitsblatt öffnen').'<p>Die Angaben selbst stehen aus Datenschutzgründen nicht in dieser E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
             ], [
                 'Please confirm the safety sheet',
-                '<p>{{ salutation }}</p><p>before {{ event.title }} we need your confirmation that the safety sheet{% if children|length > 0 %} of {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} and {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %} is still correct. If nothing has changed, one click in the portal is enough.</p>'.$button('Open the safety sheet').'<p>For data protection reasons the information itself is not included in this e-mail.</p><p>Kind regards<br>{{ organisation.name }}</p>',
+                '<p>{{ salutation }}</p><p>before {{ event.title }} we need your confirmation that the safety sheet{% if children|length > 0 %} of {% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} and {% elseif not loop.last %}, {% endif %}{% endfor %}{% endif %} is still correct. The information is prefilled in the portal – please check it and confirm it at the bottom.</p>'.$button('Open the safety sheet').'<p>For data protection reasons the information itself is not included in this e-mail.</p><p>Kind regards<br>{{ organisation.name }}</p>',
             ]],
             'safety_sheet_thanks' => ['safety_sheet', 'guardians', ['de' => 'Danke, Sicherheitsblatt bestätigt', 'en' => 'Thank you, safety sheet confirmed'], [
                 'Danke: Sicherheitsblatt bestätigt',

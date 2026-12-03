@@ -55,11 +55,9 @@ class ClubDefaults
             ]], true],
             ['intolerances', 'none_or_text', $t('Nahrungsmittel-Unverträglichkeiten', 'Food intolerances'), $t('Wählen Sie „Keine“, wenn es keine gibt.', 'Choose "None" if there are none.'), 'health', ['kitchen', 'medical'], null, true],
             ['allergies', 'none_or_text', $t('Bekannte Allergien', 'Known allergies'), $t('Auch Insektenstiche, Pollen, Medikamente.', 'Also insect stings, pollen, medication.'), 'health', ['kitchen', 'medical'], null, true],
-            ['medication', 'repeater', $t('Dauerhafte Medikation', 'Permanent medication'), $t('Name, Dosis und Zeitpunkt. Leer lassen, wenn keine.', 'Name, dose and time. Leave empty if none.'), 'health', ['medical'], ['fields' => [
-                'name' => $t('Medikament', 'Medication'), 'dose' => $t('Dosis', 'Dose'), 'time' => $t('Zeitpunkt', 'Time'),
-            ]]],
+            ['medication', 'textarea', $t('Dauerhafte Medikation', 'Permanent medication'), $t('Medikament, Dosis und Zeitpunkt, z. B. „Asthmaspray, 2 Hübe, morgens“. Leer lassen, wenn keine.', 'Medication, dose and time, e.g. "asthma spray, 2 puffs, mornings". Leave empty if none.'), 'health', ['medication']],
             ['medical_needs', 'none_or_text', $t('Besondere medizinische Bedürfnisse', 'Special medical needs'), $t('Z. B. Epilepsie, Asthma, Diabetes – was im Notfall wichtig ist.', 'E.g. epilepsy, asthma, diabetes – what matters in an emergency.'), 'health', ['medical'], null, true],
-            ['notes', 'textarea', $t('Sonstiges für dieses Jahr', 'Other notes for this year'), $t('Wird nicht ins nächste Jahr übernommen.', 'Not carried over to the next year.'), 'health', ['medical'], null, false, false],
+            ['notes', 'textarea', $t('Sonstige wichtige Informationen, die Sie uns mitteilen möchten', 'Other important information you would like to tell us'), $t('Wird beim nächsten Mal wieder vorausgefüllt – bitte dann prüfen, ob es noch stimmt.', 'Prefilled again next time – please check then whether it is still right.'), 'health', ['medical'], null, false, true],
         ];
         foreach ($fields as $i => $f) {
             $form->fields()->create([

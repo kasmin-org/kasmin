@@ -83,7 +83,7 @@ class EventListsTest extends TestCase
 
     public function test_every_list_can_be_built_and_exported_in_all_formats(): void
     {
-        $this->fill($this->ann, ['allergies' => 'Nuts', 'medication' => [['name' => 'Inhaler', 'dose' => '2', 'time' => 'morning']]]);
+        $this->fill($this->ann, ['allergies' => 'Nuts', 'medication' => 'Inhaler, 2 puffs, morning']);
         foreach (array_keys(EventLists::LISTS) as $key) {
             $list = $this->list($key);
             foreach ($list->rows as $row) {
@@ -103,13 +103,15 @@ class EventListsTest extends TestCase
 
     public function test_birthdays_kitchen_medication_and_missing(): void
     {
-        $this->fill($this->ann, ['allergies' => 'Nuts', 'medication' => [['name' => 'Inhaler', 'dose' => '2', 'time' => 'morning']]]);
+        $this->fill($this->ann, ['allergies' => 'Nuts', 'medication' => 'Inhaler, 2 puffs, morning']);
         $this->assertSame([['Ann Ash', '12']], array_map(fn (array $r) => [$r[1], $r[2]], $this->list('birthdays')->rows));
         $kitchen = $this->list('kitchen')->rows;
         $this->assertSame('Ann Ash', $kitchen[0][0]);
         $this->assertContains('Nuts', $kitchen[0]);
         $this->assertSame('Ben Ash', $kitchen[1][0], 'a missing sheet must not look like "no restrictions"');
-        $this->assertSame(['Ann Ash', 'Inhaler', '2', 'morning', '–'], $this->list('medication')->rows[0]);
+        // One free text per person since package 02c.
+        $this->assertSame(['Ann Ash', 'Inhaler, 2 puffs, morning'], $this->list('medication')->rows[0]);
+        $this->assertSame(['Name', 'Permanent medication'], $this->list('medication')->headers);
         $this->assertSame(['Ben Ash'], array_column($this->list('missing')->rows, 0));
 
         $this->fill($this->ben, []);

@@ -38,7 +38,7 @@ class SummaryPdf
         app()->setLocale($receiver->locale ?: $previous);
         try {
             $rows = $form->fields->reject(fn (FormField $f) => $f->sensitivity === 'identity')
-                ->map(fn (FormField $f) => ['label' => $f->labelText(), 'value' => FormValue::text($f, $response->values[$f->key] ?? null) ?? '–'])->values()->all();
+                ->map(fn (FormField $f) => ['label' => $f->labelText(), 'value' => FormValue::text($f, $response->values[$f->key] ?? null, $person) ?? '–'])->values()->all();
             $content = Pdf::loadView('pdf.form-summary', ['form' => $form, 'person' => $person, 'response' => $response, 'rows' => $rows, 'contacts' => $this->forms->emergencyContacts($person)])->setPaper('a4')->output();
 
             return ['name' => Str::slug($form->label().' '.$person->first_name).'.pdf', 'content' => $content];

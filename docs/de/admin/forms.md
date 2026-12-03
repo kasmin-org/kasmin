@@ -3,15 +3,19 @@
 Kasmin hat frei einstellbare **Personenformulare**. Jede Bezeichnung und jeder Text wird einmal eingegeben, in der Sprache Ihrer Installation.
 Mit den Standardinhalten werden zwei Formulare angelegt:
 
-- **Sicherheitsblatt** – Versicherung, Ernährung, Unverträglichkeiten, Allergien (mit Schweregrad), Dauermedikamente (Name, Dosis,
-  Zeitpunkt, wer sie gibt), besondere medizinische Bedürfnisse, Impfungen (Jahr / nein / unbekannt), Schwimmen, Einwilligungen zu Fotos
-  (intern und Veröffentlichung getrennt), Hinweise für dieses Jahr. Gilt **bis zum Alter von 16 Jahren** (einstellbar) und
-  muss **jedes Jahr bestätigt** werden.
+- **Sicherheitsblatt** – Notfallkontakte, Versicherung, Ernährung, Unverträglichkeiten, Allergien, dauerhafte Medikation (ein
+  Freitext), besondere medizinische Bedürfnisse, Impfungen gegen Tetanus und FSME (ein [Jahr seit Geburt](#jahr-seit-geburt), „nein“
+  oder „unbekannt“), Schwimmen, Einwilligungen zu Fotos (intern und Veröffentlichung getrennt) und *Sonstige wichtige Informationen,
+  die Sie uns mitteilen möchten* (wird übernommen). Gilt **bis zum Alter von 16 Jahren** (einstellbar) und muss **jedes Jahr
+  bestätigt** werden.
 - **Allgemeine Angaben** – T-Shirt-Größe und „Ich brauche neue T-Shirts“.
 
 Mit der [Vorlage](installation.md#vorlagen) *Verein ohne Kinder* wird stattdessen das Formular **Notfallkontakt und
-Gesundheit** angelegt: Versicherung, Ernährung, Unverträglichkeiten, Allergien, Dauermedikamente, besondere medizinische
-Bedürfnisse und Hinweise, für Erwachsene, jedes Jahr zu bestätigen.
+Gesundheit** angelegt: Versicherung, Ernährung, Unverträglichkeiten, Allergien, dauerhafte Medikation (ein Freitext), besondere
+medizinische Bedürfnisse und sonstige wichtige Informationen, für Erwachsene, jedes Jahr zu bestätigen.
+
+Paket 02c hat beide Formulare geändert; Installationen, deren Formular noch genau so ist wie installiert, bekommen die Änderung mit dem
+Update (siehe [Update auf Paket 02c](#update-auf-paket-02c)).
 
 ## Für Kinder, für Erwachsene oder für alle
 
@@ -40,8 +44,9 @@ endet mit Alter* geendet hat. Solange *Kinder und Erziehungsberechtigte verwende
 ```
 
 **Erwachsene füllen ihre Formulare selbst aus** – auch das Sicherheitsblatt – im Portal unter *Meine Anmeldungen*
-(ihrer eigenen Seite mit ihren Formularen), sehen die Werte des Vorjahres vorausgefüllt, bestätigen sie einmal im Jahr mit einem
-Klick und pflegen ihre **Notfallkontakte** unter *Notfallkontakte* (das Formular verlinkt dorthin). Die Startseite des
+(ihrer eigenen Seite mit ihren Formularen), sehen die Werte des Vorjahres vorausgefüllt, prüfen und bestätigen sie einmal im Jahr
+unten im Formular und pflegen ihre **Notfallkontakte** im Formular selbst (ihre eigene Liste beginnt bei 1) oder unter
+*Notfallkontakte*. Die Startseite des
 Portals erinnert an ein fehlendes oder abgelaufenes Blatt vor einer Veranstaltung, für die die Person angemeldet ist, und
 die Automation *Erinnerungen Sicherheitsblatt* schreibt an die Person selbst. Versionen, Verschlüsselung, Rechte und
 Protokoll sind dieselben wie bei Kindern.
@@ -81,8 +86,8 @@ Frühling"]`), weil IDs in jeder Installation andere sind; jede Gruppe muss in d
 ## Formulare bearbeiten
 
 Administratorinnen und Administratoren bearbeiten Formulare unter *Formulare*: Felder mit Typ (Text, langer Text, Auswahl, Mehrfachauswahl, Ja/Nein, Zahl,
-Datum, Jahr oder nein/unbekannt, Telefon, E-Mail, „Keine oder Text“, wiederholbare Gruppe, Person, Einwilligung und in Fragen einer
-Veranstaltung *Stammdatenfeld*), Bezeichnungen und **Hilfetexte (Tooltips)**,
+Datum, Jahr oder nein/unbekannt, [Jahr seit Geburt](#jahr-seit-geburt) (nur Personenformulare), Telefon, E-Mail, „Keine oder Text“,
+wiederholbare Gruppe, Person, Einwilligung und in Fragen einer Veranstaltung *Stammdatenfeld*), Bezeichnungen und **Hilfetexte (Tooltips)**,
 Pflichtfeld, **Vertraulichkeit** (normal, Gesundheit, Ausweis-/Versicherungsnummer), Übernahme ins nächste
 Jahr und Verwendung in Listen. Jede Änderung erzeugt eine neue **Version des Formulars**; bestehende Antworten behalten ihre.
 
@@ -99,6 +104,45 @@ Jahr und Verwendung in Listen. Jede Änderung erzeugt eine neue **Version des Fo
   das Blatt sie als *andere Person* mit Name und Nummer.
 
 - **Stammdatenfeld** (nur Fragen einer Veranstaltung): siehe [Fragen, die in Stammdatenfelder schreiben](#fragen-die-in-stammdatenfelder-schreiben).
+- **Verwendung in Listen** *Medikation* (Paket 02c): Ein Textfeld mit dieser Verwendung ist eine Spalte der Liste *Medikation* – eine
+  Zeile je Person mit ihrem Text. Wiederholbare Gruppen mit der Verwendung *Medizin* ergeben weiter eine Zeile je Medikament.
+
+### Jahr seit Geburt
+
+Der Typ **Jahr seit Geburt** (Paket 02c) fragt nach einem Jahr im Leben der Person, z. B. der letzten Impfung gegen Tetanus. Statt
+einer freien Eingabe gibt es eine Auswahl:
+
+- zuerst *unbekannt* und *nein*,
+- dann jedes Jahr **von diesem Jahr zurück bis zum Geburtsjahr**, jeweils mit dem Alter, das die Person in diesem Jahr erreicht hat.
+
+**Beispiel:** Vincent ist am 30. November 2007 geboren; 2026 bietet das Blatt seiner erziehungsberechtigten Person an:
+
+```
+  Tetanus-Impfung *
+  ┌────────────────────────────────────────┐
+  │ –                                      │
+  │ unbekannt                              │
+  │ Nein                                   │
+  │ 2026 (Vincent war 19 Jahre alt)        │
+  │ …                                      │
+  │ 2010 (Vincent war 3 Jahre alt)         │   ← gespeichert: „2010“
+  │ 2008 (Vincent war 1 Jahr alt)          │
+  │ 2007 (Geburtsjahr von Vincent)         │
+  └────────────────────────────────────────┘
+```
+
+- **Gespeichert** wird das Jahr als Text (`"2010"`) oder `"unknown"` / `"no"` – dieselben Werte wie beim älteren Typ *Jahr oder
+  nein/unbekannt*; ein Feld kann also von diesem Typ auf den neuen wechseln, ohne dass sich Antworten ändern.
+- **Angezeigt** mit dem Alter, wo die Person bekannt ist: Portal, Leseansicht eines Kindes, Personenseite, Zusammenfassung per E-Mail
+  und Lagermappe zeigen „2010 (Vincent war 3 Jahre alt)“. Listen und Exporte zeigen das Jahr („2010“) bzw. „unbekannt“ / „Nein“.
+- **Das Alter** ist das Jahr minus Geburtsjahr – das Alter, das die Person in diesem Jahr erreicht hat (Vincent wurde 2010 drei).
+- **Geprüft:** ein Jahr vom Geburtsjahr bis heute, *unbekannt* oder *nein*. Ein Geburtsdatum in der Zukunft (ein Tippfehler) bietet
+  trotzdem dieses Jahr an.
+- **Geburtsdatum unbekannt:** Die Auswahl bietet die letzten 30 Jahre ohne Alter an; die API nimmt jedes Jahr von 1900 bis heute an.
+- **Wo:** nur in Personenformularen (*Art: Person*), die die Person kennen; Fragen einer Veranstaltung können den Typ nicht verwenden
+  (das Formular bietet ihn nicht an, `PUT /forms/{form}/definition` antwortet 422). In Definitionen und Antworten über REST und MCP
+  heißt der Typ `year_since_birth`, der Wert ist ein Text wie `"2010"` (eine Zahl `2010` wird angenommen und als Text gespeichert),
+  `"unknown"` oder `"no"` – immer diese englischen Wörter, auch in einer deutschen Installation (`"nein"` wird mit 422 abgelehnt).
 
 Neue Installationen mit der Zeitzone Wien, Berlin oder Zürich bekommen die Versicherungen und das Nummernformat dieses Landes.
 Ein Update ändert bestehende Formulare nicht; ändern Sie die Felder im Formular selbst, wenn Sie die neuen Typen möchten.
@@ -166,16 +210,101 @@ Sicherheitsblatt und auf dem jedes ihrer Kinder. Das Sicherheitsblatt eines Kind
 eigenen Kontakte und die seiner erziehungsberechtigten Person, jeden Kontakt einmal (siehe
 [Kinder und ihre erziehungsberechtigte Person](families.md#notfallkontakte)).
 
+### Im Sicherheitsblatt (Paket 02c)
+
+Die Notfallkontakte sind der erste Teil eines Formulars mit *Notfallkontakte oben* (das Sicherheitsblatt), als **nummerierte Liste**:
+
+```
+  Notfallkontakte
+  1. Alex Asch (erziehungsberechtigt)                   ← die ausfüllende Person: fest,
+     +43 660 1234567 · alex@example.org                   geändert im eigenen Profil
+  2. [Robin Birke     ] [erziehungsberechtigt ▾] [+43 1 999 ] [robin@example.org]
+                                                        Optional. Nur nötig, damit …
+     [x] Gilt für alle meine Kinder                     ← nur bei zwei oder mehr Kindern
+  3. [Oma Asch        ] [Großeltern           ▾] [+43 1 234 ] [                 ]
+  4. [                ] [                     ▾] [          ] [                 ]  ← eine leere Zeile
+  [ + Weitere hinzufügen ]
+```
+
+- **1.** ist die erziehungsberechtigte Person, die das Blatt ausfüllt, mit den Telefonnummern und der E-Mail-Adresse ihres Profils;
+  sie lässt sich hier nicht ändern (Link *Zum Profil*).
+- **2., 3. …** sind die weiteren Kontakte: Name, **Beziehung**, Telefon und eine freiwillige **E-Mail-Adresse**. Der einzige Hilfetext
+  bei der E-Mail-Adresse: *Optional. Nur nötig, damit die Person eine Datenauskunft (DSGVO) ohne Ausweis anfordern kann.*
+- **Beziehung** ist eine Auswahl mit Vorschlägen und freier Eingabe (0.44 Punkt 11): *erziehungsberechtigt, Großeltern, Verwandte,
+  Bekannte, Nachbar:in* – oder ein beliebiger Text. Gespeichert wird der Text, wie bisher; REST und MCP schicken und lesen einen Text.
+  Dasselbe Feld gibt es auf der Seite *Notfallkontakte* im Portal und auf der Personenseite der Verwaltung.
+- **Gilt für alle meine Kinder** (sichtbar, wenn die erziehungsberechtigte Person zwei oder mehr Kinder hat; bei neuen Zeilen
+  eingeschaltet): eingeschaltet gehört der Kontakt der erziehungsberechtigten Person und steht auf den Blättern aller ihrer Kinder;
+  ausgeschaltet gehört er nur diesem Kind (z. B. die andere erziehungsberechtigte Person). Bei einem Kind bleiben die Zeilen, wo sie
+  sind; neue gehören der erziehungsberechtigten Person.
+- **Weitere hinzufügen** schickt ohne JavaScript das Formular mit allem Eingegebenen zurück, mit **einer leeren Zeile mehr** – gespeichert
+  wird noch nichts. Mit JavaScript erscheint sofort die nächste vorbereitete Zeile. Bis zu zehn weitere Kontakte.
+- **Gespeichert** zusammen mit dem Formular beim Bestätigen: Zeilen ohne Name und Telefon fallen weg, ein Name ohne Telefonnummer wird
+  an der Zeile abgelehnt. Ein Hinweis der Verwaltung bei einem Kontakt bleibt. Unveränderte Kontakte werden nicht neu geschrieben (kein
+  Eintrag im Protokoll).
+- **Erwachsene**, die ihr eigenes Blatt ausfüllen, haben keine feste Zeile: Ihre eigenen Kontakte beginnen bei 1.
+
 ## Bestätigung und Verlauf
 
-Erziehungsberechtigte füllen das Formular im Portal aus, Erwachsene ihr eigenes (siehe oben); die Werte des Vorjahres sind schon eingetragen. Die Adresse eines
+Erziehungsberechtigte füllen das Formular im Portal aus, Erwachsene ihr eigenes (siehe oben). Die Adresse eines
 Formulars im Portal nennt es mit seiner **Nummer** (seit 0.34, R15), z. B. `/portal/children/01J…/forms/12`; Adressen mit dem
-internen Namen früherer Versionen (`…/forms/safety_sheet`) werden nicht weitergeleitet – das Formular einfach im Portal neu öffnen. Ist die Bestätigung fällig,
-können sie alles unverändert mit einem Klick bestätigen. Jedes Speichern und jede Bestätigung ist eine neue Version mit Datum und
-Person; der Verlauf zeigt, welche Felder sich geändert haben.
+internen Namen früherer Versionen (`…/forms/safety_sheet`) werden nicht weitergeleitet – das Formular einfach im Portal neu öffnen.
+
+Seit Paket 02c gibt es **keine Bestätigung mit einem Klick** mehr: Das Formular ist immer mit den bestehenden Angaben **vorausgefüllt**
+und wird nach dem Durchsehen mit dem Knopf ganz unten bestätigt.
+
+```
+  bestehende Angaben?   Einleitung oben im Formular
+  ───────────────────   ─────────────────────────────────────────────────────────────────────────────
+  ja                    „Wir haben alle bestehenden Angaben vorausgefüllt – bitte kontrollieren und bestätigen.“
+  nein                  „Bitte füllen Sie das Formular aus, prüfen Sie Ihre Angaben und bestätigen Sie sie ganz unten.“
+
+  … Notfallkontakte … Fragen … Zusammenfassung per E-Mail (wie bisher) … [ Speichern und bestätigen ]
+```
+
+Jedes Speichern und jede Bestätigung ist eine neue Version mit Datum und Person; der Verlauf zeigt, welche Felder sich geändert haben.
+Wird das vorausgefüllte Formular unverändert abgeschickt, gilt es als *unverändert bestätigt*. Eine Antwort auf eine Frage, die
+inzwischen aus dem Formular entfernt wurde, zählt nicht als Änderung. Die **Zusammenfassung per E-Mail** lässt sich beim Abschicken
+weiterhin wählen (siehe *Vertraulichkeit*).
+
+Felder mit **Übernahme** sind in der nächsten Periode vorausgefüllt; ein Feld ohne *Übernahme* ist leer, sobald die Bestätigung fällig
+ist. *Sonstige wichtige Informationen, die Sie uns mitteilen möchten* wird übernommen (vor Paket 02c hieß es *Sonstiges für dieses
+Jahr* und wurde nicht übernommen).
 
 Eine Veranstaltung kann eine **neuere Bestätigung** verlangen (*Veranstaltungen → Sicherheitsblatt nicht älter als … Tage*): Ab dieser Zahl von Tagen
 vor dem Beginn zählen früher bestätigte Blätter als nicht bestätigt.
+
+## Update auf Paket 02c
+
+Das Update ändert das Sicherheitsblatt – und das Formular *Notfallkontakt und Gesundheit* der Vorlage *Verein ohne Kinder* – **nur,
+wenn es noch genau so ist wie installiert**: jedes Feld mit demselben Schlüssel, Typ, derselben Bezeichnung, demselben Hilfetext,
+denselben Auswahlmöglichkeiten, derselben Vertraulichkeit, Verwendung in Listen, *Pflichtfeld* und *Übernahme*, in derselben
+Reihenfolge, auf Deutsch oder Englisch und für jede Ländervariante der Versicherungsfragen. Eine einzige Änderung von Ihnen – eine
+Bezeichnung, eine Auswahlmöglichkeit, ein Feld hinzugefügt, entfernt oder verschoben – und das Formular bleibt, wie es ist; ändern Sie
+es dann selbst im Formular, wenn Sie die neuen Fragen möchten.
+Einstellungen des Formulars selbst (Name, Beschreibung, Altersgrenze, Bestätigungszeitraum …) zählen nicht: Ein Formular, das im
+Formular-Baukasten mit unveränderten Fragen noch einmal gespeichert wurde, wird trotzdem aktualisiert.
+
+```
+  vorher (wie installiert)                     nach dem Update
+  ───────────────────────────────────────      ──────────────────────────────────────────────────────
+  Schwere der Allergie (Auswahl)               entfernt; ein angegebener Schweregrad kommt zu den
+                                               Allergien: „Wespen“ + „Notfallmedikament vorhanden“ →
+                                               „Wespen
+                                                Schwere der Allergie: Notfallmedikament vorhanden“
+  Dauerhafte Medikation (Zeilen)               ein Freitext, Verwendung „Medikation“; Zeilen werden
+    Asthmaspray | 2 Hübe | morgens | –         zu Textzeilen: „Asthmaspray, Dosis: 2 Hübe, Zeitpunkt: morgens“
+  Tetanus / FSME (Jahr oder nein/unbekannt)    Jahr seit Geburt; die Antworten bleiben („2019“, „no“ …)
+  Sonstiges für dieses Jahr (nicht             Sonstige wichtige Informationen, die Sie uns
+  übernommen)                                  mitteilen möchten (wird übernommen)
+```
+
+- **Antworten bleiben.** Die letzten Antworten jeder Person werden an Ort und Stelle angepasst – dieselbe Version, dasselbe
+  Bestätigungsdatum; ältere Versionen behalten die alte Form (Verlauf und Liste *Änderungen* können *Dauerhafte Medikation* im Vergleich
+  mit einer Version von vor dem Update einmal als geändert zeigen).
+- **Frühere Hinweise:** Ein Hinweis *für dieses Jahr*, der vor dem Update gegeben wurde, ist vorausgefüllt, solange seine Periode
+  läuft, und danach nicht mehr – wie beim Ausfüllen versprochen. Neue Antworten werden übernommen.
+- Das Formular bekommt eine neue **Version**. Läuft das Update noch einmal, ändert sich nichts mehr.
 
 ## Mails und Erinnerungen
 

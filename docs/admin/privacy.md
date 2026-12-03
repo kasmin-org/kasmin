@@ -39,6 +39,11 @@ login, whether a second factor is used, a lock with its time and reason, and an 
 holds every consent with kind, time, source and text – also the consents to a membership for the duration of an event (kind
 `event_membership`, with the event, `source` *self* or *other* and who gave it, e.g. a legal guardian).
 
+**Emergency contacts without a login** (e.g. grandparents on a safety sheet) have their own right of access too. Their
+e-mail address is optional; the safety sheet explains it with one sentence only: *Optional. Only needed so that the person can
+request access to their data (GDPR) without an ID document.* A request from exactly this address can be answered without
+asking for an ID document; without an address, check the identity as usual. The address is not used for anything else.
+
 ## Retention of confidential data
 
 Answers of forms with health or identity data (e.g. the safety sheet) are deleted automatically every night when the

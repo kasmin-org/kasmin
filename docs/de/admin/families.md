@@ -205,6 +205,13 @@ Tokens; ein Token für KI-Assistenten nur, solange die KI-Verarbeitung aller Dat
 die E-Mail-Adresse ist freiwillig. Die Listen *Notfallkontakte*, die Lagermappe und die Sicherheitsblätter zeigen dieselbe
 Reihenfolge.
 
+Seit Paket 02c pflegt die erziehungsberechtigte Person die Kontakte auch **im Sicherheitsblatt selbst**, als nummerierte Liste: als
+Nummer 1 sie selbst (fest), dann die Kontakte des Kindes und ihre eigenen, mit *Gilt für alle meine Kinder*, um zu wählen, wem ein Kontakt
+gehört (sichtbar bei zwei oder mehr Kindern). Die **Beziehung** ist eine Auswahl mit Vorschlägen (*erziehungsberechtigt, Großeltern,
+Verwandte, Bekannte, Nachbar:in*) und freier Eingabe – im Portal, auf der Personenseite und im Blatt; REST und MCP schicken weiter
+einen Text. Die E-Mail-Adresse ist freiwillig; ihr Hilfetext sagt, wozu sie nützt: *Nur nötig, damit die Person eine Datenauskunft
+(DSGVO) ohne Ausweis anfordern kann.* Einzelheiten: [Formulare – im Sicherheitsblatt](forms.md#im-sicherheitsblatt-paket-02c).
+
 ## Eigener Zugang eines Kindes
 
 *Administration → Organisation → Kinder und Erziehungsberechtigte → Eigener Zugang ab Alter* (6 bis 18, Standard **14**): Ab diesem

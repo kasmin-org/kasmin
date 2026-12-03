@@ -198,7 +198,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/children/{child}/waitlists/{entry}', [PortalChildController::class, 'answerGroupOffer'])->whereNumber('entry')->name('portal.child.waitlist');
         Route::get('/children/{child}/forms/{form}', [PortalFormController::class, 'edit'])->whereNumber('form')->middleware(RequireFullLogin::class)->name('portal.form.edit');
         Route::post('/children/{child}/forms/{form}', [PortalFormController::class, 'update'])->whereNumber('form')->middleware(RequireFullLogin::class)->name('portal.form.update');
-        Route::post('/children/{child}/forms/{form}/confirm', [PortalFormController::class, 'confirm'])->whereNumber('form')->middleware(RequireFullLogin::class)->name('portal.form.confirm');
         Route::get('/emergency-contacts', [PortalFormController::class, 'emergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency');
         Route::post('/emergency-contacts', [PortalFormController::class, 'saveEmergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency.save');
         // Custom fields the person may change itself (V8): its own and those of its children.

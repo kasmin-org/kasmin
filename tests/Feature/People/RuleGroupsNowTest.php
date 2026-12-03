@@ -244,6 +244,21 @@ class RuleGroupsNowTest extends TestCase
         $this->assertSame(3, $withRole->people()->count());
     }
 
+    /** Review before 0.50: removing from a group in bulk ended the memberships in one query and marked nobody. */
+    public function test_removing_from_a_group_in_bulk_counts_at_once(): void
+    {
+        $this->actingAs($this->admin());
+        $team = Group::query()->create(['name' => 'Team', 'kind' => 'manual']);
+        $inTeam = $this->ruleGroup('In the team', [['field' => 'group', 'value' => $team->id]]);
+        $people = collect([$this->child('Kim'), $this->child('Lou'), $this->child('Max')]);
+        Livewire::test(ListPeople::class)->callTableBulkAction('add_to_group', $people, ['group_id' => $team->id])->assertHasNoTableBulkActionErrors();
+        $this->assertSame(3, $inTeam->people()->count());
+
+        Livewire::test(ListPeople::class)->callTableBulkAction('remove_from_group', $people->take(2), ['group_id' => $team->id])->assertHasNoTableBulkActionErrors();
+        $this->assertSame(1, $team->people()->count());
+        $this->assertSame(['Max'], $inTeam->people()->pluck('first_name')->all(), 'without waiting for the hourly run');
+    }
+
     public function test_the_hourly_run_still_moves_people_by_their_age(): void
     {
         $nearly = Person::factory()->create(['first_name' => 'Nia', 'birth_date' => '2009-03-02']);

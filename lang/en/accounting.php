@@ -108,6 +108,7 @@ return [
         'expense_cancel_cash_none' => 'This payout is not in the books (e.g. paid before the start of the accounting): there is nothing to cancel.',
         'expense_cancel_cash_bank' => 'This payout was made from a bank account. If the bank did not carry it out or sent the money back, use Payout came back.',
         'four_eyes_cancel_payout' => 'A second person cancels this payout: not the person the claim is for and not the one who recorded the payout.',
+        'series_cost_center_confirm' => 'Giving the series the cost centre :center moves :lines booking lines in open periods onto it (income :income, expenses :expense, deposits still deferred :deferred). Confirm it.',
         'expense_status' => '":purpose" is :status – that is not possible now.',
         'iban' => 'The IBAN is not valid.',
         'advance_undecided' => 'Approve or reject the submitted receipts of this advance first.',
@@ -306,6 +307,9 @@ return [
         'series_hint' => 'Deleting cannot be undone. There is no cost centre per event: the events go to no series or into another one, and book on its cost centre from then on.',
         'series_preview' => ':events events. In open periods :lines booking lines move from “:from” to “:to” (income :income, expenses :expense, deposits still deferred :deferred). Closed periods stay as they are.',
         'series_preview_plain' => ':events events; no booking line moves.',
+        'series_assigned_booking' => 'Series “:series” got the cost centre :center: bookings of its events moved onto it',
+        'series_assign_preview' => 'This series books on the standard cost centre “:from” so far. With the cost centre “:to”, :lines booking lines of its :events events in open periods move onto it (income :income, expenses :expense, deposits still deferred :deferred). Closed periods stay as they are.',
+        'series_assign_confirm' => 'Yes, move :lines booking lines onto “:to”',
         'series_deleted' => 'Series deleted.',
     ],
     'switch' => [

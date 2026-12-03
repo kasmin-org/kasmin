@@ -598,6 +598,11 @@ Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.
   bookings as well is refused until it is reset. REST `POST /expense-claims/{id}/return` (`return_expense_payout`) answers with
   `returned`, a refusal with `claims` ([expenses.md](docs/admin/expenses.md#a-payout-that-came-back)).
 - A *Payout came back* on a cash payout now points to *Cancel cash payout* (BK8).
+- **A series that gets a cost centre later moves the lines of its events (PR2).** A series without a cost centre (not ticked when
+  cost centres were switched on) that gets one: its booking lines with an event in open periods move from the standard cost centre
+  onto it, after a preview (*N booking lines, income/expenses/deposits*) and a box in the form; closed periods stay. REST
+  `PATCH /event-series/{id}` answers `422` with `moved` until `confirm` is `true`; MCP `update_event_series` with `confirm`
+  ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
 - **BREAKING (API): more ways of money need `approvals:decide` (PA2)** – for every token, on REST as on MCP, like releasing money
   (0.40): handing out an advance (`POST /advances`, `create_advance` – offered only with it), writing off the rest of an advance
   (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), marking a refund as done (`POST /refunds/{id}/done`,

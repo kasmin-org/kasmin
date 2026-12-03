@@ -3,6 +3,7 @@
 namespace Tests\Feature\Accounting;
 
 use App\Filament\Pages\GlobalSettingsPage;
+use App\Filament\Resources\EventSeries\Pages\EditEventSeries;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
@@ -25,6 +26,7 @@ use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
+use App\Support\Accounting\SeriesCostCenter;
 use App\Support\Accounting\SeriesDeletion;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
@@ -187,6 +189,78 @@ class CostCenterSwitchTest extends TestCase
         // Switching on twice is refused.
         $this->expectException(AccountingException::class);
         app(CostCenterSwitch::class)->switchOn();
+    }
+
+    public function test_a_series_that_gets_a_cost_centre_later_moves_the_lines_of_its_events(): void
+    {
+        // PR2 (package 08): the alumni weekend was not ticked when cost centres were switched on, so its invoice of 50.00
+        // stayed on "General". Given the cost centre "Alumni weekend" later, its lines in open periods move onto it – after
+        // the preview "1 line, income 50.00" and the confirmation; the closed 2026 stays.
+        $this->example();
+        app(CostCenterSwitch::class)->switchOn([$this->camps->id]);
+        $closed2026 = $this->lines('2026');
+        $alumni = CostCenter::query()->create(['name' => 'Alumni weekend', 'carries' => true]);
+        $assign = app(SeriesCostCenter::class);
+        $preview = $assign->preview($this->alumni->refresh(), $alumni);
+        $this->assertSame(['General', 'Alumni weekend', 1, ['lines' => 1, 'income' => 5000, 'expense' => 0, 'deferred' => 0]],
+            [$preview['from']->name, $preview['to'], $preview['events'], $preview['sums']]);
+        $this->assertSame(['lines' => 1, 'income' => 5000, 'expense' => 0, 'deferred' => 0], $assign->preview($this->alumni, null)['sums'], 'also for a new cost centre');
+
+        // Without the confirmation nothing changes.
+        $this->assertThrows(fn () => $assign->assign($this->alumni, $alumni, false), AccountingException::class, 'moves 1 booking lines');
+        $this->assertNull($this->alumni->refresh()->cost_center_id);
+
+        $stale = EventSeries::query()->findOrFail($this->alumni->id); // a second browser: still without a cost centre
+        $done = $assign->assign($this->alumni, $alumni, true, $this->admin);
+        $this->assertSame([1, 'Alumni weekend'], [$done['lines'], $done['cost_center']]);
+        $this->assertSame($alumni->id, $this->alumni->refresh()->cost_center_id);
+        $this->assertSame([
+            'Food/Summer camp' => 10000,
+            'Income from events/Alumni weekend' => -5000,
+            'Income from events/Summer camp' => -40000,
+            'Insurance/General' => 5000,
+            'Prepaid expenses → Accommodation/Summer camp' => 20000,
+        ], $this->lines('2027'));
+        $this->assertSame($closed2026, $this->lines('2026'));
+        $this->assertSame($done['bookings'], AuditEvent::query()->where('action', 'event.series_cost_center_assigned')->sole()->meta['bookings'] ?? null);
+        // Twice at once (a double click): the second finds the cost centre and moves nothing.
+        $this->assertSame([], $assign->assign($stale, $alumni, true)['bookings']);
+        $this->assertSame(2, JournalEntry::query()->where('kind', CostCenterMoves::KIND)->count(), 'the switch and this one');
+        $this->assertBalanced();
+    }
+
+    public function test_the_form_rest_and_mcp_show_the_preview_and_ask_first(): void
+    {
+        $this->example();
+        app(CostCenterSwitch::class)->switchOn([$this->camps->id]);
+        $alumni = CostCenter::query()->create(['name' => 'Alumni weekend', 'carries' => true]);
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditEventSeries::class, ['record' => $this->alumni->id])->fillForm(['cost_center_id' => $alumni->id])
+            ->assertSee('With the cost centre “Alumni weekend”, 1 booking lines of its 1 events in open periods move onto it') // the preview
+            ->call('save')->assertHasFormErrors(['confirm_move' => 'accepted']);
+        $this->assertNull($this->alumni->refresh()->cost_center_id);
+        Livewire::test(EditEventSeries::class, ['record' => $this->alumni->id])->fillForm(['cost_center_id' => $alumni->id, 'confirm_move' => true])
+            ->call('save')->assertHasNoFormErrors();
+        $this->assertSame($alumni->id, $this->alumni->refresh()->cost_center_id);
+        $this->assertSame(-5000, (int) JournalLine::query()->where('cost_center_id', $alumni->id)->sum('debit_cents') - (int) JournalLine::query()->where('cost_center_id', $alumni->id)->sum('credit_cents'));
+
+        // REST and MCP: 422 with the preview, then with confirm.
+        $other = EventSeries::query()->create(['name' => 'Hiking']);
+        $hike = Event::query()->create(['title' => 'Hike 2027', 'starts_at' => '2027-04-01 10:00', 'ends_at' => '2027-04-01 16:00', 'event_series_id' => $other->id]);
+        $this->invoice($hike, 2500);
+        $token = ApiToken::issue($this->admin, 'events', ['events:read', 'events:write'])['plain'];
+        $this->withToken($token)->patchJson('/api/v1/event-series/'.$other->id, ['cost_center' => 'Alumni weekend'])->assertUnprocessable()
+            ->assertJsonPath('moved', ['lines' => 1, 'income' => 25, 'expense' => 0, 'deferred' => 0]);
+        $this->assertNull($other->refresh()->cost_center_id);
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($this->admin, 'mcp', ['events:read', 'events:write'], mcp: true)['plain'];
+        $answer = (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'update_event_series', 'arguments' => ['id' => $other->id, 'cost_center' => 'Alumni weekend', 'confirm' => true]]])->getContent();
+        $this->assertStringContainsString('\"lines\":1', $answer);
+        $this->assertSame($alumni->id, $other->refresh()->cost_center_id);
+        // A series with a cost centre that changes it: nothing moves (PR2 is about a series without one).
+        $this->withToken($token)->patchJson('/api/v1/event-series/'.$other->id, ['cost_center' => 'General'])->assertOk()->assertJsonMissingPath('moved');
+        $this->assertBalanced();
     }
 
     public function test_deleting_a_series_moves_the_lines_of_its_events_onto_the_cost_centre_chosen(): void

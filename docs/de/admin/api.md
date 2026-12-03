@@ -354,7 +354,10 @@ Scopes `events:read` / `events:write`.
 - Veranstaltungsreihen: `GET|POST /event-series` (`name`, `cost_center` = ID oder genauer Name der Kostenstelle, auf die
   ihre Veranstaltungen gebucht werden), `PATCH /event-series/{number}`. Solange Buchhaltung und Kostenstellen verwendet werden,
   legt `POST` ohne `cost_center` eine Kostenstelle mit dem Namen der Reihe an (oder nimmt die mit diesem Namen); `null` wird
-  abgelehnt. Löschen (0.42): `GET /event-series/{number}/deletion` zeigt, was geschieht – `events`, `from` und `to` (die
+  abgelehnt. Bekommt eine Reihe ohne Kostenstelle mit `PATCH` eine (Paket 08), werden ihre Buchungszeilen mit Veranstaltung in offenen
+  Perioden von der Standard-Kostenstelle darauf umgebucht – mit umzubuchenden Zeilen nur mit `confirm` `true`, sonst `422` mit der
+  Vorschau `moved` (`lines`, `income`, `expense`, `deferred`); die Antwort nennt `moved` (`bookings`, `lines`)
+  ([Buchhaltung](accounting.md#eine-reihe-bekommt-später-eine-kostenstelle)). Löschen (0.42): `GET /event-series/{number}/deletion` zeigt, was geschieht – `events`, `from` und `to` (die
   Kostenstellen), `lines`, `income`, `expense`, `deferred` –, `DELETE /event-series/{number}` löscht; beide nehmen `into` = die ID einer
   anderen Reihe, in die ihre Veranstaltungen kommen (ohne: keine Reihe, sie buchen auf die Standard-Kostenstelle). Die Buchungszeilen
   ihrer Veranstaltungen in offenen Perioden werden auf diese Kostenstelle umgebucht (Buchungen der Art `cost_center_move`),

@@ -505,8 +505,8 @@ Soll und Haben bleiben auf jedem Konto gleich: Bank, offene Posten und das Gesam
 Beginnt die Periode des Lagers 2028, geht die Anzahlung auf *Sommerlager* ins Ergebnis.
 
 **Grenzen:** Zeilen, deren Kostenstelle nicht die Standard-Kostenstelle ist, bleiben unberührt. Eine nicht angehakte Reihe bekommt
-keine Kostenstelle: Ihre Veranstaltungen buchen auf die Standard-Kostenstelle, bis Sie beim Bearbeiten eine wählen – die bis dahin
-gebuchten Zeilen werden später **nicht** umgebucht (bei Bedarf von Hand korrigieren). Ohne offene Periode (z. B. das Jahr ist
+keine Kostenstelle: Ihre Veranstaltungen buchen auf die Standard-Kostenstelle, bis Sie beim Bearbeiten eine wählen – dann werden ihre
+Zeilen in offenen Perioden nach einer Vorschau darauf umgebucht ([unten](#eine-reihe-bekommt-später-eine-kostenstelle)). Ohne offene Periode (z. B. das Jahr ist
 abgeschlossen und das nächste noch nicht angelegt) wird nichts umgebucht: Noch abgegrenzte Anzahlungen bleiben dann auf der
 Standard-Kostenstelle und gehen dort ins Ergebnis. Die **Einnahmen-Ausgaben-Rechnung je Kostenstelle** folgt dem Geld, nicht diesen
 Umbuchungen: Was vor dem Einschalten bezahlt oder eingenommen wurde, bleibt auf der Kostenstelle, auf der es damals gebucht wurde
@@ -514,6 +514,30 @@ Umbuchungen: Was vor dem Einschalten bezahlt oder eingenommen wurde, bleibt auf 
 (Vorschau, `create` = IDs der Reihen) und `POST /accounting/cost-centers/switch-on`, Scope `settings:write`; MCP
 `cost_centers_switch_on_preview`, `switch_on_cost_centers`. `PATCH /settings` mit `use_cost_centers` `true` geht nur, solange nichts
 anzulegen oder umzubuchen ist (sonst `422`).
+
+### Eine Reihe bekommt später eine Kostenstelle
+
+Eine Reihe ohne Kostenstelle – angelegt, als Kostenstellen aus waren, und beim Einschalten nicht angehakt – bucht ihre Veranstaltungen auf
+die Standard-Kostenstelle. Bekommt sie später eine (*Veranstaltungsreihen → Bearbeiten → Kostenstelle*, Paket 08, PR2), bucht Kasmin die
+Buchungszeilen **mit einer Veranstaltung der Reihe** in **offenen** Perioden von der Standard-Kostenstelle darauf um, wie beim Einschalten:
+eine Buchung je offener Periode (Art *Auf andere Kostenstelle umgebucht*), noch abgegrenzte Anzahlungen eingeschlossen; Zeilen ohne
+Veranstaltung und abgeschlossene Perioden bleiben. Das Formular zeigt die Vorschau unter dem Feld und verlangt vor dem Speichern ein
+Häkchen:
+
+```text
+Veranstaltungsreihe „Ehemaligentreffen“ → Bearbeiten → Kostenstelle: „Ehemaligentreffen“
+  Diese Reihe bucht bisher auf die Standard-Kostenstelle „Allgemein“. Mit der Kostenstelle „Ehemaligentreffen“ werden 1 Buchungszeilen
+  ihrer 1 Veranstaltungen in offenen Perioden darauf umgebucht (Erträge 50,00, Aufwände 0,00, noch abgegrenzte Anzahlungen 0,00).
+  [x] Ja, 1 Buchungszeilen auf „Ehemaligentreffen“ umbuchen     ── Speichern ──►  Einnahmen aus Veranst. / Allgemein          +50,00
+                                                                                  Einnahmen aus Veranst. / Ehemaligentreffen  −50,00
+```
+
+Nichts umzubuchen (keine Zeile in einer offenen Periode): sofort gespeichert, ohne Häkchen. Die Reihe wird beim Speichern gesperrt und neu
+gelesen – ein Doppelklick oder zwei Personen gleichzeitig buchen die Zeilen einmal um; das Protokoll hat
+`event.series_cost_center_assigned` mit den Buchungen. Eine Reihe, die **schon** eine Kostenstelle hat und eine andere bekommt, bucht nichts
+um (ihre Zeilen bleiben, wo sie gebucht wurden). REST: `PATCH /event-series/{id}` mit `cost_center` antwortet mit `422` und der Vorschau
+(`moved`: `lines`, `income`, `expense`, `deferred`), bis `confirm` `true` ist; MCP `update_event_series` mit `confirm`. Scope
+`events:write`, wie beim Löschen einer Reihe.
 
 ### Eine Reihe löschen
 

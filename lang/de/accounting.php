@@ -108,6 +108,7 @@ return [
         'expense_cancel_cash_none' => 'Diese Auszahlung steht nicht in den Büchern (z. B. vor dem Start der Buchhaltung ausbezahlt): Es gibt nichts zu stornieren.',
         'expense_cancel_cash_bank' => 'Diese Auszahlung ging von einem Bankkonto. Hat die Bank sie nicht ausgeführt oder das Geld zurückgeschickt, verwenden Sie den Rückläufer.',
         'four_eyes_cancel_payout' => 'Eine zweite Person storniert diese Auszahlung: nicht die Person, für die die Auslage ist, und nicht die, die die Auszahlung erfasst hat.',
+        'series_cost_center_confirm' => 'Mit der Kostenstelle :center werden :lines Buchungszeilen in offenen Perioden umgebucht (Erträge :income, Aufwände :expense, noch abgegrenzte Anzahlungen :deferred). Bitte bestätigen.',
         'expense_status' => '„:purpose“ ist :status – das geht jetzt nicht.',
         'iban' => 'Die IBAN ist nicht gültig.',
         'advance_undecided' => 'Geben Sie die eingereichten Belege dieses Vorschusses zuerst frei oder lehnen Sie sie ab.',
@@ -306,6 +307,9 @@ return [
         'series_hint' => 'Das Löschen lässt sich nicht rückgängig machen. Es gibt keine Kostenstelle je Veranstaltung: Die Veranstaltungen kommen in keine oder eine andere Reihe und buchen ab dann auf deren Kostenstelle.',
         'series_preview' => ':events Veranstaltungen. In offenen Perioden werden :lines Buchungszeilen von „:from“ auf „:to“ umgebucht (Erträge :income, Aufwände :expense, noch abgegrenzte Anzahlungen :deferred). Abgeschlossene Perioden bleiben unverändert.',
         'series_preview_plain' => ':events Veranstaltungen; keine Buchungszeile wird umgebucht.',
+        'series_assigned_booking' => 'Reihe „:series“ hat die Kostenstelle :center bekommen: Buchungen ihrer Veranstaltungen umgebucht',
+        'series_assign_preview' => 'Diese Reihe bucht bisher auf die Standard-Kostenstelle „:from“. Mit der Kostenstelle „:to“ werden :lines Buchungszeilen ihrer :events Veranstaltungen in offenen Perioden darauf umgebucht (Erträge :income, Aufwände :expense, noch abgegrenzte Anzahlungen :deferred). Abgeschlossene Perioden bleiben, wie sie sind.',
+        'series_assign_confirm' => 'Ja, :lines Buchungszeilen auf „:to“ umbuchen',
         'series_deleted' => 'Reihe gelöscht.',
     ],
     'switch' => [

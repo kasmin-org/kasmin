@@ -487,13 +487,35 @@ Debit and credit stay equal on every account: the bank, the open items and the t
 When the period of the camp of 2028 begins, the deposit goes into the result on *Summer camp*.
 
 **Limits:** lines whose cost centre is not the standard one are left alone. A series not ticked keeps no cost centre: its events
-book on the standard cost centre until you choose one when editing it – the lines booked until then are **not** moved later (book
-a correction by hand if needed). Without an open period (e.g. the year is closed and the next one not created yet) nothing is moved:
+book on the standard cost centre until you choose one when editing it – then its lines in open periods move onto it after a preview
+([below](#a-series-that-gets-a-cost-centre-later)). Without an open period (e.g. the year is closed and the next one not created yet) nothing is moved:
 deposits still deferred then stay on the standard cost centre and go into the result there. The **income and expenditure account
 per cost centre** follows the money, not these moves: what was paid or received before switching on stays on the cost centre it
 was booked on then (the income statement and the statistics show the new one). REST: `GET /accounting/cost-centers/switch-on` (preview, `create` = ids of the series) and
 `POST /accounting/cost-centers/switch-on`, scope `settings:write`; MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`.
 `PATCH /settings` with `use_cost_centers` `true` only works while there is nothing to create or move (otherwise `422`).
+
+### A series that gets a cost centre later
+
+A series without a cost centre – created while cost centres were off and not ticked when they were switched on – books its events
+on the standard cost centre. When it gets one later (*Event series → Edit → Cost centre*, package 08, PR2), Kasmin moves the booking
+lines **with an event of the series** in **open** periods from the standard cost centre onto it, as switching on does: one booking per
+open period (kind *Moved to another cost centre*), deposits still deferred included; lines without an event and closed periods stay.
+The form shows the preview below the field and asks for a box before saving:
+
+```text
+Event series "Alumni weekend" → Edit → Cost centre: "Alumni weekend"
+  This series books on the standard cost centre "General" so far. With the cost centre "Alumni weekend", 1 booking lines of its
+  1 events in open periods move onto it (income 50.00, expenses 0.00, deposits still deferred 0.00). Closed periods stay as they are.
+  [x] Yes, move 1 booking lines onto "Alumni weekend"            ── Save ──►  Income from events / General      +50.00
+                                                                              Income from events / Alumni weekend −50.00
+```
+
+Nothing to move (no line in an open period): saved at once, without the box. The series is locked and read again when saving – a
+double click or two people at once move the lines once; the audit log has `event.series_cost_center_assigned` with the bookings.
+A series that **has** a cost centre and gets another one moves nothing (its lines stay where they were booked). REST: `PATCH
+/event-series/{id}` with `cost_center` answers `422` with the preview (`moved`: `lines`, `income`, `expense`, `deferred`) until
+`confirm` is `true`; MCP `update_event_series` with `confirm`. Scope `events:write`, as for deleting a series.
 
 ### Deleting a series
 

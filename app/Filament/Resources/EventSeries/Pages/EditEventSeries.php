@@ -9,12 +9,14 @@ use App\Models\CostCenter;
 use App\Models\EventSeries;
 use App\Models\Person;
 use App\Support\Accounting\Money;
+use App\Support\Accounting\SeriesCostCenter;
 use App\Support\Accounting\SeriesDeletion;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Text;
+use Illuminate\Database\Eloquent\Model;
 
 class EditEventSeries extends EditRecord
 {
@@ -73,5 +75,29 @@ class EditEventSeries extends EditRecord
     protected function mutateFormDataBeforeSave(array $data): array
     {
         return EventSeriesForm::resolve($data);
+    }
+
+    /**
+     * PR2: a series without a cost centre that gets one – its booking lines in open periods move onto it (the form showed the
+     * preview and asked for the box); the service locks the series and moves them once.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        if ($record instanceof EventSeries && SeriesCostCenter::applies($record) && filled($data['cost_center_id'] ?? null)) {
+            $to = CostCenter::query()->whereKey(is_numeric($data['cost_center_id']) ? (int) $data['cost_center_id'] : 0)->firstOrFail();
+            unset($data['cost_center_id']);
+            $record->update($data);
+            $person = auth()->user();
+            $done = CostCenterResource::attempt(fn () => app(SeriesCostCenter::class)->assign($record, $to, true, $person instanceof Person ? $person : null));
+            if ($done === null) {
+                $this->halt();
+            }
+
+            return $record;
+        }
+
+        return parent::handleRecordUpdate($record, $data);
     }
 }

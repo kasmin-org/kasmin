@@ -340,7 +340,10 @@ Scopes `events:read` / `events:write`.
   *From a template* and *Copy* do; people, invoices and bookings are not copied.
 - Event series: `GET|POST /event-series` (`name`, `cost_center` = id or exact name of the cost centre its events are
   booked on), `PATCH /event-series/{number}`. While the accounting and cost centres are used, `POST` without `cost_center`
-  creates a cost centre with the name of the series (or takes the one with that name); `null` is refused.
+  creates a cost centre with the name of the series (or takes the one with that name); `null` is refused. A series without a cost
+  centre that gets one with `PATCH` (package 08): its booking lines with an event in open periods move from the standard cost centre
+  onto it – with lines to move only with `confirm` `true`, otherwise `422` with the preview `moved` (`lines`, `income`, `expense`,
+  `deferred`); the answer names `moved` (`bookings`, `lines`) ([Accounting](accounting.md#a-series-that-gets-a-cost-centre-later)).
   Deleting (0.42): `GET /event-series/{number}/deletion` shows what happens – `events`, `from` and `to` (the cost centres), `lines`,
   `income`, `expense`, `deferred` – and `DELETE /event-series/{number}` deletes; both take `into` = the id of another series its
   events go into (default none: they book on the standard cost centre). The booking lines of its events in open periods are moved

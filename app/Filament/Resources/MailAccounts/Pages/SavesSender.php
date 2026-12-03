@@ -4,16 +4,23 @@ namespace App\Filament\Resources\MailAccounts\Pages;
 
 use App\Models\MailAccount;
 use App\Models\SenderProfile;
+use App\Support\Audit\Audit;
+use App\Support\Auth\Permissions;
+use App\Support\Mail\Sender;
 use App\Support\Settings;
 
 /**
  * The form shows the mail account and the sender together; the sender (name, address, reply-to) lives in its own
- * table. These helpers move the three fields between the form and that table.
+ * table. These helpers move the three fields between the form and that table – and, since the feedback round 02e, the
+ * mail test mode (a toggle and the address, the setting mail_test_address: empty = off).
  */
 trait SavesSender
 {
     /** @var array{from_name?: string, from_address?: string, reply_to?: string|null} */
     protected array $sender = [];
+
+    /** The address of the test mode to store ('' = off), null = not on the form (only administrators see it). */
+    protected ?string $testAddress = null;
 
     /**
      * @param  array<string, mixed>  $data
@@ -22,7 +29,10 @@ trait SavesSender
     protected function takeSender(array $data): array
     {
         $this->sender = ['from_name' => (string) ($data['from_name'] ?? ''), 'from_address' => (string) ($data['from_address'] ?? ''), 'reply_to' => filled($data['reply_to'] ?? null) ? (string) $data['reply_to'] : null];
-        unset($data['from_name'], $data['from_address'], $data['reply_to']);
+        if (array_key_exists('mail_test_mode', $data) && Permissions::administrator()) {
+            $this->testAddress = $data['mail_test_mode'] ? trim((string) ($data['mail_test_address'] ?? '')) : '';
+        }
+        unset($data['from_name'], $data['from_address'], $data['reply_to'], $data['mail_test_mode'], $data['mail_test_address']);
 
         return $data + ['name' => 'Standard', 'is_default' => true];
     }
@@ -32,6 +42,11 @@ trait SavesSender
         $sender = SenderProfile::main() ?? new SenderProfile(['name' => 'Standard']);
         $sender->fill($this->sender + ['mail_account_id' => $account->id])->save();
         MailAccount::query()->whereKeyNot($account->id)->update(['is_default' => false]);
+        if ($this->testAddress !== null && $this->testAddress !== (string) Settings::get('mail_test_address')) {
+            $before = Sender::testAddress();
+            Settings::set('mail_test_address', $this->testAddress);
+            Audit::record('settings.updated', null, ['mail_test_address' => ['old' => $before, 'new' => $this->testAddress !== '' ? $this->testAddress : null]], ['section' => 'mail']);
+        }
     }
 
     /**
@@ -42,6 +57,8 @@ trait SavesSender
     {
         $sender = SenderProfile::main();
 
-        return $data + ['from_name' => $sender->from_name ?? (string) Settings::get('organisation_name'), 'from_address' => $sender->from_address ?? (string) Settings::get('organisation_email'), 'reply_to' => $sender?->reply_to];
+        return $data + ['from_name' => $sender->from_name ?? (string) Settings::get('organisation_name'), 'from_address' => $sender->from_address ?? (string) Settings::get('organisation_email'), 'reply_to' => $sender?->reply_to,
+            // An address stored before (global settings) is the test mode switched on with that address.
+            'mail_test_mode' => Sender::testAddress() !== null, 'mail_test_address' => Sender::testAddress()];
     }
 }

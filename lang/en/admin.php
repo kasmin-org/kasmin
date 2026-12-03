@@ -119,6 +119,8 @@ return [
         ],
     ],
     'mail' => [
+        'test_mode' => 'Mail test mode', 'test_mode_hint' => 'For trying Kasmin out: while it is on, every mail – also login links – goes only to the address below, with the real recipient in the subject. A yellow bar on every page and the system status show it.',
+        'test_mode_switch' => 'Send every mail to one test address', 'test_mode_address' => 'Send everything to',
         'bad_address' => 'Bad address', 'bad_addresses' => 'Bad addresses', 'address_works' => 'Address works again', 'no_bad_addresses' => 'No bad addresses',
         'preview_person' => 'Preview for', 'preview_search' => 'Narrow the list (first or last name)', 'preview_result' => 'Person', 'preview_sample' => 'Example', 'preview_width' => 'Width', 'preview_desktop' => 'Computer', 'preview_phone' => 'Phone',
         'preview_for' => 'Data of :name; what is missing there is example data.', 'preview_example' => 'Example data.', 'preview_links' => 'Personal links are not shown.',

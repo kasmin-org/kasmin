@@ -119,6 +119,8 @@ return [
         ],
     ],
     'mail' => [
+        'test_mode' => 'Mail-Testmodus', 'test_mode_hint' => 'Zum Ausprobieren: Solange er eingeschaltet ist, geht jede Mail – auch Anmeldelinks – nur an die Adresse unten, mit der eigentlichen Empfänger:in im Betreff. Ein gelber Balken auf jeder Seite und der Systemstatus zeigen das an.',
+        'test_mode_switch' => 'Jede Mail an eine Testadresse senden', 'test_mode_address' => 'Alles senden an',
         'bad_address' => 'Unzustellbare Adresse', 'bad_addresses' => 'Unzustellbare Adressen', 'address_works' => 'Adresse funktioniert wieder', 'no_bad_addresses' => 'Keine unzustellbaren Adressen',
         'preview_person' => 'Vorschau für', 'preview_search' => 'Liste eingrenzen (Vor- oder Nachname)', 'preview_result' => 'Person', 'preview_sample' => 'Beispiel', 'preview_width' => 'Breite', 'preview_desktop' => 'Computer', 'preview_phone' => 'Handy',
         'preview_for' => 'Daten von :name; was dort fehlt, sind Beispieldaten.', 'preview_example' => 'Beispieldaten.', 'preview_links' => 'Persönliche Links werden nicht gezeigt.',

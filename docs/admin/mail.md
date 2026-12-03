@@ -152,9 +152,25 @@ every 15 seconds only while one of your PDFs is being made (polling, no permanen
 
 ## Test mode
 
-*Administration → Global settings → Mail test mode* (administrators; `KASMIN_MAIL_TEST_ADDRESS` for Docker): **every** mail goes to
-this address, also login links. The subject shows the real recipient, and the admin interface shows a notice. Make sure you can read
-that mailbox, otherwise nobody can log in.
+*Administration → E-mail sending → Mail test mode* (administrators; `KASMIN_MAIL_TEST_ADDRESS` for Docker; until the feedback
+round 02e a field of the global settings): switch on **Send every mail to one test address**, then the field **Send everything
+to** appears and is required – a valid e-mail address. While it is on, **every** mail goes to this address, also login links.
+The subject shows the real recipient (`[TEST → anna@example.org] Registration confirmed`), a yellow bar on every page of the
+administration says *Test mode: all mails go to …*, and the [system status](system.md#system-status) shows a warning. Make sure
+you can read that mailbox, otherwise nobody can log in.
+
+```text
+ Mail test mode
+ [on ] Send every mail to one test address
+ Send everything to: [ test@example.org        ]   ← only while on; required, a valid address
+```
+
+- Switching it off and saving ends the test mode at once; the address is not kept (type it again when you switch it on).
+- An address set before the update (in the global settings or with `KASMIN_MAIL_TEST_ADDRESS`) is the toggle switched on with
+  that address – nothing to do.
+- Changes are written to the audit log (*settings changed*, section *mail*, with the old and the new address).
+- The REST API and MCP cannot change it (`mail_test_address` is a setting of the admin interface only, see
+  [API](api.md)).
 
 ## Attachments
 

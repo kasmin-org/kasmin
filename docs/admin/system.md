@@ -49,6 +49,8 @@ to two hours earlier or later.
   cron job measures, also when mails or imports wait. The button is written to the audit log, as every change of the budget.
   How the measurement works: [Hosting → How Kasmin measures the budget](hosting.md#how-kasmin-measures-the-budget)
 - old mails waiting in the queue
+- **Mail test mode**: a warning with the address while every mail goes to one test address – switched on and off under
+  [E-mail sending → Test mode](mail.md#test-mode) (since the feedback round 02e; before, in the global settings)
 - database: product and version of the server (for example "MariaDB 11.4") and the schema version; an **error** (red,
   since 0.47.2; a warning before) on a server older than MariaDB 10.11 or MySQL 8.4, with a system notification for the
   administrators – Kasmin keeps working there, but gets no updates any more, see

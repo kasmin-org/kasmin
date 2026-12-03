@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\MailAccounts\Schemas;
 
+use App\Support\Auth\Permissions;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -19,6 +21,13 @@ class MailAccountForm
                 TextInput::make('from_name')->label(__('admin.mail.from_name'))->required()->maxLength(120),
                 TextInput::make('from_address')->label(__('admin.mail.from_address'))->email()->required()->maxLength(254),
                 TextInput::make('reply_to')->label(__('admin.mail.reply_to'))->email()->maxLength(254)->hintIcon(...$hint('reply_to')),
+            ]),
+            // Feedback round 02e (before: global settings): test mode as a toggle; the address only while it is on, then needed.
+            // Stored next to the account (settings mail_test_address; empty = off), by the pages (SavesSender).
+            Section::make(__('admin.mail.test_mode'))->description(__('admin.mail.test_mode_hint'))->columns(2)->visible(fn () => Permissions::administrator())->schema([
+                Toggle::make('mail_test_mode')->label(__('admin.mail.test_mode_switch'))->live()->columnSpanFull(),
+                TextInput::make('mail_test_address')->label(__('admin.mail.test_mode_address'))->email()->maxLength(254)
+                    ->visible(fn ($get) => (bool) $get('mail_test_mode'))->required(fn ($get) => (bool) $get('mail_test_mode')),
             ]),
             Section::make(__('admin.mail.account'))->columns(2)->schema([
                 Select::make('delivery')->label(__('admin.mail.delivery'))->options(['smtp' => __('admin.mail.delivery_smtp'), 'direct' => __('admin.mail.delivery_direct')])

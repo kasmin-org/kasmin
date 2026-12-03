@@ -906,7 +906,7 @@ und speichert nichts von der Anfrage:
 | `backup_keep`, `backup_remote_url`, `backup_remote_user` | Globale Einstellungen | löscht Sicherungen, schickt sie anderswohin | nein |
 | `organisation_iban`, `organisation_bic`, `organisation_bank` | Rechnungseinstellungen | Zahlungen gingen anderswohin | nein |
 | `public_url` | Globale Einstellungen | Anmeldungen und Links gingen anderswohin | nein |
-| `mail_test_address` | Globale Einstellungen | jede Mail ginge dorthin | nein |
+| `mail_test_address` | E-Mail-Versand (Testmodus) | jede Mail ginge dorthin | nein |
 | `embed_origins` | Globale Einstellungen | andere Websites würden die Seiten zeigen | nein |
 | `timezone` | Globale Einstellungen (bei der Einrichtung gewählt) | alle gespeicherten Zeiten | nein |
 | `ai_processing` | Globale Einstellungen → KI-Assistenten | die Grenze für KI-Assistenten selbst | nein |

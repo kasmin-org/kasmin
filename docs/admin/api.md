@@ -870,7 +870,7 @@ and saves nothing of the request:
 | `backup_keep`, `backup_remote_url`, `backup_remote_user` | Global settings | deletes backups, sends them elsewhere | no |
 | `organisation_iban`, `organisation_bic`, `organisation_bank` | Invoice settings | payments would go elsewhere | no |
 | `public_url` | Global settings | logins and links would go elsewhere | no |
-| `mail_test_address` | Global settings | every mail would go there | no |
+| `mail_test_address` | E-mail sending (test mode) | every mail would go there | no |
 | `embed_origins` | Global settings | other websites would show the pages | no |
 | `timezone` | Global settings (chosen at the set-up) | all stored times | no |
 | `ai_processing` | Global settings → AI assistants | the limit of AI assistants itself | no |

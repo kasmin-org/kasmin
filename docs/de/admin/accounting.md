@@ -648,9 +648,12 @@ Eine neue Periode beginnt **ohne Budget** – Kasmin übernimmt keines von selbs
 ist. Wenn er als Ausgangspunkt passt, übernehmen Sie ihn und ändern, was anders ist:
 
 - **Beim Anlegen der Periode:** *Budgets der vorigen Periode übernehmen* ankreuzen (Standard: aus) unter *Buchungsperioden → Neue Periode*.
-- **Später:** *Buchungsperioden → Budget aus voriger Periode* in der Zeile der Periode. Solange die Periode **keinen Budget-Wert** hat, wird
-  sofort übernommen. **Hat sie schon Werte,** nennt ein Dialog deren Anzahl und verlangt das Häkchen *Ja, ich will X Werte überschreiben*;
-  ohne es ändert sich nichts.
+- **Später:** *Buchungsperioden → Budget aus voriger Periode* in der Zeile der Periode. Solange das Übernehmen **keinen Wert
+  überschreibt** – die Periode hat keinen, bekommt nur Werte, wo sie keine hat, oder hat schon dieselben –, wird sofort übernommen.
+  **Ändern sich Werte der Periode oder fallen sie weg,** listet ein Dialog sie auf und verlangt das Häkchen *Ja, ich will N Werte
+  überschreiben*; ohne es ändert sich nichts (P31, Paket 08). Es zählen nur die Werte, die sich wirklich ändern: bis zu fünf stehen direkt
+  als *Kostenstelle / Konto: alt → neu* da (*entfällt* für einen Wert, den die vorige Periode nicht geplant hat); bei mehr die ersten fünf
+  und eine Zeile *… und N weitere*, die die übrigen mit einem Tippen aufklappt (kein Darüberfahren – das geht auch am Handy).
 
 Übernommen werden die geplanten Ergebnisse und die Budgets je Konto jeder Kostenstelle, die **in der neuen Periode aktiv ist**, so wie
 sie geplant waren – je Konto bleibt je Konto. Das Übernehmen **ersetzt das ganze Budget** der Periode: Auch Werte, die die vorige Periode
@@ -666,16 +669,20 @@ Beispiel (das Budget 2027 von oben, erfundene Zahlen):
                Verpflegung                   2.000,00   Jugendgruppe 100,00                 Verpflegung            2.000,00
                Fahrtkosten                   1.800,00                                       Fahrtkosten            1.800,00
   Verwaltung   geplantes Ergebnis             −300,00                          Verwaltung   geplantes Ergebnis      −300,00
-                                                        = 2 Werte ──► Dialog: „Die Periode 2028 hat schon Budget-Werte (2).
-                                                                       Ja, ich will 2 Werte überschreiben“ ──► 4 Werte übernommen
+                                                        = 2 Werte ändern sich ──► Dialog: „Diese 2 Werte ändern sich:
+                                                                   • Verwaltung / Geplantes Ergebnis: −400,00 → −300,00
+                                                                   • Jugendgruppe / Geplantes Ergebnis: 100,00 → entfällt
+                                                                   [ ] Ja, ich will 2 Werte überschreiben“ ──► 4 Werte übernommen
 ```
 
-Die Jugendgruppe hatte 2028 100,00 und 2027 nichts: Nach dem Übernehmen hat sie kein Budget. Wäre 2028 leer gewesen, wären die vier
-Werte ohne Dialog übernommen worden.
+Die Jugendgruppe hatte 2028 100,00 und 2027 nichts: Nach dem Übernehmen hat sie kein Budget. Wäre 2028 leer gewesen – oder hätte es nur
+*Verwaltung −300,00* gehabt, denselben Wert wie 2027 –, wären die vier Werte ohne Dialog übernommen worden: Nichts wird überschrieben.
+Hätte 2028 acht Konten des Sommerlagers anders geplant, zeigte der Dialog fünf davon und *… und 3 weitere*; das Häkchen lautet dann
+*Ja, ich will 8 Werte überschreiben*.
 
 Über REST und MCP gilt dieselbe Regel: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`) antwortet **422 mit der Zahl der
-Werte** (`values`), solange die Periode welche hat und `confirm_overwrite` nicht `true` ist; mit ihm nennt die Antwort `from`, `copied`
-und `replaced`. `POST /accounting/periods` nimmt `copy_budgets: true` (`create_period`).
+Werte, die sich ändern** (`values`), und ihrer Liste (`changes`, siehe [API](api.md)), solange `confirm_overwrite` nicht `true` ist; mit ihm nennt
+die Antwort `from`, `copied`, `replaced` (die überschriebenen Werte) und `changes`. `POST /accounting/periods` nimmt `copy_budgets: true` (`create_period`).
 
 ### Plan und Ist
 

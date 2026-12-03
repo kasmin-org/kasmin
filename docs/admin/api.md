@@ -563,9 +563,13 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   listed stays. A cost centre with account budgets has their sum as its planned result: one typed in before is removed, a different
   one is refused with `422`. A closed period keeps its budget as it was closed: `422` (P30; reopen it first). MCP: `get_budgets`, `save_budgets`.
   `POST /accounting/periods/{id}/budgets/copy` takes over the budget of the period before (the cost centres active in the period):
-  at once while the period has no budget value; when it has some, only with `confirm_overwrite` `true` – without it the answer is
-  `422` with their number (`values`) and nothing changes, e.g. `{"message": "The period 2028 already has budget values (2). …",
-  "values": 2}`. Then the whole budget of the period is replaced; the answer is the budget with `from`, `copied` and `replaced`.
+  it replaces the whole budget of the period. At once while that overwrites no value; when values of the period change or go (P31),
+  only with `confirm_overwrite` `true` – without it the answer is `422` with their number (`values`) and their list (`changes`:
+  `cost_center`, `account` – `null` for a planned result –, `old`, `new` as the dialog shows them, `new` `null` for a value that goes),
+  and nothing changes, e.g. `{"message": "Taking over the budget would overwrite values of the period 2028 (2). …", "values": 2,
+  "changes": [{"cost_center": "Administration", "account": null, "old": -400, "new": -300}, {"cost_center": "Youth group",
+  "account": null, "old": 100, "new": null}]}`. The answer is the budget with `from`, `copied`, `replaced` (the values overwritten)
+  and `changes`.
   Refused (`422`) for a closed period, without a period before, or when that has no budget for the active cost centres. MCP:
   `copy_budgets` (ask the human before sending `confirm_overwrite`). While *Use budgets* is off (`use_budgets`), these three
   endpoints and `GET /accounting/reports/budget` answer **`409`** with the reason, and the report `cost_centers` has no columns

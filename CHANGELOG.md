@@ -580,6 +580,13 @@ Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.
   read only, `PUT /accounting/periods/{id}/budgets` (`save_budgets`) answers `422`, and a cost centre with a budget in a closed
   period cannot be deleted (its budget would move along). To correct it, reopen the period
   ([accounting.md](docs/admin/accounting.md#budget)).
+- **Taking over the budget of the previous period counts only the values that change (P31).** It still replaces the whole budget;
+  the dialog appears only when values of the period change or go, lists them as *cost centre / account: old → new* (up to five,
+  the others behind *… and N more*, which opens on a tap) and asks for *Yes, I want to overwrite N values* with N = the values
+  that change. Taking over the same or only new values happens at once. **BREAKING (API):** `POST
+  /accounting/periods/{id}/budgets/copy` (`copy_budgets`) answers `422` with `values` = the values that change and their list
+  `changes`; `replaced` counts the values overwritten
+  ([accounting.md](docs/admin/accounting.md#taking-over-the-budget-of-the-previous-period)).
 
 ## [0.49.0] - 2026-12-02
 

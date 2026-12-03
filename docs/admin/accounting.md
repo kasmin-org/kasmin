@@ -619,9 +619,12 @@ A new period starts with **no budget** – Kasmin never copies one by itself, be
 fits as a start, take it over and change what is different:
 
 - **When creating the period:** tick *Take over the budgets of the previous period* (off by default) in *Periods → New period*.
-- **Later:** *Periods → Budget from previous period* in the row of the period. While the period has **no budget value**, it is taken over
-  at once. When it **has values already**, a dialog names their number and asks for the box *Yes, I want to overwrite X values*;
-  without it nothing changes.
+- **Later:** *Periods → Budget from previous period* in the row of the period. While taking over **overwrites no value** – the period
+  has none, or only gets values where it has none, or has the same ones already –, it is taken over at once. When values of the period
+  **change or go**, a dialog lists them and asks for the box *Yes, I want to overwrite N values*; without it nothing changes
+  (P31, package 08). Only the values that really change count: up to five are listed directly as *cost centre / account: old → new*
+  (*removed* for a value the previous period did not plan); with more, the first five and a line *… and N more* that opens the
+  others on a tap (no hover – it works on the phone as well).
 
 What is taken over: the planned results and the budgets per account of every cost centre that is **active in the new period**, as they
 were planned – per account stays per account. Taking over **replaces the whole budget** of the period: also values the previous period
@@ -637,16 +640,20 @@ Example (the budget of 2027 above, invented numbers):
                Food               2,000.00   Youth group     100.00                Food               2,000.00
                Travel             1,800.00                                         Travel             1,800.00
   Administration  planned result   −300.00                            Administration  planned result   −300.00
-                                             = 2 values  ──► dialog: "The period 2028 already has budget values (2).
-                                                                      Yes, I want to overwrite 2 values" ──► 4 values taken over
+                                             = 2 values change ──► dialog: "These 2 values change:
+                                                                 • Administration / Planned result: −400.00 → −300.00
+                                                                 • Youth group / Planned result: 100.00 → removed
+                                                                 [ ] Yes, I want to overwrite 2 values" ──► 4 values taken over
 ```
 
-The youth group had 100.00 in 2028 and nothing in 2027: after taking over it has no budget. Had 2028 been empty, the four values would
-have been taken over without a dialog.
+The youth group had 100.00 in 2028 and nothing in 2027: after taking over it has no budget. Had 2028 been empty – or had it held only
+*Administration −300.00*, the same value as 2027 –, the four values would have been taken over without a dialog: nothing is
+overwritten. Had 2028 planned eight accounts of the summer camp differently, the dialog would list five of them and *… and 3 more*;
+the box then says *Yes, I want to overwrite 8 values*.
 
 Through REST and MCP the same rule applies: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`) answers **422 with the
-number of values** (`values`) while the period has some and `confirm_overwrite` is not `true`; with it, the answer names `from`,
-`copied` and `replaced`. `POST /accounting/periods` takes `copy_budgets: true` (`create_period`).
+number of values that change** (`values`) and their list (`changes`, see [API](api.md)) while `confirm_overwrite` is not `true`; with it, the
+answer names `from`, `copied`, `replaced` (the values overwritten) and `changes`. `POST /accounting/periods` takes `copy_budgets: true` (`create_period`).
 
 ### Plan and actual
 

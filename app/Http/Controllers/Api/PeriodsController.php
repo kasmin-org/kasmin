@@ -250,11 +250,12 @@ class PeriodsController extends AccountingController
 
     /**
      * Takes over the budget of the period before (Q3), as the button *Budget from previous period*: the planned results
-     * and budgets per account of every cost centre active in the period. While the period has no budget at once; when it
-     * has values already, only with confirm_overwrite true – without it the answer is 422 with their number (values), and
-     * nothing changes. Then the whole budget of the period is replaced. Refused (422) for a closed period, without a
-     * period before, or when that has no budget for the active cost centres.
-     * While "Use budgets" is off (0.39): 409.
+     * and budgets per account of every cost centre active in the period; it replaces the whole budget of the period. At
+     * once while that overwrites no value; when values of the period change or go (P31), only with confirm_overwrite true
+     * – without it the answer is 422 with their number (values) and the list (changes: cost_center, account – null for a
+     * planned result –, old and new as the dialog shows them, new null for a value that goes), and nothing changes. The
+     * answer names from, copied, replaced (the values overwritten) and changes. Refused (422) for a closed period, without
+     * a period before, or when that has no budget for the active cost centres. While "Use budgets" is off (0.39): 409.
      */
     public function copyBudgets(Request $request, string $period): JsonResponse
     {
@@ -269,14 +270,26 @@ class PeriodsController extends AccountingController
             throw AccountingException::because('budget_no_previous', ['period' => $model->name]);
         }
         $budgets = app(Budgets::class);
-        $values = $budgets->values($model);
+        $changes = $budgets->changes($model);
         $confirmed = (bool) ($data['confirm_overwrite'] ?? false);
-        if ($values > 0 && ! $confirmed) {
-            return response()->json(['message' => __('accounting.errors.budget_overwrite', ['period' => $model->name, 'count' => $values]).' Send confirm_overwrite true to replace them.', 'values' => $values], 422);
+        if ($changes !== [] && ! $confirmed) {
+            return response()->json(['message' => __('accounting.errors.budget_overwrite_changes', ['period' => $model->name, 'count' => count($changes)]).' Send confirm_overwrite true to replace them.',
+                'values' => count($changes), 'changes' => self::changes($changes)], 422);
         }
         $copy = $budgets->copyFromPrevious($model, $confirmed);
 
-        return response()->json(['data' => $this->budgetList($model), 'from' => AccountingPresenter::ref($copy['from']), 'copied' => $copy['copied'], 'replaced' => $copy['replaced']]);
+        return response()->json(['data' => $this->budgetList($model), 'from' => AccountingPresenter::ref($copy['from']), 'copied' => $copy['copied'], 'replaced' => $copy['replaced'],
+            'changes' => self::changes($copy['changes'])]);
+    }
+
+    /**
+     * @param  list<array{cost_center: string, account: string|null, old: int, new: int|null}>  $changes
+     * @return list<array{cost_center: string, account: string|null, old: float|int, new: float|int|null}>
+     */
+    private static function changes(array $changes): array
+    {
+        return array_map(fn (array $c) => ['cost_center' => $c['cost_center'], 'account' => $c['account'], 'old' => AccountingPresenter::amount($c['old']),
+            'new' => $c['new'] !== null ? AccountingPresenter::amount($c['new']) : null], $changes);
     }
 
     /** @return list<array{cost_center: array{id: int, name: string}|null, amount: float|int, per_account: bool, accounts: list<array<string, mixed>>}> */

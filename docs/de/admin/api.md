@@ -586,9 +586,13 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   wird entfernt, ein anderes mit `422` abgelehnt. Eine abgeschlossene Periode behält ihr Budget, wie sie abgeschlossen wurde: `422` (P30; zuerst
   wiedereröffnen). MCP: `get_budgets`, `save_budgets`.
   `POST /accounting/periods/{id}/budgets/copy` übernimmt das Budget der Periode davor (für die in der Periode aktiven Kostenstellen):
-  sofort, solange die Periode keinen Budget-Wert hat; hat sie welche, nur mit `confirm_overwrite` `true` – ohne antwortet es mit `422`
-  und deren Zahl (`values`), und nichts ändert sich, z. B. `{"message": "The period 2028 already has budget values (2). …",
-  "values": 2}`. Dann wird das ganze Budget der Periode ersetzt; die Antwort ist das Budget mit `from`, `copied` und `replaced`.
+  es ersetzt das ganze Budget der Periode. Sofort, solange das keinen Wert überschreibt; ändern sich Werte der Periode oder fallen sie
+  weg (P31), nur mit `confirm_overwrite` `true` – ohne antwortet es mit `422`, deren Zahl (`values`) und Liste (`changes`:
+  `cost_center`, `account` – `null` für ein geplantes Ergebnis –, `old`, `new` wie im Dialog, `new` `null` für einen Wert, der
+  wegfällt), und nichts ändert sich, z. B. `{"message": "Das Übernehmen würde Budget-Werte der Periode 2028 überschreiben (2). …",
+  "values": 2, "changes": [{"cost_center": "Verwaltung", "account": null, "old": -400, "new": -300}, {"cost_center": "Jugendgruppe",
+  "account": null, "old": 100, "new": null}]}`. Die Antwort ist das Budget mit `from`, `copied`, `replaced` (die überschriebenen Werte)
+  und `changes`.
   Abgelehnt (`422`) bei einer abgeschlossenen Periode, ohne Periode davor oder wenn diese kein Budget für die aktiven Kostenstellen
   hat. MCP: `copy_budgets` (fragen Sie den Menschen, bevor Sie `confirm_overwrite` senden). Solange *Budgets verwenden* aus ist
   (`use_budgets`), antworten diese drei Endpunkte und `GET /accounting/reports/budget` mit **`409`** und dem Grund, und der Bericht

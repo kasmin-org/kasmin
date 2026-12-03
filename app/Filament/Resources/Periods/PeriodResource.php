@@ -244,23 +244,33 @@ class PeriodResource extends Resource
     }
 
     /**
-     * Takes over the budget of the period before (Q3): at once while the period has no budget; with values in it only
-     * after the dialog with their number and the box "Yes, I want to overwrite X values". Not for a closed period.
+     * Takes over the budget of the period before (Q3): at once while that overwrites no value; otherwise after the dialog
+     * that lists the values that change (P31: up to five directly, the others behind "… and N more", which opens on a tap
+     * – no hover, it works on the phone) and the box "Yes, I want to overwrite N values" (N = the values that change). Not
+     * for a closed period.
      */
     private static function copyBudgetAction(): Action
     {
-        $values = fn (Period $record) => app(Budgets::class)->values($record);
+        $changes = fn (Period $record) => app(Budgets::class)->changes($record);
         $from = fn (Period $record) => (string) Budgets::previous($record)?->name;
 
         return Action::make('copy_budget')->label(__('accounting.periods.budget_copy'))->icon('heroicon-o-document-duplicate')->color('gray')
             ->visible(fn (Period $record) => self::canCreate() && Accounting::budgets() && ! $record->isClosed() && Budgets::previous($record) !== null)
-            ->modalHidden(fn (Period $record) => $values($record) === 0)
+            ->modalHidden(fn (Period $record) => $changes($record) === [])
             ->modalHeading(fn (Period $record) => __('accounting.periods.budget_copy_heading', ['from' => $from($record)]))
             ->modalSubmitActionLabel(__('accounting.periods.budget_copy'))
-            ->schema(fn (Period $record) => $values($record) === 0 ? [] : [
-                Text::make(__('accounting.periods.budget_copy_overwrite', ['period' => $record->name, 'count' => $values($record), 'from' => $from($record)])),
-                Checkbox::make('confirm_overwrite')->label(trans_choice('accounting.periods.budget_copy_confirm', $values($record), ['count' => $values($record)]))->accepted(),
-            ])
+            ->schema(function (Period $record) use ($changes, $from) {
+                $list = $changes($record);
+                if ($list === []) {
+                    return [];
+                }
+
+                return [
+                    Text::make(trans_choice('accounting.periods.budget_copy_changes', count($list), ['period' => $record->name, 'count' => count($list), 'from' => $from($record)])),
+                    Text::make(self::changeList($list)),
+                    Checkbox::make('confirm_overwrite')->label(trans_choice('accounting.periods.budget_copy_confirm', count($list), ['count' => count($list)]))->accepted(),
+                ];
+            })
             ->action(function (Period $record, array $data) {
                 try {
                     $copy = app(Budgets::class)->copyFromPrevious($record, (bool) ($data['confirm_overwrite'] ?? false));
@@ -271,6 +281,37 @@ class PeriodResource extends Resource
                 }
                 Notification::make()->title(trans_choice('accounting.periods.budget_copied', $copy['copied'], ['count' => $copy['copied'], 'from' => $copy['from']->name]))->success()->send();
             });
+    }
+
+    /** How many changes the dialog lists directly; the others open with "… and N more". */
+    public const int CHANGES_SHOWN = 5;
+
+    /**
+     * The values that change, as "cost centre / account: old → new" (P31): the first five as a list, the others in a
+     * details element that opens on a tap.
+     *
+     * @param  list<array{cost_center: string, account: string|null, old: int, new: int|null}>  $changes
+     */
+    private static function changeList(array $changes): HtmlString
+    {
+        $item = self::changeItem(...);
+        $first = array_slice($changes, 0, self::CHANGES_SHOWN);
+        $rest = array_slice($changes, self::CHANGES_SHOWN);
+        $html = '<ul class="list-disc ps-5">'.implode('', array_map($item, $first)).'</ul>';
+        if ($rest !== []) {
+            $html .= '<details><summary class="cursor-pointer underline">'.e(trans_choice('accounting.periods.budget_change_more', count($rest), ['count' => count($rest)])).'</summary>'
+                .'<ul class="list-disc ps-5">'.implode('', array_map($item, $rest)).'</ul></details>';
+        }
+
+        return new HtmlString($html);
+    }
+
+    /** @param  array{cost_center: string, account: string|null, old: int, new: int|null}  $change */
+    private static function changeItem(array $change): string
+    {
+        return '<li>'.e(__('accounting.periods.budget_change', ['cost_center' => $change['cost_center'],
+            'account' => $change['account'] ?? (string) __('accounting.periods.planned_result'), 'old' => Money::format($change['old']),
+            'new' => $change['new'] !== null ? Money::format($change['new']) : (string) __('accounting.periods.budget_change_removed')])).'</li>';
     }
 
     /**

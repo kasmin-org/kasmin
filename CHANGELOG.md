@@ -109,6 +109,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 Simple installation on web hosting: upload the set-up script into the empty folder of the domain, open it within 60 minutes,
 done – no access code with a local database, no "/public" in any address, /install opens by itself.
+
 - **BREAKING: Kasmin is unpacked into the folder of the set-up script** – the folder the domain points to – instead of a
   folder `kasmin/` next to it; the browser form has no target directory any more. The root `.htaccess` passes every request
   internally to `public/`; pointing the domain to `public/` stays possible (expert option, the way for nginx). The folder must
@@ -126,6 +127,7 @@ done – no access code with a local database, no "/public" in any address, /ins
 
 Kasmin behind a reverse proxy or Cloudflare: the real address of the visitor for limits, audit log and login notices – from
 the headers of the chosen kind of proxy, and only from its addresses.
+
 - Laravel's `TrustProxies` middleware is replaced by Kasmin's: the setting and `KASMIN_TRUSTED_PROXIES` are combined (the
   setting decides the headers, the variable adds addresses; without the setting the variable works as before). The variable is
   now read through `config('kasmin.trusted_proxies')` and accepts `PRIVATE_SUBNETS`; entries that are no addresses are ignored

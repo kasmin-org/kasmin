@@ -279,6 +279,9 @@ Small items from the reviews.
 - **The note of an emergency contact is for the administration only (P44).** The portal no longer shows or takes it (page
   *Emergency contacts* and the safety sheet); saving the contacts in the portal keeps the note of each stored contact (same name
   and phone, else name, else phone) ([families.md](docs/admin/families.md#emergency-contacts)).
+- **Docs: the role *Event organiser* in the table of permissions (K3).** [roles.md](docs/admin/roles.md#permissions) has a column
+  *Event organiser* ("own events only", may create them) and an example: the leader of a drama group sees her rehearsal
+  weekend with its participants, not the summer camp, and needs *Safety* and the role for the event for health data.
 
 ### Fixed (package 09)
 

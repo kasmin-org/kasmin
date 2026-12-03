@@ -13,6 +13,7 @@ use App\Models\PersonFieldValue;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
+use App\Support\Input\TrimInput;
 use App\Support\Language;
 use App\Support\Mail\Notifier;
 use App\Support\System\TimeBudget;
@@ -518,14 +519,14 @@ class PersonFields
         }
         switch ($field->type) {
             case 'number':
-                $text = is_string($value) ? str_replace([' ', ','], ['', '.'], trim($value)) : $value;
+                $text = is_string($value) ? str_replace([' ', ','], ['', '.'], TrimInput::text($value)) : $value;
                 if (! is_numeric($text) || abs((float) $text) > self::MAX_NUMBER) {
                     throw new InvalidArgumentException((string) __('person_fields.errors.number'));
                 }
 
                 return self::number(number_format(round((float) $text, 4), 4, '.', ''));
             case 'date':
-                $text = $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : substr(trim((string) (is_scalar($value) ? $value : '')), 0, 10);
+                $text = $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : substr(TrimInput::text((string) (is_scalar($value) ? $value : '')), 0, 10);
                 try {
                     $date = Carbon::createFromFormat('!Y-m-d', $text);
                 } catch (Throwable) {
@@ -542,7 +543,7 @@ class PersonFields
                 $list = is_array($value) ? $value : explode(',', (string) (is_scalar($value) ? $value : ''));
                 $chosen = [];
                 foreach ($list as $item) {
-                    if (trim((string) (is_scalar($item) ? $item : '')) !== '') {
+                    if (TrimInput::text((string) (is_scalar($item) ? $item : '')) !== '') {
                         $chosen[] = $this->choice($field, $item);
                     }
                 }
@@ -553,7 +554,7 @@ class PersonFields
                 if (! is_scalar($value)) {
                     throw new InvalidArgumentException((string) __('person_fields.errors.text'));
                 }
-                $text = trim((string) preg_replace('/\s+/u', ' ', (string) $value));
+                $text = TrimInput::text((string) preg_replace('/\s+/u', ' ', (string) $value));
                 if (mb_strlen($text) > 255) {
                     throw new InvalidArgumentException((string) __('person_fields.errors.too_long'));
                 }
@@ -564,7 +565,7 @@ class PersonFields
 
     private function choice(PersonField $field, mixed $value): string
     {
-        $text = trim((string) (is_scalar($value) ? $value : ''));
+        $text = TrimInput::text((string) (is_scalar($value) ? $value : ''));
         foreach ($field->choiceList() as $choice) {
             if (mb_strtolower($choice) === mb_strtolower($text)) {
                 return $choice;

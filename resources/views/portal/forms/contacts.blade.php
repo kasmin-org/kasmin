@@ -5,12 +5,16 @@
     An adult filling in its own sheet starts with its own contacts at 1.
 --}}
 @php($fixed = ! $child->is($filler))
-@php($rows = array_values(array_filter((array) $contacts, 'is_array')))
-@php($max = max(\App\Support\People\EmergencyContacts::MAX, count($rows)))
-@php($visible = min($max, max(count($rows) + 1, $contactRows)))
+@php($rows = array_values(array_map(fn ($r) => is_array($r) ? $r : [], (array) $contacts)))
+{{-- Rows up to the last one with something in it (sent back after an error or "Add more", empty prepared rows included). --}}
+@php($used = collect($rows)->keys()->filter(fn ($i) => collect(['name', 'phone', 'email'])->contains(fn ($part) => trim((string) ($rows[$i][$part] ?? '')) !== ''))->map(fn ($i) => $i + 1)->max() ?? 0)
+@php($max = max(\App\Support\People\EmergencyContacts::MAX, $used))
+@php($visible = min($max, max($used + 1, $contactRows)))
 @php($phones = $filler->contactPoints()->where('type', 'phone')->orderByDesc('is_primary')->pluck('value')->implode(', '))
 <section class="rounded-xl border border-kasmin-100 p-4" data-emergency-contacts>
     <input type="hidden" name="contacts_shown" value="1">
+    {{-- Rows shown now: "Add more" without JavaScript comes back with one more. --}}
+    <input type="hidden" name="contacts_visible" value="{{ $visible }}">
     <h2 class="mb-1 font-semibold">{{ __('forms.emergency_contacts') }}</h2>
     <p class="mb-3 text-sm text-kasmin-700">{{ __($fixed ? 'forms.contacts_intro' : 'forms.emergency_own_intro') }}</p>
     @error('contacts')<p class="mb-2 text-sm text-red-700">{{ $message }}</p>@enderror
@@ -23,7 +27,7 @@
             </li>
         @endif
         @for ($i = 0; $i < $max; $i++)
-            @php($row = $rows[$i] ?? null)
+            @php($row = isset($rows[$i]) && $i < $used ? $rows[$i] : null)
             @php($base = 'contacts['.$i.']')
             <li @if ($i >= $visible) hidden @endif data-contact-row>
                 <fieldset class="grid gap-2 rounded-xl border border-kasmin-100 p-3 sm:grid-cols-2">

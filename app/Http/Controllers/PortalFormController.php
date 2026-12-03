@@ -65,7 +65,7 @@ class PortalFormController extends Controller
         $contacts = $model->family_emergency_contacts && $request->boolean('contacts_shown');
         // "Add another contact" without JavaScript: back to the form with everything entered and one more empty row.
         if ($contacts && $request->has('add_contact')) {
-            return back()->withInput()->with('contact_rows', count(array_filter((array) $request->input('contacts', []), 'is_array')) + 1);
+            return redirect()->route('portal.form.edit', [$person->public_id, $model->id])->withInput()->with('contact_rows', min(2 * EmergencyContacts::MAX, $request->integer('contacts_visible') + 1));
         }
         $rules = $this->forms->rules($model, $person) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
         $data = $request->validate($rules, [], $contacts ? EmergencyContacts::attributes('contacts') : []);

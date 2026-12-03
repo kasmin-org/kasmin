@@ -178,7 +178,9 @@ class SafetySheetCompleteTest extends TestCase
         auth()->forgetUser();
         $this->actingAs(self::loginAddress($alex->id, 'alex@example.org'));
         $this->get($url)->assertOk()->assertSee('value="Robin Example"', false);
-        $this->post($url.'/confirm')->assertSessionHasNoErrors();
+        // Confirmed as the browser sends the prefilled form (package 02c: no one-click confirmation any more).
+        $values = ['co_insured_with' => ['person' => FormField::OTHER, 'number' => '1237010180']] + app(Forms::class)->prefill($this->sheet, $child);
+        $this->post($url, ['values' => $values, 'other' => ['co_insured_with' => 'Robin Example']])->assertSessionHasNoErrors();
         $this->assertSame(['name' => 'Robin Example', 'number' => '1237010180'], app(Forms::class)->current($this->sheet, $child)->values['co_insured_with'] ?? null);
     }
 
@@ -229,7 +231,11 @@ class SafetySheetCompleteTest extends TestCase
         $child->emergencyContacts()->create(['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'sort' => 0]);
         $child->emergencyContacts()->create(['name' => 'Gran', 'relation' => null, 'phone' => '+43 1', 'sort' => 1]);
         $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'))->assertOk()
-            ->assertSee('Sam Second (legal guardian) – sam@example.org')->assertSee('Gran – +43 1')->assertDontSee('Gran ()');
+            ->assertSee('value="Sam Second"', false)->assertSee('value="sam@example.org"', false)->assertSee('value="Gran"', false)->assertDontSee('Gran ()');
+        // 10A: the missing phone number is asked for when the sheet is confirmed.
+        $this->post('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'), ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => [
+            ['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'all' => '0'],
+        ]])->assertSessionHasErrors('contacts.0.phone');
         $html = view('pdf.form-summary', ['form' => $this->sheet, 'person' => $child, 'response' => new FormResponse, 'rows' => [], 'contacts' => app(Forms::class)->emergencyContacts($child)])->render();
         $this->assertStringContainsString('<td>sam@example.org</td>', $html);
         $this->assertStringNotContainsString('Gran ()', $html);

@@ -133,9 +133,12 @@ class SafetySheetPortalTest extends TestCase
         $this->assertSame(1, substr_count($page->getContent() ?: '', '<li  data-contact-row>'));
         $page->assertSee('name="add_contact"', false)->assertSee('formnovalidate', false);
 
-        $this->from($this->url)->post($this->url, ['values' => ['allergies' => 'Wasps'], 'contacts_shown' => '1', 'add_contact' => '1', 'contacts' => [
-            ['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234', 'all' => '1'],
-        ]])->assertRedirect($this->url)->assertSessionHas('contact_rows', 2);
+        $page->assertSee('name="contacts_visible" value="1"', false);
+        // The browser sends every prepared row, the hidden ones too.
+        $rows = array_fill(0, EmergencyContacts::MAX, ['name' => '', 'relation' => '', 'phone' => '', 'email' => '', 'note' => '', 'all' => '1']);
+        $rows[0] = ['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234', 'all' => '1'];
+        $this->post($this->url, ['values' => ['allergies' => 'Wasps'], 'contacts_shown' => '1', 'contacts_visible' => '1', 'add_contact' => '1', 'contacts' => $rows])
+            ->assertRedirect($this->url)->assertSessionHas('contact_rows', 2);
         $this->assertSame(0, $this->guardian->emergencyContacts()->count(), 'nothing saved yet');
         $this->assertSame(0, FormResponse::query()->count());
         $page = $this->get($this->url)->assertSee('value="Alex Grand"', false)->assertSee('Wasps');

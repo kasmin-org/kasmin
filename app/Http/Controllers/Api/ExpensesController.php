@@ -180,6 +180,22 @@ class ExpensesController extends ApiController
         return $this->attempt(fn () => app(ExpenseClaims::class)->returnPayout($model, (string) $data['reason'], $this->user(), isset($data['payment']) ? (int) $data['payment'] : null));
     }
 
+    /**
+     * A payout in cash recorded by mistake (BK8): booked the other way round today, the claim is approved again (open). Only
+     * for a payout from a cash account (one from a bank account: POST /expense-claims/{id}/return). With the four-eyes
+     * principle on, not by the person the claim is for or who recorded the payout (422). reason (optional) goes into the audit
+     * log. As paying out, it needs approvals:decide in addition to finance:write.
+     */
+    public function cancelCashPayout(Request $request, int $claim): JsonResponse
+    {
+        $this->scope('finance:write');
+        ApiContext::requireMoneyRelease('cancelling a cash payout of an expense claim');
+        $model = ExpenseClaim::query()->findOrFail($claim);
+        $request->validate(['reason' => ['sometimes', 'nullable', 'string', 'max:250']]);
+
+        return $this->attempt(fn () => app(ExpenseClaims::class)->cancelCashPayout($model, $this->user(), $request->string('reason')->toString()));
+    }
+
     /** Advances, newest first; settled true/false and person. In pages. */
     public function advances(Request $request): JsonResponse
     {

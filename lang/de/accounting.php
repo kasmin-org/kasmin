@@ -105,6 +105,9 @@ return [
         'money_account' => 'Wählen Sie ein aktives Bank- oder Kassakonto.',
         'no_iban' => 'Keine gültige IBAN für Erstattungen: :names. Tragen Sie sie zuerst ein oder zahlen Sie bar aus.',
         'expense_cancel_rest' => 'Der Rest eines Vorschusses kommt aus seiner Abrechnung: Seine Freigabe lässt sich nicht zurücknehmen. Zahlen Sie ihn aus oder verzichten Sie als Spende.',
+        'expense_cancel_cash_none' => 'Diese Auszahlung steht nicht in den Büchern (z. B. vor dem Start der Buchhaltung ausbezahlt): Es gibt nichts zu stornieren.',
+        'expense_cancel_cash_bank' => 'Diese Auszahlung ging von einem Bankkonto. Hat die Bank sie nicht ausgeführt oder das Geld zurückgeschickt, verwenden Sie den Rückläufer.',
+        'four_eyes_cancel_payout' => 'Eine zweite Person storniert diese Auszahlung: nicht die Person, für die die Auslage ist, und nicht die, die die Auszahlung erfasst hat.',
         'expense_status' => '„:purpose“ ist :status – das geht jetzt nicht.',
         'iban' => 'Die IBAN ist nicht gültig.',
         'advance_undecided' => 'Geben Sie die eingereichten Belege dieses Vorschusses zuerst frei oder lehnen Sie sie ab.',
@@ -455,6 +458,7 @@ return [
             'overpaid' => '(zu viel überwiesen: :what)',
             'payout_returned' => 'Auszahlung zurückgekommen, :name: :purpose (:reason)',
             'approval_cancelled' => 'Storniert: Freigabe der Auslage :name: :purpose (Buchung :number)',
+            'cash_payout_cancelled' => 'Storniert: Barauszahlung an :name: :purpose (Buchung :number)',
         ],
         'mail' => [
             'approved_subject' => 'Ihre Auslage wurde freigegeben',
@@ -516,6 +520,8 @@ return [
             // Q33, Q34
             'way' => 'Wie', 'ways' => ['sepa' => 'SEPA-Datei erstellen', 'transferred' => 'Bereits überwiesen (Online-Banking)', 'cash' => 'Bar ausbezahlt'],
             'way_hint' => 'Bereits überwiesen oder bar ausbezahlt: Es wird keine Datei erstellt; die Auslagen werden am angegebenen Tag gebucht und als ausbezahlt markiert. Der Bankabgleich ordnet die Zeile des Kontoauszugs der Auszahlung zu.',
+            'cancel_cash_payout' => 'Barauszahlung stornieren', 'cash_payout_cancelled' => 'Die Barauszahlung wurde storniert. Die Auslage ist wieder offen.',
+            'cancel_cash_payout_hint' => 'Für eine irrtümlich erfasste Barauszahlung (kein Geld übergeben): Die Auszahlung von :amount an :name aus :account am :date wird heute in die Gegenrichtung gebucht; die Auslage ist wieder freigegeben und kann neu ausbezahlt oder gespendet werden.',
             'cancel_approval' => 'Freigabe stornieren', 'cancel_approval_reason' => 'Grund (optional, für das Protokoll)', 'approval_cancelled' => 'Die Freigabe wurde storniert. Die Auslage ist wieder eingereicht.',
             'cancel_approval_hint' => 'Der Aufwand von :amount für :name wird heute in die Gegenrichtung gebucht; die Auslage ist wieder eingereicht und kann neu freigegeben (auch auf ein anderes Konto oder eine andere Kostenstelle) oder abgelehnt werden. Nur solange sie nicht ausbezahlt ist.',
             'cancel_approval_opening' => 'Dieser Beleg von vor dem Start gehört zur Eröffnung: Seine Freigabe hat nichts gebucht, darum wird nichts zurückgebucht. Die Auslage über :amount für :name ist wieder eingereicht.',

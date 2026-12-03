@@ -233,7 +233,7 @@ receipt – is corrected with **Cancel approval** in its row (package 08, BH4):
 The rule of the approval applies: with the [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) on, not
 the person who entered the claim and not the person it is for – the button is not shown to them. A claim of the opening (a receipt
 from before the start) booked nothing at its approval, so nothing is booked back; it is only submitted again. Not offered for a
-paid claim (see [A payout that came back](#a-payout-that-came-back) and [Correcting mistakes](correcting-mistakes.md)),
+paid claim (see [A payout that came back](#a-payout-that-came-back) and [A cash payout recorded by mistake](#a-cash-payout-recorded-by-mistake)),
 for a donated one, or for the rest of an advance (it comes from the settlement). A double click or two people at once cancel it
 once: the claim is locked and checked again.
 
@@ -315,8 +315,37 @@ confirming the first payout. Both lines of the statement are then in the books a
 Via REST `POST /expense-claims/{id}/return` with `reason` and `payment`, via MCP `return_expense_payout`. A payout from
 before the start of the accounting is not in the books: nothing to book back. A payout **in cash** (from a cash account)
 cannot come back from the bank: *Payout came back* is not offered and is refused (REST/MCP `422`); a cash payout recorded by
-mistake is corrected with a counter-booking, see [Correcting mistakes](correcting-mistakes.md). A claim paid out twice by mistake is not a
+mistake is cancelled, see [below](#a-cash-payout-recorded-by-mistake). A claim paid out twice by mistake is not a
 payout that came back: see [Correcting mistakes](correcting-mistakes.md).
+
+### A cash payout recorded by mistake
+
+A claim was marked as **paid in cash** but the money was never handed over – the wrong claim ticked, or the person was not
+there. **Cancel cash payout** in the row of the paid claim (package 08, BK8):
+
+- the payout is booked the other way round **today** (*Cash* / *Expenses to pay back* of the person; today needs an open
+  period) – the cash box in Kasmin has the money again, as the real one;
+- the claim is **approved** again: open, to be paid out anew (in cash or by bank) or waived;
+- a reason is optional and goes into the audit log (`expense_claim.cash_payout_cancelled` with the number of the booking).
+
+Only for a payout from a **cash account**: one from a bank account that did not happen is a [payout that came
+back](#a-payout-that-came-back). Like paying out, it releases money: with the
+[four-eyes principle](#approval-by-a-second-person-four-eyes-principle) on, a **second person** cancels – not the person the
+claim is for and not the one who recorded the payout (nobody undoes their own payout and pays it out again to themselves); the
+button is not shown to them. A double click or two people at once cancel it once: the claim is locked and checked again. A payout
+from before the start of the accounting is not in the books: refused.
+
+```text
+14 Jul  Pay out, in cash (Toni)       Expenses to pay back (Kim) 40.00 / Cash 40.00     paid
+15 Jul  Cancel cash payout (Bo, "Kim was not there")
+        booked today                  Cash 40.00 / Expenses to pay back (Kim) 40.00     approved
+20 Jul  Pay out, in cash (Toni)       Expenses to pay back (Kim) 40.00 / Cash 40.00     paid
+        ──────────────────────────────────────────────────────────────────────────
+        the cash box counts −40.00 once, Kim owed 0.00
+```
+
+Via REST `POST /expense-claims/{id}/cancel-cash-payout` with an optional `reason`, via MCP `cancel_cash_payout`. As paying out,
+it needs `approvals:decide` in addition to `finance:write` for every token.
 
 ## 7. Waiving as a donation
 

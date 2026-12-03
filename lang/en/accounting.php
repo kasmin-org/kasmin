@@ -105,6 +105,9 @@ return [
         'money_account' => 'Choose an active bank or cash account.',
         'no_iban' => 'No valid IBAN for refunds: :names. Enter it first or pay in cash.',
         'expense_cancel_rest' => 'The rest of an advance comes from its settlement: its approval cannot be taken back. Pay it out or waive it.',
+        'expense_cancel_cash_none' => 'This payout is not in the books (e.g. paid before the start of the accounting): there is nothing to cancel.',
+        'expense_cancel_cash_bank' => 'This payout was made from a bank account. If the bank did not carry it out or sent the money back, use Payout came back.',
+        'four_eyes_cancel_payout' => 'A second person cancels this payout: not the person the claim is for and not the one who recorded the payout.',
         'expense_status' => '":purpose" is :status – that is not possible now.',
         'iban' => 'The IBAN is not valid.',
         'advance_undecided' => 'Approve or reject the submitted receipts of this advance first.',
@@ -455,6 +458,7 @@ return [
             'overpaid' => '(paid too much: :what)',
             'payout_returned' => 'Payout returned to :name: :purpose (:reason)',
             'approval_cancelled' => 'Cancelled: approval of the expense claim :name: :purpose (booking :number)',
+            'cash_payout_cancelled' => 'Cancelled: cash payout to :name: :purpose (booking :number)',
         ],
         'mail' => [
             'approved_subject' => 'Your expense claim has been approved',
@@ -516,6 +520,8 @@ return [
             // Q33, Q34
             'way' => 'How', 'ways' => ['sepa' => 'Create a SEPA file', 'transferred' => 'Already transferred (online banking)', 'cash' => 'Paid in cash'],
             'way_hint' => 'Already transferred or paid in cash: no file is made; the claims are booked and marked as paid on the day given. The bank reconciliation matches the line of the statement with the payout.',
+            'cancel_cash_payout' => 'Cancel cash payout', 'cash_payout_cancelled' => 'The cash payout was cancelled. The claim is open again.',
+            'cancel_cash_payout_hint' => 'For a cash payout recorded by mistake (no money handed over): the payout of :amount to :name from :account on :date is booked the other way round today; the claim is approved again and can be paid out anew or waived.',
             'cancel_approval' => 'Cancel approval', 'cancel_approval_reason' => 'Reason (optional, for the audit log)', 'approval_cancelled' => 'The approval was cancelled. The claim is submitted again.',
             'cancel_approval_hint' => 'The expense of :amount for :name is booked the other way round today; the claim is submitted again and can be approved anew (also on another account or cost centre) or rejected. Only while it is not paid out.',
             'cancel_approval_opening' => 'This receipt from before the start is part of the opening: its approval booked nothing, so nothing is booked back. The claim of :amount for :name is submitted again.',

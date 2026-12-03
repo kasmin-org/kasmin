@@ -134,6 +134,19 @@ class ExpenseClaimResource extends Resource
                             Notification::make()->title(__('accounting.expenses.admin.payout_returned'))->success()->send();
                         }
                     }),
+                // BK8: a payout in cash recorded by mistake – booked back today, the claim open (approved) again.
+                Action::make('cancel_cash_payout')->label(__('accounting.expenses.admin.cancel_cash_payout'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
+                    ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'paid' && $record->paidFrom?->money === 'cash'
+                        && ExpenseClaims::mayCancelPayout($record, ExpenseClaims::payoutOf($record), self::user()))
+                    ->modalDescription(fn (ExpenseClaim $record) => __('accounting.expenses.admin.cancel_cash_payout_hint', ['amount' => $record->amount(), 'name' => $record->person->fullName(),
+                        'account' => (string) $record->paidFrom?->name, 'date' => (string) $record->paid_on?->isoFormat('L')]))
+                    ->modalSubmitActionLabel(__('accounting.expenses.admin.cancel_cash_payout'))
+                    ->schema([TextInput::make('reason')->label(__('accounting.expenses.admin.cancel_approval_reason'))->maxLength(250)])
+                    ->action(function (ExpenseClaim $record, array $data) {
+                        if (CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->cancelCashPayout($record, self::user(), is_string($data['reason'] ?? null) ? $data['reason'] : null)) !== null) {
+                            Notification::make()->title(__('accounting.expenses.admin.cash_payout_cancelled'))->success()->send();
+                        }
+                    }),
                 // BH4: an approval taken back while the claim is not paid out: the expense booked back today, submitted again.
                 Action::make('cancel_approval')->label(__('accounting.expenses.admin.cancel_approval'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
                     ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved' && ! $record->advance_rest && app(ExpenseClaims::class)->mayApprove($record, self::user()))

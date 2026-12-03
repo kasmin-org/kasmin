@@ -452,6 +452,63 @@ class ExpenseClaims
         return $claim;
     }
 
+    /**
+     * A payout in cash recorded by mistake (BK8): no money was handed over, or the wrong claim was ticked. The payout is
+     * booked the other way round today (it needs an open period) and the claim is approved again – open, to be paid out
+     * anew or waived. Only for a payout from a cash account (one from a bank account that did not happen: returnPayout).
+     * The four-eyes principle as for releasing money: while it is on, not the person the claim is for and not the one who
+     * recorded the payout. A payout before the start of the accounting is not in the books: refused. Logged.
+     */
+    public function cancelCashPayout(ExpenseClaim $claim, Person $by, ?string $reason = null): ExpenseClaim
+    {
+        $this->expect($claim, ['paid']);
+        $reason = trim((string) $reason);
+        $number = DB::transaction(function () use ($claim, $by) {
+            $this->lockAndExpect($claim, ['paid']);
+            $entry = JournalEntry::query()->with('lines')->where('kind', 'expense_payout')->where('source_type', $claim->getMorphClass())->where('source_id', $claim->id)
+                ->whereNull('reverses_id')->whereDoesntHave('reversal')->lockForUpdate()->first() ?? throw AccountingException::because('expense_cancel_cash_none');
+            $from = $entry->lines->firstWhere('credit_cents', '>', 0)?->account_id;
+            if (Account::query()->whereKey($from)->value('money') !== 'cash') {
+                throw AccountingException::because('expense_cancel_cash_bank'); // a bank payout that did not happen: "Payout came back"
+            }
+            if (! self::mayCancelPayout($claim, $entry, $by)) {
+                throw AccountingException::because('four_eyes_cancel_payout');
+            }
+            $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
+                'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
+            $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
+                'text' => mb_substr(self::text('entry.cash_payout_cancelled', ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose, 'number' => (string) $entry->number]), 0, 250)]
+                + $this->entry($claim, 'expense_payout', today(), 'paid', $by), $lines);
+            $reversal->forceFill(['reverses_id' => $entry->id])->save();
+            $claim->forceFill(['status' => 'approved', 'paid_on' => null, 'paid_at' => null, 'paid_from_account_id' => null, 'iban' => null, 'account_holder' => null])->save();
+
+            return $entry->number;
+        });
+        Audit::record('expense_claim.cash_payout_cancelled', $claim, null, ['booking' => $number, 'reason' => $reason !== '' ? mb_substr($reason, 0, 250) : null, 'by' => $by->id]);
+
+        return $claim;
+    }
+
+    /**
+     * Who may cancel a payout (BK8): somebody who may manage the finance; with the four-eyes principle on, not the person the
+     * claim is for and not the one who recorded the payout – nobody undoes their own payout to be paid twice.
+     */
+    public static function mayCancelPayout(ExpenseClaim $claim, ?JournalEntry $payout, Person $by): bool
+    {
+        if (! $by->canManageFinance()) {
+            return false;
+        }
+
+        return ! FourEyes::on() || ($by->id !== $claim->person_id && ($payout === null || $by->id !== $payout->created_by_id));
+    }
+
+    /** The booking of the payout of a paid claim that is not reversed, or null. */
+    public static function payoutOf(ExpenseClaim $claim): ?JournalEntry
+    {
+        return JournalEntry::query()->with('lines')->where('kind', 'expense_payout')->where('source_type', $claim->getMorphClass())->where('source_id', $claim->id)
+            ->whereNull('reverses_id')->whereDoesntHave('reversal')->first();
+    }
+
     /** The person waives the refund: "expenses to pay back" to donations, in the cost centre of the expense. */
     public function donate(ExpenseClaim $claim, ?Person $by = null): ExpenseClaim
     {

@@ -252,7 +252,7 @@ Es gilt die Regel der Freigabe: Mit eingeschaltetem [Vier-Augen-Prinzip](#freiga
 die Person, die die Auslage eingetragen hat, und nicht die, für die sie ist – ihnen zeigt Kasmin den Knopf nicht. Eine Auslage der
 Eröffnung (ein Beleg von vor dem Start) hat bei der Freigabe nichts gebucht, darum wird nichts zurückgebucht; sie ist nur wieder
 eingereicht. Nicht angeboten bei einer ausbezahlten Auslage (siehe [Eine Auszahlung kam zurück](#eine-auszahlung-kam-zurück-rückläufer)
-und [Fehler korrigieren](correcting-mistakes.md)), bei einer gespendeten und beim Rest eines
+und [Eine Barauszahlung irrtümlich erfasst](#eine-barauszahlung-irrtümlich-erfasst)), bei einer gespendeten und beim Rest eines
 Vorschusses (er kommt aus der Abrechnung). Ein Doppelklick oder zwei Personen gleichzeitig stornieren einmal: Die Auslage wird gesperrt
 und neu geprüft.
 
@@ -341,8 +341,37 @@ mit dem Auszug:
 Über REST `POST /expense-claims/{id}/return` mit `reason` und `payment`, über MCP `return_expense_payout`. Eine Auszahlung
 von vor dem Start der Buchhaltung ist nicht gebucht: Es gibt nichts zurückzubuchen. Eine **Barauszahlung** (von einem
 Kassakonto) kann nicht von der Bank zurückkommen: Der *Rückläufer* wird nicht angeboten und abgelehnt (REST/MCP `422`); eine
-irrtümlich erfasste Barauszahlung wird mit einer Gegenbuchung korrigiert, siehe [Fehler korrigieren](correcting-mistakes.md). Eine Auslage, die versehentlich
+irrtümlich erfasste Barauszahlung wird storniert, siehe [unten](#eine-barauszahlung-irrtümlich-erfasst). Eine Auslage, die versehentlich
 zweimal ausbezahlt wurde, ist kein Rückläufer: siehe [Fehler korrigieren](correcting-mistakes.md).
+
+### Eine Barauszahlung irrtümlich erfasst
+
+Eine Auslage wurde als **bar ausbezahlt** markiert, das Geld aber nie übergeben – die falsche Auslage angehakt, oder die Person war
+nicht da. **Barauszahlung stornieren** in der Zeile der ausbezahlten Auslage (Paket 08, BK8):
+
+- die Auszahlung wird **heute** in die Gegenrichtung gebucht (*Kassa* an *Offene Auslagen* der Person; heute braucht eine offene
+  Periode) – die Kassa in Kasmin hat das Geld wieder, wie die echte;
+- die Auslage ist wieder **freigegeben**: offen, zum neuen Auszahlen (bar oder per Bank) oder als Spende;
+- ein Grund ist optional und kommt ins Protokoll (`expense_claim.cash_payout_cancelled` mit der Nummer der Buchung).
+
+Nur für eine Auszahlung von einem **Kassakonto**: Eine von einem Bankkonto, die nicht stattgefunden hat, ist ein
+[Rückläufer](#eine-auszahlung-kam-zurück-rückläufer). Wie das Auszahlen gibt es Geld frei: Mit eingeschaltetem
+[Vier-Augen-Prinzip](#freigabe-durch-eine-zweite-person-vier-augen-prinzip) storniert eine **zweite Person** – nicht die Person, für
+die die Auslage ist, und nicht die, die die Auszahlung erfasst hat (niemand macht die eigene Auszahlung rückgängig und zahlt sie sich
+noch einmal aus); ihnen zeigt Kasmin den Knopf nicht. Ein Doppelklick oder zwei Personen gleichzeitig stornieren einmal: Die Auslage
+wird gesperrt und neu geprüft. Eine Auszahlung von vor dem Start der Buchhaltung ist nicht gebucht: abgelehnt.
+
+```text
+14. Juli  Auszahlen, bar (Toni)        Offene Auslagen (Kim) 40,00 / Kassa 40,00     ausbezahlt
+15. Juli  Barauszahlung stornieren (Bo, „Kim war nicht da“)
+          heute gebucht                Kassa 40,00 / Offene Auslagen (Kim) 40,00     freigegeben
+20. Juli  Auszahlen, bar (Toni)        Offene Auslagen (Kim) 40,00 / Kassa 40,00     ausbezahlt
+          ──────────────────────────────────────────────────────────────────────────
+          die Kassa zählt −40,00 einmal, Kim bekommt 0,00
+```
+
+Über REST `POST /expense-claims/{id}/cancel-cash-payout` mit optionalem `reason`, über MCP `cancel_cash_payout`. Wie das Auszahlen
+braucht es für jeden Token `approvals:decide` zusätzlich zu `finance:write`.
 
 ## 7. Verzicht als Spende
 

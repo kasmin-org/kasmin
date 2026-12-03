@@ -584,6 +584,11 @@ Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.
   today and the claim is submitted again, to be approved anew (e.g. on another account) or rejected. The four-eyes rule of the
   approval applies; a double click cancels once. REST `POST /expense-claims/{id}/cancel-approval`, MCP
   `cancel_expense_claim_approval` – both need `approvals:decide`, as approving ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+- **Cancel cash payout (BK8)** – for a payout in cash recorded by mistake: booked back today, the claim is open (approved) again.
+  Only from a cash account (a bank payout is *Payout came back*); with the four-eyes principle on, a second person – not the person
+  the claim is for, not the one who recorded the payout; a double click cancels once. REST
+  `POST /expense-claims/{id}/cancel-cash-payout`, MCP `cancel_cash_payout`, with `approvals:decide` as paying out
+  ([expenses.md](docs/admin/expenses.md#a-cash-payout-recorded-by-mistake)).
 
 ### Changed (package 08)
 

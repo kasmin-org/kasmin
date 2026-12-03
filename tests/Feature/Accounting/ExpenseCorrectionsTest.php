@@ -156,4 +156,65 @@ class ExpenseCorrectionsTest extends TestCase
         $this->assertStringContainsString('\"status\":\"submitted\"', $answer);
         $this->assertSame(2, JournalEntry::query()->whereNotNull('reverses_id')->count());
     }
+
+    public function test_a_cash_payout_recorded_by_mistake_is_cancelled(): void
+    {
+        // BK8: Kim's claim of 61.70 was ticked as paid in cash on 14 July, but the money was never handed over. Cancelling
+        // books the payout back today; the claim is open (approved) again and is paid out anew.
+        $claim = $this->claim();
+        $this->claims->approve($claim, $this->bo);
+        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-14', 'cash', false, $this->toni);
+        $this->assertSame([-6170, 0], [$this->balance('cash'), $this->balance('open_expenses')]);
+
+        $this->claims->cancelCashPayout($claim->refresh(), $this->bo, 'no money handed over');
+        $claim->refresh();
+        $this->assertSame(['approved', null, null], [$claim->status, $claim->paid_on, $claim->paid_from_account_id]);
+        $this->assertSame([0, -6170], [$this->balance('cash'), $this->balance('open_expenses')]);
+        $reversal = JournalEntry::query()->where('kind', 'expense_payout')->whereNotNull('reverses_id')->sole();
+        $this->assertSame(['2027-07-15', 'Cancelled: cash payout to Kim Kale: Craft material (booking 2)'], [$reversal->date->toDateString(), $reversal->text]);
+        $this->assertEquals(['booking' => 2, 'reason' => 'no money handed over', 'by' => $this->bo->id], AuditEvent::query()->where('action', 'expense_claim.cash_payout_cancelled')->sole()->meta);
+
+        // Paid out anew: a new payout booking (the cancelled one does not count as booked).
+        $this->claims->payOut([$claim], Account::system('cash'), '2027-07-15', 'cash', false, $this->toni);
+        $this->assertSame([-6170, 0], [$this->balance('cash'), $this->balance('open_expenses')]);
+
+        // A payout from a bank account is no cash payout: Payout came back.
+        $bank = $this->claim(1250, 'Stamps');
+        $this->claims->approve($bank, $this->bo);
+        $this->claims->payOut([$bank->refresh()], Account::system('bank'), '2027-07-15', 'transferred', false, $this->toni);
+        $this->assertThrows(fn () => $this->claims->cancelCashPayout($bank->refresh(), $this->bo), AccountingException::class, 'use Payout came back');
+    }
+
+    public function test_cancelling_a_cash_payout_needs_a_second_person_and_happens_once(): void
+    {
+        Settings::set('expense_four_eyes', '1');
+        $claim = $this->claim(4000, 'Bus tickets');
+        $this->claims->approve($claim, $this->bo);
+        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-14', 'cash', false, $this->toni);
+        // Toni recorded the payout: not Toni (nobody undoes their own payout to be paid twice); the button is not shown.
+        $this->assertThrows(fn () => $this->claims->cancelCashPayout($claim->refresh(), $this->toni), AccountingException::class,
+            'A second person cancels this payout: not the person the claim is for and not the one who recorded the payout.');
+        $this->actingAs($this->toni)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->assertTableActionHidden('cancel_cash_payout', $claim)->assertTableActionHidden('payout_return', $claim);
+
+        $stale = ExpenseClaim::query()->findOrFail($claim->id); // a second browser still shows it as paid
+        $this->actingAs($this->bo)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->assertTableActionVisible('cancel_cash_payout', $claim)
+            ->callTableAction('cancel_cash_payout', $claim, ['reason' => ''])->assertHasNoTableActionErrors()->assertNotified('The cash payout was cancelled. The claim is open again.');
+        $this->assertThrows(fn () => $this->claims->cancelCashPayout($stale, $this->bo), AccountingException::class, 'is approved');
+        $this->assertSame(1, JournalEntry::query()->where('kind', 'expense_payout')->whereNotNull('reverses_id')->count());
+
+        // REST and MCP: as paying out, approvals:decide in addition to finance:write.
+        Settings::set('ai_processing', 'non_confidential');
+        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-15', 'cash', false, $this->toni);
+        auth()->logout();
+        $admin = $this->user('administrator', 'Alex');
+        $url = "/api/v1/expense-claims/{$claim->id}/cancel-cash-payout";
+        $this->withToken(ApiToken::issue($admin, 'f', ['finance:read', 'finance:write'])['plain'])->postJson($url)->assertForbidden();
+        $mcp = ApiToken::issue($admin, 'mcp', ['finance:read', 'finance:write', 'approvals:decide'], mcp: true)['plain'];
+        $answer = (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'cancel_cash_payout', 'arguments' => ['id' => $claim->id, 'reason' => 'typo']]])->getContent();
+        $this->assertStringContainsString('\"status\":\"approved\"', $answer);
+        $this->withToken(ApiToken::issue($admin, 'd', ['finance:read', 'finance:write', 'approvals:decide'])['plain'])->postJson($url)->assertUnprocessable();
+    }
 }

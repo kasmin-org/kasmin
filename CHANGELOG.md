@@ -618,7 +618,6 @@ Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.
   `mark_refund_done` – offered only with it), and booking an outgoing line as `refund` or `overpaid` (money paid too much as an
   advance; `book_outgoing_payment`). Without it: `403`. Booking deposits into the result needed it already (0.42)
   ([api.md](docs/admin/api.md#parity-of-rest-and-mcp-special-rights)).
-
 - **BREAKING: the budget of a closed period is locked (P30).** It stays as the period was closed: the dialog *Budget* shows it
   read only, `PUT /accounting/periods/{id}/budgets` (`save_budgets`) answers `422`, and a cost centre with a budget in a closed
   period cannot be deleted (its budget would move along). To correct it, reopen the period

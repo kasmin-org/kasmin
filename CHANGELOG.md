@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-03
+
 ### Added
 
 - **Files over MCP.** Eight new tools hand over the files that were REST only: `download_event_document`,
@@ -3133,7 +3135,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.55.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.56.0...develop
+[0.56.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.56.0
 [0.55.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.55.0
 [0.54.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.1
 [0.54.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.0

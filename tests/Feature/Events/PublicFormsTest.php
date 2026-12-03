@@ -212,6 +212,18 @@ class PublicFormsTest extends TestCase
         $this->assertTrue(Consent::query()->where('kind', 'newsletter')->sole()->granted);
     }
 
+    /** Review after 0.52: the invitation goes to somebody else – its link is on the address of the installation, whatever host the request named. */
+    public function test_the_link_of_a_guest_invitation_is_on_the_address_of_the_installation(): void
+    {
+        config(['app.url' => 'https://camp.example.org']);
+        $person = Person::factory()->create(['birth_date' => '1990-01-01', 'locale' => 'en']);
+        $user = self::loginAddress($person->id, 'h@example.org');
+        $this->actingAs($user)->post(route('portal.child.register', $person->public_id), ['event' => $this->event->public_id, 'role' => 'staff'])->assertSessionHasNoErrors();
+        $path = (string) parse_url(route('portal.child.guest', [$person->public_id, Participation::query()->sole()->id]), PHP_URL_PATH);
+        $this->post('http://evil.example'.$path, ['email' => 'guest@example.org'])->assertSessionHasNoErrors();
+        Mail::assertSent(GuestInvitationMail::class, fn (GuestInvitationMail $mail) => str_starts_with($mail->url, 'https://camp.example.org/guest/'));
+    }
+
     public function test_guests_register_personally_within_the_limit(): void
     {
         $person = Person::factory()->create(['birth_date' => '1990-01-01', 'locale' => 'en']);

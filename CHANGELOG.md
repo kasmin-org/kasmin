@@ -6,6 +6,30 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.54.1] - 2026-12-03
+
+### Security (review after the release of 0.52.0)
+
+- **Set-up script: a semicolon in the database name or socket path could add a host.** PDO takes the last `host=` of its
+  connection string, so a local host with the database name `kasmin;host=203.0.113.66` (or a socket path with `;host=…`, which
+  counts as local) connected to that server – in the 60 minutes after the upload without the access code, with a database of a
+  stranger. A `;` in the database server or name is now refused before any connection.
+- **Set-up script: rules of an old `.htaccess` came before Kasmin's.** A `.htaccess` left in the folder (e.g. from a CMS) that
+  delivers existing files as they are (`RewriteCond %{REQUEST_FILENAME} -f` + `RewriteRule ^ - [L]`) ran first and delivered
+  `.env` – checked with Apache. Kasmin's rules now come first, and the `Rewrite…` lines of the old file become comments (also
+  `RewriteEngine Off` and `RewriteBase`, which would switch Kasmin's off); other lines such as the PHP version stay. A redirect
+  to `https://` in the old file no longer applies (set it at the hoster). An installation made with 0.52.0 and such a file:
+  the system status shows `/.env` as delivered (*web protection*) – make the old `Rewrite…` lines in `.htaccess` comments via FTP.
+- **The list of Cloudflare is checked more strictly** (hardening): a range that overlaps an internal one (private, loopback,
+  reserved) refuses the answer – it would trust the headers of every computer in the own network –, the answer may have at most
+  64 KB, and a redirect is not followed.
+- **Links on the address of the installation everywhere.** After the login and confirmation mails (0.52.0), the remaining links
+  that others get by mail no longer use the host of the request: the notifications of the administrators (a stranger who
+  confirmed a sign-up with `Host: evil.example` put that host into the *new sign-up* mail), guest invitations, the mail about an
+  expense claim, and the personal login and approval links of queued mails sent by the web cron. The web cron and the command
+  line also take the **scheme** of the public address: with `APP_URL=http://…` and `https://…` as public address, mails from
+  the command line had `http://` login links.
+
 ## [0.54.0] - 2026-12-03
 
 ### Changed
@@ -3000,7 +3024,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.54.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.54.1...develop
+[0.54.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.1
 [0.54.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.0
 [0.53.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.53.0
 [0.52.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.52.0

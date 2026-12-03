@@ -9,6 +9,7 @@ use App\Models\Participation;
 use App\Support\Audit\Audit;
 use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\Mail\MailLinks;
 use App\Support\People\EventMemberships;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -51,7 +52,7 @@ class Guests
             GuestInvitation::query()->create(['participation_id' => $locked->id, 'email' => Str::lower(trim($email)), 'token_hash' => hash('sha256', $token), 'expires_at' => $locked->event !== null ? $locked->event->starts_at : now()->addDays(14)]);
             Audit::record('guest.invited', $locked);
         });
-        Mail::to($email)->locale($locale)->send(new GuestInvitationMail((string) $participation->person?->fullName(), (string) $participation->event?->title, route('public.guest', $token)));
+        Mail::to($email)->locale($locale)->send(new GuestInvitationMail((string) $participation->person?->fullName(), (string) $participation->event?->title, MailLinks::route('public.guest', $token)));
     }
 
     public function find(string $token): ?GuestInvitation

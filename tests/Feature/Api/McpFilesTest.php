@@ -3,6 +3,8 @@
 namespace Tests\Feature\Api;
 
 use App\Mcp\ApiTool;
+use App\Mcp\Tools\ExportEventList;
+use App\Mcp\Tools\GetEventList;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
@@ -268,6 +270,20 @@ class McpFilesTest extends TestCase
         $this->assertSame(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'base64'], [$data['content_type'], $data['encoding']]);
         $this->assertStringStartsWith('PK', (string) base64_decode((string) $resource['blob'], true));
         $this->assertStringContainsString('format=xlsx', (string) $resource['uri']);
+    }
+
+    public function test_the_file_of_a_list_has_every_choice_of_its_rows(): void
+    {
+        $mcp = $this->token(['events:read', 'people:read']);
+        $properties = fn (string $tool) => array_keys((array) (app($tool)->toArray()['inputSchema']['properties'] ?? []));
+        $this->assertSame([], array_values(array_diff($properties(GetEventList::class), $properties(ExportEventList::class))), 'export_event_list offers the choices of get_event_list');
+        // The attendance list with its choices: the same file as via REST.
+        $this->arguments['export_event_list'] = ['id' => $this->event->public_id, 'key' => 'attendance', 'format' => 'csv', 'columns' => ['age'], 'blank' => 3];
+        [, $resource] = $this->file($mcp, 'export_event_list');
+        $rest = (string) $this->withToken($this->token(['events:read', 'people:read'], false))
+            ->get('/api/v1/events/'.$this->event->public_id.'/lists/attendance/export?format=csv&columns=age&blank=3')->getContent();
+        $this->assertSame($rest, "\xEF\xBB\xBF".$resource['text']);
+        $this->assertStringContainsString('blank=3', (string) $resource['uri']);
     }
 
     public function test_the_rights_are_those_of_rest(): void

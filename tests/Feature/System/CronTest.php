@@ -10,6 +10,9 @@ use App\Models\Role;
 use App\Models\SystemNotification;
 use App\Support\Install\Defaults;
 use App\Support\Install\Requirements;
+use App\Support\Proxy\CloudflareIps;
+use App\Support\Proxy\ProxyMonitor;
+use App\Support\Settings;
 use App\Support\System\Cron;
 use App\Support\System\CronBudget;
 use App\Support\System\CronTask;
@@ -308,6 +311,20 @@ class CronTest extends TestCase
         $this->travel(5)->minutes();
         $answer = $this->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()->assertJson(['probe' => false]);
         $this->assertNotSame('close', $answer->headers->get('Connection'));
+    }
+
+    public function test_a_web_cron_call_through_cloudflare_answers_within_its_hundred_seconds(): void
+    {
+        // 02g: Cloudflare ends a request without an answer after 100 s; the tasks run before the answer.
+        $this->calls(5);
+        CronBudget::update(['reached' => 240, 'measured_at' => now()->toIso8601String()]);
+        Settings::set(CloudflareIps::LIST, (string) json_encode(['173.245.48.0/20']));
+        app()->instance(Cron::class, new Cron([$this->task('a', 1)]));
+        $this->withServerVariables(['REMOTE_ADDR' => '173.245.48.10'])->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()
+            ->assertJson(['ok' => true, 'budget' => ProxyMonitor::CLOUDFLARE_BUDGET, 'source' => 'proxy']);
+        $this->assertSame(240, CronBudget::current()['seconds'], 'the measurement stays');
+        $this->travel(5)->minutes();
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.4'])->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()->assertJson(['budget' => 240]);
     }
 
     /** Review before 0.48: a probe ended by something else (a restart of PHP-FPM) right after it began. */

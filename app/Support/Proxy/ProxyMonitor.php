@@ -34,6 +34,9 @@ final class ProxyMonitor
 
     public const STALE = 'proxy_cloudflare_list';
 
+    /** Cloudflare ends a request that has no answer after 100 seconds; a call of the cron job through it keeps 10 % below. */
+    public const CLOUDFLARE_BUDGET = 90;
+
     /** At most this many recorded addresses per source are compared each night. */
     private const CHECKED = 5000;
 
@@ -116,10 +119,7 @@ final class ProxyMonitor
         if (! $person->isAdministrator()) {
             return;
         }
-        $connection = Proxy::connection($request);
-        // Cloudflare's header used: the connection came from Cloudflare, or from a proxy of KASMIN_TRUSTED_PROXIES behind it.
-        $resolved = self::cloudflareChosen() && $request->headers->has('CF-Connecting-IP') && $request->ip() !== $connection;
-        if (! $resolved && ! CloudflareIps::contains($connection)) {
+        if (! self::throughCloudflare($request)) {
             return;
         }
         if (self::cloudflareChosen()) {
@@ -128,6 +128,20 @@ final class ProxyMonitor
         } else {
             $this->raiseUnset(1);
         }
+    }
+
+    /**
+     * Whether a request came through Cloudflare: from one of its addresses (also without the setting), or – with the setting – from
+     * a proxy of KASMIN_TRUSTED_PROXIES behind it whose CF-Connecting-IP was used.
+     */
+    public static function throughCloudflare(Request $request): bool
+    {
+        $connection = Proxy::connection($request);
+        if (self::cloudflareChosen() && $request->headers->has('CF-Connecting-IP') && $request->ip() !== $connection) {
+            return true;
+        }
+
+        return CloudflareIps::contains($connection);
     }
 
     /**

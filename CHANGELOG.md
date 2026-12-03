@@ -282,9 +282,19 @@ Feedback round of 2 December 2026.
   read from the page schemas (headings, labels, hints, helper texts) once per language and version and cached; only pages the
   person may open are listed. The page *E-mail sending* has the search field now as well
   ([system.md](docs/admin/system.md#finding-a-setting)).
+- **API tokens: scopes in a grid by area** (item 7): the dialog *Create token* shows the scopes in rows (People, Events, Safety
+  sheet / health data, Communication, Accounting, Automations, Administration) and columns Read / Write / Admin, with a row
+  *Global / everything*, single scopes to expand, partly set boxes and presets *Read only*, *Website (public dates and forms)*
+  and *AI assistant* (the last one also switches MCP on). Writing ticks reading, admin ticks both; unticking reading removes
+  the others. Health data and `finance:sepa` are never set by *Global* or the box of a whole area – only on their own, with a
+  warning. A summary in plain words follows every tick (*This token may: … It may not see any health data.*). Tokens still
+  store single scopes; the REST API is unchanged ([api.md](docs/admin/api.md#choosing-the-scopes-the-grid-by-area-since-package-02e)).
 
 ### Changed (package 02e)
 
+- **The dialog *Create token* has no box *Health and safety data* any more** (item 7): the switch of the token is on exactly
+  when `health:read` or `health:write` is ticked; the reading of every area with a write or admin scope is added when the
+  token is created (e.g. `finance:sepa` alone becomes `finance:read`, `finance:sepa`).
 - **BREAKING (API): `POST /events/{id}/cancel` needs `confirm: true`** (422 without, the message names the consequences);
   `notify` (default `true`) sends the message *Event cancelled*, `dry_run: true` answers with `registrations`, `mails`,
   `letters` and `open_invoices`, and the answer names `mails_queued` and `letters_queued`. MCP `cancel_event` takes the same
@@ -309,7 +319,8 @@ Feedback round of 2 December 2026.
   `KASMIN_COMBOBOX_DESKTOP` / `KASMIN_COMBOBOX_PHONE`), `CostCenterSwitchTest` (toggle opens the dialog, cancelling springs
   back, saving never switches on), `MailTestModeTest`, `CampFolderInBackgroundTest` (people forgotten, older file deleted,
   files of a deleted event), `SettingsSearchTest` (index of every settings page from the schemas, cache per language and
-  version, only pages the person may open, results with page, section and field).
+  version, only pages the person may open, results with page, section and field), `TokenScopeGridTest` (every scope in
+  exactly one cell, presets without health data and SEPA, reading added, summary de/en, the dialog stores single scopes).
 
 ## [0.49.0] - 2026-12-02
 

@@ -100,6 +100,13 @@ its own (two roles cannot have the same name). Defaults:
 Only administrators, whatever permissions a role has: roles, API tokens, webhooks, system status, public address, websites for
 embedding, time zone and AI settings, and the emergency lock of a login.
 
+**Roles and API tokens.** A token acts for the administrator who created it, but only with the scopes ticked for it. Since
+package 02e the dialog *Create token* shows them by area like the rows above – *People*, *Events*, *Safety sheet / health
+data*, *Communication*, *Accounting*, *Automations*, *Administration* – with the columns *Read*, *Write* and *Admin* and a row
+*Global / everything*, which never includes health data or SEPA files. Example: a token for the website of the organisation
+needs only *Events: Read*; a token for the bookkeeping software *Accounting: Read*. Details and the presets:
+[API → Choosing the scopes](api.md#choosing-the-scopes-the-grid-by-area-since-package-02e).
+
 *View* means view: no button that changes something is shown – also no delete button – and the server refuses a change anyway.
 
 ## Audit log: all or selected categories

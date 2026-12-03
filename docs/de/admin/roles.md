@@ -107,6 +107,14 @@ und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht dense
 Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle hat: Rollen, API-Tokens, Webhooks, Systemstatus,
 öffentliche Adresse, Websites für die Einbettung, Zeitzone und KI-Einstellungen und die Notfall-Sperre einer Anmeldung.
 
+**Rollen und API-Tokens.** Ein Token handelt für die Administratorin oder den Administrator, die oder der es erstellt hat, aber
+nur mit den angekreuzten Scopes. Seit Paket 02e zeigt der Dialog *Token erstellen* sie nach Bereichen wie die Zeilen oben –
+*Personen*, *Veranstaltungen*, *Sicherheitsblatt / Gesundheitsdaten*, *Kommunikation*, *Buchhaltung*, *Automationen*,
+*Administration* – mit den Spalten *Lesen*, *Schreiben* und *Admin* und einer Zeile *Global / Alles*, die nie Gesundheitsdaten
+oder SEPA-Dateien enthält. Beispiel: Ein Token für die Website der Organisation braucht nur *Veranstaltungen: Lesen*, eines für
+die Buchhaltungssoftware *Buchhaltung: Lesen*. Einzelheiten und die Vorlagen:
+[API → Scopes wählen](api.md#scopes-wählen-das-raster-nach-bereichen-seit-paket-02e).
+
 *Ansehen* heißt ansehen: Kein Knopf, der etwas ändert, wird gezeigt – auch kein Löschen –, und der Server lehnt eine Änderung ohnehin ab.
 
 ## Protokoll: alle oder ausgewählte Kategorien

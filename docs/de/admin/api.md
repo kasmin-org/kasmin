@@ -37,16 +37,73 @@ Die Briefe (`GET /letters`, `GET /letters/pdf`, `POST /letters/printed`, die PDF
 
 Begrenzung: 120 Anfragen pro Minute und Token.
 
+### Scopes wählen: das Raster nach Bereichen (seit Paket 02e)
+
+Der Dialog zeigt die Scopes als Raster – Bereiche in Zeilen, **Lesen / Schreiben / Admin** in Spalten. Jeder Scope steht in
+genau einer Zelle (ein Test sorgt dafür, dass kein neuer Scope fehlt):
+
+| Bereich | Lesen | Schreiben | Admin |
+|---|---|---|---|
+| Global / Alles | jedes *Lesen* unten | jedes *Schreiben* unten | jedes *Admin* unten |
+| Personen | `people:read` | `people:write`, `import:write` | `logins:write`, `privacy:write` |
+| Veranstaltungen | `events:read` | `events:write` | – |
+| Sicherheitsblatt / Gesundheitsdaten | `health:read` ⚠ | `health:write` ⚠ | – |
+| Kommunikation | `mail:read` | `mail:write` | – |
+| Buchhaltung | `finance:read` | `finance:write` | `finance:sepa` ⚠ |
+| Automationen | `automations:read` | `automations:write`, `automations:run` | `approvals:decide` |
+| Administration | `audit:read` | – | `settings:write`, `roles:write` |
+
+Regeln der Häkchen – jedes Häkchen setzt oder entfernt sofort genau diese Scopes:
+
+- **Schreiben setzt Lesen, Admin setzt Lesen und Schreiben** desselben Bereichs. Wer *Lesen* abwählt, entfernt *Schreiben* und
+  *Admin* des Bereichs; wer *Schreiben* abwählt, entfernt *Admin*.
+- **Das Kästchen vor einem Bereich** setzt oder entfernt den ganzen Bereich. Es zeigt einen Strich (teilweise gesetzt), wenn nur
+  einige seiner Scopes angekreuzt sind; die Spaltenkästchen ebenso.
+- **Einzelrechte zeigen** unter einem Bereich listet seine Scopes mit dem, was sie erlauben; jeder lässt sich einzeln ankreuzen
+  (ein einzelner Schreib- oder Admin-Scope setzt das Lesen seines Bereichs mit).
+- **Global / Alles** setzt eine Spalte in allen Bereichen **außer Gesundheitsdaten und SEPA-Dateien** (⚠): `health:read`,
+  `health:write` und `finance:sepa` werden nur einzeln angekreuzt, in ihrer Zeile, die einen Warnhinweis zeigt. Eine globale
+  Spalte abwählen entfernt sie überall außer bei den Gesundheitsdaten.
+- Das Kästchen des Bereichs *Buchhaltung* setzt Lesen und Schreiben, nie `finance:sepa`; das Kästchen von *Sicherheitsblatt /
+  Gesundheitsdaten* ist die bewusste Wahl genau dieser beiden Scopes.
+
+**Vorlagen** über dem Raster füllen die Häkchen aus (danach nach Bedarf ändern); keine enthält Gesundheitsdaten oder
+SEPA-Dateien:
+
+| Vorlage | Scopes | MCP-Schalter |
+|---|---|---|
+| *Nur lesen* | `people:read`, `events:read`, `finance:read`, `mail:read`, `automations:read`, `audit:read` | aus |
+| *Website (öffentliche Termine und Formulare)* | `events:read` – öffentliche Termine und Formulare gehen [ohne Token](#öffentliche-veranstaltungen-und-formulare); das Token liest zusätzlich z. B. die internen Veranstaltungen | aus |
+| *KI-Assistent* | `people:read`, `events:read`, `finance:read`, `mail:read`, `automations:read`, `automations:run` (Läufe nur als Freigabe-Anfrage) | an |
+
+Unter dem Raster folgt jedem Häkchen eine **Zusammenfassung in Klartext**, z. B. für *Personen: Schreiben* und *Buchhaltung:
+Schreiben*:
+
+```text
+Dieser Token darf:
+• Personen: lesen, anlegen und ändern, importieren
+• Buchhaltung: lesen, buchen, Rechnungen stellen, Zahlungen erfassen
+Er darf keine Gesundheitsdaten sehen.
+Er darf keine SEPA-Dateien erstellen.
+Er darf nicht von KI-Assistenten (MCP) verwendet werden.
+```
+
+Das Token speichert wie bisher die einzelnen Scopes; die REST-API und `GET /me` bleiben gleich. Beim Erstellen ergänzt Kasmin
+das Lesen jedes Bereichs mit einem Schreib- oder Admin-Scope (z. B. wird `finance:sepa` allein als `finance:read`,
+`finance:sepa` gespeichert).
+
 ### Schalter eines Tokens
 
-Neben den Scopes hat der Dialog **Token erstellen** zwei Schalter. Sie gehören zum Token und gelten auf jedem Weg, auf dem es
-verwendet wird (REST und MCP gleich, seit 0.40):
+Neben den Scopes hat ein Token zwei Schalter. Sie gehören zum Token und gelten auf jedem Weg, auf dem es verwendet wird (REST
+und MCP gleich, seit 0.40):
 
 - **Darf von KI-Assistenten (MCP) verwendet werden** – das Token darf den MCP-Endpunkt aufrufen. Ein solches Token ist überall
   ein *Token für KI-Assistenten*: Solange *Globale Einstellungen → KI-Assistenten → KI-Verarbeitung erlaubt* auf „Keine“ steht,
   wird es auch in der REST-API abgelehnt (403); für die [Sonderrechte](#parität-von-rest-und-mcp-sonderrechte) braucht es
   `approvals:decide`; es legt nie Webhooks an und sieht nie die Begründung einer Anmeldesperre.
-- **Gesundheits- und Sicherheitsdaten** – nur mit diesem Schalter zählen die Scopes `health:read` und `health:write`. Bei einem
+- **Gesundheits- und Sicherheitsdaten** – nur mit diesem Schalter zählen die Scopes `health:read` und `health:write`. Seit
+  Paket 02e hat der Dialog dafür kein eigenes Kästchen mehr: Der Schalter ist genau dann an, wenn im Raster Gesundheitsdaten
+  angekreuzt sind. Bei einem
   Token für KI-Assistenten außerdem nur, solange „KI-Verarbeitung erlaubt“ auf „Alle Daten“ steht. Die Liste der Tokens zeigt
   den Schalter in einer eigenen Spalte.
 

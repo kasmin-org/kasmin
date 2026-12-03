@@ -9,9 +9,9 @@ use App\Models\Participation;
 use App\Support\Audit\Audit;
 use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\Mail\MailLinks;
 use App\Support\People\EventMemberships;
 use Illuminate\Support\Facades\DB;
-use App\Support\Mail\MailLinks;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 

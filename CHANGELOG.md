@@ -191,6 +191,10 @@ the headers of the chosen kind of proxy, and only from its addresses.
   address of the proxy and not as one through Cloudflare.
 - **Proxy, nginx:** with both `X-Forwarded-For` and `X-Real-IP` that name different visitors (one of them sent by the browser
   past an nginx that sets only the other) the address of the connection counts, instead of the header of the browser.
+- **Links in login and confirmation mails** (login, sign-up, public forms, a new address) are on the address of the
+  installation (`public_url`, else `APP_URL`) instead of the host the request named. On a server that answers for any host
+  name, a stranger could ask for the login mail of somebody else with a `Host` header of their own: the link with the token
+  (and, since 02b, the host in the subject) led to their server.
 - **Sign-up codes:** five wrong codes are counted per address over all its sign-ups, not per sign-up – before, signing up the
   same address again gave five more guesses each time (the login code counts per person in the same way).
 

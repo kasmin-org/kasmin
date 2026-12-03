@@ -9,6 +9,7 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
+use App\Support\Mail\MailLinks;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -40,7 +41,7 @@ final class LoginActions
                     return;
                 }
                 ['token' => $token, 'code' => $code] = app(LoginLinks::class)->issue($record, sentTo: $email);
-                Mail::to($email)->locale($record->locale)->send(new LoginLinkMail($record->first_name, route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+                Mail::to($email)->locale($record->locale)->send(new LoginLinkMail($record->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
                 Audit::record('login.link_sent_by_admin', $record);
                 Notification::make()->title(__('people.login_link_sent'))->success()->send();
             });

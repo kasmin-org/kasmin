@@ -104,7 +104,9 @@ The login mail carries a link and a code:
 ```
 
 - The **code is in the subject**, so it shows in the notification of a phone – often without opening the mail. The host is the one
-  of the link, i.e. the public address of the installation (`public_url` or `APP_URL`).
+  of the link, i.e. the public address of the installation (`public_url` or `APP_URL`) – never the host name the request for
+  the mail named (`Host` header): whoever asks for a mail chooses it, and the link with the token must not lead to their server.
+  The same holds for the links in the mails confirming a sign-up, a form or a new address.
 - Because a code on a locked phone can be read by others, it **only works in the browser that asked for the mail**: that browser
   keeps a random secret in its session, and the login token keeps its SHA-256 hash. The right code typed into another browser is
   refused with *This code belongs to a login that was requested in another browser* (audit `login.failed`, reason

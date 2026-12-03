@@ -16,6 +16,7 @@ use App\Support\Auth\Logins;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Events\PublicForms;
 use App\Support\Language;
+use App\Support\Mail\MailLinks;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
 use Illuminate\Http\RedirectResponse;
@@ -101,7 +102,7 @@ class SignUps
         if ($known !== null) {
             if ($known->mayLogIn()) {
                 ['token' => $token, 'code' => $code] = $this->links->issue($known, sentTo: $email, browser: $browser);
-                Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($data['first_name'], route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+                Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($data['first_name'], MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
             }
 
             return null;
@@ -110,7 +111,7 @@ class SignUps
         $code = $browser !== null ? LoginLinks::codeOf($token, 'sign_up') : null;
         $binding = $code !== null ? ['code_hash' => hash('sha256', $code), 'browser_hash' => LoginLinks::browserHash($browser)] : [];
         $signUp = SignUp::query()->create(['token_hash' => hash('sha256', $token), 'data' => ['email' => $email] + $data + $binding, 'expires_at' => now()->addDays(self::DAYS)]);
-        Mail::to($email)->locale(Language::current())->send(new ConfirmSignUpMail(trim($data['first_name'].' '.$data['last_name']), route('register.confirm', $token), self::DAYS, $code !== null ? Base32H::format($code) : null));
+        Mail::to($email)->locale(Language::current())->send(new ConfirmSignUpMail(trim($data['first_name'].' '.$data['last_name']), MailLinks::route('register.confirm', $token), self::DAYS, $code !== null ? Base32H::format($code) : null));
 
         return $signUp->id;
     }

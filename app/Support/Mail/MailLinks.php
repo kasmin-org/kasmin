@@ -22,6 +22,21 @@ class MailLinks
     /** Where the mail says until when its link is valid; replaced when the mail is sent. */
     public const UNTIL_PLACEHOLDER = '[[link-valid-until]]';
 
+    /**
+     * The address of a link in a mail sent during a request (review before 0.52): on the address of the installation (the public
+     * address of the settings, else APP_URL – the one queued mails use as well), never on the host the request named. Whoever
+     * asks for a login or confirmation mail chooses the Host header; on a server that answers for any host name the link would
+     * otherwise lead to their server, with the token of the person in it.
+     *
+     * @param  array<int|string, mixed>|string  $parameters
+     */
+    public static function route(string $name, array|string $parameters = []): string
+    {
+        $base = rtrim((string) config('app.url'), '/');
+
+        return $base !== '' ? $base.route($name, $parameters, false) : route($name, $parameters);
+    }
+
     public static function placeholder(): string
     {
         return route('login.link', self::PLACEHOLDER);

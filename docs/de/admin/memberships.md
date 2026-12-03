@@ -167,8 +167,9 @@ Tag und bleibt unverändert.*); früher beendete werden nicht geändert. Typisch
 
 Eine Gruppe nach Regeln mit der Regel *Mitgliedschaft: Mitglied* enthält alle, deren Mitgliedschaft dieser Art **heute läuft**:
 Der erste Tag muss gekommen und der letzte Tag darf nicht vorbei sein (bis 0.33 zählte nur der letzte Tag, sodass jemand, dessen
-Mitgliedschaft im nächsten Monat beginnt, schon in der Gruppe war). Gruppen nach Regeln werden stündlich, beim Speichern und vor
-jeder Aussendung neu berechnet – eine Mitgliedschaft ab 1. Jänner bringt die Person am 1. Jänner in die Gruppe.
+Mitgliedschaft im nächsten Monat beginnt, schon in der Gruppe war). Gruppen nach Regeln folgen einer neuen, geänderten oder beendeten
+Mitgliedschaft sofort (seit 0.50) und werden stündlich, beim Speichern und vor jeder Aussendung neu berechnet – eine
+Mitgliedschaft ab 1. Jänner bringt die Person mit dem ersten stündlichen Lauf am 1. Jänner in die Gruppe.
 
 ## Mitgliedsarten und Beiträge
 

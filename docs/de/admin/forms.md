@@ -60,7 +60,8 @@ verwendet *Für: Erwachsene*.
 
 *Für: Nur Mitglieder ausgewählter Gruppen* mit einer oder mehreren **Gruppen** – von Hand gepflegte Gruppen und Regelgruppen
 gleichermaßen – macht ein Formular zu einem Formular nur für diese Personen. Alle anderen sehen nichts davon: keine Aufgabe im
-Portal, keine Erinnerung, auf der Personenseite und in der API der Status *gilt nicht*. Wer ausfüllt, entscheidet sich wie
+Portal, keine Erinnerung, auf der Personenseite der Status *Gilt nicht* (API: `status` `not_applicable`, `status_text` „Gilt
+nicht“). Wer ausfüllt, entscheidet sich wie
 immer: für ein Kind die erziehungsberechtigte Person, sonst die Person selbst. *Gilt bis zum Alter* zählt zusätzlich. Wer nur Mitglied
 einer **Untergruppe** ist, ist kein Mitglied der Gruppe (dann die Untergruppe mit auswählen).
 
@@ -77,9 +78,23 @@ erziehungsberechtigte Person) gefragt:
   Frühling, Herbst)      Person füllt aus
 ```
 
-Regelgruppen werden stündlich neu berechnet: Ein Kind, das zu den Regeln der Gruppe passt, bekommt das Formular mit der
-nächsten Berechnung (oder sofort mit *Neu berechnen* auf der Seite der Gruppe). Eine Gruppe, für die ein Formular gilt, **lässt
-sich nicht löschen** – zuerst aus dem Formular nehmen. In der Definition eines Formulars (Export, `GET|PUT
+**Gilt nicht – oder nicht mehr nötig** (seit 0.50). Personenseite und API (`status_text`) unterscheiden die beiden Fälle:
+
+| Die Person … | Angezeigter Status |
+|---|---|
+| war **nie** in einer der Gruppen des Formulars | *Gilt nicht* |
+| war einmal in einer davon und hat sie verlassen (die Mitgliedschaft ist beendet) | *Nicht mehr nötig* |
+| hat *Gilt bis zum Alter* erreicht (und war einmal in den Gruppen) | *Nicht mehr nötig* |
+| ist in einer der Gruppen | *Fehlt noch*, *Bitte bestätigen* oder *Bestätigt*, wie bei jedem Formular |
+
+Im Beispiel oben sehen Ben und Sam *Gilt nicht*. Kim verlässt die Gruppe *Schwimmkurs Frühling* im Juni: Ab dann ist ihr Status
+*Nicht mehr nötig*, und ihre Antworten bleiben im Verlauf.
+
+Regelgruppen folgen jeder Änderung sofort (seit 0.50, siehe [Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden)): Ein
+Kind, das neu zu den Regeln der Gruppe passt – z. B. weil sein Geburtsdatum korrigiert wird –, bekommt das Formular mit demselben
+Speichern; ein Geburtstag zählt mit dem stündlichen Lauf. Eine Gruppe, für die ein Formular gilt, **lässt sich löschen**: Sie fällt
+aus dem Formular weg, und ein Formular, dessen letzte Gruppe sie war, gilt dann für alle (siehe
+[Gruppe löschen](groups.md#gruppe-löschen)). In der Definition eines Formulars (Export, `GET|PUT
 /forms/{form}/definition`, MCP) stehen die Gruppen mit ihren **Namen** (`"applies_to": "groups", "groups": ["Schwimmkurs
 Frühling"]`), weil IDs in jeder Installation andere sind; jede Gruppe muss in der Installation, die importiert, vorhanden sein.
 

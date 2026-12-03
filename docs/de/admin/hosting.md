@@ -40,7 +40,8 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 | 10.000 Buchungen: Journal als PDF (ein Teil, siehe unten) | 16 s | 74 MB |
 | 10.000 Buchungen: Berichtspaket als PDF | 3 s | 48 MB |
 | 10.000 Buchungen: Journal als XLSX / JSON | 14 s / 9 s | 33 MB |
-| Import von 2.000 Personen | 5 Anfragen zu etwa 20 s | 46 MB |
+| Import von 2.000 Personen (mit drei Regelgruppen, seit 0.50) | 6 Anfragen zu etwa 23 s (20 s Import, 3 s Gruppen) | 46 MB |
+| Regelgruppen der in einer Anfrage geänderten Personen (seit 0.50) | höchstens 5 s, der Rest im Cronjob | 21 MB |
 | Nummern für 4.000 Personen | 10 s | 21 MB |
 | Gruppen mit Regeln, 4.000 Personen (stündlicher Lauf) | 4 s | 24 MB |
 | tägliche Datensicherung (10.000 Buchungen) | 1 s | 24 MB |
@@ -157,7 +158,7 @@ Jeder Aufruf führt Kasmins eigene Ablaufsteuerung einmal aus. Sie sieht auf die
 | `kasmin:notifications:digest` | die tägliche Zusammenfassung der Benachrichtigungen per Mail | täglich zu ihrer Uhrzeit (7:00) |
 | `kasmin:system:check` | Systemprüfung: PHP-Version, die gespeicherte Versionsliste, Cronjob, Fehlerdetails, Datenbank-Version (Systembenachrichtigungen) | stündlich |
 | `kasmin:backup` | die tägliche Sicherung der Datenbank (und die Kopie außerhalb des Servers, wenn eingerichtet) | täglich ab 2:30 |
-| `kasmin:groups:update` | Gruppen mit Regeln: wer jetzt dazugehört | stündlich |
+| `kasmin:groups:update` | Gruppen mit Regeln: wer jetzt dazugehört (Änderungen zählen seit 0.50 sofort; dieser Lauf ist für Daten und das Sicherheitsnetz) | stündlich; beim nächsten Aufruf, wenn eine Anfrage Personen übergeben hat ([Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden)) |
 | `kasmin:events:status` | Status der Veranstaltungen: Anmeldung öffnet, schließt, die Veranstaltung endet | bei jedem Aufruf |
 | `kasmin:book-documents` | bucht fällige Belege (Buchhaltung) | täglich ab 3:15 |
 | `kasmin:automations:run` | Automatisierungen, deren Zeit gekommen ist (Erinnerungen vor einer Veranstaltung …) | stündlich |

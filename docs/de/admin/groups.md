@@ -9,8 +9,9 @@ an eine Gruppe gehen auch an ihre Untergruppen.
 | Nach Regeln | Personen, die zu allen Regeln passen (oder zu mindestens einer): Alter, Mitgliedschaft (läuft heute: begonnen und nicht beendet, siehe [Mitgliedschaften](memberships.md)), Rolle (auch über eine Gruppe), Mitglied einer anderen Gruppe, Anzahl bisheriger Veranstaltungen, ein [Stammdatenfeld](person-fields.md); jede Regel lässt sich mit *Nicht* umkehren. Mit einer Veranstaltung zählt das Alter bei dieser Veranstaltung, und nur Veranstaltungen ihrer Reihe werden gezählt |
 | Teilnehmende einer Veranstaltung | nach Status und Rolle |
 
-Gruppen nach Regeln und von Veranstaltungen werden neu berechnet: jede Stunde, beim Speichern, mit *Neu berechnen* und vor jeder
-Aussendung. Eine Gruppe ohne Regeln hat keine Mitglieder. Mitgliedschaften werden beendet und nicht gelöscht. So zeigt der Verlauf,
+Gruppen nach Regeln und von Veranstaltungen folgen jeder Änderung ihrer Personen **sofort** (siehe
+[Wann Regelgruppen neu berechnet werden](#wann-regelgruppen-neu-berechnet-werden)); zusätzlich werden sie jede Stunde, beim
+Speichern, mit *Neu berechnen* und vor jeder Aussendung neu berechnet. Eine Gruppe ohne Regeln hat keine Mitglieder. Mitgliedschaften werden beendet und nicht gelöscht. So zeigt der Verlauf,
 wer wann und warum in einer Gruppe war.
 
 Die Liste zeigt, wie viele Personen in den letzten 30 Tagen dazugekommen und ausgeschieden sind.
@@ -31,6 +32,82 @@ enthält immer, wer in den nächsten zwei Monaten erneuern muss – stündlich n
 also an die Richtigen. Mit *Nicht* und *Mitgliedsnummer hat einen Wert* findet sie Mitglieder ohne Nummer. Wählbar sind nur
 Felder, die der Benutzer sehen darf (sonst verriete eine Gruppe, wer welchen Wert hat); ein ausgeschaltetes Feld passt auf
 niemanden. Dieselben Regeln sind die Bedingungen eigener Automationen. REST und MCP: siehe [API](api.md#gruppen).
+
+## Wann Regelgruppen neu berechnet werden
+
+Seit 0.50 wird eine Gruppe nach Regeln (und eine Gruppe einer Veranstaltung) für eine Person **sofort** neu berechnet, wenn sich
+etwas ändert, das eine Regel liest – auf jedem Weg: Personenseite, Liste oder Massenaktion, Portal, öffentliches Formular, ein
+Formular, das in ein Stammdatenfeld schreibt, REST und MCP, Import, Zahlungen und Automationen.
+
+| Änderung | Beispiele |
+|---|---|
+| Daten der Person | Geburtsdatum (Regel *Alter*), die Person wird anonymisiert (verlässt jede Gruppe) |
+| Werte von [Stammdatenfeldern](person-fields.md) | geändert auf der Personenseite, im Portal, über ein Formular, REST/MCP oder den Import |
+| Mitgliedschaften | angelegt, geändert, beendet oder gelöscht (Regel *Mitgliedschaft*) |
+| Anmeldungen | angemeldet, Status geändert, storniert (Gruppen von Veranstaltungen, Regel *Anzahl bisheriger Veranstaltungen*) |
+| Rollen | eine Rolle der Person; eine Rolle, die eine von Hand gepflegte Gruppe bekommt oder verliert (alle ihre Mitglieder) |
+| Gruppen | eine Gruppe betreten oder verlassen – von Hand, Massenaktion, Import, öffentliches Formular, Zahlung, Warteliste oder Automation; eine Gruppe löschen (Regel *Mitglied der Gruppe*) |
+| Duplikate zusammenführen | die behaltene Person mit allem, was sie übernommen hat |
+
+**So funktioniert es.** Jede solche Änderung *merkt* die Person nur vor. Am Ende – nach der Aktion auf der Seite (die Seite zeigt
+also schon die neuen Gruppen), nach der Antwort von REST und MCP, am Ende eines Befehls oder eines Aufrufs des Cronjobs – werden
+die Regelgruppen nur für die vorgemerkten Personen neu berechnet, und erst nachdem die Datenbank die Änderung gespeichert hat:
+Eine Änderung, die fehlschlägt und zurückgerollt wird, verschiebt niemanden.
+
+```
+ Änderung ──► Person vormerken ──► … weitere Änderungen in derselben Anfrage …
+                                                       │
+                  Ende der Aktion / Anfrage            ▼   (nach dem Speichern)
+         ┌──────────────────────────────────────────────────────────────────────┐
+         │ je 200 Personen: jede Regelgruppe, in ihrer Reihenfolge              │
+         │   Beitritte und Austritte starten die Automationen der Gruppe sofort │
+         └──────────────────────────────────────────────────────────────────────┘
+                                                       │ eine Automation hat wieder Personen geändert
+                                                       ▼
+                                     noch einmal für diese (höchstens 3 Runden)
+```
+
+**Gruppen, die von anderen abhängen** („Mitglied der Gruppe“ einer Regelgruppe), kommen nach den Gruppen, die sie nennen – egal in
+welcher Reihenfolge sie angelegt wurden; eine Änderung reicht für die ganze Kette:
+
+```
+ Erwachsene (Alter ≥ 18) ─┐
+                          ├──► Erwachsenen-Team (Erwachsene + Team) ──► Erwachsenen-Team mit Auto (+ Feld „Auto“ hat einen Wert)
+ Team (von Hand) ─────────┘
+
+ Kims Geburtsdatum wird von 2015 auf 1990 korrigiert:
+   Erwachsene ✓ beigetreten ─► Erwachsenen-Team ✓ beigetreten ─► Erwachsenen-Team mit Auto ✓ beigetreten
+   (einmal speichern, eine Neuberechnung)
+```
+
+Gruppen, die einander nennen (A braucht B, B braucht A), werden je einmal neu berechnet, in der Reihenfolge ihrer Nummern, nie im
+Kreis; die nächste Änderung oder der stündliche Lauf holt den Rest nach.
+
+**Viele Änderungen auf einmal** – ein Import, ein Rechnungslauf, der Saison-Assistent, eine Massenaktion – werden **einmal am Ende**
+der Anfrage für alle geänderten Personen neu berechnet, nicht Zeile für Zeile. Der Import arbeitet in Blöcken von etwa 20 Sekunden;
+jeder Block berechnet am Ende die Personen neu, die er importiert hat. Automationen der Gruppen („tritt der Gruppe bei“, „verlässt die
+Gruppe“) laufen wie bei jeder anderen Änderung – auch nach einem Import, der selbst ohne Automationen läuft.
+
+**Zeitgrenze.** Eine Anfrage darf beim Webhoster 30 Sekunden dauern. Die Neuberechnung an ihrem Ende dauert **höchstens 5 Sekunden**;
+wer übrig bleibt, geht an den Cronjob: Seine stündliche Neuberechnung aller Gruppen läuft dann beim **nächsten Aufruf** (meist
+innerhalb weniger Minuten), nicht erst in der nächsten Stunde. Gemessen mit 128 MB und 30 s (Webhoster-Tests, SQLite, 4.000 Personen,
+drei Regelgruppen):
+
+| Fall | Zeit | Spitze Speicher | In der Anfrage neu berechnet |
+|---|---:|---:|---|
+| Massenaktion, 200 Personen geändert | 0,2 s | 21 MB | alle 200 |
+| 4.000 Personen geändert, niemand tritt bei oder aus | 5,0 s | 21 MB | alle 4.000 |
+| 4.000 Personen geändert, alle 1.107 Mitgliedschaften neu | 5,1 s | 21 MB | 2.000 – die anderen 2.000 beim nächsten Aufruf des Cronjobs (6,9 s) |
+| Import von 2.000 Personen (6 Anfragen, drei Regelgruppen) | 23 s je Anfrage: 20 s Import + etwa 3 s Gruppen | 46 MB | alle, nichts bleibt für den Cronjob |
+| stündlicher Lauf aller Gruppen, 4.000 Personen | 4,8 s (8,6 s beim ersten Mal) | 24 MB | – |
+
+Grob 1–2,5 ms je Person und drei Regelgruppen; mehr Gruppen dauern entsprechend länger.
+
+**Was der stündliche Lauf weiterhin macht.** Manches ändert sich, ohne dass jemand etwas ändert: ein Geburtstag (Regel *Alter*), eine
+Mitgliedschaft oder Rolle, die an einem Datum beginnt oder endet, eine Datumsregel wie `today+30`, eine Veranstaltung, die endet
+(Regel *Anzahl bisheriger Veranstaltungen*). Geänderte Regeln einer Gruppe, ausgeschaltete oder gelöschte Stammdatenfelder und
+geänderte Termine von Veranstaltungen warten ebenfalls auf ihn (eine Gruppe wird beim Speichern neu berechnet). Und er ist das
+Sicherheitsnetz für alles andere – jede Stunde werden alle Regelgruppen für alle neu berechnet, wie bisher.
 
 ## Mehrere Gruppen, Untergruppen und was Gruppen entscheiden
 
@@ -63,8 +140,36 @@ Bo ist nur in der Untergruppe und bekommt deshalb nur ihre Rolle. Soll Bo auch B
 auf (oder geben Sie auch *Team Sommerlager* die Rolle *Betreuung*). Das ist Absicht: Wer welche Rechte bekommt, steht immer bei der
 Gruppe, die sie gibt, und eine Gruppe unter eine andere zu verschieben, verteilt nie von selbst Rechte.
 
-Eine Gruppe, für die ein Stammdatenfeld oder ein Personenformular gilt, **lässt sich nicht löschen** (der Knopf fehlt), bis sie aus
-dem Feld bzw. Formular genommen ist – sonst gälte ein Sicherheitsblatt für „Kinder“ stillschweigend für niemanden.
+## Gruppe löschen
+
+*Löschen* auf der Seite einer Gruppe (oder mehrere auf einmal in der Liste). Ihre Mitglieder verlassen sie; Gruppen mit der Regel
+*Mitglied der Gruppe* folgen sofort, und eine Gruppe mit Rollen nimmt ihren Mitgliedern diese Rollen (eine solche Gruppe löschen nur
+Administrator:innen).
+
+Auch eine Gruppe, für die [Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen) oder
+[Personenformulare](forms.md#nur-für-mitglieder-bestimmter-gruppen) „nur gelten“, **lässt sich löschen** (seit 0.50): Sie **fällt aus
+deren Einstellung weg**. Der Dialog nennt, welche Felder und Formulare, mit einem Link auf diese Seite. Ein Feld oder Formular, dessen
+**letzte** Gruppe sie war, **gilt dann für alle** – prüfen Sie es vorher, wenn es weiter nur für manche gelten soll:
+
+```
+ Gruppe „Team“ löschen?
+
+ Die Gruppe „Team“ wird von diesen Stammdatenfeldern und Formularen verwendet („nur für Mitglieder ausgewählter Gruppen“).
+ Sie fällt aus deren Einstellung weg:
+ - Stammdatenfeld „Hoodie-Größe“ – ihre letzte Gruppe: gilt dann für alle
+ - Stammdatenfeld „Messerkurs“
+ - Formular „Lagerblatt“ – ihre letzte Gruppe: gilt dann für alle
+```
+
+| Vorher | Nach dem Löschen von „Team“ |
+|---|---|
+| *Hoodie-Größe* nur für Team | *Hoodie-Größe* für **alle** |
+| *Messerkurs* nur für Team, Küche | *Messerkurs* nur für Küche |
+| Formular *Lagerblatt* nur für Team | *Lagerblatt* für **alle** |
+
+Die gespeicherten Werte bleiben; ein Feld für alle zeigt sie nun bei allen. Jede Änderung steht im Änderungsprotokoll (das Feld, das
+Formular und die Gruppe). Über REST und MCP kommt dieselbe Liste als Antwort `409`, bis das Löschen bestätigt wird (siehe
+[API](api.md#gruppen)).
 
 ## Wartelisten von Gruppen
 

@@ -457,10 +457,25 @@ Scopes `events:read` / `events:write`.
 
 ### Gruppen
 
-Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH /groups/{number}`,
+Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH|DELETE /groups/{number}`,
 `POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. Eine Gruppe zeigt ihre `roles`; die
 Mitglieder einer Gruppe mit Rollen ändert nur ein Token einer Administratorin oder eines Administrators, das zusätzlich `roles:write`
-hat (ein Token für KI-Assistenten auch `approvals:decide`), sonst 403.
+hat (ein Token für KI-Assistenten auch `approvals:decide`), sonst 403 – dasselbe gilt fürs Löschen einer solchen Gruppe. Die
+Mitglieder von Regelgruppen folgen jeder Änderung sofort (auch über die API), siehe
+[Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden).
+
+`DELETE /groups/{number}` (MCP: `delete_group`, seit 0.50): Eine Gruppe, für die Stammdatenfelder oder Personenformulare gelten,
+antwortet mit **409** und diesen Feldern und Formularen, gelöscht wird nichts; `last: true` heißt, die Gruppe ist ihre einzige –
+sie gelten danach für alle. Mit `confirm=true` noch einmal gesendet, wird die Gruppe gelöscht, fällt aus deren Einstellung weg,
+und die Antwort (`200`) nennt sie genauso ([Gruppe löschen](groups.md#gruppe-löschen)):
+
+```json
+{"message": "The group is used by custom fields or forms …",
+ "data": {"affected": {"fields": [{"id": 4, "name": "Hoodie-Größe", "last": true},
+                                  {"id": 7, "name": "Messerkurs", "last": false}],
+                       "forms":  [{"id": 2, "name": "Lagerblatt", "last": true}]},
+          "documentation": "https://www.kasmin.org/de/docs/…/admin/groups/#gruppe-löschen"}}
+```
 
 Eine Regel auf ein Stammdatenfeld (auch als Bedingung einer eigenen Automation): `{"field": "person_field",
 "person_field": "Dienstgrad", "op": "equals", "field_value": "Korporal"}` – `op` ist `filled`, `equals`, `contains` oder

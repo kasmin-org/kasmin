@@ -163,8 +163,9 @@ ended earlier are not changed. Typical use: the members who did not pay by the d
 
 A group by rules with the rule *Membership: Member* contains everybody whose membership of the type is **running today**: the
 first day must have come and the last day must not have passed (up to 0.33 only the last day counted, so somebody whose
-membership began next month was already in the group). Groups by rules are recalculated every hour, when they are saved and
-before every mailing – a membership that begins on 1 January puts the person into the group on 1 January.
+membership began next month was already in the group). Groups by rules follow a new, changed or ended membership at once (since 0.50), and are
+recalculated every hour, when they are saved and before every mailing – a membership that begins on 1 January puts the
+person into the group with the first hourly run on 1 January.
 
 ## Membership types and fees
 

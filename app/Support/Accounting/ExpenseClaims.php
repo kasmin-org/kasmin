@@ -227,6 +227,45 @@ class ExpenseClaims
     }
 
     /**
+     * Takes back the approval of a claim that is not paid out yet (BH4), e.g. approved by mistake or on the wrong account:
+     * the expense is booked the other way round today (it needs an open period) and the claim is submitted again – to be
+     * approved anew (also on another account or cost centre) or rejected. The rule of the approval applies: with the
+     * four-eyes principle on, not by the person who entered it or whose it is. A claim of the opening (R36) books nothing,
+     * as its approval did not. Not for the rest of an advance (it belongs to the settlement). Logged.
+     */
+    public function cancelApproval(ExpenseClaim $claim, Person $by, ?string $reason = null): ExpenseClaim
+    {
+        $this->expect($claim, ['approved']);
+        if ($claim->advance_rest) {
+            throw AccountingException::because('expense_cancel_rest');
+        }
+        if (! $this->mayApprove($claim, $by)) {
+            throw AccountingException::because('four_eyes');
+        }
+        $reason = trim((string) $reason);
+        $number = DB::transaction(function () use ($claim, $by) {
+            $this->lockAndExpect($claim, ['approved']);
+            $entry = JournalEntry::query()->with('lines')->where('kind', 'expense')->where('source_type', $claim->getMorphClass())->where('source_id', $claim->id)
+                ->whereNull('reverses_id')->whereDoesntHave('reversal')->lockForUpdate()->first();
+            if ($entry !== null) {
+                // A deferred line goes back to its real account: the rule of the deferral applies again today (as Journal::reverse).
+                $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents,
+                    'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
+                $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
+                    'text' => mb_substr(self::text('entry.approval_cancelled', ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose, 'number' => (string) $entry->number]), 0, 250)]
+                    + $this->entry($claim, 'expense', today(), 'approved', $by), $lines);
+                $reversal->forceFill(['reverses_id' => $entry->id])->save();
+            }
+            $claim->forceFill(['status' => 'submitted', 'decided_by_id' => null, 'decided_at' => null])->save();
+
+            return $entry?->number;
+        });
+        Audit::record('expense_claim.approval_cancelled', $claim, null, ['booking' => $number, 'reason' => $reason !== '' ? mb_substr($reason, 0, 250) : null, 'by' => $by->id]);
+
+        return $claim;
+    }
+
+    /**
      * Inside a transaction: the claim read again and locked, so that two people cannot decide, pay or waive it at the
      * same time (the second one gets the new status and is refused).
      *

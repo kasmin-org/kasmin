@@ -270,7 +270,7 @@ class RestMcpParityTest extends TestCase
         $hidden = array_diff(array_keys($this->listed($this->token(ApiToken::SCOPES))), array_keys($this->listed($limited)));
         // The tools of the special right approvals:decide: deciding approvals, roles, locks, releasing money (Q43).
         $this->assertEqualsCanonicalizing(['decide_approval', 'assign_role', 'remove_role', 'assign_group_role', 'remove_group_role', 'lock_login', 'unlock_login',
-            'approve_expense_claim', 'pay_expense_claims', 'pay_supplier_invoice', 'pay_supplier_invoices', 'write_off_deferrals'], array_values($hidden));
+            'approve_expense_claim', 'cancel_expense_claim_approval', 'pay_expense_claims', 'pay_supplier_invoice', 'pay_supplier_invoices', 'write_off_deferrals'], array_values($hidden));
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
         $claim = app(ExpenseClaims::class)->submit($robin, ['date' => '2027-06-01', 'amount_cents' => 1250, 'purpose' => 'Paper']);
         $rest = [
@@ -278,6 +278,7 @@ class RestMcpParityTest extends TestCase
             ['POST', "/people/{$robin->public_id}/roles", ['role' => 'treasurer']],
             ['POST', "/people/{$robin->public_id}/login/lock", ['reason' => 'Mailbox taken over']],
             ['POST', "/expense-claims/{$claim->id}/approve", []],
+            ['POST', "/expense-claims/{$claim->id}/cancel-approval", []],
             ['POST', '/expense-claims/pay', ['claims' => [$claim->id], 'account' => 'bank', 'date' => '2027-06-15']],
             ['POST', '/accounting/supplier-invoices/pay', ['invoices' => [1], 'account' => 'bank', 'date' => '2027-06-15']],
             ['POST', '/accounting/deferrals/1/write-off', ['reason' => 'Camp cancelled']],

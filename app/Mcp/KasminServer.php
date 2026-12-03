@@ -75,7 +75,7 @@ class KasminServer extends Server
         Tools\ListPeriods::class, Tools\CheckBookingDate::class, Tools\CreatePeriod::class, Tools\UpdatePeriod::class, Tools\GetAllocationKeys::class, Tools\SaveAllocationKey::class, Tools\GetBudgets::class, Tools\SaveBudgets::class, Tools\CopyBudgets::class, Tools\BookDocuments::class,
         Tools\ClosePeriodPreview::class, Tools\ClosePeriod::class, Tools\ReopenPeriod::class,
         Tools\ListBookings::class, Tools\GetBooking::class, Tools\DownloadReceipt::class, Tools\CreateBooking::class, Tools\ReverseBooking::class, Tools\GetReport::class, Tools\GetReportPack::class, Tools\ExportJournal::class,
-        Tools\ListExpenseClaims::class, Tools\CreateExpenseClaim::class, Tools\ApproveExpenseClaim::class, Tools\RejectExpenseClaim::class, Tools\DonateExpenseClaim::class, Tools\PayExpenseClaims::class, Tools\ReturnExpensePayout::class,
+        Tools\ListExpenseClaims::class, Tools\CreateExpenseClaim::class, Tools\ApproveExpenseClaim::class, Tools\CancelExpenseClaimApproval::class, Tools\RejectExpenseClaim::class, Tools\DonateExpenseClaim::class, Tools\PayExpenseClaims::class, Tools\ReturnExpensePayout::class,
         Tools\ListAdvances::class, Tools\CreateAdvance::class, Tools\RecordAdvanceReturn::class, Tools\SettleAdvance::class, Tools\CancelAdvanceReturn::class, Tools\CancelAdvanceWriteOff::class, Tools\CancelAdvance::class,
         Tools\ListEventFlatRates::class, Tools\SaveEventFlatRates::class, Tools\CopyEventFlatRates::class, Tools\AssignFlatRate::class,
         Tools\ListOrganisations::class, Tools\GetOrganisation::class, Tools\CreateOrganisation::class, Tools\UpdateOrganisation::class, Tools\DeleteOrganisation::class,

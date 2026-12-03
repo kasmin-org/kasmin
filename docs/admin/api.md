@@ -652,6 +652,10 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
 - `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` and `date` – the day of the booking, by default the date
   of the receipt or today when its period is closed; needs `approvals:decide`, 0.40), `POST /expense-claims/{id}/reject` with
   `reason` (mailed to the person), `POST /expense-claims/{id}/donate` (the person waives the refund).
+- `POST /expense-claims/{id}/cancel-approval` (package 08) with an optional `reason` (audit log): takes back the approval of a
+  claim that is not paid out yet – the expense is booked the other way round today, the claim is `submitted` again. The four-eyes
+  rule of the approval applies (`422`); not for the rest of an advance (`422`). As approving, it needs `approvals:decide`. MCP:
+  `cancel_expense_claim_approval`.
 - `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date`, `per_person` and `way`
   (0.41): `sepa` (from a bank account, the answer has the SEPA file in `sepa_xml`; needs `finance:sepa`, `403` without it),
   `transferred` (from a bank account, already transferred in online banking: no file, `date` up to today) or `cash` (from a
@@ -1015,7 +1019,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Accounting: periods, keys, budgets, closing | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `download_receipt` (the receipt file), `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
-| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
+| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `cancel_expense_claim_approval`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
 | Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Address book (suppliers and customers), supplier invoices | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
@@ -1150,7 +1154,7 @@ change the name, trigger and settings of an automation and to switch it on or of
 A token for AI assistants also creates no webhook, gives none a new address or signing secret, and does not see the reason
 of a login lock (free text of an administrator).
 
-**Money is released only with `approvals:decide`** – for every token (0.40, Q43): `approve_expense_claim`,
+**Money is released only with `approvals:decide`** – for every token (0.40, Q43): `approve_expense_claim` (and taking the approval back, `cancel_expense_claim_approval`, package 08),
 `pay_expense_claims`, `pay_supplier_invoice(s)` are offered and allowed only with `finance:write` **and** `approvals:decide`;
 `book_outgoing_payment` with `kind` `supplier_invoice` or `expense_claims` needs it as well; booking deposits into the result is a
 decision about money too (0.42): `write_off_deferrals` is offered only with it, and `cancel_event` with `deposits_into_result` needs it;

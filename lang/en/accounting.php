@@ -104,6 +104,7 @@ return [
         'expense_none' => 'Choose at least one expense claim.',
         'money_account' => 'Choose an active bank or cash account.',
         'no_iban' => 'No valid IBAN for refunds: :names. Enter it first or pay in cash.',
+        'expense_cancel_rest' => 'The rest of an advance comes from its settlement: its approval cannot be taken back. Pay it out or waive it.',
         'expense_status' => '":purpose" is :status – that is not possible now.',
         'iban' => 'The IBAN is not valid.',
         'advance_undecided' => 'Approve or reject the submitted receipts of this advance first.',
@@ -453,6 +454,7 @@ return [
             'advance_return_cancelled' => 'Cancelled: return of the advance of :name (booking :number)', 'advance_cancelled' => 'Cancelled: advance of :name (booking :number)', 'write_off_cancelled' => 'Cancelled: write-off of the advance of :name (booking :number)',
             'overpaid' => '(paid too much: :what)',
             'payout_returned' => 'Payout returned to :name: :purpose (:reason)',
+            'approval_cancelled' => 'Cancelled: approval of the expense claim :name: :purpose (booking :number)',
         ],
         'mail' => [
             'approved_subject' => 'Your expense claim has been approved',
@@ -514,6 +516,9 @@ return [
             // Q33, Q34
             'way' => 'How', 'ways' => ['sepa' => 'Create a SEPA file', 'transferred' => 'Already transferred (online banking)', 'cash' => 'Paid in cash'],
             'way_hint' => 'Already transferred or paid in cash: no file is made; the claims are booked and marked as paid on the day given. The bank reconciliation matches the line of the statement with the payout.',
+            'cancel_approval' => 'Cancel approval', 'cancel_approval_reason' => 'Reason (optional, for the audit log)', 'approval_cancelled' => 'The approval was cancelled. The claim is submitted again.',
+            'cancel_approval_hint' => 'The expense of :amount for :name is booked the other way round today; the claim is submitted again and can be approved anew (also on another account or cost centre) or rejected. Only while it is not paid out.',
+            'cancel_approval_opening' => 'This receipt from before the start is part of the opening: its approval booked nothing, so nothing is booked back. The claim of :amount for :name is submitted again.',
             'payout_return' => 'Payout came back', 'payout_return_reason' => 'Reason (e.g. IBAN wrong, account closed)',
             'payout_return_hint' => 'The bank did not carry out the payout or sent the money back. Kasmin books the payout back (on its day while that period is open, else today), the claim is open again and can be paid out anew – correct the IBAN of the person first if it was wrong.',
             'payout_return_payment' => 'Money that came back (incoming payment)', 'payout_return_payment_hint' => 'If the statement shows the payout and the money that came back: choose the incoming payment. It is taken off Unclear payments; the outgoing line keeps confirming the payout.',

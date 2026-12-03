@@ -134,6 +134,18 @@ class ExpenseClaimResource extends Resource
                             Notification::make()->title(__('accounting.expenses.admin.payout_returned'))->success()->send();
                         }
                     }),
+                // BH4: an approval taken back while the claim is not paid out: the expense booked back today, submitted again.
+                Action::make('cancel_approval')->label(__('accounting.expenses.admin.cancel_approval'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
+                    ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved' && ! $record->advance_rest && app(ExpenseClaims::class)->mayApprove($record, self::user()))
+                    ->modalDescription(fn (ExpenseClaim $record) => __(app(ExpenseClaims::class)->fromBeforeStart($record) ? 'accounting.expenses.admin.cancel_approval_opening' : 'accounting.expenses.admin.cancel_approval_hint',
+                        ['amount' => $record->amount(), 'name' => $record->person->fullName()]))
+                    ->modalSubmitActionLabel(__('accounting.expenses.admin.cancel_approval'))
+                    ->schema([TextInput::make('reason')->label(__('accounting.expenses.admin.cancel_approval_reason'))->maxLength(250)])
+                    ->action(function (ExpenseClaim $record, array $data) {
+                        if (CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->cancelApproval($record, self::user(), is_string($data['reason'] ?? null) ? $data['reason'] : null)) !== null) {
+                            Notification::make()->title(__('accounting.expenses.admin.approval_cancelled'))->success()->send();
+                        }
+                    }),
                 Action::make('donate')->label(__('accounting.expenses.admin.donate'))->icon('heroicon-o-heart')->color('gray')->requiresConfirmation()
                     ->modalDescription(__('accounting.expenses.admin.donate_hint'))
                     ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved')

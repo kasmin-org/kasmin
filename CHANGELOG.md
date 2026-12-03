@@ -580,6 +580,10 @@ Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.
   paid twice: the second statement line is booked on it and the return as well. Existing installations get it with the migration
   `2028_01_25_000100_add_other_receivables`; an own asset account named *Other receivables* / *Sonstige Forderungen* becomes the
   system account instead of a second one ([correcting-mistakes.md](docs/admin/correcting-mistakes.md#paid-twice-to-a-supplier-other-receivables)).
+- **Cancel approval of an expense claim (BH4)** – for an approved claim that is not paid out yet: the expense is booked back
+  today and the claim is submitted again, to be approved anew (e.g. on another account) or rejected. The four-eyes rule of the
+  approval applies; a double click cancels once. REST `POST /expense-claims/{id}/cancel-approval`, MCP
+  `cancel_expense_claim_approval` – both need `approvals:decide`, as approving ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
 
 ### Changed (package 08)
 

@@ -220,6 +220,36 @@ fund*). The payout form also takes a day before the start for them: such a payou
 (if the opening already lists the claim as owed, Kasmin takes it out again). A receipt from before the start that is submitted only after the opening was made is booked as usual, on the day of the
 approval.
 
+### Taking back an approval
+
+An approved claim that is **not paid out yet** – approved by mistake, on the wrong account or cost centre, or twice for the same
+receipt – is corrected with **Cancel approval** in its row (package 08, BH4):
+
+- the expense is booked the other way round **today** (*Expenses to pay back* of the person / the expense account, in the cost
+  centre of the approval; today needs an open period);
+- the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it;
+- a reason is optional and goes into the audit log (`expense_claim.approval_cancelled` with the number of the booking).
+
+The rule of the approval applies: with the [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) on, not
+the person who entered the claim and not the person it is for – the button is not shown to them. A claim of the opening (a receipt
+from before the start) booked nothing at its approval, so nothing is booked back; it is only submitted again. Not offered for a
+paid claim (see [A payout that came back](#a-payout-that-came-back) and [Correcting mistakes](correcting-mistakes.md)),
+for a donated one, or for the rest of an advance (it comes from the settlement). A double click or two people at once cancel it
+once: the claim is locked and checked again.
+
+```text
+ 2 Jul  receipt Kim, craft material 61.70
+14 Jul  Approve on "Material"          Material 61.70 / Expenses to pay back (Kim) 61.70     approved
+15 Jul  Cancel approval ("wrong account")
+        booked today                   Expenses to pay back (Kim) 61.70 / Material 61.70     submitted
+15 Jul  Approve on "Food"              Food 61.70 / Expenses to pay back (Kim) 61.70         approved
+        ───────────────────────────────────────────────────────────────────────────────
+        Material 0.00, Food 61.70, Kim is owed 61.70
+```
+
+Via REST `POST /expense-claims/{id}/cancel-approval` with an optional `reason`, via MCP `cancel_expense_claim_approval`. As
+approving, it needs `approvals:decide` in addition to `finance:write` for every token.
+
 ## 6. Paying out
 
 - **Pay out** a single claim or select several and **Pay out selected**: choose **how** (0.41), the bank or cash account and

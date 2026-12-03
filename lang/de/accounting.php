@@ -104,6 +104,7 @@ return [
         'expense_none' => 'Wählen Sie mindestens eine Auslage.',
         'money_account' => 'Wählen Sie ein aktives Bank- oder Kassakonto.',
         'no_iban' => 'Keine gültige IBAN für Erstattungen: :names. Tragen Sie sie zuerst ein oder zahlen Sie bar aus.',
+        'expense_cancel_rest' => 'Der Rest eines Vorschusses kommt aus seiner Abrechnung: Seine Freigabe lässt sich nicht zurücknehmen. Zahlen Sie ihn aus oder verzichten Sie als Spende.',
         'expense_status' => '„:purpose“ ist :status – das geht jetzt nicht.',
         'iban' => 'Die IBAN ist nicht gültig.',
         'advance_undecided' => 'Geben Sie die eingereichten Belege dieses Vorschusses zuerst frei oder lehnen Sie sie ab.',
@@ -453,6 +454,7 @@ return [
             'advance_return_cancelled' => 'Storniert: Rückgabe des Vorschusses von :name (Buchung :number)', 'advance_cancelled' => 'Storniert: Vorschuss an :name (Buchung :number)', 'write_off_cancelled' => 'Storniert: Ausbuchung des Vorschusses von :name (Buchung :number)',
             'overpaid' => '(zu viel überwiesen: :what)',
             'payout_returned' => 'Auszahlung zurückgekommen, :name: :purpose (:reason)',
+            'approval_cancelled' => 'Storniert: Freigabe der Auslage :name: :purpose (Buchung :number)',
         ],
         'mail' => [
             'approved_subject' => 'Ihre Auslage wurde freigegeben',
@@ -514,6 +516,9 @@ return [
             // Q33, Q34
             'way' => 'Wie', 'ways' => ['sepa' => 'SEPA-Datei erstellen', 'transferred' => 'Bereits überwiesen (Online-Banking)', 'cash' => 'Bar ausbezahlt'],
             'way_hint' => 'Bereits überwiesen oder bar ausbezahlt: Es wird keine Datei erstellt; die Auslagen werden am angegebenen Tag gebucht und als ausbezahlt markiert. Der Bankabgleich ordnet die Zeile des Kontoauszugs der Auszahlung zu.',
+            'cancel_approval' => 'Freigabe stornieren', 'cancel_approval_reason' => 'Grund (optional, für das Protokoll)', 'approval_cancelled' => 'Die Freigabe wurde storniert. Die Auslage ist wieder eingereicht.',
+            'cancel_approval_hint' => 'Der Aufwand von :amount für :name wird heute in die Gegenrichtung gebucht; die Auslage ist wieder eingereicht und kann neu freigegeben (auch auf ein anderes Konto oder eine andere Kostenstelle) oder abgelehnt werden. Nur solange sie nicht ausbezahlt ist.',
+            'cancel_approval_opening' => 'Dieser Beleg von vor dem Start gehört zur Eröffnung: Seine Freigabe hat nichts gebucht, darum wird nichts zurückgebucht. Die Auslage über :amount für :name ist wieder eingereicht.',
             'payout_return' => 'Rückläufer: Auszahlung kam zurück', 'payout_return_reason' => 'Grund (z. B. IBAN falsch, Konto aufgelöst)',
             'payout_return_hint' => 'Die Bank hat die Auszahlung nicht ausgeführt oder das Geld zurückgeschickt. Kasmin bucht die Auszahlung zurück (an ihrem Tag, solange die Periode offen ist, sonst heute), die Auslage ist wieder offen und kann neu ausbezahlt werden – korrigieren Sie vorher die IBAN der Person, wenn sie falsch war.',
             'payout_return_payment' => 'Zurückgekommenes Geld (Eingang)', 'payout_return_payment_hint' => 'Wenn der Kontoauszug die Auszahlung und das zurückgekommene Geld zeigt: Wählen Sie den Eingang. Er wird von „Ungeklärte Zahlungen“ genommen; die Ausgangszeile bestätigt weiter die Auszahlung.',

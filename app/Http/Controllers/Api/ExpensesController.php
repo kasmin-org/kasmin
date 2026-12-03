@@ -91,6 +91,22 @@ class ExpensesController extends ApiController
         return $this->attempt(fn () => app(ExpenseClaims::class)->approve($model, $this->user(), $data['account'] ?? null, $data['cost_center'] ?? null, $data['date'] ?? null));
     }
 
+    /**
+     * Takes back the approval of a claim that is not paid out yet (BH4): the expense is booked the other way round today
+     * (in an open period, else 422) and the claim is submitted again. With the four-eyes principle on, not by the one who
+     * entered it or whose it is (422), as for approving. reason (optional) goes into the audit log. Not for the rest of an
+     * advance (422). As approving, it needs approvals:decide in addition to finance:write.
+     */
+    public function cancelApproval(Request $request, int $claim): JsonResponse
+    {
+        $this->scope('finance:write');
+        ApiContext::requireMoneyRelease('cancelling the approval of an expense claim');
+        $model = ExpenseClaim::query()->findOrFail($claim);
+        $request->validate(['reason' => ['sometimes', 'nullable', 'string', 'max:250']]);
+
+        return $this->attempt(fn () => app(ExpenseClaims::class)->cancelApproval($model, $this->user(), $request->string('reason')->toString()));
+    }
+
     /** Rejects a submitted claim; the reason is mailed to the person. */
     public function reject(Request $request, int $claim): JsonResponse
     {

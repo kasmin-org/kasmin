@@ -237,6 +237,38 @@ auch einen Tag vor dem Start: So eine Auszahlung gehört zur Zeit davor und wird
 offen, nimmt Kasmin sie wieder heraus). Ein Beleg von vor dem Start,
 der erst nach der Eröffnung eingereicht wird, wird wie üblich gebucht, am Tag der Freigabe.
 
+### Eine Freigabe stornieren
+
+Eine freigegebene Auslage, die **noch nicht ausbezahlt** ist – irrtümlich freigegeben, auf das falsche Konto oder die falsche
+Kostenstelle, oder zweimal für denselben Beleg –, korrigiert **Freigabe stornieren** in ihrer Zeile (Paket 08, BH4):
+
+- der Aufwand wird **heute** in die Gegenrichtung gebucht (*Offene Auslagen* der Person an das Aufwandskonto, in der Kostenstelle der
+  Freigabe; heute braucht eine offene Periode);
+- die Auslage ist wieder **eingereicht**: neu freigeben – auch auf ein anderes Konto, eine andere Kostenstelle oder einen anderen Tag –
+  oder ablehnen;
+- ein Grund ist optional und kommt ins Protokoll (`expense_claim.approval_cancelled` mit der Nummer der Buchung).
+
+Es gilt die Regel der Freigabe: Mit eingeschaltetem [Vier-Augen-Prinzip](#freigabe-durch-eine-zweite-person-vier-augen-prinzip) nicht
+die Person, die die Auslage eingetragen hat, und nicht die, für die sie ist – ihnen zeigt Kasmin den Knopf nicht. Eine Auslage der
+Eröffnung (ein Beleg von vor dem Start) hat bei der Freigabe nichts gebucht, darum wird nichts zurückgebucht; sie ist nur wieder
+eingereicht. Nicht angeboten bei einer ausbezahlten Auslage (siehe [Eine Auszahlung kam zurück](#eine-auszahlung-kam-zurück-rückläufer)
+und [Fehler korrigieren](correcting-mistakes.md)), bei einer gespendeten und beim Rest eines
+Vorschusses (er kommt aus der Abrechnung). Ein Doppelklick oder zwei Personen gleichzeitig stornieren einmal: Die Auslage wird gesperrt
+und neu geprüft.
+
+```text
+ 2. Juli  Beleg Kim, Bastelmaterial 61,70
+14. Juli  Freigeben auf „Material“      Material 61,70 / Offene Auslagen (Kim) 61,70     freigegeben
+15. Juli  Freigabe stornieren („falsches Konto“)
+          heute gebucht                 Offene Auslagen (Kim) 61,70 / Material 61,70     eingereicht
+15. Juli  Freigeben auf „Verpflegung“   Verpflegung 61,70 / Offene Auslagen (Kim) 61,70  freigegeben
+          ─────────────────────────────────────────────────────────────────────────────
+          Material 0,00, Verpflegung 61,70, Kim bekommt 61,70
+```
+
+Über REST `POST /expense-claims/{id}/cancel-approval` mit optionalem `reason`, über MCP `cancel_expense_claim_approval`. Wie das
+Freigeben braucht es für jeden Token `approvals:decide` zusätzlich zu `finance:write`.
+
 ## 6. Auszahlen
 
 - **Auszahlen** für eine Auslage oder mehrere auswählen und **Ausgewählte auszahlen**: **wie** (0.41), Bank- oder

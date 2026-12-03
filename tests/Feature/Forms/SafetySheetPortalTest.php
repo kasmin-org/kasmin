@@ -168,6 +168,7 @@ class SafetySheetPortalTest extends TestCase
         $this->actingAs($this->user)->post($this->url, ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => $many])->assertSessionHasErrors('contacts');
         $this->assertSame(1, $this->guardian->emergencyContacts()->count());
     }
+
     public function test_a_contact_of_the_child_hidden_as_a_duplicate_of_an_own_contact_stays_with_the_child(): void
     {
         // Entered twice before (on the page "Emergency contacts"): for all children and – with a note – for this child.

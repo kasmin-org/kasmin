@@ -156,6 +156,7 @@ class YearSinceBirthTest extends TestCase
         $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => 2019]])->assertOk();
         $this->assertSame('2019', $this->withToken($token)->getJson($url)->assertOk()->json('data.values.tetanus'));
     }
+
     public function test_a_definition_saved_into_questions_of_an_event_is_checked_against_their_kind(): void
     {
         // The kind of an existing form never changes: a definition that claims "person" does not bring the type into it.

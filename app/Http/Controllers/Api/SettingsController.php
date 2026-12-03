@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Settings, also "Use children and legal guardians" (V6), the switches of the accounting ("Use accounting", "Use cost centres", "Use funds", "Use budgets") and the four-eyes principle of
- * expense claims. Scope: settings:write. The settings in INTERFACE_ONLY are changed only in the admin interface: bank data, public address, mail test mode, embedding, time zone, reverse proxy (02g) and
+ * expense claims. Scope: settings:write. The settings in INTERFACE_ONLY are changed only in the admin interface: bank data, public address, mail test mode, time zone, reverse proxy (02g) and
  * AI settings could be misused to redirect payments, logins or data, and the retention periods let the nightly run delete data (Q42). The retention periods of receipt files and
  * IBAN copies are part of the answer (read only).
  */
@@ -44,7 +44,7 @@ class SettingsController extends ApiController
      */
     public const INTERFACE_ONLY = [
         'organisation_iban' => 'bank data', 'organisation_bic' => 'bank data', 'organisation_bank' => 'bank data',
-        'public_url' => 'address of logins and links', 'mail_test_address' => 'all mails go there', 'embed_origins' => 'websites that may embed pages',
+        'public_url' => 'address of logins and links', 'mail_test_address' => 'all mails go there',
         'timezone' => 'time zone of stored times', 'ai_processing' => 'AI setting',
         Retention::RECEIPT_YEARS => 'deletes receipt files', Retention::IBAN_DAYS => 'deletes IBAN copies',
         'retention_safety_years' => 'deletes health and safety data', 'retention_invoice_years' => 'deletes invoices and payments of anonymised people',

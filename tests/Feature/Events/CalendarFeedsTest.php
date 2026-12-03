@@ -116,7 +116,6 @@ class CalendarFeedsTest extends TestCase
 
     public function test_the_list_of_dates_for_websites(): void
     {
-        Settings::set('embed_origins', 'https://www.example.org');
         $this->event('Winter evening', '2027-01-05 19:00', ['event_series_id' => $this->evenings->id, 'organiser_id' => $this->person('Olli')->id]);
         $this->event('Summer evening', '2027-07-06 19:00', ['event_series_id' => $this->evenings->id, 'status' => 'cancelled']);
         $this->event('Camp', '2027-07-20 10:00', ['status' => 'open']);
@@ -127,7 +126,7 @@ class CalendarFeedsTest extends TestCase
         $embedded = $this->get('/calendar?embed=1&series='.$this->evenings->id)->assertOk()->assertSee('Winter evening')->assertDontSee('Camp')
             ->assertSee(route('public.calendar.ics', ['series' => $this->evenings->id]), false);
         $this->assertFalse($embedded->headers->has('X-Frame-Options'));
-        $this->assertStringContainsString('frame-ancestors \'self\' https://www.example.org', (string) $embedded->headers->get('Content-Security-Policy'));
+        $this->assertStringEndsWith('frame-ancestors *', (string) $embedded->headers->get('Content-Security-Policy'));
         $this->get('/calendar?limit=1')->assertOk()->assertSee('Winter evening')->assertDontSee('Summer evening');
 
         // The same as JSON for own websites.
@@ -220,7 +219,7 @@ class CalendarFeedsTest extends TestCase
 
         // The page for the website.
         $this->get('/admin/calendar')->assertOk()->assertSee('All public events')->assertSee(route('public.calendar.ics'))->assertSee('embed=1');
-        Livewire::test(CalendarPage::class)->assertSee('No website may embed the list yet');
+        Livewire::test(CalendarPage::class)->assertSee('Any website can embed the list with the code below')->assertDontSee('Global settings'); // 02e: no setting needed
     }
 
     public function test_rest_and_mcp(): void

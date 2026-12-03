@@ -47,7 +47,8 @@ class PublicFormController extends Controller
         if ($form->kind === 'signup') {
             return view('register', [
                 'title' => $form->titleText(), 'intro' => $form->introText() ?? __('portal.register_intro'), 'state' => $form->state(), 'form' => $form,
-                'action' => route('public.form.store', [$form->slug] + (request()->boolean('embed') ? ['embed' => 1] : [])),
+                // 02e: a sign-up goes on with the page of the code in the whole window (target _top in the view), not embedded.
+                'action' => route('public.form.store', [$form->slug]),
                 'askNewsletter' => Newsletter::asks($form),
             ]);
         }

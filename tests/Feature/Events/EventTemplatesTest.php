@@ -129,11 +129,9 @@ class EventTemplatesTest extends TestCase
         $this->event->update(['public_page' => true, 'map_url' => 'https://example.org/map']);
         $this->get($url)->assertOk()->assertSee('Camp 2027')->assertSee('Places left: 2')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         $this->assertStringEndsWith("; frame-ancestors 'self'", (string) $this->get($url)->headers->get('Content-Security-Policy'));
-        $this->get($url.'?embed=1')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
-        Settings::set('embed_origins', 'https://www.example.org https://bad.example;script-src http://insecure.example');
-        $embedded = $this->get($url.'?embed=1')->assertHeaderMissing('X-Frame-Options');
-        $this->assertStringEndsWith("; frame-ancestors 'self' https://www.example.org", (string) $embedded->headers->get('Content-Security-Policy'));
-        $this->assertStringNotContainsString('insecure.example', (string) $embedded->headers->get('Content-Security-Policy'));
+        // 02e: in embed mode any website may show the page – no list of websites to set up any more.
+        $embedded = $this->get($url.'?embed=1')->assertOk()->assertHeaderMissing('X-Frame-Options');
+        $this->assertStringEndsWith('; frame-ancestors *', (string) $embedded->headers->get('Content-Security-Policy'));
         foreach (['/login?embed=1', '/admin?embed=1', '/portal?embed=1', $url] as $other) {
             $this->get($other)->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertHeader('Referrer-Policy', 'same-origin');
         }

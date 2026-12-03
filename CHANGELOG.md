@@ -5,23 +5,18 @@ All notable changes to Kasmin are documented in this file. The format is based o
 [Semantic Versioning](docs/development/versioning.md).
 
 ## [Unreleased]
-
-<!-- package 01 mysql-schema -->
-
 Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
 
-### Changed (package 01)
+### Changed
 
 - **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
   one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
   installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
   11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
 
-<!-- package 02 cron-followups -->
 
 Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
 
-### Changed (package 02)
 
 - **The measured budget of a cron call is never below 20 s** (was 10 s). A hoster that stops calls before 20 s (or a
   `max_execution_time` below 20 s that cannot be lifted) does not meet the minimum requirement of 30 s: the system status shows
@@ -31,7 +26,7 @@ Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
   own PHP command, and whenever a task in the call asks for its remaining budget); a call counts as stopped by the hoster only
   when its budget has ended and it was silent for 90 s. A long single task no longer triggers a measurement.
 
-### Added (package 02)
+### Added
 
 - **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
   the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks

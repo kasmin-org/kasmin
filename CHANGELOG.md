@@ -291,6 +291,10 @@ Small items from the reviews.
   settings page names the 4.5:1. The highlighted borders of the cards and choices of the portal, the mail settings and the
   newsletter page (`kasmin-500`, **2.7:1** against white) use `kasmin-600` (**5.1:1**; AA for components: 3:1). The logo and the
   brand green elsewhere stay ([mail.md](docs/admin/mail.md#look)).
+- **Typing the confirmation word in *Cancel event* no longer counts again.** The dialog counts the registrations, mails, letters
+  and open invoices once, when it opens, and keeps the numbers with the dialog; before, every keystroke in the live field
+  counted them again (slow with several hundred registrations). Cancelling still counts again and tells who is registered
+  then.
 
 ## [0.54.0] - 2026-12-03
 

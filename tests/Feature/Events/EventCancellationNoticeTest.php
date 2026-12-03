@@ -12,8 +12,10 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\Cancellation;
 use App\Support\Install\Defaults;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -115,6 +117,37 @@ class EventCancellationNoticeTest extends TestCase
         $this->assertSame(4, $this->notices());
         $this->assertSame(['ash1@example.org', 'ash2@example.org', 'birch@example.org', 'cedar@example.org'],
             OutgoingMail::query()->where('subject', 'Cancelled: Summer camp 2027')->where('to_address', '!=', '')->orderBy('to_address')->pluck('to_address')->all());
+    }
+
+    /**
+     * Package 09: the numbers are counted when the dialog opens, not again on every keystroke in the live confirmation field
+     * (several hundred registrations made typing slow); cancelling counts again and sends to who is registered then.
+     */
+    public function test_typing_the_confirmation_word_does_not_count_again(): void
+    {
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $counts = 0;
+        DB::listen(function (QueryExecuted $query) use (&$counts) {
+            // Counting asks first whether the template "Event cancelled" is active (Cancellation::notices()).
+            if (str_contains($query->sql, 'exists') && str_contains($query->sql, 'mail_templates') && in_array(Cancellation::TEMPLATE, $query->bindings, true)) {
+                $counts++;
+            }
+        });
+        $page = Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()]);
+        $page->mountAction('cancel_event');
+        $page->assertMountedActionModalSee('Yes, cancel the event, send 4 e-mails and print 1 letter');
+        $this->assertSame(1, $counts, 'counted once when the dialog opens');
+        foreach (['c', 'ca', 'can', 'canc', 'cance', 'cancel'] as $typed) {
+            $page->setActionData(['confirm' => $typed]);
+        }
+        $page->assertMountedActionModalSee('Yes, cancel the event, send 4 e-mails and print 1 letter');
+        $this->assertSame(1, $counts, 'typing does not count again');
+
+        // A registration that comes in meanwhile is told all the same: the action counts again.
+        $this->register('Gale', 'registered', ['gale@example.org']);
+        $page->callMountedAction();
+        $page->assertHasNoActionErrors();
+        $this->assertSame(5, $this->notices());
     }
 
     public function test_the_dialog_can_cancel_without_telling_anybody(): void

@@ -6,6 +6,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security (review after the release of 0.52.0)
+
+- **Set-up script: a semicolon in the database name or socket path could add a host.** PDO takes the last `host=` of its
+  connection string, so a local host with the database name `kasmin;host=203.0.113.66` (or a socket path with `;host=…`, which
+  counts as local) connected to that server – in the 60 minutes after the upload without the access code, with a database of a
+  stranger. A `;` in the database server or name is now refused before any connection.
+
 ## [0.52.0] - 2026-12-03
 
 ### Added

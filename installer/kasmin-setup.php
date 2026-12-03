@@ -462,6 +462,14 @@ function ks_remove_tree(string $path): void
  */
 function ks_test_database(array $db, ?string $address = null): void
 {
+    // Review after 0.52: PDO splits its DSN at ";" and a later key wins – a database name "kasmin;host=203.0.113.66" (or a socket
+    // path with ";host=…") checked as local would connect to that host instead, without the access code. Kasmin's own connection
+    // (Laravel) builds its DSN the same way, so such a value is refused, never escaped.
+    foreach (['host' => $db['host'], 'name' => $db['name']] as $field => $value) {
+        if (str_contains($value, ';')) {
+            throw new RuntimeException("The database {$field} must not contain a semicolon (;). / Der Datenbank-".($field === 'host' ? 'Server' : 'Name').' darf keinen Strichpunkt (;) enthalten.');
+        }
+    }
     // 02f: a path is a Unix socket of a database on this server.
     $dsn = str_starts_with($db['host'], '/')
         ? sprintf('mysql:unix_socket=%s;dbname=%s;charset=utf8mb4', $db['host'], $db['name'])

@@ -149,6 +149,25 @@ class SimpleInstallTest extends TestCase
         }
     }
 
+    public function test_a_semicolon_cannot_add_a_host_to_the_connection(): void
+    {
+        // Review after 0.52: PDO takes the last "host=" of its DSN. A local host with "kasmin;host=203.0.113.66" as the name of the
+        // database (or a socket path with ";host=…", which counts as local) connected to 203.0.113.66 – without the access code.
+        $base = ['port' => '3306', 'user' => 'kasmin', 'password' => 'pw'];
+        $socket = '/var/run/mysqld/mysqld.sock;host=203.0.113.66;port=3306';
+        $this->assertTrue($this->locality($socket)['local'], 'a path counts as local');
+        foreach ([['host' => '127.0.0.1', 'name' => 'kasmin;host=203.0.113.66'], ['host' => $socket, 'name' => 'kasmin']] as $db) {
+            try {
+                \ks_test_database($base + $db, '127.0.0.1');
+                $this->fail('connected');
+            } catch (\PDOException $e) {
+                $this->fail('a connection was tried: '.$e->getMessage());
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('semicolon', $e->getMessage());
+            }
+        }
+    }
+
     public function test_the_own_addresses_of_the_web_server(): void
     {
         $resolve = self::resolve(...);

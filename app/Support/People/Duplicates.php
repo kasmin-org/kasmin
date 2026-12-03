@@ -142,7 +142,7 @@ class Duplicates
                     $point->update(['is_primary' => false]);
                 }
                 $seen[$key] = true;
-                $seen[$primary] = $seen[$primary] ?? (bool) $point->is_primary;
+                $seen[$primary] ??= (bool) $point->is_primary;
             }
             $keep->fill(array_intersect_key($fields, array_flip(self::FIELDS)));
             // The account for payouts of expense claims: the kept person's, otherwise the duplicate's.

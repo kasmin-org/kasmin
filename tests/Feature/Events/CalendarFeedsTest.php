@@ -123,8 +123,7 @@ class CalendarFeedsTest extends TestCase
 
         $this->get('/calendar')->assertOk()->assertSeeInOrder(['January 2027', 'Winter evening', 'Organiser: Olli Example', 'July 2027', 'Summer evening', 'Cancelled', 'Camp'])
             ->assertDontSee('Over')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
-        $embedded = $this->get('/calendar?embed=1&series='.$this->evenings->id)->assertOk()->assertSee('Winter evening')->assertDontSee('Camp')
-            ->assertSee(route('public.calendar.ics', ['series' => $this->evenings->id]), false);
+        $embedded = $this->get('/calendar?embed=1&series='.$this->evenings->id)->assertOk()->assertSee('Winter evening')->assertDontSee('Camp')->assertSeeHtml(route('public.calendar.ics', ['series' => $this->evenings->id]));
         $this->assertFalse($embedded->headers->has('X-Frame-Options'));
         $this->assertStringEndsWith('frame-ancestors *', (string) $embedded->headers->get('Content-Security-Policy'));
         $this->get('/calendar?limit=1')->assertOk()->assertSee('Winter evening')->assertDontSee('Summer evening');
@@ -142,7 +141,7 @@ class CalendarFeedsTest extends TestCase
         $mine = $this->event('Board meeting', '2027-01-10 18:00', ['public_page' => false]);
         $camp = $this->event('Camp', '2027-07-20 10:00', ['status' => 'open']);
         $waiting = $this->event('Full evening', '2027-02-10 19:00', ['status' => 'open']);
-        $organised = $this->event('Hike', '2027-04-04 08:00', ['organiser_id' => $me->id]);
+        $this->event('Hike', '2027-04-04 08:00', ['organiser_id' => $me->id]);
         $this->event('Draft I organise', '2027-04-05 08:00', ['organiser_id' => $me->id, 'status' => 'draft']);
         $led = $this->event('Workshop', '2027-05-05 09:00');
         $other = $this->event('Somebody else', '2027-03-03 19:00');

@@ -188,7 +188,7 @@ class OneLegalGuardianTest extends TestCase
         $this->post('/portal/children/'.$lou->public_id.'/payer', ['payer' => $alex->public_id])->assertNotFound();
         $this->post('/portal/guardians', ['first_name' => 'Lee', 'last_name' => 'Birch', 'email' => 'lee@example.org'])->assertNotFound();
         $this->get('/guardian/'.str_repeat('a', 48))->assertNotFound();
-        $this->get('/portal/children/'.$lou->public_id)->assertOk()->assertDontSee('data-payer-form', false);
+        $this->get('/portal/children/'.$lou->public_id)->assertOk()->assertDontSeeHtml('data-payer-form');
     }
 
     public function test_address_of_a_child_in_the_portal(): void

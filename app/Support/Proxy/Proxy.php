@@ -24,25 +24,25 @@ use Throwable;
  */
 final class Proxy
 {
-    public const TYPES = ['cloudflare', 'nginx', 'apache', 'caddy', 'traefik', 'haproxy', 'other'];
+    public const array TYPES = ['cloudflare', 'nginx', 'apache', 'caddy', 'traefik', 'haproxy', 'other'];
 
-    public const ENABLED = 'proxy_enabled';
+    public const string ENABLED = 'proxy_enabled';
 
-    public const TYPE = 'proxy_type';
+    public const string TYPE = 'proxy_type';
 
-    public const ADDRESSES = 'proxy_addresses';
+    public const string ADDRESSES = 'proxy_addresses';
 
     /** When the proxy settings were changed last (the check "no Cloudflare address for a day" waits a day after it). */
-    public const CHANGED_AT = 'proxy_changed_at';
+    public const string CHANGED_AT = 'proxy_changed_at';
 
     /** The last time an administrator logged in through Cloudflare (ProxyMonitor); requests are noted in a file. */
-    public const SEEN_AT = 'proxy_cloudflare_seen_at';
+    public const string SEEN_AT = 'proxy_cloudflare_seen_at';
 
     /** At most this many addresses or ranges in the setting. */
-    public const MAX_ADDRESSES = 50;
+    public const int MAX_ADDRESSES = 50;
 
     /** The headers each kind of proxy sends (shown in the settings, the status and the documentation). */
-    public const HEADER_NAMES = [
+    public const array HEADER_NAMES = [
         'cloudflare' => ['CF-Connecting-IP', 'X-Forwarded-Proto'],
         'nginx' => ['X-Forwarded-For', 'X-Real-IP', 'X-Forwarded-Proto'],
         'apache' => ['X-Forwarded-For', 'X-Forwarded-Host', 'X-Forwarded-Proto'],
@@ -53,7 +53,7 @@ final class Proxy
     ];
 
     /** The same as bits of Symfony (CF-Connecting-IP and X-Real-IP are copied into X-Forwarded-For first, see normalise()). */
-    private const HEADERS = [
+    private const array HEADERS = [
         'cloudflare' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
         'nginx' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
         'apache' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PROTO,
@@ -68,9 +68,9 @@ final class Proxy
         | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PREFIX | Request::HEADER_X_FORWARDED_AWS_ELB;
 
     /** The version of the compiled file; another one is compiled again. */
-    private const FORMAT = 1;
+    private const int FORMAT = 1;
 
-    private const OFF = ['format' => self::FORMAT, 'enabled' => false, 'type' => null, 'addresses' => [], 'cloudflare' => []];
+    private const array OFF = ['format' => self::FORMAT, 'enabled' => false, 'type' => null, 'addresses' => [], 'cloudflare' => []];
 
     /** @var array{format: int, enabled: bool, type: string|null, addresses: list<string>, cloudflare: list<string>}|null */
     private ?array $config = null;

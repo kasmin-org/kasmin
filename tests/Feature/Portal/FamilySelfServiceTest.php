@@ -126,7 +126,7 @@ class FamilySelfServiceTest extends TestCase
     {
         Mail::fake();
         $sam = $this->samBirch();
-        $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertOk()->assertDontSee('data-payer-form', false);
+        $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertOk()->assertDontSeeHtml('data-payer-form');
 
         // P38: only the administration changes the legal guardian; the new one pays and sees the child from now on.
         app(Guardianships::class)->change($this->child, $sam, 'admin');
@@ -151,7 +151,7 @@ class FamilySelfServiceTest extends TestCase
     {
         $this->guardian->forceFill(['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT'])->save();
         $sam = $this->samBirch();
-        $this->actingAs($this->person->refresh())->get('/portal/children/new')->assertOk()->assertDontSee('data-co-guardians', false);
+        $this->actingAs($this->person->refresh())->get('/portal/children/new')->assertOk()->assertDontSeeHtml('data-co-guardians');
         $child = ['last_name' => 'Ash', 'birth_date' => now()->subYears(7)->toDateString(), 'gender' => 'female'];
         $this->post('/portal/children', $child + ['first_name' => 'Robin', 'co_guardians' => [$sam->public_id]])->assertSessionHasNoErrors();
         $robin = Person::query()->where('first_name', 'Robin')->sole();
@@ -199,8 +199,7 @@ class FamilySelfServiceTest extends TestCase
         $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->guardian, [['description' => 'Camp', 'amount_cents' => 5000]]));
         $invoice->lines()->update(['person_id' => $this->child->id]);
         Consent::query()->create(['person_id' => $this->child->id, 'kind' => 'photos', 'granted' => true, 'text' => 'Photos for the album']);
-        $this->actingAs($this->person)->get('/portal')->assertOk()->assertSee('Open tasks')->assertSee('Safety sheet of Kim is missing')->assertSee('Pay invoice '.$invoice->number)->assertSee('add your address')
-            ->assertSee('AT61 1904 3002 3457 3201')->assertSee('data:image/png;base64', false)->assertSee('Safety sheet:');
+        $this->actingAs($this->person)->get('/portal')->assertOk()->assertSee('Open tasks')->assertSee('Safety sheet of Kim is missing')->assertSee('Pay invoice '.$invoice->number)->assertSee('add your address')->assertSee('AT61 1904 3002 3457 3201')->assertSeeHtml('data:image/png;base64')->assertSee('Safety sheet:');
         $this->get(route('portal.child', $this->child->public_id))->assertSee((string) $invoice->number)->assertSee('Photos for the album');
         $this->post('/portal/profile/address', ['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna'])->assertSessionHasNoErrors();
         app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $this->child, ['swimmer' => 'yes'], $this->guardian);
@@ -232,11 +231,11 @@ class FamilySelfServiceTest extends TestCase
     {
         $url = URL::temporarySignedRoute('mail.preferences', now()->addDay(), ['person' => $this->guardian->public_id]);
         // The newsletter only goes to people who subscribed (R26): without a choice nobody gets it, so it is offered.
-        $this->get($url)->assertOk()->assertDontSee('value="newsletter_', false)->assertSee('value="optout_all"', false);
+        $this->get($url)->assertOk()->assertDontSeeHtml('value="newsletter_')->assertSeeHtml('value="optout_all"');
         Settings::set('newsletter_enabled', '1');
-        $this->get($url)->assertOk()->assertSee('value="newsletter_on"', false);
+        $this->get($url)->assertOk()->assertSeeHtml('value="newsletter_on"');
         $this->post($url, ['choice' => 'newsletter_on']);
-        $this->get($url)->assertOk()->assertSee('value="newsletter_off"', false);
+        $this->get($url)->assertOk()->assertSeeHtml('value="newsletter_off"');
         $this->post($url, ['List-Unsubscribe' => 'One-Click'])->assertNoContent();
         $this->assertSame([false, false], [Consent::query()->where('kind', 'newsletter')->latest('id')->firstOrFail()->granted, Consent::query()->where('kind', 'optout_all')->sole()->granted]);
         $this->post($url, ['choice' => 'optin_all']);
@@ -303,7 +302,7 @@ class FamilySelfServiceTest extends TestCase
         };
         $data = ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'];
         $this->openSignUp();
-        $this->followingRedirects()->get('/register')->assertSee('data-challenge', false);
+        $this->followingRedirects()->get('/register')->assertSeeHtml('data-challenge');
         $this->post('/register', $data)->assertSessionHasErrors('pow');
         $solution = $solve(ProofOfWork::challenge());
         $this->post('/register', $data + ['pow' => $solution])->assertSessionHasNoErrors();
@@ -324,11 +323,11 @@ class FamilySelfServiceTest extends TestCase
         Mail::fake();
         Settings::set('newsletter_enabled', '1'); // other forms ask for the newsletter only while it is on (R26)
         $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => ['en' => 'Team'], 'active' => true, 'ask_newsletter' => true, 'needs_approval' => false]);
-        $this->get('/f/team')->assertSee('name="newsletter"', false);
+        $this->get('/f/team')->assertSeeHtml('name="newsletter"');
         Settings::set('newsletter_ask', '0');
-        $this->get('/f/team')->assertDontSee('name="newsletter"', false);
+        $this->get('/f/team')->assertDontSeeHtml('name="newsletter"');
         $this->openSignUp();
-        $this->followingRedirects()->get('/register')->assertOk()->assertDontSee('name="newsletter"', false);
+        $this->followingRedirects()->get('/register')->assertOk()->assertDontSeeHtml('name="newsletter"');
         Settings::set('newsletter_ask', '1');
         $this->post('/f/team', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'birth_date' => '1990-01-01', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1', 'newsletter' => '1'])->assertSessionHasNoErrors();
         $this->assertNotEmpty(PublicSubmission::query()->where('public_form_id', $form->id)->sole()->data['newsletter'] ?? null);
@@ -345,9 +344,7 @@ class FamilySelfServiceTest extends TestCase
 
     public function test_the_gender_of_a_child_must_be_chosen_and_can_carry_a_note(): void
     {
-        $this->actingAs($this->person)->get('/portal/children/new')->assertOk()
-            ->assertSee('data-gender-note="diverse"', false)->assertSee('We separate the children by gender per room.')
-            ->assertDontSee('data-gender-note="female"', false)->assertDontSee('value="unspecified"', false)->assertDontSee('not specified');
+        $this->actingAs($this->person)->get('/portal/children/new')->assertOk()->assertSeeHtml('data-gender-note="diverse"')->assertSee('We separate the children by gender per room.')->assertDontSeeHtml('data-gender-note="female"')->assertDontSeeHtml('value="unspecified"')->assertDontSee('not specified');
         $child = ['first_name' => 'Robin', 'last_name' => 'Ash', 'birth_date' => now()->subYears(9)->toDateString()];
         $this->post('/portal/children', $child)->assertSessionHasErrors('gender');
         $this->post('/portal/children', $child + ['gender' => 'unspecified'])->assertSessionHasErrors('gender');
@@ -356,7 +353,6 @@ class FamilySelfServiceTest extends TestCase
 
         Settings::set('gender_note_diverse', '');
         Settings::set('gender_note_female', "Rooms for girls are on the first floor.\nSecond line <b>");
-        $this->get('/portal/children/new')->assertOk()->assertDontSee('data-gender-note="diverse"', false)
-            ->assertSee('data-gender-note="female"', false)->assertSee('Rooms for girls are on the first floor.<br />', false)->assertSee('&lt;b&gt;', false);
+        $this->get('/portal/children/new')->assertOk()->assertDontSeeHtml('data-gender-note="diverse"')->assertSeeHtml('data-gender-note="female"')->assertSeeHtml('Rooms for girls are on the first floor.<br />')->assertSeeHtml('&lt;b&gt;');
     }
 }

@@ -78,7 +78,7 @@ class PeopleTable
                         ->options(fn () => Role::query()->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->label()])->all())
                         ->relationship('roleAssignments', 'role_id'),
                     SelectConstraint::make('event')->label(__('admin.event.singular'))->multiple()
-                        ->options(fn () => Event::query()->orderByDesc('starts_at')->limit(50)->pluck('title', 'id')->all())
+                        ->options(fn () => Event::query()->latest('starts_at')->limit(50)->pluck('title', 'id')->all())
                         ->relationship('participations', 'event_id'),
                     SelectConstraint::make('event_status')->label(__('lists.event_status'))->multiple()
                         ->options(fn () => (array) __('events.status'))

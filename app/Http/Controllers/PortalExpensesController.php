@@ -48,7 +48,7 @@ class PortalExpensesController extends Controller
             'iban' => Iban::mask($person->payout_iban),
             'claims' => ExpenseClaim::query()->where('person_id', $person->id)->with('event')->latest('date')->latest('id')->limit(100)->get(),
             'advances' => Advance::query()->where('person_id', $person->id)->latest('paid_on')->limit(20)->get(),
-            'openAdvances' => Advance::query()->where('person_id', $person->id)->whereNull('settled_on')->orderBy('paid_on')->get(),
+            'openAdvances' => Advance::query()->where('person_id', $person->id)->whereNull('settled_on')->oldest('paid_on')->get(),
             'accounts' => ExpenseClaims::expenseAccounts(),
             'defaultAccount' => ExpenseClaims::defaultAccount()?->id,
             'events' => self::events(),
@@ -83,7 +83,7 @@ class PortalExpensesController extends Controller
             return back()->withInput()->withErrors(['claim' => $e->getMessage()]);
         }
 
-        return redirect()->route('portal.expenses')->with('status', __('accounting.expenses.portal.submitted'));
+        return to_route('portal.expenses')->with('status', __('accounting.expenses.portal.submitted'));
     }
 
     public function saveIban(Request $request): RedirectResponse
@@ -96,7 +96,7 @@ class PortalExpensesController extends Controller
             return back()->withErrors(['iban' => $e->getMessage()]);
         }
 
-        return redirect()->route('portal.expenses')->with('status', __($iban === '' ? 'accounting.expenses.portal.iban_removed' : 'accounting.expenses.portal.iban_saved'));
+        return to_route('portal.expenses')->with('status', __($iban === '' ? 'accounting.expenses.portal.iban_removed' : 'accounting.expenses.portal.iban_saved'));
     }
 
     public function waive(Request $request, int $claim): RedirectResponse
@@ -110,7 +110,7 @@ class PortalExpensesController extends Controller
             return back()->withErrors(['claim' => $e->getMessage()]);
         }
 
-        return redirect()->route('portal.expenses')->with('status', __('accounting.expenses.portal.waived'));
+        return to_route('portal.expenses')->with('status', __('accounting.expenses.portal.waived'));
     }
 
     public function receipt(Request $request, int $claim): StreamedResponse
@@ -133,7 +133,7 @@ class PortalExpensesController extends Controller
     public static function events(): Collection
     {
         return Event::query()->where('is_template', false)->whereNotIn('status', ['draft', 'cancelled'])
-            ->where('ends_at', '>=', now()->subMonths(6))->where('starts_at', '<=', now()->addYear())->orderByDesc('starts_at')->pluck('title', 'id');
+            ->where('ends_at', '>=', now()->subMonths(6))->where('starts_at', '<=', now()->addYear())->latest('starts_at')->pluck('title', 'id');
     }
 
     /** The logged-in person only: not in the preview of somebody else's portal, and only for team members. */

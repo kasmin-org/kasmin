@@ -122,7 +122,7 @@ class Billing
             if ($other->kind === 'rest') {
                 continue;
             }
-            $amount = $this->fixed($other, $participation);
+            $amount = $this->fixed($other);
             // A fixed instalment is a part of the price, never more: who takes part for free (e.g. the team) owes nothing,
             // and a reduced place never costs more than its price. A membership fee is owed by its own rules.
             $amount = $capped || $other->kind !== 'member' ? min($amount, max(0, $left)) : $amount;
@@ -250,7 +250,7 @@ class Billing
         return $event->installments->where('refundable', true)->last();
     }
 
-    private function fixed(EventInstallment $installment, Participation $participation): int
+    private function fixed(EventInstallment $installment): int
     {
         return $installment->kind === 'member' ? (int) $installment->membershipType?->fee_cents : (int) $installment->amount_cents;
     }

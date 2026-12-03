@@ -24,7 +24,7 @@ class AuditController extends ApiController
     {
         $this->scope('audit:read');
         $category = $request->input('category');
-        $request->merge(['category' => is_string($category) ? array_values(array_filter(array_map('trim', explode(',', $category)))) : $category]);
+        $request->merge(['category' => is_string($category) ? array_values(array_filter(array_map(trim(...), explode(',', $category)))) : $category]);
         $data = $request->validate([
             'category' => ['nullable', 'array'], 'category.*' => ['string', Rule::in(AuditCategories::CATEGORIES)],
             'action' => ['nullable', 'string', 'max:64'], 'actor_type' => ['nullable', 'string', 'max:16'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'],

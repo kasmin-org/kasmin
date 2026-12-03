@@ -105,7 +105,7 @@ class AccountingReportsController extends AccountingController
             'period' => AccountingPresenter::period($period), 'organisation' => $pack['organisation'], 'status' => $pack['status'],
             'created_at' => $pack['created_at']->toIso8601String(), 'created_by' => $pack['created_by'],
             'figures' => collect($pack['figures'])->map(fn (int $v, string $key) => $key === 'bookings' ? $v : AccountingPresenter::amount($v))->all(),
-            'checks' => array_map(fn (int $v) => AccountingPresenter::amount($v), $pack['checks']),
+            'checks' => array_map(AccountingPresenter::amount(...), $pack['checks']),
             'reports' => array_map(fn (string $key, ListTable $t) => ['report' => $key, 'title' => $t->title, 'headers' => $t->headers, 'rows' => $t->rows, 'confidential' => $t->confidential],
                 array_keys($pack['tables']), $pack['tables']),
         ]]);

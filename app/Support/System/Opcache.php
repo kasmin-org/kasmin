@@ -15,7 +15,7 @@ class Opcache
 
     public static function available(): bool
     {
-        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+        $disabled = array_map(trim(...), explode(',', (string) ini_get('disable_functions')));
 
         return function_exists('opcache_reset') && ! in_array('opcache_reset', $disabled, true);
     }

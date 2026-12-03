@@ -29,7 +29,7 @@ use Illuminate\Validation\ValidationException;
 final class GroupRoles
 {
     /** Sources of a membership that a person decides on; all others (automation, public form, payment, waitlist …) are refused. */
-    public const DECIDED = ['manual', 'api', 'bulk', 'import'];
+    public const array DECIDED = ['manual', 'api', 'bulk', 'import'];
 
     /** The groups a person is a member of today (sub query of group ids). */
     public static function groupsOf(int $personId): Builder

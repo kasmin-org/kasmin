@@ -36,7 +36,7 @@ class PeopleBulkActions
     {
         $ids ??= fn (Collection $records) => array_values($records->modelKeys());
         // Groups with roles take and lose members only by administrators (V17).
-        $manual = fn () => Group::query()->where('kind', 'manual')->when(! Permissions::administrator(), fn ($q) => $q->whereDoesntHave('roleAssignments'))->orderBy('name')->pluck('name', 'id')->all();
+        $manual = fn () => Group::query()->where('kind', 'manual')->unless(Permissions::administrator(), fn ($q) => $q->whereDoesntHave('roleAssignments'))->orderBy('name')->pluck('name', 'id')->all();
 
         return [
             BulkAction::make('add_to_group')->label(__('admin.bulk.add_to_group'))->icon('heroicon-o-user-plus')

@@ -38,13 +38,13 @@ class DashboardData
     {
         $blocks = [];
         foreach (EventSeries::query()->orderBy('name')->get() as $series) {
-            $event = Event::query()->where('event_series_id', $series->id)->whereNotIn('status', ['cancelled', 'draft'])->where('ends_at', '>=', now())->orderBy('starts_at')->first()
-                ?? Event::query()->where('event_series_id', $series->id)->orderByDesc('starts_at')->first();
+            $event = Event::query()->where('event_series_id', $series->id)->whereNotIn('status', ['cancelled', 'draft'])->where('ends_at', '>=', now())->oldest('starts_at')->first()
+                ?? Event::query()->where('event_series_id', $series->id)->latest('starts_at')->first();
             if ($event !== null) {
                 $blocks[] = $this->eventBlock($event, $series->name, $withFinance);
             }
         }
-        foreach (Event::query()->whereNull('event_series_id')->whereNotIn('status', ['cancelled', 'draft'])->where('ends_at', '>=', now())->orderBy('starts_at')->limit(3)->get() as $event) {
+        foreach (Event::query()->whereNull('event_series_id')->whereNotIn('status', ['cancelled', 'draft'])->where('ends_at', '>=', now())->oldest('starts_at')->limit(3)->get() as $event) {
             $blocks[] = $this->eventBlock($event, null, $withFinance);
         }
 
@@ -62,7 +62,7 @@ class DashboardData
         ])->values()->all();
         $block = [
             'id' => $event->id, 'series' => $series, 'title' => $event->title, 'starts_at' => $event->starts_at, 'status' => $event->status,
-            'days' => (int) now()->startOfDay()->diffInDays($event->starts_at->copy()->startOfDay(), false),
+            'days' => (int) today()->diffInDays($event->starts_at->copy()->startOfDay(), false),
             'registrations' => Participation::query()->where('event_id', $event->id)->whereIn('status', $occupying)->count(),
             'waitlist' => array_sum(array_column($roles, 'waitlist')),
             'open_places' => collect($roles)->contains(fn ($r) => $r['capacity'] !== null) ? (int) collect($roles)->sum(fn ($r) => $r['bookable_left'] ?? 0) : null, // roles without a limit do not count
@@ -144,7 +144,7 @@ class DashboardData
         $forms = app(Forms::class);
         $lists = app(EventLists::class);
         $result = [];
-        foreach (Event::query()->where('starts_at', '>', now())->where('starts_at', '<=', now()->addDays(120))->whereNotIn('status', ['cancelled', 'draft'])->orderBy('starts_at')->limit(4)->get() as $event) {
+        foreach (Event::query()->where('starts_at', '>', now())->where('starts_at', '<=', now()->addDays(120))->whereNotIn('status', ['cancelled', 'draft'])->oldest('starts_at')->limit(4)->get() as $event) {
             $counts = ['confirmed' => 0, 'missing' => 0, 'changed' => 0];
             $form->loadMissing('fields');
             foreach (Participation::query()->where('event_id', $event->id)->whereIn('status', ['registered', 'confirmed', 'offered'])->with('person')->get() as $p) {

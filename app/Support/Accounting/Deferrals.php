@@ -39,16 +39,16 @@ use Throwable;
 final class Deferrals
 {
     /** The system account a line is deferred on, by the type of its real account. */
-    public const ACCOUNTS = ['expense' => 'prepaid_expenses', 'income' => 'deferred_income'];
+    public const array ACCOUNTS = ['expense' => 'prepaid_expenses', 'income' => 'deferred_income'];
 
     /** Kinds that are never deferred: the opening, Kasmin's year-end and its own moves (also between cost centres, 0.42). */
-    public const NOT_DEFERRED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'deferral_postponed', 'opening', CostCenterMoves::KIND];
+    public const array NOT_DEFERRED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'deferral_postponed', 'opening', CostCenterMoves::KIND];
 
     /** Kinds whose result lines stay where they are when an event is postponed: Kasmin's year-end and its moves of deposits. */
-    private const NOT_POSTPONED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'opening'];
+    private const array NOT_POSTPONED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'opening'];
 
     /** Kinds of the moves: automatic, and by hand ("book into the result now"). */
-    public const KINDS = ['deferral', 'deferral_manual'];
+    public const array KINDS = ['deferral', 'deferral_manual'];
 
     /** @var list<string> events whose deferrals could not be moved by the last run, with the reason */
     public array $failures = [];
@@ -89,7 +89,7 @@ final class Deferrals
         if ($period !== null) {
             return $period->starts_on->copy();
         }
-        $first = Period::query()->orderBy('starts_on')->first();
+        $first = Period::query()->oldest('starts_on')->first();
 
         return $first !== null && $day->lt($first->starts_on) ? $first->starts_on->copy() : null;
     }
@@ -199,7 +199,7 @@ final class Deferrals
      */
     public function postponements(?array $events = null): array
     {
-        $open = Period::query()->where('status', 'open')->orderBy('starts_on')->get();
+        $open = Period::query()->where('status', 'open')->oldest('starts_on')->get();
         if ($open->isEmpty()) {
             return [];
         }
@@ -349,7 +349,7 @@ final class Deferrals
             Event::query()->whereKey($event->id)->lockForUpdate()->first();
             $keys = $this->balances([$event->id])->get($event->id, []);
             if ($only !== null) {
-                $unknown = array_diff($only, array_map(fn (array $k) => self::key($k), array_filter($keys, fn (array $k) => $k['balance'] !== 0)));
+                $unknown = array_diff($only, array_map(self::key(...), array_filter($keys, fn (array $k) => $k['balance'] !== 0)));
                 if ($unknown !== []) {
                     throw AccountingException::because('deferral_unknown', ['event' => $event->title]);
                 }

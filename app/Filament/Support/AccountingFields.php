@@ -36,7 +36,7 @@ class AccountingFields
     {
         $standard = CostCenter::default()->id;
 
-        return Event::query()->with('series')->where('ends_at', '>=', now()->subYear())->orderBy('starts_at')->get()
+        return Event::query()->with('series')->where('ends_at', '>=', now()->subYear())->oldest('starts_at')->get()
             ->filter(fn (Event $e) => $center === null || ! Accounting::costCenters() || ($e->costCenterId() ?? $standard) === $center)
             ->mapWithKeys(fn (Event $e) => [$e->id => self::label($e)])->all();
     }
@@ -48,7 +48,7 @@ class AccountingFields
      */
     public static function bookedEvents(): array
     {
-        return Event::query()->whereIn('id', JournalLine::query()->whereNotNull('event_id')->select('event_id'))->orderByDesc('starts_at')->get()
+        return Event::query()->whereIn('id', JournalLine::query()->whereNotNull('event_id')->select('event_id'))->latest('starts_at')->get()
             ->mapWithKeys(fn (Event $e) => [$e->id => self::label($e)])->all();
     }
 

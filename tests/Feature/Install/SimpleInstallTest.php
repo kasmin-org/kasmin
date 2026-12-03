@@ -19,7 +19,7 @@ class SimpleInstallTest extends TestCase
     private string $dir;
 
     /** A resolver for the tests: no DNS. */
-    private const NAMES = [
+    private const array NAMES = [
         'db.internal' => ['10.0.0.5'],
         'db6.internal' => ['fd00::5'],
         'db.link' => ['fe80::1'],
@@ -357,7 +357,7 @@ class SimpleInstallTest extends TestCase
         try {
             $page = '';
             for ($i = 0; $i < 50 && $page === ''; $i++) {
-                usleep(100_000);
+                \Illuminate\Support\Sleep::usleep(100_000);
                 $page = (string) @file_get_contents('http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en');
             }
             $this->assertStringContainsString('This script was uploaded more than 60 minutes ago', $page);

@@ -93,7 +93,7 @@ class PermissionsTest extends TestCase
             fn () => $admin->contactPoints()->firstOrFail()->delete(),
             fn () => $admin->contactPoints()->create(['type' => 'phone', 'value' => '1'])->update(['type' => 'email', 'value' => 'attacker@example.org']),
             fn () => $board->contactPoints()->firstOrFail()->forceFill(['person_id' => $admin->id])->save(),
-            fn () => $admin->delete()] as $i => $attempt) {
+            $admin->delete(...)] as $i => $attempt) {
             try {
                 $attempt();
                 $this->fail('attempt '.$i);

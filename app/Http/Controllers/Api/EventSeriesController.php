@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  */
 class EventSeriesController extends ApiController
 {
-    private const NEEDS_COST_CENTER = 'A series books on a cost centre: leave cost_center out for a new one with the name of the series, or name one.';
+    private const string NEEDS_COST_CENTER = 'A series books on a cost centre: leave cost_center out for a new one with the name of the series, or name one.';
 
     /** All series with the number of their events. */
     public function index(): JsonResponse

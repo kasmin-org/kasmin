@@ -124,7 +124,7 @@ class AutoUpdate
     {
         // 0.47.1: also when the release has no migrations. Review after 0.47.1: the finish step that install() calls has
         // changed .env already (keepReport()) – this run then finds nothing more, and the mail lacked what was changed.
-        $env = [...array_map('strval', (array) ($state['env_report'] ?? [])), ...app(EnvUpgrade::class)->apply()];
+        $env = [...array_map(strval(...), (array) ($state['env_report'] ?? [])), ...app(EnvUpgrade::class)->apply()];
         if ($this->schema->status(fresh: true) === SchemaStatus::UpgradeRequired) {
             Artisan::call('kasmin:upgrade', ['--no-backup' => true]); // the backup was made before the files were replaced
         }
@@ -158,7 +158,7 @@ class AutoUpdate
         if ($lines === [] || ($state['installing'] ?? null) === null) {
             return;
         }
-        $state['env_report'] = [...array_map('strval', (array) ($state['env_report'] ?? [])), ...$lines];
+        $state['env_report'] = [...array_map(strval(...), (array) ($state['env_report'] ?? [])), ...$lines];
         Settings::set(self::STATE, (string) json_encode($state));
     }
 

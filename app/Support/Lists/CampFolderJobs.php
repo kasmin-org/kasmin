@@ -112,7 +112,7 @@ class CampFolderJobs implements PrintJobKind
     {
         $event = Event::query()->find($job->event_id) ?? throw new RuntimeException((string) __('lists.folder_jobs.errors.event'));
         [$from, $to] = ((array) ($job->stats['bounds'] ?? []))[$n] ?? throw new RuntimeException('Block '.($n + 1).' is missing.');
-        $people = array_map('intval', array_slice((array) $job->person_ids, (int) $from, (int) $to - (int) $from));
+        $people = array_map(intval(...), array_slice((array) $job->person_ids, (int) $from, (int) $to - (int) $from));
         $block = $this->folder->block($event, $people, $job->created_at);
 
         return ['pdf' => $block['pdf'], 'stats' => ['children' => $block['pages'], 'without_sheet' => count($people) - $block['pages']]];
@@ -226,7 +226,7 @@ class CampFolderJobs implements PrintJobKind
         $count = 0;
         foreach (PrintJob::query()->where('kind', self::KIND)->whereIn('status', [PrintJobs::RUNNING, 'done'])->get() as $job) {
             $named = $job->person_ids !== null
-                ? array_intersect($people, array_map('intval', (array) $job->person_ids)) !== []
+                ? array_intersect($people, array_map(intval(...), (array) $job->person_ids)) !== []
                 : Participation::query()->where('event_id', $job->event_id)->whereIn('person_id', $people)->exists();
             if (! $named) {
                 continue;

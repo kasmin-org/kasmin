@@ -165,7 +165,7 @@ class ParticipationsRelationManager extends RelationManager
                             TextInput::make('reason')->label(__('admin.finance.reason'))->maxLength(250)->requiredWith('price'),
                         ])
                         ->action(function (Participation $record, array $data) {
-                            $empty = ! filled($data['price'] ?? null);
+                            $empty = blank($data['price'] ?? null);
                             $record->forceFill(['price_cents' => $empty ? null : Money::toCents($data['price']), 'price_reason' => $empty ? null : $data['reason']])->save();
                             app(Corrections::class)->refreshDrafts($record->event ?? throw new Halt);
                         }),

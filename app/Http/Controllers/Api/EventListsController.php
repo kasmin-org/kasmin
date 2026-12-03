@@ -101,7 +101,7 @@ class EventListsController extends ApiController
         if (EventLists::LISTS[$key]) {
             Audit::record('list.viewed', $model, null, ['list' => $key]);
         }
-        $marks = array_map(fn (string $mark) => array_map('intval', explode(':', $mark)), array_keys($list->marks));
+        $marks = array_map(fn (string $mark) => array_map(intval(...), explode(':', $mark)), array_keys($list->marks));
 
         return response()->json(['data' => [
             'key' => $key, 'title' => $list->title, 'confidential' => $list->confidential, 'headers' => $list->headers, 'rows' => $list->rows,

@@ -36,7 +36,7 @@ class PeriodsController extends AccountingController
     {
         $this->scope('finance:read');
 
-        return response()->json(['data' => Period::query()->orderByDesc('starts_on')->get()->map(fn (Period $p) => AccountingPresenter::period($p))->values()]);
+        return response()->json(['data' => Period::query()->latest('starts_on')->get()->map(fn (Period $p) => AccountingPresenter::period($p))->values()]);
     }
 
     /**
@@ -50,8 +50,8 @@ class PeriodsController extends AccountingController
         $day = Carbon::parse((string) $request->validate(['date' => ['required', 'date']])['date'])->startOfDay();
         $periods = app(Periods::class);
         $message = $periods->refusal($day);
-        $first = Period::query()->orderBy('starts_on')->first();
-        $period = Period::of($day) ?? ($first !== null && $day->lt($first->starts_on) ? $first : Period::query()->orderByDesc('ends_on')->first());
+        $first = Period::query()->oldest('starts_on')->first();
+        $period = Period::of($day) ?? ($first !== null && $day->lt($first->starts_on) ? $first : Period::query()->latest('ends_on')->first());
 
         return response()->json(['data' => [
             'date' => $day->toDateString(), 'bookable' => $message === null,
@@ -79,7 +79,7 @@ class PeriodsController extends AccountingController
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
-        $last = Period::query()->orderByDesc('ends_on')->first();
+        $last = Period::query()->latest('ends_on')->first();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'], 'starts_on' => [$last === null ? 'required' : 'sometimes', 'date'], 'ends_on' => ['required', 'date'],
             'copy_budgets' => ['sometimes', 'boolean'],
@@ -272,7 +272,7 @@ class PeriodsController extends AccountingController
         $values = $budgets->values($model);
         $confirmed = (bool) ($data['confirm_overwrite'] ?? false);
         if ($values > 0 && ! $confirmed) {
-            return response()->json(['message' => (string) __('accounting.errors.budget_overwrite', ['period' => $model->name, 'count' => $values]).' Send confirm_overwrite true to replace them.', 'values' => $values], 422);
+            return response()->json(['message' => __('accounting.errors.budget_overwrite', ['period' => $model->name, 'count' => $values]).' Send confirm_overwrite true to replace them.', 'values' => $values], 422);
         }
         $copy = $budgets->copyFromPrevious($model, $confirmed);
 
@@ -285,7 +285,7 @@ class PeriodsController extends AccountingController
         $budgets = app(Budgets::class);
         $planned = $budgets->of($period);
         $perAccount = $budgets->accounts($period);
-        $names = Account::query()->whereIn('id', array_merge([], ...array_map('array_keys', array_values($perAccount))))->orderBy('sort')->orderBy('name')->get();
+        $names = Account::query()->whereIn('id', array_merge([], ...array_map(array_keys(...), array_values($perAccount))))->orderBy('sort')->orderBy('name')->get();
         $list = [];
         foreach (CostCenter::query()->whereIn('id', array_keys($planned))->orderBy('sort')->orderBy('name')->get() as $center) {
             $accounts = [];

@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 final class PageExplanation
 {
     /** Pages outside the navigation that explain themselves too. */
-    public const EXTRA = [Dashboard::class];
+    public const array EXTRA = [Dashboard::class];
 
     /** The key of a page or resource in admin.explanations. */
     public static function key(string $class): string

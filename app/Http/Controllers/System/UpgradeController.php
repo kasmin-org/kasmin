@@ -65,21 +65,21 @@ class UpgradeController extends Controller
     {
         $person = $request->user();
         if (! $person instanceof Person) {
-            return redirect()->route('login');
+            return to_route('login');
         }
         if (! $person->isAdministrator() || $request->session()->get('login_scope') !== 'full') {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => __('system.upgrade.only_administrators')]);
+            return to_route('login')->withErrors(['email' => __('system.upgrade.only_administrators')]);
         }
         // An administrator who needs a second factor enters it before the upgrade, as for the admin interface (not for the
         // upgrade to 0.34: the secrets are moved by it).
         if (! LegacyLogins::active() && $person->requiresSecondFactor() && ! $request->session()->get('two_factor_passed')) {
             $request->session()->put('url.intended', route('system.upgrade'));
 
-            return redirect()->route('two-factor');
+            return to_route('two-factor');
         }
 
         return null;

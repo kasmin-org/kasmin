@@ -14,7 +14,7 @@ use Throwable;
 class PhpSupport
 {
     /** Fallback, security support until (php.net, as of 2026-11). */
-    private const FALLBACK = ['8.2' => '2026-12-31', '8.3' => '2027-12-31', '8.4' => '2028-12-31', '8.5' => '2029-12-31', '8.6' => '2030-12-31'];
+    private const array FALLBACK = ['8.2' => '2026-12-31', '8.3' => '2027-12-31', '8.4' => '2028-12-31', '8.5' => '2029-12-31', '8.6' => '2030-12-31'];
 
     /** @return array<string, string> branch => security support end (Y-m-d) */
     public function branches(): array
@@ -52,7 +52,7 @@ class PhpSupport
     public function isLowestSupported(): bool
     {
         $supported = array_keys(array_filter($this->branches(), fn (string $eol) => Carbon::parse($eol)->isFuture()));
-        usort($supported, fn (string $a, string $b) => version_compare($a, $b));
+        usort($supported, fn (string $a, string $b): int => version_compare($a, $b));
 
         return ($supported[0] ?? null) === $this->currentBranch();
     }

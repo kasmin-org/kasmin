@@ -19,7 +19,7 @@ class RuntimeSettings
             // 02e: the public address wins over APP_URL (kept as kasmin.app_url for the system status). Until it is confirmed,
             // links of commands and mails go to its proposal (the address an administrator used last, else APP_URL), and the
             // system status shows a red line.
-            config(['kasmin.app_url' => config('kasmin.app_url') ?? config('app.url')]);
+            config(['kasmin.app_url' => config('kasmin.app_url', config('app.url'))]);
             $url = PublicUrl::get();
             if ($url !== null) {
                 config(['app.url' => $url]);

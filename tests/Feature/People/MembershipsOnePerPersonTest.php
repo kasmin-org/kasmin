@@ -324,9 +324,8 @@ class MembershipsOnePerPersonTest extends TestCase
         $this->assertEquals(['people' => 2, 'at' => '2027-03-15'], json_decode((string) DB::table('system_meta')->where('key', 'membership_overlaps_at_upgrade')->value('value'), true));
         $this->assertSame(['2020-01-01', null], $this->days($a1));
 
-        $this->get('/admin/system')->assertOk()->assertSee(__('memberships.overlaps.label'))->assertSee('2 people have memberships at the same time', false)
-            ->assertSee('The update on '.$this->day('2027-03-15').' found 2.')->assertSee('Ann Example')->assertSee('Ben Example')->assertDontSee('Cleo Example')
-            ->assertSee('Honorary member '.$this->day('2024-01-01').' – open')->assertSee('/admin/people/'.$ann->getRouteKey(), false);
+        $this->get('/admin/system')->assertOk()->assertSee(__('memberships.overlaps.label'))->assertSeeHtml('2 people have memberships at the same time')
+            ->assertSee('The update on '.$this->day('2027-03-15').' found 2.')->assertSee('Ann Example')->assertSee('Ben Example')->assertDontSee('Cleo Example')->assertSee('Honorary member '.$this->day('2024-01-01').' – open')->assertSeeHtml('/admin/people/'.$ann->getRouteKey());
         $this->assertTrue(SystemNotification::query()->where('key', MembershipOverlaps::NOTIFICATION)->whereNull('resolved_at')->exists());
 
         // Corrected by hand: the list and the notification go away.

@@ -82,7 +82,7 @@ class DivisionsTest extends TestCase
         $division = $service->create($this->event, 'Groups', 'groups', 2);
         $this->assertSame(10, $service->propose($division));
         $units = $this->units($division);
-        $this->assertSame([5, 5], array_map('count', array_values($units)));
+        $this->assertSame([5, 5], array_map(count(...), array_values($units)));
         foreach ($units as $names) {
             $this->assertCount(1, array_intersect($names, ['Jo', 'Kai']), 'one junior counsellor in each group');
             $this->assertCount(1, array_intersect($names, ['Ann', 'Ben']), 'siblings apart');

@@ -16,7 +16,7 @@ namespace App\Support\Accounting;
  */
 final class Allocation
 {
-    public const KINDS = ['fixed', 'percent', 'share', 'rest'];
+    public const array KINDS = ['fixed', 'percent', 'share', 'rest'];
 
     /**
      * Problems of a key, as text keys of lang/*\/accounting.php (empty = fine).

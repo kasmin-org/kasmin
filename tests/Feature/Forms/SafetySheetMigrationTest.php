@@ -21,7 +21,7 @@ class SafetySheetMigrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const MIGRATION = 'database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet.php';
+    private const string MIGRATION = 'database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet.php';
 
     /** The migration (an anonymous class: its methods are not known to static analysis). */
     private function migration(): mixed

@@ -57,7 +57,7 @@ class SeasonWizardPage extends Page
 
     public function mount(): void
     {
-        $this->source ??= Event::query()->whereNotNull('event_series_id')->where('starts_at', '<', now()->addYear())->orderByDesc('starts_at')->value('id');
+        $this->source ??= Event::query()->whereNotNull('event_series_id')->where('starts_at', '<', now()->addYear())->latest('starts_at')->value('id');
         $this->suggest();
     }
 
@@ -103,7 +103,7 @@ class SeasonWizardPage extends Page
         $wizard = app(SeasonWizard::class);
 
         return [
-            'events' => Event::query()->orderByDesc('starts_at')->limit(50)->pluck('title', 'id')->all(),
+            'events' => Event::query()->latest('starts_at')->limit(50)->pluck('title', 'id')->all(),
             'preview' => $this->checked && $event !== null ? $wizard->preview($event, $this->newTitle, Carbon::parse($this->startsOn)) : null,
             'mayStart' => $wizard->automation() !== null && Permissions::current('automations', 'edit'),
         ];

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /** table => column: the first NOT NULL TIMESTAMP without a default of its table. */
-    private const COLUMNS = [
+    private const array COLUMNS = [
         'participations' => 'registered_at',
         'login_tokens' => 'expires_at',
         'sign_ups' => 'expires_at',

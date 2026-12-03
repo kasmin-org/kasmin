@@ -118,10 +118,7 @@ class StatisticsTest extends TestCase
     {
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs($this->user('board'))->withSession(['two_factor_passed' => true]);
-        $this->get('/admin/reports')->assertOk()->assertSee('data-age-group-export', false)->assertSee('Fields per person')->assertSee('Date of birth')
-            ->assertSee('data-export-format="xlsx"', false)->assertSee('data-export-format="csv"', false)->assertSee('data-export-format="pdf"', false)
-            // The explanation of "returning" is a note shown on hover and focus, neither a link nor a button.
-            ->assertSee('data-hint="returning"', false)->assertSee('in any year, not only the year before');
+        $this->get('/admin/reports')->assertOk()->assertSeeHtml('data-age-group-export')->assertSee('Fields per person')->assertSee('Date of birth')->assertSeeHtml('data-export-format="xlsx"')->assertSeeHtml('data-export-format="csv"')->assertSeeHtml('data-export-format="pdf"')->assertSeeHtml('data-hint="returning"')->assertSee('in any year, not only the year before');
 
         $url = fn (string $format, array $query = []) => '/admin/reports/events/'.$this->event->id.'/age-groups.'.$format.'?'.http_build_query($query + ['groups' => 3]);
         $csv = $this->get($url('csv', ['fields' => ['group', 'last_name', 'age']]))->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
@@ -141,6 +138,6 @@ class StatisticsTest extends TestCase
         auth()->forgetUser();
         $this->actingAs($this->user('auditor'))->withSession(['two_factor_passed' => true]);
         $this->get($url('csv'))->assertForbidden();
-        $this->get('/admin/reports')->assertOk()->assertDontSee('data-age-group-export', false);
+        $this->get('/admin/reports')->assertOk()->assertDontSeeHtml('data-age-group-export');
     }
 }

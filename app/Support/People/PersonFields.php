@@ -47,7 +47,7 @@ class PersonFields
     public const RELATION = 'fieldValues';
 
     /** Area of the permissions => scope of the API (base or exact). */
-    private const SCOPES = [
+    private const array SCOPES = [
         'people' => 'people', 'events' => 'events', 'forms' => 'events', 'finance' => 'finance', 'mailings' => 'mail', 'mail_settings' => 'mail',
         'automations' => 'automations', 'settings' => 'settings:write', 'privacy' => 'privacy:write', 'safety' => 'health', 'audit' => 'audit:read',
     ];
@@ -124,7 +124,7 @@ class PersonFields
     /** @return Collection<int, PersonField> in their order */
     public function fields(bool $withInactive = false): Collection
     {
-        return PersonField::query()->when(! $withInactive, fn ($q) => $q->where('active', true))->with('groups')->orderBy('sort')->orderBy('id')->get();
+        return PersonField::query()->unless($withInactive, fn ($q) => $q->where('active', true))->with('groups')->orderBy('sort')->orderBy('id')->get();
     }
 
     /** The field with this id or exact name (B8), or null. */
@@ -242,13 +242,13 @@ class PersonFields
         }
 
         // Loaded once per field object: the import and the list of people ask for every row (performance after 0.43).
-        return array_values(array_map('intval', $field->loadMissing('groups')->groups->modelKeys()));
+        return array_values(array_map(intval(...), $field->loadMissing('groups')->groups->modelKeys()));
     }
 
     /** @return list<int> the groups the person is a member of today (also through rules, as last calculated) */
     public static function groupsOf(Person $person): array
     {
-        return array_values(array_map('intval', DB::table('group_memberships')->where('person_id', $person->id)
+        return array_values(array_map(intval(...), DB::table('group_memberships')->where('person_id', $person->id)
             ->where(fn (QueryBuilder $q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))->distinct()->pluck('group_id')->all()));
     }
 
@@ -301,7 +301,7 @@ class PersonFields
         $groups = Group::query()->whereIn('id', array_unique($ids))->whereIn('kind', ['dynamic', 'event'])->get();
         $fits = $groups->isEmpty() ? [] : app(GroupMembers::class)->refreshPerson($person, $groups, $join);
         $now = self::groupsOf($person);
-        $checked = array_map('intval', $groups->modelKeys());
+        $checked = array_map(intval(...), $groups->modelKeys());
 
         return $join ? $now : array_values(array_unique([...array_diff($now, $checked), ...$fits]));
     }
@@ -319,7 +319,7 @@ class PersonFields
         $fields = [];
         foreach ($values as $ref => $value) {
             $field = $this->find($ref);
-            if ($field !== null && $field->forGroups() && ! ($value === null || $value === '' || $value === [])) {
+            if ($field !== null && $field->forGroups() && ! (in_array($value, [null, '', []], true))) {
                 $fields[(string) $ref] = $field;
             }
         }
@@ -348,7 +348,7 @@ class PersonFields
      */
     public static function setAppliesTo(PersonField $field, string $appliesTo, array $groupIds, string $errorKey = 'groups'): void
     {
-        $groupIds = $appliesTo === 'groups' ? array_values(array_unique(array_map('intval', $groupIds))) : [];
+        $groupIds = $appliesTo === 'groups' ? array_values(array_unique(array_map(intval(...), $groupIds))) : [];
         if ($appliesTo === 'groups' && $groupIds === []) {
             throw ValidationException::withMessages([$errorKey => (string) __('person_fields.groups_needed')]);
         }
@@ -406,7 +406,7 @@ class PersonFields
             return []; // before the migrations of 0.43 ran
         }
 
-        return array_values(array_map('strval', [...$fields, ...$forms]));
+        return array_values(array_map(strval(...), [...$fields, ...$forms]));
     }
 
     // --- Values ------------------------------------------------------------------------------------------------------
@@ -426,7 +426,7 @@ class PersonFields
      */
     public function values(Person $person, ?iterable $rows = null, ?\Illuminate\Support\Collection $fields = null, bool $all = false): array
     {
-        $rows ??= PersonFieldValue::query()->where('person_id', $person->id)->when(! $all, fn (Builder $q) => $q->applying())->orderBy('id')->get();
+        $rows ??= PersonFieldValue::query()->where('person_id', $person->id)->unless($all, fn (Builder $q) => $q->applying())->orderBy('id')->get();
         $fields ??= $this->fields(true)->keyBy('id');
         /** @var array<int, string|int|float|list<string>> $values */
         $values = [];
@@ -482,15 +482,15 @@ class PersonFields
     public static function display(PersonField $field, mixed $value, ?string $locale = null): string
     {
         $locale ??= Language::current();
-        if ($value === null || $value === '' || $value === []) {
+        if (in_array($value, [null, '', []], true)) {
             return '';
         }
 
         return match ($field->type) {
             'number' => self::numberText((float) $value, $locale),
             'date' => Carbon::parse(is_scalar($value) ? (string) $value : '')->settings(['locale' => $locale])->translatedFormat($locale === 'de' ? 'd.m.Y' : 'j F Y'),
-            'choices' => implode(', ', array_map('strval', (array) $value)),
-            default => is_scalar($value) ? (string) $value : implode(', ', array_map('strval', (array) $value)),
+            'choices' => implode(', ', array_map(strval(...), (array) $value)),
+            default => is_scalar($value) ? (string) $value : implode(', ', array_map(strval(...), (array) $value)),
         };
     }
 
@@ -513,7 +513,7 @@ class PersonFields
      */
     public function normalise(PersonField $field, mixed $value): string|int|float|array|null
     {
-        if ($value === null || $value === '' || $value === []) {
+        if (in_array($value, [null, '', []], true)) {
             return null;
         }
         switch ($field->type) {
@@ -668,7 +668,7 @@ class PersonFields
         if ($field->isMultiple()) {
             $wanted = (array) ($value ?? []);
             $have = $rows->pluck('text_value')->map(fn ($v) => (string) $v)->all();
-            $remove = $rows->filter(fn (PersonFieldValue $r) => ! in_array((string) $r->text_value, $wanted, true));
+            $remove = $rows->reject(fn (PersonFieldValue $r): bool => in_array((string) $r->text_value, $wanted, true));
             $add = array_values(array_diff($wanted, $have));
             PersonFieldValue::query()->whereKey($remove->modelKeys())->delete();
             foreach ($add as $choice) {
@@ -832,7 +832,7 @@ class PersonFields
         }
         $count = 0;
         $this->missing($field, $personIds)->orderBy('id')->chunkById(self::NUMBER_BLOCK, function ($people) use ($field, $budget, &$count): bool {
-            $count += $this->assignBlock($field, array_values(array_map('intval', $people->modelKeys())));
+            $count += $this->assignBlock($field, array_values(array_map(intval(...), $people->modelKeys())));
 
             return $budget?->over() !== true; // false stops after this block
         });
@@ -861,7 +861,7 @@ class PersonFields
             if ($remaining > 0) {
                 // Everybody wins over a selection; selections add up.
                 $pending = $personIds === null || ($pending['all'] ?? false) ? ['all' => true]
-                    : ['people' => array_values(array_unique([...array_map('intval', (array) ($pending['people'] ?? [])), ...$personIds]))];
+                    : ['people' => array_values(array_unique([...array_map(intval(...), (array) ($pending['people'] ?? [])), ...$personIds]))];
             } elseif ($personIds === null) {
                 $pending = [];
             }
@@ -883,7 +883,7 @@ class PersonFields
     {
         $pending = (array) $field->numbers_pending;
 
-        return ($pending['all'] ?? false) || ! isset($pending['people']) ? null : array_map('intval', $pending['people']);
+        return ($pending['all'] ?? false) || ! isset($pending['people']) ? null : array_map(intval(...), $pending['people']);
     }
 
     /** Goes on with the numbers that wait (cron job); returns the numbers given. */
@@ -982,7 +982,7 @@ class PersonFields
      */
     public function remind(): int
     {
-        $today = now()->startOfDay();
+        $today = today();
         $sent = 0;
         $locale = Language::current();
         foreach (PersonField::query()->where('type', 'date')->where('active', true)->whereNotNull('reminder_days')->get() as $field) {

@@ -27,7 +27,7 @@ class ChooseUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const CHANGELOG = <<<'MD'
+    private const string CHANGELOG = <<<'MD'
         # Changelog
 
         ## [Unreleased]

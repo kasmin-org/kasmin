@@ -110,7 +110,7 @@ class BackupController extends Controller
         auth()->guard()->logout();
         $request->session()->invalidate();
 
-        return redirect()->route('login')->with('status', __('system.restore.done', ['backup' => $before]));
+        return to_route('login')->with('status', __('system.restore.done', ['backup' => $before]));
     }
 
     /**

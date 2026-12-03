@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 class Organisations
 {
     /** Lengths of the text fields (the columns of organisations). */
-    private const LENGTHS = ['address' => 500, 'email' => 190, 'customer_number' => 60, 'note' => 2000, 'vat_id' => 20, 'contact_person' => 120];
+    private const array LENGTHS = ['address' => 500, 'email' => 190, 'customer_number' => 60, 'note' => 2000, 'vat_id' => 20, 'contact_person' => 120];
 
     /** @param  array<string, mixed>  $data */
     public function create(array $data): Organisation

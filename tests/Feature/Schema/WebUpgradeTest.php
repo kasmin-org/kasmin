@@ -24,7 +24,7 @@ class WebUpgradeTest extends TestCase
     use RefreshDatabase;
 
     /** A migration that only changes data, so it can run again. */
-    private const MIGRATION = '2026_12_11_000100_remove_approval_links_from_stored_mails';
+    private const string MIGRATION = '2026_12_11_000100_remove_approval_links_from_stored_mails';
 
     protected function setUp(): void
     {
@@ -56,7 +56,7 @@ class WebUpgradeTest extends TestCase
     public function test_login_page_stays_with_a_notice_and_everything_else_waits(): void
     {
         $this->newFilesInstalled();
-        $this->get('/login')->assertOk()->assertSee('only administrators can log in')->assertSee('name="email"', false);
+        $this->get('/login')->assertOk()->assertSee('only administrators can log in')->assertSeeHtml('name="email"');
         $this->get('/')->assertRedirect('/system/upgrade');
         $this->get('/system/upgrade')->assertRedirect('/login');
         $this->get('/portal')->assertRedirect('/system/upgrade');

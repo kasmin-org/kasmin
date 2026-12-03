@@ -147,6 +147,8 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       - run: vendor/bin/pint --test
       - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      # Rector (rector.php) as a check: code it would rewrite fails the job; run vendor/bin/rector and commit the result.
+      - run: vendor/bin/rector --dry-run --no-progress-bar
       - run: composer audit
 
   npm-audit:

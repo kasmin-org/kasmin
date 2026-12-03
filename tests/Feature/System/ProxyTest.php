@@ -33,13 +33,13 @@ class ProxyTest extends TestCase
     use RefreshDatabase;
 
     /** Two ranges of Cloudflare as its API answers them. */
-    private const ANSWER = ['success' => true, 'errors' => [], 'messages' => [], 'result' => [
+    private const array ANSWER = ['success' => true, 'errors' => [], 'messages' => [], 'result' => [
         'ipv4_cidrs' => ['173.245.48.0/20', '104.16.0.0/13'], 'ipv6_cidrs' => ['2400:cb00::/32'], 'etag' => 'abc',
     ]];
 
-    private const CLOUDFLARE = '173.245.48.10';
+    private const string CLOUDFLARE = '173.245.48.10';
 
-    private const VISITOR = '203.0.113.7';
+    private const string VISITOR = '203.0.113.7';
 
     private ?string $cache = null;
 

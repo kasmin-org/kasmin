@@ -47,7 +47,7 @@ class NotificationBell extends Component
             $items = NotificationEvent::query()->where('person_id', $person->id)->latest('id')->limit(8)->get();
             $unread = Notifier::unread($person)->count();
             $waiting = PrintJob::query()->where('status', PrintJobs::RUNNING)->get(['id', 'created_by_id', 'watchers'])
-                ->contains(fn (PrintJob $job) => $job->created_by_id === $person->id || in_array($person->id, array_map('intval', (array) $job->watchers), true));
+                ->contains(fn (PrintJob $job) => $job->created_by_id === $person->id || in_array($person->id, array_map(intval(...), (array) $job->watchers), true));
         }
 
         return view('livewire.notification-bell', ['items' => $items, 'unread' => $unread, 'polling' => $waiting, 'seconds' => self::POLL_SECONDS,

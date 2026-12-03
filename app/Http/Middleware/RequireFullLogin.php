@@ -24,7 +24,7 @@ class RequireFullLogin
             $request->session()->put('url.intended', $request->fullUrl());
         }
 
-        return redirect()->route('step-up');
+        return to_route('step-up');
     }
 
     public static function limited(Request $request): bool

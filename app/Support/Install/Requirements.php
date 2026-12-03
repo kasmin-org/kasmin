@@ -42,7 +42,7 @@ class Requirements
         foreach (self::RECOMMENDED_EXTENSIONS as $extension) {
             $items[] = ['kind' => 'extension', 'name' => $extension, 'ok' => extension_loaded($extension), 'required' => false, 'purpose' => (string) __('system.requirements.extensions.'.$extension)];
         }
-        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+        $disabled = array_map(trim(...), explode(',', (string) ini_get('disable_functions')));
         foreach (self::RECOMMENDED_FUNCTIONS as $function) {
             $items[] = ['kind' => 'function', 'name' => $function.'()', 'ok' => function_exists($function) && ! in_array($function, $disabled, true), 'required' => false, 'purpose' => (string) __($function === 'proc_open' ? 'system.requirements_48.proc_open' : 'system.requirements.functions.'.$function)];
         }

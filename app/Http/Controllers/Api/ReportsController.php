@@ -110,6 +110,6 @@ class ReportsController extends ApiController
     {
         $current = fn () => Event::query()->whereNotIn('status', ['draft', 'cancelled'])->where('ends_at', '>=', now()->subMonths(2));
 
-        return $current()->whereHas('participations')->orderBy('starts_at')->first() ?? $current()->orderBy('starts_at')->first() ?? Event::query()->orderByDesc('starts_at')->first();
+        return $current()->whereHas('participations')->orderBy('starts_at')->first() ?? $current()->oldest('starts_at')->first() ?? Event::query()->latest('starts_at')->first();
     }
 }

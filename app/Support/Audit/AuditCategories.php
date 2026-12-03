@@ -21,13 +21,13 @@ use Illuminate\Support\Facades\Auth;
 final class AuditCategories
 {
     /** The categories in their order (shown 1–10). */
-    public const CATEGORIES = ['security', 'people', 'events', 'forms', 'safety', 'finance', 'mail', 'automations', 'privacy', 'system'];
+    public const array CATEGORIES = ['security', 'people', 'events', 'forms', 'safety', 'finance', 'mail', 'automations', 'privacy', 'system'];
 
     /** Category of an action that is not known. */
-    public const FALLBACK = 'system';
+    public const string FALLBACK = 'system';
 
     /** Exact actions; they win over the prefixes. */
-    private const ACTIONS = [
+    private const array ACTIONS = [
         'logout' => 'security',
         'system.key_downloaded' => 'security', 'system.key_shown' => 'security',
         // Reading and changing safety data: the views of forms and lists are only logged for those with confidential data.
@@ -36,7 +36,7 @@ final class AuditCategories
     ];
 
     /** The part of the action before the first dot. */
-    private const PREFIXES = [
+    private const array PREFIXES = [
         'login' => 'security', 'two_factor' => 'security', 'reconfirm' => 'security', 'api' => 'security', 'address' => 'security',
         'child_login' => 'security', 'role' => 'security', 'portal' => 'security', 'calendar' => 'security',
         'person' => 'people', 'guardian' => 'people', 'guardianship' => 'people', 'group' => 'people', 'membership' => 'people',
@@ -55,7 +55,7 @@ final class AuditCategories
     ];
 
     /** Models whose changes are logged by themselves (Auditable: "Invoice.created", "Invoice.updated", "Invoice.deleted"). */
-    private const MODELS = [
+    private const array MODELS = [
         'Role' => 'security', 'RoleAssignment' => 'security', 'GroupRoleAssignment' => 'security', 'User' => 'security', // User: logins up to 0.33
         'Person' => 'people', 'ContactPoint' => 'people', 'Membership' => 'people', 'MembershipType' => 'people', 'Group' => 'people',
         'GroupWaitlistEntry' => 'people', 'PersonField' => 'people', 'PersonFieldSection' => 'people',
@@ -77,10 +77,10 @@ final class AuditCategories
      * Actions that are about safety data when their entry says so ('confidential' => true in the details): saving a form
      * with confidential fields (the safety sheet), sending its summary, exporting a list with health data.
      */
-    public const CONFIDENTIAL = ['form.saved', 'form.saved_by_api', 'form.confirmed_unchanged', 'form.summary_sent', 'list.exported'];
+    public const array CONFIDENTIAL = ['form.saved', 'form.saved_by_api', 'form.confirmed_unchanged', 'form.summary_sent', 'list.exported'];
 
     /** An export of a table of the admin interface belongs to the area of its page (details: 'area'). */
-    private const AREAS = [
+    private const array AREAS = [
         'people' => 'people', 'events' => 'events', 'forms' => 'forms', 'finance' => 'finance', 'mailings' => 'mail', 'mail_settings' => 'mail',
         'automations' => 'automations', 'settings' => 'system', 'privacy' => 'privacy', 'safety' => 'safety', 'audit' => 'system',
     ];
@@ -210,6 +210,6 @@ final class AuditCategories
      */
     public static function clean(?array $chosen): ?array
     {
-        return $chosen === null ? null : array_values(array_intersect(self::CATEGORIES, array_map('strval', $chosen)));
+        return $chosen === null ? null : array_values(array_intersect(self::CATEGORIES, array_map(strval(...), $chosen)));
     }
 }

@@ -131,7 +131,7 @@ class Corrections
 
         return DB::transaction(function () use ($proposal, $invoice, $reason) {
             /** @var Collection<int, Payment> $payments */
-            $payments = $invoice->payments()->orderBy('paid_on')->get();
+            $payments = $invoice->payments()->oldest('paid_on')->get();
             $new = null;
             if ($proposal['lines'] !== []) {
                 $new = $invoice->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents', 'status', 'total_cents']);

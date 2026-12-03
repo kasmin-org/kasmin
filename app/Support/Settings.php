@@ -114,7 +114,7 @@ class Settings
     /** @return list<int> */
     public static function intList(string $key): array
     {
-        return array_values(array_filter(array_map('intval', explode(',', (string) self::get($key))), fn (int $v) => $v > 0));
+        return array_values(array_filter(array_map(intval(...), explode(',', (string) self::get($key))), fn (int $v) => $v > 0));
     }
 
     public static function set(string $key, ?string $value): void

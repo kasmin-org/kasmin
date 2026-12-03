@@ -46,10 +46,8 @@ class PublicUrlInstallTest extends TestCase
 
     public function test_the_form_shows_the_address_it_was_opened_with_for_confirmation(): void
     {
-        $this->get('https://camp.example.org/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()
-            ->assertSee('name="public_url"', false)->assertSee('value="https://camp.example.org"', false)
-            ->assertSee('data-detect="1"', false)->assertSee(__('install.public_url_hint', [], 'en'));
-        $this->get('http://localhost:8080/install?lang=de&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('value="http://localhost:8080"', false)
+        $this->get('https://camp.example.org/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('name="public_url"')->assertSeeHtml('value="https://camp.example.org"')->assertSeeHtml('data-detect="1"')->assertSee(__('install.public_url_hint', [], 'en'));
+        $this->get('http://localhost:8080/install?lang=de&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('value="http://localhost:8080"')
             ->assertSee(__('install.public_url', [], 'de'));
     }
 

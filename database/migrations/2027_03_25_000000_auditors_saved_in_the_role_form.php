@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /** The standard of the versions before 0.33. */
-    private const OLD = ['audit' => 'view', 'finance' => 'view', 'privacy' => 'view'];
+    private const array OLD = ['audit' => 'view', 'finance' => 'view', 'privacy' => 'view'];
 
     public function up(): void
     {

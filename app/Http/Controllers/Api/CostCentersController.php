@@ -188,7 +188,7 @@ class CostCentersController extends AccountingController
     {
         $data = $request->validate(['create' => ['sometimes', 'array', 'max:1000'], 'create.*' => ['integer', Rule::exists('event_series', 'id')->whereNull('cost_center_id')]]);
 
-        return array_key_exists('create', $data) ? array_values(array_map('intval', (array) $data['create'])) : null;
+        return array_key_exists('create', $data) ? array_values(array_map(intval(...), (array) $data['create'])) : null;
     }
 
     /**

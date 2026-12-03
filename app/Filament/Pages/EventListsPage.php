@@ -83,8 +83,8 @@ class EventListsPage extends Page
     public function mount(): void
     {
         $this->event ??= $this->events()->whereNotIn('status', ['draft', 'archived'])->where('ends_at', '>=', now()->subMonths(2))->whereHas('participations')->orderBy('starts_at')->value('id')
-            ?? $this->events()->whereNotIn('status', ['draft', 'archived'])->where('ends_at', '>=', now()->subMonths(2))->orderBy('starts_at')->value('id')
-            ?? $this->events()->orderByDesc('starts_at')->value('id');
+            ?? $this->events()->whereNotIn('status', ['draft', 'archived'])->where('ends_at', '>=', now()->subMonths(2))->oldest('starts_at')->value('id')
+            ?? $this->events()->latest('starts_at')->value('id');
         $this->logView();
     }
 
@@ -150,7 +150,7 @@ class EventListsPage extends Page
         $safety = $event !== null && EventLists::mayViewSafety($person, $event->id);
 
         return [
-            'events' => $this->events()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all(),
+            'events' => $this->events()->latest('starts_at')->limit(100)->pluck('title', 'id')->all(),
             'model' => $event, 'keys' => $keys, 'key' => $key, 'roleOptions' => $event?->roles->mapWithKeys(fn ($r) => [$r->role_key => $r->label()])->all() ?? [],
             'table' => $event !== null && in_array($key, $keys, true) ? ($key === 'attendance' ? app(AttendanceList::class)->build($event, $this->role ?: null, $this->attendanceOptions())
                 : app(EventLists::class)->build($event, $key, $this->role ?: null, $key === 'participants' ? $this->chosenFields() : [])) : null,
@@ -173,7 +173,7 @@ class EventListsPage extends Page
     {
         $people = Permissions::current('people');
 
-        return ['columns' => array_values(array_filter(array_map('strval', $this->columns))), 'groups' => $people ? array_values(array_map('intval', array_filter($this->groups, fn ($id) => ctype_digit((string) $id)))) : [],
+        return ['columns' => array_values(array_filter(array_map(strval(...), $this->columns))), 'groups' => $people ? array_values(array_map(intval(...), array_filter($this->groups, fn ($id) => ctype_digit((string) $id)))) : [],
             'members' => $people && $this->members, 'blank' => max(0, min(AttendanceList::MAX_BLANK, $this->blank))];
     }
 
@@ -188,7 +188,7 @@ class EventListsPage extends Page
     /** @return list<int> */
     private function chosenFields(): array
     {
-        return array_values(array_unique(array_map('intval', array_filter($this->fields, fn ($id) => ctype_digit((string) $id)))));
+        return array_values(array_unique(array_map(intval(...), array_filter($this->fields, fn ($id) => ctype_digit((string) $id)))));
     }
 
     /** @return Builder<Event> */

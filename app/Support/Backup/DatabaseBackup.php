@@ -94,6 +94,6 @@ class DatabaseBackup
         }
         $row = (array) DB::selectOne("SHOW CREATE TABLE `{$table}`");
 
-        return 'DROP TABLE IF EXISTS `'.$table."`;\n".(string) array_values($row)[1];
+        return 'DROP TABLE IF EXISTS `'.$table."`;\n".array_values($row)[1];
     }
 }

@@ -61,7 +61,7 @@ class CalendarController extends Controller
     private function filters(Request $request): array
     {
         $raw = $request->query('series');
-        $series = array_values(array_unique(array_map('intval', array_filter(is_array($raw) ? $raw : explode(',', is_string($raw) ? $raw : ''), fn ($id) => is_string($id) && ctype_digit(trim($id))))));
+        $series = array_values(array_unique(array_map(intval(...), array_filter(is_array($raw) ? $raw : explode(',', is_string($raw) ? $raw : ''), fn ($id) => is_string($id) && ctype_digit(trim($id))))));
         $recurrence = $request->query('recurrence');
 
         return [array_slice($series, 0, 20), is_string($recurrence) && ctype_digit($recurrence) ? (int) $recurrence : null];
@@ -77,7 +77,7 @@ class CalendarController extends Controller
     {
         $public = fn ($q) => $q->where('public_page', true)->whereNotIn('status', ['draft', 'archived']);
         $names = $series !== [] ? EventSeries::query()->whereIn('id', $series)->whereHas('events', $public)->orderBy('name')->pluck('name')->all() : [];
-        if ($recurrence !== null && ($first = Event::query()->where('recurrence_id', $recurrence)->where($public)->orderBy('starts_at')->orderBy('id')->first()) !== null) {
+        if ($recurrence !== null && ($first = Event::query()->where('recurrence_id', $recurrence)->where($public)->oldest('starts_at')->orderBy('id')->first()) !== null) {
             $names[] = $first->title;
         }
 

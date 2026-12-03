@@ -151,7 +151,7 @@ class SafetySheetCompleteTest extends TestCase
         $this->assertSame('Robin Example (1237010180)', FormValue::text($field, $value));
 
         // The number already given for a sibling is offered.
-        $this->get($url($sibling))->assertSee('data-number="1237010180"', false);
+        $this->get($url($sibling))->assertSeeHtml('data-number="1237010180"');
 
         $this->post($url($sibling), ['values' => ['co_insured_with' => ['person' => FormField::OTHER]] + $this->answers(), 'other' => ['co_insured_with' => 'Alex Aunt']])->assertSessionHasNoErrors();
         $this->assertSame(['name' => 'Alex Aunt'], app(Forms::class)->current($this->sheet, $sibling)->values['co_insured_with'] ?? null);
@@ -177,7 +177,7 @@ class SafetySheetCompleteTest extends TestCase
 
         auth()->forgetUser();
         $this->actingAs(self::loginAddress($alex->id, 'alex@example.org'));
-        $this->get($url)->assertOk()->assertSee('value="Robin Example"', false);
+        $this->get($url)->assertOk()->assertSeeHtml('value="Robin Example"');
         // Confirmed as the browser sends the prefilled form (package 02c: no one-click confirmation any more).
         $values = ['co_insured_with' => ['person' => FormField::OTHER, 'number' => '1237010180']] + app(Forms::class)->prefill($this->sheet, $child);
         $this->post($url, ['values' => $values, 'other' => ['co_insured_with' => 'Robin Example']])->assertSessionHasNoErrors();
@@ -190,7 +190,7 @@ class SafetySheetCompleteTest extends TestCase
         Settings::set('default_locale', 'de'); // the language of the installation, not of the person
         $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
         // A choice of years since package 02c; the words of the language are still understood (API, older pages).
-        $this->actingAs($user)->get($url)->assertSee('<option value="unknown" >unbekannt</option>', false);
+        $this->actingAs($user)->get($url)->assertSeeHtml('<option value="unknown" >unbekannt</option>');
         $this->post($url, ['values' => ['tetanus' => 'Nein', 'tbe' => 'unbekannt'] + $this->answers()])->assertSessionHasNoErrors();
         $values = app(Forms::class)->current($this->sheet, $child)->values ?? [];
         $this->assertSame(['no', 'unknown'], [$values['tetanus'], $values['tbe']]);
@@ -216,7 +216,7 @@ class SafetySheetCompleteTest extends TestCase
         $child->emergencyContacts()->create(['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '+43 9', 'sort' => 0]);
         $this->assertSame(['Robin Example', 'Sam Second'], array_column($forms->emergencyContacts($child), 'name'));
         $this->assertSame(['Robin Example'], array_column($forms->emergencyContacts($sibling), 'name'), 'the contacts of each child are its own');
-        $this->actingAs($user)->get('/portal/emergency-contacts')->assertOk()->assertDontSee('order[', false)->assertSee('Sam Second');
+        $this->actingAs($user)->get('/portal/emergency-contacts')->assertOk()->assertDontSeeHtml('order[')->assertSee('Sam Second');
         // An old form with an order changes nothing.
         $this->post('/portal/emergency-contacts', ['order' => [$child->public_id => [$guardian->public_id => 2]], 'children' => [$child->public_id => [['name' => 'Sam Second', 'phone' => '+43 9']]]])->assertRedirect('/portal');
         $this->assertSame(['Robin Example', 'Sam Second'], array_column($forms->emergencyContacts($child), 'name'));
@@ -230,8 +230,7 @@ class SafetySheetCompleteTest extends TestCase
         [$user, $guardian, $child] = $this->family();
         $child->emergencyContacts()->create(['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'sort' => 0]);
         $child->emergencyContacts()->create(['name' => 'Gran', 'relation' => null, 'phone' => '+43 1', 'sort' => 1]);
-        $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'))->assertOk()
-            ->assertSee('value="Sam Second"', false)->assertSee('value="sam@example.org"', false)->assertSee('value="Gran"', false)->assertDontSee('Gran ()');
+        $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'))->assertOk()->assertSeeHtml('value="Sam Second"')->assertSeeHtml('value="sam@example.org"')->assertSeeHtml('value="Gran"')->assertDontSee('Gran ()');
         // 10A: the missing phone number is asked for when the sheet is confirmed.
         $this->post('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'), ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => [
             ['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'all' => '0'],
@@ -408,7 +407,7 @@ class SafetySheetCompleteTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
-        $token = fn (array $scopes): string => ApiToken::issue($admin, 't', array_values(array_map('strval', $scopes)))['plain'];
+        $token = fn (array $scopes): string => ApiToken::issue($admin, 't', array_values(array_map(strval(...), $scopes)))['plain'];
         $read = $token(['people:read']);
         $definition = $this->withToken($read)->getJson('/api/v1/forms/safety_sheet/definition')->assertOk()->json('data');
         $this->withToken($read)->putJson('/api/v1/forms/safety_sheet/definition', $definition)->assertForbidden();

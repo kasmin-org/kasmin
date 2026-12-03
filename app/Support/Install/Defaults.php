@@ -81,7 +81,7 @@ class Defaults
     public const TEMPLATES = ['camp', 'club'];
 
     /** Roles named differently in a club without children. */
-    private const CLUB_ROLES = [
+    private const array CLUB_ROLES = [
         'camp_leader' => ['de' => 'Veranstaltungsleitung', 'en' => 'Event leader'],
         'counsellor' => ['de' => 'Team', 'en' => 'Team'],
     ];

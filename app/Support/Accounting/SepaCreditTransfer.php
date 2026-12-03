@@ -134,7 +134,7 @@ class SepaCreditTransfer
      */
     public static function endToEndId(string $prefix, iterable $ids): string
     {
-        $all = array_map('strval', is_array($ids) ? array_values($ids) : iterator_to_array($ids, false));
+        $all = array_map(strval(...), is_array($ids) ? array_values($ids) : iterator_to_array($ids, false));
         $id = $prefix.implode('-', $all);
         if (strlen($id) <= 35) {
             return $id;

@@ -23,7 +23,7 @@ class OneGuardianMigrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const MIGRATION = 'database/migrations/2027_10_10_000100_one_legal_guardian_per_child.php';
+    private const string MIGRATION = 'database/migrations/2027_10_10_000100_one_legal_guardian_per_child.php';
 
     /** The columns and tables of 0.43 that the update changes. */
     private function schemaOf043(): void
@@ -82,7 +82,7 @@ class OneGuardianMigrationTest extends TestCase
         [$kim, $sam, $lou, $max] = [$this->person('Kim', '2015-01-01'), $this->person('Sam', '2016-01-01'), $this->person('Lou', '2017-01-01'), $this->person('Max', '2018-01-01')];
         $this->link($kim, [$alex, $robin], payer: $robin);   // Robin pays: Robin stays, Alex becomes a contact
         $this->link($sam, [$alex, $robin, $pat], payer: $pat); // three legal guardians, Pat pays
-        $this->link($lou, [$alex, $robin], payer: null);      // no payer stored: the one linked first stays
+        $this->link($lou, [$alex, $robin]);      // no payer stored: the one linked first stays
         $this->link($max, [$alex]);                           // one legal guardian: unchanged
         // Kim already had Alex as a contact (same name and phone): only the e-mail address is added, no second entry.
         DB::table('emergency_contacts')->insert(['person_id' => $kim->id, 'name' => 'Alex Ash', 'phone' => '+43 1 111', 'sort' => 3, 'created_at' => now(), 'updated_at' => now()]);

@@ -243,7 +243,7 @@ class ExpenseClaimResource extends Resource
     private static function returnedPayments(ExpenseClaim $record): array
     {
         return Payment::query()->whereNull('invoice_id')->whereNull('parent_id')->whereIn('match', Payment::UNCLEAR)->where('amount_cents', $record->amount_cents)
-            ->when($record->paid_on, fn ($query, $day) => $query->whereDate('paid_on', '>=', $day->toDateString()))->orderBy('paid_on')->limit(50)->get()
+            ->when($record->paid_on, fn ($query, $day) => $query->whereDate('paid_on', '>=', $day->toDateString()))->oldest('paid_on')->limit(50)->get()
             ->mapWithKeys(fn (Payment $p) => [$p->id => $p->paid_on->isoFormat('L').' · '.$record->amount().' · '.trim(($p->payer_name ?? '').' '.($p->reference ?? ''))])->all();
     }
 

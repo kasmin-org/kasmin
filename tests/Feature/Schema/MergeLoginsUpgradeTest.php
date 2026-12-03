@@ -36,7 +36,7 @@ class MergeLoginsUpgradeTest extends TestCase
     // delete what refers to it (the migration itself runs without a transaction for this reason).
     use DatabaseMigrations;
 
-    private const MIGRATION = '2027_05_10_100000_merge_logins_into_people';
+    private const string MIGRATION = '2027_05_10_100000_merge_logins_into_people';
 
     private Person $ada;
 
@@ -233,7 +233,7 @@ class MergeLoginsUpgradeTest extends TestCase
         $this->assertCount(4, $audit);
         $this->assertSame(['person', $gil->id], [$audit[0]->actor_type, (int) $audit[0]->actor_id]);
         $this->assertSame(['person', null], [$audit[1]->actor_type, $audit[1]->actor_id]);
-        $this->assertSame(['App\\Models\\Person', $ada->id], [$audit[2]->subject_type, (int) $audit[2]->subject_id]);
+        $this->assertSame([Person::class, $ada->id], [$audit[2]->subject_type, (int) $audit[2]->subject_id]);
         $this->assertSame($ada->id, json_decode((string) $audit[3]->meta, true)['on_behalf_of'] ?? null);
         $this->assertSame(0, DB::table('audit_events')->where('actor_type', 'user')->count());
         $marker = json_decode((string) DB::table('system_meta')->where('key', 'app_key_saved')->value('value'), true);

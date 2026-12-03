@@ -77,9 +77,8 @@ class InstallMailTest extends TestCase
 
     public function test_the_form_asks_for_the_mail_server_and_explains_what_cannot_be_checked(): void
     {
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Mail server (SMTP)')->assertSee('name="smtp_host"', false)
-            ->assertSee('name="mail_skip_test"', false)->assertSee(__('install.mail.direct_hint', [], 'en'))->assertSee('STARTTLS, usually port 587');
-        $this->get('/install?lang=de&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Mailserver (SMTP)')->assertSee('Ohne Prüfung installieren', false);
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Mail server (SMTP)')->assertSeeHtml('name="smtp_host"')->assertSeeHtml('name="mail_skip_test"')->assertSee(__('install.mail.direct_hint', [], 'en'))->assertSee('STARTTLS, usually port 587');
+        $this->get('/install?lang=de&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Mailserver (SMTP)')->assertSeeHtml('Ohne Prüfung installieren');
     }
 
     public function test_a_tested_mail_server_is_stored_as_the_mail_account_of_the_installation(): void
@@ -135,8 +134,7 @@ class InstallMailTest extends TestCase
     public function test_the_test_can_be_skipped_knowingly_with_a_warning(): void
     {
         self::$failure = new SmtpCheckFailed('login', 'Connection could not be established');
-        $this->post('/install', $this->form($this->smtp() + ['mail_skip_test' => '1']))->assertOk()->assertSee('Kasmin is installed')
-            ->assertSee('stored without the test', false)->assertSee('#mail-server', false);
+        $this->post('/install', $this->form($this->smtp() + ['mail_skip_test' => '1']))->assertOk()->assertSee('Kasmin is installed')->assertSeeHtml('stored without the test')->assertSeeHtml('#mail-server');
         $this->assertSame([], self::$checks);
         $this->assertSame('smtp.example.org', MailAccount::main()?->smtp_host);
     }
@@ -168,7 +166,7 @@ class InstallMailTest extends TestCase
         putenv('KASMIN_MAIL_FROM_ADDRESS=camp@example.org');
         putenv('KASMIN_MAIL_PASSWORD=from-setup');
 
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('value="mail.example.org"', false)
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('value="mail.example.org"')
             ->assertSee(__('install.mail.password_given', [], 'en'))->assertDontSee('from-setup');
         // An empty password field takes the one of the set-up script.
         $this->post('/install', $this->form(['mail' => 'smtp', 'smtp_host' => 'mail.example.org', 'smtp_encryption' => 'ssl', 'mail_from_address' => 'camp@example.org']))->assertOk();

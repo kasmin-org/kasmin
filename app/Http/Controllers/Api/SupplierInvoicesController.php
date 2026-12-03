@@ -39,7 +39,7 @@ class SupplierInvoicesController extends AccountingController
             ->when($data['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($supplier, fn ($q, Organisation $s) => $q->where('supplier_id', $s->id))
             ->when((bool) ($data['overdue'] ?? false), fn ($q) => $q->whereIn('status', SupplierInvoice::OPEN)->whereDate('due_on', '<', today()->toDateString()))
-            ->orderBy('due_on')->orderBy('id')->paginate($this->perPage());
+            ->oldest('due_on')->orderBy('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (SupplierInvoice $i) => self::invoice($i))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }

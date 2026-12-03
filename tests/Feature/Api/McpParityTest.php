@@ -61,7 +61,7 @@ class McpParityTest extends TestCase
     /**
      * Routes that are deliberately not an MCP tool, each with the reason. Everything else needs a tool.
      */
-    private const NOT_FOR_MCP = [
+    private const array NOT_FOR_MCP = [
         // A tool call carries JSON only, no files (App\Mcp\ApiTool).
         'POST /events/{event}/documents' => 'file upload (multipart/form-data); documents are added in the admin interface or via REST',
         // The signing secret is shown exactly once and belongs to the human who sets up the receiving system; an
@@ -73,7 +73,7 @@ class McpParityTest extends TestCase
     /**
      * The tools added for AP01, by the scopes they need via MCP.
      */
-    private const NEW_TOOLS = [
+    private const array NEW_TOOLS = [
         'people:read' => ['list_memberships', 'list_roles', 'list_person_roles', 'list_duplicates', 'get_emergency_contacts', 'get_person_form', 'list_public_forms', 'list_public_submissions'],
         'people:write' => ['update_person', 'add_membership', 'update_membership', 'merge_duplicates', 'dismiss_duplicate', 'change_guardian', 'save_emergency_contacts',
             'update_group', 'update_person_form', 'accept_public_submission', 'reject_public_submission'],
@@ -100,7 +100,7 @@ class McpParityTest extends TestCase
     /**
      * The tools of the accounting (E1), by the scope they need.
      */
-    private const ACCOUNTING_TOOLS = [
+    private const array ACCOUNTING_TOOLS = [
         'finance:read' => ['list_accounts', 'list_cost_centers', 'list_funds', 'list_periods', 'check_booking_date', 'get_allocation_keys', 'close_period_preview', 'list_bookings', 'get_booking',
             'get_report', 'get_report_pack', 'export_journal',
             'list_supplier_invoices', 'list_fixed_assets', 'list_deferrals', 'list_outgoing_payments', 'list_outgoing_payment_candidates', 'list_payouts_not_on_statement'],
@@ -116,7 +116,7 @@ class McpParityTest extends TestCase
     /**
      * The tools of 0.34 for memberships, the newsletter and roles through groups, by the scopes they need via MCP.
      */
-    private const MEMBERSHIP_TOOLS = [
+    private const array MEMBERSHIP_TOOLS = [
         'people:read' => ['list_group_roles', 'get_newsletter', 'list_newsletter_subscribers', 'get_person_newsletter'],
         'people:write' => ['delete_membership', 'end_memberships', 'set_person_newsletter'],
         'settings:write' => ['update_newsletter'],
@@ -126,7 +126,7 @@ class McpParityTest extends TestCase
     /**
      * The tools of the login of a person (0.34), by the scopes they need via MCP.
      */
-    private const LOGIN_TOOLS = [
+    private const array LOGIN_TOOLS = [
         'people:read' => ['get_login'],
         'people:write' => ['set_early_login'],
         'logins:write,approvals:decide' => ['lock_login', 'unlock_login'],
@@ -135,7 +135,7 @@ class McpParityTest extends TestCase
     /**
      * The tools of 0.37 for the address book of organisations (V11) and the letters (V10), by the scopes they need via MCP.
      */
-    private const POST_TOOLS = [
+    private const array POST_TOOLS = [
         'finance:read' => ['list_organisations', 'get_organisation'],
         'finance:write' => ['create_organisation', 'update_organisation', 'delete_organisation'],
         'mail:read' => ['list_letters', 'start_letters_pdf', 'get_letters_pdf', 'continue_letters_pdf', 'download_letters_pdf'], // 0.46: PDF in the background
@@ -145,7 +145,7 @@ class McpParityTest extends TestCase
     /**
      * The tools of 0.36 for recurring dates and calendar feeds (V14), by the scopes they need via MCP.
      */
-    private const CALENDAR_TOOLS = [
+    private const array CALENDAR_TOOLS = [
         'events:read' => ['list_recurrences', 'get_recurrence', 'get_calendar_addresses'],
         'events:write' => ['create_recurrence', 'update_recurrence', 'apply_to_recurrence', 'delete_recurrence'],
         'people:read' => ['get_calendar_link'],
@@ -155,7 +155,7 @@ class McpParityTest extends TestCase
     /**
      * The tools of the files (package 05: every file of the REST API, with its rights), by the scopes they need via MCP.
      */
-    private const FILE_TOOLS = [
+    private const array FILE_TOOLS = [
         'events:read' => ['download_event_document', 'export_event_list'],
         'events:read,health:read' => ['download_event_camp_folder', 'download_camp_folder'],
         'finance:read' => ['download_invoice_pdf', 'download_receipt'],

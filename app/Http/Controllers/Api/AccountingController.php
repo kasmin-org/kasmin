@@ -76,6 +76,6 @@ abstract class AccountingController extends ApiController
     /** The period of today, else the latest one – what the report page starts with. */
     protected function currentPeriod(): ?Period
     {
-        return Period::of(now()) ?? Period::query()->orderByDesc('ends_on')->first();
+        return Period::of(now()) ?? Period::query()->latest('ends_on')->first();
     }
 }

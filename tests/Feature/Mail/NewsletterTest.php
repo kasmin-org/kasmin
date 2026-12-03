@@ -135,11 +135,11 @@ class NewsletterTest extends TestCase
     {
         $apply = PublicForm::query()->create(['slug' => 'apply', 'kind' => 'application', 'title' => 'Apply', 'active' => true, 'ask_newsletter' => true, 'needs_approval' => false]);
         $this->assertFalse(Newsletter::asks($apply));
-        $this->get('/f/apply')->assertOk()->assertDontSee('name="newsletter"', false);
+        $this->get('/f/apply')->assertOk()->assertDontSeeHtml('name="newsletter"');
         $this->on();
         $this->assertTrue(Newsletter::asks($apply->fresh() ?? $apply));
-        $this->get('/f/apply')->assertOk()->assertSee('name="newsletter"', false);
-        $this->get('/f/news')->assertOk()->assertDontSee('name="newsletter"', false);
+        $this->get('/f/apply')->assertOk()->assertSeeHtml('name="newsletter"');
+        $this->get('/f/news')->assertOk()->assertDontSeeHtml('name="newsletter"');
     }
 
     public function test_portal_profile_switch(): void

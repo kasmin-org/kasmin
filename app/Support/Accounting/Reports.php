@@ -99,7 +99,7 @@ class Reports
         }
         $rows[] = [(string) __('accounting.reports.result'), Money::format($total)];
 
-        return new ListTable((string) __('accounting.reports.income_statement', ['period' => $period->name]).($center !== null ? ' – '.$center->name : ''),
+        return new ListTable(__('accounting.reports.income_statement', ['period' => $period->name]).($center !== null ? ' – '.$center->name : ''),
             [(string) __('accounting.account'), (string) __('accounting.amount')], $rows);
     }
 
@@ -130,7 +130,7 @@ class Reports
         $headers = [__('accounting.cost_center'), __('accounting.types.income'), __('accounting.types.expense'), __('accounting.closing.allocation'), __('accounting.reports.result')];
 
         return new ListTable((string) __('accounting.reports.cost_centers', ['period' => $period->name]),
-            array_map('strval', $withBudgets ? [...$headers, __('accounting.reports.budget'), __('accounting.reports.difference')] : $headers), $rows);
+            array_map(strval(...), $withBudgets ? [...$headers, __('accounting.reports.budget'), __('accounting.reports.difference')] : $headers), $rows);
     }
 
     /**
@@ -190,7 +190,7 @@ class Reports
             $rows[] = [$indent.__('accounting.reports.result'), $target === null ? '' : Money::format($target), Money::format($result), $target === null ? '' : Money::format($result - $target)];
         }
 
-        return new ListTable((string) __('accounting.reports.budget_report', ['period' => $period->name]).($only !== null ? ' – '.$only->name : ''), array_map('strval', [
+        return new ListTable(__('accounting.reports.budget_report', ['period' => $period->name]).($only !== null ? ' – '.$only->name : ''), array_map(strval(...), [
             __('accounting.account'), __('accounting.reports.plan'), __('accounting.reports.actual'), __('accounting.reports.difference'),
         ]), $rows);
     }
@@ -208,7 +208,7 @@ class Reports
             $result = (int) $lines->filter(fn (JournalLine $l) => $l->entry?->kind === 'closing')->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
             // The opening of the accounting (and what is added to it) belongs to the opening of the fund, not to its transfers.
             $opening += (int) $lines->filter(fn (JournalLine $l) => $l->entry?->kind === 'opening')->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
-            $transfers = (int) $lines->filter(fn (JournalLine $l) => ! in_array($l->entry?->kind, ['closing', 'opening'], true))->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
+            $transfers = (int) $lines->reject(fn (JournalLine $l): bool => in_array($l->entry?->kind, ['closing', 'opening'], true))->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
             if ($preview !== null) {
                 // Not closed yet: the result as it would be closed now.
                 $result = (int) ($preview->first(fn (array $row) => $row['fund']->is($fund))['result'] ?? 0);
@@ -218,9 +218,9 @@ class Reports
             }
             $rows[] = [$fund->name, Money::format($opening), Money::format($result), Money::format($transfers), Money::format($opening + $result + $transfers)];
         }
-        $title = (string) __('accounting.reports.funds', ['period' => $period->name]).($period->isClosed() ? '' : ' ('.__('accounting.reports.provisional').')');
+        $title = __('accounting.reports.funds', ['period' => $period->name]).($period->isClosed() ? '' : ' ('.__('accounting.reports.provisional').')');
 
-        return new ListTable($title, array_map('strval', [__('accounting.fund'), __('accounting.reports.opening'), __('accounting.reports.result'), __('accounting.reports.transfers'), __('accounting.reports.end')]), $rows);
+        return new ListTable($title, array_map(strval(...), [__('accounting.fund'), __('accounting.reports.opening'), __('accounting.reports.result'), __('accounting.reports.transfers'), __('accounting.reports.end')]), $rows);
     }
 
     /** Ledger of one account: opening balance, every line with running balance. */
@@ -239,7 +239,7 @@ class Reports
                 $line->debit_cents ? Money::format($line->debit_cents) : '', $line->credit_cents ? Money::format($line->credit_cents) : '', Money::format($balance)];
         }
 
-        return new ListTable((string) __('accounting.reports.ledger', ['account' => $account->label()]), array_map('strval', [__('accounting.number_short'), __('accounting.date'), __('accounting.text'), __('accounting.debit'), __('accounting.credit'), __('accounting.reports.balance')]), $rows);
+        return new ListTable((string) __('accounting.reports.ledger', ['account' => $account->label()]), array_map(strval(...), [__('accounting.number_short'), __('accounting.date'), __('accounting.text'), __('accounting.debit'), __('accounting.credit'), __('accounting.reports.balance')]), $rows);
     }
 
     /**
@@ -292,7 +292,7 @@ class Reports
             }
         }
 
-        return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map('strval', [__('accounting.account'), __('organisations.person_or_organisation'), __('accounting.amount')]), $rows, confidential: true);
+        return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map(strval(...), [__('accounting.account'), __('organisations.person_or_organisation'), __('accounting.amount')]), $rows, confidential: true);
     }
 
     /**
@@ -320,14 +320,14 @@ class Reports
         }
         $rows = [];
         $total = 0;
-        foreach (Advance::query()->with('person')->whereIn('id', array_keys(array_filter($open)))->whereDate('paid_on', '<=', $date)->orderBy('paid_on')->orderBy('id')->get() as $advance) {
+        foreach (Advance::query()->with('person')->whereIn('id', array_keys(array_filter($open)))->whereDate('paid_on', '<=', $date)->oldest('paid_on')->orderBy('id')->get() as $advance) {
             $cents = $open[$advance->id];
             $total += $cents;
             $rows[] = [$advance->person->fullName(), $advance->paid_on->isoFormat('L'), (string) $advance->purpose, Money::format($advance->amount_cents), Money::format($cents)];
         }
         $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.reports.open')]), '', '', '', Money::format($total)];
 
-        return new ListTable((string) __('accounting.reports.advances', ['date' => $day->isoFormat('L')]), array_map('strval', [
+        return new ListTable((string) __('accounting.reports.advances', ['date' => $day->isoFormat('L')]), array_map(strval(...), [
             __('accounting.reports.person'), __('accounting.reports.handed_out_on'), __('accounting.reports.purpose'), __('accounting.amount'), __('accounting.reports.open'),
         ]), $rows, confidential: true);
     }
@@ -346,7 +346,7 @@ class Reports
         $perAccount = [];
         $assets = FixedAsset::query()->with('account')->whereDate('acquired_on', '<=', $period->ends_on->toDateString())
             ->where(fn ($query) => $query->whereNull('disposed_on')->orWhereDate('disposed_on', '>=', $period->starts_on->toDateString()))
-            ->orderBy('account_id')->orderBy('acquired_on')->orderBy('id')->get();
+            ->orderBy('account_id')->oldest('acquired_on')->orderBy('id')->get();
         foreach ($assets as $asset) {
             $earlier = $asset->acquired_on->lt($period->starts_on);
             $values = [
@@ -377,9 +377,9 @@ class Reports
                 $rows[] = [(string) __('accounting.assets.report.difference', ['account' => $account->label()]), '', '', '', '', '', '', '', '', Money::format($balance - $register)];
             }
         }
-        $title = (string) __('accounting.assets.report.title', ['period' => $period->name]).($period->isClosed() ? '' : ' ('.__('accounting.reports.provisional').')');
+        $title = __('accounting.assets.report.title', ['period' => $period->name]).($period->isClosed() ? '' : ' ('.__('accounting.reports.provisional').')');
 
-        return new ListTable($title, array_map('strval', [
+        return new ListTable($title, array_map(strval(...), [
             __('accounting.assets.singular'), __('accounting.assets.account'), __('accounting.assets.acquired_on'), __('accounting.assets.cost'), __('accounting.assets.life_short'),
             __('accounting.assets.report.start'), __('accounting.assets.report.additions'), __('accounting.assets.report.depreciation'), __('accounting.assets.report.disposals'),
             __('accounting.assets.report.end'),
@@ -394,7 +394,7 @@ class Reports
     {
         $rows = [];
         $total = 0;
-        $invoices = SupplierInvoice::query()->with('supplier', 'payments')->whereDate('issued_on', '<=', $day->toDateString())->orderBy('due_on')->orderBy('id')->get();
+        $invoices = SupplierInvoice::query()->with('supplier', 'payments')->whereDate('issued_on', '<=', $day->toDateString())->oldest('due_on')->orderBy('id')->get();
         foreach ($invoices as $invoice) {
             $paid = (int) $invoice->payments->filter(fn (SupplierPayment $p) => $p->paid_on->lte($day) && ($p->reversed_on === null || $p->reversed_on->gt($day)))->sum('amount_cents');
             $cancelled = $invoice->cancelled_on !== null && $invoice->cancelled_on->lte($day) ? $invoice->cancelled_cents : 0;
@@ -409,7 +409,7 @@ class Reports
         }
         $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.reports.open')]), '', '', '', '', '', Money::format($total), ''];
 
-        return new ListTable((string) __('accounting.reports.payables', ['date' => $day->isoFormat('L')]), array_map('strval', [
+        return new ListTable((string) __('accounting.reports.payables', ['date' => $day->isoFormat('L')]), array_map(strval(...), [
             __('accounting.suppliers.singular'), __('accounting.suppliers.number'), __('accounting.suppliers.issued_on'), __('accounting.suppliers.due_on'),
             __('accounting.suppliers.amount'), __('accounting.suppliers.paid'), __('accounting.suppliers.open'), __('accounting.reports.days_overdue'),
         ]), $rows);

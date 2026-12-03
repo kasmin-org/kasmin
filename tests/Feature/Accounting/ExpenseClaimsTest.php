@@ -100,7 +100,7 @@ class ExpenseClaimsTest extends TestCase
         $this->assertNotFalse($doc, 'the SEPA file is well-formed XML');
         $doc->registerXPathNamespace('p', SepaCreditTransfer::NAMESPACE);
 
-        return fn (string $path): array => array_map('strval', array_values($doc->xpath($path) ?: []));
+        return fn (string $path): array => array_map(strval(...), array_values($doc->xpath($path) ?: []));
     }
 
     /** @param  array<string, mixed>  $data */

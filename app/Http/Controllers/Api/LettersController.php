@@ -80,7 +80,7 @@ class LettersController extends ApiController
     {
         $this->eitherScope('mail:write', 'finance:write');
         $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:1000'], 'ids.*' => ['integer'], 'printed' => ['sometimes', 'boolean']]);
-        $ids = $this->visible(OutgoingMail::query()->whereIn('id', array_map('intval', $data['ids'])))->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $ids = $this->visible(OutgoingMail::query()->whereIn('id', array_map(intval(...), $data['ids'])))->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
         $person = ApiContext::token()?->person;
         $count = ($data['printed'] ?? true) ? app(Letters::class)->markPrinted($ids, $person) : app(Letters::class)->unmark($ids);
 

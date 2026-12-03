@@ -30,7 +30,7 @@ use Throwable;
 final class CronBudget
 {
     /** The budget until the first measurement (seconds). */
-    public const START_SECONDS = 25;
+    public const int START_SECONDS = 25;
 
     /**
      * A measured budget is never smaller (seconds; review 0.48 / 5B, before: 10): a probe that something else than the limit of
@@ -38,37 +38,37 @@ final class CronBudget
      * seconds, in which hardly a task can start – until the next measurement. A hoster that meets the minimum requirements
      * (MINIMUM_SECONDS) never stops a call that early; one that does gets a red notice in the system status (tooShort()).
      */
-    public const MIN_SECONDS = 20;
+    public const int MIN_SECONDS = 20;
 
     /** What Kasmin requires of a call of the cron job (seconds; the minimum requirements in hosting.md). */
-    public const MINIMUM_SECONDS = 30;
+    public const int MINIMUM_SECONDS = 30;
 
     /** The budget is the measured time minus this share, rounded down. */
-    public const MARGIN = 0.1;
+    public const float MARGIN = 0.1;
 
     /** At most this share of the time between two calls. */
-    public const CAP_SHARE = 0.8;
+    public const float CAP_SHARE = 0.8;
 
     /** Never more than this (seconds): the locks of the blocks of imports and PDFs last 10 minutes. */
-    public const MAX_SECONDS = 300;
+    public const int MAX_SECONDS = 300;
 
     /** The time between two calls until Kasmin has seen enough calls (seconds). */
-    public const DEFAULT_INTERVAL = 300;
+    public const int DEFAULT_INTERVAL = 300;
 
     /** Calls needed to know the time between them. */
-    public const CALLS_NEEDED = 4;
+    public const int CALLS_NEEDED = 4;
 
     /** Measurements kept for the system status. */
-    public const HISTORY = 10;
+    public const int HISTORY = 10;
 
     /** A call that ended without finishing triggers a new measurement only when the last one is older (seconds). */
-    public const REMEASURE_AFTER = 3600;
+    public const int REMEASURE_AFTER = 3600;
 
-    public const STATE_KEY = 'cron_budget';
+    public const string STATE_KEY = 'cron_budget';
 
-    public const CALLS_KEY = 'cron_calls';
+    public const string CALLS_KEY = 'cron_calls';
 
-    public const PROBE_KEY = 'cron_probe';
+    public const string PROBE_KEY = 'cron_probe';
 
     /** Tests: instead of sleep() while the probe waits (e.g. travel in time, or throw to play the hoster that stops it). */
     public static ?Closure $sleep = null;
@@ -113,7 +113,7 @@ final class CronBudget
         $value = DB::table('system_meta')->where('key', self::CALLS_KEY)->value('value');
         $calls = is_string($value) ? json_decode($value, true) : null;
 
-        return is_array($calls) ? array_values(array_map('intval', $calls)) : [];
+        return is_array($calls) ? array_values(array_map(intval(...), $calls)) : [];
     }
 
     /**
@@ -209,7 +209,7 @@ final class CronBudget
     public static function requestMeasurement(string $by): void
     {
         self::update(['request' => 'manual', 'requested_by' => $by]);
-        Audit::record('system.cron_measure_requested', null, null, null);
+        Audit::record('system.cron_measure_requested');
     }
 
     /**
@@ -326,7 +326,7 @@ final class CronBudget
             'max_execution_time' => isset($state['max_execution_time']) ? (int) $state['max_execution_time'] : null,
             'mode' => isset($state['mode']) ? (string) $state['mode'] : null,
             'history' => array_values(array_map(fn ($m) => ['at' => Carbon::parse((string) ($m['at'] ?? 'now')), 'seconds' => (int) ($m['seconds'] ?? 0), 'stopped' => (bool) ($m['stopped'] ?? false), 'cap' => (int) ($m['cap'] ?? 0)],
-                array_filter((array) ($state['history'] ?? []), 'is_array'))),
+                array_filter((array) ($state['history'] ?? []), is_array(...)))),
             'request' => isset($state['request']) ? (string) $state['request'] : null,
         ];
     }

@@ -40,7 +40,7 @@ class EventRecurrence extends Model
     /** @return HasMany<Event, $this> the dates, in order */
     public function events(): HasMany
     {
-        return $this->hasMany(Event::class, 'recurrence_id')->orderBy('starts_at')->orderBy('id');
+        return $this->hasMany(Event::class, 'recurrence_id')->oldest('starts_at')->orderBy('id');
     }
 
     /** @return BelongsTo<Event, $this> */

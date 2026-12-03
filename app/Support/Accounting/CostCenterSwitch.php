@@ -26,9 +26,9 @@ use Illuminate\Support\Facades\DB;
  *
  * @phpstan-type SeriesRow array{series: EventSeries, events: int, create: bool, cost_center: string|null, target: int|null, sums: Sums}
  */
-final class CostCenterSwitch
+final readonly class CostCenterSwitch
 {
-    public function __construct(private readonly CostCenterMoves $moves) {}
+    public function __construct(private CostCenterMoves $moves) {}
 
     /**
      * Every series with what switching on does for it: whether a cost centre is created (or used), its name, and what moves

@@ -41,16 +41,16 @@ class InstallTokenTest extends TestCase
 
     public function test_without_the_token_nothing_is_installed(): void
     {
-        $this->post('/install', $this->form())->assertForbidden()->assertSee('data-install-token', false);
+        $this->post('/install', $this->form())->assertForbidden()->assertSeeHtml('data-install-token');
         $this->post('/install', ['token' => 'guessed'] + $this->form())->assertForbidden()->assertSee('This token is not right');
         $this->assertFalse(Schema::hasTable('people'));
 
         $this->get('/install?lang=en')->assertForbidden()->assertSee('The installation needs its one-time token.')
-            ->assertSee('KASMIN_INSTALL_TOKEN')->assertDontSee(self::INSTALL_TOKEN)->assertDontSee('name="organisation"', false);
+            ->assertSee('KASMIN_INSTALL_TOKEN')->assertDontSee(self::INSTALL_TOKEN)->assertDontSeeHtml('name="organisation"');
         $this->get('/install?lang=en&token=wrong')->assertForbidden()->assertSee('This token is not right');
         $this->get('/install')->assertForbidden()->assertSee('Die Installation braucht ihr Einmal-Token.');
 
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('name="organisation"', false);
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('name="organisation"');
         $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertOk()->assertSee('Kasmin is installed');
         $this->assertTrue(Schema::hasTable('people'));
     }
@@ -100,15 +100,14 @@ class InstallTokenTest extends TestCase
 
         $this->post('/install/handover', ['token' => self::INSTALL_TOKEN, 'lang' => 'en'])->assertStatus(303)->assertRedirect('/install?lang=en');
         // The form opens without the token in its address (no access log, no history, no Referer) and installs.
-        $this->get('/install?lang=en')->assertOk()->assertSee('name="organisation"', false)->assertDontSee('token='.self::INSTALL_TOKEN);
+        $this->get('/install?lang=en')->assertOk()->assertSeeHtml('name="organisation"')->assertDontSee('token='.self::INSTALL_TOKEN);
         $this->post('/install', $this->form())->assertOk()->assertSee('Kasmin is installed');
         $this->post('/install/handover', ['token' => self::INSTALL_TOKEN])->assertRedirect('/');
     }
 
     public function test_02f_the_token_page_sends_the_token_with_post_and_says_the_script_opens_install_by_itself(): void
     {
-        $this->get('/install?lang=en')->assertForbidden()
-            ->assertSee('method="post" action="'.url('/install/handover').'"', false)
+        $this->get('/install?lang=en')->assertForbidden()->assertSeeHtml('method="post" action="'.url('/install/handover').'"')
             ->assertSee('opens this page with the token by itself');
         $this->get('/install')->assertSee('öffnet diese Seite mit dem Token von selbst');
     }

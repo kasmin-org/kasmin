@@ -82,7 +82,7 @@ class Reminders
         $levels = Settings::intList('invoice_overdue_days');
         sort($levels);
         $position = array_search($days, $levels, true);
-        $fees = array_map('trim', explode(';', (string) Settings::get('invoice_overdue_fees')));
+        $fees = array_map(trim(...), explode(';', (string) Settings::get('invoice_overdue_fees')));
 
         return $position === false ? 0 : (int) round(((float) str_replace(',', '.', $fees[$position] ?? '0')) * 100);
     }
@@ -111,7 +111,7 @@ class Reminders
     /** @return array{0: string, 1: int}|null the reminder that is due today (kind, days) */
     public function due(Invoice $invoice): ?array
     {
-        $today = now()->startOfDay();
+        $today = today();
         $dueOn = $invoice->due_on?->copy()->startOfDay();
         if ($dueOn === null) {
             return null;
@@ -119,7 +119,7 @@ class Reminders
         $diff = (int) $today->diffInDays($dueOn, false); // positive: days left
         // Days before the due date: per event (list), otherwise the global default. The latest threshold reached is sent;
         // none for invoices issued after that threshold (they were just sent).
-        $before = array_map('intval', $invoice->event->reminder_days_before ?? [Settings::int('invoice_reminder_days_before')]);
+        $before = array_map(intval(...), $invoice->event->reminder_days_before ?? [Settings::int('invoice_reminder_days_before')]);
         $reached = array_filter($before, fn (int $d) => $d > 0 && $diff > 0 && $diff <= $d
             && ($invoice->issued_on === null || $invoice->issued_on->copy()->startOfDay()->lt($dueOn->copy()->subDays($d))));
         if ($reached !== []) {

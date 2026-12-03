@@ -49,7 +49,7 @@ use Throwable;
  */
 class DocumentBookings
 {
-    private const NOTIFICATION = 'accounting_booking';
+    private const string NOTIFICATION = 'accounting_booking';
 
     /** @var list<string> documents that could not be booked by the last backfill, with the reason */
     public array $failures = [];
@@ -117,11 +117,11 @@ class DocumentBookings
         });
         $made += JournalEntry::query()->count() - $before;
         // Invoices before payments, and an invoice before the credit note that cancels it.
-        Invoice::query()->where('status', '!=', 'draft')->whereDate('issued_on', '>=', $start->toDateString())->orderBy('issued_on')->orderBy('id')
+        Invoice::query()->where('status', '!=', 'draft')->whereDate('issued_on', '>=', $start->toDateString())->oldest('issued_on')->orderBy('id')
             ->lazy(200)->each(fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $this->bookInvoice($i))));
-        Payment::query()->whereNull('parent_id')->whereDate('paid_on', '>=', $start->toDateString())->orderBy('paid_on')->orderBy('id')
+        Payment::query()->whereNull('parent_id')->whereDate('paid_on', '>=', $start->toDateString())->oldest('paid_on')->orderBy('id')
             ->lazy(200)->each(fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p))));
-        Refund::query()->where('status', 'done')->whereDate('done_on', '>=', $start->toDateString())->orderBy('done_on')->orderBy('id')
+        Refund::query()->where('status', 'done')->whereDate('done_on', '>=', $start->toDateString())->oldest('done_on')->orderBy('id')
             ->lazy(200)->each(fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r))));
         if ($opening->made()) {
             // Payments and refunds from before the start that were recorded after the opening was made: added to it.

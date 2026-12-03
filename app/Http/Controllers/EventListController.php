@@ -46,11 +46,11 @@ class EventListController extends Controller
      */
     public static function attendance(Request $request, bool $people): array
     {
-        $list = fn (string $key) => array_values(array_filter(array_map('trim', is_array($request->input($key)) ? array_map(fn ($v) => is_scalar($v) ? (string) $v : '', (array) $request->input($key)) : explode(',', is_scalar($request->input($key)) ? (string) $request->input($key) : '')), fn (string $v) => $v !== ''));
+        $list = fn (string $key) => array_values(array_filter(array_map(trim(...), is_array($request->input($key)) ? array_map(fn ($v) => is_scalar($v) ? (string) $v : '', (array) $request->input($key)) : explode(',', is_scalar($request->input($key)) ? (string) $request->input($key) : '')), fn (string $v) => $v !== ''));
 
         return [
             'columns' => array_slice($list('columns'), 0, 60),
-            'groups' => $people ? array_values(array_map('intval', array_filter($list('groups'), 'ctype_digit'))) : [],
+            'groups' => $people ? array_values(array_map(intval(...), array_filter($list('groups'), ctype_digit(...)))) : [],
             'members' => $people && $request->boolean('members'),
             'blank' => max(0, min(AttendanceList::MAX_BLANK, $request->integer('blank'))),
         ];

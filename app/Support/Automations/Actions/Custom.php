@@ -48,7 +48,7 @@ class Custom implements Action
         if ($steps === []) {
             return [];
         }
-        $details = implode(', ', array_map(fn (array $step) => $this->stepText($step), $steps));
+        $details = implode(', ', array_map($this->stepText(...), $steps));
 
         return array_values($this->people($automation, $event)->map(fn (Person $person) => ['key' => 'person:'.$person->id, 'label' => $person->fullName(), 'details' => $details])->all());
     }
@@ -191,7 +191,7 @@ class Custom implements Action
         $people = match ($target['source'] ?? null) {
             'subject' => Person::query()->whereKey((int) ($automation->context['person_id'] ?? 0)),
             'event' => $event === null ? null : Person::query()->whereHas('participations', fn ($q) => $q->where('event_id', $event->id)->whereIn('status', (array) (($target['statuses'] ?? []) ?: ['registered', 'confirmed']))
-                ->when(! empty($target['roles']), fn ($q) => $q->whereIn('role_key', (array) $target['roles']))),
+                ->unless(empty($target['roles']), fn ($q) => $q->whereIn('role_key', (array) $target['roles']))),
             'group' => Person::query()->whereIn('id', ($group = Group::query()->find((int) ($target['group_id'] ?? 0))) !== null ? $this->members->withSubgroups($group) : []),
             // By rules only with rules: an empty filter must not mean everybody.
             'people' => $this->rules($automation) === [] ? null : Person::query(),

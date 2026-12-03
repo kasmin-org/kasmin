@@ -45,7 +45,7 @@ class PageExplanationTest extends TestCase
 
     public function test_there_is_no_explanation_without_a_page(): void
     {
-        $keys = array_map(fn (string $class) => PageExplanation::key($class), PageExplanation::classes());
+        $keys = array_map(PageExplanation::key(...), PageExplanation::classes());
         $this->assertSame(count($keys), count(array_unique($keys)), 'two pages with the same key');
         foreach (['de', 'en'] as $locale) {
             /** @var array<string, string> $texts */

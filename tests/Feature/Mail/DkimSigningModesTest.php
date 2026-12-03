@@ -95,10 +95,10 @@ class DkimSigningModesTest extends TestCase
 
             public function transport(?MailAccount $account): TransportInterface
             {
-                return new class($this->sent) implements TransportInterface
+                return new readonly class($this->sent) implements TransportInterface
                 {
                     /** @param  ArrayObject<int, RawMessage>  $sent */
-                    public function __construct(private readonly ArrayObject $sent) {}
+                    public function __construct(private ArrayObject $sent) {}
 
                     public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
                     {
@@ -175,10 +175,9 @@ class DkimSigningModesTest extends TestCase
         SenderProfile::query()->create(['name' => 'Office', 'from_name' => 'Camp', 'from_address' => 'office@example.org', 'mail_account_id' => $account->id]);
         $this->app->instance(MailDns::class, new MailDns(fn () => []));
 
-        $this->get('/admin/system')->assertOk()->assertSee('Mail server of the provider (with login)')->assertSee('SPF')
-            ->assertDontSee('kasmin1._domainkey', false)->assertDontSeeText('No DKIM record');
+        $this->get('/admin/system')->assertOk()->assertSee('Mail server of the provider (with login)')->assertSee('SPF')->assertDontSeeHtml('kasmin1._domainkey')->assertDontSeeText('No DKIM record');
         $account->forceFill(['delivery' => 'relay'])->save();
-        $this->get('/admin/system')->assertOk()->assertSee('SMTP relay without signature')->assertSee('kasmin1._domainkey.example.org', false);
+        $this->get('/admin/system')->assertOk()->assertSee('SMTP relay without signature')->assertSeeHtml('kasmin1._domainkey.example.org');
     }
 
     public function test_the_migration_maps_accounts_with_a_key_of_their_own_to_the_relay(): void

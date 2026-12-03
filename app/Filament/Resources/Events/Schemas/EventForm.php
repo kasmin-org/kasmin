@@ -161,7 +161,7 @@ class EventForm
                     ->visible(fn ($get) => Children::used() && $get('sibling_mode') === 'all'),
                 TagsInput::make('reminder_days_before')->label(__('admin.finance.reminder_days'))->placeholder('3')
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.reminder_days_hint'))
-                    ->dehydrateStateUsing(fn ($state) => is_array($state) && $state !== [] ? array_values(array_map('intval', $state)) : null),
+                    ->dehydrateStateUsing(fn ($state) => is_array($state) && $state !== [] ? array_values(array_map(intval(...), $state)) : null),
                 Select::make('membership_fee')->label(__('event_memberships.fee_mode'))->options(__('event_memberships.fee_modes'))->default('included')->required()
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.fee_mode_hint')),
                 Money::input('cancellation_fee_cents', __('admin.finance.cancellation_fee'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.cancellation_fee_hint')),

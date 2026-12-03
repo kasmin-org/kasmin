@@ -155,7 +155,7 @@ final class RecurrenceActions
                 ->disabled(fn () => ! $typed($cancel)))
             ->action(function (array $data) use ($event) {
                 abort_unless(self::mayEdit($event()), 403);
-                $keys = DeferralsPage::canEdit() ? array_values(array_map('strval', (array) ($data['deposits'] ?? []))) : [];
+                $keys = DeferralsPage::canEdit() ? array_values(array_map(strval(...), (array) ($data['deposits'] ?? []))) : [];
                 $person = auth()->user();
                 $done = CostCenterResource::attempt(fn () => app(Cancellation::class)->cancel($event(), $keys, $data['date'] ?? null, (string) ($data['reason'] ?? ''),
                     $person instanceof Person ? $person : null, notify: (bool) ($data['notify'] ?? true)));

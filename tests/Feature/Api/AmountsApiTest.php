@@ -22,7 +22,7 @@ class AmountsApiTest extends TestCase
     use RefreshDatabase;
 
     /** Names of fields that take money; percentages and quantities are no money. */
-    private const MONEY = '/(amount|price|fee|discount|cost|proceeds|debit|credit|returned|opening_value)$/';
+    private const string MONEY = '/(amount|price|fee|discount|cost|proceeds|debit|credit|returned|opening_value)$/';
 
     public function test_the_rule_takes_whole_cents_only(): void
     {

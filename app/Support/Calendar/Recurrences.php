@@ -33,10 +33,10 @@ use Illuminate\Validation\ValidationException;
 class Recurrences
 {
     /** Columns of an event that apply() never carries over: identity, the day, state and links of the date itself. */
-    private const OWN = ['id', 'public_id', 'created_at', 'updated_at', 'status', 'status_checked_at', 'reserve_reminded_at', 'deferrals_held', 'is_template', 'recurrence_id', 'recurrence_date', 'starts_at', 'ends_at'];
+    private const array OWN = ['id', 'public_id', 'created_at', 'updated_at', 'status', 'status_checked_at', 'reserve_reminded_at', 'deferrals_held', 'is_template', 'recurrence_id', 'recurrence_date', 'starts_at', 'ends_at'];
 
     /** Date columns that move with the day of each date (as when copying). */
-    private const RELATIVE = ['age_reference_date', 'answers_until', 'reserve_reminder_on', 'announce_at', 'registration_opens_at', 'registration_closes_at'];
+    private const array RELATIVE = ['age_reference_date', 'answers_until', 'reserve_reminder_on', 'announce_at', 'registration_opens_at', 'registration_closes_at'];
 
     public function __construct(private readonly EventCopier $copier) {}
 
@@ -61,7 +61,7 @@ class Recurrences
     public function create(Event $event, array $rule): EventRecurrence
     {
         // Whoever repeats an event creates events: the right to create them and to edit this one (V14).
-        if (Auth::user() !== null && ! (Permissions::currentCreatesEvents() && Permissions::currentEvent($event->id, 'edit'))) {
+        if (Auth::user() !== null && (! Permissions::currentCreatesEvents() || ! Permissions::currentEvent($event->id, 'edit'))) {
             throw new AuthorizationException(__('calendar.recurrence.errors.rights'));
         }
         if ($event->is_template || $event->getAttribute('recurrence_id') !== null) {

@@ -21,13 +21,13 @@ class TimestampColumnsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const COLUMNS = [
+    private const array COLUMNS = [
         'participations' => 'registered_at', 'login_tokens' => 'expires_at', 'sign_ups' => 'expires_at',
         'email_changes' => 'expires_at', 'public_submissions' => 'expires_at',
         'automation_approval_tokens' => 'expires_at', 'invoice_reminders' => 'sent_at',
     ];
 
-    private const MIGRATION = '2027_11_30_000100_repair_timestamps_without_on_update';
+    private const string MIGRATION = '2027_11_30_000100_repair_timestamps_without_on_update';
 
     private function onMariaDbOrMySql(): bool
     {
@@ -38,7 +38,7 @@ class TimestampColumnsTest extends TestCase
     {
         foreach (['mariadb', 'mysql'] as $connection) {
             $options = (array) config('database.connections.'.$connection.'.options');
-            $this->assertStringContainsString('explicit_defaults_for_timestamp = 1', implode(' ', array_map('strval', $options)), $connection);
+            $this->assertStringContainsString('explicit_defaults_for_timestamp = 1', implode(' ', array_map(strval(...), $options)), $connection);
         }
         if ($this->onMariaDbOrMySql()) {
             $this->assertSame(1, (int) DB::selectOne('select @@session.explicit_defaults_for_timestamp as v')->v);

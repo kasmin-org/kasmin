@@ -254,11 +254,7 @@ class RememberedDevicesTest extends TestCase
         $at = fn (int $day, int $hour, int $minute = 0) => 'logged in until '.now()->setDate(2027, 3, 1)->addDays($day - 1)->setTime($hour, $minute)->isoFormat('LLL');
 
         $this->actingAs($person)->withSession([PersonGuard::DEVICE => ['id' => $laptop->id, 'checked' => now()->getTimestamp(), 'session' => null]])
-            ->get(route('portal.profile'))->assertOk()
-            ->assertSee('Safari, iOS')
-            ->assertSee($at(31, 10), false)        // the phone: 30 days after 1 March, 10:00
-            ->assertSee($at(40, 9), false)         // this browser: 9 April, 9:00
-            ->assertSee($at(10, 10), false)        // the tablet: two hours after its last request at 8:00
+            ->get(route('portal.profile'))->assertOk()->assertSee('Safari, iOS')->assertSeeHtml($at(31, 10))->assertSeeHtml($at(40, 9))->assertSeeHtml($at(10, 10))        // the tablet: two hours after its last request at 8:00
             ->assertSee('30 days from its last use');
 
         // The same browser (its session cookie), so that the session of the page counts as this device.

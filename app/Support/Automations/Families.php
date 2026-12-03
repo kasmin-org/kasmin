@@ -42,7 +42,7 @@ class Families
                 default => $p->isOwn() ? [$person] : ($person->guardians->all() ?: [$person]),
             };
             foreach ($recipients as $r) {
-                if (! collect($entry['recipients'])->contains('id', $r->id)) {
+                if (collect($entry['recipients'])->doesntContain('id', $r->id)) {
                     $entry['recipients'][] = $r;
                 }
                 $entry['for'][$r->id][] = $person;

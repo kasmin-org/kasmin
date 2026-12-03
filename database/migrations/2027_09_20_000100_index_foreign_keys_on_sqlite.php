@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
-    private const COLUMNS = [
+    private const array COLUMNS = [
         'journal_lines' => ['journal_entry_id', 'person_id'],
         'transfer_batch_entries' => ['journal_entry_id'],
         'outgoing_payments' => ['account_id'],

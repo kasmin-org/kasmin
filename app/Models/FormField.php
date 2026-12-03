@@ -118,7 +118,7 @@ class FormField extends Model
     /** @return list<string> sub-field keys of a repeater */
     public function subFields(): array
     {
-        return array_map('strval', array_keys((array) ($this->options['fields'] ?? [])));
+        return array_map(strval(...), array_keys((array) ($this->options['fields'] ?? [])));
     }
 
     public function subFieldLabel(string $key): string

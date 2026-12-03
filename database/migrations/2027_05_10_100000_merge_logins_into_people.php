@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Person;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -29,13 +30,13 @@ return new class extends Migration
     public $withinTransaction = false;
 
     /** Tables whose rows belong to a login: their user_id becomes person_id, deleted with the person. */
-    private const OWNED = [
+    private const array OWNED = [
         'api_tokens', 'automation_approval_tokens', 'automation_approvals', 'login_tokens', 'notification_subscriptions',
         'saved_views', 'system_notification_user',
     ];
 
     /** Columns that name the login who did something: they keep their name and point to the person (empty when it is deleted). */
-    private const BY = [
+    private const array BY = [
         'advances' => ['created_by_id'], 'automation_runs' => ['decided_by_id'], 'bank_imports' => ['created_by_id'],
         'expense_claims' => ['submitted_by_id', 'decided_by_id'], 'fixed_assets' => ['created_by_id'], 'import_batches' => ['created_by_id'],
         'invoices' => ['created_by_id'], 'journal_entries' => ['created_by_id'], 'mail_template_versions' => ['changed_by_id'],
@@ -49,10 +50,10 @@ return new class extends Migration
      * Rows still to be moved hold the number of their login plus this: above every number of a login or a person, so the
      * moves never collide with a unique index (e.g. one subscription per person and topic), whatever the numbers are.
      */
-    private const OFFSET = 1_000_000_000_000;
+    private const int OFFSET = 1_000_000_000_000;
 
     /** What is moved already (system_meta): the migration continues there if it was cut off. */
-    private const PROGRESS = 'merge_logins_progress';
+    private const string PROGRESS = 'merge_logins_progress';
 
     public function up(): void
     {
@@ -156,7 +157,7 @@ return new class extends Migration
             return;
         }
         $purposes = json_decode((string) ($point->purposes ?? '[]'), true);
-        $purposes = is_array($purposes) ? array_values(array_filter($purposes, 'is_string')) : [];
+        $purposes = is_array($purposes) ? array_values(array_filter($purposes, is_string(...))) : [];
         $changes = array_filter([
             'purposes' => in_array('login', $purposes, true) ? null : json_encode([...$purposes, 'login']),
             'verified_at' => $point->verified_at === null ? $confirmed : null,
@@ -257,7 +258,7 @@ return new class extends Migration
     {
         $value = json_decode((string) DB::table('system_meta')->where('key', self::PROGRESS)->value('value'), true);
 
-        return is_array($value) ? array_map('strval', $value) : [];
+        return is_array($value) ? array_map(strval(...), $value) : [];
     }
 
     private function setProgress(string $key, string $state): void
@@ -287,7 +288,7 @@ return new class extends Migration
         foreach ($map as $loginId => $personId) {
             DB::table('audit_events')->where('actor_type', 'user')->where('actor_id', $loginId)->update(['actor_type' => 'person', 'actor_id' => $personId]);
             DB::table('audit_events')->where('subject_type', 'App\\Models\\User')->where('subject_id', $loginId)
-                ->update($personId !== null ? ['subject_type' => 'App\\Models\\Person', 'subject_id' => $personId] : ['subject_type' => null, 'subject_id' => null]);
+                ->update($personId !== null ? ['subject_type' => Person::class, 'subject_id' => $personId] : ['subject_type' => null, 'subject_id' => null]);
         }
         DB::table('audit_events')->where('actor_type', 'user')->update(['actor_type' => 'person', 'actor_id' => null]);
         DB::table('audit_events')->where('subject_type', 'App\\Models\\User')->update(['subject_type' => null, 'subject_id' => null]);

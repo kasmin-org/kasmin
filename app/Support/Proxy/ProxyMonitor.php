@@ -26,21 +26,21 @@ use Symfony\Component\HttpFoundation\IpUtils;
  * Each warning is a system notification (mailed once to the administrators) and a yellow notice on every page of the admin
  * interface and in the system status, until it is fixed; it resolves itself then.
  */
-final class ProxyMonitor
+final readonly class ProxyMonitor
 {
-    public const UNSET = 'proxy_cloudflare_unset';
+    public const string UNSET = 'proxy_cloudflare_unset';
 
-    public const UNUSED = 'proxy_cloudflare_unused';
+    public const string UNUSED = 'proxy_cloudflare_unused';
 
-    public const STALE = 'proxy_cloudflare_list';
+    public const string STALE = 'proxy_cloudflare_list';
 
     /** Cloudflare ends a request that has no answer after 100 seconds; a call of the cron job through it keeps 10 % below. */
-    public const CLOUDFLARE_BUDGET = 90;
+    public const int CLOUDFLARE_BUDGET = 90;
 
     /** At most this many recorded addresses per source are compared each night. */
-    private const CHECKED = 5000;
+    private const int CHECKED = 5000;
 
-    public function __construct(private readonly SystemNotifications $notifications) {}
+    public function __construct(private SystemNotifications $notifications) {}
 
     public static function cloudflareChosen(): bool
     {

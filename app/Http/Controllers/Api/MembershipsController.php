@@ -94,7 +94,7 @@ class MembershipsController extends ApiController
 
     private function list(Person $person, int $status = 200): JsonResponse
     {
-        $items = $person->memberships()->with('type', 'participation.event')->orderByDesc('starts_on')->orderByDesc('id')->get();
+        $items = $person->memberships()->with('type', 'participation.event')->latest('starts_on')->orderByDesc('id')->get();
 
         return response()->json(['data' => $items->map(fn (Membership $m) => [
             'id' => (int) $m->getKey(), 'type' => $m->getAttribute('membership_type_id'), 'name' => $m->type?->label(),

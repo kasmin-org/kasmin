@@ -12,7 +12,7 @@ use App\Support\Settings;
 class FormDefaults
 {
     /** Country-specific parts of the default form (SF04, SF12), by the time zone of the installation. */
-    private const COUNTRIES = [
+    private const array COUNTRIES = [
         'Europe/Vienna' => ['carriers_at', 'at_social_insurance'], 'Europe/Berlin' => ['carriers_de', 'de_health_insurance'],
         'Europe/Zurich' => ['carriers_ch', 'ch_ahv'],
     ];

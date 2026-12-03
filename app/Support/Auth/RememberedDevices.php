@@ -28,13 +28,13 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class RememberedDevices
 {
-    public const DAYS = 30;
+    public const int DAYS = 30;
 
     /** A device is renewed at its first use at least this long after the last renewal. */
     public const RENEW_AFTER_SECONDS = 24 * 60 * 60;
 
     /** The secret before a renewal still counts this long. */
-    public const GRACE_SECONDS = 120;
+    public const int GRACE_SECONDS = 120;
 
     private static bool $available = false;
 
@@ -147,6 +147,6 @@ final class RememberedDevices
         }
 
         return array_values(RememberedDevice::query()->where('person_id', $person->id)->where('expires_at', '>', now())
-            ->orderByDesc('last_used_at')->orderByDesc('id')->get()->all());
+            ->latest('last_used_at')->orderByDesc('id')->get()->all());
     }
 }

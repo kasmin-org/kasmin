@@ -102,6 +102,6 @@ class FieldLabelsTest extends TestCase
         $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.$form->id)->assertOk();
         // The internal name no longer works and is not forwarded.
         $this->get('/portal/children/'.$child->public_id.'/forms/safety_sheet')->assertNotFound();
-        $this->get('/portal/children/'.$child->public_id)->assertOk()->assertSee('/forms/'.$form->id, false)->assertDontSee('/forms/safety_sheet', false);
+        $this->get('/portal/children/'.$child->public_id)->assertOk()->assertSeeHtml('/forms/'.$form->id)->assertDontSeeHtml('/forms/safety_sheet');
     }
 }

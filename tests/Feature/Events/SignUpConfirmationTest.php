@@ -73,10 +73,7 @@ class SignUpConfirmationTest extends TestCase
     public function test_the_page_after_the_form_says_link_or_code(): void
     {
         $this->signUp();
-        $this->get('/login/code')->assertOk()
-            ->assertSee('Please confirm your e-mail address')
-            ->assertSee('You have to <strong>either</strong> click the link in the e-mail <strong>OR</strong> enter the code here.', false)
-            ->assertSee('name="code"', false);
+        $this->get('/login/code')->assertOk()->assertSee('Please confirm your e-mail address')->assertSeeHtml('You have to <strong>either</strong> click the link in the e-mail <strong>OR</strong> enter the code here.')->assertSeeHtml('name="code"');
         // The same page for a known address (a login mail went out instead): nobody learns whether it was known.
         self::loginAddress(Person::factory()->create(), 'kim@example.org');
         $this->otherBrowser();

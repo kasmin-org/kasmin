@@ -78,7 +78,7 @@ class PrintJobs
     public const LETTER_KINDS = ['letters', 'labels'];
 
     /** @var array<string, class-string<PrintJobKind>> */
-    private const KINDS = [CampFolderJobs::KIND => CampFolderJobs::class];
+    private const array KINDS = [CampFolderJobs::KIND => CampFolderJobs::class];
 
     /** The job started in this request: it needs no notification when it is done before the answer. */
     private ?int $starting = null;
@@ -185,7 +185,7 @@ class PrintJobs
         }
         DB::transaction(function () use ($job, $person) {
             $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
-            $watchers = array_map('intval', (array) $fresh->watchers);
+            $watchers = array_map(intval(...), (array) $fresh->watchers);
             if ($person->id !== $fresh->created_by_id && ! in_array($person->id, $watchers, true)) {
                 $watchers[] = $person->id;
                 $fresh->forceFill(['watchers' => $watchers])->save();
@@ -414,7 +414,7 @@ class PrintJobs
         return $this->store($job, $n, $pdf, function (array $stats) use ($ids, $printable): array {
             $stats['letters'] = (int) ($stats['letters'] ?? 0) + $printable->count();
             $stats['without_address'] = (int) ($stats['without_address'] ?? 0) + count($ids) - $printable->count();
-            $stats['printed'] = [...array_map('intval', (array) ($stats['printed'] ?? [])), ...$printable->pluck('id')->map(fn ($id) => (int) $id)->all()];
+            $stats['printed'] = [...array_map(intval(...), (array) ($stats['printed'] ?? [])), ...$printable->pluck('id')->map(fn ($id) => (int) $id)->all()];
 
             return $stats;
         });
@@ -443,7 +443,7 @@ class PrintJobs
             $counts = $stats((array) $fresh->stats);
             if ($written) {
                 // The blocks that have a PDF: joining needs every one of them (review 0.46), not just those that are there.
-                $counts['parts'] = [...array_map('intval', (array) ($counts['parts'] ?? [])), $n];
+                $counts['parts'] = [...array_map(intval(...), (array) ($counts['parts'] ?? [])), $n];
             }
             $counts['bytes'] = (int) ($counts['bytes'] ?? 0) + $size;
             $fresh->forceFill(['done' => $n + 1, 'stats' => $counts])->save();
@@ -466,7 +466,7 @@ class PrintJobs
     private function finish(PrintJob $job): PrintJob
     {
         $disk = Storage::disk('local');
-        $expected = array_map('intval', (array) ($job->stats['parts'] ?? []));
+        $expected = array_map(intval(...), (array) ($job->stats['parts'] ?? []));
         $kind = self::kind($job);
         if ($expected === []) {
             return $this->fail($job, $kind?->nothing($job) ?? (string) __($job->kind === 'labels' ? 'letters.labels.none' : 'letters.nothing'));
@@ -570,7 +570,7 @@ class PrintJobs
         if ($job->id === $this->starting) {
             return; // the page that started it shows the result itself
         }
-        $people = array_values(array_unique(array_filter([$job->created_by_id, ...array_map('intval', (array) $job->watchers)])));
+        $people = array_values(array_unique(array_filter([$job->created_by_id, ...array_map(intval(...), (array) $job->watchers)])));
         $done = $job->status === 'done';
         [$summary, $url] = self::kind($job)?->notification($job) ?? [
             (string) __('letters.jobs.'.($done ? 'notify_done' : 'notify_failed').'_'.$job->kind, ['count' => (int) ($job->stats['letters'] ?? 0)]),
@@ -621,7 +621,7 @@ class PrintJobs
         if ($everything) {
             return true;
         }
-        $ids = array_values(array_unique(array_map('intval', $job->mail_ids)));
+        $ids = array_values(array_unique(array_map(intval(...), $job->mail_ids)));
 
         return Letters::visible(OutgoingMail::query()->whereIntegerInRaw('id', $ids), false)->count() === count($ids);
     }
@@ -639,7 +639,7 @@ class PrintJobs
         }
         $count = 0;
         foreach (PrintJob::query()->whereIn('kind', self::LETTER_KINDS)->whereIn('status', [self::RUNNING, 'done'])->get() as $job) {
-            if (array_intersect($mailIds, array_map('intval', $job->mail_ids)) === []) {
+            if (array_intersect($mailIds, array_map(intval(...), $job->mail_ids)) === []) {
                 continue;
             }
             $count++;
@@ -684,7 +684,7 @@ class PrintJobs
             ->orWhere(fn ($q) => $q->where('kind', 'letters')->whereIn('status', ['done', 'expired'])))
             ->where(fn ($q) => $q->where('created_by_id', $person->id)->orWhereNotNull('watchers'))
             ->latest('id')->get(['id', 'kind', 'status', 'stats', 'finished_at', 'created_by_id', 'watchers'])
-            ->filter(fn (PrintJob $job) => $job->created_by_id === $person->id || in_array($person->id, array_map('intval', (array) $job->watchers), true))
+            ->filter(fn (PrintJob $job) => $job->created_by_id === $person->id || in_array($person->id, array_map(intval(...), (array) $job->watchers), true))
             // Review after 0.47.1: the person first, then one query for all older files (before one per file, also for the
             // files of others – every 5 seconds while a PDF ran).
             ->pipe(function (Collection $jobs) {
@@ -711,7 +711,7 @@ class PrintJobs
         if ($job->kind !== 'letters' || ! in_array($job->status, ['done', 'expired'], true) || isset($stats['marked_at'])) {
             return false;
         }
-        $ids = array_values(array_unique(array_map('intval', (array) ($stats['printed'] ?? []))));
+        $ids = array_values(array_unique(array_map(intval(...), (array) ($stats['printed'] ?? []))));
 
         return $ids !== [] && Letters::waiting()->whereIntegerInRaw('id', $ids)->exists();
     }
@@ -728,7 +728,7 @@ class PrintJobs
         foreach ($jobs as $job) {
             $stats = (array) $job->stats;
             if ($job->kind === 'letters' && in_array($job->status, ['done', 'expired'], true) && ! isset($stats['marked_at'])) {
-                $printed[$job->id] = array_values(array_unique(array_map('intval', (array) ($stats['printed'] ?? []))));
+                $printed[$job->id] = array_values(array_unique(array_map(intval(...), (array) ($stats['printed'] ?? []))));
             }
         }
         $all = array_values(array_unique(array_merge(...array_values($printed ?: [[]]))));
@@ -772,7 +772,7 @@ class PrintJobs
             $already = isset($stats['marked_at']);
             $count = 0;
             if (! $already) {
-                $count = app(Letters::class)->markPrinted(array_map('intval', (array) ($stats['printed'] ?? [])), $by);
+                $count = app(Letters::class)->markPrinted(array_map(intval(...), (array) ($stats['printed'] ?? [])), $by);
                 $stats['marked_at'] = now()->toIso8601String();
                 $stats['marked'] = $count;
                 $fresh->forceFill(['stats' => $stats])->save();
@@ -806,7 +806,7 @@ class PrintJobs
         return [
             'id' => $job->id, 'kind' => $job->kind, 'status' => $job->status, 'block' => min($job->blocks, $job->done + ($job->status === self::RUNNING ? 1 : 0)),
             'blocks' => $job->blocks, 'selected' => count($job->mail_ids), 'letters' => (int) ($stats['letters'] ?? 0), 'without_address' => (int) ($stats['without_address'] ?? 0),
-            'pages' => $stats['pages'] ?? null, 'size' => $job->size, 'options' => (array) $job->options, 'printed_ids' => array_map('intval', (array) ($stats['printed'] ?? [])),
+            'pages' => $stats['pages'] ?? null, 'size' => $job->size, 'options' => (array) $job->options, 'printed_ids' => array_map(intval(...), (array) ($stats['printed'] ?? [])),
             'marked_at' => $stats['marked_at'] ?? null, 'error' => $job->error, 'created_at' => $job->created_at?->toIso8601String(), 'finished_at' => $job->finished_at?->toIso8601String(),
             'expires_at' => $job->status === 'done' ? $job->expires_at?->toIso8601String() : null,
             // 0.47.1 (13B): the page and the API say the same – the file can be downloaded, the letters still wait for the mark.

@@ -145,7 +145,7 @@ class Payments
             if ($fresh->invoice_id !== null || ! in_array($fresh->match, [...Payment::UNCLEAR, 'other'], true)) {
                 throw new RuntimeException(__('finance.not_unclear'));
             }
-            if (! self::elsewhereAccounts($fresh)->contains('id', $account->id)) {
+            if (self::elsewhereAccounts($fresh)->doesntContain('id', $account->id)) {
                 throw new RuntimeException(__('finance.elsewhere_account'));
             }
             $day = $on !== null && $on !== '' ? Carbon::parse($on)->startOfDay() : (Period::of($fresh->paid_on)?->isClosed() === false ? $fresh->paid_on->copy() : today());

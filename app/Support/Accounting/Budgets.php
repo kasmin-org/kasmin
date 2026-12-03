@@ -112,7 +112,7 @@ final class Budgets
     /** The period before: the last one that ends before it starts. */
     public static function previous(Period $period): ?Period
     {
-        return Period::query()->whereDate('ends_on', '<', $period->starts_on->toDateString())->orderByDesc('ends_on')->first();
+        return Period::query()->whereDate('ends_on', '<', $period->starts_on->toDateString())->latest('ends_on')->first();
     }
 
     /** How many budget values a period has: planned results typed in and budgets per account (each a value), also rows that no longer count. */

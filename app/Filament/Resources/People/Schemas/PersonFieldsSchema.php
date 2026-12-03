@@ -52,9 +52,7 @@ class PersonFieldsSchema
             return false;
         }
         self::$groups ??= new WeakMap;
-        if (! isset(self::$groups[$record])) {
-            self::$groups[$record] = PersonFields::groupsOf($record);
-        }
+        self::$groups[$record] ??= PersonFields::groupsOf($record);
 
         return PersonFields::appliesTo($field, $record, self::$groups[$record]);
     }
@@ -203,7 +201,7 @@ class PersonFieldsSchema
             return ['gray', null];
         }
         $date = Carbon::parse($value)->startOfDay();
-        $today = now()->startOfDay();
+        $today = today();
         if ($date->lt($today)) {
             return ['danger', (string) __('person_fields.expired')];
         }

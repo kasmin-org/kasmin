@@ -126,7 +126,7 @@ class SafetySheetTest extends TestCase
 
         // A note the administration wrote stays when the person saves the contacts again in the portal.
         $guardian->emergencyContacts()->update(['note' => 'Only in the afternoon']);
-        $this->get('/portal/emergency-contacts')->assertSee('value="Only in the afternoon"', false);
+        $this->get('/portal/emergency-contacts')->assertSeeHtml('value="Only in the afternoon"');
         $this->post('/portal/emergency-contacts', ['contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234', 'note' => 'Only in the afternoon']]])->assertRedirect('/portal');
         $this->assertSame(['Only in the afternoon'], $guardian->emergencyContacts()->pluck('note')->all());
 

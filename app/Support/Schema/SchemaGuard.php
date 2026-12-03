@@ -121,6 +121,6 @@ class SchemaGuard
         $paths = array_merge([database_path('migrations')], $this->migrator->paths());
         $files = $this->migrator->getMigrationFiles($paths);
 
-        return array_values(array_map(fn (string $path) => $this->migrator->getMigrationName($path), $files));
+        return array_values(array_map($this->migrator->getMigrationName(...), $files));
     }
 }

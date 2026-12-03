@@ -45,7 +45,7 @@ class PortalChildController extends Controller
     public function create(Request $request): View|RedirectResponse
     {
         if (! SignUps::mayAddChildren(PortalPerson::for($request))) {
-            return redirect()->route('portal')->with('status', __('portal.add_child_closed'));
+            return to_route('portal')->with('status', __('portal.add_child_closed'));
         }
 
         return view('portal.child-create', ['genderNotes' => Settings::genderNotes()]);
@@ -76,7 +76,7 @@ class PortalChildController extends Controller
             app(Notifier::class)->event('registrations', __('portal.notify_duplicate', ['name' => $child->fullName()]), url('/admin/duplicates')); // reviewed by administrators (RG04)
         }
 
-        return redirect()->route('portal.child', $child->public_id)->with('status', __('portal.child_added'));
+        return to_route('portal.child', $child->public_id)->with('status', __('portal.child_added'));
     }
 
     public function show(Request $request, string $publicId): View
@@ -137,7 +137,7 @@ class PortalChildController extends Controller
             return back()->withErrors(['event' => $e->getMessage()]);
         }
 
-        return redirect()->route('portal.child', $child->public_id)->with('status', __('portal.registered_'.($participation->status === 'waitlist' ? 'waitlist' : 'ok')));
+        return to_route('portal.child', $child->public_id)->with('status', __('portal.registered_'.($participation->status === 'waitlist' ? 'waitlist' : 'ok')));
     }
 
     /** Conditions and questions before registering (RG05, FB01). */
@@ -187,7 +187,7 @@ class PortalChildController extends Controller
         $this->answers->save($model, $form, $values, $this->guardian($request));
         app(FieldQuestions::class)->apply($child, $form, $values, portal: true);
 
-        return redirect()->route('portal.child', $child->public_id)->with('status', __('portal.answers_saved'));
+        return to_route('portal.child', $child->public_id)->with('status', __('portal.answers_saved'));
     }
 
     /** @return array{0: Participation, 1: Form} */
@@ -277,8 +277,7 @@ class PortalChildController extends Controller
 
     private function guardian(Request $request): Person
     {
-        /** @var Person $user */
-        $user = $request->user();
+        $request->user();
         $person = PortalPerson::for($request);
         abort_if($person === null, 403);
 

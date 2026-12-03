@@ -15,7 +15,7 @@ use App\Models\Person;
 class Triggers
 {
     /** Automations that start other automations: deeper chains are cut, so they cannot run in circles. */
-    private const MAX_DEPTH = 3;
+    private const int MAX_DEPTH = 3;
 
     /** Fields of a person that can start an automation. */
     public const FIELDS = ['birth_date', 'first_name', 'last_name', 'gender'];

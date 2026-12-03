@@ -115,6 +115,6 @@ class SecurityHeadersTest extends TestCase
         $avatar = (new InitialsAvatar)->get($user);
         $this->assertStringStartsWith('data:image/svg+xml;base64,', $avatar);
         $this->assertStringContainsString('>AE</text>', (string) base64_decode(substr($avatar, 26)));
-        $this->actingAs($user)->withSession(['two_factor_passed' => true])->get('/admin')->assertOk()->assertDontSee('ui-avatars.com')->assertSee($avatar, false);
+        $this->actingAs($user)->withSession(['two_factor_passed' => true])->get('/admin')->assertOk()->assertDontSee('ui-avatars.com')->assertSeeHtml($avatar);
     }
 }

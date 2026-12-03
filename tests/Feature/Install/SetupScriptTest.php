@@ -234,7 +234,7 @@ class SetupScriptTest extends TestCase
         try {
             \ks_github_releases($limited, $session, $now + 600);
             $this->fail('still limited');
-        } catch (\KasminRateLimited $e) {
+        } catch (\KasminRateLimited) {
             $this->assertSame(0, $calls, 'not asked before the reset');
         }
         $this->assertSame(['v1.2.0'], array_column(\ks_release_list(false, null, \ks_github_releases($get, $session, $now + 1801)), 'tag'), 'after the reset');

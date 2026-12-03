@@ -266,7 +266,7 @@ class FixedAssets
         $before = $start->copy()->subDay();
         $assets = FixedAsset::query()->whereDate('acquired_on', '<=', $period->ends_on->toDateString())
             ->where(fn ($query) => $query->whereNull('disposed_on')->orWhereDate('disposed_on', '>=', $period->starts_on->toDateString()))
-            ->orderBy('acquired_on')->orderBy('id')->get();
+            ->oldest('acquired_on')->orderBy('id')->get();
         foreach ($assets as $asset) {
             $cents = $this->due($asset, $period->ends_on) - $this->due($asset, $before) - $this->bookedWithin($asset, $start, $period->ends_on);
             if ($cents > 0) {

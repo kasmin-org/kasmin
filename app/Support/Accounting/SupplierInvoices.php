@@ -205,7 +205,7 @@ class SupplierInvoices
         $sepa = $sepa && $from->money === 'bank';
         $method = $from->money === 'cash' ? 'cash' : ($sepa ? 'sepa' : 'transfer');
         if ($sepa) {
-            $missing = $list->filter(fn (SupplierInvoice $i) => ! Iban::valid((string) $i->supplier->iban))->map(fn (SupplierInvoice $i) => $i->supplier->name)->unique();
+            $missing = $list->reject(fn (SupplierInvoice $i): bool => Iban::valid((string) $i->supplier->iban))->map(fn (SupplierInvoice $i) => $i->supplier->name)->unique();
             if ($missing->isNotEmpty()) {
                 throw AccountingException::because('supplier_no_iban', ['names' => $missing->implode(', ')]);
             }
@@ -340,12 +340,12 @@ class SupplierInvoices
         $count = function (?JournalEntry $entry) use (&$made): void {
             $made += $entry !== null && $entry->wasRecentlyCreated ? 1 : 0;
         };
-        SupplierInvoice::query()->whereDate('issued_on', '>=', $start->toDateString())->orderBy('issued_on')->orderBy('id')->with('supplier')->lazy(200)
+        SupplierInvoice::query()->whereDate('issued_on', '>=', $start->toDateString())->oldest('issued_on')->orderBy('id')->with('supplier')->lazy(200)
             ->each(fn (SupplierInvoice $i) => $count($this->safely(self::text('failed', ['number' => $i->number, 'supplier' => $i->supplier->name]), fn () => $this->bookInvoice($i, null))));
         // A payment reversed later nets to nothing: neither it nor its reversal is booked afterwards.
-        SupplierPayment::query()->whereNull('reversed_on')->whereDate('paid_on', '>=', $start->toDateString())->orderBy('paid_on')->orderBy('id')->with('invoice.supplier')->lazy(200)
+        SupplierPayment::query()->whereNull('reversed_on')->whereDate('paid_on', '>=', $start->toDateString())->oldest('paid_on')->orderBy('id')->with('invoice.supplier')->lazy(200)
             ->each(fn (SupplierPayment $p) => $count($this->safely(self::text('failed_payment', ['date' => $p->paid_on->isoFormat('L'), 'supplier' => $p->invoice->supplier->name]), fn () => $this->bookPayment($p, null))));
-        SupplierInvoice::query()->where('cancelled_cents', '>', 0)->whereDate('cancelled_on', '>=', $start->toDateString())->orderBy('cancelled_on')->orderBy('id')->with('supplier')->lazy(200)
+        SupplierInvoice::query()->where('cancelled_cents', '>', 0)->whereDate('cancelled_on', '>=', $start->toDateString())->oldest('cancelled_on')->orderBy('id')->with('supplier')->lazy(200)
             ->each(fn (SupplierInvoice $i) => $count($this->safely(self::text('failed', ['number' => $i->number, 'supplier' => $i->supplier->name]), fn () => $this->bookCancellation($i, null))));
 
         return $made;

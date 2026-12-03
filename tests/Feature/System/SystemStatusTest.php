@@ -222,13 +222,11 @@ class SystemStatusTest extends TestCase
         $this->assertGreaterThanOrEqual(128, Requirements::MEMORY_MB);
 
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($this->user('administrator', 'admin@example.org'))->withSession(['two_factor_passed' => true])->get('/admin/system')->assertOk()
-            ->assertSee('data-requirements', false)->assertSee('pdo_mysql')->assertSee('exact amounts of money')
-            ->assertSee(route('admin.phpinfo'), false);
+        $this->actingAs($this->user('administrator', 'admin@example.org'))->withSession(['two_factor_passed' => true])->get('/admin/system')->assertOk()->assertSeeHtml('data-requirements')->assertSee('pdo_mysql')->assertSee('exact amounts of money')->assertSeeHtml(route('admin.phpinfo'));
         // Backups have their own page since B11.
-        $backups = $this->withSession(['two_factor_passed' => true])->get('/admin/backups')->assertOk()->assertSee('data-backups', false);
+        $backups = $this->withSession(['two_factor_passed' => true])->get('/admin/backups')->assertOk()->assertSeeHtml('data-backups');
         if (DatabaseRestore::available()) { // only on MariaDB/MySQL
-            $backups->assertSee('<strong>restore</strong>', false);
+            $backups->assertSeeHtml('<strong>restore</strong>');
         }
     }
 

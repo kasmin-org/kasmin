@@ -126,7 +126,7 @@ class PersonFieldsApiTest extends TestCase
     {
         $aid = PersonField::query()->create(['name' => 'First aid until', 'type' => 'date']);
         $rank = PersonField::query()->create(['name' => 'Rank', 'type' => 'choice', 'choices' => ['Private', 'Corporal']]);
-        $secret = PersonField::query()->create(['name' => 'Swimmer', 'type' => 'text', 'view_area' => 'safety']);
+        PersonField::query()->create(['name' => 'Swimmer', 'type' => 'text', 'view_area' => 'safety']);
         $ann = Person::factory()->create(['last_name' => 'Ash']);
         $ben = Person::factory()->create(['last_name' => 'Birch']);
         app(PersonFields::class)->setMany($ann, [$aid->id => '2027-03-01', $rank->id => 'Private']);

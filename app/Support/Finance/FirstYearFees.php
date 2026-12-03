@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  */
 final class FirstYearFees
 {
-    public const RULES = ['full', 'cutoff', 'monthly'];
+    public const array RULES = ['full', 'cutoff', 'monthly'];
 
     /**
      * The yearly fee of the membership in $year, and the share as text when it is not the whole fee.

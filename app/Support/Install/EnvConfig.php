@@ -82,11 +82,11 @@ class EnvConfig
     public const ACCOUNTING = ['KASMIN_ACCOUNTING' => 'accounting', 'KASMIN_BUDGETS' => 'budgets', 'KASMIN_COST_CENTERS' => 'cost_centers', 'KASMIN_FUNDS' => 'funds'];
 
     /** The parts of the accounting (budgets, cost centres, funds): ignored without the accounting. */
-    private const PARTS = ['KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS'];
+    private const array PARTS = ['KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS'];
 
-    private const MAIL_ACCOUNT = 'env_mail_account';
+    private const string MAIL_ACCOUNT = 'env_mail_account';
 
-    private const SENDER_PROFILE = 'env_sender_profile';
+    private const string SENDER_PROFILE = 'env_sender_profile';
 
     /** The value of a variable (or of the file in NAME_FILE); null if it is not set or empty. */
     public static function value(string $name): ?string

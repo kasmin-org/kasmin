@@ -35,12 +35,11 @@ class PortalPerLinkTest extends TestCase
     {
         $nora = $this->person('Nora', 'nora@example.org');
         Newsletter::set($nora, true, 'admin');
-        $this->actingAs($nora)->withSession(['login_scope' => 'full'])->get('/portal')->assertOk()
-            ->assertSee(route('portal.profile'))->assertDontSee('data-child', false)->assertDontSee('data-memberships', false);
+        $this->actingAs($nora)->withSession(['login_scope' => 'full'])->get('/portal')->assertOk()->assertSee(route('portal.profile'))->assertDontSeeHtml('data-child')->assertDontSeeHtml('data-memberships');
         $page = $this->actingAs($nora)->withSession(['login_scope' => 'full'])->get('/portal/profile')->assertOk()
-            ->assertSee('nora@example.org')->assertSee(route('portal.profile.export'))->assertSee('data-deletion-form', false);
+            ->assertSee('nora@example.org')->assertSee(route('portal.profile.export'))->assertSeeHtml('data-deletion-form');
         if (Newsletter::enabled()) {
-            $page->assertSee('data-newsletter', false);
+            $page->assertSeeHtml('data-newsletter');
         }
     }
 
@@ -49,13 +48,12 @@ class PortalPerLinkTest extends TestCase
         $type = MembershipType::query()->firstOrFail();
         $mia = $this->person('Mia', 'mia@example.org');
         $mia->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => '2026-01-01']);
-        $this->actingAs($mia)->withSession(['login_scope' => 'full'])->get('/portal')->assertOk()
-            ->assertSee('data-memberships', false)->assertSee($type->label())->assertSee('since 1 January 2026');
+        $this->actingAs($mia)->withSession(['login_scope' => 'full'])->get('/portal')->assertOk()->assertSeeHtml('data-memberships')->assertSee($type->label())->assertSee('since 1 January 2026');
 
         $gus = $this->person('Gus', 'gus@example.org');
         $kid = Person::factory()->create(['first_name' => 'Kid', 'last_name' => 'Example', 'birth_date' => now()->subYears(8)->toDateString()]);
         app(Guardianships::class)->add($kid, $gus, 'test');
-        $this->actingAs($gus)->withSession(['login_scope' => 'full'])->get('/portal')->assertOk()->assertSee('data-child', false)->assertSee('Kid')->assertDontSee('data-memberships', false);
+        $this->actingAs($gus)->withSession(['login_scope' => 'full'])->get('/portal')->assertOk()->assertSeeHtml('data-child')->assertSee('Kid')->assertDontSeeHtml('data-memberships');
         // The child itself cannot log in yet (minimum age) – the legal guardian sees it.
         $this->assertFalse($kid->mayLogIn());
     }

@@ -120,7 +120,7 @@ class EmergencyContacts
         foreach ($lists as [$owner, $list]) {
             // Only what changed is written: confirming the sheet unchanged changes no contacts and writes no log entry.
             $before = array_values($owner->emergencyContacts()->orderBy('sort')->get()->map(fn (EmergencyContact $c) => self::compare($c->toArray()))->all());
-            if ($before !== array_map(fn (array $r) => self::compare($r), $list)) {
+            if ($before !== array_map(self::compare(...), $list)) {
                 $this->replace($owner, $list, $source);
             }
         }

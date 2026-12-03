@@ -192,7 +192,7 @@ class AutomationResource extends Resource
      */
     private static function recipients(string $key, mixed $current = null): array
     {
-        $options = array_map('strval', (array) __($key));
+        $options = array_map(strval(...), (array) __($key));
 
         return Children::used() ? $options : array_filter($options, fn (string $value) => ! in_array($value, ['guardians', 'both'], true) || $value === $current, ARRAY_FILTER_USE_KEY);
     }
@@ -205,7 +205,7 @@ class AutomationResource extends Resource
             ->schema([
                 Select::make('type')->label(__('automations.step'))->required()->live()
                     // Invoices only by people who may make them by hand, too.
-                    ->options(fn () => collect(__('automations.steps'))->when(! Permissions::current('finance', 'edit'), fn ($c) => $c->except('invoice'))->all())
+                    ->options(fn () => collect(__('automations.steps'))->unless(Permissions::current('finance', 'edit'), fn ($c) => $c->except('invoice'))->all())
                     ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $value === 'invoice' && ! Permissions::current('finance', 'edit') ? $fail(__('automations.invoice_rights')) : null),
                 Select::make('template')->searchable()->label(__('automations.template'))->visible($is('send_mail'))->required($is('send_mail'))
                     ->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->key => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
@@ -237,7 +237,7 @@ class AutomationResource extends Resource
     public static function eventSelect(): Select
     {
         return Select::make('event_id')->searchable()->label(__('automations.event'))
-            ->options(fn () => Event::query()->orderByDesc('starts_at')->limit(50)->pluck('title', 'id')->all());
+            ->options(fn () => Event::query()->latest('starts_at')->limit(50)->pluck('title', 'id')->all());
     }
 
     public static function dryRunAction(): Action

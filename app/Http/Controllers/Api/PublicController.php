@@ -34,7 +34,7 @@ class PublicController extends Controller
      */
     public function events(Request $request): JsonResponse
     {
-        $series = array_values(array_map('intval', array_filter(explode(',', (string) (is_string($request->query('series')) ? $request->query('series') : '')), fn (string $id) => ctype_digit(trim($id)))));
+        $series = array_values(array_map(intval(...), array_filter(explode(',', (string) (is_string($request->query('series')) ? $request->query('series') : '')), fn (string $id) => ctype_digit(trim($id)))));
         $recurrence = is_string($request->query('recurrence')) && ctype_digit((string) $request->query('recurrence')) ? (int) $request->query('recurrence') : null;
         $events = Event::query()->where('public_page', true)->whereNotIn('status', ['draft', 'archived'])->where('ends_at', '>=', now())->with('roles', 'organiser', 'series')
             ->when($series !== [], fn ($q) => $q->whereIn('event_series_id', $series))->when($recurrence !== null, fn ($q) => $q->where('recurrence_id', $recurrence))

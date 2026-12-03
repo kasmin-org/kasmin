@@ -16,9 +16,9 @@ use Twig\Sandbox\SecurityPolicy;
  */
 class TemplateRenderer
 {
-    private const TAGS = ['if', 'for', 'set'];
+    private const array TAGS = ['if', 'for', 'set'];
 
-    private const FILTERS = ['escape', 'e', 'upper', 'lower', 'capitalize', 'title', 'default', 'join', 'length', 'nl2br', 'first', 'last', 'trim'];
+    private const array FILTERS = ['escape', 'e', 'upper', 'lower', 'capitalize', 'title', 'default', 'join', 'length', 'nl2br', 'first', 'last', 'trim'];
 
     /**
      * @param  array<string, mixed>  $context

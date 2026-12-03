@@ -89,7 +89,7 @@ final class Memberships
             throw ValidationException::withMessages(['ends_on' => [__('memberships.end_before_start')]]);
         }
         $ending = new Collection;
-        foreach (self::overlapping($person, $startsOn, $endsOn, null)->with('type')->orderBy('starts_on')->orderBy('id')->get() as $other) {
+        foreach (self::overlapping($person, $startsOn, $endsOn, null)->with('type')->oldest('starts_on')->orderBy('id')->get() as $other) {
             if (self::givesWay($other, $type, $startsOn, $endsOn)) {
                 continue;
             }
@@ -234,7 +234,7 @@ final class Memberships
             throw ValidationException::withMessages(['ends_on' => [__('memberships.end_before_start')]]);
         }
         $type = MembershipType::query()->find($typeId);
-        foreach (self::overlapping($person, $startsOn, $endsOn, $except)->with('type')->orderBy('starts_on')->orderBy('id')->get() as $other) {
+        foreach (self::overlapping($person, $startsOn, $endsOn, $except)->with('type')->oldest('starts_on')->orderBy('id')->get() as $other) {
             if ($type !== null && self::givesWay($other, $type, $startsOn, $endsOn)) {
                 continue;
             }

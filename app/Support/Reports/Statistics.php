@@ -32,7 +32,7 @@ class Statistics
      */
     public static function roleKeys(Event $event, mixed $choice): array
     {
-        if ($choice === null || $choice === '' || $choice === 'all') {
+        if (in_array($choice, [null, '', 'all'], true)) {
             return [];
         }
         if ($choice === 'participants') {
@@ -279,7 +279,7 @@ class Statistics
         $rows = [];
         foreach (EventSeries::query()->orderBy('name')->get() as $series) {
             $seen = [];
-            foreach (Event::query()->where('event_series_id', $series->id)->orderBy('starts_at')->get() as $event) {
+            foreach (Event::query()->where('event_series_id', $series->id)->oldest('starts_at')->get() as $event) {
                 $ids = Participation::query()->where('event_id', $event->id)->whereIn('status', ['registered', 'confirmed', 'attended'])->pluck('person_id')->unique()->all();
                 $returning = count(array_intersect($ids, $seen));
                 $rows[] = ['series' => $series->name, 'year' => (int) $event->starts_at->format('Y'), 'title' => $event->title, 'participants' => count($ids), 'returning' => $returning, 'new' => count($ids) - $returning];

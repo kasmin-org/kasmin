@@ -32,7 +32,7 @@ class PortalFormController extends Controller
         [$person, $model] = [$this->child($request, $child), $this->form($form)];
         abort_if($this->forms->status($model, $person) === 'not_applicable', 404);
         $this->forms->logView($model, $person);
-        if ($person->is($this->guardian($request)) && $this->readOnly($person, $model)) {
+        if ($person->is($this->guardian($request)) && $this->readOnly($person)) {
             return view('portal.forms.read', ['child' => $person, 'form' => $model, 'values' => $this->forms->current($model, $person)->values ?? []]);
         }
 
@@ -52,7 +52,7 @@ class PortalFormController extends Controller
     }
 
     /** Own forms: a child (with a running legal guardian) only reads them, an adult fills them in itself (SF20, V7). */
-    private function readOnly(Person $person, Form $form): bool
+    private function readOnly(Person $person): bool
     {
         return ! Audience::fillsInOwn($person);
     }
@@ -65,7 +65,7 @@ class PortalFormController extends Controller
         $contacts = $model->family_emergency_contacts && $request->boolean('contacts_shown');
         // "Add another contact" without JavaScript: back to the form with everything entered and one more empty row.
         if ($contacts && $request->has('add_contact')) {
-            return redirect()->route('portal.form.edit', [$person->public_id, $model->id])->withInput()->with('contact_rows', min(2 * EmergencyContacts::MAX, $request->integer('contacts_visible') + 1));
+            return to_route('portal.form.edit', [$person->public_id, $model->id])->withInput()->with('contact_rows', min(2 * EmergencyContacts::MAX, $request->integer('contacts_visible') + 1));
         }
         $rules = $this->forms->rules($model, $person) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
         $data = $request->validate($rules, [], $contacts ? EmergencyContacts::attributes('contacts') : []);
@@ -79,7 +79,7 @@ class PortalFormController extends Controller
         });
         $this->thank($request, $model, $person, $response);
 
-        return redirect()->route('portal.child', $person->public_id)->with('status', __('forms.saved', ['form' => $model->label()]));
+        return to_route('portal.child', $person->public_id)->with('status', __('forms.saved', ['form' => $model->label()]));
     }
 
     /** Thank-you mail for the safety sheet; the summary only if the legal guardian asks for it (SF18, SF19). */
@@ -131,13 +131,12 @@ class PortalFormController extends Controller
             }
         }
 
-        return redirect()->route('portal')->with('status', __('forms.emergency_saved'));
+        return to_route('portal')->with('status', __('forms.emergency_saved'));
     }
 
     private function guardian(Request $request): Person
     {
-        /** @var Person $user */
-        $user = $request->user();
+        $request->user();
         $person = PortalPerson::for($request);
         abort_if($person === null, 403);
 
@@ -150,7 +149,7 @@ class PortalFormController extends Controller
 
         // Children may see their forms but not change them (SF20); adults fill in their own (V7).
         if ($person->public_id === $publicId) {
-            abort_if($this->readOnly($person, $this->form((string) $request->route('form'))) && ! $request->isMethod('GET'), 403);
+            abort_if($this->readOnly($person) && ! $request->isMethod('GET'), 403);
 
             return $person;
         }

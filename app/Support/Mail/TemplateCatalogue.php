@@ -15,7 +15,7 @@ class TemplateCatalogue
     public const NEEDS_VALUE = ['equals', 'not_equals', 'greater', 'less'];
 
     /** The names of all children, joined with commas and "and" – as the standard templates do it. */
-    private const CHILDREN = '{% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} %and% {% elseif not loop.last %}, {% endif %}{% endfor %}';
+    private const string CHILDREN = '{% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} %and% {% elseif not loop.last %}, {% endif %}{% endfor %}';
 
     /**
      * @param  string|null  $templateGroup  group of the template (MailTemplate::GROUPS): only its placeholders; null = all
@@ -69,7 +69,7 @@ class TemplateCatalogue
         foreach (array_keys(is_array($value['fields'] ?? null) ? $value['fields'] : []) as $key) {
             $key = (string) $key;
             $access = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $key) === 1 ? '.'.$key : "['".$key."']";
-            $result[$path.'.fields'.$access."|default('')"] = $prefix.(string) __('mail.placeholders.person_field', ['field' => trim((string) $value['fields'][$key], '[]')]);
+            $result[$path.'.fields'.$access."|default('')"] = $prefix.__('mail.placeholders.person_field', ['field' => trim((string) $value['fields'][$key], '[]')]);
         }
 
         return $result;
@@ -89,7 +89,7 @@ class TemplateCatalogue
         }
         $labels = Placeholders::answerFields();
         $answers = [];
-        foreach (array_map('strval', array_keys($value['answers'])) as $key) {
+        foreach (array_map(strval(...), array_keys($value['answers'])) as $key) {
             // Keys of older versions may hold a dash or start with a digit; Twig reads them in brackets.
             $path = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $key) === 1 ? '.'.$key : "['".$key."']";
             $answers[$group.'.answers'.$path."|default('')"] = (string) __('mail.placeholders.answer', ['field' => $labels[$key] ?? $key]);
@@ -139,7 +139,7 @@ class TemplateCatalogue
      */
     public static function condition(string $field, string $operator, ?string $value, string $then, ?string $otherwise = null, ?string $templateGroup = null): string
     {
-        if (! in_array($field, array_merge(...array_map('array_keys', array_values(self::fields($templateGroup)))), true) || ! in_array($operator, self::OPERATORS, true)) {
+        if (! in_array($field, array_merge(...array_map(array_keys(...), array_values(self::fields($templateGroup)))), true) || ! in_array($operator, self::OPERATORS, true)) {
             throw new MailException('Unknown field or comparison.');
         }
         $value = trim((string) $value);

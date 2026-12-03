@@ -215,7 +215,7 @@ class GlobalSettingsPage extends SettingsPage
      */
     public function switchOnCostCentersAction(): Action
     {
-        $preview = fn ($get) => app(CostCenterSwitch::class)->preview(array_values(array_map('intval', (array) ($get('create') ?? []))));
+        $preview = fn ($get) => app(CostCenterSwitch::class)->preview(array_values(array_map(intval(...), (array) ($get('create') ?? []))));
 
         return Action::make('switchOnCostCenters')->label(__('accounting.cost_center_switch.action'))->icon('heroicon-o-squares-plus')->color('gray')
             ->visible(fn () => Permissions::administrator() && Accounting::used() && ! Accounting::costCenters())
@@ -231,7 +231,7 @@ class GlobalSettingsPage extends SettingsPage
             ->action(function (array $data) {
                 $person = auth()->user();
                 // Refused (e.g. switched on meanwhile by somebody else): the reason is shown, nothing changes.
-                $done = CostCenterResource::attempt(fn () => app(CostCenterSwitch::class)->switchOn(array_values(array_map('intval', (array) ($data['create'] ?? []))), $person instanceof Person ? $person : null));
+                $done = CostCenterResource::attempt(fn () => app(CostCenterSwitch::class)->switchOn(array_values(array_map(intval(...), (array) ($data['create'] ?? []))), $person instanceof Person ? $person : null));
                 if ($done === null) {
                     $this->redirect(static::getUrl());
 

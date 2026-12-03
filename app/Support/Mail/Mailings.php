@@ -42,7 +42,7 @@ class Mailings
         }
         if (! empty($r['event_id'])) {
             $ids = $ids->merge(Participation::query()->where('event_id', $r['event_id'])
-                ->when(! empty($r['statuses'] ?? []), fn ($q) => $q->whereIn('status', $r['statuses'] ?? []))->pluck('person_id'));
+                ->unless(empty($r['statuses'] ?? []), fn ($q) => $q->whereIn('status', $r['statuses'] ?? []))->pluck('person_id'));
         }
 
         return Person::query()->whereIn('id', $ids->unique())->with(['guardians'])->get();
@@ -72,7 +72,7 @@ class Mailings
         if ($seriesId !== null) {
             $optedOut = [...$optedOut, ...Optouts::people('optout_series', (int) $seriesId)];
         }
-        $groupIds = array_map('intval', $mailing->recipients['group_ids'] ?? []);
+        $groupIds = array_map(intval(...), $mailing->recipients['group_ids'] ?? []);
         if (count($groupIds) === 1 && empty($mailing->recipients['event_id'])) {
             $optedOut = [...$optedOut, ...Optouts::people('optout_group', $groupIds[0])];
         }
@@ -134,7 +134,7 @@ class Mailings
         if (empty($r['event_id']) || Settings::get('own_registrations') === 'visible') {
             return [];
         }
-        $own = Participation::query()->where('event_id', $r['event_id'])->when(! empty($r['statuses'] ?? []), fn ($q) => $q->whereIn('status', $r['statuses'] ?? []))->get()
+        $own = Participation::query()->where('event_id', $r['event_id'])->unless(empty($r['statuses'] ?? []), fn ($q) => $q->whereIn('status', $r['statuses'] ?? []))->get()
             ->groupBy('person_id')->filter(fn ($rows) => $rows->every(fn (Participation $p) => $p->isOwn()))->keys()->map(fn ($id) => (int) $id);
         $other = collect($r['person_ids'] ?? []);
         foreach (empty($r['group_ids']) ? [] : Group::query()->whereIn('id', $r['group_ids'])->get() as $group) {

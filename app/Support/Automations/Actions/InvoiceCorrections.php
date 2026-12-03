@@ -34,7 +34,7 @@ class InvoiceCorrections implements Action
 
     public function execute(Automation $automation, array $item, ?Event $event): string
     {
-        [$eventId, $invoiceId] = array_map('intval', explode(':', $item['key']));
+        [$eventId, $invoiceId] = array_map(intval(...), explode(':', $item['key']));
         $e = Event::query()->find($eventId);
         $invoice = Invoice::query()->whereIn('status', ['issued', 'partially_paid', 'paid'])->find($invoiceId);
         if ($e === null || $invoice === null) {

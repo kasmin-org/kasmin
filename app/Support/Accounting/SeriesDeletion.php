@@ -20,9 +20,9 @@ use Illuminate\Support\Facades\DB;
  * @phpstan-import-type Move from CostCenterMoves
  * @phpstan-import-type Sums from CostCenterMoves
  */
-final class SeriesDeletion
+final readonly class SeriesDeletion
 {
-    public function __construct(private readonly CostCenterMoves $moves) {}
+    public function __construct(private CostCenterMoves $moves) {}
 
     /**
      * What deleting does: the number of events, the cost centre they leave and the one they book on then, and the lines

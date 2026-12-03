@@ -62,7 +62,7 @@ class EventSeriesResource extends Resource
 
     public static function canDeleteAtOnce(Model $record): bool
     {
-        return static::mayEdit() && ! ($record instanceof EventSeries && $record->bindsEvents());
+        return static::mayEdit() && (!$record instanceof EventSeries || !$record->bindsEvents());
     }
 
     public static function getRelations(): array

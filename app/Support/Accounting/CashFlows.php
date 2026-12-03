@@ -45,7 +45,7 @@ use Illuminate\Support\Facades\DB;
 final class CashFlows
 {
     /** The party of the outgoing lines of the statement on "Unclear payments" (Q29): their own open item, never a person. */
-    private const OUTGOING_LINES = -1;
+    private const int OUTGOING_LINES = -1;
 
     /** @var array<string, list<Chunk>> pool ("account:person") => what its balance stands for */
     private array $pools = [];
@@ -149,7 +149,7 @@ final class CashFlows
     private function entry(array $entry, array $lines, bool $inPeriod): void
     {
         // The documents a booking names: its receipt numbers ("2027-014, 2027-015"); a credit note the invoice it cancels.
-        $tags = isset($this->cancels[$entry['id']]) ? [$this->cancels[$entry['id']]] : $this->added[$entry['id']] ?? array_values(array_filter(array_map('trim', explode(',', (string) $entry['receipt'])), fn (string $tag) => $tag !== ''));
+        $tags = isset($this->cancels[$entry['id']]) ? [$this->cancels[$entry['id']]] : $this->added[$entry['id']] ?? array_values(array_filter(array_map(trim(...), explode(',', (string) $entry['receipt'])), fn (string $tag) => $tag !== ''));
         $money = 0;
         $hasMoney = false;
         foreach ($lines as $line) {

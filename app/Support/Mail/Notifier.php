@@ -65,7 +65,7 @@ class Notifier
                     continue;
                 }
                 $since = $sub->last_sent_at ?? now()->subDays($sub->frequency === 'weekly' ? 7 : 1);
-                array_push($events, ...NotificationEvent::query()->where('topic', $sub->topic)->whereNull('person_id')->where('created_at', '>', $since)->orderBy('created_at')->get()
+                array_push($events, ...NotificationEvent::query()->where('topic', $sub->topic)->whereNull('person_id')->where('created_at', '>', $since)->oldest()->get()
                     ->filter(fn (NotificationEvent $e) => self::mayRead($person, $e))->all());
                 $sub->forceFill(['last_sent_at' => now()])->save();
             }

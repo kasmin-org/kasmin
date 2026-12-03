@@ -48,10 +48,10 @@ class BankAndPayoutsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const MAPPING = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y'];
+    private const array MAPPING = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y'];
 
     /** Paying out releases money: finance:write and approvals:decide (Q43). */
-    private const PAYOUT = ['finance:read', 'finance:write', 'approvals:decide'];
+    private const array PAYOUT = ['finance:read', 'finance:write', 'approvals:decide'];
 
     private BankReconciliation $bank;
 
@@ -574,7 +574,7 @@ class BankAndPayoutsTest extends TestCase
     public function test_an_incoming_payment_is_ignored_via_rest_and_mcp_as_in_the_admin_interface(): void
     {
         $this->import(['06.07.2027;61,70;Wrong statement;Somebody;', '07.07.2027;25,00;Wrong statement;Somebody;', '08.07.2027;5,00;Other;Somebody;']);
-        [$first, $second, $third] = Payment::query()->orderBy('paid_on')->get()->all();
+        [$first, $second, $third] = Payment::query()->oldest('paid_on')->get()->all();
         $this->assertSame([9170, 9170], [$this->balance('bank'), -$this->balance('suspense')]);
 
         $this->withToken($this->token(['finance:read']))->postJson('/api/v1/payments/'.$first->id.'/ignore')->assertForbidden();

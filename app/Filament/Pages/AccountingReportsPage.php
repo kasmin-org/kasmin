@@ -87,7 +87,7 @@ class AccountingReportsPage extends Page
             $this->report = 'balance'; // a link to the budget while "Use budgets" is off (0.39)
         }
         $this->account = request()->integer('account') ?: null;
-        $current = Period::of(now()) ?? Period::query()->orderByDesc('ends_on')->first();
+        $current = Period::of(now()) ?? Period::query()->latest('ends_on')->first();
         $this->period = $current?->id;
         $this->day = now()->toDateString();
         $this->from = $current?->starts_on->toDateString() ?? now()->startOfYear()->toDateString();
@@ -134,7 +134,7 @@ class AccountingReportsPage extends Page
     /** @return list<Action> */
     protected function getHeaderActions(): array
     {
-        $periods = fn () => Period::query()->orderByDesc('starts_on')->pluck('name', 'id')->all();
+        $periods = fn () => Period::query()->latest('starts_on')->pluck('name', 'id')->all();
 
         return [
             Action::make('pack')->label(__('statements.pack.action'))->icon('heroicon-o-document-text')->color('gray')
@@ -213,7 +213,7 @@ class AccountingReportsPage extends Page
         return [
             'journalParts' => $this->journalParts(),
             'table' => $this->table(),
-            'periods' => Period::query()->orderByDesc('starts_on')->pluck('name', 'id')->all(),
+            'periods' => Period::query()->latest('starts_on')->pluck('name', 'id')->all(),
             'centers' => Accounting::costCenters() ? CostCenter::query()->orderBy('name')->pluck('name', 'id')->all() : [],
             'accounts' => Account::query()->orderBy('sort')->get()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all(),
         ];

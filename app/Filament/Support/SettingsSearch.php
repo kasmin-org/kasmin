@@ -37,13 +37,13 @@ final class SettingsSearch
      *
      * @var list<class-string>
      */
-    public const PAGES = [
+    public const array PAGES = [
         GlobalSettingsPage::class, OrganisationSettingsPage::class, MailAccountResource::class, NewsletterSettingsPage::class,
         InvoiceSettingsPage::class, AccountingSettingsPage::class, PrivacyPage::class,
     ];
 
     /** At most this many results from other pages. */
-    public const MAX_RESULTS = 8;
+    public const int MAX_RESULTS = 8;
 
     /**
      * The whole index of the current language (cached).

@@ -190,7 +190,7 @@ class FinanceController extends ApiController
         $this->scope('finance:read');
         $data = $request->validate(['match' => ['sometimes', 'nullable', 'string', 'max:20']]);
         $page = Payment::query()->with('invoice', 'suggestedInvoice', 'payer', 'bookedAccount')->when($data['match'] ?? null, fn ($q, $m) => $q->where('match', $m))
-            ->orderByDesc('paid_on')->orderByDesc('id')->paginate($this->perPage());
+            ->latest('paid_on')->orderByDesc('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (Payment $p) => self::payment($p))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
@@ -266,7 +266,7 @@ class FinanceController extends ApiController
         $page = ArchivedInvoice::query()->with('person')
             ->when($data['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('number', 'like', "%{$s}%")->orWhere('payer_name', 'like', "%{$s}%")))
             ->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
-            ->orderByDesc('issued_on')->orderByDesc('id')->paginate($this->perPage());
+            ->latest('issued_on')->orderByDesc('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (ArchivedInvoice $i) => [
             'id' => $i->id, 'number' => $i->number, 'issued_on' => $i->issued_on?->toDateString(), 'payer' => $i->payer_name, 'person' => $i->person?->public_id,

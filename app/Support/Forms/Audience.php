@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class Audience
 {
-    public const VALUES = ['all', 'children', 'adults', 'groups'];
+    public const array VALUES = ['all', 'children', 'adults', 'groups'];
 
     /** Represented by legal guardians: at least one running guardianship, while children and legal guardians are used. */
     public static function isChild(Person $person): bool
@@ -47,7 +47,7 @@ final class Audience
     /** @return list<int> the groups of a form for groups (read once per form: lists ask for every person, review 0.43 F5) */
     public static function groupIds(Form $form): array
     {
-        return array_values(array_map('intval', $form->loadMissing('groups')->groups->modelKeys()));
+        return array_values(array_map(intval(...), $form->loadMissing('groups')->groups->modelKeys()));
     }
 
     /**
@@ -60,7 +60,7 @@ final class Audience
      */
     public static function setGroups(Form $form, string $appliesTo, array $groupIds, string $errorKey = 'groups'): void
     {
-        $groupIds = $appliesTo === 'groups' ? array_values(array_unique(array_map('intval', $groupIds))) : [];
+        $groupIds = $appliesTo === 'groups' ? array_values(array_unique(array_map(intval(...), $groupIds))) : [];
         if ($appliesTo === 'groups' && $groupIds === []) {
             throw ValidationException::withMessages([$errorKey => (string) __('person_fields.groups_needed')]);
         }
@@ -83,6 +83,6 @@ final class Audience
     /** @return array<string, string> value => label */
     public static function options(): array
     {
-        return array_map('strval', (array) __('admin.form.applies_to_options'));
+        return array_map(strval(...), (array) __('admin.form.applies_to_options'));
     }
 }

@@ -32,7 +32,7 @@ class JournalExport
         'Buchungstext', 'KOST1 - Kostenstelle', 'Kontobezeichnung', 'Gegenkontobezeichnung', 'Fonds', 'Person', 'Buchungsnummer', 'Buchungsart', 'Veranstaltung'];
 
     /** Lengths the DATEV import accepts. */
-    private const MAX = ['receipt' => 36, 'text' => 60, 'cost_center' => 36];
+    private const array MAX = ['receipt' => 36, 'text' => 60, 'cost_center' => 36];
 
     /**
      * The rows of an export with their header.
@@ -67,7 +67,7 @@ class JournalExport
         $table = $this->table($from, $to, $layout, $names);
         $handle = fopen('php://temp', 'r+') ?: throw new RuntimeException('No temporary file');
         foreach ([$table['headers'], ...$table['rows']] as $row) {
-            fputcsv($handle, array_map(fn (string $value) => ListExport::safe($value), $row), ';', '"', '', $layout === 'bmd_datev' ? "\r\n" : "\n");
+            fputcsv($handle, array_map(ListExport::safe(...), $row), ';', '"', '', $layout === 'bmd_datev' ? "\r\n" : "\n");
         }
         rewind($handle);
         $content = (string) stream_get_contents($handle);

@@ -15,10 +15,10 @@ use App\Models\ApiToken;
  */
 final class TokenScopes
 {
-    public const COLUMNS = ['read', 'write', 'admin'];
+    public const array COLUMNS = ['read', 'write', 'admin'];
 
     /** @var array<string, array{read: list<string>, write: list<string>, admin: list<string>}> area => column => scopes */
-    public const AREAS = [
+    public const array AREAS = [
         'people' => ['read' => ['people:read'], 'write' => ['people:write', 'import:write'], 'admin' => ['logins:write', 'privacy:write']],
         'events' => ['read' => ['events:read'], 'write' => ['events:write'], 'admin' => []],
         'health' => ['read' => ['health:read'], 'write' => ['health:write'], 'admin' => []],
@@ -29,10 +29,10 @@ final class TokenScopes
     ];
 
     /** Never set by "Global / everything" or the box of a whole area – only by their own tick, with a warning. */
-    public const PROTECTED = ['health:read', 'health:write', 'finance:sepa'];
+    public const array PROTECTED = ['health:read', 'health:write', 'finance:sepa'];
 
     /** The areas whose rows show a warning (all of their scopes or one are protected). */
-    public const WARNINGS = ['health', 'finance'];
+    public const array WARNINGS = ['health', 'finance'];
 
     /**
      * Presets that fill in the ticks (they can be changed afterwards); none has health data or SEPA. The assistant also
@@ -40,13 +40,13 @@ final class TokenScopes
      *
      * @var array<string, list<string>>
      */
-    public const PRESETS = [
+    public const array PRESETS = [
         'read_only' => ['people:read', 'events:read', 'finance:read', 'mail:read', 'automations:read', 'audit:read'],
         'website' => ['events:read'],
         'assistant' => ['people:read', 'events:read', 'finance:read', 'mail:read', 'automations:read', 'automations:run'],
     ];
 
-    public const MCP_PRESETS = ['assistant'];
+    public const array MCP_PRESETS = ['assistant'];
 
     /** The area of a scope. */
     public static function areaOf(string $scope): ?string
@@ -71,7 +71,7 @@ final class TokenScopes
      */
     public static function complete(array $scopes): array
     {
-        $scopes = array_values(array_intersect(ApiToken::SCOPES, array_map('strval', $scopes)));
+        $scopes = array_values(array_intersect(ApiToken::SCOPES, array_map(strval(...), $scopes)));
         foreach (self::AREAS as $columns) {
             if (array_intersect($scopes, [...$columns['write'], ...$columns['admin']]) !== []) {
                 $scopes = [...$scopes, ...$columns['read']];
@@ -110,7 +110,7 @@ final class TokenScopes
      */
     public static function summary(array $scopes, bool $mcp = false, ?string $locale = null): string
     {
-        $scopes = array_values(array_intersect(ApiToken::SCOPES, array_map('strval', $scopes)));
+        $scopes = array_values(array_intersect(ApiToken::SCOPES, array_map(strval(...), $scopes)));
         if ($scopes === []) {
             return (string) __('api.grid.summary.nothing', [], $locale);
         }

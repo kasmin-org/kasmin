@@ -28,13 +28,13 @@ use Illuminate\Support\Facades\DB;
  * identity) are never on it: the list goes round the room. Optionally one part per group of people (e.g. the groups of
  * a garden colony), with the members of the groups who are not registered, and empty rows for people who come unannounced.
  */
-final class AttendanceList
+final readonly class AttendanceList
 {
-    public const STANDARD = ['role', 'status', 'birth_date', 'age', 'gender', 'guardians', 'phone', 'email', 'address'];
+    public const array STANDARD = ['role', 'status', 'birth_date', 'age', 'gender', 'guardians', 'phone', 'email', 'address'];
 
-    public const MAX_BLANK = 50;
+    public const int MAX_BLANK = 50;
 
-    public function __construct(private readonly RegistrationAnswers $answers, private readonly PersonFields $personFields) {}
+    public function __construct(private RegistrationAnswers $answers, private PersonFields $personFields) {}
 
     /**
      * The columns that can be chosen for the event: key => name. Keys: the standard ones, "field:<id>" for a custom field,

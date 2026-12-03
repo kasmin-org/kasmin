@@ -41,11 +41,10 @@ class PortalController extends Controller
             'sheets' => $person !== null ? $this->sheets($person) : [],
             'pay' => InvoicePdf::organisation(),
             // Not in the preview of somebody else's portal.
-            'teamEvents' => $person !== null && $user->id === $person->id ? Event::query()->whereIn('id', PortalTeamController::events($user))->orderBy('starts_at')->get() : collect(),
+            'teamEvents' => $person !== null && $user->id === $person->id ? Event::query()->whereIn('id', PortalTeamController::events($user))->oldest('starts_at')->get() : collect(),
             'expenses' => $person !== null && $user->id === $person->id && PortalExpensesController::mayUse($person),
             // Members see their memberships (V17: what the portal shows depends on the links of the person).
-            'memberships' => $person !== null ? $person->memberships()->with('type')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->subYear()->toDateString()))
-                ->orderByDesc('starts_on')->get() : collect(),
+            'memberships' => $person?->memberships()->with('type')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->subYear()->toDateString()))->latest('starts_on')->get() ?? collect(),
             'limited' => $request->session()->get('login_scope') === 'limited',
         ]);
     }
@@ -61,8 +60,7 @@ class PortalController extends Controller
     /** A mail that was sent to the logged-in person (ML02). */
     public function mail(Request $request, string $uuid): View
     {
-        /** @var Person $user */
-        $user = $request->user();
+        $request->user();
         $mail = OutgoingMail::query()->where('kind', '!=', 'notification')->where('uuid', $uuid)->where('person_id', PortalPerson::for($request)?->id)->firstOrFail();
 
         return view('portal.mail', ['mail' => $mail]);

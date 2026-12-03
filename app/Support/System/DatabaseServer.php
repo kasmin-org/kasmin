@@ -96,7 +96,7 @@ class DatabaseServer
         $parts[] = __('system.database_version.who', $values, $locale);
         $parts[] = __('system.database_version.update_refused', $values, $locale);
 
-        return implode(' ', array_map('strval', $parts));
+        return implode(' ', array_map(strval(...), $parts));
     }
 
     /** The text of the check, e.g. "Database: MariaDB 10.6.28 (needed: MariaDB 10.11 or MySQL 8.4)". */

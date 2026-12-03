@@ -178,7 +178,7 @@ class FlatRates
         }
         $others = Event::query()->where('event_series_id', $event->getAttribute('event_series_id'))->whereKeyNot($event->id)->where('is_template', false)->whereHas('flatRates');
 
-        return (clone $others)->where('starts_at', '<', $event->starts_at)->orderByDesc('starts_at')->first() ?? $others->orderByDesc('starts_at')->first();
+        return (clone $others)->where('starts_at', '<', $event->starts_at)->latest('starts_at')->first() ?? $others->latest('starts_at')->first();
     }
 
     /**

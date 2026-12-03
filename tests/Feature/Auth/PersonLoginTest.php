@@ -390,7 +390,7 @@ class PersonLoginTest extends TestCase
 
         // MCP: lock and unlock need logins:write and approvals:decide; reading the login people:read.
         Settings::set('ai_processing', 'non_confidential');
-        $mcp = fn (array $scopes) => ApiToken::issue($ada, 'assistant', array_values(array_map('strval', $scopes)), true)['plain'];
+        $mcp = fn (array $scopes) => ApiToken::issue($ada, 'assistant', array_values(array_map(strval(...), $scopes)), true)['plain'];
         $call = function (string $token, string $tool, array $arguments) {
             $this->app['auth']->forgetGuards();
 
@@ -495,14 +495,14 @@ class PersonLoginTest extends TestCase
     public function test_a_person_asks_for_the_deletion_in_the_portal(): void
     {
         $robin = $this->person('Robin', 'robin@example.org');
-        $this->actingAs($robin)->withSession(['login_scope' => 'full'])->get('/portal/profile')->assertOk()->assertSee('data-deletion-form', false)->assertSee('Copy of my data');
+        $this->actingAs($robin)->withSession(['login_scope' => 'full'])->get('/portal/profile')->assertOk()->assertSeeHtml('data-deletion-form')->assertSee('Copy of my data');
         $this->actingAs($robin)->withSession(['login_scope' => 'full'])->post(route('portal.profile.deletion'), [])->assertSessionHasErrors('confirm');
         $this->actingAs($robin)->withSession(['login_scope' => 'full'])->post(route('portal.profile.deletion'), ['confirm' => '1'])->assertRedirect()->assertSessionHas('status');
         $this->actingAs($robin)->withSession(['login_scope' => 'full'])->post(route('portal.profile.deletion'), ['confirm' => '1'])->assertRedirect();
         $this->assertSame(1, DB::table('consents')->where('person_id', $robin->id)->where('kind', 'deletion_request')->where('source', 'portal')->count(), 'asked once until it is done');
         $this->assertTrue(app(Privacy::class)->openRequests()->contains('id', $robin->id));
         $this->assertDatabaseHas('audit_events', ['action' => 'privacy.deletion_requested', 'subject_id' => $robin->id]);
-        $this->actingAs($robin)->withSession(['login_scope' => 'full'])->get('/portal/profile')->assertSee('data-deletion-requested', false)->assertDontSee('data-deletion-form', false);
+        $this->actingAs($robin)->withSession(['login_scope' => 'full'])->get('/portal/profile')->assertSeeHtml('data-deletion-requested')->assertDontSeeHtml('data-deletion-form');
         // A link from a mail is not enough (limited session).
         $sam = $this->person('Sam', 'sam@example.org');
         $this->actingAs($sam)->withSession(['login_scope' => 'limited'])->post(route('portal.profile.deletion'), ['confirm' => '1'])->assertRedirect(route('step-up'));
@@ -533,7 +533,7 @@ class PersonLoginTest extends TestCase
             $response = $this->post('/login', ['email' => $email]);
             $answers[] = [$response->getStatusCode(), $response->headers->get('Location'), session('status')];
         }
-        $this->assertCount(1, array_unique(array_map('serialize', $answers)));
+        $this->assertCount(1, array_unique(array_map(serialize(...), $answers)));
         $this->assertSame(0, OutgoingMail::query()->count());
         $this->assertFalse(ContactPoint::query()->where('value', 'nobody@example.org')->exists());
     }

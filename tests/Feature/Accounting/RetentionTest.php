@@ -231,7 +231,7 @@ class RetentionTest extends TestCase
 
         // The person sees it in the portal.
         $login = self::loginAddress($kim->person_id, 'kim@example.org');
-        $this->actingAs($login)->get('/portal/expenses')->assertOk()->assertSee('data-receipt-deleted', false)->assertSee('Receipt deleted after the retention period on 01/01/2035');
+        $this->actingAs($login)->get('/portal/expenses')->assertOk()->assertSeeHtml('data-receipt-deleted')->assertSee('Receipt deleted after the retention period on 01/01/2035');
     }
 
     public function test_iban_copies_after_a_number_of_days_and_kept_for_good(): void

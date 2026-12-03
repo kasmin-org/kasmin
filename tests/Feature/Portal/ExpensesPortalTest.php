@@ -56,7 +56,7 @@ class ExpensesPortalTest extends TestCase
     {
         $this->actingAs($this->kim)->get('/portal')->assertOk()->assertSee('Expenses and advances');
         $page = $this->actingAs($this->kim)->get('/portal/expenses')->assertOk();
-        $page->assertSee('enctype="multipart/form-data"', false)->assertSee('accept="image/*,application/pdf"', false)->assertSee('No IBAN saved yet.');
+        $page->assertSeeHtml('enctype="multipart/form-data"')->assertSeeHtml('accept="image/*,application/pdf"')->assertSee('No IBAN saved yet.');
 
         $this->actingAs($this->kim)->post('/portal/expenses', [
             'date' => now()->subDay()->toDateString(), 'amount' => '61.70', 'purpose' => 'Craft material',
@@ -74,7 +74,7 @@ class ExpensesPortalTest extends TestCase
         $this->actingAs($this->kim)->post('/portal/expenses', ['kind' => 'Travel allowance per event', 'date' => now()->toDateString(), 'quantity' => '1'])
             ->assertSessionHasErrors(['amount', 'purpose', 'receipt']);
         $this->assertSame(0, ExpenseClaim::query()->where('flat', true)->count());
-        $this->actingAs($this->kim)->get('/portal/expenses')->assertDontSee('name="kind"', false)->assertDontSee('name="quantity"', false);
+        $this->actingAs($this->kim)->get('/portal/expenses')->assertDontSeeHtml('name="kind"')->assertDontSeeHtml('name="quantity"');
     }
 
     public function test_everybody_sees_only_their_own_claims_and_receipts(): void
@@ -89,7 +89,7 @@ class ExpensesPortalTest extends TestCase
         $this->assertFalse($other->refresh()->waived);
         $this->actingAs($this->kim)->post(route('portal.expenses.waive', $own->id))->assertRedirect(route('portal.expenses'));
         $this->assertTrue($own->refresh()->waived);
-        $this->actingAs($this->kim)->get('/portal/expenses')->assertSee('data-waived', false)->assertDontSee('Waive the refund (donation)');
+        $this->actingAs($this->kim)->get('/portal/expenses')->assertSeeHtml('data-waived')->assertDontSee('Waive the refund (donation)');
 
         // Not for people without a role in the team, and not with a login link from a mail only.
         $guardian = $this->member('Alex', 'Ash', team: false);

@@ -24,7 +24,7 @@ class DeferralsController extends AccountingController
     {
         $this->scope('finance:read');
 
-        return response()->json(['data' => array_map(fn (array $row) => AccountingPresenter::deferral($row), app(Deferrals::class)->overview())]);
+        return response()->json(['data' => array_map(AccountingPresenter::deferral(...), app(Deferrals::class)->overview())]);
     }
 
     /**

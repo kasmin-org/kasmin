@@ -62,7 +62,7 @@ class MoneyAccountsPage extends Page
             $typed = $this->statement[$account->id] ?? null;
             $statement = $typed !== null && $typed !== '' ? (int) round(((float) str_replace(',', '.', $typed)) * 100) : null;
             $rows[] = ['account' => $account, 'balance' => Money::format($balance), 'difference' => $statement !== null ? Money::format($statement - $balance) : null, 'matches' => $statement === $balance,
-                'funds' => $funds, 'funds_difference' => $funds !== [] ? Money::format($balance - array_sum(array_column($funds, 'balance'))) : null, 'money' => fn (int $c) => Money::format($c)];
+                'funds' => $funds, 'funds_difference' => $funds !== [] ? Money::format($balance - array_sum(array_column($funds, 'balance'))) : null, 'money' => Money::format(...)];
         }
 
         return ['rows' => $rows, 'unclear' => $this->unclear()];

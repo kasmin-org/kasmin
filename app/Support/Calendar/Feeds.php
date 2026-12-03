@@ -24,14 +24,14 @@ use Illuminate\Database\Eloquent\Collection;
 final class Feeds
 {
     /** Events that ended this many days ago are still in the feeds. */
-    public const PAST_DAYS = 90;
+    public const int PAST_DAYS = 90;
 
     /** At most this many events in a feed. */
-    public const LIMIT = 500;
+    public const int LIMIT = 500;
 
-    private const TAKING_PART = ['registered', 'confirmed', 'attended'];
+    private const array TAKING_PART = ['registered', 'confirmed', 'attended'];
 
-    private const TENTATIVE = ['requested', 'waitlist', 'offered'];
+    private const array TENTATIVE = ['requested', 'waitlist', 'offered'];
 
     /**
      * @param  list<int>  $series
@@ -43,7 +43,7 @@ final class Feeds
             ->where('ends_at', '>=', $upcoming ? now() : now()->subDays(self::PAST_DAYS))
             ->when($series !== [], fn (Builder $q) => $q->whereIn('event_series_id', $series))
             ->when($recurrence !== null, fn (Builder $q) => $q->where('recurrence_id', $recurrence))
-            ->orderBy('starts_at')->orderBy('id')->limit(max(1, min($limit, self::LIMIT)))->get();
+            ->oldest('starts_at')->orderBy('id')->limit(max(1, min($limit, self::LIMIT)))->get();
     }
 
     /**

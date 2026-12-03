@@ -124,11 +124,11 @@ class OutgoingPaymentResource extends Resource
                     ->modalDescription(__('accounting.bank.match_hint'))
                     ->schema(fn (OutgoingPayment $record) => [
                         Select::make('entries')->label(__('accounting.bank.candidates'))->required()->multiple()->searchable()->options(self::candidates($record))
-                            ->default(array_map('intval', (array) $record->suggestion))
+                            ->default(array_map(intval(...), (array) $record->suggestion))
                             ->helperText(self::candidates($record) === [] ? (string) __('accounting.bank.no_candidates') : null),
                     ])
                     ->action(fn (OutgoingPayment $record, array $data) => self::done(CostCenterResource::attempt(fn () => app(BankReconciliation::class)->match(
-                        $record, array_values(array_map('intval', (array) ($data['entries'] ?? []))), self::user())))),
+                        $record, array_values(array_map(intval(...), (array) ($data['entries'] ?? []))), self::user())))),
                 self::bookAction(),
                 Action::make('ignore')->label(__('accounting.bank.ignore'))->icon('heroicon-o-eye-slash')->color('gray')
                     ->visible(fn (OutgoingPayment $record) => self::canCreate() && in_array($record->status, OutgoingPayment::OPEN, true))
@@ -220,7 +220,7 @@ class OutgoingPaymentResource extends Resource
     private static function entriesOf(OutgoingPayment $record): SupportCollection
     {
         if ($record->status === 'suggested') {
-            return JournalEntry::query()->whereIn('id', array_map('intval', (array) $record->suggestion))->orderBy('number')->get();
+            return JournalEntry::query()->whereIn('id', array_map(intval(...), (array) $record->suggestion))->orderBy('number')->get();
         }
 
         return $record->entries->sortBy('number')->values();
@@ -242,7 +242,7 @@ class OutgoingPaymentResource extends Resource
     /** @return array<int, string> open supplier invoices, those with the amount of the line first */
     private static function supplierInvoices(OutgoingPayment $record): array
     {
-        return SupplierInvoice::query()->with('supplier')->whereIn('status', SupplierInvoice::OPEN)->orderBy('due_on')->get()
+        return SupplierInvoice::query()->with('supplier')->whereIn('status', SupplierInvoice::OPEN)->oldest('due_on')->get()
             ->sortBy(fn (SupplierInvoice $i) => $i->openCents() === $record->amount_cents ? 0 : 1)
             ->mapWithKeys(fn (SupplierInvoice $i) => [$i->id => $i->supplier->name.' · '.$i->number.' · '.__('accounting.suppliers.open').' '.Money::format($i->openCents())])->all();
     }

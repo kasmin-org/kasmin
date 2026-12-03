@@ -49,10 +49,10 @@ use RuntimeException;
 class AppServiceProvider extends ServiceProvider
 {
     /** Commands that would take the schema backwards; Kasmin is upgrade-only. */
-    private const BACKWARD_COMMANDS = ['migrate:rollback', 'migrate:reset', 'migrate:refresh', 'migrate:fresh', 'db:wipe'];
+    private const array BACKWARD_COMMANDS = ['migrate:rollback', 'migrate:reset', 'migrate:refresh', 'migrate:fresh', 'db:wipe'];
 
     /** Commands that stay available while the database is newer than the code. */
-    private const ALLOWED_WHEN_DATABASE_NEWER = [
+    private const array ALLOWED_WHEN_DATABASE_NEWER = [
         'list', 'help', 'about', 'env', 'kasmin:status', 'package:discover',
         'config:clear', 'cache:clear', 'optimize:clear', 'view:clear', 'route:clear', 'down', 'up',
     ];

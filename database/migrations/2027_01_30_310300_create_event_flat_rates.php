@@ -42,7 +42,7 @@ return new class extends Migration
 
         $old = trim((string) DB::table('system_meta')->where('key', 'expense_flat_rates')->value('value'));
         if ($old !== '' && DB::table('users')->exists() && Schema::hasTable('system_notifications')) {
-            $lines = mb_substr(implode('; ', array_filter(array_map('trim', preg_split('/\R/', $old) ?: []))), 0, 1000);
+            $lines = mb_substr(implode('; ', array_filter(array_map(trim(...), preg_split('/\R/', $old) ?: []))), 0, 1000);
             DB::table('system_notifications')->insertOrIgnore([
                 'key' => 'expense_flat_rates_moved', 'level' => 'warning', 'url' => '/admin/events',
                 'title' => json_encode(['de' => 'Pauschalen gehören jetzt zur Veranstaltung', 'en' => 'Flat rates now belong to the event'], JSON_UNESCAPED_UNICODE),

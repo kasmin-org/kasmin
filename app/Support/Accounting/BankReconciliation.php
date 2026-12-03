@@ -72,7 +72,7 @@ class BankReconciliation
      * an incoming payment that "Ignore" books back from the bank (R18) takes no money out of the account. A move of a
      * payment (kind "credit") can: booked on another own bank account it is a transfer that leaves that account.
      */
-    private const NEVER = ['closing', 'allocation', 'depreciation', 'opening', 'payment', self::UNCLEAR];
+    private const array NEVER = ['closing', 'allocation', 'depreciation', 'opening', 'payment', self::UNCLEAR];
 
     /** The kind of the bookings that keep an open line on "Unclear payments" and take it off again (Q29). */
     public const UNCLEAR = 'bank_line';
@@ -182,7 +182,7 @@ class BankReconciliation
         OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->when($bank, fn ($query, Account $a) => $query->where('account_id', $a->id))
             // The lines of the statement just imported were matched one by one already.
             ->when($exceptImport, fn ($query, int $id) => $query->where(fn ($q) => $q->whereNull('bank_import_id')->orWhere('bank_import_id', '!=', $id)))
-            ->orderBy('booked_on')->orderBy('id')->get()
+            ->oldest('booked_on')->orderBy('id')->get()
             ->each(function (OutgoingPayment $line) use (&$matched) {
                 $matched += $this->matchLine($line) ? 1 : 0;
             });
@@ -272,8 +272,8 @@ class BankReconciliation
             // Only the amount speaks for the file: a line that names somebody else – the IBAN of a payee who is not in the
             // file (e.g. a direct debit of the same amount), Kasmin's transfers of none of its payouts, or another file – is
             // only a suggestion.
-            $other = ($iban !== '' && ! $file->contains(fn (array $c) => $c['iban'] !== null && Iban::normalise($c['iban']) === $iban))
-                || ($tokens !== [] && ! $file->contains(fn (array $c) => array_intersect($c['tokens'], $tokens) !== []))
+            $other = ($iban !== '' && $file->doesntContain(fn (array $c) => $c['iban'] !== null && Iban::normalise($c['iban']) === $iban))
+                || ($tokens !== [] && $file->doesntContain(fn (array $c) => array_intersect($c['tokens'], $tokens) !== []))
                 || self::fileIds($reference) !== [];
 
             return [$ids($file), $files->count() === 1 && ! $single && ! $other];
@@ -323,7 +323,7 @@ class BankReconciliation
         $confirming = $entryIds === [];
         DB::transaction(function () use ($line, $entryIds, $confirming, $by) {
             $this->lock($line);
-            $ids = $confirming ? array_map('intval', (array) $line->suggestion) : $entryIds;
+            $ids = $confirming ? array_map(intval(...), (array) $line->suggestion) : $entryIds;
             $this->linkChecked($line, $ids, $confirming ? 'confirmed' : 'manual', $by);
         });
         $this->refreshSuggestions($line);
@@ -368,7 +368,7 @@ class BankReconciliation
             $bank = Account::query()->findOrFail($line->account_id);
             $entries = match ($kind) {
                 'supplier_invoice' => $this->bookSupplierPayment($line, $bank, (int) ($data['supplier_invoice_id'] ?? 0), $by),
-                'expense_claims' => $this->bookPayout($line, $bank, array_map('intval', (array) ($data['expense_claim_ids'] ?? [])), $by),
+                'expense_claims' => $this->bookPayout($line, $bank, array_map(intval(...), (array) ($data['expense_claim_ids'] ?? [])), $by),
                 'refund' => $this->bookRefund($line, $bank, (int) ($data['refund_id'] ?? 0)),
                 'overpaid' => $this->bookOverpaid($line, $bank, $data, $by),
                 default => [$this->bookOnAccount($line, $bank, $data, $by)],
@@ -726,7 +726,7 @@ class BankReconciliation
         if (! in_array($line->status, OutgoingPayment::OPEN, true)) {
             throw AccountingException::because('bank_line_done');
         }
-        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $ids = array_values(array_unique(array_map(intval(...), $ids)));
         if ($ids === []) {
             throw AccountingException::because('bank_no_bookings');
         }
@@ -778,7 +778,7 @@ class BankReconciliation
             return;
         }
         OutgoingPayment::query()->where('status', 'suggested')->whereKeyNot($line->id)->get()
-            ->filter(fn (OutgoingPayment $other) => array_intersect(array_map('intval', (array) $other->suggestion), $taken) !== [])
+            ->filter(fn (OutgoingPayment $other) => array_intersect(array_map(intval(...), (array) $other->suggestion), $taken) !== [])
             ->each(fn (OutgoingPayment $other) => $this->matchLine($other, certain: false));
     }
 
@@ -802,7 +802,7 @@ class BankReconciliation
     private function bookOverpaid(OutgoingPayment $line, Account $bank, array $data, ?Person $by): array
     {
         $person = Person::query()->whereNull('anonymised_at')->find((int) ($data['person_id'] ?? 0)) ?? throw AccountingException::because('expense_person');
-        $ids = array_values(array_unique(array_map('intval', (array) ($data['entry_ids'] ?? []))));
+        $ids = array_values(array_unique(array_map(intval(...), (array) ($data['entry_ids'] ?? []))));
         $entries = JournalEntry::query()->with('lines')->whereIn('id', $ids)->get();
         if ($entries->count() !== count($ids)) {
             throw AccountingException::because('bank_no_bookings');
@@ -953,7 +953,7 @@ class BankReconciliation
      */
     private function best(Collection $candidates, OutgoingPayment $line): int
     {
-        $name = Str::lower(Str::ascii((string) $line->name.' '.(string) $line->reference));
+        $name = Str::lower(Str::ascii($line->name.' '.$line->reference));
         $named = $candidates->filter(fn (array $c) => collect($c['names'])->contains(function (string $payee) use ($name) {
             $payee = Str::lower(Str::ascii(trim($payee)));
             $last = (string) Str::afterLast($payee, ' ');

@@ -25,11 +25,11 @@ use Throwable;
  */
 final class FourEyes
 {
-    public const SETTING = 'expense_four_eyes';
+    public const string SETTING = 'expense_four_eyes';
 
-    public const NOTIFICATION = 'expense_four_eyes';
+    public const string NOTIFICATION = 'expense_four_eyes';
 
-    public const MINIMUM = 2;
+    public const int MINIMUM = 2;
 
     public static function on(): bool
     {

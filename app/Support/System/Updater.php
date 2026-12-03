@@ -27,7 +27,7 @@ use ZipArchive;
 class Updater
 {
     /** Directories and files that are replaced by an update; everything else (.env, storage) stays. */
-    private const REPLACE = ['app', 'bootstrap/app.php', 'bootstrap/providers.php', 'config', 'database', 'installer', 'lang', 'public', 'resources', 'routes', 'vendor', 'artisan', 'composer.json', 'composer.lock', 'VERSION', 'CHANGELOG.md', 'LICENSE', 'README.md'];
+    private const array REPLACE = ['app', 'bootstrap/app.php', 'bootstrap/providers.php', 'config', 'database', 'installer', 'lang', 'public', 'resources', 'routes', 'vendor', 'artisan', 'composer.json', 'composer.lock', 'VERSION', 'CHANGELOG.md', 'LICENSE', 'README.md'];
 
     public const MIN_FREE_BYTES = 400 * 1024 * 1024;
 
@@ -204,8 +204,8 @@ class Updater
         try {
             $data = Http::timeout(15)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->get((string) $release['requirements'])->throw()->json();
 
-            return ['php' => (string) ($data['php'] ?? $fallback['php']), 'extensions' => array_values(array_map('strval', (array) ($data['extensions'] ?? $fallback['extensions']))),
-                'database' => array_map('strval', array_filter((array) ($data['database'] ?? []), 'is_scalar'))];
+            return ['php' => (string) ($data['php'] ?? $fallback['php']), 'extensions' => array_values(array_map(strval(...), (array) ($data['extensions'] ?? $fallback['extensions']))),
+                'database' => array_map(strval(...), array_filter((array) ($data['database'] ?? []), is_scalar(...)))];
         } catch (Throwable) {
             return $fallback;
         }

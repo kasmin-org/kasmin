@@ -26,9 +26,9 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
-    private const OLD_HELP_YEAR = ['de' => 'Jahr der letzten Impfung, „nein“ oder „unbekannt“.', 'en' => 'Year of the last vaccination, "no" or "unknown".'];
+    private const array OLD_HELP_YEAR = ['de' => 'Jahr der letzten Impfung, „nein“ oder „unbekannt“.', 'en' => 'Year of the last vaccination, "no" or "unknown".'];
 
-    private const COUNTRIES = [[null, null], ['carriers_at', 'at_social_insurance'], ['carriers_de', 'de_health_insurance'], ['carriers_ch', 'ch_ahv']];
+    private const array COUNTRIES = [[null, null], ['carriers_at', 'at_social_insurance'], ['carriers_de', 'de_health_insurance'], ['carriers_ch', 'ch_ahv']];
 
     public function up(): void
     {

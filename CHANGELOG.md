@@ -180,6 +180,12 @@ the headers of the chosen kind of proxy, and only from its addresses.
   [Docker](docs/admin/docker.md#behind-a-reverse-proxy): the image has no web server in front of PHP, how to name the proxy;
   [System](docs/admin/system.md#system-status): the new status line and warnings.
 
+### Fixed (review before the release)
+
+- **Set-up script, simple install:** the addresses of the host name of the site (`Host` header) no longer count as addresses
+  of the web server. On a server that answers for any host name, a stranger could send a name of their own that leads to the
+  server and to their database, and install Kasmin without the access code with that database.
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

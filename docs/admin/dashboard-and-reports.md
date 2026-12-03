@@ -13,10 +13,25 @@ The admin interface has five **areas**, shown at the top next to the logo: **Peo
 | Accounting | Invoices, Payments, Outgoing payments, Refunds, Invoice archive, Bookings, Expense claims, Advances, Supplier invoices, Address book, Fixed assets, Bank and cash accounts, Deposits, Reports; *Settings:* Chart of accounts, Cost centres, Funds, Periods, Invoice settings, Accounting settings. With *Use accounting* off only Invoices, Payments, Refunds, Invoice archive, Address book and the two settings pages (see [Accounting](accounting.md#use-accounting-or-only-invoicing)) |
 | Administration | Global settings, Organisation, Roles, E-mail sending, Deletion and retention, Audit log, API tokens, Webhooks; *System:* System status, Backups, Update |
 
-The logo or **Dashboard** at the top left opens the start page. An area is shown only to people who may open at least
+The **logo** at the top left opens the start page (the dashboard); there is no entry for it among the areas, so that
+the bar fits on every screen. An area is shown only to people who may open at least
 one of its pages – *Administration* only to those with a right for one of its pages; the global settings, the system
 pages, backups and the update only to administrators. *My notifications* is in the user menu at the top right. On a
-phone, the areas are at the top of the menu.
+phone, the areas are at the top of the menu, with **Dashboard** as the first entry; on a computer the same list is on
+the left of the dashboard.
+
+The bar at the top adapts to the width of the window, so it never scrolls sideways:
+
+```
+from 1440 px    [logo]  People  Events  Communication  Accounting  Administration   [Search …    ]  bell  user
+1024–1439 px    [logo]  People  Events  Communication  Accounting  Administration              (Q)  bell  user
+below 1024 px   (menu)  [Search …]  bell  user        – the areas are in the menu
+```
+
+Between 1024 and 1279 px the areas show their names without icons. `(Q)` is the search button: a click, `Ctrl+K`
+(Mac: `⌘K`) or the Tab key opens the search field over the bar; it closes again when you click elsewhere. The
+navigation on the left is compact, so that an area with a usual number of pages fits on a laptop screen
+(1366 × 768) without a scroll bar; only a long area such as *Accounting* scrolls on small screens.
 
 ## Dashboard
 
@@ -34,7 +49,8 @@ The start page of the admin interface shows:
 ## Global search
 
 `Ctrl+K` (Mac: `⌘K`) or the search field at the top finds people (also by e-mail address), events and
-invoices (by number, payment reference or payer).
+invoices (by number, payment reference or payer). On screens narrower than 1440 px the field is a magnifier button
+next to the bell (see [Navigation](#navigation)).
 
 ## View as legal guardian
 

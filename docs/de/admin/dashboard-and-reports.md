@@ -13,10 +13,24 @@ Die Verwaltung hat fünf **Bereiche**, oben neben dem Logo: **Personen**, **Vera
 | Buchhaltung | Rechnungen, Zahlungen, Zahlungsausgänge, Rückzahlungen, Rechnungsarchiv, Buchungen, Auslagen, Vorschüsse, Eingangsrechnungen, Adressbuch, Anlagen, Bank- und Kassakonten, Anzahlungen, Berichte; *Einstellungen:* Kontenplan, Kostenstellen, Fonds, Buchungsperioden, Rechnungseinstellungen, Buchhaltungseinstellungen. Mit *Buchhaltung verwenden* aus nur Rechnungen, Zahlungen, Rückzahlungen, Rechnungsarchiv, Adressbuch und die beiden Einstellungsseiten (siehe [Buchhaltung](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) |
 | Administration | Globale Einstellungen, Organisation, Rollen, E-Mail-Versand, Löschung und Aufbewahrung, Audit-Protokoll, API-Tokens, Webhooks; *System:* Systemstatus, Datensicherungen, Aktualisierung |
 
-Das Logo oder **Dashboard** oben links öffnet die Startseite. Einen Bereich sehen nur Personen, die mindestens eine seiner Seiten öffnen
+Das **Logo** oben links öffnet die Startseite (das Dashboard); unter den Bereichen hat es keinen eigenen Eintrag, damit die Leiste auf
+jeden Bildschirm passt. Einen Bereich sehen nur Personen, die mindestens eine seiner Seiten öffnen
 dürfen – *Administration* nur, wer für eine ihrer Seiten ein Recht hat; die globalen Einstellungen, die Systemseiten, Datensicherungen und
 die Aktualisierung nur Administratorinnen und Administratoren. *Meine Benachrichtigungen* ist im Benutzermenü oben rechts. Auf dem Telefon
-stehen die Bereiche oben im Menü.
+stehen die Bereiche oben im Menü, mit **Dashboard** als erstem Eintrag; am Computer steht dieselbe Liste links auf dem Dashboard.
+
+Die Leiste oben passt sich der Breite des Fensters an und lässt sich nie seitlich scrollen:
+
+```
+ab 1440 px        [Logo]  Personen  Veranstaltungen  Kommunikation  Buchhaltung  Administration   [Suchen …   ]  Glocke  Person
+1024–1439 px      [Logo]  Personen  Veranstaltungen  Kommunikation  Buchhaltung  Administration             (Q)  Glocke  Person
+unter 1024 px     (Menü)  [Suchen …]  Glocke  Person        – die Bereiche stehen im Menü
+```
+
+Zwischen 1024 und 1279 px zeigen die Bereiche ihre Namen ohne Symbole. `(Q)` ist die Such-Schaltfläche: ein Klick, `Strg+K`
+(Mac: `⌘K`) oder die Tabulatortaste öffnet das Suchfeld über der Leiste; ein Klick daneben schließt es wieder. Die Navigation links ist
+kompakt, damit ein Bereich mit üblich vielen Seiten auf einen Laptop-Bildschirm (1366 × 768) ohne Bildlaufleiste passt; nur ein langer
+Bereich wie *Buchhaltung* scrollt auf kleinen Bildschirmen.
 
 ## Dashboard
 
@@ -34,7 +48,8 @@ Die Startseite der Verwaltung zeigt:
 ## Globale Suche
 
 `Strg+K` (Mac: `⌘K`) oder das Suchfeld oben findet Personen (auch nach E-Mail-Adresse), Veranstaltungen und
-Rechnungen (nach Nummer, Zahlungsreferenz oder zahlungspflichtiger Person).
+Rechnungen (nach Nummer, Zahlungsreferenz oder zahlungspflichtiger Person). Auf Bildschirmen schmaler als 1440 px ist das Feld eine
+Lupen-Schaltfläche neben der Glocke (siehe [Navigation](#navigation)).
 
 ## Als Erziehungsberechtigte ansehen
 

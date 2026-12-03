@@ -8,6 +8,7 @@ use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Form;
 use App\Models\Group;
+use App\Models\GroupRoleAssignment;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\Role;
@@ -139,6 +140,14 @@ class GroupDeletionTest extends TestCase
         $this->assertSame('all', $this->knife->refresh()->applies_to);
         $unused = Group::query()->create(['name' => 'Unused', 'kind' => 'manual']);
         $this->withToken($token)->deleteJson('/api/v1/groups/'.$unused->id)->assertOk()->assertJsonPath('data.deleted', true)->assertJsonPath('data.affected.fields', []);
+
+        // A group with roles (V17): only with roles:write as well.
+        $leaders = Group::query()->create(['name' => 'Leaders', 'kind' => 'manual']);
+        GroupRoleAssignment::query()->create(['group_id' => $leaders->id, 'role_id' => Role::query()->whereNotIn('key', ['administrator'])->orderBy('id')->value('id')]);
+        $this->withToken($token)->deleteJson('/api/v1/groups/'.$leaders->id)->assertForbidden();
+        $roles = ApiToken::issue($admin, 'roles', ['people:read', 'people:write', 'roles:write'])['plain'];
+        $this->withToken($roles)->deleteJson('/api/v1/groups/'.$leaders->id)->assertOk();
+        $this->assertSame(0, GroupRoleAssignment::query()->count(), 'the roles went with the group');
     }
 
     public function test_the_members_leave_and_groups_with_the_rule_follow(): void

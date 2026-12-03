@@ -654,6 +654,9 @@ Small items from the reviews.
   for Ann, Ben"; the texts of the waitlist, the new season and the page explanations speak of legal guardians, participants and the people
   concerned. "Family" stays only for the automatic family (a legal guardian and its children)
   ([registration.md](docs/admin/registration.md#public-forms)).
+- **Without children no templates *Child* and *Junior counsellor* for a new role (P42).** While *Use children and legal guardians*
+  is off, the event form offers only *Team* and *Guest*; REST and MCP still accept every template key
+  ([participant-roles.md](docs/admin/participant-roles.md)).
 
 ## [0.49.0] - 2026-12-02
 

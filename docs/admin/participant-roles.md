@@ -16,7 +16,7 @@ Event "Vision quest 2027"
 
 | Field | Meaning |
 |---|---|
-| **Template** (new roles only) | fills in name, kind, *Registered by* and *Counts as sibling* like the roles of earlier versions: *Child*, *Junior counsellor*, *Team*, *Guest*. Everything can be changed afterwards. |
+| **Template** (new roles only) | fills in name, kind, *Registered by* and *Counts as sibling* like the roles of earlier versions: *Child*, *Junior counsellor*, *Team*, *Guest*. Everything can be changed afterwards. While *Use children and legal guardians* is off, *Child* and *Junior counsellor* (registered by the legal guardian) are not offered. |
 | **Name** | free, at most 100 characters, unique within the event (regardless of upper and lower case). Shown in the portal, on the public page, in lists, mails (`{{ registration.role }}`), invoices and the API. |
 | **Kind of role** | *Participant*, *Care* or *Team* – what Kasmin does with the role, see below. |
 | **Places**, **reserve places** | as before: empty = unlimited; the waitlist starts when the bookable places (places − reserve places) are taken. |

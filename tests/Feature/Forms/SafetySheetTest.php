@@ -48,15 +48,19 @@ class SafetySheetTest extends TestCase
         return [
             'diet' => 'vegetarian', 'intolerances' => FormField::NONE, 'allergies' => 'Peanuts', 'medical_needs' => FormField::NONE,
             'tetanus' => '2024', 'tbe' => 'unknown', 'swimmer' => 'yes', 'photos_internal' => 'yes', 'photos_public' => 'no',
-            'medication' => [['name' => 'Antihistamine', 'dose' => '1 tablet', 'time' => 'if stung', 'given_by' => 'camp leader']],
-            'notes' => 'Only this year',
+            'medication' => 'Antihistamine, 1 tablet if stung, given by the camp leader',
+            'notes' => 'Afraid of the dark',
         ];
     }
 
     public function test_default_forms_are_installed_with_help_texts(): void
     {
         $this->assertSame(16, $this->sheet->applies_until_age);
-        $this->assertGreaterThanOrEqual(15, $this->sheet->fields->count());
+        $this->assertGreaterThanOrEqual(14, $this->sheet->fields->count());
+        // Package 02c: no severity of the allergy, medication as one free text, vaccinations as years since birth.
+        $this->assertNull($this->sheet->fields->firstWhere('key', 'allergy_severity'));
+        $this->assertSame('textarea', $this->sheet->fields->firstWhere('key', 'medication')?->type);
+        $this->assertSame(['year_since_birth', 'year_since_birth'], [$this->sheet->fields->firstWhere('key', 'tetanus')?->type, $this->sheet->fields->firstWhere('key', 'tbe')?->type]);
         $this->assertTrue($this->sheet->fields->every(fn (FormField $f) => $f->helpText() !== null));
         $general = Form::query()->where('key', 'general_information')->firstOrFail();
         $this->assertTrue($general->fields()->where('key', 'tshirt_size')->exists());
@@ -65,7 +69,7 @@ class SafetySheetTest extends TestCase
 
     public function test_validation_rejects_invalid_vaccination_years(): void
     {
-        $rules = app(Forms::class)->rules($this->sheet);
+        $rules = app(Forms::class)->rules($this->sheet, Person::factory()->create(['birth_date' => '2015-02-02']));
         $this->assertTrue(validator(['values' => $this->answers()], $rules)->passes());
         $this->assertFalse(validator(['values' => ['tetanus' => '13.13.2017'] + $this->answers()], $rules)->passes());
         $this->assertFalse(validator(['values' => array_diff_key($this->answers(), ['allergies' => 1])], $rules)->passes());
@@ -89,7 +93,8 @@ class SafetySheetTest extends TestCase
         $this->assertSame('expired', $forms->status($this->sheet, $child));
         $prefill = $forms->prefill($this->sheet, $child);
         $this->assertSame('Peanuts', $prefill['allergies']);
-        $this->assertArrayNotHasKey('notes', $prefill);
+        // "Other important information" is carried over since package 02c.
+        $this->assertSame('Afraid of the dark', $prefill['notes']);
 
         $forms->save($this->sheet, $child, ['allergies' => 'Peanuts, bee stings'] + $prefill, null);
         $latest = $forms->current($this->sheet, $child);

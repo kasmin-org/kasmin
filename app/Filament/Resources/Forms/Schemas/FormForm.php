@@ -12,6 +12,7 @@ use App\Support\Forms\Audience;
 use App\Support\Forms\ChoiceLists;
 use App\Support\Forms\FieldLabels;
 use App\Support\Forms\Formats;
+use App\Support\Forms\YearSinceBirth;
 use App\Support\People\Children;
 use App\Support\People\PersonFields;
 use App\Support\Records\UniqueName;
@@ -76,8 +77,9 @@ class FormForm
                     ->mutateRelationshipDataBeforeSaveUsing(fn (array $data) => self::fromRows($data))
                     ->mutateRelationshipDataBeforeCreateUsing(fn (array $data) => self::fromRows($data))
                     ->schema([
-                        // Questions on custom fields (V8) only in questions of an event, which answer once.
-                        Select::make('type')->label(__('admin.form.type'))->options(fn ($get) => $get('../../kind') === 'registration' ? __('admin.form.types') : array_diff_key((array) __('admin.form.types'), ['person_field' => 1]))->required()->live(),
+                        // Questions on custom fields (V8) only in questions of an event, which answer once; a year since birth
+                        // (package 02c) only in person forms, which know the person and its birth date.
+                        Select::make('type')->label(__('admin.form.type'))->options(fn ($get) => array_diff_key((array) __('admin.form.types'), $get('../../kind') === 'registration' ? [YearSinceBirth::TYPE => 1] : ['person_field' => 1]))->required()->live(),
                         TextInput::make('label')->label(__('admin.form.label'))->required(),
                         TextInput::make('help')->label(__('admin.form.help')),
                         Select::make('sensitivity')->label(__('admin.form.sensitivity'))->options(__('admin.form.sensitivities'))->default('normal')->required()

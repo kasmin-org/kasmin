@@ -36,22 +36,17 @@ class FormDefaults
             ]], true],
             ['intolerances', 'none_or_text', ['de' => 'Nahrungsmittel-Unverträglichkeiten', 'en' => 'Food intolerances'], ['de' => 'Wählen Sie „Keine“, wenn es keine gibt.', 'en' => 'Choose "None" if there are none.'], 'health', ['kitchen', 'medical'], null, true],
             ['allergies', 'none_or_text', ['de' => 'Bekannte Allergien', 'en' => 'Known allergies'], ['de' => 'Auch Insektenstiche, Pollen, Medikamente.', 'en' => 'Also insect stings, pollen, medication.'], 'health', ['kitchen', 'medical'], null, true],
-            ['allergy_severity', 'select', ['de' => 'Schwere der Allergie', 'en' => 'Severity of the allergy'], ['de' => 'Nur ausfüllen, wenn eine Allergie besteht.', 'en' => 'Only if there is an allergy.'], 'health', ['medical'], ['choices' => [
-                'mild' => ['de' => 'Leicht', 'en' => 'Mild'],
-                'severe' => ['de' => 'Schwer', 'en' => 'Severe'],
-                'emergency_kit' => ['de' => 'Notfallmedikament vorhanden', 'en' => 'Emergency medication available'],
-            ]]],
-            ['medication', 'repeater', ['de' => 'Dauerhafte Medikation', 'en' => 'Permanent medication'], ['de' => 'Name, Dosis, Zeitpunkt und wer es gibt. Leer lassen, wenn keine.', 'en' => 'Name, dose, time and who gives it. Leave empty if none.'], 'health', ['medical'], ['fields' => [
-                'name' => ['de' => 'Medikament', 'en' => 'Medication'], 'dose' => ['de' => 'Dosis', 'en' => 'Dose'],
-                'time' => ['de' => 'Zeitpunkt', 'en' => 'Time'], 'given_by' => ['de' => 'Wer gibt es', 'en' => 'Given by'],
-            ]]],
+            // One free text instead of rows (package 02c); the list "Medication" shows it.
+            ['medication', 'textarea', ['de' => 'Dauerhafte Medikation', 'en' => 'Permanent medication'], ['de' => 'Medikament, Dosis, Zeitpunkt und wer es gibt, z. B. „Asthmaspray, 2 Hübe, morgens, selbst“. Leer lassen, wenn keine.', 'en' => 'Medication, dose, time and who gives it, e.g. "asthma spray, 2 puffs, mornings, self". Leave empty if none.'], 'health', ['medication']],
             ['medical_needs', 'none_or_text', ['de' => 'Besondere medizinische Bedürfnisse', 'en' => 'Special medical needs'], ['de' => 'Z. B. Epilepsie, Asthma, Diabetes.', 'en' => 'E.g. epilepsy, asthma, diabetes.'], 'health', ['medical'], null, true],
-            ['tetanus', 'year_or_no', ['de' => 'Tetanus-Impfung', 'en' => 'Tetanus vaccination'], ['de' => 'Jahr der letzten Impfung, „nein“ oder „unbekannt“.', 'en' => 'Year of the last vaccination, "no" or "unknown".'], 'health', ['medical'], null, true],
-            ['tbe', 'year_or_no', ['de' => 'FSME-Impfung (Zecken)', 'en' => 'Tick-borne encephalitis vaccination'], ['de' => 'Jahr der letzten Impfung, „nein“ oder „unbekannt“.', 'en' => 'Year of the last vaccination, "no" or "unknown".'], 'health', ['medical'], null, true],
+            // A choice of the years since the birth of the child, with its age then (package 02c).
+            ['tetanus', 'year_since_birth', ['de' => 'Tetanus-Impfung', 'en' => 'Tetanus vaccination'], ['de' => 'Jahr der letzten Impfung, „nein“ oder „unbekannt“.', 'en' => 'Year of the last vaccination, "no" or "unknown".'], 'health', ['medical'], null, true],
+            ['tbe', 'year_since_birth', ['de' => 'FSME-Impfung (Zecken)', 'en' => 'Tick-borne encephalitis vaccination'], ['de' => 'Jahr der letzten Impfung, „nein“ oder „unbekannt“.', 'en' => 'Year of the last vaccination, "no" or "unknown".'], 'health', ['medical'], null, true],
             ['swimmer', 'yes_no', ['de' => 'Mein Kind kann schwimmen', 'en' => 'My child can swim'], ['de' => 'Wichtig für Ausflüge ans Wasser.', 'en' => 'Important for trips to the water.'], 'normal', ['emergency'], null, true],
             ['photos_internal', 'consent', ['de' => 'Fotos und Videos für interne Zwecke', 'en' => 'Photos and videos for internal use'], ['de' => 'Z. B. Fotoalbum für Teilnehmende und Erziehungsberechtigte.', 'en' => 'E.g. a photo album for participants and legal guardians.'], 'normal', [], null, true],
             ['photos_public', 'consent', ['de' => 'Veröffentlichung von Fotos', 'en' => 'Publishing photos'], ['de' => 'Auf der Website und in sozialen Medien.', 'en' => 'On the website and in social media.'], 'normal', [], null, true],
-            ['notes', 'textarea', ['de' => 'Sonstiges für dieses Jahr', 'en' => 'Other notes for this year'], ['de' => 'Wird nicht ins nächste Jahr übernommen.', 'en' => 'Not carried over to the next year.'], 'health', ['medical'], null, false, false],
+            // Carried over and prefilled next time (package 02c); before, a note "for this year only".
+            ['notes', 'textarea', ['de' => 'Sonstige wichtige Informationen, die Sie uns mitteilen möchten', 'en' => 'Other important information you would like to tell us'], ['de' => 'Wird beim nächsten Mal wieder vorausgefüllt – bitte dann prüfen, ob es noch stimmt.', 'en' => 'Prefilled again next time – please check then whether it is still right.'], 'health', ['medical']],
         ]);
 
         $this->create('general_information', ['de' => 'Allgemeine Angaben', 'en' => 'General information'], [

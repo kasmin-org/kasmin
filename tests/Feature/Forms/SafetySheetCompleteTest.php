@@ -187,7 +187,8 @@ class SafetySheetCompleteTest extends TestCase
         [$user, $guardian, $child] = $this->family();
         Settings::set('default_locale', 'de'); // the language of the installation, not of the person
         $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
-        $this->actingAs($user)->get($url)->assertSee('„nein“ oder „unbekannt“', false);
+        // A choice of years since package 02c; the words of the language are still understood (API, older pages).
+        $this->actingAs($user)->get($url)->assertSee('<option value="unknown" >unbekannt</option>', false);
         $this->post($url, ['values' => ['tetanus' => 'Nein', 'tbe' => 'unbekannt'] + $this->answers()])->assertSessionHasNoErrors();
         $values = app(Forms::class)->current($this->sheet, $child)->values ?? [];
         $this->assertSame(['no', 'unknown'], [$values['tetanus'], $values['tbe']]);

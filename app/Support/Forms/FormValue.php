@@ -11,7 +11,8 @@ use App\Support\People\PersonFields;
  */
 class FormValue
 {
-    public static function text(FormField $field, mixed $value): ?string
+    /** $person: whose answer it is; a year since birth then shows the age reached in that year. */
+    public static function text(FormField $field, mixed $value, ?Person $person = null): ?string
     {
         return match (true) {
             $value === null => null,
@@ -19,6 +20,7 @@ class FormValue
             $field->type === 'person_field' && ($custom = $field->personField()) !== null && (is_string($value) || is_int($value) || is_float($value) || is_array($value)) => PersonFields::display($custom, is_array($value) ? array_values(array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $value)) : $value) ?: null,
             in_array($field->type, ['yes_no', 'consent'], true) => (string) __('forms.'.$value),
             $field->type === 'year_or_no' && in_array($value, ['no', 'unknown'], true) => (string) __('forms.'.$value),
+            $field->type === YearSinceBirth::TYPE && (is_string($value) || is_int($value)) => YearSinceBirth::text((string) $value, $person),
             is_string($value) && str_starts_with($value, FormField::OTHER) => substr($value, strlen(FormField::OTHER)),
             $field->type === 'person' && is_array($value) => self::person($value),
             $field->type === 'select' => $field->choices()[(string) $value] ?? (string) $value,

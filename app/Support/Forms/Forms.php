@@ -93,12 +93,14 @@ class Forms
                     $values[$field->key] = app(PersonFields::class)->normalise($custom, is_array($value) ? array_values(array_filter($value, fn ($v) => $v !== null && $v !== '')) : $value);
                 } catch (InvalidArgumentException) {
                 }
-            } elseif ($field->type === 'year_or_no' && is_string($value)) {
+            } elseif (in_array($field->type, ['year_or_no', YearSinceBirth::TYPE], true) && is_string($value)) {
                 $values[$field->key] = match (mb_strtolower(trim($value))) {
                     'no', mb_strtolower((string) __('forms.no')) => 'no',
                     'unknown', mb_strtolower((string) __('forms.unknown')) => 'unknown',
                     default => trim($value),
                 };
+            } elseif ($field->type === YearSinceBirth::TYPE && is_int($value)) {
+                $values[$field->key] = (string) $value; // the API may send a year as a number
             } elseif ($field->type === 'select' && $value === FormField::OTHER) {
                 $values[$field->key] = FormField::OTHER.$text;
             } elseif ($field->type === 'multiselect' && is_array($value) && in_array(FormField::OTHER, $value, true)) {
@@ -187,6 +189,7 @@ class Forms
                 'multiselect' => [$presence, 'array'],
                 'yes_no', 'consent' => [$field->required ? 'required' : 'nullable', 'in:yes,no'],
                 'year_or_no' => [$presence, 'regex:/^((19|20)\d{2}|no|unknown)$/'],
+                YearSinceBirth::TYPE => [$presence, YearSinceBirth::rule($person)],
                 'none_or_text' => [$presence, 'string', 'max:2000'],
                 'repeater' => [$presence, 'array', 'max:20'],
                 'person' => [$presence, 'array:person,name,number', $this->personRule($field)],
@@ -282,6 +285,9 @@ class Forms
             $value = $values[$field->key] ?? null;
             if ($field->type === 'repeater' && is_array($value)) {
                 $value = array_values(array_filter($value, fn ($row) => is_array($row) && array_filter($row, fn ($v) => $v !== null && $v !== '') !== []));
+            }
+            if ($field->type === YearSinceBirth::TYPE && is_int($value)) {
+                $value = (string) $value; // a year sent as a number by the API is stored as text, like the portal sends it
             }
             if ($field->type === 'person' && is_array($value)) {
                 $value = array_filter(array_intersect_key($value, array_flip(['person', 'name', 'number'])), fn ($v) => $v !== null && $v !== '');

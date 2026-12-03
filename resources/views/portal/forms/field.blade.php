@@ -39,6 +39,16 @@
             <input id="{{ $id }}" name="{{ $name }}" value="{{ in_array($value, ['no', 'unknown'], true) ? __('forms.'.$value) : (is_string($value) ? $value : '') }}" list="{{ $id }}_list" placeholder="{{ __('forms.year_placeholder') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3">
             <datalist id="{{ $id }}_list"><option value="{{ __('forms.no') }}"></option><option value="{{ __('forms.unknown') }}"></option></datalist>
             @break
+        @case(\App\Support\Forms\YearSinceBirth::TYPE)
+            {{-- Years from the birth year of the person to this year, with its age then (package 02c); a stored year outside them stays visible. --}}
+            @php($years = \App\Support\Forms\YearSinceBirth::options($child ?? null))
+            @php($stored = is_scalar($value) ? (string) $value : '')
+            <select id="{{ $id }}" name="{{ $name }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3">
+                <option value="">–</option>
+                @if ($stored !== '' && ! isset($years[$stored]))<option value="{{ $stored }}" selected>{{ $stored }}</option>@endif
+                @foreach ($years as $k => $label)<option value="{{ $k }}" @selected($stored === (string) $k)>{{ $label }}</option>@endforeach
+            </select>
+            @break
         @case('none_or_text')
             <div x-data class="space-y-2">
                 <label class="flex items-center gap-2"><input type="radio" name="{{ $id }}_mode" value="none" @checked($value === \App\Models\FormField::NONE) onclick="document.getElementById('{{ $id }}').value='{{ \App\Models\FormField::NONE }}';document.getElementById('{{ $id }}_text').value='';"> {{ __('forms.none') }}</label>

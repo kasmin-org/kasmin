@@ -102,6 +102,9 @@ class FormDefinitions
     private function checkCustomFields(array $data): void
     {
         foreach (array_values((array) $data['fields']) as $i => $field) {
+            if (($field['type'] ?? null) === YearSinceBirth::TYPE && $data['kind'] !== 'person') {
+                throw ValidationException::withMessages(["fields.{$i}.type" => 'A year since birth belongs to person forms (kind person), which know the birth date.']);
+            }
             if (($field['type'] ?? null) !== 'person_field') {
                 continue;
             }

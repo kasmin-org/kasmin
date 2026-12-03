@@ -66,6 +66,8 @@ class LoginController extends Controller
             ['token' => $token, 'code' => $code] = $this->links->issue($person, sentTo: $email, browser: LoginLinks::browser(request()->session()));
             Mail::to($email)->locale($person->locale)
                 ->send(new LoginLinkMail($person->first_name, route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+        } elseif ($person === null && ! $this->upgradePending()) {
+            Logins::noticeWithoutLogin($email); // P27: a known address without login hears so, at most once a day
         }
 
         // Same answer whether or not the address exists (no account enumeration).

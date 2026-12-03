@@ -637,9 +637,13 @@ Small items from the reviews.
 ### Changed (package 09)
 
 - **Safety sheet mails for adults and for the club (P20).** An adult who fills in its own sheet reads "your safety sheet"
-  instead of "the safety sheet of <own name>" (new placeholder `{{ recipient.about_self }}`); with the installation template
+  instead of "the safety sheet of" and the own name (new placeholder `{{ recipient.about_self }}`); with the installation template
   *Club without children* the four templates speak of the form *Emergency contact and health*. Existing templates show the new
   text as *New standard* ([mail.md](docs/admin/mail.md#templates)).
+- **A login with a known address that opens no login gets a notice (P27).** E.g. an address of a merged duplicate (it never
+  brings *Login* along): a short mail to this address only, at most once a day, without the right address – "Logging in is not
+  possible with this address …". Unknown addresses get nothing; the page answers the same for all
+  ([login.md](docs/admin/login.md#confirmed-addresses)).
 
 ## [0.49.0] - 2026-12-02
 

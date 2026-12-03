@@ -144,13 +144,24 @@ send `age_confirmed: true` where `asks_age_confirmation` is true. `minors_born_a
 
 ## Adults and guests
 
-Roles that are registered by *the person itself* appear in the portal under *My registrations*. With **Guests** in the event, a
-participant can invite that many guests: each gets a personal link, registers personally and gets an own invoice. Guests are
-registered in the role marked *Guests register in this role*; without such a role nobody can invite guests
-([Participant roles](participant-roles.md)).
+Roles that are registered by *the person itself* appear in the portal under *My registrations*.
 
-When a role makes non-members members for the duration of the event, the portal, public forms and the form of a guest ask
-for the **consent** to that membership (required) and keep it with the registration – see
+**External guests** – people who are not in Kasmin yet, e.g. friends of the members at an alumni weekend – register
+themselves through a [public form](#public-forms) of the kind *Event*, in a role of the event meant for them (e.g. *Guest*,
+see [Participant roles](participant-roles.md)). Each guest confirms the own address, gets an own invoice and, when the role
+names a membership type for the duration of an event, is a member for the duration of the event – the part of the price for
+it counts as membership fee ([Membership for the duration of an event](event-memberships.md)). Members of the team register
+in the portal as usual. Participants cannot invite guests by a personal link (the "+1" invitations of earlier versions are
+gone): share the link of the public form instead.
+
+```text
+  Alumni weekend: roles "Alumni" (portal) and "Guest" (public form /f/alumni-guests, membership type "Guest (event)")
+  Robin (alumna)  portal → role Alumni                    → invoice 80.00
+  Sam (friend)    /f/alumni-guests → confirms the address → role Guest, member 4–6 July → invoice 95.00 (of it 5.00 fee)
+```
+
+When a role makes non-members members for the duration of the event, the portal and public forms ask for the **consent** to
+that membership (required) and keep it with the registration – see
 [Membership for the duration of an event](event-memberships.md#the-consent).
 
 ## Children and legal guardians

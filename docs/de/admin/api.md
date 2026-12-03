@@ -316,7 +316,7 @@ Scopes `events:read` / `events:write`.
 
 - `GET|POST /events`, `GET|PATCH /events/{id}` mit den Feldern des Veranstaltungsformulars: Grunddaten (Titel, Termine,
   Status – auch `cancelled` –, `series_id`, `organiser` = die ID einer Person oder `null`, Anmeldezeitraum, Ort, Kontakt,
-  `bus_booked`, `bus_seats`, `membership_fee`) und `roles` (`id`, `name`, `kind`, `for_guests`, `capacity`, `reserve_places`,
+  `bus_booked`, `bus_seats`, `membership_fee`) und `roles` (`id`, `name`, `kind`, `capacity`, `reserve_places`,
   `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = ID
   oder Name eines Formulars mit Fragen einer Veranstaltung …; siehe [Teilnehmerrollen](participant-roles.md#rest-api-und-mcp)).
   Überall sonst ist eine Rolle ihre ID oder ihr genauer Name in der Veranstaltung. Der Mitgliederrabatt ist ein Betrag oder

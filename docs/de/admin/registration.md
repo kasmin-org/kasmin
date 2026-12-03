@@ -154,13 +154,25 @@ mitsenden, wo `asks_age_confirmation` wahr ist. `minors_born_after` und die Feld
 
 ## Erwachsene und Gäste
 
-Rollen, bei denen sich *die Person selbst* anmeldet, erscheinen im Portal unter *Meine Anmeldungen*. Mit **Gäste** in der Veranstaltung
-kann eine teilnehmende Person so viele Gäste einladen: Jeder Gast bekommt einen persönlichen Link, meldet sich selbst an und bekommt
-eine eigene Rechnung. Gäste werden in der Rolle angemeldet, bei der *Gäste melden sich in dieser Rolle an* gesetzt ist; ohne eine
-solche Rolle kann niemand Gäste einladen ([Teilnehmerrollen](participant-roles.md)).
+Rollen, bei denen sich *die Person selbst* anmeldet, erscheinen im Portal unter *Meine Anmeldungen*.
 
-Macht eine Rolle Nicht-Mitglieder für die Dauer der Veranstaltung zu Mitgliedern, fragen das Portal, öffentliche Formulare und das
-Formular eines Gastes die **Zustimmung** zu dieser Mitgliedschaft ab (Pflicht) und speichern sie bei der Anmeldung – siehe
+**Externe Gäste** – Personen, die noch nicht in Kasmin sind, z. B. Freund:innen der Mitglieder bei einem Ehemaligen-Wochenende –
+melden sich selbst über ein [öffentliches Formular](#öffentliche-formulare) der Art *Veranstaltung* an, in einer Rolle der
+Veranstaltung, die für sie gedacht ist (z. B. *Gast*, siehe [Teilnehmerrollen](participant-roles.md)). Jeder Gast bestätigt die
+eigene Adresse, bekommt eine eigene Rechnung und ist, wenn die Rolle eine Mitgliedsart für die Dauer einer Veranstaltung nennt, für
+die Dauer der Veranstaltung Mitglied – der Anteil am Preis dafür zählt als Mitgliedsbeitrag
+([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)). Team-Mitglieder melden sich wie gewohnt im Portal an.
+Teilnehmende können keine Gäste mit einem persönlichen Link einladen (die „+1“-Einladungen früherer Versionen gibt es nicht mehr):
+Geben Sie stattdessen den Link des öffentlichen Formulars weiter.
+
+```text
+  Ehemaligen-Wochenende: Rollen „Ehemalige“ (Portal) und „Gast“ (öffentliches Formular /f/ehemalige-gaeste, Art „Gast (Veranst.)“)
+  Robin (Ehemalige)  Portal → Rolle Ehemalige                             → Rechnung 80,00
+  Sam (Freund)       /f/ehemalige-gaeste → bestätigt die Adresse → Rolle Gast, Mitglied 4.–6. Juli → Rechnung 95,00 (davon 5,00 Beitrag)
+```
+
+Macht eine Rolle Nicht-Mitglieder für die Dauer der Veranstaltung zu Mitgliedern, fragen das Portal und öffentliche Formulare die
+**Zustimmung** zu dieser Mitgliedschaft ab (Pflicht) und speichern sie bei der Anmeldung – siehe
 [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md#die-zustimmung).
 
 ## Kinder und Erziehungsberechtigte

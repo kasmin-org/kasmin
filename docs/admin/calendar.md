@@ -116,7 +116,7 @@ created. Examples, all starting with an event on Tuesday, 5 January 2027, 19:00�
 - Every further date is a **copy** of the event, as *Copy* makes it: roles, prices, payment plan, questions, registration
   rounds, documents and flat rates, all dates (registration opens, closes, reminders) moved by the same number of days. The
   time of day stays – 19:00 is 19:00 in winter and in summer. The [roles](participant-roles.md) keep their names, kinds,
-  order and the switch for guests (and their hidden key, so returning participants and statistics see the same role in every
+  order (and their hidden key, so returning participants and statistics see the same role in every
   date), their member discount and their [membership for the duration](event-memberships.md); so does *Membership fee: part
   of the price / in addition*. A membership for the duration runs for the day of the date somebody registers for – every date
   makes its own, like every other event.

@@ -219,10 +219,11 @@ class ExpensesController extends ApiController
         return response()->json(['data' => $page->getCollection()->map(fn (Advance $a) => self::advance($a))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
-    /** Hands out an advance from a bank or cash account (booked at once). */
+    /** Hands out an advance from a bank or cash account (booked at once). Money leaves: also needs approvals:decide (PA2). */
     public function storeAdvance(Request $request): JsonResponse
     {
         $this->scope('finance:write');
+        ApiContext::requireMoneyRelease('handing out an advance');
         $data = $request->validate([
             'person' => ['required', 'string', 'max:40'], 'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000'], 'account' => ['required'],
             'date' => ['required', 'date'], 'purpose' => ['nullable', 'string', 'max:250'],
@@ -263,7 +264,8 @@ class ExpensesController extends ApiController
      * Settles an advance once its receipts are decided (R37): returned is what comes back now (0 if nothing), account where
      * it goes. A rest after that is written off as an expense: write_off_reason (needed then), write_off_account (id or
      * exact name of an expense account; default other expenses) and write_off_cost_center (id or exact name; default the
-     * cost centre of the receipts). Receipts above the advance become an approved expense claim.
+     * cost centre of the receipts). Receipts above the advance become an approved expense claim. Writing off decides about
+     * money (PA2): with write_off_reason it also needs approvals:decide.
      */
     public function settleAdvance(Request $request, int $advance): JsonResponse
     {
@@ -273,6 +275,9 @@ class ExpensesController extends ApiController
             'returned' => ['required', 'numeric', Amount::rule(), 'min:0', 'max:100000'], 'account' => ['nullable'], 'date' => ['required', 'date'],
             'write_off_reason' => ['nullable', 'string', 'max:1000'], 'write_off_account' => ['nullable'], 'write_off_cost_center' => ['nullable'],
         ]);
+        if ($request->filled('write_off_reason')) {
+            ApiContext::requireMoneyRelease('writing off the rest of an advance');
+        }
         $into = isset($data['account']) ? $this->moneyAccount($data['account']) : null;
         $writeOff = filled($data['write_off_reason'] ?? null) ? ['reason' => (string) $data['write_off_reason'],
             'account_id' => $this->expenseAccountRef($data['write_off_account'] ?? null, 'write_off_account'),

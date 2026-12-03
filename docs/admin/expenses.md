@@ -492,6 +492,12 @@ masked. Since 0.40 the same token decides alike on both ways:
 
 - **Approving and paying out releases money** and needs `approvals:decide` in addition to `finance:write`, for every token
   (Q43). Assigning a flat rate with a token without it makes a claim that waits for the approval in the admin interface.
+- **Handing out an advance and writing off its rest** need `approvals:decide` as well (package 08, PA2): money leaves or is
+  written off as an expense. So does booking a line of the statement as money paid too much (an advance) or as a refund, and
+  marking a refund as done. Recording a return and settling without a write-off need `finance:write` only. Example: a token with
+  `finance:write` alone gets `403` for `POST /advances` (*Releasing money needs the scope approvals:decide in addition to
+  finance:write: handing out an advance.*); `settle_advance` with `returned` 20.00 and nothing left works, with a rest and
+  `write_off_reason` it is refused.
 - **The SEPA file** of a payout from a bank account comes back in `sepa_xml` only when the token has `finance:sepa`, which a
   human gives it when creating it (`way` `sepa`, 0.41: `403` without it). Without it and without `way`, a payout from a bank
   account is recorded as *already transferred* (a human has paid it in online banking; a day up to today, 0.41) – a file

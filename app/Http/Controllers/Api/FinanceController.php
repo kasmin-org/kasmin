@@ -9,6 +9,7 @@ use App\Models\Organisation;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Support\Api\Amount;
+use App\Support\Api\ApiContext;
 use App\Support\Api\Presenter;
 use App\Support\Finance\Credits;
 use App\Support\Finance\InvoicePdf;
@@ -229,10 +230,14 @@ class FinanceController extends ApiController
         return response()->json(['data' => $page->getCollection()->map(fn (Refund $r) => $this->presentRefund($r))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
-    /** The bank transfer of a proposed refund was made on the given day (date, not in the future): the credit is used up. */
+    /**
+     * The bank transfer of a proposed refund was made on the given day (date, not in the future): the credit is used up.
+     * Marks money as paid out: also needs approvals:decide (PA2).
+     */
     public function refundDone(Request $request, int $refund): JsonResponse
     {
         $this->scope('finance:write');
+        ApiContext::requireMoneyRelease('marking a refund as done');
         $model = Refund::query()->findOrFail($refund);
         $data = $request->validate(['date' => ['required', 'date', 'before_or_equal:today']]);
         abort_unless($model->status === 'proposed', 422, 'Only a proposed refund can be marked as done.');

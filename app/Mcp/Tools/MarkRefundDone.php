@@ -12,13 +12,16 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('mark_refund_done')]
-#[Description('Records that the bank transfer of a proposed refund was made on a day: the credit of the payer is used up. No money is moved by this tool; only record what a human has transferred.')]
+#[Description('Records that the bank transfer of a proposed refund was made on a day: the credit of the payer is used up. No money is moved by this tool; only record what a human has transferred. Marks money as paid out: needs approvals:decide in addition to finance:write.')]
 #[IsDestructive]
 class MarkRefundDone extends ApiTool
 {
     public const ENDPOINT = ['POST', '/refunds/{refund}/done'];
 
     protected string $scope = 'finance:write';
+
+    /** Marks money as paid out (PA2), as in the REST API. */
+    protected array $alsoNeeds = ['approvals:decide'];
 
     public function handle(Request $request): Response
     {

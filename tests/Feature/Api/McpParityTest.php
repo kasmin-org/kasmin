@@ -83,7 +83,7 @@ class McpParityTest extends TestCase
             'delete_event_template', 'save_registration_rounds', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit',
             'cancel_event', 'preview_event_series_deletion', 'delete_event_series'], // 0.42
         'finance:read' => ['list_payments', 'list_refunds', 'list_archived_invoices'],
-        'finance:write' => ['create_invoice', 'issue_invoice', 'send_invoice', 'cancel_invoice', 'assign_payment', 'mark_refund_done', 'keep_refund_as_credit'],
+        'finance:write' => ['create_invoice', 'issue_invoice', 'send_invoice', 'cancel_invoice', 'assign_payment', 'keep_refund_as_credit'],
         'automations:read' => ['get_automation_run'],
         'automations:write' => ['create_automation', 'delete_automation'],
         'import:write' => ['suggest_import_families'],
@@ -95,7 +95,7 @@ class McpParityTest extends TestCase
         'audit:read,people:read' => ['export_person_data'],
         'events:read,people:read' => ['get_age_group_members'],
         'privacy:write' => ['anonymise_person'],
-        'finance:write,approvals:decide' => ['cancel_expense_claim_approval', 'cancel_cash_payout'], // package 08: BH4, BK8
+        'finance:write,approvals:decide' => ['cancel_expense_claim_approval', 'cancel_cash_payout', 'mark_refund_done'], // package 08: BH4, BK8, PA2
     ];
 
     /**
@@ -679,7 +679,7 @@ class McpParityTest extends TestCase
 
     public function test_finance_issue_send_cancel_payments_and_refunds(): void
     {
-        $token = $this->token(['finance:read', 'finance:write']);
+        $token = $this->token(['finance:read', 'finance:write', 'approvals:decide']); // PA2: marking a refund as done
         $alex = $this->person('Alex', 'Ash', 40);
         $alex->contactPoints()->create(['type' => 'email', 'value' => 'alex.ash@example.org', 'is_primary' => true]);
         $invoice = fn (): Invoice => app(Invoices::class)->single($alex, [['description' => 'Camp', 'amount_cents' => 5000]]);

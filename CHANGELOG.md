@@ -598,6 +598,12 @@ Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.
   bookings as well is refused until it is reset. REST `POST /expense-claims/{id}/return` (`return_expense_payout`) answers with
   `returned`, a refusal with `claims` ([expenses.md](docs/admin/expenses.md#a-payout-that-came-back)).
 - A *Payout came back* on a cash payout now points to *Cancel cash payout* (BK8).
+- **BREAKING (API): more ways of money need `approvals:decide` (PA2)** – for every token, on REST as on MCP, like releasing money
+  (0.40): handing out an advance (`POST /advances`, `create_advance` – offered only with it), writing off the rest of an advance
+  (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), marking a refund as done (`POST /refunds/{id}/done`,
+  `mark_refund_done` – offered only with it), and booking an outgoing line as `refund` or `overpaid` (money paid too much as an
+  advance; `book_outgoing_payment`). Without it: `403`. Booking deposits into the result needed it already (0.42)
+  ([api.md](docs/admin/api.md#parity-of-rest-and-mcp-special-rights)).
 
 - **BREAKING: the budget of a closed period is locked (P30).** It stays as the period was closed: the dialog *Budget* shows it
   read only, `PUT /accounting/periods/{id}/budgets` (`save_budgets`) answers `422`, and a cost centre with a budget in a closed

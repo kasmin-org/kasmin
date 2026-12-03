@@ -357,7 +357,8 @@ Datei); alles danach geht auch über REST und MCP. IBANs werden nur maskiert gez
   Vorschlag.
 - `POST /accounting/outgoing-payments/{id}/match` (`bookings` = IDs; ohne sie wird der Vorschlag bestätigt),
   `POST /accounting/outgoing-payments/{id}/book` (`kind` = `account` mit `account`, `cost_center`, `text`;
-  `supplier_invoice`; `expense_claims`; `refund`), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) und
+  `supplier_invoice`; `expense_claims`; `refund`; `overpaid` – alle außer `account` markieren Geld als ausbezahlt und brauchen
+  zusätzlich `approvals:decide`, Paket 08), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) und
   `POST /accounting/outgoing-payments/{id}/reset`.
 - `POST /accounting/outgoing-payments/match` ordnet jede offene Zeile neu zu; `GET /accounting/outgoing-payments/not-on-statement`
   zeigt die Auszahlungen, die keine Zeile bestätigt.

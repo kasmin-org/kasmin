@@ -543,6 +543,9 @@ class ApiParityTest extends TestCase
         // Refunds: the overpaid part, a credit of the payer of the invoice.
         $refund = $this->withToken($token)->getJson('/api/v1/refunds?status=proposed')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.amount', 10)
             ->assertJsonPath('data.0.credit_of', $alex->public_id)->assertJsonMissingPath('data.0.family')->json('data.0.id');
+        // PA2: marking a refund as done marks money as paid out – approvals:decide in addition to finance:write.
+        $this->withToken($token)->postJson('/api/v1/refunds/'.(is_int($refund) ? $refund : 0).'/done', ['date' => now()->toDateString()])->assertForbidden();
+        $token = $this->token(['finance:read', 'finance:write', 'approvals:decide']);
         $this->withToken($token)->postJson("/api/v1/refunds/$refund/done", [])->assertUnprocessable()->assertJsonValidationErrors('date');
         $this->withToken($token)->postJson("/api/v1/refunds/$refund/done", ['date' => now()->addDay()->toDateString()])->assertUnprocessable();
         $this->withToken($token)->postJson("/api/v1/refunds/$refund/done", ['date' => now()->toDateString()])->assertOk()->assertJsonPath('data.status', 'done');

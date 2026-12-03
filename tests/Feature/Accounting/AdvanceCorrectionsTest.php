@@ -397,7 +397,11 @@ class AdvanceCorrectionsTest extends TestCase
 
         // REST: the same with the public id of the person; MCP names the kind.
         $admin = $this->login('administrator', 'Ada');
-        $token = ApiToken::issue($admin, 'test', ['finance:read', 'finance:write'])['plain'];
+        // PA2: booking money paid too much as an advance hands money out – approvals:decide in addition to finance:write.
+        $plain = ApiToken::issue($admin, 'plain', ['finance:read', 'finance:write'])['plain'];
+        $this->withToken($plain)->postJson("/api/v1/accounting/outgoing-payments/{$second->id}/book", ['kind' => 'overpaid', 'person' => $kim->public_id])->assertForbidden()
+            ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: booking an outgoing line as money paid too much (an advance).');
+        $token = ApiToken::issue($admin, 'test', ['finance:read', 'finance:write', 'approvals:decide'])['plain'];
         $this->withToken($token)->postJson("/api/v1/accounting/outgoing-payments/{$second->id}/book", ['kind' => 'overpaid'])->assertUnprocessable()->assertJsonValidationErrors('person');
         $this->withToken($token)->postJson("/api/v1/accounting/outgoing-payments/{$second->id}/book", ['kind' => 'overpaid', 'person' => $kim->public_id, 'text' => 'twice'])
             ->assertOk()->assertJsonPath('data.status', 'matched');

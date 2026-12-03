@@ -335,7 +335,8 @@ file); everything after that also works via REST and MCP. IBANs are only shown m
 - `GET /accounting/outgoing-payments/{id}/candidates`: the bookings a line can be matched with, and the suggestion.
 - `POST /accounting/outgoing-payments/{id}/match` (`bookings` = ids; without them the suggestion is confirmed),
   `POST /accounting/outgoing-payments/{id}/book` (`kind` = `account` with `account`, `cost_center`, `text`;
-  `supplier_invoice`; `expense_claims`; `refund`), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) and
+  `supplier_invoice`; `expense_claims`; `refund`; `overpaid` – all but `account` mark money as paid out and need
+  `approvals:decide` as well, package 08), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) and
   `POST /accounting/outgoing-payments/{id}/reset`.
 - `POST /accounting/outgoing-payments/match` matches every open line again; `GET /accounting/outgoing-payments/not-on-statement`
   lists the payouts no line confirms.

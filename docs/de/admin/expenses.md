@@ -524,6 +524,12 @@ Seit 0.40 entscheidet dasselbe Token auf beiden Wegen gleich:
 - **Freigeben und Auszahlen gibt Geld frei** und braucht bei jedem Token zusätzlich zu `finance:write` den Scope
   `approvals:decide` (Q43). Eine Pauschale, die ein Token ohne ihn zuweist, wird eine Auslage, die auf die Freigabe in der
   Verwaltung wartet.
+- **Einen Vorschuss ausgeben und seinen Rest ausbuchen** braucht ebenso `approvals:decide` (Paket 08, PA2): Geld geht hinaus oder wird
+  als Aufwand ausgebucht. Ebenso eine Zeile des Kontoauszugs als zu viel überwiesen (ein Vorschuss) oder als Rückzahlung buchen und eine
+  Rückzahlung als erledigt markieren. Eine Rückzahlung erfassen und ohne Ausbuchung abrechnen braucht nur `finance:write`. Beispiel: Ein
+  Token nur mit `finance:write` bekommt für `POST /advances` `403` (*Releasing money needs the scope approvals:decide in addition to
+  finance:write: handing out an advance.*); `settle_advance` mit `returned` 20,00 und ohne Rest geht, mit Rest und `write_off_reason`
+  wird es abgelehnt.
 - **Die SEPA-Datei** einer Auszahlung von einem Bankkonto kommt nur in `sepa_xml` zurück, wenn das Token `finance:sepa` hat,
   den ein Mensch beim Erstellen vergibt (`way` `sepa`, 0.41: ohne ihn `403`). Ohne ihn und ohne `way` wird eine Auszahlung von
   einem Bankkonto als *bereits überwiesen* erfasst (ein Mensch hat sie im Online-Banking bezahlt; ein Tag bis heute, 0.41) – eine

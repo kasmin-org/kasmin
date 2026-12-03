@@ -190,8 +190,15 @@ class AdvancesTest extends TestCase
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $ada = self::loginAddress($admin->id, 'ada@example.org');
-        $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write'])['plain'];
+        // PA2: handing out an advance and writing off its rest need approvals:decide in addition to finance:write.
+        $plain = ApiToken::issue($ada, 'plain', ['finance:read', 'finance:write'])['plain'];
+        $this->withToken($plain)->postJson('/api/v1/advances', ['person' => $this->sam->public_id, 'amount' => 20, 'account' => 'cash', 'date' => '2027-07-25'])->assertForbidden()
+            ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: handing out an advance.');
+        $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write', 'approvals:decide'])['plain'];
         $id = $this->withToken($token)->postJson('/api/v1/advances', ['person' => $this->sam->public_id, 'amount' => 20, 'account' => 'cash', 'date' => '2027-07-25'])->assertCreated()->json('data.id');
+        $advanceId = is_int($id) ? $id : 0;
+        $this->withToken($plain)->postJson('/api/v1/advances/'.$advanceId.'/settle', ['returned' => 5, 'account' => 'cash', 'date' => '2027-07-27', 'write_off_reason' => 'Lost'])
+            ->assertForbidden()->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: writing off the rest of an advance.');
         $this->withToken($token)->postJson("/api/v1/advances/{$id}/settle", ['returned' => 5, 'account' => 'cash', 'date' => '2027-07-27', 'write_off_reason' => 'Lost'])
             ->assertStatus(422)->assertJsonPath('message', fn (string $m) => str_contains($m, 'second person'));
         $this->withToken($token)->postJson("/api/v1/advances/{$id}/settle", ['returned' => 20, 'account' => 'cash', 'date' => '2027-07-27'])->assertOk()->assertJsonPath('data.open', 0);
@@ -225,7 +232,7 @@ class AdvancesTest extends TestCase
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $ada = self::loginAddress($admin->id, 'ada@example.org');
-        $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write'])['plain'];
+        $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write'])['plain']; // recording a return needs no approvals:decide (PA2)
         foreach ([1, 2] as $try) {
             $this->withToken($token)->postJson("/api/v1/advances/{$advance->id}/returns", ['amount' => 5, 'account' => 'cash', 'date' => '2027-07-22', 'reference' => 'Cash book 18'])
                 ->assertCreated()->assertJsonPath('data.open', 7.5)->assertJsonPath('data.returns.2.reference', 'Cash book 18');
@@ -282,7 +289,7 @@ class AdvancesTest extends TestCase
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $ada = self::loginAddress($admin->id, 'ada@example.org');
-        $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write'])['plain'];
+        $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write', 'approvals:decide'])['plain']; // PA2: the write-off below
 
         $this->withToken($token)->postJson("/api/v1/advances/{$advance->id}/returns", ['amount' => 100, 'account' => 'cash', 'date' => '2027-07-20'])->assertStatus(422);
         $this->withToken($token)->postJson("/api/v1/advances/{$advance->id}/returns", ['amount' => 50, 'account' => 'cash', 'date' => '2027-07-20'])->assertCreated()

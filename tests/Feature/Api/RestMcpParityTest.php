@@ -270,7 +270,7 @@ class RestMcpParityTest extends TestCase
         $hidden = array_diff(array_keys($this->listed($this->token(ApiToken::SCOPES))), array_keys($this->listed($limited)));
         // The tools of the special right approvals:decide: deciding approvals, roles, locks, releasing money (Q43).
         $this->assertEqualsCanonicalizing(['decide_approval', 'assign_role', 'remove_role', 'assign_group_role', 'remove_group_role', 'lock_login', 'unlock_login',
-            'approve_expense_claim', 'cancel_expense_claim_approval', 'cancel_cash_payout', 'pay_expense_claims', 'pay_supplier_invoice', 'pay_supplier_invoices', 'write_off_deferrals'], array_values($hidden));
+            'approve_expense_claim', 'cancel_expense_claim_approval', 'cancel_cash_payout', 'pay_expense_claims', 'create_advance', 'mark_refund_done', 'pay_supplier_invoice', 'pay_supplier_invoices', 'write_off_deferrals'], array_values($hidden));
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
         $claim = app(ExpenseClaims::class)->submit($robin, ['date' => '2027-06-01', 'amount_cents' => 1250, 'purpose' => 'Paper']);
         $rest = [
@@ -280,6 +280,8 @@ class RestMcpParityTest extends TestCase
             ['POST', "/expense-claims/{$claim->id}/approve", []],
             ['POST', "/expense-claims/{$claim->id}/cancel-approval", []],
             ['POST', "/expense-claims/{$claim->id}/cancel-cash-payout", []],
+            ['POST', '/advances', ['person' => $robin->public_id, 'amount' => 50, 'account' => 'cash', 'date' => '2027-06-15']],
+            ['POST', '/refunds/1/done', ['date' => '2027-06-15']],
             ['POST', '/expense-claims/pay', ['claims' => [$claim->id], 'account' => 'bank', 'date' => '2027-06-15']],
             ['POST', '/accounting/supplier-invoices/pay', ['invoices' => [1], 'account' => 'bank', 'date' => '2027-06-15']],
             ['POST', '/accounting/deferrals/1/write-off', ['reason' => 'Camp cancelled']],
@@ -540,6 +542,43 @@ class RestMcpParityTest extends TestCase
         $this->assertSameDecision($settings, 'switch_on_cost_centers', ['create' => [$series->id, $other->id]], 200);
         Settings::set('use_cost_centers', '1');
         $this->assertSameDecision($settings, 'switch_on_cost_centers', [], 409);
+    }
+
+    public function test_more_ways_of_money_need_approvals_decide_on_both_ways(): void
+    {
+        // PA2 (package 08): handing out an advance, writing off its rest, marking a refund as done and booking an outgoing line
+        // as a refund or as money paid too much need approvals:decide in addition to finance:write – for every token, alike via
+        // REST and MCP. Recording a return and settling without a write-off stay finance:write.
+        Settings::set('ai_processing', 'non_confidential');
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $advance = ['person' => $sam->public_id, 'amount' => 30, 'account' => 'cash', 'date' => '2027-06-15'];
+        foreach ([false, true] as $ai) {
+            $finance = $this->token(['finance:read', 'finance:write'], $ai);
+            $this->withToken($finance)->postJson('/api/v1/advances', $advance)->assertForbidden()
+                ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: handing out an advance.');
+            $this->withToken($finance)->postJson('/api/v1/refunds/1/done', ['date' => '2027-06-15'])->assertForbidden();
+            foreach (['refund', 'overpaid'] as $kind) {
+                $this->withToken($finance)->postJson('/api/v1/accounting/outgoing-payments/1/book', ['kind' => $kind, 'refund' => 1, 'person' => $sam->public_id])->assertForbidden();
+            }
+            $this->reset();
+        }
+        $finance = $this->token(['finance:read', 'finance:write']);
+        $listed = $this->listed($finance);
+        $this->assertArrayNotHasKey('create_advance', $listed, 'not offered without approvals:decide');
+        $this->assertArrayNotHasKey('mark_refund_done', $listed);
+        $this->assertArrayHasKey('settle_advance', $listed, 'settling without a write-off needs finance:write only');
+
+        $decider = $this->token(['finance:read', 'finance:write', 'approvals:decide']);
+        $this->assertSameDecision($decider, 'create_advance', $advance, 201);
+        $id = $this->withToken($decider)->postJson('/api/v1/advances', $advance)->assertCreated()->json('data.id');
+        $this->assertIsInt($id);
+        $writeOff = ['id' => $id, 'returned' => 10, 'account' => 'cash', 'date' => '2027-06-20', 'write_off_reason' => 'Receipt lost'];
+        $this->assertSameDecision($finance, 'settle_advance', $writeOff, 403);
+        $this->assertSameDecision($finance, 'settle_advance', ['id' => $id, 'returned' => 30, 'account' => 'cash', 'date' => '2027-06-20'], 200);
+        $this->assertSameDecision($decider, 'settle_advance', $writeOff, 200);
+        $this->assertSameDecision($finance, 'book_outgoing_payment', ['line' => 1, 'kind' => 'overpaid', 'person' => $sam->public_id], 403);
+        $this->assertSameDecision($decider, 'book_outgoing_payment', ['line' => 1, 'kind' => 'overpaid', 'person' => $sam->public_id], 404);
     }
 
     public function test_settings_that_delete_something_are_interface_only(): void

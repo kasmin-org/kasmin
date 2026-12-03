@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $rate_per_hour
  * @property int|null $rate_per_day
  * @property bool $is_default
- * @property string $delivery
+ * @property string $delivery smtp (server of the provider, which signs), relay (SMTP relay that does not sign) or direct
  * @property string|null $dkim_domain
  * @property string|null $dkim_selector
  * @property string|null $dkim_private_key
@@ -50,9 +50,34 @@ class MailAccount extends Model
         return $this->hasMany(SenderProfile::class);
     }
 
+    /**
+     * How mails leave Kasmin (feedback round 02e). Kasmin signs with DKIM itself only where nobody else does: an SMTP relay
+     * that does not sign, and direct delivery. The server of a provider signs with its own key and selector – there Kasmin
+     * neither signs nor checks DKIM; DKIM data kept from before stays stored but unused.
+     */
+    public const DELIVERIES = ['smtp', 'relay', 'direct'];
+
     public function isDirect(): bool
     {
         return $this->delivery === 'direct';
+    }
+
+    /** Sends through an SMTP server (of the provider, or a relay). */
+    public function usesSmtp(): bool
+    {
+        return in_array($this->delivery, ['smtp', 'relay'], true);
+    }
+
+    /** Whether Kasmin signs the mails of this account with DKIM itself (relay without signature, direct delivery). */
+    public function signsDkim(): bool
+    {
+        return in_array($this->delivery, ['relay', 'direct'], true);
+    }
+
+    /** The domain of the DKIM signature: the field DKIM domain, else the domain of the sender address. */
+    public function dkimDomain(?string $senderDomain = null): string
+    {
+        return strtolower((string) ($this->dkim_domain ?: $senderDomain ?: ''));
     }
 
     /**

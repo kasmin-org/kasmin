@@ -8,14 +8,13 @@ use Illuminate\Support\Str;
 use Symfony\Component\Mime\Crypto\DkimSigner;
 
 /**
- * DNS check of the sender domains (ST02): SPF, DKIM and DMARC with concrete suggestions; warning if DMARC is not
- * "p=reject"; for direct delivery whether PHP can sign with DKIM.
+ * DNS check of the sender domains (ST02): SPF and DMARC for every account, with concrete suggestions; warning if DMARC
+ * is not "p=reject". DKIM only where Kasmin signs itself (02e: SMTP relay without signature, direct delivery): whether
+ * PHP can sign and whether the TXT record at <selector>._domainkey.<domain> holds exactly the public key of the account.
+ * The server of a provider signs with its own key and selector, which Kasmin neither knows nor needs: no DKIM line.
  */
 class MailDns
 {
-    /** Common selectors that are tried when none is configured (relays sign with their own selector). */
-    private const COMMON_SELECTORS = ['default', 'kas', 'dkim', 'mail', 'selector1', 'selector2', 'k1', 'google', 's1', 's2'];
-
     /** @var (callable(string, int): array<int, array<string, mixed>>)|null */
     private $resolver;
 
@@ -26,7 +25,7 @@ class MailDns
     }
 
     /**
-     * @return list<array{domain: string, account: string, direct: bool, checks: list<array{record: string, status: string, found: ?string, suggestion: ?string, detail: string}>}>
+     * @return list<array{domain: string, account: string, direct: bool, delivery: string, checks: list<array{record: string, status: string, found: ?string, suggestion: ?string, detail: string}>}>
      */
     public function report(): array
     {
@@ -51,7 +50,7 @@ class MailDns
     }
 
     /**
-     * @return array{domain: string, account: string, direct: bool, checks: list<array{record: string, status: string, found: ?string, suggestion: ?string, detail: string}>}
+     * @return array{domain: string, account: string, direct: bool, delivery: string, checks: list<array{record: string, status: string, found: ?string, suggestion: ?string, detail: string}>}
      */
     public function check(string $domain, ?MailAccount $account): array
     {
@@ -67,27 +66,10 @@ class MailDns
             'detail' => $spf ? '' : __('system.dns.spf_missing'),
         ];
 
-        // DKIM
-        $selectors = array_filter(array_unique(array_merge([$account?->dkim_selector], $direct ? [] : self::COMMON_SELECTORS)));
-        $dkim = null;
-        $dkimSelector = null;
-        foreach ($selectors as $selector) {
-            $found = $this->txt($selector.'._domainkey.'.$domain, fn ($v) => str_contains($v, 'p='));
-            if ($found !== null) {
-                [$dkim, $dkimSelector] = [$found, $selector];
-                break;
-            }
+        // DKIM: only where Kasmin signs (02e). The record of exactly the configured selector, compared with the key.
+        if ($account !== null && $account->signsDkim()) {
+            $checks[] = $this->dkim($domain, $account);
         }
-        $expected = $direct ? $account?->dkimRecord() : null; // @phpstan-ignore nullsafe.neverNull
-        $dkimOk = $dkim !== null && ($expected === null || str_replace(' ', '', $dkim) === str_replace(' ', '', $expected));
-        $checks[] = [
-            'record' => 'DKIM', 'status' => $dkimOk ? 'ok' : ($direct ? 'error' : 'warning'),
-            'found' => $dkim ? $dkimSelector.'._domainkey: '.Str::limit($dkim, 80) : null,
-            'suggestion' => $expected && ! $dkimOk ? ($account->dkim_selector ?? '')."._domainkey.{$domain}. TXT \"{$expected}\"" : null,
-            'detail' => $direct
-                ? (self::canSignDkim() ? __('system.dns.dkim_direct') : __('system.dns.dkim_unsupported'))
-                : ($dkim ? '' : __('system.dns.dkim_relay')),
-        ];
 
         // DMARC
         $dmarc = $this->txt('_dmarc.'.$domain, fn ($v) => str_starts_with(strtolower($v), 'v=dmarc1'));
@@ -99,7 +81,33 @@ class MailDns
             'detail' => $dmarc ? ($policy === 'reject' ? '' : __('system.dns.dmarc_not_reject', ['policy' => $policy ?? '–'])) : __('system.dns.dmarc_missing'),
         ];
 
-        return ['domain' => $domain, 'account' => $account->name ?? __('system.dns.server_settings'), 'direct' => $direct, 'checks' => $checks];
+        return ['domain' => $domain, 'account' => $account->name ?? __('system.dns.server_settings'), 'direct' => $direct, 'delivery' => $account->delivery ?? 'smtp', 'checks' => $checks];
+    }
+
+    /** @return array{record: string, status: string, found: ?string, suggestion: ?string, detail: string} */
+    private function dkim(string $senderDomain, MailAccount $account): array
+    {
+        $line = ['record' => 'DKIM', 'status' => 'error', 'found' => null, 'suggestion' => null, 'detail' => ''];
+        if (! self::canSignDkim()) {
+            return ['detail' => __('system.dns.dkim_unsupported')] + $line;
+        }
+        $expected = $account->dkim_private_key ? $account->dkimRecord() : null;
+        $selector = (string) $account->dkim_selector;
+        if ($expected === null || $selector === '') {
+            return ['detail' => __('system.dns.dkim_no_key')] + $line;
+        }
+        $name = $selector.'._domainkey.'.$account->dkimDomain($senderDomain);
+        $found = $this->txt($name, fn ($v) => str_contains($v, 'p='));
+        $normalise = fn (string $v) => preg_replace('/[\s"]+/', '', $v);
+        $ok = $found !== null && $normalise($found) === $normalise($expected);
+
+        return [
+            'record' => 'DKIM', 'status' => $ok ? 'ok' : 'error',
+            'found' => $found !== null ? $selector.'._domainkey: '.Str::limit($found, 80) : null,
+            'suggestion' => $ok ? null : "{$name}. TXT \"{$expected}\"",
+            'detail' => $ok ? __('system.dns.dkim_signs', ['name' => $name])
+                : __($found === null ? 'system.dns.dkim_missing' : 'system.dns.dkim_mismatch', ['name' => $name]),
+        ];
     }
 
     public static function canSignDkim(): bool

@@ -13,11 +13,13 @@ return [
     ],
     'dns' => [
         'title' => 'Mail: DNS-Einträge', 'intro' => 'SPF, DKIM und DMARC der Absenderdomains. Empfohlen ist DMARC mit p=reject.',
-        'direct' => 'direkte Zustellung', 'suggestion' => 'Vorschlag für den DNS-Eintrag:', 'none' => 'Noch keine Absender eingerichtet.', 'server_settings' => 'Servereinstellungen',
+        'suggestion' => 'Vorschlag für den DNS-Eintrag:', 'none' => 'Noch keine Absender eingerichtet.', 'server_settings' => 'Servereinstellungen',
         'spf_missing' => 'Kein SPF-Eintrag – Mails können als Spam eingestuft werden.',
-        'dkim_direct' => 'PHP kann mit DKIM signieren; der öffentliche Schlüssel muss im DNS stehen.',
         'dkim_unsupported' => 'PHP kann hier nicht mit DKIM signieren (OpenSSL fehlt) – direkte Zustellung nicht empfohlen.',
-        'dkim_relay' => 'Kein DKIM-Eintrag gefunden. Tragen Sie beim Mailkonto den Selektor Ihres Anbieters ein.',
+        'dkim_signs' => 'Kasmin signiert jede Mail mit DKIM; der Eintrag :name enthält den öffentlichen Schlüssel des Mailkontos.',
+        'dkim_no_key' => 'Kasmin soll mit DKIM signieren, aber beim Mailkonto ist noch kein Schlüssel erzeugt: E-Mail-Versand → DKIM-Schlüssel erzeugen.',
+        'dkim_missing' => 'Kein DKIM-Eintrag unter :name: Empfänger können die Signatur von Kasmin nicht prüfen. Setzen Sie den vorgeschlagenen Eintrag.',
+        'dkim_mismatch' => 'Der Eintrag unter :name passt nicht zum Schlüssel des Mailkontos (z. B. nach einem neuen Schlüssel): Die Signatur von Kasmin gilt nicht. Ersetzen Sie ihn durch den vorgeschlagenen Eintrag.',
         'dmarc_missing' => 'Kein DMARC-Eintrag.', 'dmarc_not_reject' => 'DMARC-Richtlinie ist :policy, empfohlen ist reject (streng).',
     ],
     'update' => [

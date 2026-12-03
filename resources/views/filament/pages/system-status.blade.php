@@ -104,7 +104,7 @@
 
     <x-filament::section :heading="__('system.dns.title')" :description="__('system.dns.intro')">
         @forelse ($dns as $row)
-            <h3 class="mt-2 font-semibold">{{ $row['domain'] }} <span class="text-sm font-normal text-gray-500">({{ $row['account'] }}{{ $row['direct'] ? ', '.__('system.dns.direct') : '' }})</span></h3>
+            <h3 class="mt-2 font-semibold">{{ $row['domain'] }} <span class="text-sm font-normal text-gray-500">({{ $row['account'] }}{{ ', '.__('admin.mail.delivery_'.($row['delivery'] === 'smtp' ? 'provider' : $row['delivery'])) }})</span></h3>
             @foreach ($row['checks'] as $c)
                 <div class="flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 py-2 dark:border-white/10">
                     <div class="min-w-0">

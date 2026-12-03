@@ -45,7 +45,7 @@ class RuntimeSettings
                 config(['mail.to' => ['address' => Sender::testAddress(), 'name' => 'Kasmin test mode']]);
             }
             $account = MailAccount::main();
-            $account = $account !== null && $account->delivery === 'smtp' && $account->smtp_host ? $account : null;
+            $account = $account !== null && $account->usesSmtp() && $account->smtp_host ? $account : null;
             if ($account !== null) {
                 $from = $account->senderProfiles()->orderBy('id')->first();
                 config([

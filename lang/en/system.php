@@ -13,11 +13,13 @@ return [
     ],
     'dns' => [
         'title' => 'Mail: DNS records', 'intro' => 'SPF, DKIM and DMARC of the sender domains. DMARC with p=reject is recommended.',
-        'direct' => 'direct delivery', 'suggestion' => 'Suggested DNS record:', 'none' => 'No senders configured yet.', 'server_settings' => 'server settings',
+        'suggestion' => 'Suggested DNS record:', 'none' => 'No senders configured yet.', 'server_settings' => 'server settings',
         'spf_missing' => 'No SPF record – mails may be classified as spam.',
-        'dkim_direct' => 'PHP can sign with DKIM; the public key must be in DNS.',
         'dkim_unsupported' => 'PHP cannot sign with DKIM here (OpenSSL missing) – direct delivery not recommended.',
-        'dkim_relay' => 'No DKIM record found. Enter the selector of your provider at the mail account.',
+        'dkim_signs' => 'Kasmin signs every mail with DKIM; the record :name holds the public key of the mail account.',
+        'dkim_no_key' => 'Kasmin is to sign with DKIM, but no key has been generated at the mail account yet: E-mail sending → Generate DKIM key.',
+        'dkim_missing' => 'No DKIM record at :name: recipients cannot check the signature of Kasmin. Publish the suggested record.',
+        'dkim_mismatch' => 'The record at :name does not match the key of the mail account (e.g. after a new key): the signature of Kasmin is not valid. Replace it with the suggested record.',
         'dmarc_missing' => 'No DMARC record.', 'dmarc_not_reject' => 'DMARC policy is :policy, reject (strict) is recommended.',
     ],
     'update' => [

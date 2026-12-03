@@ -199,7 +199,7 @@ class EventListsController extends ApiController
 
     /**
      * The finished camp folder (0.49): 409 while it is being made or when it failed, 410 after it was deleted (a day after
-     * it was finished). Every download is in the audit log. Not over MCP (a PDF with health data) until 0.53.
+     * it was finished). Every download is in the audit log; over MCP since package 05 (download_camp_folder).
      */
     public function downloadCampFolder(int $job): Response
     {

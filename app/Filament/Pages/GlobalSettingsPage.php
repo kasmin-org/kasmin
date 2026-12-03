@@ -89,12 +89,21 @@ class GlobalSettingsPage extends SettingsPage
         return [
             // Only while the accounting is used (0.33); switched off, the fields are not saved and keep their values.
             Section::make(__('accounting.switch.title'))->description(__('accounting.switch.intro'))->columns(['md' => 2])->visible(fn () => Accounting::used())->schema([
-                // 0.42 (Q38): switched on with the action above (cost centres for the series, lines moved), only switched off here.
-                Text::make(__('accounting.cost_center_switch.off'))->visible(fn () => ! Accounting::costCenters()),
-                Toggle::make('use_cost_centers')->label(__('accounting.switch.cost_centers'))->helperText(__('accounting.switch.cost_centers_hint'))->live()
-                    ->visible(fn () => Accounting::costCenters())
+                // Feedback round 02e: a toggle like the others. Switching it on opens the set-up dialog of 0.42 (Q38: cost centres
+                // for the series, lines moved); only that dialog switches them on – closed without finishing, the toggle springs
+                // back (unmountAction()). Switching off is saved with the page, under the rules of 0.42.
+                Toggle::make('use_cost_centers')->label(__('accounting.switch.cost_centers'))
+                    ->helperText(fn () => Accounting::costCenters() ? __('accounting.switch.cost_centers_hint') : __('accounting.switch.cost_centers_on_hint'))->live()
+                    ->disabled(fn () => ! Accounting::costCenters() && ! Permissions::administrator())
+                    ->afterStateUpdated(function (mixed $state, self $livewire): void {
+                        if ($state && ! Accounting::costCenters()) {
+                            $livewire->mountAction('switchOnCostCenters');
+                        }
+                    })
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                        if (! $value && Accounting::costCenters() && ($why = Accounting::whyCostCentersStay()) !== null) {
+                        if ($value && ! Accounting::costCenters()) {
+                            $fail(__('accounting.switch.cost_centers_dialog'));
+                        } elseif (! $value && Accounting::costCenters() && ($why = Accounting::whyCostCentersStay()) !== null) {
                             $fail($why);
                         }
                     }),
@@ -180,15 +189,22 @@ class GlobalSettingsPage extends SettingsPage
             .' <a href="'.e(ProxyMonitor::docsUrl()).'" target="_blank" rel="noopener" class="underline">'.e(__('proxy.docs')).'</a>');
     }
 
-    /** @return list<Action> */
-    protected function getHeaderActions(): array
+    /**
+     * The set-up dialog was closed (feedback round 02e): if cost centres are still off – cancelled, or refused – the toggle
+     * springs back; nothing was saved.
+     */
+    public function unmountAction(bool|string|null $cancelParentActions = null): void
     {
-        return [$this->switchOnCostCentersAction()];
+        parent::unmountAction($cancelParentActions);
+        if (! Accounting::costCenters() && ($this->data['use_cost_centers'] ?? false)) {
+            $this->data['use_cost_centers'] = false;
+        }
     }
 
     /**
      * Switching cost centres on later (0.42, Q38): the series without a cost centre with a tick "create a cost centre" (all
-     * ticked), the preview of the lines that move (number and sums per cost centre), then switching on.
+     * ticked), the preview of the lines that move (number and sums per cost centre), then switching on. Opened by the toggle
+     * "Use cost centres" in the section Accounting (feedback round 02e; before, a button at the top of the page).
      */
     public function switchOnCostCentersAction(): Action
     {
@@ -197,6 +213,7 @@ class GlobalSettingsPage extends SettingsPage
         return Action::make('switchOnCostCenters')->label(__('accounting.cost_center_switch.action'))->icon('heroicon-o-squares-plus')->color('gray')
             ->visible(fn () => Permissions::administrator() && Accounting::used() && ! Accounting::costCenters())
             ->modalHeading(__('accounting.cost_center_switch.heading'))->modalDescription(__('accounting.cost_center_switch.hint'))->modalWidth('2xl')
+            ->modalSubmitActionLabel(__('accounting.cost_center_switch.submit'))
             ->fillForm(fn () => ['create' => EventSeries::query()->whereNull('cost_center_id')->pluck('id')->map(fn ($id) => (int) $id)->all()])
             ->schema([
                 CheckboxList::make('create')->label(__('accounting.cost_center_switch.create'))->live()

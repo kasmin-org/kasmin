@@ -11,7 +11,6 @@ use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Settings;
 use App\Support\System\Cron;
-use App\Support\System\PublicUrl;
 use App\Support\System\Releases;
 use App\Support\System\Updater;
 use Illuminate\Http\JsonResponse;

@@ -12,6 +12,7 @@ use App\Support\Install\Defaults;
 use App\Support\Install\Requirements;
 use App\Support\Proxy\CloudflareIps;
 use App\Support\Proxy\ProxyMonitor;
+use App\Support\RuntimeSettings;
 use App\Support\Settings;
 use App\Support\System\Cron;
 use App\Support\System\CronBudget;
@@ -168,6 +169,25 @@ class CronTest extends TestCase
 
         Cron::$procOpen = true;
         $this->assertSame(Cron::php() !== null ? 'processes' : 'in_process', Cron::mode());
+    }
+
+    /** Review after 0.52: links built by tasks in the web cron are on the address of the installation, as on the command line. */
+    public function test_the_web_cron_builds_links_on_the_address_of_the_installation(): void
+    {
+        config(['kasmin.cron_mode' => 'in_process', 'app.url' => 'https://camp.example.org']);
+        Http::fake(['*' => Http::response([], 200)]);
+        Storage::fake('local');
+        $this->getJson('http://server.internal/system/cron?token='.str_repeat('t', 40))->assertOk();
+        $this->assertSame('https://camp.example.org/login', route('login'));
+    }
+
+    /** Review after 0.52: on the command line the public address of the settings counts with its scheme (APP_URL said http). */
+    public function test_the_command_line_builds_links_with_the_scheme_of_the_public_address(): void
+    {
+        config(['app.url' => 'http://localhost']);
+        Settings::set('public_url', 'https://camp.example.org');
+        RuntimeSettings::apply();
+        $this->assertSame('https://camp.example.org/login', route('login'));
     }
 
     public function test_every_task_of_kasmin_is_in_the_list_and_the_scheduler_has_one_entry(): void

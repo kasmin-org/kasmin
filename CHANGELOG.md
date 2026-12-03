@@ -12,6 +12,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
   connection string, so a local host with the database name `kasmin;host=203.0.113.66` (or a socket path with `;host=…`, which
   counts as local) connected to that server – in the 60 minutes after the upload without the access code, with a database of a
   stranger. A `;` in the database server or name is now refused before any connection.
+- **Links on the address of the installation everywhere.** After the login and confirmation mails (0.52.0), the remaining links
+  that others get by mail no longer use the host of the request: the notifications of the administrators (a stranger who
+  confirmed a sign-up with `Host: evil.example` put that host into the *new sign-up* mail), guest invitations, the mail about an
+  expense claim, and the personal login and approval links of queued mails sent by the web cron. The web cron and the command
+  line also take the **scheme** of the public address: with `APP_URL=http://…` and `https://…` as public address, mails from
+  the command line had `http://` login links.
 
 ## [0.52.0] - 2026-12-03
 

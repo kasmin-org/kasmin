@@ -3,9 +3,9 @@
 namespace App\Support;
 
 use App\Models\MailAccount;
+use App\Support\Mail\MailLinks;
 use App\Support\Mail\Sender;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\URL;
 
 /**
  * Applies settings from the database to the running application: public URL, time zone, digest time, approval days, and the default
@@ -20,7 +20,7 @@ class RuntimeSettings
             if ($url !== null && $url !== '') {
                 config(['app.url' => $url]);
                 if (app()->runningInConsole()) {
-                    URL::useOrigin($url); // links in mails and commands; web requests use their own address
+                    MailLinks::useInstallationAddress(); // links in mails and commands, with the scheme of the public address; web requests use their own
                 }
             }
             $zone = Settings::get('timezone');

@@ -5,12 +5,14 @@ namespace Tests\Feature\Events;
 use App\Mail\ConfirmSignUpMail;
 use App\Mail\LoginLinkMail;
 use App\Models\AuditEvent;
+use App\Models\NotificationEvent;
 use App\Models\Person;
 use App\Models\RememberedDevice;
 use App\Models\SignUp;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Install\Defaults;
+use App\Support\Mail\MailLinks;
 use App\Support\People\SignUps;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -139,6 +141,21 @@ class SignUpConfirmationTest extends TestCase
         $this->post('http://evil.example'.(string) parse_url($this->formUrl, PHP_URL_PATH), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1', 'age_confirmed' => '1'])
             ->assertRedirect();
         Mail::assertSent(ConfirmSignUpMail::class, fn (ConfirmSignUpMail $mail) => str_starts_with($mail->url, 'https://camp.example.org/') && str_ends_with((string) $mail->envelope()->subject, 'camp.example.org'));
+    }
+
+    /**
+     * Review after 0.52: confirming notifies the administrators by mail; its link is on the address of the installation, not on the
+     * host the confirming request named (a stranger signs up and confirms with "Host: evil.example").
+     */
+    public function test_the_notification_of_the_administrators_is_on_the_address_of_the_installation(): void
+    {
+        config(['app.url' => 'https://camp.example.org']);
+        $mail = $this->signUp();
+        $this->otherBrowser();
+        $this->post('http://evil.example'.(string) parse_url($mail->url, PHP_URL_PATH))->assertRedirect();
+        $event = NotificationEvent::query()->where('topic', 'registrations')->sole();
+        $this->assertStringStartsWith('https://camp.example.org/admin/people/', (string) $event->url);
+        $this->assertSame('https://elsewhere.example/x', MailLinks::absolute('https://elsewhere.example/x'), 'other addresses stay');
     }
 
     public function test_the_link_confirms_and_logs_in_in_any_browser(): void

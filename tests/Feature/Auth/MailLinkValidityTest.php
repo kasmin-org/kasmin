@@ -11,6 +11,7 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Install\Defaults;
 use App\Support\Mail\MailLinks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -61,6 +62,20 @@ class MailLinkValidityTest extends TestCase
         preg_match('#/login/link/([A-Za-z0-9]+)#', $html, $m);
 
         return [$html, $m[1] ?? ''];
+    }
+
+    /**
+     * Review after 0.52: the personal link of a queued mail is made when the mail is sent – also in the request of the web cron,
+     * whose host and scheme the cron service chooses (e.g. http://): the link is on the address of the installation.
+     */
+    public function test_the_link_is_on_the_address_of_the_installation_whatever_host_the_request_named(): void
+    {
+        config(['app.url' => 'https://camp.example.org']);
+        app('url')->setRequest(Request::create('http://server.internal/system/cron'));
+        [$html, $token] = $this->send(null);
+        $this->assertNotSame('', $token);
+        $this->assertStringContainsString('https://camp.example.org/login/link/'.$token, $html);
+        $this->assertStringNotContainsString('server.internal', $html);
     }
 
     public function test_a_mail_about_an_event_the_child_is_signed_up_for_is_valid_until_its_end(): void

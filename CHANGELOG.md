@@ -367,6 +367,30 @@ Feedback round of 2 December 2026.
   frame without the session with proof of work and rate limit, CSRF for a POST from another website, sign-up in the whole
   window, migration).
 
+<!-- package 02h page-explanations -->
+
+Every page of the navigation says under its heading what it is for.
+
+### Added (package 02h)
+
+- **Explanations under the heading** (feedback round of 2 December 2026, item 11): the list page of every resource and every
+  page of its own in the navigation (57 pages) and the dashboard show under their title, in one to three sentences, what the
+  page is for, with two examples from different areas – e.g. *Event series*: “A series brings together events that repeat –
+  e.g. the summer camp every year or the weekly choir rehearsal.” The link *Help for this page* follows right after it. Pages
+  to create, edit or view a record show none. One place for all of them: `PageExplanation` reads
+  `admin.explanations.<key>` (the class name without *Resource*/*Page* in snake case) through the render hook of the page
+  heading; a page without a text shows none ([system.md](docs/admin/system.md#help)).
+
+### Changed (package 02h)
+
+- *Communication → To print*: its introduction is now the explanation of the page (the key `letters.intro` is gone).
+
+### Tests (package 02h)
+
+- `PageExplanationTest` (every page of the navigation and the dashboard has a text in German and English, short, with
+  examples, without keys left over; the text stands under the heading before the help link on *Event series*, *New season*
+  and *Lists*, in German on a German installation; none on a page of a single record).
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

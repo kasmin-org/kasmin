@@ -517,3 +517,10 @@ der Seite und sucht darin, ohne den Server zu fragen.
 
 *Hilfe zu dieser Seite* unter dem Titel jeder Seite der Verwaltung öffnet die passende Seite dieser Dokumentation, in der
 Version, die installiert ist, und in der Sprache der Oberfläche.
+
+Jede Seite der Navigation erklärt sich außerdem selbst: Zwischen ihrem Titel und *Hilfe zu dieser Seite* steht in ein bis drei
+Sätzen, wozu die Seite da ist, mit zwei Beispielen aus verschiedenen Bereichen – auf *Veranstaltungen → Veranstaltungsreihen*
+etwa: „Eine Reihe fasst Veranstaltungen zusammen, die sich wiederholen – z. B. das Sommerlager jedes Jahr oder die wöchentliche
+Chorprobe.“ Das Dashboard ebenso; Seiten zum Anlegen, Bearbeiten oder Ansehen eines einzelnen Eintrags nicht, ihr Titel sagt,
+was sie sind. Die Texte werden übersetzt wie jeder andere Text der Oberfläche (`lang/<Sprache>/admin.php`, Schlüssel
+`explanations`).

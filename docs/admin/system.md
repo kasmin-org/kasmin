@@ -500,3 +500,9 @@ browser gets the index of the pages the person may open with the page and search
 
 *Help for this page* under the title of every page of the admin interface opens the matching page of this documentation, in the
 version that is installed and in the language of the interface.
+
+Every page of the navigation also explains itself: between its title and *Help for this page* stand one to three sentences on
+what the page is for, with two examples from different areas – on *Events → Event series*, for instance: “A series brings
+together events that repeat – e.g. the summer camp every year or the weekly choir rehearsal.” The dashboard does the same;
+pages to create, edit or view a single record do not, their title says what they are. The texts are translated like every
+other text of the interface (`lang/<language>/admin.php`, key `explanations`).

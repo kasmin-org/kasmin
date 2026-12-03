@@ -1,9 +1,7 @@
 <x-filament-panels::page>
     <x-filament::section :heading="__('events.season.step1')">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1rem">
-            <label class="text-sm">{{ __('events.season.source') }}<br>
-                <select wire:model.live="source" class="rounded-lg border-gray-300 dark:bg-white/5" style="width:100%;border-width:1px;padding:.45rem .6rem">@foreach ($events as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
-            </label>
+            <x-combobox wire:model.live="source" :options="$events" :current="$this->source" :label="__('events.season.source')" input-style="width:100%;border-width:1px;padding:.45rem .6rem" />
             <label class="text-sm">{{ __('admin.event.title') }}<br>
                 <input type="text" wire:model.blur="newTitle" maxlength="200" class="rounded-lg border-gray-300 dark:bg-white/5" style="width:100%;border-width:1px;padding:.45rem .6rem">@error('newTitle')<span style="color:#b91c1c">{{ $message }}</span>@enderror
             </label>

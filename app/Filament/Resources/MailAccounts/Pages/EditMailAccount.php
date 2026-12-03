@@ -50,7 +50,9 @@ class EditMailAccount extends EditRecord
                         Notification::make()->title(__('admin.mail.test_failed'))->body($e->getMessage())->danger()->send();
                     }
                 }),
+            // 02e: only where Kasmin signs (as saved: after choosing another way of sending, save first).
             Action::make('dkim')->label(__('admin.mail.dkim_generate'))->icon('heroicon-o-key')->color('gray')->requiresConfirmation()
+                ->visible(fn () => $this->account()->signsDkim())
                 ->modalDescription(__('admin.mail.dkim_generate_hint'))
                 ->action(function () {
                     $value = $this->account()->generateDkimKey();

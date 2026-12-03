@@ -52,7 +52,6 @@ class Settings
         'auto_update_time' => '05:00',  // 0.47.2: new installations (before 04:00, kept by 2027_12_10_000100); the check of GitHub runs a few minutes before
         'mail_test_address' => '',       // MS08: all mails go here
         'mailing_approval_above' => '50', // MM07; 0 = never
-        'embed_origins' => '', // websites that may show public pages in a frame
         'timezone' => null, // UTC; stored times are in this time zone, so it is chosen at the set-up
         'digest_time' => null,
         'approval_days' => null,

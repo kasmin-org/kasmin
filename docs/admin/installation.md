@@ -87,6 +87,12 @@ kasmin/        ← 3. Kasmin is in the same folder
    Optionally enter the **mail server (SMTP)** here already: the script tests it (a login and a test mail to your address)
    before it downloads anything and writes it to `.env` for the next step – see [Mail server](#mail-server). Left empty,
    `/install` asks for it.
+
+   The field **Public address of the installation (URL)** is filled in with the address of the page (e.g.
+   `https://kasmin.example.org` – the browser corrects it behind a proxy such as Cloudflare); check it and change it only if
+   Kasmin is to be reached at another address. It is required and must start with `https://` (`http://` only for
+   `localhost`); the script writes it to `.env` as `APP_URL` (since package 02e; before, an empty field meant the address of
+   the page). See [System → Public address](system.md#public-address).
 7. The **installation wizard `/install` opens by itself**: the script hands its [one-time token](#the-one-time-token-of-install)
    over in the background – you never see or copy it. Enter the
    organisation name, **language** (German or English – the one language of the installation, see
@@ -95,6 +101,8 @@ kasmin/        ← 3. Kasmin is in the same folder
    is used – with it the boxes *Budgets*, *Cost centres* and *Funds* –, the first administrator and the
    [**mail server**](#mail-server) (filled in with what you entered in the script), which it tests before it installs
    anything: you log in with a link or code by mail.
+   The **public address** comes once more, filled in with the address `/install` was opened with, only for confirmation:
+   Kasmin stores it as the public address of the installation – every link in a mail leads there (since package 02e).
    Confirm the [disclaimer](#disclaimer) below the form; without the confirmation nothing is installed.
    The installer also checks that the database offers InnoDB and stops with a clear message if it does not.
 8. **Set up the cron job** (mandatory): without it no mail of the queue goes out (reminders, invoices, mailings); only the
@@ -102,8 +110,8 @@ kasmin/        ← 3. Kasmin is in the same folder
    `KASMIN_HOOK_TOKEN` (at least 32 random characters) into `.env` and let the cron job of your hosting call
    `https://<your domain>/system/cron?token=<token>` every 5 minutes (or every minute) – see
    [Hosting → The cron job](hosting.md#the-cron-job-required), with the typical errors.
-9. After the first login: **save the key of the installation** (*Administration → System → System status → Save the
-   key*). It is not part of any backup; without it, safety sheets and IBANs cannot be read after a loss of the server –
+9. After the first login: **save the key of the installation** (*Administration → System → Backups → Save the
+   key*; the system status and a reminder link there). It is not part of any backup; without it, safety sheets and IBANs cannot be read after a loss of the server –
    see [System → Saving the key](system.md#saving-the-key). Kasmin reminds the administrators until it is done.
 
 **Experts: the document root on `public/`.** Pointing the domain to the subfolder `public/` instead (as before 02f, and the

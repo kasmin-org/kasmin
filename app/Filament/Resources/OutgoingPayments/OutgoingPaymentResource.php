@@ -106,7 +106,7 @@ class OutgoingPaymentResource extends Resource
             TextColumn::make('bookings')->label(__('accounting.bank.bookings_label'))->placeholder('–')->wrap()->state(fn (OutgoingPayment $record) => self::bookings($record)),
         ])->filters([
             SelectFilter::make('status')->label(__('accounting.bank.status_label'))->multiple()->options(__('accounting.bank.status'))->default(OutgoingPayment::OPEN),
-            SelectFilter::make('account_id')->label(__('accounting.bank.account'))->visible($several)
+            SelectFilter::make('account_id')->searchable()->label(__('accounting.bank.account'))->visible($several)
                 ->options(fn () => Account::query()->where('money', 'bank')->orderBy('sort')->pluck('name', 'id')->all()),
         ])->recordActions([
             ActionGroup::make([
@@ -173,7 +173,7 @@ class OutgoingPaymentResource extends Resource
                 Select::make('kind')->label(__('accounting.bank.book_what'))->required()->live()->options(__('accounting.bank.book_kinds'))->default('account'),
                 Select::make('account_id')->label(__('accounting.bank.book_account'))->required($isAccount)->visible($isAccount)->live()->searchable()
                     ->options(fn () => BankReconciliation::bookableAccounts($record->account_id)->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
-                Select::make('cost_center_id')->label(__('accounting.cost_center'))->visible(fn (Get $get) => $isAccount($get) && Accounting::costCenters() && $isResult($get))
+                Select::make('cost_center_id')->searchable()->label(__('accounting.cost_center'))->visible(fn (Get $get) => $isAccount($get) && Accounting::costCenters() && $isResult($get))
                     ->options(fn () => CostCenter::query()->whereHas('periods', fn ($query) => $query->whereKey(Period::of($record->booked_on)->id ?? 0))->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
                     ->placeholder(__('accounting.cost_centers.default_placeholder')),
                 TextInput::make('text')->label(__('accounting.bank.book_text'))->maxLength(250)->visible(fn (Get $get) => in_array($get('kind') ?? 'account', ['account', 'overpaid'], true)),

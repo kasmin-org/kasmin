@@ -43,7 +43,7 @@ class InvoicesTable
                 SelectFilter::make('status')->label(__('admin.event.status'))->options(collect(Invoice::STATUSES)->mapWithKeys(fn ($s) => [$s => __('finance.status.'.$s)])->all()),
                 Filter::make('overdue')->label(__('finance.status.overdue'))
                     ->query(fn (Builder $q) => $q->whereIn('status', ['issued', 'partially_paid'])->whereDate('due_on', '<', now()->toDateString())),
-                SelectFilter::make('event_id')->label(__('finance.event'))->options(fn () => Event::query()->orderByDesc('starts_at')->pluck('title', 'id')->all()),
+                SelectFilter::make('event_id')->searchable()->label(__('finance.event'))->options(fn () => Event::query()->orderByDesc('starts_at')->pluck('title', 'id')->all()),
                 SelectFilter::make('type')->label(__('admin.finance.type'))->options(__('finance.type')),
                 // Invoices to an organisation of the address book (V11).
                 SelectFilter::make('organisation_id')->label(__('organisations.singular'))->searchable()

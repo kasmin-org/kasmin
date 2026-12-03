@@ -6,7 +6,6 @@ return [
     'plural' => 'Zu drucken',
     'title' => 'Briefe',
     'file' => 'briefe',
-    'intro' => 'Was Kasmin an Personen und Organisationen mailen würde, die ihre Post per Brief bekommen: Rechnungen, Mahnungen, Einladungen, Aussendungen und Mails von Automationen. Drucken Sie sie als ein PDF fürs Fensterkuvert und markieren Sie sie dann als gedruckt.',
     'by_post' => 'per Post',
     'unreachable' => 'keine E-Mail-Adresse – per Post?',
     'postal_mail' => 'Briefe per Post',

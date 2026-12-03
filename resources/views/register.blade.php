@@ -7,7 +7,9 @@
     <div class="rounded-lg bg-summer-500/20 p-4" role="status">{{ $state === 'early' ? __('public.early', ['date' => $form->opens_at?->isoFormat('LLL')]) : __('public.closed') }}</div>
     @else
     @if ($errors->any())<div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">@foreach ($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>@endif
-    <form method="post" action="{{ $action }}" class="space-y-4">
+    {{-- 02e: embedded on another website, the sign-up continues with the page of the code, which needs the session – so the form
+         is sent in the whole window (target _top), where Kasmin is the website itself; a frame never gets its cookie. --}}
+    <form method="post" action="{{ $action }}" class="space-y-4" @if (request()->boolean('embed')) target="_top" data-embed-top @endif>
         @csrf
         <div class="hidden" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
         <div class="grid gap-4 sm:grid-cols-2">
@@ -26,5 +28,5 @@
         <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.register_submit') }}</button>
     </form>
     @endif
-    <p class="mt-4 text-sm"><a class="underline" href="{{ route('login') }}">{{ __('portal.have_account') }}</a></p>
+    <p class="mt-4 text-sm"><a class="underline" href="{{ route('login') }}" @if (request()->boolean('embed')) target="_top" @endif>{{ __('portal.have_account') }}</a></p>
 @endsection

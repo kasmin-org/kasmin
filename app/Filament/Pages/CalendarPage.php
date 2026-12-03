@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
-use App\Http\Middleware\SecurityHeaders;
 use App\Models\EventSeries;
 use App\Support\Auth\Permissions;
 use BackedEnum;
@@ -47,6 +46,6 @@ class CalendarPage extends Page
             $rows[] = ['name' => $series->name, 'feed' => route('public.calendar.ics', ['series' => $series->id]), 'list' => route('public.calendar', ['series' => $series->id])];
         }
 
-        return ['rows' => $rows, 'origins' => SecurityHeaders::origins(), 'admin' => Permissions::administrator()];
+        return ['rows' => $rows];
     }
 }

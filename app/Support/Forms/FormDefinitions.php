@@ -58,10 +58,11 @@ class FormDefinitions
         if (($double = FieldLabels::duplicates(array_column($data['fields'], 'label'))) !== []) {
             throw ValidationException::withMessages(['fields' => [FieldLabels::message($double)]]);
         }
-        $this->checkCustomFields($data);
         $groups = $this->groups($data);
         $form = $into ?? (isset($data['key']) ? Form::query()->where('key', $data['key'])->first() : null)
             ?? Records::findByName(Form::query()->where('kind', $data['kind']), (string) $data['name'], 'name');
+        // The kind of an existing form never changes (see below): its questions are checked against that kind.
+        $this->checkCustomFields($data, $form !== null ? (string) $form->kind : (string) $data['kind']);
         validator(['name' => $data['name']], ['name' => [new UniqueName(Form::query(), $form?->getKey())]])->validate();
 
         return DB::transaction(function () use ($data, $form, $keyForNew, $groups) {
@@ -99,13 +100,16 @@ class FormDefinitions
      *
      * @throws ValidationException|AuthorizationException
      */
-    private function checkCustomFields(array $data): void
+    private function checkCustomFields(array $data, string $kind): void
     {
         foreach (array_values((array) $data['fields']) as $i => $field) {
+            if (($field['type'] ?? null) === YearSinceBirth::TYPE && $kind !== 'person') {
+                throw ValidationException::withMessages(["fields.{$i}.type" => 'A year since birth belongs to person forms (kind person), which know the birth date.']);
+            }
             if (($field['type'] ?? null) !== 'person_field') {
                 continue;
             }
-            if ($data['kind'] !== 'registration') {
+            if ($kind !== 'registration') {
                 throw ValidationException::withMessages(["fields.{$i}.type" => 'Questions on custom fields belong to questions of an event (kind registration).']);
             }
             $key = $field['options']['person_field'] ?? null;

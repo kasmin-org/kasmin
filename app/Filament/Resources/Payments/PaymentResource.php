@@ -195,7 +195,7 @@ class PaymentResource extends Resource
             ->schema([
                 Select::make('account_id')->label(__('accounting.account'))->required()->searchable()->live()
                     ->options(fn (Payment $record) => Payments::elsewhereAccounts($record)->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
-                Select::make('cost_center_id')->label(__('accounting.cost_center'))->placeholder(__('accounting.cost_centers.default_placeholder'))
+                Select::make('cost_center_id')->searchable()->label(__('accounting.cost_center'))->placeholder(__('accounting.cost_centers.default_placeholder'))
                     ->visible(fn ($get) => Accounting::costCenters() && Account::query()->whereKey((int) $get('account_id'))->first()?->isResult() === true)
                     ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
                 TextInput::make('text')->label(__('accounting.text'))->maxLength(250),

@@ -8,6 +8,8 @@ return [
     'organisation' => 'Name of the organisation',
     'locale' => 'Language',
     'locale_hint' => 'Kasmin works in one language: interface, mails and documents. Administrators can change it later in the settings; what was entered until then stays as it is.',
+    'public_url' => 'Public URL of this installation',
+    'public_url_hint' => 'Every link in a mail (login, portal, approvals) leads here. Filled in with the address of this page – check it and change it only if people reach Kasmin at another address (e.g. https://camp.example.org). Later: Global settings → System.',
     'defaults' => 'Default content',
     'defaults_hint' => 'Forms (e.g. safety sheet), mail templates, automations, roles and help texts to start with.',
     'defaults_yes' => 'Install the standard content in the chosen language',

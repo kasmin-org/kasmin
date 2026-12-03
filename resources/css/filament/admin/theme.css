@@ -5,3 +5,124 @@
 @source '../../../../app/Livewire/**/*';
 @source '../../../views/filament/**/*';
 @source '../../../views/livewire/**/*';
+
+/*
+ * 02d: the top bar fits on every common screen width without scrolling. From 1024 px (where the areas move into the
+ * bar) up to 1439 px the search field is a button that opens it as an overlay; the field stays in the page, visually
+ * hidden, so Ctrl+K / Cmd+K and the Tab key still reach it and open it.
+ */
+.fi-topbar .kasmin-search-toggle {
+    display: none;
+}
+
+@media (width >= 64rem) and (width < 90rem) {
+    .fi-topbar .kasmin-search-toggle {
+        display: flex;
+    }
+
+    .fi-topbar .fi-global-search-ctn {
+        position: relative;
+    }
+
+    .fi-topbar .fi-global-search {
+        position: absolute;
+        inset-inline-end: 0;
+        top: 50%;
+        translate: 0 -50%;
+        z-index: 10;
+        width: 20rem;
+    }
+
+    .fi-topbar .fi-global-search:not(:focus-within) {
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/* Up to 1279 px the areas show their names without icons, so that the longer English names fit as well. */
+@media (width >= 64rem) and (width < 80rem) {
+    [data-areas] .fi-tabs-item > .fi-icon {
+        display: none;
+    }
+}
+
+/*
+ * 02d: a tighter navigation on the left on computers, so that the pages of an area fit on a laptop screen
+ * (1366 × 768) without a scroll bar. Only an area with more pages than fit (e.g. Accounting) still scrolls.
+ */
+@media (width >= 64rem) {
+    .fi-sidebar-nav {
+        padding-block: 1rem;
+        row-gap: 1rem;
+    }
+
+    .fi-sidebar-nav-groups {
+        row-gap: 1rem;
+    }
+
+    .fi-sidebar-item-btn {
+        padding-block: 0.375rem;
+    }
+}
+
+/*
+ * Feedback round 02e: the searchable select (resources/views/components/combobox.blade.php) of the filters on the admin
+ * pages built with Blade. The list opens under the field, scrolls, and is as wide as the field on a phone.
+ */
+.kasmin-combobox {
+    max-width: 100%;
+}
+
+.kasmin-combobox-field {
+    position: relative;
+}
+
+.kasmin-combobox-field input {
+    width: 100%;
+    min-width: 14rem;
+    max-width: min(28rem, calc(100vw - 2rem));
+}
+
+.kasmin-combobox-list {
+    position: absolute;
+    inset-inline-start: 0;
+    top: calc(100% + 0.25rem);
+    z-index: 30;
+    min-width: 100%;
+    max-width: min(28rem, calc(100vw - 2rem));
+    max-height: 16rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0.25rem;
+    list-style: none;
+    background: var(--color-white, #fff);
+    border: 1px solid rgb(128 128 128 / 0.35);
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+}
+
+.dark .kasmin-combobox-list {
+    background: var(--gray-900, #18181b);
+}
+
+.kasmin-combobox-list [role='option'] {
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.375rem;
+    cursor: pointer;
+}
+
+.kasmin-combobox-list [role='option'][data-active='true'] {
+    background: rgb(128 128 128 / 0.15);
+}
+
+.kasmin-combobox-list [role='option'][aria-selected='true'] {
+    font-weight: 600;
+}
+
+.kasmin-combobox-empty {
+    padding: 0.45rem 0.6rem;
+    opacity: 0.7;
+}

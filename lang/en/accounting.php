@@ -275,6 +275,7 @@ return [
     'cost_center_switch' => [
         'booking' => 'Cost centres switched on: bookings of events moved to the cost centre of their series',
         'off' => 'Cost centres are off: everything is booked on the standard cost centre.',
+        'submit' => 'Switch on',
         'action' => 'Switch on cost centres …', 'heading' => 'Switch on cost centres',
         'hint' => 'Kasmin creates a cost centre for every series ticked and moves the booking lines of their events in open periods from the standard cost centre onto it, by a booking per period. Lines without an event stay on the standard cost centre; closed periods stay as they are.',
         'create' => 'Create a cost centre for these series',
@@ -295,6 +296,7 @@ return [
     ],
     'switch' => [
         'title' => 'Accounting', 'intro' => 'Cost centres show what a booking was for; funds keep the results of projects over the years.',
+        'cost_centers_on_hint' => 'Off: everything is booked on the standard cost centre. Switching on opens the set-up: a cost centre per event series, booking lines of open periods moved onto it. Saved only when the set-up is finished.', 'cost_centers_dialog' => 'Cost centres are switched on with the set-up: switch the toggle on and finish the dialog.',
         'cost_centers' => 'Use cost centres', 'cost_centers_hint' => 'Off: everything is booked on the standard cost centre and the field is not shown.',
         'funds' => 'Use funds', 'funds_hint' => 'Only with cost centres. Off: all results go to the general fund.',
         'funds_first' => 'Switch off “use funds” first.', 'one_cost_center' => 'There is more than one cost centre. Delete the others first.',

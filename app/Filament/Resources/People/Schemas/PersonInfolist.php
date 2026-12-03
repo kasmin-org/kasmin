@@ -67,7 +67,7 @@ class PersonInfolist
         }
         foreach ($form->fields as $field) {
             $entries[] = TextEntry::make('f_'.$form->key.'_'.$field->key)->label($field->labelText())->placeholder('–')
-                ->state(FormValue::text($field, $current->values[$field->key] ?? null));
+                ->state(FormValue::text($field, $current->values[$field->key] ?? null, $person));
         }
 
         return $entries;

@@ -174,7 +174,7 @@ Kasmin schreibt jede Nacht (02:30, braucht den Cronjob) eine Sicherung der Daten
 (*Administration → Globale Einstellungen → Tägliche Sicherungen behalten (Tage)*); Sicherungen vor Upgrades bleiben erhalten. *Administration → System → Systemstatus* zeigt die letzte. `php artisan kasmin:backup`
 erstellt sofort eine. **Kopieren Sie die Sicherungen auch an einen anderen Ort**: Sie liegen auf demselben Server, und sie enthalten personenbezogene Daten. Hochgeladene Dateien
 und die Datei `.env` mit dem `APP_KEY` sind nicht enthalten; ohne diesen Schlüssel können verschlüsselte Daten wie Sicherheitsblätter nicht gelesen werden.
-**Sichern Sie den Schlüssel einmal, getrennt von den Backups**: *Administration → System → Systemstatus → Schlüssel sichern* zeigt ihn
+**Sichern Sie den Schlüssel einmal, getrennt von den Backups**: *Administration → System → Datensicherungen → Schlüssel sichern* (seit der Feedback-Runde 02e auf dieser Seite) zeigt ihn
 an oder lädt ihn als Datei herunter, verschlüsselt mit einem selbst gewählten Passwort – siehe [System → Schlüssel sichern](system.md#schlüssel-sichern).
 
 ### Datensicherungen im Browser

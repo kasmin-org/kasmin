@@ -85,7 +85,7 @@ class PersonFieldResource extends Resource
                 ->required($is('choice', 'choices'))->rule(fn (?PersonField $record) => self::choicesRule($record)),
             TextInput::make('help')->label(__('person_fields.help'))->helperText(__('person_fields.help_hint'))->maxLength(255),
             // Sections (P8, 0.43): the heading the field is shown under on the person page and in the portal.
-            Select::make('section_id')->label(__('person_fields.section_field'))->helperText(__('person_fields.section_field_hint'))->placeholder(__('person_fields.section'))
+            Select::make('section_id')->searchable()->preload()->label(__('person_fields.section_field'))->helperText(__('person_fields.section_field_hint'))->placeholder(__('person_fields.section'))
                 ->relationship('section', 'name', fn (Builder $query) => $query->orderBy('sort')->orderBy('id'))
                 ->createOptionForm([TextInput::make('name')->label(__('person_fields.section_name'))->required()->maxLength(150)->rule(new UniqueName(PersonFieldSection::query()))])
                 ->createOptionUsing(fn (array $data): int => (int) PersonFieldSection::query()->create(['name' => trim((string) $data['name']), 'sort' => (int) PersonFieldSection::query()->max('sort') + 10])->getKey()),

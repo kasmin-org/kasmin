@@ -12,11 +12,6 @@ class ListLetters extends ListRecords
 {
     protected static string $resource = LetterResource::class;
 
-    public function getSubheading(): ?string
-    {
-        return (string) __('letters.intro');
-    }
-
     /** 0.46: the PDFs made in the background – how far they are, and their download. */
     protected function getHeaderWidgets(): array
     {

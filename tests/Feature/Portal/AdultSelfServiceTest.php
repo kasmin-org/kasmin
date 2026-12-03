@@ -115,7 +115,7 @@ class AdultSelfServiceTest extends TestCase
         $page->assertSee('Safety sheet')->assertSee(route('portal.form.edit', [$person->public_id, $this->sheet->id]), false);
 
         $this->get('/portal/children/'.$person->public_id.'/forms/'.$this->sheet->id)->assertOk()
-            ->assertSee('data-own-contacts', false)->assertSee(route('portal.emergency'), false)->assertSee(__('forms.save_confirm'));
+            ->assertSee('data-emergency-contacts', false)->assertDontSee('data-contact-fixed', false)->assertSee(__('forms.save_confirm'));
 
         $this->post('/portal/children/'.$person->public_id.'/forms/'.$this->sheet->id, ['values' => $this->answers()])
             ->assertRedirect(route('portal.child', $person->public_id));
@@ -131,7 +131,7 @@ class AdultSelfServiceTest extends TestCase
         // Yearly confirmation, as for children.
         $this->travel(366)->days();
         $this->assertSame('expired', app(Forms::class)->status($this->sheet, $person));
-        $this->post('/portal/children/'.$person->public_id.'/forms/'.$this->sheet->id.'/confirm')->assertRedirect();
+        $this->post('/portal/children/'.$person->public_id.'/forms/'.$this->sheet->id, ['values' => app(Forms::class)->prefill($this->sheet, $person)])->assertRedirect();
         $this->assertSame('confirmed', app(Forms::class)->status($this->sheet, $person));
         $this->assertSame(2, FormResponse::query()->where('person_id', $person->id)->count());
         $this->assertTrue(AuditEvent::query()->where('action', 'form.confirmed_unchanged')->exists());

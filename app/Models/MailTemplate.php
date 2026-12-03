@@ -44,7 +44,7 @@ class MailTemplate extends Model
     /** The group of the standard templates; it is fixed for them. */
     public const STANDARD_GROUPS = [
         'registration_confirmation' => 'registration', 'application_welcome' => 'registration', 'round_offer' => 'registration', 'own_registration_notice' => 'registration',
-        'waitlist_position' => 'registration', 'waitlist_offer' => 'registration', 'cancellation_confirmation' => 'registration', 'offer_expired' => 'registration',
+        'waitlist_position' => 'registration', 'waitlist_offer' => 'registration', 'cancellation_confirmation' => 'registration', 'offer_expired' => 'registration', 'event_cancelled' => 'registration',
         'safety_sheet_request' => 'event', 'safety_sheet_confirm' => 'event', 'safety_sheet_thanks' => 'event', 'safety_sheet_reminder' => 'event', 'event_information' => 'event',
         'invoice' => 'invoice', 'payment_reminder' => 'invoice', 'payment_overdue' => 'invoice', 'payment_confirmation' => 'invoice',
         'group_place_offer' => 'membership', 'guardianship_ended' => 'general', 'newsletter' => 'general',

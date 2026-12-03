@@ -72,7 +72,7 @@ class AccountResource extends Resource
                 ->visible(fn ($get) => $get('type') === 'asset')->live(),
             TextInput::make('iban')->label('IBAN')->maxLength(42)->visible(fn ($get) => $get('money') === 'bank')
                 ->dehydrateStateUsing(fn (?string $state) => $state !== null ? strtoupper(str_replace(' ', '', $state)) : null),
-            Select::make('default_cost_center_id')->label(__('accounting.default_cost_center'))->options(fn () => CostCenter::query()->orderBy('name')->pluck('name', 'id')->all())
+            Select::make('default_cost_center_id')->searchable()->label(__('accounting.default_cost_center'))->options(fn () => CostCenter::query()->orderBy('name')->pluck('name', 'id')->all())
                 ->visible(fn ($get) => Accounting::costCenters() && in_array($get('type'), ['income', 'expense'], true))->helperText(__('accounting.default_cost_center_hint')),
             Toggle::make('active')->label(__('admin.form.active'))->default(true),
             TextInput::make('sort')->label(__('accounting.sort'))->numeric()->default(0),

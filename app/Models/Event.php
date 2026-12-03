@@ -8,6 +8,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
 use App\Support\Events\Organisers;
+use App\Support\Lists\CampFolderJobs;
 use App\Support\People\EventMemberships;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -91,7 +92,10 @@ class Event extends Model
             if (self::namedByDocuments($event->id)) {
                 throw AccountingException::because('event_documents', ['event' => $event->title]);
             }
+            CampFolderJobs::deleting($event);
         });
+        // The files of its camp folders go at once with the event (review 0.49 / 9B), not at the next run of the cron job.
+        static::deleted(fn (Event $event) => CampFolderJobs::deleted($event));
         static::updated(function (Event $event) {
             if ($event->wasChanged('starts_at') && ! $event->is_template) {
                 DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));

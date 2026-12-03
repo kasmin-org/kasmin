@@ -376,8 +376,9 @@ with the event later.
 
 ## Cost centres
 
-*Global settings → Switch on cost centres …* switches them on, with a preview (see
-[Switching cost centres on later](#switching-cost-centres-on-later)); the toggle *Use cost centres* only switches them off (0.42). Internally every booking always has a cost centre; there is always one
+*Global settings → Accounting → Use cost centres* is a toggle like *Use budgets* and *Use funds* (since the feedback round
+02e; before, a button *Switch on cost centres …* at the top of the page). Switching it on opens the set-up with a preview (see
+[Switching cost centres on later](#switching-cost-centres-on-later)); switching it off is saved with the page. Internally every booking always has a cost centre; there is always one
 standard cost centre, *General*. Switched off, everything is booked on it and the field is hidden. It can be switched off again
 only while there is just one cost centre and it carries its result.
 
@@ -434,8 +435,19 @@ of the series for you (next section).
 ### Switching cost centres on later
 
 While *Use cost centres* is off, everything is booked on the standard cost centre and a new series gets no cost centre. Switching
-them on later is an action of its own since 0.42: *Global settings → Switch on cost centres …* (administrators; the toggle in the
-settings is only there to switch them off again). The dialog shows
+them on later moves booking lines, so it goes through a set-up dialog (since 0.42): switch on the toggle *Use cost centres* in the
+section *Accounting* of the global settings (administrators). The setting is saved **only when the dialog is finished**:
+
+```text
+ Accounting                                     Set-up "Switch on cost centres"
+ Use cost centres  [off] ── switched on ──▶    series ticked, preview …
+                     ▲                          [Switch on] ──▶ saved, the page reloads with the toggle on
+                     └──── [Cancel], Escape ────┘  nothing saved, the toggle springs back to off
+```
+
+Saving the page with the toggle on but without the dialog is refused (*Cost centres are switched on with the set-up …*).
+Switching off has no dialog: switch the toggle off and save the page – allowed only under the rules above (just one cost
+centre, which carries its result); otherwise the reason is shown at the toggle. The dialog shows
 
 1. **the series without a cost centre**, each with a tick *Create a cost centre for these series* (all ticked) – with the name of
    the series, or the cost centre that already has that name;

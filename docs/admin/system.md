@@ -14,6 +14,51 @@ An installation of a version up to 0.27 stored such texts once per language. The
 language of the installation (the other one if that was empty). For mail templates the text of the other language
 is kept in the version history of the template.
 
+## Public address
+
+*Administration → Global settings → System → Public URL* is the address of the installation, e.g.
+`https://camp.example.org`. **Every link in a mail** leads there – login links and codes, the portal, approvals,
+unsubscribing, the preferences –, and so do the links of the cron job and of commands. Since package 02e it is
+**required**:
+
+- It must start with `https://`; `http://` only for `localhost`, `127.x.x.x`, `[::1]` and `*.localhost` (development on
+  your own computer). A port is allowed (`https://camp.example.org:8443`), a folder too (`https://example.org/camp`, for
+  Docker behind a proxy); a slash at the end is removed.
+- Not allowed: a user or password, `?…`, `#…`, spaces, and the address of a page or of the folder `public/` instead of the
+  installation (`…/admin`, `…/install`, `…/login`, `…/portal`, `…/public`, `…/index.php`) – the field says why.
+
+**Which wins – public address or `APP_URL`?** The public address (it is stored in the database, and the database wins over
+the environment, DK02). `APP_URL` in `.env` only counts as long as no public address is set: as the proposal, and for the
+links of commands. A new installation sets both to the same address: the set-up script writes the confirmed address as
+`APP_URL`, and `/install` stores it as the public address. If they differ later, the system status names `APP_URL` as not
+used (green); correct it in `.env` when convenient. In Docker, `KASMIN_PUBLIC_URL` fills the public address once at the
+set-up ([Docker](docker.md)).
+
+**Installations from before without a public address** get a proposal and are reminded until it is confirmed:
+
+```text
+public address set? ──yes──► links use it                         system status: green
+        │ no
+        ▼
+proposal = address an administrator opened the admin interface with last (remembered only meanwhile),
+           else APP_URL
+        │
+        ├─► system status: red line "Public URL" with the proposal and a link to the field
+        ├─► one notification to the administrators (mailed once)
+        └─► Global settings: the field is filled in with the proposal and marked "Proposed …"
+                 │
+                 └─ save the page ──► confirmed: red line and notification are gone
+```
+
+Until it is confirmed, the links of mails use the proposal (commands and the web cron job) – so mails never silently go
+out with an address nobody checked: the system status is red and the administrators were told. Example: the installation
+was opened by its administrators at `https://camp.example.org`, `.env` still has `APP_URL=http://localhost`: the proposal
+is `https://camp.example.org`; saving the global settings confirms it.
+
+An address stored before 02e that the rules refuse (e.g. `http://camp.example.org`) keeps being used, but the system status
+is red until it is corrected. Pages of the admin interface always use the address they were opened with; the web cron job
+(`/system/cron`) makes its links with the public address, not with the address the cron service called.
+
 ## Time zone
 
 *Administration → Global settings → Time zone*: all times and daily jobs. Installations before 0.13 run in UTC until a
@@ -49,23 +94,32 @@ to two hours earlier or later.
   cron job measures, also when mails or imports wait. The button is written to the audit log, as every change of the budget.
   How the measurement works: [Hosting → How Kasmin measures the budget](hosting.md#how-kasmin-measures-the-budget)
 - old mails waiting in the queue
+- **Mail test mode**: a warning with the address while every mail goes to one test address – switched on and off under
+  [E-mail sending → Test mode](mail.md#test-mode) (since the feedback round 02e; before, in the global settings)
 - database: product and version of the server (for example "MariaDB 11.4") and the schema version; an **error** (red,
   since 0.47.2; a warning before) on a server older than MariaDB 10.11 or MySQL 8.4, with a system notification for the
   administrators – Kasmin keeps working there, but gets no updates any more, see
   [Hosting → Database versions](hosting.md#database-versions-since-0462)
 - **storage engine of the tables** (MariaDB/MySQL only): an **error** if a table does not use InnoDB – see
   [InnoDB](#innodb-the-storage-engine-of-the-tables) below
-- **the key of the installation**: a warning while it has never been saved – see [Saving the key](#saving-the-key)
+- **the key of the installation**: a warning while it has never been saved, with the link *Save it on the Backups page*
+  (since the feedback round 02e the key is saved on the page *Backups*, before on this page) – see
+  [Saving the key](#saving-the-key)
 - installed and latest Kasmin version
 - **reverse proxy** (since 02g): whether Kasmin trusts a proxy and which headers – "No proxy set", "nginx at 127.0.0.1; trusted
   headers: …", "Cloudflare: 22 address ranges from 03.12.2026 …" –, `KASMIN_TRUSTED_PROXIES` and entries of it that are no
   addresses (warning), a **warning** when Cloudflare is chosen without a list of its addresses or with one older than 3 days,
   and every open warning of the proxy setting (requests through Cloudflare without the setting, Cloudflare chosen but not
   used) – see [Hosting → Reverse proxies and Cloudflare](hosting.md#reverse-proxy)
-- **mail DNS records** of every sender domain: SPF, DKIM and DMARC, each with a concrete suggestion for the DNS
-  record. DMARC should use `p=reject`; anything weaker is shown as a warning. With *direct delivery* (to the
-  recipients' mail servers, without an SMTP relay) Kasmin signs every mail with DKIM – generate the key at the mail
-  account and publish the record shown.
+- **mail DNS records** of every sender domain: SPF and DMARC always, DKIM only where Kasmin signs itself – each with a
+  concrete suggestion for the DNS record. DMARC should use `p=reject`; anything weaker is shown as a warning. The heading
+  names the account and how it sends (*Mail server of the provider*, *SMTP relay without signature*, *Directly to the mail
+  servers of the recipients*). Since the feedback round 02e the **DKIM line** appears only for an *SMTP relay without
+  signature* and *direct delivery*: Kasmin reads the TXT record at `<selector>._domainkey.<DKIM domain>` and compares it with
+  the public key of the mail account – green when they match, red when the record is missing, differs (e.g. after a new
+  key) or no key has been generated yet. With the *mail server of the provider* there is no DKIM line at all: the provider
+  signs with a key and selector of its own that Kasmin neither knows nor needs – see
+  [Mail → Who signs with DKIM](mail.md#who-signs-with-dkim).
 
 At the end of the page, *PHP configuration (phpinfo)* shows what the server offers – versions, extensions, limits. Hosters ask for it.
 The keys and passwords of the installation are left out; every view is recorded in the log.
@@ -80,7 +134,8 @@ sent **once** by e-mail:
 - the installed PHP version is the lowest one still supported (with its end-of-support date) – update PHP before
   newer Kasmin versions require a newer PHP (see [versioning](../development/versioning.md))
 - a newer Kasmin version is available
-- the key of the installation has never been saved (until it is, see [Saving the key](#saving-the-key))
+- the key of the installation has never been saved (until it is; the notification links to the page *Backups*, see
+  [Saving the key](#saving-the-key))
 - tables of the database do not use InnoDB (see [InnoDB](#innodb-the-storage-engine-of-the-tables))
 - the proxy setting does not fit the requests (since 02g): *Requests come through Cloudflare*, *No request through Cloudflare*,
   *No address list of Cloudflare* / *Address list of Cloudflare outdated*. These also stay as a **yellow notice on every page**
@@ -121,7 +176,19 @@ key, the new installation reads everything as before.
 
 ### Saving it
 
-*Administration → System → System status → Save the key* (administrators only; other roles do not see it):
+*Administration → System → Backups → Save the key* (administrators only; other roles do not see the page). Until the
+feedback round 02e this section was on the page *System status*; it moved to the backups because the key belongs to
+them: a backup only opens safety sheets, IBANs and the passwords of the settings together with the key. The system
+status still checks whether the key was saved and links to the page *Backups*:
+
+```
+  System status: "Save the key – never saved"  ── Save it on the Backups page ──┐
+  Notification "Save the key of the installation" ── click ──────────────────────┤
+                                                                                 ▼
+  Administration → System → Backups:  backups … · Save the key (file or shown once)
+```
+
+The steps:
 
 1. Choose **how**:
    - **Download as a file, encrypted with a password of your choice** (recommended). The password has at least 12
@@ -138,7 +205,7 @@ Five wrong codes within 15 minutes close the confirmation for that administrator
 (*system.key_shown*, *system.key_downloaded*), every code sent and every failed confirmation is in the audit log – with
 the fingerprint of the key, never the key itself.
 
-**Kasmin remembers when** the key was saved last and by whom; the system page and the system status show it. While it
+**Kasmin remembers when** the key was saved last and by whom; the page *Backups* and the system status show it. While it
 has **never** been saved, the administrators get the system notification *Save the key of the installation* (once by
 mail, at the top of the admin interface until dismissed). The date belongs to the key that is in use: the
 **fingerprint** (the first 16 characters of the SHA-256 of the key, e.g. `bc052dc5801396d8`) is stored with it. If the
@@ -393,10 +460,49 @@ recreate the container; the database upgrade runs with `php artisan kasmin:upgra
 
 ## Finding a setting
 
-*Administration → Organisation*, *Administration → Global settings*, *Accounting → Invoice settings* and *Accounting → Accounting settings* have a search field at the top: type a word (e.g. *IBAN* or *retention*) and only the matching
-settings stay visible.
+Every settings page has a search field at the top: *Administration → Global settings*, *Administration → Organisation*,
+*Administration → E-mail sending*, *Communication → Newsletter*, *Accounting → Invoice settings* and
+*Accounting → Accounting settings*. Type a word (e.g. *IBAN* or *retention*):
+
+1. **First the open page.** Only the matching settings and sections stay visible; nothing is sent to the server.
+2. **Then all settings pages** (since package 02e). If nothing on the open page matches, the field lists the matches on the
+   other settings pages – at most 8 –, each as *Found in: page → section* with the name of the field. A click opens that
+   page, scrolls to the field and frames it in orange for a few seconds (and puts the cursor into it). A match of a whole
+   section (its heading or its description) opens the section. *Administration → Deletion and retention* is searched as
+   well (by its section headings).
+
+Example: on *Administration → Organisation* the word *address* finds the address of the organisation on the page itself. The
+words *links certificate* find nothing there; the field then shows *Found in: Global settings → System – Public URL*. Every
+word must appear (in the label, the hint behind the question mark, the text below the field or the heading and
+description of the section); upper and lower case do not matter.
+
+```text
+search field ──► matches on the open page? ──yes──► only they stay visible
+                         │ no
+                         ▼
+          index of the other settings pages (only those the person may open)
+                         │
+                         ▼
+   "Found in: Global settings → System – Public URL"  ──click──► page#in=System&find=Public%20URL
+                                                                 (scrolls there, highlights the field)
+```
+
+Only pages the person may open appear: a treasurer finds the invoice and accounting settings, never the global settings or
+the mail sending. A section that is hidden on its page (e.g. *Accounting* in the global settings while the accounting is
+off) opens the page without jumping.
+
+The index of the other pages is read from the forms of the pages (headings, labels, hints, helper texts) – no page is
+rendered for a search. It is built once per language and version (and again when *Use children and legal guardians* or
+*Use accounting* change, which rename sections) and kept in the cache; an update to a new version builds it anew. The
+browser gets the index of the pages the person may open with the page and searches in it without asking the server.
 
 ## Help
 
 *Help for this page* under the title of every page of the admin interface opens the matching page of this documentation, in the
 version that is installed and in the language of the interface.
+
+Every page of the navigation also explains itself: between its title and *Help for this page* stand one to three sentences on
+what the page is for, with two examples from different areas – on *Events → Event series*, for instance: “A series brings
+together events that repeat – e.g. the summer camp every year or the weekly choir rehearsal.” The dashboard does the same;
+pages to create, edit or view a single record do not, their title says what they are. The texts are translated like every
+other text of the interface (`lang/<language>/admin.php`, key `explanations`).

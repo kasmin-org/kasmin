@@ -6,7 +6,6 @@ return [
     'plural' => 'To print',
     'title' => 'Letters',
     'file' => 'letters',
-    'intro' => 'What Kasmin would mail to people and organisations who get their mails by post: invoices, reminders, invitations, mailings and mails of automations. Print them as one PDF for window envelopes, then mark them as printed.',
     'by_post' => 'by post',
     'unreachable' => 'no e-mail address – by post?',
     'postal_mail' => 'Letters by post',

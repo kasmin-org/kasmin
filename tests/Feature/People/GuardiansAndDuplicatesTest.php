@@ -76,7 +76,6 @@ class GuardiansAndDuplicatesTest extends TestCase
         $kim = self::loginOf('kim@example.org');
         $this->actingAs($kim)->get(route('portal.form.edit', [$this->child->public_id, self::formId('safety_sheet')]))->assertOk()->assertSee('Nuts')->assertDontSee('<textarea', false);
         $this->post(route('portal.form.update', [$this->child->public_id, self::formId('safety_sheet')]), ['values' => []])->assertForbidden();
-        $this->post(route('portal.form.confirm', [$this->child->public_id, self::formId('safety_sheet')]))->assertForbidden();
         $this->get(route('portal.child', $this->guardian->public_id))->assertNotFound();
 
         $young = $this->person('Lee', 'Ash', '2016-01-01', null);

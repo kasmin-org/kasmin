@@ -227,8 +227,11 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
   Terminliste (durchgestrichen) und in den Kalender-Feeds (`STATUS:CANCELLED`, damit Kalenderprogramme sie markieren oder
   entfernen);
 - anmelden ist nicht mehr möglich, und der Status nach Datum ändert sie nicht mehr;
-- **Anmeldungen bleiben, wie sie sind.** Der Dialog sagt, wie viele Personen angemeldet sind: Informieren Sie sie, z. B. mit
-  einer [Aussendung](mail.md) an die Teilnehmenden der Veranstaltung, und stornieren oder erstatten Sie nach Bedarf;
+- **Anmeldungen bleiben, wie sie sind, und die Angemeldeten werden informiert** (Feedback-Runde 02e): Wer noch in der
+  Veranstaltung ist – angemeldet, angefragt, bestätigt, auf der Warteliste oder mit offenem Angebot –, bekommt die Nachricht
+  **Absage der Veranstaltung** (gleichnamige Mailvorlage, Gruppe *Anmeldung*; wie jede Anmeldungs-Mail an die
+  Erziehungsberechtigten einer minderjährigen Person und an die Person selbst bei der eigenen Anmeldung, per Post an
+  Personen, die Briefe wollen). Stornieren oder erstatten Sie danach nach Bedarf;
 - **Rechnungen bleiben, aber automatische Zahlungserinnerungen und Mahngebühren ruhen** für die Rechnungen der Veranstaltung,
   solange sie abgesagt ist; der Dialog nennt die Zahl der offenen Rechnungen. Mit *Findet doch statt* laufen sie weiter (eine
   inzwischen fällige Erinnerung geht dann hinaus). Beispiel: Anzahlung fällig am 29. Jänner, abgesagt am 2. Februar – keine
@@ -245,8 +248,54 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
 - Absagen und *Findet doch statt* brauchen *Veranstaltungen: bearbeiten* für die Veranstaltung (auch für die eigenen); Rollen
   der Finanzen, die jede Veranstaltung für ihre Preise öffnen, ändern ihren Status nicht.
 
-Über die API: `PATCH /api/v1/events/{id}` mit `status` `cancelled`, oder `POST /api/v1/events/{id}/cancel` mit den Anzahlungen
-(unten).
+### Der Dialog: Folgen mit Zahlen und ein Bestätigungswort
+
+Eine Absage lässt sich für die Familien nicht zurücknehmen (die Mails sind weg). Deshalb nennt der Dialog die Folgen mit den
+echten Zahlen, und der Knopf wird erst aktiv, wenn das Wort **absagen** (englische Installationen: **cancel**) eingetippt ist.
+Beispiel: Sommerlager mit 36 Anmeldungen und 2 Kindern auf der Warteliste; ein Kind hat zwei Erziehungsberechtigte mit
+Adresse, eine Familie will Briefe, eine erwachsene Person hat sich selbst angemeldet, eine erziehungsberechtigte Person hat
+keine Adresse:
+
+```text
+ „Sommerlager 2028“ absagen?
+ ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+ │ Die Veranstaltung findet nicht statt. […] 38 Personen sind angemeldet (mit Warteliste    │
+ │ und offenen Angeboten); die Anmeldungen bleiben, wie sie sind. 38 Nachrichten „Absage    │
+ │ der Veranstaltung“ gehen an sie bzw. ihre Erziehungsberechtigten. Es gibt 12 offene      │
+ │ Rechnungen: […]                                                                          │
+ │                                                                                          │
+ │ [x] Nachricht „Absage der Veranstaltung“ an die Angemeldeten schicken                    │
+ │ Zur Bestätigung „absagen“ eintippen: [ absagen          ]                                │
+ │                                                                                          │
+ │ [ Ja, Veranstaltung absagen, 37 E-Mails verschicken und 1 Brief drucken ]  [ Abbrechen ] │
+ └──────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Lage | Knopf |
+|---|---|
+| 38 Mails | *Ja, Veranstaltung absagen und 38 E-Mails verschicken* |
+| 38 Mails und 1 Brief | *Ja, Veranstaltung absagen, 38 E-Mails verschicken und 1 Brief drucken* (der Brief wartet unter *Zu drucken*) |
+| niemand angemeldet, Vorlage *Absage der Veranstaltung* ausgeschaltet, niemand mit Adresse oder Schalter aus | *Ja, Veranstaltung absagen, ohne E-Mails zu verschicken* |
+
+- Gezählt wird so, wie die Mails verschickt werden: eine Nachricht je Anmeldung und Empfänger:in – zwei
+  Erziehungsberechtigte mit Adresse sind zwei Mails, eine stornierte oder abgelehnte Anmeldung und eine Person ohne Adresse
+  keine.
+- Schalten Sie *Nachricht „Absage der Veranstaltung“ … schicken* aus, wenn Sie schon alle informiert haben (z. B. am
+  Telefon); der Knopf sagt dann *ohne E-Mails zu verschicken*. Gibt es niemanden zu informieren, fehlt der Schalter.
+- Das Wort prüft auch der Server; Groß- und Kleinschreibung und Leerzeichen davor und danach sind egal.
+- Den Text bestimmt die Vorlage *Absage der Veranstaltung* unter *Kommunikation → Mailvorlagen* (Platzhalter der Gruppe
+  *Anmeldung*, z. B. `{{ registration.child }}`). Ist sie dort ausgeschaltet, bekommt niemand eine Nachricht. Installationen
+  mit den Standardtexten bekommen sie mit dem Update; sie sagt, dass die Veranstaltung nicht stattfindet und dass die
+  Organisation gesondert mitteilt, was mit bezahlten Beträgen geschieht.
+- Den Status im Formular der Veranstaltung auf *Abgesagt* zu ändern (oder `PATCH` mit `status` `cancelled`) schickt **keine**
+  Nachricht – nehmen Sie die Aktion *Veranstaltung absagen*, wenn die Angemeldeten informiert werden sollen.
+
+Über die API: `POST /api/v1/events/{id}/cancel` mit `confirm: true` (seit der Feedback-Runde 02e Pflicht, **BREAKING**),
+`notify` (Standard `true`; `false` schickt nichts) und den Anzahlungen (unten); die Antwort nennt `mails_queued` und
+`letters_queued`. `dry_run: true` antwortet mit den Folgen und ändert nichts, z. B.
+`{"dry_run": true, "registrations": 38, "mails": 37, "letters": 1, "open_invoices": 12}`; ohne `confirm` kommt 422 mit
+denselben Zahlen in der Meldung. MCP `cancel_event` reicht dieselben Argumente durch (zuerst mit `dry_run`, nach der Freigabe
+durch den Menschen mit `confirm`). `PATCH /api/v1/events/{id}` mit `status` `cancelled` setzt nur den Status.
 
 ### Anzahlungen einer abgesagten Veranstaltung
 
@@ -348,9 +397,10 @@ Uhrzeit, Titel (verlinkt auf die öffentliche Seite), Ort, veranstaltende Person
 und einem Link zum Abonnieren des Feeds. Filter wie beim Feed (`?series=3`, `?recurrence=7`) und `?limit=20` (bis 200, Standard
 50).
 
-Um sie auf der Website des Vereins zu zeigen, tragen Sie die Website unter *Administration → Globale Einstellungen → Websites, die
-öffentliche Seiten einbetten dürfen* ein (wie bei [öffentlichen Formularen](event-planning.md#öffentliche-seite-und-einbettung))
-und fügen den Code aus *Veranstaltungen → Kalender und Website* ein:
+Um sie auf der Website des Vereins zu zeigen, fügen Sie den Code aus *Veranstaltungen → Kalender und Website* ein – jede Website
+darf die Liste mit `?embed=1` einbetten, einzurichten ist nichts (seit der Feedback-Runde 02e; vorher musste die Website in den
+globalen Einstellungen eingetragen sein). Eingebettet zeigt die Liste immer, was ein Gast sieht, ohne Anmeldung; welche Seiten
+eingebettet werden dürfen und warum: [öffentliche Formulare](event-planning.md#öffentliche-seite-und-einbettung).
 
 ```html
 <iframe src="https://ihr-kasmin.example/calendar?series=3&embed=1" style="width:100%;height:700px;border:0"></iframe>

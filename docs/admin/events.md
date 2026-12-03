@@ -24,6 +24,13 @@ seekers and supporters; see [Participant roles](participant-roles.md) for their 
 Registrations are **binding immediately** by default; switch this off to treat registrations as requests that the
 team confirms.
 
+### Cancelling an event
+
+*Cancel the event* on the page of an event sets the status *Cancelled* and sends the people registered (also on the
+waitlist or with an open offer) the message *Event cancelled*. The dialog names the consequences with the real numbers –
+e.g. the button *Yes, cancel the event and send 38 e-mails* – and only becomes active once the word **cancel** is typed.
+Details, the deposits and the API: [Calendar → Cancelling an event](calendar.md#cancelling-an-event).
+
 ## Travel by bus
 
 In the event, *Travel by bus*: switch on **A bus is booked for this event** and enter the **seats** (without the driver).

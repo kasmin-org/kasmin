@@ -23,6 +23,12 @@ use InvalidArgumentException;
  */
 class Forms
 {
+    /**
+     * Keys of answers given while their field was not carried over (stored by the update to package 02c with the latest
+     * answers): they are not prefilled once the period is over, as promised when they were given.
+     */
+    public const YEAR_ONLY = ':year_only';
+
     public function current(Form $form, Person $person): ?FormResponse
     {
         return FormResponse::query()->where('form_id', $form->id)->where('person_id', $person->id)->latest('id')->first();
@@ -93,12 +99,14 @@ class Forms
                     $values[$field->key] = app(PersonFields::class)->normalise($custom, is_array($value) ? array_values(array_filter($value, fn ($v) => $v !== null && $v !== '')) : $value);
                 } catch (InvalidArgumentException) {
                 }
-            } elseif ($field->type === 'year_or_no' && is_string($value)) {
+            } elseif (in_array($field->type, ['year_or_no', YearSinceBirth::TYPE], true) && is_string($value)) {
                 $values[$field->key] = match (mb_strtolower(trim($value))) {
                     'no', mb_strtolower((string) __('forms.no')) => 'no',
                     'unknown', mb_strtolower((string) __('forms.unknown')) => 'unknown',
                     default => trim($value),
                 };
+            } elseif ($field->type === YearSinceBirth::TYPE && is_int($value)) {
+                $values[$field->key] = (string) $value; // the API may send a year as a number
             } elseif ($field->type === 'select' && $value === FormField::OTHER) {
                 $values[$field->key] = FormField::OTHER.$text;
             } elseif ($field->type === 'multiselect' && is_array($value) && in_array(FormField::OTHER, $value, true)) {
@@ -150,9 +158,11 @@ class Forms
             return [];
         }
         $values = $current->values;
+        $yearOnly = array_map('strval', (array) ($values[self::YEAR_ONLY] ?? []));
+        unset($values[self::YEAR_ONLY]);
         $guardian = null;
         foreach ($form->fields as $field) {
-            if ($this->status($form, $person) === 'expired' && ! $field->carry_over) {
+            if ((! $field->carry_over || in_array($field->key, $yearOnly, true)) && $this->status($form, $person) === 'expired') {
                 unset($values[$field->key]);
             } elseif ($field->type === 'person' && is_array($values[$field->key] ?? null) && ! empty($values[$field->key]['person'])) {
                 $guardian ??= (string) Guardianships::guardianOf($person)?->public_id;
@@ -187,6 +197,7 @@ class Forms
                 'multiselect' => [$presence, 'array'],
                 'yes_no', 'consent' => [$field->required ? 'required' : 'nullable', 'in:yes,no'],
                 'year_or_no' => [$presence, 'regex:/^((19|20)\d{2}|no|unknown)$/'],
+                YearSinceBirth::TYPE => [$presence, YearSinceBirth::rule($person)],
                 'none_or_text' => [$presence, 'string', 'max:2000'],
                 'repeater' => [$presence, 'array', 'max:20'],
                 'person' => [$presence, 'array:person,name,number', $this->personRule($field)],
@@ -283,6 +294,9 @@ class Forms
             if ($field->type === 'repeater' && is_array($value)) {
                 $value = array_values(array_filter($value, fn ($row) => is_array($row) && array_filter($row, fn ($v) => $v !== null && $v !== '') !== []));
             }
+            if ($field->type === YearSinceBirth::TYPE && is_int($value)) {
+                $value = (string) $value; // a year sent as a number by the API is stored as text, like the portal sends it
+            }
             if ($field->type === 'person' && is_array($value)) {
                 $value = array_filter(array_intersect_key($value, array_flip(['person', 'name', 'number'])), fn ($v) => $v !== null && $v !== '');
                 if (isset($value['person'])) {
@@ -297,7 +311,8 @@ class Forms
 
         $previous = $this->current($form, $person);
         $changed = [];
-        foreach (array_unique(array_merge(array_keys($clean), array_keys($previous->values ?? []))) as $key) {
+        // Only questions of the form count: an answer to a question that was removed since is no change (package 02c).
+        foreach ($form->fields->pluck('key') as $key) {
             if (($previous->values[$key] ?? null) != ($clean[$key] ?? null)) {
                 $changed[] = (string) $key;
             }

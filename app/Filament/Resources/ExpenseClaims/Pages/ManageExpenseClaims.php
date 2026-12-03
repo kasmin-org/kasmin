@@ -54,9 +54,9 @@ class ManageExpenseClaims extends ManageRecords
                 Select::make('account_id')->label(__('accounting.expenses.admin.account'))->default(fn () => ExpenseClaims::defaultAccount()?->id)
                     ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
                 Select::make('event_id')->label(__('accounting.expenses.admin.event'))->searchable()->options(fn () => AccountingFields::events()),
-                Select::make('cost_center_id')->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
+                Select::make('cost_center_id')->searchable()->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
                     ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
-                Select::make('advance_id')->label(__('accounting.expenses.admin.advance'))
+                Select::make('advance_id')->searchable()->label(__('accounting.expenses.admin.advance'))
                     ->visible(fn (Get $get) => Advance::query()->where('person_id', (int) $get('person_id'))->whereNull('settled_on')->exists())
                     ->options(fn (Get $get) => Advance::query()->where('person_id', (int) $get('person_id'))->whereNull('settled_on')->get()
                         ->mapWithKeys(fn (Advance $a) => [$a->id => $a->paid_on->isoFormat('L').' · '.Money::format($a->amount_cents).($a->purpose ? ' · '.$a->purpose : '')])->all()),

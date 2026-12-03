@@ -103,7 +103,7 @@ class CampFolder
                 $changed = $this->lists->changedSince($form, $person, $event) ?? [];
                 $fields = [];
                 foreach ($current === null ? [] : $form->fields as $field) {
-                    $fields[] = ['label' => $field->labelText(), 'value' => FormValue::text($field, $current->values[$field->key] ?? null) ?? '–', 'changed' => in_array($field->key, $changed, true)];
+                    $fields[] = ['label' => $field->labelText(), 'value' => FormValue::text($field, $current->values[$field->key] ?? null, $person) ?? '–', 'changed' => in_array($field->key, $changed, true)];
                 }
                 $forms[] = ['title' => $form->label(), 'status' => (string) __('forms.status.'.$status), 'fields' => $fields];
             }

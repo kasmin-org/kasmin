@@ -50,4 +50,41 @@
         </div>
     </x-filament::section>
 
+    <x-filament::section :heading="__('system.key_backup.title')" :description="__('system.key_backup.intro')" id="key-backup">
+        @php $field = 'display:block;width:100%;border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.5rem .75rem;background:transparent'; @endphp
+        <div class="space-y-3 text-sm" data-key-backup>
+            @if ($keyBackup['saved'] !== null)
+                <p class="rounded-lg p-3" style="background:#e8f5e9;color:#14501c" data-key-saved>{{ __('system.key_backup.saved', ['date' => $keyBackup['saved']['at']->isoFormat('LL'), 'name' => $keyBackup['saved']['name'], 'how' => __('system.key_backup.how_'.$keyBackup['saved']['how'])]) }}</p>
+            @else
+                <p class="rounded-lg p-3" style="background:#fdf0d5;color:#7a4b00" data-key-never>{{ __('system.key_backup.never') }}</p>
+            @endif
+            @if ($keyBackup['errors'] !== [])
+                <div class="rounded-lg p-3" style="background:#fde2e2;color:#7f1d1d" role="alert" data-key-errors>@foreach ($keyBackup['errors'] as $error)<p>{{ $error }}</p>@endforeach</div>
+            @endif
+            @if ($keyBackup['method'] === 'mail')
+                <form method="post" action="{{ route('admin.backups.key.code') }}" data-key-code>@csrf
+                    <p class="mb-2">{{ __('system.key_backup.mail_hint') }}</p>
+                    <x-filament::button type="submit" color="gray" size="sm">{{ __('system.key_backup.send_code') }}</x-filament::button>
+                </form>
+            @endif
+            <form method="post" action="{{ route('admin.backups.key') }}" style="display:grid;gap:.6rem;max-width:30rem" x-data="{ how: @js((string) old('how', 'file')) }" data-key-form>@csrf
+                <fieldset>
+                    <legend class="mb-1 font-medium">{{ __('system.key_backup.how') }}</legend>
+                    <label class="flex items-start gap-2 py-1"><input type="radio" name="how" value="file" x-model="how" @disabled(! $keyBackup['canEncrypt']) class="mt-1"> <span>{{ __('system.key_backup.how_file_choice') }}@unless ($keyBackup['canEncrypt']) <span class="text-gray-500">({{ __('system.key_backup.no_sodium') }})</span>@endunless</span></label>
+                    <label class="flex items-start gap-2 py-1"><input type="radio" name="how" value="shown" x-model="how" class="mt-1"> <span>{{ __('system.key_backup.how_shown_choice') }}</span></label>
+                </fieldset>
+                <template x-if="how === 'file'">
+                    <div style="display:grid;gap:.6rem">
+                        <label>{{ __('system.key_backup.password') }}<input type="password" name="password" autocomplete="new-password" minlength="{{ \App\Support\System\KeyBackup::MIN_PASSWORD }}" required style="{{ $field }}"></label>
+                        <label>{{ __('system.key_backup.password_again') }}<input type="password" name="password_confirmation" autocomplete="new-password" required style="{{ $field }}"></label>
+                        <p class="text-gray-500">{{ __('system.key_backup.password_hint', ['min' => \App\Support\System\KeyBackup::MIN_PASSWORD]) }}</p>
+                    </div>
+                </template>
+                <label>{{ __($keyBackup['method'] === 'totp' ? 'system.key_backup.code_totp' : 'system.key_backup.code_mail') }}
+                    <input name="code" required autocomplete="one-time-code" inputmode="{{ $keyBackup['method'] === 'totp' ? 'numeric' : 'text' }}" maxlength="20" style="{{ $field }}"></label>
+                <div><x-filament::button type="submit">{{ __('system.key_backup.submit') }}</x-filament::button></div>
+            </form>
+            <p class="text-gray-500">{{ __('system.key_backup.not_api') }} <a class="underline" href="{{ $keyDocs }}" target="_blank" rel="noopener">{{ __('system.status.docs') }}</a></p>
+        </div>
+    </x-filament::section>
 </x-filament-panels::page>

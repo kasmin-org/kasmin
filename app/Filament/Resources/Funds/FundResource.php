@@ -76,7 +76,7 @@ class FundResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(120)->unique(ignoreRecord: true),
-            Select::make('account_id')->label(__('accounting.funds.account'))->helperText(__('accounting.funds.account_hint'))
+            Select::make('account_id')->searchable()->label(__('accounting.funds.account'))->helperText(__('accounting.funds.account_hint'))
                 ->options(fn () => Account::query()->whereNotNull('money')->orderBy('sort')->pluck('name', 'id')->all())->placeholder('–'),
             Textarea::make('note')->label(__('accounting.funds.note'))->rows(2),
             TextInput::make('sort')->label(__('accounting.sort'))->numeric()->default(0),
@@ -96,7 +96,7 @@ class FundResource extends Resource
             EditAction::make(),
             Action::make('transfer')->label(__('accounting.funds.transfer'))->icon('heroicon-o-arrows-right-left')->color('gray')->visible(fn () => self::canCreate())
                 ->schema(fn (Fund $record) => [
-                    Select::make('to')->label(__('accounting.funds.transfer_to'))->required()->options(fn () => Fund::query()->whereKeyNot($record->id)->orderBy('name')->pluck('name', 'id')->all()),
+                    Select::make('to')->searchable()->label(__('accounting.funds.transfer_to'))->required()->options(fn () => Fund::query()->whereKeyNot($record->id)->orderBy('name')->pluck('name', 'id')->all()),
                     MoneyInput::input('amount', __('accounting.amount'))->required(),
                     BookingDate::make('date', __('accounting.date'))->required()->default(now()),
                     TextInput::make('text')->label(__('accounting.funds.decision'))->required()->maxLength(200),

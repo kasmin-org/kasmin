@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature\Events;
+
+use App\Filament\Resources\Events\Pages\EditEvent;
+use App\Filament\Support\RecurrenceActions;
+use App\Models\ApiToken;
+use App\Models\Event;
+use App\Models\MailTemplate;
+use App\Models\OutgoingMail;
+use App\Models\Person;
+use App\Models\Role;
+use App\Support\Events\Cancellation;
+use App\Support\Install\Defaults;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Feedback round 02e, item 1: cancelling an event tells the people registered with the mail "Event cancelled"; the dialog
+ * names the consequences with the real numbers ("Yes, cancel the event and send 4 e-mails") and only cancels once the
+ * confirmation word is typed. REST/MCP need confirm true, can preview with dry_run and answer how many mails were queued.
+ */
+class EventCancellationNoticeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Person $admin;
+
+    private Event $camp;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(Carbon::parse('2027-03-10 10:00'));
+        app(Defaults::class)->install('en');
+        app()->setLocale('en');
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->admin = self::loginAddress($person->id, 'ada@example.org');
+        $this->camp = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-17 10:00', 'ends_at' => '2027-07-24 16:00', 'status' => 'open']);
+        $this->camp->roles()->create(['role_key' => 'child', 'capacity' => 30]);
+
+        // Ash: two legal guardians with an address (2 mails). Birch on the waitlist: one guardian (1 mail). Cedar registered
+        // itself as an adult (1 mail). Dale: guardian wants letters (1 letter). Elm cancelled already and Fir without any
+        // address: nothing.
+        $this->register('Ash', 'registered', ['ash1@example.org', 'ash2@example.org']);
+        $this->register('Birch', 'waitlist', ['birch@example.org']);
+        $cedar = Person::factory()->create(['first_name' => 'Cedar', 'last_name' => 'Adult', 'birth_date' => '1995-01-01', 'locale' => 'en']);
+        $cedar->contactPoints()->create(['type' => 'email', 'value' => 'cedar@example.org', 'is_primary' => true]);
+        $this->camp->participations()->create(['person_id' => $cedar->id, 'role_key' => 'child', 'status' => 'confirmed', 'registered_by_id' => $cedar->id, 'registered_at' => now()]);
+        $dale = $this->register('Dale', 'offered', []);
+        $dale->guardians()->first()?->forceFill(['postal_mail' => true])->save();
+        $this->register('Elm', 'cancelled', ['elm@example.org']);
+        $this->register('Fir', 'requested', []);
+    }
+
+    /** @param  list<string>  $addresses  one legal guardian per address (one without an address if empty) */
+    private function register(string $name, string $status, array $addresses): Person
+    {
+        $child = Person::factory()->create(['first_name' => 'Child', 'last_name' => $name, 'birth_date' => '2016-05-01', 'locale' => 'en']);
+        foreach ($addresses === [] ? [null] : $addresses as $i => $address) {
+            $guardian = Person::factory()->create(['first_name' => 'Guardian'.$i, 'last_name' => $name, 'locale' => 'en', 'birth_date' => '1985-01-01']);
+            if ($address !== null) {
+                $guardian->contactPoints()->create(['type' => 'email', 'value' => $address, 'is_primary' => true]);
+            }
+            $child->guardians()->attach($guardian->id);
+        }
+        $this->camp->participations()->create(['person_id' => $child->id, 'role_key' => 'child', 'status' => $status, 'registered_at' => now()]);
+
+        return $child;
+    }
+
+    /** The mails "Event cancelled" (letters are outgoing mails with an empty address). */
+    private function notices(): int
+    {
+        return OutgoingMail::query()->where('subject', 'Cancelled: Summer camp 2027')->where('to_address', '!=', '')->count();
+    }
+
+    public function test_the_consequences_count_the_real_mails_and_letters(): void
+    {
+        $this->assertSame(['registrations' => 5, 'mails' => 4, 'letters' => 1, 'open_invoices' => 0], app(Cancellation::class)->consequences($this->camp));
+
+        // Without the active template nobody is told, and the button says so.
+        MailTemplate::query()->where('key', 'event_cancelled')->update(['active' => false]);
+        $this->assertSame(['registrations' => 5, 'mails' => 0, 'letters' => 0, 'open_invoices' => 0], app(Cancellation::class)->consequences($this->camp));
+    }
+
+    public function test_the_button_names_the_mails_in_both_languages(): void
+    {
+        $this->assertSame('Yes, cancel the event and send 38 e-mails', RecurrenceActions::buttonLabel(38, 0));
+        $this->assertSame('Yes, cancel the event and send 1 e-mail', RecurrenceActions::buttonLabel(1, 0));
+        $this->assertSame('Yes, cancel the event, send 4 e-mails and print 1 letter', RecurrenceActions::buttonLabel(4, 1));
+        $this->assertSame('Yes, cancel the event without sending e-mails', RecurrenceActions::buttonLabel(0, 0));
+        app()->setLocale('de');
+        $this->assertSame('Ja, Veranstaltung absagen und 38 E-Mails verschicken', RecurrenceActions::buttonLabel(38, 0));
+        $this->assertSame('Ja, Veranstaltung absagen, ohne E-Mails zu verschicken', RecurrenceActions::buttonLabel(0, 0));
+        $this->assertTrue(RecurrenceActions::confirmed(' Absagen '));
+        $this->assertFalse(RecurrenceActions::confirmed('cancel'));
+    }
+
+    public function test_the_dialog_needs_the_confirmation_word_and_sends_the_notices(): void
+    {
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $page = Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->mountAction('cancel_event')
+            ->assertMountedActionModalSee('5 people are registered')->assertMountedActionModalSee('5 messages “Event cancelled”')
+            ->assertMountedActionModalSee('Yes, cancel the event, send 4 e-mails and print 1 letter');
+        // A wrong word is refused on the server as well (the button is disabled in the browser).
+        $page->setActionData(['confirm' => 'yes'])->callMountedAction()->assertHasActionErrors(['confirm']);
+        $this->assertSame('open', $this->camp->refresh()->status);
+
+        $page->setActionData(['confirm' => 'cancel'])->callMountedAction()->assertHasNoActionErrors()->assertNotified();
+        $this->assertSame('cancelled', $this->camp->refresh()->status);
+        $this->assertSame(4, $this->notices());
+        $this->assertSame(['ash1@example.org', 'ash2@example.org', 'birch@example.org', 'cedar@example.org'],
+            OutgoingMail::query()->where('subject', 'Cancelled: Summer camp 2027')->where('to_address', '!=', '')->orderBy('to_address')->pluck('to_address')->all());
+    }
+
+    public function test_the_dialog_can_cancel_without_telling_anybody(): void
+    {
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->mountAction('cancel_event')
+            ->setActionData(['notify' => false, 'confirm' => 'cancel'])->assertMountedActionModalSee('Yes, cancel the event without sending e-mails')
+            ->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame(['cancelled', 0], [$this->camp->refresh()->status, $this->notices()]);
+    }
+
+    public function test_rest_needs_confirm_previews_with_dry_run_and_names_the_mails(): void
+    {
+        $token = ApiToken::issue($this->admin, 'test', ['events:write'])['plain'];
+        $url = "/api/v1/events/{$this->camp->public_id}/cancel";
+        $this->withToken($token)->postJson($url)->assertStatus(422)->assertJsonValidationErrors('confirm')
+            ->assertJsonPath('errors.confirm.0', 'Send confirm: true to cancel the event. Registrations: 5; the message "Event cancelled" would go out as 4 e-mail(s) and 1 letter(s) (notify: false sends none).');
+        $this->withToken($token)->postJson($url, ['dry_run' => true])->assertOk()
+            ->assertJsonPath('data', ['dry_run' => true, 'registrations' => 5, 'mails' => 4, 'letters' => 1, 'open_invoices' => 0]);
+        $this->withToken($token)->postJson($url, ['dry_run' => true, 'notify' => false])->assertOk()->assertJsonPath('data.mails', 0);
+        $this->assertSame(['open', 0], [$this->camp->refresh()->status, $this->notices()]);
+
+        $this->withToken($token)->postJson($url, ['confirm' => true])->assertOk()
+            ->assertJsonPath('data.event.status', 'cancelled')->assertJsonPath('data.mails_queued', 4)->assertJsonPath('data.letters_queued', 1);
+        $this->assertSame(4, $this->notices());
+        $this->withToken($token)->postJson($url, ['dry_run' => true])->assertStatus(422);
+    }
+
+    public function test_rest_without_notify_sends_nothing(): void
+    {
+        $token = ApiToken::issue($this->admin, 'test', ['events:write'])['plain'];
+        $this->withToken($token)->postJson("/api/v1/events/{$this->camp->public_id}/cancel", ['confirm' => true, 'notify' => false])->assertOk()
+            ->assertJsonPath('data.mails_queued', 0)->assertJsonPath('data.letters_queued', 0);
+        $this->assertSame(0, $this->notices());
+    }
+}

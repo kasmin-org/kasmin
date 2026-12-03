@@ -146,7 +146,7 @@ class AdvanceResource extends Resource
                         Textarea::make('write_off_reason')->label(__('accounting.expenses.admin.write_off_reason'))->required()->maxLength(1000)->rows(2),
                         Select::make('write_off_account_id')->label(__('accounting.expenses.admin.account'))->required()
                             ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
-                        Select::make('write_off_cost_center_id')->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
+                        Select::make('write_off_cost_center_id')->searchable()->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
                             ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
                     ]),
             ])

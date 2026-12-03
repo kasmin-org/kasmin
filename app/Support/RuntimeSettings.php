@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\MailAccount;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Sender;
+use App\Support\System\PublicUrl;
 use Illuminate\Database\QueryException;
 
 /**
@@ -16,12 +17,17 @@ class RuntimeSettings
     public static function apply(): void
     {
         try {
-            $url = Settings::get('public_url');
-            if ($url !== null && $url !== '') {
+            // 02e: the public address wins over APP_URL (kept as kasmin.app_url for the system status). Until it is confirmed,
+            // links of commands and mails go to APP_URL (never to the proposal), and the system status shows a red line.
+            config(['kasmin.app_url' => config('kasmin.app_url') ?? config('app.url')]);
+            $url = PublicUrl::get();
+            if ($url !== null) {
                 config(['app.url' => $url]);
-                if (app()->runningInConsole()) {
-                    MailLinks::useInstallationAddress(); // links in mails and commands, with the scheme of the public address; web requests use their own
-                }
+            }
+            // Links in mails and commands go to the address of the installation (the public address, else APP_URL – never an
+            // unconfirmed proposal), with its scheme; web requests use their own address (review after 0.52, 02e).
+            if (app()->runningInConsole()) {
+                MailLinks::useInstallationAddress();
             }
             $zone = Settings::get('timezone');
             if ($zone !== null && in_array($zone, timezone_identifiers_list(), true)) {
@@ -39,7 +45,7 @@ class RuntimeSettings
                 config(['mail.to' => ['address' => Sender::testAddress(), 'name' => 'Kasmin test mode']]);
             }
             $account = MailAccount::main();
-            $account = $account !== null && $account->delivery === 'smtp' && $account->smtp_host ? $account : null;
+            $account = $account !== null && $account->usesSmtp() && $account->smtp_host ? $account : null;
             if ($account !== null) {
                 $from = $account->senderProfiles()->orderBy('id')->first();
                 config([

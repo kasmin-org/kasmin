@@ -17,7 +17,7 @@
         @endforeach
     </ul>
     @if ($documents->isNotEmpty())
-        <ul class="mt-4 space-y-1">@foreach ($documents as $d)<li><a class="underline" href="{{ route('event.document', $d) }}">{{ $d->title }}</a></li>@endforeach</ul>
+        <ul class="mt-4 space-y-1">@foreach ($documents as $d)<li><a class="underline" href="{{ route('event.document', $d) }}" @if (request()->boolean('embed')) target="_top" @endif>{{ $d->title }}</a></li>@endforeach</ul>
     @endif
     <div class="mt-6 grid gap-3">
         @if ($event->status === 'open')

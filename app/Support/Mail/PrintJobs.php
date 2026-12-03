@@ -497,8 +497,8 @@ class PrintJobs
                 $stats = (array) $fresh->stats;
                 unset($stats['attempt']);
                 $stats['pages'] = $pages;
-                $fresh->forceFill(['status' => 'done', 'running_key' => null, 'file' => $file, 'size' => (int) $disk->size($file), 'stats' => $stats,
-                    'finished_at' => now(), 'expires_at' => now()->addHours(self::KEEP_HOURS)])->save();
+                $fresh->forceFill(['status' => 'done', 'running_key' => null, 'file' => $file, 'size' => (int) $disk->size($file),
+                    'finished_at' => now(), 'expires_at' => now()->addHours(self::KEEP_HOURS)] + self::withoutPeople($fresh, $stats))->save();
                 $mine = true;
 
                 return $fresh;
@@ -510,6 +510,7 @@ class PrintJobs
             foreach ($expected as $n) {
                 $disk->delete(self::part($job, $n));
             }
+            $kind?->finished($job);
             if ($job->kind === 'labels') {
                 Audit::record('labels.printed', null, null, ['count' => (int) ($job->stats['letters'] ?? 0), 'layout' => (string) ($job->options['layout'] ?? ''), 'about' => 'letters, print job '.$job->id]);
             }
@@ -532,8 +533,8 @@ class PrintJobs
             }
             $stats = (array) $fresh->stats;
             unset($stats['attempt']);
-            $fresh->forceFill(['status' => 'failed', 'running_key' => null, 'file' => null, 'error' => mb_substr($error, 0, 500), 'stats' => $stats,
-                'finished_at' => now(), 'expires_at' => now()])->save();
+            $fresh->forceFill(['status' => 'failed', 'running_key' => null, 'file' => null, 'error' => mb_substr($error, 0, 500),
+                'finished_at' => now(), 'expires_at' => now()] + self::withoutPeople($fresh, $stats))->save();
 
             return $fresh;
         });
@@ -544,6 +545,23 @@ class PrintJobs
         $this->notify($failed);
 
         return $failed;
+    }
+
+    /**
+     * Review 0.49 / 7B (feedback round 02e): the people of a camp folder (ids, in the order of its pages) are needed only while
+     * it is made. When the job ends – done, failed or expired – the list goes and only their number stays (stats.people).
+     *
+     * @param  array<string, mixed>  $stats
+     * @return array{stats: array<string, mixed>, person_ids?: null}
+     */
+    private static function withoutPeople(PrintJob $job, array $stats): array
+    {
+        if ($job->person_ids === null) {
+            return ['stats' => $stats];
+        }
+        $stats['people'] = count((array) $job->person_ids);
+
+        return ['stats' => $stats, 'person_ids' => null];
     }
 
     /** The notification at the bell for who started the job on the page and who asked for it as well. */
@@ -568,7 +586,7 @@ class PrintJobs
     {
         foreach (PrintJob::query()->where('status', 'done')->where('expires_at', '<=', now())->get() as $job) {
             Storage::disk('local')->deleteDirectory(self::DIRECTORY.'/'.$job->id);
-            $job->forceFill(['status' => 'expired', 'file' => null])->save();
+            $job->forceFill(['status' => 'expired', 'file' => null] + self::withoutPeople($job, (array) $job->stats))->save();
         }
         $old = PrintJob::query()->whereIn('status', ['failed', 'expired'])->where('updated_at', '<', now()->subDays(self::KEEP_DAYS))->pluck('id');
         foreach ($old as $id) {
@@ -645,7 +663,7 @@ class PrintJobs
         DB::transaction(function () use ($job) {
             $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
             if ($fresh->status === 'done') {
-                $fresh->forceFill(['status' => 'expired', 'file' => null, 'expires_at' => now()])->save();
+                $fresh->forceFill(['status' => 'expired', 'file' => null, 'expires_at' => now()] + self::withoutPeople($fresh, (array) $fresh->stats))->save();
             }
         });
         Storage::disk('local')->deleteDirectory(self::DIRECTORY.'/'.$job->id);

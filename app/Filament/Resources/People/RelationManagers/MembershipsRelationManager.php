@@ -60,7 +60,7 @@ class MembershipsRelationManager extends RelationManager
     {
         return $schema->components([
             // Types for the duration of an event come only from registrations (V3); on edit the type of the record is shown.
-            Select::make('membership_type_id')->label(__('memberships.type'))->required()->disabledOn('edit')->live()
+            Select::make('membership_type_id')->searchable()->label(__('memberships.type'))->required()->disabledOn('edit')->live()
                 ->options(fn (?Membership $record) => MembershipType::query()->where(fn ($q) => $q->where('validity', 'year')->when($record !== null, fn ($q) => $q->orWhere('id', $record?->membership_type_id)))
                     ->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                 // The joining fee of the type, which can be waived or changed for this membership (V18).

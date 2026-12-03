@@ -39,7 +39,7 @@ class EditEventSeries extends EditRecord
             ->modalHeading(fn () => __('filament-actions::delete.single.modal.heading', ['label' => $series()->name]))
             ->modalDescription(__('accounting.cost_center_switch.series_hint'))->modalSubmitActionLabel(__('filament-actions::delete.single.modal.actions.delete.label'))
             ->schema([
-                Select::make('into')->label(__('accounting.cost_center_switch.series_into'))->live()
+                Select::make('into')->searchable()->label(__('accounting.cost_center_switch.series_into'))->live()
                     ->placeholder(fn () => __('accounting.cost_center_switch.series_none', ['center' => CostCenter::default()->name]))
                     ->options(fn () => EventSeries::query()->whereKeyNot($series()->id)->with('costCenter')->orderBy('name')->get()
                         ->mapWithKeys(fn (EventSeries $s) => [$s->id => __('accounting.cost_center_switch.series_other', ['series' => $s->name, 'center' => $s->costCenter->name ?? CostCenter::default()->name])])->all()),

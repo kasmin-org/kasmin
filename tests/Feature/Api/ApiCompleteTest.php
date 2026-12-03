@@ -137,12 +137,13 @@ class ApiCompleteTest extends TestCase
     {
         $token = $this->token(['settings:write']);
         $this->withToken($token)->patchJson('/api/v1/settings', ['organisation_name' => 'New', 'invoice_due_days' => 15])->assertOk()->assertJsonPath('data.organisation_name', 'New');
-        foreach (['public_url', 'mail_test_address', 'ai_processing', 'organisation_iban', 'embed_origins', 'timezone'] as $key) {
+        foreach (['public_url', 'mail_test_address', 'ai_processing', 'organisation_iban', 'timezone'] as $key) {
             $this->withToken($token)->patchJson('/api/v1/settings', [$key => 'https://attacker.example.org'])->assertUnprocessable();
             $this->assertArrayNotHasKey($key, (array) $this->withToken($token)->getJson('/api/v1/settings')->json('data'));
         }
         $this->assertSame('15', Settings::get('invoice_due_days'));
         $this->withToken($token)->patchJson('/api/v1/settings', ['max_guardians' => 4])->assertUnprocessable(); // gone in 0.44 (P38)
+        $this->withToken($token)->patchJson('/api/v1/settings', ['embed_origins' => 'https://www.example.org'])->assertUnprocessable(); // gone in 02e
 
         // "Use children and legal guardians" (V6) is switched off only while nobody has a running legal guardian.
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.use_children', '1');

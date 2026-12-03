@@ -5,6 +5,9 @@ namespace App\Support\Demo;
 use App\Models\Account;
 use App\Models\Event;
 use App\Models\EventSeries;
+use App\Models\Form;
+use App\Models\FormField;
+use App\Models\FormResponse;
 use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Models\Participation;
@@ -29,6 +32,9 @@ use Illuminate\Support\Str;
 class DemoData
 {
     private Generator $faker;
+
+    /** The default safety sheet, false when the installation has none. */
+    private Form|false|null $sheet = null;
 
     /**
      * The login address of a demo legal guardian: with the family and the guardian number, because two legal guardians of
@@ -77,7 +83,7 @@ class DemoData
             }
             // A further emergency contact for every third family, entered by the first legal guardian.
             if ($i % 3 === 0) {
-                $guardians[0]->emergencyContacts()->create(['name' => ($locale === 'en' ? 'Grandparent ' : 'Großeltern ').$lastName, 'relation' => $locale === 'en' ? 'grandparents' : 'Großeltern',
+                $guardians[0]->emergencyContacts()->create(['name' => ($locale === 'en' ? 'Grandparent ' : 'Großeltern ').$lastName, 'relation' => $this->relation('grandparents', $locale),
                     'phone' => ($locale === 'en' ? '+44 7700 90' : '+43 660 90').str_pad((string) ($i % 10000), 4, '0', STR_PAD_LEFT), 'sort' => 0]);
             }
             foreach (range(1, $this->faker->numberBetween(1, 3)) as $c) {
@@ -86,8 +92,12 @@ class DemoData
                 // Exactly one legal guardian (P38), who also pays; the other legal guardian is an emergency contact of the child.
                 $child->guardians()->attach($guardians[0]->id);
                 foreach (array_slice($guardians, 1) as $sort => $other) {
-                    $child->emergencyContacts()->create(['name' => $other->fullName(), 'relation' => $locale === 'en' ? 'legal guardian' : 'erziehungsberechtigt',
+                    $child->emergencyContacts()->create(['name' => $other->fullName(), 'relation' => $this->relation('legal_guardian', $locale),
                         'phone' => (string) $other->contactPoints()->where('type', 'phone')->value('value'), 'email' => $other->primaryEmail(), 'sort' => $sort]);
+                }
+                // Every second family has filled in the safety sheet, so the demo shows a prefilled sheet (package 02c).
+                if ($i % 2 === 0) {
+                    $this->safetySheet($child, $guardians[0], $locale, $i * 10 + $c);
                 }
                 if (isset($types['child'])) {
                     $child->memberships()->create(['membership_type_id' => $types['child'], 'starts_on' => now()->subYears($this->faker->numberBetween(0, 4))->startOfYear()]);
@@ -115,6 +125,45 @@ class DemoData
         PublicForm::query()->where('kind', 'signup')->update(['active' => true]);
 
         return ['families' => $families, 'people' => $people];
+    }
+
+    /** A relation of an emergency contact as suggested in the language of the demo (0.44 item 11). */
+    private function relation(string $key, string $locale): string
+    {
+        return (string) __('forms.relations.'.$key, [], $locale);
+    }
+
+    /**
+     * A filled in and confirmed safety sheet of the default form, with answers of its own random generator (the other demo
+     * data stay the same for a seed). Written directly: no notifications or webhooks for demo answers.
+     */
+    private function safetySheet(Person $child, Person $guardian, string $locale, int $seed): void
+    {
+        $this->sheet ??= Form::query()->where('key', 'safety_sheet')->with('fields')->first() ?? false;
+        if ($this->sheet === false || $child->birth_date === null) {
+            return;
+        }
+        $faker = Faker::create($locale === 'en' ? 'en_GB' : 'de_AT');
+        $faker->seed($seed);
+        $de = $locale !== 'en';
+        $born = $child->birth_date->year;
+        $values = [
+            'diet' => $faker->randomElement(['none', 'none', 'vegetarian', 'no_pork']),
+            'intolerances' => $faker->boolean(80) ? FormField::NONE : ($de ? 'Laktose' : 'Lactose'),
+            'allergies' => $faker->boolean(70) ? FormField::NONE : $faker->randomElement($de ? ['Nüsse', 'Wespenstiche', 'Pollen'] : ['Nuts', 'Wasp stings', 'Pollen']),
+            'medication' => $faker->boolean(80) ? null : ($de ? 'Asthmaspray, 2 Hübe, morgens und abends, selbst' : 'Asthma spray, 2 puffs, mornings and evenings, self'),
+            'medical_needs' => FormField::NONE,
+            'tetanus' => (string) $faker->numberBetween($born, (int) now()->year),
+            'tbe' => $faker->randomElement(['unknown', 'no', (string) $faker->numberBetween($born, (int) now()->year)]),
+            'swimmer' => $faker->randomElement(['yes', 'yes', 'no']), 'photos_internal' => 'yes', 'photos_public' => $faker->randomElement(['yes', 'no']),
+            'notes' => $faker->boolean(75) ? null : ($de ? 'Schläft gern mit Nachtlicht.' : 'Likes to sleep with a night light.'),
+        ];
+        $keys = $this->sheet->fields->pluck('key')->all();
+        FormResponse::query()->create([
+            'form_id' => $this->sheet->id, 'person_id' => $child->id, 'form_version' => $this->sheet->version,
+            'values' => array_filter(array_intersect_key($values, array_flip($keys)), fn ($v) => $v !== null),
+            'changed_keys' => [], 'confirmed_at' => now()->subDays($faker->numberBetween(30, 300)), 'confirmed_by_id' => $guardian->id,
+        ]);
     }
 
     /** A camp series and an alumni series with an open next event; children are registered until the waitlist starts. */

@@ -275,6 +275,7 @@ return [
     'cost_center_switch' => [
         'booking' => 'Kostenstellen eingeschaltet: Buchungen von Veranstaltungen auf die Kostenstelle ihrer Reihe umgebucht',
         'off' => 'Kostenstellen sind ausgeschaltet: Alles wird auf die Standard-Kostenstelle gebucht.',
+        'submit' => 'Einschalten',
         'action' => 'Kostenstellen einschalten …', 'heading' => 'Kostenstellen einschalten',
         'hint' => 'Kasmin legt für jede angehakte Reihe eine Kostenstelle an und bucht die Buchungszeilen ihrer Veranstaltungen in offenen Perioden von der Standard-Kostenstelle auf sie um, mit einer Buchung je Periode. Zeilen ohne Veranstaltung bleiben auf der Standard-Kostenstelle; abgeschlossene Perioden bleiben unverändert.',
         'create' => 'Kostenstelle anlegen für diese Reihen',
@@ -295,6 +296,7 @@ return [
     ],
     'switch' => [
         'title' => 'Buchhaltung', 'intro' => 'Kostenstellen zeigen, wofür eine Buchung war; Fonds bewahren die Ergebnisse von Projekten über die Jahre.',
+        'cost_centers_on_hint' => 'Aus: Alles wird auf die Standard-Kostenstelle gebucht. Einschalten öffnet die Einrichtung: eine Kostenstelle je Veranstaltungsreihe, Buchungszeilen offener Perioden werden umgebucht. Gespeichert erst, wenn die Einrichtung abgeschlossen ist.', 'cost_centers_dialog' => 'Kostenstellen werden mit der Einrichtung eingeschaltet: Schalter einschalten und den Dialog abschließen.',
         'cost_centers' => 'Kostenstellen verwenden', 'cost_centers_hint' => 'Aus: Alles wird auf die Standard-Kostenstelle gebucht, das Feld ist ausgeblendet.',
         'funds' => 'Fonds verwenden', 'funds_hint' => 'Nur mit Kostenstellen. Aus: Alle Ergebnisse gehen in den Allgemeinen Fonds.',
         'funds_first' => 'Schalten Sie zuerst „Fonds verwenden“ aus.', 'one_cost_center' => 'Es gibt mehr als eine Kostenstelle. Löschen Sie zuerst die anderen.',

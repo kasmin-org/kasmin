@@ -10,6 +10,7 @@
                         <span class="font-medium">{{ $check['label'] }}</span>
                         @if ($check['detail'])<span class="text-sm text-gray-500"> – {{ $check['detail'] }}</span>@endif
                         @if (! empty($check['url']))<a class="text-sm underline" href="{{ $check['url'] }}" target="_blank" rel="noopener">{{ __('system.status.docs') }}</a>@endif
+                        @if (! empty($check['page']))<a class="ml-1 text-sm underline" href="{{ $check['page']['url'] }}" data-check-page="{{ $check['key'] }}">{{ $check['page']['label'] }}</a>@endif
                         @if (! empty($check['forward']))
                             <details class="mt-1 text-sm" open data-hoster-text>
                                 <summary class="cursor-pointer underline">{{ __('system.cron_budget.forward_show') }}</summary>
@@ -91,44 +92,6 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section :heading="__('system.key_backup.title')" :description="__('system.key_backup.intro')" id="key-backup">
-        @php $field = 'display:block;width:100%;border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.5rem .75rem;background:transparent'; @endphp
-        <div class="space-y-3 text-sm" data-key-backup>
-            @if ($keyBackup['saved'] !== null)
-                <p class="rounded-lg p-3" style="background:#e8f5e9;color:#14501c" data-key-saved>{{ __('system.key_backup.saved', ['date' => $keyBackup['saved']['at']->isoFormat('LL'), 'name' => $keyBackup['saved']['name'], 'how' => __('system.key_backup.how_'.$keyBackup['saved']['how'])]) }}</p>
-            @else
-                <p class="rounded-lg p-3" style="background:#fdf0d5;color:#7a4b00" data-key-never>{{ __('system.key_backup.never') }}</p>
-            @endif
-            @if ($keyBackup['errors'] !== [])
-                <div class="rounded-lg p-3" style="background:#fde2e2;color:#7f1d1d" role="alert" data-key-errors>@foreach ($keyBackup['errors'] as $error)<p>{{ $error }}</p>@endforeach</div>
-            @endif
-            @if ($keyBackup['method'] === 'mail')
-                <form method="post" action="{{ route('admin.system.key.code') }}" data-key-code>@csrf
-                    <p class="mb-2">{{ __('system.key_backup.mail_hint') }}</p>
-                    <x-filament::button type="submit" color="gray" size="sm">{{ __('system.key_backup.send_code') }}</x-filament::button>
-                </form>
-            @endif
-            <form method="post" action="{{ route('admin.system.key') }}" style="display:grid;gap:.6rem;max-width:30rem" x-data="{ how: @js((string) old('how', 'file')) }" data-key-form>@csrf
-                <fieldset>
-                    <legend class="mb-1 font-medium">{{ __('system.key_backup.how') }}</legend>
-                    <label class="flex items-start gap-2 py-1"><input type="radio" name="how" value="file" x-model="how" @disabled(! $keyBackup['canEncrypt']) class="mt-1"> <span>{{ __('system.key_backup.how_file_choice') }}@unless ($keyBackup['canEncrypt']) <span class="text-gray-500">({{ __('system.key_backup.no_sodium') }})</span>@endunless</span></label>
-                    <label class="flex items-start gap-2 py-1"><input type="radio" name="how" value="shown" x-model="how" class="mt-1"> <span>{{ __('system.key_backup.how_shown_choice') }}</span></label>
-                </fieldset>
-                <template x-if="how === 'file'">
-                    <div style="display:grid;gap:.6rem">
-                        <label>{{ __('system.key_backup.password') }}<input type="password" name="password" autocomplete="new-password" minlength="{{ \App\Support\System\KeyBackup::MIN_PASSWORD }}" required style="{{ $field }}"></label>
-                        <label>{{ __('system.key_backup.password_again') }}<input type="password" name="password_confirmation" autocomplete="new-password" required style="{{ $field }}"></label>
-                        <p class="text-gray-500">{{ __('system.key_backup.password_hint', ['min' => \App\Support\System\KeyBackup::MIN_PASSWORD]) }}</p>
-                    </div>
-                </template>
-                <label>{{ __($keyBackup['method'] === 'totp' ? 'system.key_backup.code_totp' : 'system.key_backup.code_mail') }}
-                    <input name="code" required autocomplete="one-time-code" inputmode="{{ $keyBackup['method'] === 'totp' ? 'numeric' : 'text' }}" maxlength="20" style="{{ $field }}"></label>
-                <div><x-filament::button type="submit">{{ __('system.key_backup.submit') }}</x-filament::button></div>
-            </form>
-            <p class="text-gray-500">{{ __('system.key_backup.not_api') }} <a class="underline" href="{{ $keyDocs }}" target="_blank" rel="noopener">{{ __('system.status.docs') }}</a></p>
-        </div>
-    </x-filament::section>
-
     <x-filament::section :heading="__('system.phpinfo.title')" :description="__('system.phpinfo.intro')" collapsible collapsed>
         <div data-phpinfo x-data="{ shown: false }">
             <x-filament::button color="gray" x-on:click="shown = ! shown">{{ __('system.phpinfo.show') }}</x-filament::button>
@@ -141,7 +104,7 @@
 
     <x-filament::section :heading="__('system.dns.title')" :description="__('system.dns.intro')">
         @forelse ($dns as $row)
-            <h3 class="mt-2 font-semibold">{{ $row['domain'] }} <span class="text-sm font-normal text-gray-500">({{ $row['account'] }}{{ $row['direct'] ? ', '.__('system.dns.direct') : '' }})</span></h3>
+            <h3 class="mt-2 font-semibold">{{ $row['domain'] }} <span class="text-sm font-normal text-gray-500">({{ $row['account'] }}{{ ', '.__('admin.mail.delivery_'.($row['delivery'] === 'smtp' ? 'provider' : $row['delivery'])) }})</span></h3>
             @foreach ($row['checks'] as $c)
                 <div class="flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 py-2 dark:border-white/10">
                     <div class="min-w-0">

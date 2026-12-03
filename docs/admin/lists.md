@@ -31,6 +31,28 @@ or CSV. Only people who take part are listed (registered, confirmed, attended).
 - From the age limit of the safety sheet on, people no longer appear on these lists.
 - Every view and export of a confidential list is logged (without the values).
 
+### Choosing event, list and role (searchable)
+
+The three fields at the top are **searchable selects** (since the feedback round 02e): click or tab into the field, the
+whole list opens; typing filters it – *som* finds *Summer camp 2028* and *Autumn trip (Somerset)*, upper and lower case and
+accents do not matter. Only an entry of the list can be chosen: with the arrow keys and Enter, by clicking or by tapping on a
+phone. Escape, Tab or leaving the field without choosing puts the chosen entry back. Example:
+
+```text
+ Event                         List                  Role
+ [ som                    ]    [ Participants  ]     [ All roles ]
+ ┌──────────────────────────┐
+ │ Summer camp 2028         │  ← arrow keys, Enter
+ │ Autumn trip (Somerset)   │
+ └──────────────────────────┘
+```
+
+A role the newly chosen event does not have falls back to *All roles*. The same searchable select is used on *Statistics*
+(event, role), *New season* (the event to copy), the preview of a mail template (event) and *Accounting → Reports*
+(period, cost centre, account), and every select of the administration whose entries grow over the years – events, groups,
+event series, event templates, mail templates, forms, public forms, membership types, accounts, cost centres, funds,
+periods, advances – can be searched by typing (a test checks this rule for new selects).
+
 ### Questions of the event in the kitchen and medical lists
 
 Clubs without a safety sheet – or camps that ask something only for one event – ask *Diet* or *Allergies* as a question
@@ -161,7 +183,10 @@ on the lists page and may download it, whoever started it.
 
 **Which children:** the camp folder takes the participants of the event (registered, confirmed, attended) **when it starts**,
 by name, and keeps this list (only their numbers) for its blocks – a child who **leaves** the event before its block is made
-gets no page; a child **registered meanwhile** is in the next camp folder. A participant without a safety sheet that applies
+gets no page; a child **registered meanwhile** is in the next camp folder. When the camp folder **ends** – ready, failed or
+deleted – the list goes at once and only the **number** of people stays (e.g. *300 participants* on the page and `people` in
+the API; since the feedback round 02e, review 0.49 / 7B; before, the list stayed for 30 days with the job). The update
+removes the lists of camp folders that ended before. A participant without a safety sheet that applies
 gets no page, as before; the line then says e.g. *(2 participants without a safety sheet have no page)*.
 
 **Rights:** every block is made with the rights of **who started** the camp folder – also when the cron job or a colleague's
@@ -174,7 +199,24 @@ folder: *could not be made*.
 reachable from the web. The blocks are deleted as soon as they are joined; the file **24 hours** after it was finished (it
 holds health data); the line then goes from the page and the API answers *deleted* (`410`); the job is forgotten after 30
 days. When a child of the file is **anonymised** – or their **legal guardian**, whose name, phone and e-mail are on the
-child's page –, the camp folders with that page end at once: a finished file is deleted, one being made fails. **Every download** is in the audit log (`camp_folder.exported`, area *Safety*: who, which event, which
+child's page –, the camp folders with that page end at once: a finished file is deleted, one being made fails (a finished camp folder no
+longer knows its people, so its file goes when the person is registered for its event in any status – rather once too
+often). Two more cases delete a file at once (since the feedback round 02e, review 0.49 / 8B and 9B):
+
+- **Make it again:** while the new camp folder is being made, the one before can still be downloaded; as soon as the new one
+  is **ready**, the file of the one before is deleted – never two copies with health data for a day. Example: folder A ready
+  on Monday 10:00, *Make it again* on Tuesday 9:00, ready at 9:02 → file A is deleted at 9:02 (not on Tuesday 10:00).
+- **Event deleted:** the files of its camp folders – ready or still being made – are deleted with it at once, not at the next
+  run of the cron job.
+
+```text
+ Monday 10:00     folder A ready ─────────────── file A (24 h)
+ Tuesday 9:00     Make it again: folder B being made   (A can still be downloaded)
+ Tuesday 9:02     folder B ready ──► file A deleted at once, only file B stays
+ event deleted ─────────────────► files A and B deleted at once
+```
+
+**Every download** is in the audit log (`camp_folder.exported`, area *Safety*: who, which event, which
 file and how many pages – no names, no values).
 
 **When it fails:** a block that the server stops three times without an end (its time or memory limit) ends the camp folder as

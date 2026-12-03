@@ -24,15 +24,52 @@ der öffentlichen Seite. Personen auf der Warteliste sehen sie nicht. Die Dateie
 *Öffentliche Seite* zeigt `/events/<id>`: Termine, Ort, Preise, Plätze, öffentliche Dokumente und die Schaltflächen zur Anmeldung.
 Entwürfe und archivierte Veranstaltungen werden nie angezeigt.
 
-Um die Seite oder ein öffentliches Formular auf Ihrer Website zu zeigen, tragen Sie die Website unter *Administration → Globale Einstellungen →
-Websites, die öffentliche Seiten einbetten dürfen* ein und verwenden Sie `?embed=1`:
+Um die Seite oder ein öffentliches Formular auf Ihrer Website zu zeigen, hängen Sie `?embed=1` an die Adresse – in Kasmin ist
+nichts einzurichten:
 
 ```html
 <iframe src="https://camp.example.org/f/alumni?embed=1" style="width:100%;height:900px;border:0"></iframe>
 ```
 
-Alle anderen Seiten können nie in Frames angezeigt werden. Die Anmeldung von Kindern öffnet sich außerhalb des Frames, weil sie
-einen Zugang braucht.
+**Welche Seiten eingebettet werden dürfen** (seit der Feedback-Runde 02e; vorher nur auf den Websites der Einstellung *Websites,
+die öffentliche Seiten einbetten dürfen*, die es nicht mehr gibt). Mit `?embed=1` lässt die Seite das Logo und den Rahmen von
+Kasmin weg, und der Browser erlaubt **jeder Website**, sie zu zeigen (`Content-Security-Policy: frame-ancestors *`, kein
+`X-Frame-Options`):
+
+| Seite | Mit `?embed=1` | Ohne `?embed=1` |
+|---|---|---|
+| öffentliche Veranstaltungsseite `/events/<id>` | jede Website | nur Kasmin selbst |
+| öffentliches Formular `/f/<Adresse>`, auch die Antwort nach dem Absenden | jede Website | nur Kasmin selbst |
+| Terminliste `/calendar` ([Kalender](calendar.md#terminliste-auf-der-website)) | jede Website | nur Kasmin selbst |
+| alles andere: Anmeldung, Portal, Verwaltung, Installation, Registrierung, Bestätigungslinks, Systemseiten, API | nur Kasmin selbst | nur Kasmin selbst |
+
+Warum dieselben öffentlichen Seiten ohne `?embed=1` bei Kasmin bleiben: Sie sind die vollständigen Seiten mit Logo und Links für
+das Browserfenster; niemand braucht sie in einem Frame, und jede Seite, die nicht für Frames gedacht ist, aus ihnen
+herauszuhalten, ist der einfachste Schutz gegen eine Website, die eine Seite von Kasmin unter ihre eigenen Knöpfe legt
+(Clickjacking).
+
+**Eine eingebettete Seite ist immer ein Gast.** Der Browser schickt das Sitzungs-Cookie von Kasmin nie in einen Frame einer
+anderen Website: Das Cookie hat `SameSite=Lax` (Kasmin bleibt bei `lax`, auch wenn in `.env` `SESSION_SAME_SITE=none` steht).
+Wer bei Kasmin angemeldet ist, sieht das eingebettete Formular genau wie eine fremde Person; es kann von der Anmeldung nichts
+lesen oder ändern.
+
+**Formulare im Frame** funktionieren ohne dieses Cookie:
+
+```
+  Website des Vereins ── iframe ──► /f/alumni?embed=1 (Gast, kein Cookie)
+                                       │ absenden
+                                       ▼
+                 POST /f/alumni?embed=1 ── kein CSRF-Token nötig für /f/…
+                                       ├─ Honeypot, Rechenaufgabe (etwa eine Sekunde), 5 pro Minute und Adresse
+                                       ├─ Fehler → das Formular noch einmal, mit den Meldungen, im Frame
+                                       └─ gut    → „Danke“, im Frame; die Bestätigungsmail folgt
+```
+
+Die öffentlichen Formulare brauchen kein CSRF-Token (es gibt keine Anmeldung, die missbraucht werden könnte); die Rechenaufgabe,
+ein verstecktes Feld für Bots und die Grenze von 5 Sendungen pro Minute und Adresse schützen sie – im Frame wie überall. Ein
+**Registrierungsformular** (Art *Registrierung*) geht mit der Seite des Codes weiter, die die Sitzung braucht: Eingebettet wird
+es im ganzen Fenster gesendet (`target="_top"`), wo Kasmin selbst die Website ist. Auch die Anmeldung von Kindern öffnet sich
+außerhalb des Frames, weil sie einen Zugang braucht.
 
 ## Anmelderunden
 

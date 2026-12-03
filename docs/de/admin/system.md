@@ -112,10 +112,15 @@ zu zwei Stunden früher oder später ablaufen.
   Einträge darin, die keine Adressen sind (Warnung), eine **Warnung**, wenn Cloudflare ohne Liste seiner Adressen oder mit
   einer älter als 3 Tage gewählt ist, und jede offene Warnung der Proxy-Einstellung (Anfragen über Cloudflare ohne die
   Einstellung, Cloudflare gewählt, aber nicht verwendet) – siehe [Hosting → Reverse-Proxys und Cloudflare](hosting.md#reverse-proxy)
-- **DNS-Einträge für Mail** jeder Absenderdomain: SPF, DKIM und DMARC, jeweils mit einem konkreten Vorschlag für den DNS-Eintrag.
-  DMARC sollte `p=reject` verwenden; alles Schwächere wird als Warnung angezeigt. Bei *direkter Zustellung* (an die
-  Mailserver der Empfänger, ohne SMTP-Relay) signiert Kasmin jede Mail mit DKIM – erzeugen Sie den Schlüssel beim
-  Mailkonto und setzen Sie den angezeigten Eintrag.
+- **DNS-Einträge für Mail** jeder Absenderdomain: SPF und DMARC immer, DKIM nur, wo Kasmin selbst signiert – jeweils mit
+  einem konkreten Vorschlag für den DNS-Eintrag. DMARC sollte `p=reject` verwenden; alles Schwächere wird als Warnung
+  angezeigt. Die Überschrift nennt das Konto und den Versandweg (*Mailserver des Anbieters*, *SMTP-Relay ohne Signatur*,
+  *Direkt an den Mailserver der Empfänger*). Seit der Feedback-Runde 02e erscheint die **DKIM-Zeile** nur bei *SMTP-Relay
+  ohne Signatur* und *direkter Zustellung*: Kasmin liest den TXT-Eintrag unter `<Selektor>._domainkey.<DKIM-Domain>` und
+  vergleicht ihn mit dem öffentlichen Schlüssel des Mailkontos – grün, wenn sie übereinstimmen, rot, wenn der Eintrag fehlt,
+  abweicht (z. B. nach einem neuen Schlüssel) oder noch kein Schlüssel erzeugt ist. Beim *Mailserver des Anbieters* gibt es
+  keine DKIM-Zeile: Der Anbieter signiert mit eigenem Schlüssel und Selektor, die Kasmin weder kennt noch braucht – siehe
+  [Mail → Wer mit DKIM signiert](mail.md#wer-mit-dkim-signiert).
 
 Am Ende der Seite zeigt *PHP-Konfiguration (phpinfo)*, was der Server bietet – Versionen, Erweiterungen, Grenzen. Hoster fragen danach.
 Die Schlüssel und Passwörter der Installation werden weggelassen; jede Ansicht wird protokolliert.

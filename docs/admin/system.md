@@ -111,10 +111,15 @@ to two hours earlier or later.
   addresses (warning), a **warning** when Cloudflare is chosen without a list of its addresses or with one older than 3 days,
   and every open warning of the proxy setting (requests through Cloudflare without the setting, Cloudflare chosen but not
   used) – see [Hosting → Reverse proxies and Cloudflare](hosting.md#reverse-proxy)
-- **mail DNS records** of every sender domain: SPF, DKIM and DMARC, each with a concrete suggestion for the DNS
-  record. DMARC should use `p=reject`; anything weaker is shown as a warning. With *direct delivery* (to the
-  recipients' mail servers, without an SMTP relay) Kasmin signs every mail with DKIM – generate the key at the mail
-  account and publish the record shown.
+- **mail DNS records** of every sender domain: SPF and DMARC always, DKIM only where Kasmin signs itself – each with a
+  concrete suggestion for the DNS record. DMARC should use `p=reject`; anything weaker is shown as a warning. The heading
+  names the account and how it sends (*Mail server of the provider*, *SMTP relay without signature*, *Directly to the mail
+  servers of the recipients*). Since the feedback round 02e the **DKIM line** appears only for an *SMTP relay without
+  signature* and *direct delivery*: Kasmin reads the TXT record at `<selector>._domainkey.<DKIM domain>` and compares it with
+  the public key of the mail account – green when they match, red when the record is missing, differs (e.g. after a new
+  key) or no key has been generated yet. With the *mail server of the provider* there is no DKIM line at all: the provider
+  signs with a key and selector of its own that Kasmin neither knows nor needs – see
+  [Mail → Who signs with DKIM](mail.md#who-signs-with-dkim).
 
 At the end of the page, *PHP configuration (phpinfo)* shows what the server offers – versions, extensions, limits. Hosters ask for it.
 The keys and passwords of the installation are left out; every view is recorded in the log.

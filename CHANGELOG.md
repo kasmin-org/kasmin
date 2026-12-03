@@ -326,6 +326,15 @@ Feedback round of 2 December 2026.
   `/admin/system/key`). The system status keeps the line *Save the key* with a link *Save it on the Backups page*, and the
   reminder *Save the key of the installation* says and links the same (open reminders are updated by the next system check)
   ([system.md](docs/admin/system.md#saving-the-key)).
+- **DKIM only where Kasmin signs** (item 10): the mail account chooses *Send through*: *Mail server of the provider (with
+  login)*, *SMTP relay without signature* or *direct delivery*. Only the relay and direct delivery show the DKIM fields and
+  *Generate DKIM key*, sign the mails and get a DKIM line in the system status, which now reads exactly
+  `<selector>._domainkey.<DKIM domain>` and compares it with the public key of the account (red when missing, different or
+  no key yet; long records in parts are joined). With the provider (it signs itself) there are no DKIM fields, no signature
+  by Kasmin – also not with a key from before – and no DKIM line; the guessing of common selectors of providers is gone. SPF
+  and DMARC stay for every way. A migration makes SMTP accounts with a key generated in Kasmin *SMTP relay without
+  signature*; the others stay with the provider, their DKIM data kept but unused. Mail accounts are not in the REST API
+  ([mail.md](docs/admin/mail.md#who-signs-with-dkim), [system.md](docs/admin/system.md#system-status)).
 
 ### Tests (package 02e)
 
@@ -339,7 +348,9 @@ Feedback round of 2 December 2026.
   exactly one cell, presets without health data and SEPA, reading added, summary de/en, the dialog stores single scopes),
   `PublicUrlTest` (rules of the address, proposal from APP_URL and the last admin request, red status, one notification,
   required field, web cron links), `PublicUrlInstallTest` and `SetupScriptTest` (detected address, confirmation, refusals),
-  `KeyBackupTest` (the form on the page *Backups*, the link of the system status and the reminder, the way back).
+  `KeyBackupTest` (the form on the page *Backups*, the link of the system status and the reminder, the way back),
+  `DkimSigningModesTest` (DKIM fields and action per way of sending, hidden data kept, signing only for relay and direct,
+  DKIM line only there with the record compared, DKIM domain, missing key, migration).
 
 ## [0.49.0] - 2026-12-02
 

@@ -40,4 +40,10 @@ interface PrintJobKind
      * @return array{string, string}
      */
     public function notification(PrintJob $job): array;
+
+    /**
+     * The job is done, its file written (feedback round 02e): e.g. the file of an earlier camp folder of the same event is
+     * deleted at once.
+     */
+    public function finished(PrintJob $job): void;
 }

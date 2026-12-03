@@ -3,6 +3,7 @@
 namespace App\Support\Lists;
 
 use App\Models\Event;
+use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PrintJob;
 use App\Support\Api\ApiContext;
@@ -10,6 +11,8 @@ use App\Support\Mail\PrintJobKind;
 use App\Support\Mail\PrintJobs;
 use App\Support\System\TimeBudget;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
@@ -25,9 +28,12 @@ use RuntimeException;
  *   REST/MCP events:read and health:read (for MCP also the AI processing of all data). Who lost them ends the job.
  * - One job per event: a second click, a second person or the API while it runs get the running job (running_key).
  * - The job keeps the people of the folder (ids only) in the order of its pages, taken when it starts: a child that no longer
- *   takes part when its block is made gets no page; a child registered meanwhile is in the next folder.
+ *   takes part when its block is made gets no page; a child registered meanwhile is in the next folder. When the job ends
+ *   (done, failed, expired) the list goes, only the number stays (review 0.49 / 7B, feedback round 02e).
  * - The file lies in the private storage for 24 hours (PrintJobs::KEEP_HOURS); every download is in the audit log
- *   (camp_folder.exported, without values). Anonymising a person ends the jobs with their page at once.
+ *   (camp_folder.exported, without values). Anonymising a person ends the jobs with their page at once; a new folder of
+ *   the same event deletes the file of the one before as soon as it is done (8B), deleting the event deletes the files of
+ *   its folders at once (9B).
  * - A small camp (up to $perBlock children) and the page of one child are still made at once in the request.
  */
 class CampFolderJobs implements PrintJobKind
@@ -145,6 +151,50 @@ class CampFolderJobs implements PrintJobKind
     }
 
     /**
+     * "Make it again" (review 0.49 / 8B): once the new folder of the event is done, the file of an earlier one goes at once –
+     * not a day later – so there are never two copies with health data.
+     */
+    public function finished(PrintJob $job): void
+    {
+        $older = PrintJob::query()->where('kind', self::KIND)->where('event_id', $job->event_id)->where('status', 'done')->where('id', '<', $job->id)->get();
+        foreach ($older as $old) {
+            app(PrintJobs::class)->end($old, 'replaced by a newer camp folder'); // done: only its file goes, no message
+        }
+    }
+
+    /** @var array<int, list<int>> the camp folder jobs of events being deleted (9B) */
+    private static array $deleting = [];
+
+    /**
+     * An event is being deleted (review 0.49 / 9B): its jobs go with it (the database deletes them) – noted here before.
+     */
+    public static function deleting(Event $event): void
+    {
+        self::$deleting[$event->id] = array_values(PrintJob::query()->where('kind', self::KIND)->where('event_id', $event->id)->pluck('id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    /**
+     * The event was deleted (9B): the files of its camp folders go at once – not at the next run of the cron job; inside a
+     * transaction once it is committed (rolled back, the event and its files stay).
+     */
+    public static function deleted(Event $event): void
+    {
+        $ids = self::$deleting[$event->id] ?? [];
+        unset(self::$deleting[$event->id]);
+        if ($ids === []) {
+            return;
+        }
+        DB::afterCommit(function () use ($ids, $event) {
+            if (Event::query()->whereKey($event->id)->exists()) {
+                return; // not deleted after all
+            }
+            foreach ($ids as $id) {
+                Storage::disk('local')->deleteDirectory(PrintJobs::DIRECTORY.'/'.$id);
+            }
+        });
+    }
+
+    /**
      * The camp folder of the event for the lists page: the running one, or the last one finished within the time its file
      * is kept – of whoever started it (everyone with the safety data of the event may see and download it).
      */
@@ -163,7 +213,8 @@ class CampFolderJobs implements PrintJobKind
 
     /**
      * People were anonymised: the camp folders with their page end at once – a running one fails, the file of a finished
-     * one is deleted (as the letters PDF, 0.46). Returns how many.
+     * one is deleted (as the letters PDF, 0.46). Returns how many. A running job knows its people; a finished one no longer
+     * does (7B), so its file goes when one of them is registered for its event in any status – to be on the safe side.
      *
      * @param  array<int>  $people
      */
@@ -174,7 +225,10 @@ class CampFolderJobs implements PrintJobKind
         }
         $count = 0;
         foreach (PrintJob::query()->where('kind', self::KIND)->whereIn('status', [PrintJobs::RUNNING, 'done'])->get() as $job) {
-            if (array_intersect($people, array_map('intval', (array) $job->person_ids)) === []) {
+            $named = $job->person_ids !== null
+                ? array_intersect($people, array_map('intval', (array) $job->person_ids)) !== []
+                : Participation::query()->where('event_id', $job->event_id)->whereIn('person_id', $people)->exists();
+            if (! $named) {
                 continue;
             }
             $count++;
@@ -196,7 +250,8 @@ class CampFolderJobs implements PrintJobKind
 
         return [
             'id' => $job->id, 'kind' => 'camp_folder', 'event' => Event::query()->whereKey($job->event_id)->value('public_id'), 'status' => $job->status,
-            'block' => min($job->blocks, $job->done + ($running ? 1 : 0)), 'blocks' => $job->blocks, 'people' => count((array) $job->person_ids),
+            'block' => min($job->blocks, $job->done + ($running ? 1 : 0)), 'blocks' => $job->blocks,
+            'people' => $job->person_ids !== null ? count((array) $job->person_ids) : (int) ($stats['people'] ?? 0),
             'children' => (int) ($stats['children'] ?? 0), 'without_sheet' => (int) ($stats['without_sheet'] ?? 0), 'pages' => $stats['pages'] ?? null, 'size' => $job->size,
             'error' => $job->error, 'created_at' => $job->created_at?->toIso8601String(), 'finished_at' => $job->finished_at?->toIso8601String(),
             'expires_at' => $job->status === 'done' ? $job->expires_at?->toIso8601String() : null, 'file_available' => PrintJobs::fileAvailable($job),

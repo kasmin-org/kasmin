@@ -188,7 +188,10 @@ Veranstaltung sehen dürfen, sehen sie auf der Seite *Listen* und dürfen sie he
 
 **Welche Kinder:** Die Lagermappe nimmt die Teilnehmenden der Veranstaltung (angemeldet, bestätigt, teilgenommen) **beim
 Start**, nach Namen, und behält diese Liste (nur ihre Nummern) für ihre Blöcke – ein Kind, das **abgemeldet** wird, bevor sein
-Block entsteht, bekommt keine Seite; ein **inzwischen angemeldetes** Kind ist in der nächsten Lagermappe. Teilnehmende ohne ein
+Block entsteht, bekommt keine Seite; ein **inzwischen angemeldetes** Kind ist in der nächsten Lagermappe. **Endet** die
+Lagermappe – fertig, gescheitert oder gelöscht –, wird die Liste sofort gelöscht, und nur die **Zahl** der Personen bleibt
+(z. B. *300 Teilnehmende* auf der Seite und `people` in der API; seit der Feedback-Runde 02e, Review 0.49 / 7B; vorher blieb
+die Liste 30 Tage mit dem Auftrag). Das Update löscht die Listen bereits beendeter Lagermappen. Teilnehmende ohne ein
 Sicherheitsblatt, das für sie gilt, bekommen wie bisher keine Seite; die Zeile sagt dann z. B. *(2 Teilnehmende ohne
 Sicherheitsblatt haben keine Seite)*.
 
@@ -203,7 +206,25 @@ Web erreichbar. Die Blöcke werden gelöscht, sobald sie zusammengefügt sind; d
 (sie enthält Gesundheitsdaten); dann verschwindet die Zeile von der Seite, und die API antwortet *gelöscht* (`410`); nach 30
 Tagen vergisst Kasmin den Auftrag. Wird ein Kind der Datei **anonymisiert** – oder seine **erziehungsberechtigte Person**, deren
 Name, Telefon und E-Mail auf der Seite des Kindes stehen –, enden die Lagermappen mit dieser Seite sofort: Eine fertige Datei wird
-gelöscht, eine entstehende scheitert. **Jeder Download** steht im Audit-Protokoll (`camp_folder.exported`,
+gelöscht, eine entstehende scheitert (eine fertige Lagermappe kennt ihre Personen nicht mehr; ihre Datei wird gelöscht, wenn die
+Person für ihre Veranstaltung in irgendeinem Status angemeldet ist – lieber einmal zu oft). Zwei weitere Fälle löschen eine Datei
+sofort (seit der Feedback-Runde 02e, Review 0.49 / 8B und 9B):
+
+- **Neu erstellen:** Während die neue Lagermappe entsteht, lässt sich die vorherige noch herunterladen; sobald die neue
+  **fertig** ist, wird die Datei der vorherigen gelöscht – nie zwei Kopien mit Gesundheitsdaten für einen Tag. Beispiel: Mappe A
+  fertig am Montag 10:00, *Neu erstellen* am Dienstag 9:00, fertig um 9:02 → Datei A wird um 9:02 gelöscht (nicht erst Dienstag
+  10:00).
+- **Veranstaltung gelöscht:** Die Dateien ihrer Lagermappen – fertige und entstehende – werden mit ihr sofort gelöscht, nicht
+  erst beim nächsten Lauf des Cronjobs.
+
+```text
+ Montag 10:00      Mappe A fertig ─────────────── Datei A (24 h)
+ Dienstag 9:00     Neu erstellen: Mappe B entsteht   (A lässt sich noch herunterladen)
+ Dienstag 9:02     Mappe B fertig ──► Datei A sofort gelöscht, nur Datei B bleibt
+ Veranstaltung gelöscht ──────────► Dateien A und B sofort gelöscht
+```
+
+**Jeder Download** steht im Audit-Protokoll (`camp_folder.exported`,
 Bereich *Sicherheit*: wer, welche Veranstaltung, welche Datei und wie viele Seiten – keine Namen, keine Werte).
 
 **Wenn es scheitert:** Ein Block, den der Server dreimal ohne Ende abbricht (seine Zeit- oder Speichergrenze), beendet die

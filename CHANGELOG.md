@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.54.1] - 2026-12-03
+
 ### Security (review after the release of 0.52.0)
 
 - **Set-up script: a semicolon in the database name or socket path could add a host.** PDO takes the last `host=` of its
@@ -3022,7 +3024,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.54.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.54.1...develop
+[0.54.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.1
 [0.54.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.0
 [0.53.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.53.0
 [0.52.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.52.0

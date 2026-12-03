@@ -145,6 +145,11 @@ Erlaubt sind `{% if %}`, `{% for %}`, `{% set %}` und die Filter `upper`, `lower
 
 *Administration → Organisation → Aussehen der E-Mails*: Logo, Farbe und Fußzeile aller Mails.
 
+Die **Farbe** ist die der Schaltflächen und der Linie oben. Ihre Schrift ist weiß, die Farbe muss also dunkel genug sein:
+WCAG 2.2 AA verlangt einen Kontrast von mindestens **4,5:1**. Standard ist **#187f22** (5,1:1); bis Version 0.54 war es das
+Kasmin-Grün des Logos, #1da029, mit nur 3,4:1 – das Update ersetzt es, wo es noch der Standard war, eine von der Organisation
+gewählte Farbe bleibt. Beispiele: #0055aa (Dunkelblau) 7,3:1, #2a9df4 (Hellblau) 2,9:1 – zu hell.
+
 ## Aussendungen
 
 *Kommunikation → Aussendungen*: Vorlage (jene der Gruppe *Allgemein*; mit den Teilnehmenden einer Veranstaltung als Empfängerkreis

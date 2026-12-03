@@ -144,6 +144,11 @@ Allowed: `{% if %}`, `{% for %}`, `{% set %}` and the filters `upper`, `lower`, 
 
 *Administration → Organisation → Look of the e-mails*: logo, colour and footer of all mails.
 
+The **colour** is the one of the buttons and of the line on top. Their text is white, so the colour must be dark enough:
+WCAG 2.2 AA asks for a contrast of at least **4.5:1**. The standard is **#187f22** (5.1:1); up to version 0.54 it was the
+Kasmin green of the logo, #1da029, with only 3.4:1 – the update replaces it where it was still the standard, a colour chosen
+by the organisation stays. Examples: #0055aa (dark blue) 7.3:1, #2a9df4 (light blue) 2.9:1 – too light.
+
 ## Mailings
 
 *Communication → Mailings*: template (those of the group *General*; with the participants of an event as recipients

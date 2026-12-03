@@ -42,7 +42,7 @@ class Settings
         'backup_remote_url' => '',      // N07: WebDAV folder (https)
         'backup_remote_user' => '',
         'mail_logo' => '',
-        'mail_color' => '#1da029',       // MT06
+        'mail_color' => '#187f22',       // MT06; package 09: darker than the logo green, white text 5.1:1 (WCAG AA)
         'mail_footer' => '',
         'audit_ip_days' => '30',         // AU03; 0 = never shortened
         'retention_audit_years' => '10', // AU05; 0 = kept for good

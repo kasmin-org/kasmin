@@ -285,6 +285,12 @@ Small items from the reviews.
 - **The accessibility test fails when a page it checks is missing.** `tests/e2e/accessibility.spec.ts` left the public form,
   the page of a child and the other portal pages out without a word when the start page linked no form, the portal no child or
   a page answered with another status; now the test fails, so that a page is never reported accessible without being checked.
+- **Readable buttons in the mails and borders in the portal (WCAG 2.2 AA).** The standard colour of the mail buttons (white
+  text) was the Kasmin green of the logo, #1da029, with a contrast of **3.4:1**; it is now **#187f22** with **5.1:1** (AA: 4.5:1),
+  also in the login, confirmation and approval mails. The update replaces a stored #1da029, a colour of one's own stays; the
+  settings page names the 4.5:1. The highlighted borders of the cards and choices of the portal, the mail settings and the
+  newsletter page (`kasmin-500`, **2.7:1** against white) use `kasmin-600` (**5.1:1**; AA for components: 3:1). The logo and the
+  brand green elsewhere stay ([mail.md](docs/admin/mail.md#look)).
 
 ## [0.54.0] - 2026-12-03
 

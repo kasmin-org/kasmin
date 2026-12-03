@@ -147,12 +147,18 @@ class Composer
         ]);
     }
 
+    /**
+     * The standard colour of the buttons (package 09): the dark green of the buttons of the portal (kasmin-600). White text on
+     * it has a contrast of 5.1:1 – WCAG 2.2 AA needs 4.5:1; the Kasmin green of the logo (#1da029) has only 3.4:1.
+     */
+    public const string COLOUR = '#187f22';
+
     /** Colour of buttons and of the line on top (MT06). */
     public static function colour(): string
     {
         $colour = (string) Settings::get('mail_color');
 
-        return preg_match('/^#[0-9a-f]{6}$/i', $colour) === 1 ? $colour : '#1da029';
+        return preg_match('/^#[0-9a-f]{6}$/i', $colour) === 1 ? $colour : self::COLOUR;
     }
 
     public function layout(string $subject, string $body, string $locale, ?string $preferences, ?string $unsubscribe = null): string

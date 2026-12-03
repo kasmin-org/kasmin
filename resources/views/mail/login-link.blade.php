@@ -4,7 +4,7 @@
 <div style="max-width: 480px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 24px;">
     <p>{{ __('auth_link.mail_greeting', ['name' => $name]) }}</p>
     <p>{{ __('auth_link.mail_intro') }}</p>
-    <p><a href="{{ $url }}" style="display: inline-block; background: #1DA029; color: #fff; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">{{ __('auth_link.mail_button') }}</a></p>
+    <p><a href="{{ $url }}" style="display: inline-block; background: #187f22; color: #fff; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">{{ __('auth_link.mail_button') }}</a></p>
     @if ($code !== null)
         <div data-login-code style="margin: 20px 0; padding: 16px; background: #eef7ee; border: 1px solid #cfe8cf; border-radius: 10px; text-align: center;">
             <div style="font-size: 13px; color: #187f22; margin-bottom: 6px;">{{ __('auth_link.mail_code_label') }}</div>

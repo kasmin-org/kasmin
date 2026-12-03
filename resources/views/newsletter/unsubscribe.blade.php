@@ -14,7 +14,7 @@
         <form method="post" action="{{ $action }}">
             @csrf
             <input type="hidden" name="choice" value="on">
-            <button class="w-full rounded-lg border border-kasmin-200 px-4 py-3 text-left font-medium hover:border-kasmin-500">{{ __('newsletter.subscribe_again') }}</button>
+            <button class="w-full rounded-lg border border-kasmin-200 px-4 py-3 text-left font-medium hover:border-kasmin-600">{{ __('newsletter.subscribe_again') }}</button>
         </form>
     @endif
     <p class="mt-6 text-sm text-kasmin-700">{{ __('newsletter.page_note') }}</p>

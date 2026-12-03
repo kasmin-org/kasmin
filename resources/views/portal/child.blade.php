@@ -19,7 +19,7 @@
         <h2 class="mb-2 text-lg font-semibold">{{ __('forms.title') }}</h2>
         <div class="mb-6 grid gap-3">
             @foreach ($forms as $item)
-                <a href="{{ route('portal.form.edit', [$child->public_id, $item['form']->id]) }}" class="flex items-center justify-between gap-2 rounded-xl border border-kasmin-100 p-4 hover:border-kasmin-500">
+                <a href="{{ route('portal.form.edit', [$child->public_id, $item['form']->id]) }}" class="flex items-center justify-between gap-2 rounded-xl border border-kasmin-100 p-4 hover:border-kasmin-600">
                     <span class="font-semibold">{{ $item['form']->label() }}</span>
                     <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $item['status'] === 'confirmed' ? 'bg-kasmin-100' : 'bg-summer-500/30' }}">{{ __('forms.status.'.$item['status']) }}</span>
                 </a>

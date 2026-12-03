@@ -9,7 +9,7 @@
             <form method="post" action="{{ $action }}" @if ($choice === 'deletion_request') onsubmit="return confirm(@js(__('mail.confirm_deletion')))" @endif>
                 @csrf
                 <input type="hidden" name="choice" value="{{ $choice }}">
-                <button class="w-full rounded-lg border border-kasmin-200 px-4 py-3 text-left font-medium hover:border-kasmin-500">{{ __('mail.choices.'.$choice) }}</button>
+                <button class="w-full rounded-lg border border-kasmin-200 px-4 py-3 text-left font-medium hover:border-kasmin-600">{{ __('mail.choices.'.$choice) }}</button>
             </form>
         @endforeach
     </div>
@@ -18,7 +18,7 @@
         @foreach ($topics as $t)
             <form method="post" action="{{ $action }}" class="mb-2">@csrf
                 <input type="hidden" name="choice" value="topic_{{ $t['on'] ? 'off' : 'on' }}:{{ $t['type'] }}:{{ $t['id'] }}">
-                <button class="w-full rounded-lg border border-kasmin-200 px-4 py-3 text-left hover:border-kasmin-500">{{ __($t['on'] ? 'mail.topic_off' : 'mail.topic_on', ['name' => $t['name']]) }}</button>
+                <button class="w-full rounded-lg border border-kasmin-200 px-4 py-3 text-left hover:border-kasmin-600">{{ __($t['on'] ? 'mail.topic_off' : 'mail.topic_on', ['name' => $t['name']]) }}</button>
             </form>
         @endforeach
     @endif

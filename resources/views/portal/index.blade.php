@@ -24,7 +24,7 @@
             <h2 id="children" class="mb-3 text-lg font-semibold">{{ __('portal.children') }}</h2>
             <div class="grid gap-3">
                 @foreach ($children as $child)
-                    <a href="{{ route('portal.child', $child->public_id) }}" class="block rounded-xl border border-kasmin-100 p-4 hover:border-kasmin-500" data-child>
+                    <a href="{{ route('portal.child', $child->public_id) }}" class="block rounded-xl border border-kasmin-100 p-4 hover:border-kasmin-600" data-child>
                         <h3 class="font-semibold">{{ $child->fullName() }}</h3>
                         @if ($child->birth_date)
                             <p class="text-sm text-kasmin-700">{{ __('portal.age', ['age' => $child->ageAt()]) }}</p>

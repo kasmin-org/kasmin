@@ -14,7 +14,7 @@
                 </ul>
                 @if (count($run->plan ?? []) > count($items))<p style="margin:0 0 8px;">{{ __('automations.mail.more', ['count' => count($run->plan) - count($items)], $locale) }}</p>@endif
                 <p style="margin:0;">
-                    <a href="{{ $url($run) }}?decision=approve" style="display:inline-block;background:#1da029;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600;margin-right:8px;">{{ __('automations.mail.approve', [], $locale) }}</a>
+                    <a href="{{ $url($run) }}?decision=approve" style="display:inline-block;background:#187f22;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600;margin-right:8px;">{{ __('automations.mail.approve', [], $locale) }}</a>
                     <a href="{{ $url($run) }}?decision=deny" style="display:inline-block;background:#fff;color:#8a1c1c;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600;border:1px solid #f3c2c2;">{{ __('automations.mail.deny', [], $locale) }}</a>
                     <span style="font-size:13px;color:#187f22;margin-left:6px;">{{ __('automations.mail.summary_until', ['date' => $run->expires_at?->locale($locale)->isoFormat('L')], $locale) }}</span>
                 </p>

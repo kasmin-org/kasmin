@@ -64,15 +64,6 @@ class McpParityTest extends TestCase
     private const NOT_FOR_MCP = [
         // A tool call carries JSON only, no files (App\Mcp\ApiTool).
         'POST /events/{event}/documents' => 'file upload (multipart/form-data); documents are added in the admin interface or via REST',
-        // A tool answer is text; a file would have to go through the assistant and its provider.
-        'GET /event-documents/{document}/download' => 'binary file download',
-        'GET /invoices/{invoice}/pdf' => 'binary PDF; the data of the invoice is in get_invoice',
-        'GET /events/{event}/lists/{key}/export' => 'binary file (PDF, XLSX, CSV); the rows of the list are in get_event_list',
-        'GET /events/{event}/camp-folder' => 'binary PDF with health data: not over MCP until 0.53 (then every file is offered to AI assistants, decided by the product owner); until then the rows are in get_event_list (emergency, medical lists)',
-        'GET /camp-folder/jobs/{job}/download' => 'the camp folder made in the background (0.49): binary PDF with health data, not over MCP until 0.53 like GET /events/{event}/camp-folder; start, status and continue are tools',
-        'GET /accounting/bookings/{booking}/receipt' => 'binary file (photo or PDF of the receipt); the booking is in get_booking',
-        'GET /letters/pdf' => 'binary PDF of the letters to print; the letters are in list_letters',
-        'GET /labels' => 'binary PDF of address labels',
         // The signing secret is shown exactly once and belongs to the human who sets up the receiving system; an
         // assistant must also not be able to send data of the organisation to an address of its choice.
         'POST /webhooks' => 'answers with the signing secret, shown once; creates a new address that receives data',
@@ -159,6 +150,17 @@ class McpParityTest extends TestCase
         'events:write' => ['create_recurrence', 'update_recurrence', 'apply_to_recurrence', 'delete_recurrence'],
         'people:read' => ['get_calendar_link'],
         'people:write' => ['revoke_calendar_link'],
+    ];
+
+    /**
+     * The tools of the files (package 05: every file of the REST API, with its rights), by the scopes they need via MCP.
+     */
+    private const FILE_TOOLS = [
+        'events:read' => ['download_event_document', 'export_event_list'],
+        'events:read,health:read' => ['download_event_camp_folder', 'download_camp_folder'],
+        'finance:read' => ['download_invoice_pdf', 'download_receipt'],
+        'mail:read' => ['download_letters_part', 'download_letters_pdf'],
+        'people:read' => ['download_labels'],
     ];
 
     private Person $user;
@@ -355,7 +357,7 @@ class McpParityTest extends TestCase
             }
             // A tool that builds its path itself calls what it declares.
             $source = (string) file_get_contents((string) $class->getFileName());
-            if (! str_contains($source, 'callEndpoint(')) {
+            if (! str_contains($source, 'callEndpoint(') && ! str_contains($source, 'callFileEndpoint(')) {
                 $this->assertStringContainsString("call('{$method}'", $source, $name);
                 foreach (array_filter(explode('/', (string) preg_replace('/\{\w+\}/', '', $uri))) as $segment) {
                     $this->assertStringContainsString($segment, $source, "{$name} calls {$uri}");
@@ -371,7 +373,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(87, $new);
-        $this->assertCount(269, $names); // 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group
+        $this->assertCount(277, $names); // 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group; package 05: eight of the files
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -414,9 +416,9 @@ class McpParityTest extends TestCase
             $this->refused($reader, $name, $arguments, 'refused with read scopes');
         }
         $this->assertSame($people, Person::query()->count());
-        // Files and webhook secrets are no tools at all.
+        // Uploading files and webhook secrets are no tools at all.
         $everything = $this->listed($this->token([...$scopes, 'health:read', 'health:write', 'automations:run']));
-        foreach (['create_webhook', 'new_webhook_secret', 'rotate_webhook_secret', 'upload_event_document', 'add_event_document', 'download_event_document', 'get_invoice_pdf'] as $name) {
+        foreach (['create_webhook', 'new_webhook_secret', 'rotate_webhook_secret', 'upload_event_document', 'add_event_document'] as $name) {
             $this->assertNotContains($name, $everything);
         }
     }
@@ -752,6 +754,38 @@ class McpParityTest extends TestCase
         // The address book is part of the invoicing: also without the accounting.
         Settings::set('use_accounting', '0');
         $this->assertContains('list_organisations', $this->listed($this->token(['finance:read'])));
+    }
+
+    public function test_tools_of_the_files_are_listed_by_scope_and_hand_over_files_only_they(): void
+    {
+        Settings::set('ai_processing', 'all');
+        $scopes = array_values(array_unique(explode(',', implode(',', array_keys(self::FILE_TOOLS)))));
+        $all = $this->listed($this->token($scopes));
+        $without = $this->listed($this->token(['automations:run']));
+        $none = $this->token(['automations:run']);
+        $files = [];
+        foreach (self::FILE_TOOLS as $needed => $tools) {
+            foreach ($tools as $name) {
+                $this->assertContains($name, $all, "{$name} is offered with its scopes");
+                $this->assertNotContains($name, $without, "{$name} is hidden without {$needed}");
+                $this->refused($none, $name, ['id' => 1, 'key' => 'participants', 'format' => 'pdf'], 'refused without its scope');
+                $files[] = $name;
+            }
+            if (str_contains($needed, ',')) {
+                $this->assertNotContains($tools[0], $this->listed($this->token(['events:read'])), "{$tools[0]} needs health:read as well");
+            }
+        }
+        $this->assertCount(9, $files);
+        // Every tool of a file says so; every other tool refuses a file (App\Mcp\ApiTool::call).
+        foreach ($this->tools() as $tool) {
+            $name = (new ReflectionClass($tool))->getAttributes(Name::class)[0]->newInstance()->value;
+            $gives = (new ReflectionClass($tool))->getProperty('givesFile')->getDefaultValue();
+            $this->assertSame(in_array($name, $files, true), $gives, "{$name}: givesFile");
+        }
+        // The letters about invoices are the treasurer's too: the PDFs of the letters with finance:read alone, as in REST.
+        $finance = $this->listed($this->token(['finance:read']));
+        $this->assertContains('download_letters_part', $finance);
+        $this->assertContains('download_letters_pdf', $finance);
     }
 
     public function test_tools_of_the_login_are_listed_by_scope(): void

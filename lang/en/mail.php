@@ -21,6 +21,7 @@ return [
     'digest_subject' => 'Kasmin: :count new events',
     'topics' => [
         'letters_pdf' => 'PDFs in the background',
+        'bank_import' => 'Bank import',
         'tasks' => 'Tasks from automations',
         'registrations' => 'New sign-ups and registrations',
         'profile_updates' => 'Updated information',

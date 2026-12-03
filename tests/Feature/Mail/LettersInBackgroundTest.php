@@ -5,6 +5,7 @@ namespace Tests\Feature\Mail;
 use App\Filament\Resources\Letters\Pages\ListLetters;
 use App\Filament\Resources\Letters\Widgets\PrintJobsWidget;
 use App\Livewire\NotificationBell;
+use App\Mcp\ApiTool;
 use App\Mcp\Tools\DownloadLettersPdf;
 use App\Mcp\Tools\GetLettersPdf;
 use App\Models\ApiToken;
@@ -459,42 +460,45 @@ class LettersInBackgroundTest extends TestCase
     {
         $this->letters(3);
         $mcp = ApiToken::issue($this->admin, 'assistant', ['mail:read'], true)['plain'];
-        $call = function (string $name, array $arguments) use ($mcp): array {
-            $response = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+        $answer = null;
+        $call = function (string $name, array $arguments) use ($mcp, &$answer): array {
+            $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
                 ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk();
-            $this->assertFalse((bool) $response->json('result.isError'), (string) $response->json('result.content.0.text'));
+            $this->assertFalse((bool) $answer->json('result.isError'), (string) $answer->json('result.content.0.text'));
 
-            return (array) json_decode((string) $response->json('result.content.0.text'), true);
+            return (array) json_decode((string) $answer->json('result.content.0.text'), true);
         };
         $job = $call('start_letters_pdf', [])['data'] ?? [];
         $this->assertSame(['running', 2, 2], [$job['status'] ?? null, $job['block'] ?? null, $job['blocks'] ?? null]);
         $this->assertSame('running', $call('get_letters_pdf', ['id' => $job['id']])['data']['status'] ?? null);
         $this->assertSame('done', $call('continue_letters_pdf', ['id' => $job['id']])['data']['status'] ?? null);
+        // Package 05: the data of the file in a text, the file itself as an embedded resource (base64).
         $file = $call('download_letters_pdf', ['id' => $job['id']])['data'] ?? [];
-        $this->assertSame(['letters-2027-03-01.pdf', 'application/pdf'], [$file['file_name'] ?? null, $file['content_type'] ?? null]);
-        $this->assertSame(3, self::pages((string) base64_decode((string) ($file['base64'] ?? ''), true)));
+        $this->assertSame(['letters-2027-03-01.pdf', 'application/pdf', 'base64'], [$file['file_name'] ?? null, $file['content_type'] ?? null, $file['encoding'] ?? null]);
+        $this->assertSame(['resource', 'application/pdf'], [$answer?->json('result.content.1.type'), $answer?->json('result.content.1.resource.mimeType')]);
+        $this->assertSame(3, self::pages((string) base64_decode((string) $answer?->json('result.content.1.resource.blob'), true)));
         $this->assertSame('mcp', PrintJob::query()->sole()->channel);
 
-        // Review 0.46: only download_letters_pdf hands over a file, and only up to its size; every other tool refuses an API
-        // answer that is a file (the guard behind McpParityTest::NOT_FOR_MCP), not passing it on as a blob or base64.
+        // Review 0.46: a tool not made for files refuses an API answer that is a file, not passing it on as a blob or base64;
+        // the tools of the files (package 05) only up to ApiTool::$maxFileBytes.
         $outer = request();
         $this->app->instance('request', Request::create('/mcp', 'POST', [], [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$mcp]));
         ApiContext::set(ApiToken::query()->where('mcp', true)->sole(), true);
         try {
             $call = new \ReflectionMethod(GetLettersPdf::class, 'call');
             foreach (['/letters/jobs/'.$job['id'].'/download', '/letters/pdf'] as $path) {
-                $answer = $call->invoke(new GetLettersPdf, 'GET', $path, []);
-                $this->assertInstanceOf(McpResponse::class, $answer);
-                $this->assertTrue($answer->isError(), $path);
-                $this->assertStringContainsString('does not give files over MCP', (string) $answer->content(), $path);
+                $refused = $call->invoke(new GetLettersPdf, 'GET', $path, []);
+                $this->assertInstanceOf(McpResponse::class, $refused);
+                $this->assertTrue($refused->isError(), $path);
+                $this->assertStringContainsString('does not give files over MCP', (string) $refused->content(), $path);
             }
-            $small = new DownloadLettersPdf;
-            (new \ReflectionProperty(DownloadLettersPdf::class, 'maxFileBytes'))->setValue($small, 1000);
-            $answer = (new \ReflectionMethod(DownloadLettersPdf::class, 'call'))->invoke($small, 'GET', '/letters/jobs/'.$job['id'].'/download', []);
-            $this->assertInstanceOf(McpResponse::class, $answer);
-            $this->assertTrue($answer->isError());
-            $this->assertStringContainsString('more than MCP hands over', (string) $answer->content());
+            ApiTool::$maxFileBytes = 1000;
+            $refused = (new \ReflectionMethod(DownloadLettersPdf::class, 'callFileEndpoint'))->invoke(new DownloadLettersPdf, ['id' => $job['id']], ['job' => 'id']);
+            $this->assertInstanceOf(McpResponse::class, $refused);
+            $this->assertTrue($refused->isError());
+            $this->assertStringContainsString('more than MCP hands over', (string) $refused->content());
         } finally {
+            ApiTool::$maxFileBytes = 8 * 1048576;
             ApiContext::set(null);
             $this->app->instance('request', $outer);
         }

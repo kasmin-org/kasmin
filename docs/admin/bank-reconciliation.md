@@ -132,6 +132,26 @@ of 150 lines goes through at once. Lines of earlier statements are matched again
  upload 8: lines 1–1,750 recognised, 1,751–2,000 imported → done, older open lines matched again
 ```
 
+**The bell remembers an incomplete import (package 05).** A file that stopped before its end leaves an entry at the bell
+(top right) of who uploaded it, so it is not forgotten when the message of the page is closed: *Bank import of 03/12/2026
+incomplete, 1,750 rows missing – import the same file again*. The entry links to *Payments* and **stays until the same file
+has been imported completely** – by the same person or anybody else; then it is removed for everybody. Every upload that is
+still incomplete updates the number; the date stays that of the first upload, and whoever went on with the file gets the
+entry as well.
+
+```text
+ 03/12 upload 1 (Ada):  1,750 missing → bell of Ada: "Bank import of 03/12/2026 incomplete, 1,750 rows missing"
+ 04/12 upload 2 (Toni): 1,500 missing → bell of Ada and Toni: "… of 03/12/2026 incomplete, 1,500 rows missing"
+ …
+ 04/12 upload 8 (Ada):  done         → the entry is gone at both bells
+```
+
+Stored is **only the number** and a fingerprint of the file with its bank account (a SHA-256 hash, to recognise the same
+file again; it cannot be turned back into the file) – no line, amount, name, IBAN or file name. "The same file" means the
+same bytes: an export of the bank made again (e.g. one more day) is another file – import it completely, and the old
+entry stays until the first file is done or the entry is read and forgotten (the bell shows the latest eight entries). The
+same file as the statement of another bank account is another import with an entry of its own.
+
 ## 3. How Kasmin matches – from certain to suggestion
 
 Kasmin looks at the bookings that take money **out of the bank account of the line**, are not reversed, are not yet

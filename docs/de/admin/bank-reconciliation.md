@@ -137,6 +137,27 @@ die Datei fertig ist.
  Upload 8: Zeilen 1–1.750 erkannt, 1.751–2.000 importiert → fertig, ältere offene Zeilen neu zugeordnet
 ```
 
+**Die Glocke merkt sich einen unvollständigen Import (Paket 05).** Eine Datei, die vor ihrem Ende aufgehört hat, hinterlässt
+einen Eintrag in der Glocke (rechts oben) der Person, die sie hochgeladen hat, damit sie nicht vergessen wird, wenn die Meldung
+der Seite geschlossen ist: *Bankimport vom 03.12.2026 unvollständig, 1.750 Zeilen fehlen – dieselbe Datei noch einmal
+importieren*. Der Eintrag führt zu *Zahlungen* und **bleibt, bis dieselbe Datei vollständig importiert ist** – von derselben
+Person oder jemand anderem; dann verschwindet er für alle. Jeder Upload, der noch unvollständig ist, aktualisiert die Zahl; das
+Datum bleibt das des ersten Uploads, und wer mit der Datei weitergemacht hat, bekommt den Eintrag ebenfalls.
+
+```text
+ 03.12. Upload 1 (Ada):  1.750 fehlen → Glocke von Ada: „Bankimport vom 03.12.2026 unvollständig, 1.750 Zeilen fehlen“
+ 04.12. Upload 2 (Toni): 1.500 fehlen → Glocke von Ada und Toni: „… vom 03.12.2026 unvollständig, 1.500 Zeilen fehlen“
+ …
+ 04.12. Upload 8 (Ada):  fertig      → der Eintrag ist in beiden Glocken weg
+```
+
+Gespeichert wird **nur die Anzahl** und ein Fingerabdruck der Datei mit ihrem Bankkonto (ein SHA-256-Hash, um dieselbe Datei
+wiederzuerkennen; aus ihm lässt sich die Datei nicht zurückgewinnen) – keine Zeile, kein Betrag, kein Name, keine IBAN und kein
+Dateiname. „Dieselbe Datei“ heißt dieselben Bytes: ein neu erstellter Export der Bank (z. B. ein Tag mehr) ist eine andere
+Datei – importieren Sie ihn vollständig, und der alte Eintrag bleibt, bis die erste Datei fertig ist oder der Eintrag gelesen
+und vergessen wird (die Glocke zeigt die letzten acht Einträge). Dieselbe Datei als Auszug eines anderen Bankkontos ist ein
+eigener Import mit eigenem Eintrag.
+
 ## 3. Wie Kasmin zuordnet – von sicher bis Vorschlag
 
 Kasmin schaut auf die Buchungen, die Geld **vom Bankkonto der Zeile** nehmen, nicht storniert sind, noch von keiner

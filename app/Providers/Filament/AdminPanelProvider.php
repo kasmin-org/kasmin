@@ -7,6 +7,7 @@ use App\Filament\Pages\NotificationsPage;
 use App\Filament\Pages\PrivacyPage;
 use App\Filament\Support\Areas;
 use App\Filament\Support\InitialsAvatar;
+use App\Filament\Support\PageExplanation;
 use App\Filament\Support\SettingsSearch;
 use App\Http\Middleware\RememberPublicAddress;
 use App\Http\Middleware\RequireFullLogin;
@@ -79,7 +80,11 @@ class AdminPanelProvider extends PanelProvider
             // 02e: the search field of the settings pages; when the open page has no match, it shows matches on the other ones.
             ->renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, fn (array $scopes) => ($page = SettingsSearch::pageOf($scopes)) !== null
                 ? view('filament.settings-search', ['entries' => SettingsSearch::forBrowser($page), 'search' => $page !== PrivacyPage::class]) : '', scopes: SettingsSearch::PAGES)
-            ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_AFTER, fn () => view('filament.help-link', ['url' => Docs::forRoute(request()->route()?->getName())]))
+            // 02h: under the heading what the page is for, then the link to its help.
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_AFTER, fn (array $scopes) => view('filament.page-intro', [
+                'explanation' => PageExplanation::forScopes($scopes),
+                'url' => Docs::forRoute(request()->route()?->getName()),
+            ]))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

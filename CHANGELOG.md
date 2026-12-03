@@ -465,6 +465,42 @@ Groups with rules at once, deleting groups used by fields and forms, "Does not a
   with rules in the import of 2,000 people, and in `FourThousandPeopleTest` 200 and 4,000 changed people at the end of one
   request.
 
+<!-- package 05 files-mcp-bankbell -->
+
+Every file of the REST API over MCP with the rights of REST (review 0.46, 2B → A), and the bell remembers an incomplete bank
+import (review 0.43, G7).
+
+### Added (package 05)
+
+- **Files over MCP.** Eight new tools hand over the files that were REST only: `download_event_document`,
+  `download_invoice_pdf`, `export_event_list` (PDF, XLSX, CSV), `download_event_camp_folder` and `download_camp_folder`
+  (the camp folder at once and from the background), `download_receipt` (receipt file of a booking), `download_letters_part`
+  (`GET /letters/pdf`) and `download_labels`. Each passes the call on to REST with the same token, so scopes, the switch
+  *Health and safety data*, the AI setting of the organisation and the audit log (`list.exported`, `camp_folder.exported`,
+  `journal.receipt_viewed`, now with "mcp" as actor and channel) apply unchanged. The file comes as an MCP embedded resource
+  (a CSV as text, everything else as base64) after a text with `file_name`, `content_type`, `size`, `encoding` and `uri` (the
+  REST address); at most 8 MB – a larger file is refused before it is read into memory, with a hint to REST (an 8 MB document
+  over MCP: about 42 MB peak). The routes are gone from `NOT_FOR_MCP` (277 tools). Docs: the file goes to the provider of the
+  assistant ([Files over MCP](docs/admin/api.md#files-over-mcp-package-05)).
+- **Bell entry of an incomplete bank import.** A bank import stopped at the time limit leaves *Bank import of … incomplete, N
+  rows missing* at the bell of who uploaded it; every further upload of the same file updates the number, and the entry is
+  removed for everybody when the file is complete. Stored are only the number and a hash of the file with its bank account
+  (migration `2028_01_15_000100`, column `notification_events.ref`)
+  ([Bank reconciliation](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
+
+### Changed (package 05)
+
+- **BREAKING (MCP):** `download_letters_pdf` answers like the other file tools: the PDF is an embedded resource, no longer a
+  `base64` field in the JSON of the text.
+
+### Tests (package 05)
+
+- `McpFilesTest` (every file tool against REST, CSV as text, refusal without a scope and with one of two, the switch and the
+  AI setting for the camp folder and confidential lists, audit as "mcp", size limit with the REST hint, errors of the API),
+  file tools in `McpParityTest` (listing by scope, only they hand over files) and `RestMcpParityTest` (walks them as every
+  tool), `BankImportBellTest` (lifecycle over two persons, other file and other account, German text, no bank data);
+  webhoster suite: a document of 8 MB over MCP.
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

@@ -44,6 +44,40 @@ e-mail address is optional; the safety sheet explains it with one sentence only:
 request access to their data (GDPR) without an ID document.* A request from exactly this address can be answered without
 asking for an ID document; without an address, check the identity as usual. The address is not used for anything else.
 
+## Spaces at the beginning and end of input
+
+Kasmin removes spaces, tabs, line breaks and invisible characters (no-break space, zero-width space, the byte order mark of a
+spreadsheet) at the **beginning and end** of everything that is entered – on every way in: the admin interface, the portal,
+public forms and sign-up, the REST API and MCP, the import of people (also from Webling), the bank import (name and purpose)
+and the values of [custom fields](person-fields.md). Text inside a value stays as it is; a text of several lines loses only
+the empty lines around it.
+
+Why: `Kim ` with a space at the end is a different name from `Kim` – it is sorted elsewhere, a search for duplicates misses
+it, and an e-mail address with a space is not found at login. Other software that did not trim led to exactly such errors.
+
+| Entered | Stored |
+|---|---|
+| `␣Kim␣` | `Kim` |
+| `anna@example.org␣` (copied with a space) | `anna@example.org` |
+| `First line↵Second line↵↵` | `First line↵Second line` |
+
+**Not trimmed**, because a space can be part of the value:
+
+- passwords and passphrases (mail server, backup encryption, the key backup);
+- the texts *then this text* and *otherwise this text* of a condition (*Insert condition*) in a mail template: they are put
+  into a sentence, and `␣and your sibling` needs its space;
+- mail templates and mailings in the editor (their HTML is kept as written).
+
+While you type, nothing changes in the field; the value is trimmed when it is saved. A field that only contains spaces counts
+as empty (a required name is then missing).
+
+**Values stored before** are cleaned once by the update that brings this rule: names and addresses, e-mail addresses and phone
+numbers, emergency contacts, custom fields, form answers (also the encrypted ones) and bank lines. The report of the update
+names how many values changed ([Upgrading](upgrading.md)). A value is **left as it is** when the trimmed one would be the
+same as another e-mail address or another value of a unique field (e.g. `M-1␣` next to `M-1`); the report names these people
+(`#id`, as in the address `/admin/people/id`) – merge the duplicates or correct the value by hand. Encrypted answers that
+cannot be read with the key of the installation are counted and left as well.
+
 ## Retention of confidential data
 
 Answers of forms with health or identity data (e.g. the safety sheet) are deleted automatically every night when the

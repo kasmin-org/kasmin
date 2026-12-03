@@ -158,7 +158,7 @@ class EmergencyContacts
             $lists = [[$person, $filled]];
         } else {
             $all = array_values(array_filter($filled, fn (array $r) => (bool) ($r['all'] ?? false)));
-            $lists = [[$by, $all], [$person, array_values(array_filter($filled, fn (array $r) => ! ($r['all'] ?? false)))]];
+            $lists = [[$by, $all], [$person, $this->withHiddenDuplicates($person, $by, $all, array_values(array_filter($filled, fn (array $r) => ! ($r['all'] ?? false))))]];
         }
         foreach ($lists as [, $list]) {
             if (count($list) > self::MAX) {
@@ -175,6 +175,30 @@ class EmergencyContacts
                 $this->replace($owner, $list, $source);
             }
         }
+    }
+
+    /**
+     * The contacts of the child that sheetRows did not show because the legal guardian has the same contact (name and phone)
+     * for all its children stay with the child – with their own e-mail address and note – as long as that contact is still
+     * sent for all children and not also for this child alone; at their former place.
+     *
+     * @param  list<array<string, mixed>>  $all  rows sent for all children
+     * @param  list<array<string, mixed>>  $child  rows sent for this child only
+     * @return list<array<string, mixed>>
+     */
+    private function withHiddenDuplicates(Person $person, Person $by, array $all, array $child): array
+    {
+        $own = $by->emergencyContacts()->get()->mapWithKeys(fn (EmergencyContact $c) => [self::identity($c->name, $c->phone) => true])->all();
+        $sent = array_flip(array_map(fn (array $r) => self::identity((string) ($r['name'] ?? ''), (string) ($r['phone'] ?? '')), $all));
+        $alone = array_flip(array_map(fn (array $r) => self::identity((string) ($r['name'] ?? ''), (string) ($r['phone'] ?? '')), $child));
+        foreach ($person->emergencyContacts()->orderBy('sort')->get()->values() as $index => $contact) {
+            $identity = self::identity($contact->name, $contact->phone);
+            if (isset($own[$identity], $sent[$identity]) && ! isset($alone[$identity])) {
+                array_splice($child, min($index, count($child)), 0, [$contact->only(['name', 'relation', 'phone', 'email', 'note'])]);
+            }
+        }
+
+        return $child;
     }
 
     /** Name and phone number as they identify a contact entered twice. */

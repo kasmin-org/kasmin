@@ -167,4 +167,24 @@ class SafetySheetPortalTest extends TestCase
         $this->actingAs($this->user)->post($this->url, ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => $many])->assertSessionHasErrors('contacts');
         $this->assertSame(1, $this->guardian->emergencyContacts()->count());
     }
+
+    public function test_a_contact_of_the_child_hidden_as_a_duplicate_of_an_own_contact_stays_with_the_child(): void
+    {
+        // Entered twice before (on the page "Emergency contacts"): for all children and – with a note – for this child.
+        $this->guardian->emergencyContacts()->create(['name' => 'Alex Grand', 'phone' => '+43 1 234', 'sort' => 0]);
+        $this->child->emergencyContacts()->create(['name' => 'Sam Other', 'phone' => '+43 1 999', 'sort' => 0]);
+        $this->child->emergencyContacts()->create(['name' => 'Alex Grand', 'phone' => '+43 1 234', 'email' => 'alex@example.org', 'note' => 'Only afternoons', 'sort' => 1]);
+        $rows = app(EmergencyContacts::class)->sheetRows($this->child, $this->guardian);
+        $this->assertSame(['Sam Other', 'Alex Grand'], array_column($rows, 'name'), 'shown once');
+
+        // Confirmed unchanged: the contact of the child with its note stays, nothing is written.
+        app(EmergencyContacts::class)->saveSheetRows($this->child, $this->guardian, $rows, 'portal');
+        $this->assertSame([['Sam Other', null], ['Alex Grand', 'Only afternoons']], $this->child->emergencyContacts()->orderBy('sort')->get()->map(fn ($c) => [$c->name, $c->note])->all());
+        $this->assertFalse(AuditEvent::query()->where('action', 'person.emergency_contacts_changed')->exists());
+
+        // Removed from the sheet: gone for the child too.
+        app(EmergencyContacts::class)->saveSheetRows($this->child, $this->guardian, [$rows[0]], 'portal');
+        $this->assertSame(['Sam Other'], $this->child->emergencyContacts()->pluck('name')->all());
+        $this->assertSame(0, $this->guardian->emergencyContacts()->count());
+    }
 }

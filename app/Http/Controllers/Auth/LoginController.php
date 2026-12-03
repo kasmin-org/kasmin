@@ -11,6 +11,7 @@ use App\Support\Auth\AdminLoginNotice;
 use App\Support\Auth\LegacyLogins;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
+use App\Support\Mail\MailLinks;
 use App\Support\People\SignUps;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
@@ -65,7 +66,7 @@ class LoginController extends Controller
             // The code only for this browser (02b): the mail may show it on a locked phone.
             ['token' => $token, 'code' => $code] = $this->links->issue($person, sentTo: $email, browser: LoginLinks::browser(request()->session()));
             Mail::to($email)->locale($person->locale)
-                ->send(new LoginLinkMail($person->first_name, route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+                ->send(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
         } elseif ($person === null && ! $this->upgradePending()) {
             Logins::noticeWithoutLogin($email); // P27: a known address without login hears so, at most once a day
         }

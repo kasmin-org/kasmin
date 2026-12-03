@@ -156,18 +156,17 @@ class SimpleInstallTest extends TestCase
         $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20'], $resolve, 'unknown.host'));
         $this->assertSame(['198.51.100.20'], \ks_own_addresses([], $resolve, 'webserver.local'), 'the name of the computer');
         $this->assertSame(['10.1.1.1', '198.51.100.20'], \ks_own_addresses(['LOCAL_ADDR' => '10.1.1.1'], $resolve, 'webserver.local'));
-        // The host name of the site, when it leads here: also its IPv6 address. The port does not matter.
-        $this->assertSame(['198.51.100.20', '2001:db8::77'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'Camp.Example.org:443'], $resolve, ''));
-        // Whoever calls the page chooses the Host header: a name that does not lead to this server adds nothing.
-        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil.example'], $resolve, ''));
-        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil.example/x'], $resolve, ''), 'not a host name');
+        // The Host header proves nothing (review before 0.52): whoever calls the page chooses it, also a name of their own.
+        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'Camp.Example.org:443'], $resolve, ''));
         $this->assertSame([], \ks_own_addresses(['HTTP_HOST' => 'camp.example.org'], $resolve, ''), 'without an address of the server itself, the Host header proves nothing');
         $this->assertSame(['2001:db8::77'], \ks_own_addresses(['SERVER_ADDR' => '2001:0DB8:0:0::77'], $resolve, ''), 'one spelling of IPv6');
 
-        // An attacker who points a name of their own to this server and to their database still needs the code –
-        // unless the name of the site lists both; see the documentation (a residual risk only with a catch-all host).
-        $own = \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil.example'], $resolve, '');
+        // The attack: a name of the caller that leads to this server AND to their database, sent as Host header to a server that
+        // answers for any host name (a VPS, a default virtual host). Their database must never count as an address of this server.
+        $own = \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil-mixed.example'], $resolve, '');
+        $this->assertSame(['198.51.100.20'], $own);
         $this->assertFalse(\ks_database_locality('203.0.113.66', $own, $resolve)['local']);
+        $this->assertFalse(\ks_database_locality('evil-mixed.example', $own, $resolve)['local']);
     }
 
     public function test_the_page_explains_why_the_access_code_is_needed(): void

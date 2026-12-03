@@ -1149,11 +1149,11 @@ function ks_resolve(string $host): array
 }
 
 /**
- * The addresses of this web server (02f): SERVER_ADDR (LOCAL_ADDR on IIS), the addresses of the name of the computer
- * (gethostname()) and those of the host name of the site (HTTP_HOST). The browser chooses HTTP_HOST, and whoever owns a domain
- * chooses its addresses – so the addresses of HTTP_HOST count only when one of them is already an address of this server
- * (SERVER_ADDR or the name of the computer): then the name really leads here, and its other addresses (e.g. the IPv6 address
- * next to the IPv4 address) are this server as well.
+ * The addresses of this web server (02f): SERVER_ADDR (LOCAL_ADDR on IIS) and the addresses of the name of the computer
+ * (gethostname()). Never those of the host name of the site (HTTP_HOST, review before 0.52): whoever calls the page chooses
+ * the Host header, and whoever owns a domain chooses its addresses – a name of the caller that leads both to this server and
+ * to a database of their own would have made that database "own" on a server that answers for any host name (a VPS, a
+ * default virtual host).
  *
  * @param  array<string, mixed>  $server  $_SERVER
  * @param  (callable(string): list<string>)|null  $resolve  ks_resolve(); for tests
@@ -1171,13 +1171,6 @@ function ks_own_addresses(array $server, ?callable $resolve = null, ?string $hos
     $hostname ??= (string) gethostname();
     if ($hostname !== '') {
         $own = array_merge($own, $resolve($hostname));
-    }
-    $site = strtolower((string) preg_replace('/:\d+$/', '', trim((string) ($server['HTTP_HOST'] ?? ''))));
-    if ($site !== '' && preg_match('/^(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])$/', $site) === 1) {
-        $siteAddresses = $resolve(trim($site, '[]'));
-        if (array_intersect($siteAddresses, $own) !== []) {
-            $own = array_merge($own, $siteAddresses);
-        }
     }
 
     return array_values(array_unique($own));

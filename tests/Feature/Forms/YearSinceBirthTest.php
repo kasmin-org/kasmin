@@ -147,7 +147,27 @@ class YearSinceBirthTest extends TestCase
         $child = $this->child('2016-03-03');
         $url = '/api/v1/people/'.$child->public_id.'/forms/safety_sheet';
         $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => '2015']])->assertUnprocessable();
+        // By API only the stored words (as documented): no words of the language.
+        $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => 'nein']])->assertUnprocessable();
+        $this->withToken($token)->patchJson($url, ['values' => ['tbe' => 'no']])->assertOk();
         $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => 2019]])->assertOk();
         $this->assertSame('2019', $this->withToken($token)->getJson($url)->assertOk()->json('data.values.tetanus'));
+    }
+
+    public function test_a_definition_saved_into_questions_of_an_event_is_checked_against_their_kind(): void
+    {
+        // The kind of an existing form never changes: a definition that claims "person" does not bring the type into it.
+        $questions = Form::query()->create(['key' => 'camp_questions', 'kind' => 'registration', 'name' => 'Camp questions', 'sort' => 90]);
+        $definition = ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Camp questions', 'fields' => [
+            ['type' => YearSinceBirth::TYPE, 'label' => 'Measles', 'sensitivity' => 'health'],
+        ]];
+        try {
+            app(FormDefinitions::class)->import($definition, $questions);
+            $this->fail('refused');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('fields.0.type', $e->errors());
+        }
+        $this->assertSame(0, FormField::query()->where('form_id', $questions->id)->count());
+        $this->assertSame('registration', $questions->fresh()?->kind);
     }
 }

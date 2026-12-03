@@ -93,4 +93,18 @@ class MailTestModeTest extends TestCase
             ->fillForm(['from_name' => 'Example Camp', 'from_address' => 'office@example.org'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('old@example.org', Sender::testAddress());
     }
+
+    public function test_the_address_never_reaches_the_page_of_somebody_else(): void
+    {
+        Settings::set('mail_test_address', 'old@example.org');
+        $role = Role::query()->create(['key' => 'mail_admin', 'name' => 'Mail settings', 'is_admin' => true, 'permissions' => ['mail_settings' => 'edit']]);
+        $person = Person::factory()->create();
+        $person->roleAssignments()->create(['role_id' => $role->id]);
+        $this->actingAs(self::loginAddress($person->id, 'mail@example.org'))->withSession(['two_factor_passed' => true]);
+        // The state of the form goes to the browser (Livewire), also for a hidden section.
+        $page = Livewire::test(EditMailAccount::class, ['record' => $this->account->id]);
+        $this->assertEmpty($page->instance()->data['mail_test_address'] ?? null);
+        $this->assertEmpty($page->instance()->data['mail_test_mode'] ?? null);
+        $this->assertStringNotContainsString('old@example.org', $page->html());
+    }
 }

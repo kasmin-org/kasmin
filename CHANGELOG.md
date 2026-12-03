@@ -256,6 +256,53 @@ Admin top bar fits on every common screen width: no dashboard entry (the logo op
   dashboard is in the menu (login links `KASMIN_NAV_DESKTOP` / `KASMIN_NAV_PHONE` in the CI job). `AreasTest`: no
   dashboard link among the areas, the logo links to the dashboard, the search button is there.
 
+<!-- package 02e feedback -->
+
+Feedback round of 2 December 2026.
+
+### Added (package 02e)
+
+- **Cancelling an event tells the people registered and asks for a typed confirmation** (item 1). The dialog of *Cancel the
+  event* names the consequences with the real numbers – registrations (also waitlist and open offers), messages, open
+  invoices – and its button says what happens, e.g. *Yes, cancel the event and send 38 e-mails* (*… without sending e-mails*
+  when nobody is told); it is only active once **cancel** / **absagen** is typed (checked on the server too). New standard
+  mail template *Event cancelled* / *Absage der Veranstaltung* (group *Registration*, routed like every registration mail; a
+  migration adds it to installations with the standard texts); a switch in the dialog sends nothing, e.g. when everybody was
+  told already. Changing the status in the form or with `PATCH` still sends nothing
+  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+- **Searchable selects** (item 2): the filters *Event*, *List* and *Role* of *Events → Lists* are a combobox – typing filters,
+  only an existing entry can be chosen, arrow keys/Enter/Escape and tapping on the phone; the same on *Statistics*, *New
+  season*, the preview of a mail template and *Accounting → Reports*. Every select of the administration with growing lists
+  (events, groups, series, event and mail templates, forms, public forms, membership types, accounts, cost centres, funds,
+  periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/admin/lists.md#choosing-event-list-and-role-searchable)).
+
+### Changed (package 02e)
+
+- **BREAKING (API): `POST /events/{id}/cancel` needs `confirm: true`** (422 without, the message names the consequences);
+  `notify` (default `true`) sends the message *Event cancelled*, `dry_run: true` answers with `registrations`, `mails`,
+  `letters` and `open_invoices`, and the answer names `mails_queued` and `letters_queued`. MCP `cancel_event` takes the same
+  arguments.
+- **Cost centres are switched on with a toggle** (item 3): *Use cost centres* is a toggle in the section *Accounting* of the
+  global settings like budgets and funds (the button *Switch on cost centres …* at the top is gone); switching it on opens the
+  set-up dialog, and only finishing it saves – cancelled, the toggle springs back. Switching off is saved with the page as
+  before ([accounting.md](docs/admin/accounting.md#switching-cost-centres-on-later)).
+- **Mail test mode on the page *E-mail sending*** (item 6), as a toggle: the address appears only while it is on and is then
+  required and a valid e-mail address. An address set before is the toggle switched on; switching off clears it. The yellow
+  bar and the warning of the system status stay; changes are in the audit log ([mail.md](docs/admin/mail.md#test-mode)).
+- **Camp folders in the background** (item 8, review 0.49 / 7B, 8B, 9B): a job keeps the ids of its people only while it is
+  made, then only their number (a migration clears jobs that ended before); *Make it again* deletes the file of the folder
+  before as soon as the new one is ready; deleting an event deletes the files of its camp folders at once
+  ([lists.md](docs/admin/lists.md#camp-folder)).
+
+### Tests (package 02e)
+
+- `EventCancellationNoticeTest` (numbers, button texts de/en, typed word, notices and letters, REST `confirm`/`dry_run`/`notify`,
+  parity in `RestMcpParityTest`), `SearchableFiltersTest` (combobox on the lists page, role falls back, the rule for growing
+  selects) and the GUI test `tests/e2e/combobox.spec.ts` (typing, keyboard, tapping on the phone; login links
+  `KASMIN_COMBOBOX_DESKTOP` / `KASMIN_COMBOBOX_PHONE`), `CostCenterSwitchTest` (toggle opens the dialog, cancelling springs
+  back, saving never switches on), `MailTestModeTest`, `CampFolderInBackgroundTest` (people forgotten, older file deleted,
+  files of a deleted event).
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

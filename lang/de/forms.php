@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Angaben',
-    'status' => ['missing' => 'Fehlt noch', 'expired' => 'Bitte bestätigen', 'confirmed' => 'Bestätigt', 'not_applicable' => 'Nicht mehr nötig'],
+    'status' => ['missing' => 'Fehlt noch', 'expired' => 'Bitte bestätigen', 'confirmed' => 'Bestätigt', 'not_applicable' => 'Nicht mehr nötig', 'does_not_apply' => 'Gilt nicht'],
     'confirmed_on' => 'bestätigt am :date',
     'prefilled_intro' => 'Wir haben alle bestehenden Angaben vorausgefüllt – bitte kontrollieren und bestätigen.',
     'fill_in_intro' => 'Bitte füllen Sie das Formular aus, prüfen Sie Ihre Angaben und bestätigen Sie sie ganz unten.',

@@ -15,6 +15,7 @@ use App\Support\People\PersonFields;
 use App\Support\Webhooks\Webhooks;
 use Closure;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -36,6 +37,30 @@ class Forms
 
     /** @var Collection<int, Event>|null upcoming events with an own confirmation period (SF16) */
     private ?Collection $periods = null;
+
+    /**
+     * The status as text (G9, 0.50): a form only for groups that the person was never a member of "does not apply"; a form
+     * that applied once (the person left the groups, or reached the age limit) is "no longer needed".
+     *
+     *   form only for "Team"     never in Team ──► Does not apply      was in Team until May ──► No longer needed
+     */
+    public function statusText(Form $form, Person $person, ?string $status = null): string
+    {
+        $status ??= $this->status($form, $person);
+        if ($status === 'not_applicable' && $form->getAttribute('applies_to') === 'groups' && ! $this->wasInGroups($form, $person)) {
+            return (string) __('forms.status.does_not_apply');
+        }
+
+        return (string) __('forms.status.'.$status);
+    }
+
+    /** Whether the person is or ever was a member of one of the groups of the form (ended memberships are kept, GR04). */
+    private function wasInGroups(Form $form, Person $person): bool
+    {
+        $groups = Audience::groupIds($form);
+
+        return $groups !== [] && DB::table('group_memberships')->where('person_id', $person->id)->whereIn('group_id', $groups)->exists();
+    }
 
     /**
      * not_applicable (not meant for children or adults like this person, V7, or the age limit reached), missing, expired

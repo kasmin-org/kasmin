@@ -23,6 +23,12 @@ use InvalidArgumentException;
  */
 class Forms
 {
+    /**
+     * Keys of answers given while their field was not carried over (stored by the update to package 02c with the latest
+     * answers): they are not prefilled once the period is over, as promised when they were given.
+     */
+    public const YEAR_ONLY = ':year_only';
+
     public function current(Form $form, Person $person): ?FormResponse
     {
         return FormResponse::query()->where('form_id', $form->id)->where('person_id', $person->id)->latest('id')->first();
@@ -152,9 +158,11 @@ class Forms
             return [];
         }
         $values = $current->values;
+        $yearOnly = array_map('strval', (array) ($values[self::YEAR_ONLY] ?? []));
+        unset($values[self::YEAR_ONLY]);
         $guardian = null;
         foreach ($form->fields as $field) {
-            if ($this->status($form, $person) === 'expired' && ! $field->carry_over) {
+            if ((! $field->carry_over || in_array($field->key, $yearOnly, true)) && $this->status($form, $person) === 'expired') {
                 unset($values[$field->key]);
             } elseif ($field->type === 'person' && is_array($values[$field->key] ?? null) && ! empty($values[$field->key]['person'])) {
                 $guardian ??= (string) Guardianships::guardianOf($person)?->public_id;
@@ -303,7 +311,8 @@ class Forms
 
         $previous = $this->current($form, $person);
         $changed = [];
-        foreach (array_unique(array_merge(array_keys($clean), array_keys($previous->values ?? []))) as $key) {
+        // Only questions of the form count: an answer to a question that was removed since is no change (package 02c).
+        foreach ($form->fields->pluck('key') as $key) {
             if (($previous->values[$key] ?? null) != ($clean[$key] ?? null)) {
                 $changed[] = (string) $key;
             }

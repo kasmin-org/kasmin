@@ -10,6 +10,7 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Automations\Approvals;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Personal login and approval links of mails (L02–L04, AT04). Stored mails only contain a placeholder; the link is made when the mail is
@@ -21,6 +22,54 @@ class MailLinks
 
     /** Where the mail says until when its link is valid; replaced when the mail is sent. */
     public const UNTIL_PLACEHOLDER = '[[link-valid-until]]';
+
+    /**
+     * The address of a link in a mail sent during a request (review before 0.52): on the address of the installation (the public
+     * address of the settings, else APP_URL – the one queued mails use as well), never on the host the request named. Whoever
+     * asks for a login or confirmation mail chooses the Host header; on a server that answers for any host name the link would
+     * otherwise lead to their server, with the token of the person in it.
+     *
+     * @param  array<int|string, mixed>|string  $parameters
+     */
+    public static function route(string $name, array|string $parameters = []): string
+    {
+        $base = rtrim((string) config('app.url'), '/');
+
+        return $base !== '' ? $base.route($name, $parameters, false) : route($name, $parameters);
+    }
+
+    /**
+     * Every address built from now on is on the address of the installation, with its scheme (review after 0.52): for the command
+     * line and the web cron, whose own host and scheme are not the public ones. useOrigin() alone keeps the scheme of the request,
+     * so "https://camp.example.org" became "http://camp.example.org" when APP_URL or the cron service said http.
+     */
+    public static function useInstallationAddress(): void
+    {
+        $base = rtrim((string) config('app.url'), '/');
+        $scheme = parse_url($base, PHP_URL_SCHEME);
+        if ($base === '' || ! in_array($scheme, ['http', 'https'], true)) {
+            return;
+        }
+        URL::useOrigin($base);
+        URL::forceScheme($scheme);
+    }
+
+    /**
+     * An address of this installation that was built from the request (url(), route()) moved onto the address of the installation
+     * (review after 0.52): links that others get by mail – the notifications of the administrators, written during the request of
+     * whoever confirmed a sign-up or sent a form – never lead to the host that request named. Other addresses stay as they are.
+     */
+    public static function absolute(string $url): string
+    {
+        $base = rtrim((string) config('app.url'), '/');
+        $root = rtrim(url('/'), '/');
+        if ($base === '' || $root === $base) {
+            return $url;
+        }
+
+        return $url === $root || str_starts_with($url, $root.'/') || str_starts_with($url, $root.'?') || str_starts_with($url, $root.'#')
+            ? $base.substr($url, strlen($root)) : $url;
+    }
 
     public static function placeholder(): string
     {
@@ -103,7 +152,7 @@ class MailLinks
         // Only to a login address of an approver who may log in (not locked).
         if ($run === null || $person === null || ! $run->isPending() || Sender::testAddress() !== null || ! $person->mayLogIn()
             || ! Logins::addresses($person)->contains('value', mb_strtolower($mail->to_address)) || ! $approvals->approvers($run)->contains('id', $person->id)) {
-            return url('/admin/automation-runs'.($run !== null ? '/'.$run->id : ''));
+            return self::absolute(url('/admin/automation-runs'.($run !== null ? '/'.$run->id : '')));
         }
 
         return $approvals->link($run, $person);
@@ -119,12 +168,12 @@ class MailLinks
         // nobody's portal.
         if ($person === null || ! $person->mayLogIn() || Sender::testAddress() !== null
             || Logins::find($mail->to_address)?->is($person) !== true) {
-            return [route('login'), null];
+            return [self::route('login'), null];
         }
         $links = app(LoginLinks::class);
         $event = $mail->event_id !== null ? Event::query()->find($mail->event_id) : null;
         ['token' => $token, 'model' => $model] = $links->issue($person, 'mail_link', 'limited', $links->mailLinkMinutes($person, $event), $event?->id, $mail->to_address);
 
-        return [route('login.link', $token), $model->expires_at];
+        return [self::route('login.link', $token), $model->expires_at];
     }
 }

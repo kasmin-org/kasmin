@@ -27,6 +27,8 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 
 ## On ordinary web hosting (recommended way)
 
+> Step by step, with the first login and the first setup: [Getting started](../getting-started/overview.md).
+
 Since package 02f the set-up script needs nothing but an empty folder: **upload it into the empty folder of your domain, open
 it within 60 minutes, done.** No FTP access code, no second folder, no change of the document root.
 

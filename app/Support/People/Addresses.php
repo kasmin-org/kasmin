@@ -9,6 +9,7 @@ use App\Models\EmailChange;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
+use App\Support\Mail\MailLinks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -31,7 +32,7 @@ class Addresses
         $token = Str::random(48);
         EmailChange::query()->create(['person_id' => $person->id, 'contact_point_id' => $replaces?->id, 'token_hash' => hash('sha256', $token), 'email' => $email, 'expires_at' => now()->addHours(self::HOURS)]);
         Audit::record('address.change_requested', $person);
-        Mail::to($email)->locale($person->locale)->send(new ConfirmAddressMail($person->fullName(), route('address.confirm', $token), $replaces?->value, $email));
+        Mail::to($email)->locale($person->locale)->send(new ConfirmAddressMail($person->fullName(), MailLinks::route('address.confirm', $token), $replaces?->value, $email));
     }
 
     public function find(string $token): ?EmailChange

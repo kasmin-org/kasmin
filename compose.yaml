@@ -1,0 +1,48 @@
+# Kasmin with MariaDB 11 and a certificate from Let's Encrypt.
+# Every line is explained in docs/getting-started/docker.md (https://www.kasmin.org/docs/latest/getting-started/docker/).
+# Change the five values marked "← change", put the two passwords into secrets/, then: docker compose up -d
+services:
+  kasmin:
+    image: ghcr.io/kasmin-org/kasmin:latest
+    container_name: kasmin
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      KASMIN_PUBLIC_URL: https://camp.example.org            # ← change: the address of your Kasmin
+      KASMIN_TLS: letsencrypt
+      KASMIN_LETSENCRYPT_EMAIL: office@example.org           # ← change: Let's Encrypt writes here about the certificate
+      KASMIN_MAIL_HOST: mail.example.org                     # ← change: SMTP server of the mailbox Kasmin sends from
+      KASMIN_MAIL_ENCRYPTION: ssl
+      KASMIN_MAIL_USERNAME: office@example.org               # ← change: user name of the mailbox
+      KASMIN_MAIL_PASSWORD_FILE: /run/secrets/mail_password
+      KASMIN_MAIL_FROM_ADDRESS: office@example.org           # ← change: the sender of every mail
+      DB_CONNECTION: mariadb
+      DB_HOST: db
+      DB_DATABASE: kasmin
+      DB_USERNAME: kasmin
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [mail_password, db_password]
+    volumes:
+      - storage:/var/www/html/storage
+      - certificates:/var/lib/kasmin
+    depends_on: [db]
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: kasmin
+      MARIADB_USER: kasmin
+      MARIADB_PASSWORD_FILE: /run/secrets/db_password
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    secrets: [db_password]
+    volumes:
+      - database:/var/lib/mysql
+secrets:
+  mail_password:
+    file: ./secrets/mail_password
+  db_password:
+    file: ./secrets/db_password
+volumes:
+  storage: {}
+  certificates: {}
+  database: {}

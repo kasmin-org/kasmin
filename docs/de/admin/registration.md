@@ -65,8 +65,8 @@ aus, ob die Adresse bekannt war oder nicht (eine bekannte Adresse bekommt stattd
 Code funktioniert auf derselben Seite).
 
 - Der **Code** gilt nur in dem Browser, in dem das Formular ausgefüllt wurde (die Bestätigungsmail zeigt ihn im Betreff, auf einem
-  gesperrten Handy ist er also lesbar). Fünf falsche Codes für eine Registrierung sperren die Eingabe für 30 Minuten; der Link
-  funktioniert weiter.
+  gesperrten Handy ist er also lesbar). Fünf falsche Codes für eine Adresse – über alle ihre Registrierungen, eine neue Registrierung bringt
+  also keine neuen Versuche – sperren die Eingabe für 30 Minuten; der Link funktioniert weiter.
 - Der **Link** funktioniert in jedem Browser: Seine Seite verlangt die Schaltfläche *Bestätigen* (Linkprüfer bestätigen nichts).
 - **Die Bestätigung meldet die Person an** und führt ins Portal, wo *Kind hinzufügen* folgt. Es gelten die üblichen Regeln: das
   Mindestalter, eine Sperre, Verwaltungsrollen (eine Adresse, die schon einer Administratorin gehört, bekommt die Anmeldung mit
@@ -213,6 +213,8 @@ Einträge eine verrechnete Anmeldung zur selben Veranstaltung oder unterschiedli
 hat genau eine).
 
 ## Portal: Meine Daten
+
+> Für die Personen selbst: [Portal → Meine Daten](../portal/my-data.md), [Kinder](../portal/children.md) und [Notfallkontakte](../portal/emergency-contacts.md).
 
 Erziehungsberechtigte ändern Telefonnummern, E-Mail-Adressen, ihre eigene Adresse und die ihrer Kinder und die Notfallkontakte –
 ihre eigenen und die jedes Kindes – selbst; wer das Thema

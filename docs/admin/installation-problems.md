@@ -84,11 +84,11 @@ The database is **local** when its host is one of these:
 Everything else is **not local**: a public address of another server, a host name that leads to one – also if only **one** of
 its addresses does –, and a host name that **cannot be resolved** at all (then the script cannot see where the database is).
 
-Which addresses count as "this web server": the address the web server answers on (`SERVER_ADDR`), the addresses of the name
-of the computer, and – when one of them is already among these – the addresses of the host name of the site (e.g. its IPv6
-address next to the IPv4 address). The host name of the site alone does not count: whoever calls the page chooses it.
-Without the code, the script tests the database at exactly the address it found local – a name whose answer changes between
-the check and the connection cannot lead it to a database on the internet.
+Which addresses count as "this web server": the address the web server answers on (`SERVER_ADDR`) and the addresses of the
+name of the computer. The host name of the site (the `Host` header) never counts: whoever calls the page chooses it – on a
+server that answers for any name, a name of a stranger that leads both to this server and to their database would otherwise
+make that database "own". Without the code, the script tests the database at exactly the address it found local – a name
+whose answer changes between the check and the connection cannot lead it to a database on the internet.
 
 What the page says (example with a database on another server):
 

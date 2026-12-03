@@ -131,6 +131,11 @@ class ProxyTest extends TestCase
             'nginx: X-Forwarded-For and the scheme from the proxy' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
             'nginx: X-Real-IP without X-Forwarded-For' => ['nginx', '10.0.0.5', ['X-Real-IP' => self::VISITOR], self::VISITOR, false],
             'nginx: an address the browser put in front is not taken' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1, '.self::VISITOR], self::VISITOR, false],
+            // Review before 0.52: both headers must name the same visitor – one of them may come from the browser, past a proxy
+            // that sets only the other.
+            'nginx: X-Real-IP and X-Forwarded-For of the proxy agree' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1, '.self::VISITOR, 'X-Real-IP' => self::VISITOR], self::VISITOR, false],
+            'nginx: X-Forwarded-For of the browser past a proxy that sets X-Real-IP' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1', 'X-Real-IP' => self::VISITOR], '10.0.0.5', false],
+            'nginx: X-Real-IP of the browser past a proxy that sets X-Forwarded-For' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Real-IP' => '198.51.100.1'], '10.0.0.5', false],
             'nginx: a range of the setting' => ['nginx', '172.18.0.3', ['X-Forwarded-For' => self::VISITOR], self::VISITOR, false],
             'nginx: headers of anybody else are ignored' => ['nginx', '192.0.2.44', $spoof, '192.0.2.44', false],
             'nginx: CF-Connecting-IP is not an nginx header' => ['nginx', '10.0.0.5', ['CF-Connecting-IP' => self::VISITOR], '10.0.0.5', false],
@@ -211,11 +216,31 @@ class ProxyTest extends TestCase
         $seen = $this->probe('10.0.0.9', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Host' => 'kasmin.example']);
         $this->assertSame([self::VISITOR, 'localhost'], [$seen['ip'], $seen['host']]);
 
-        // Cloudflare behind a proxy of the container: CF-Connecting-IP also from the addresses of the environment.
+        // Cloudflare behind a proxy of the container: CF-Connecting-IP also from the addresses of the environment – when that proxy
+        // got the request from Cloudflare (the address it added to X-Forwarded-For).
         $this->storeCloudflareList();
         $this->proxy('cloudflare');
-        $this->assertSame(self::VISITOR, $this->probe('10.0.0.9', ['CF-Connecting-IP' => self::VISITOR, 'X-Forwarded-For' => '198.51.100.1'])['ip']);
+        $this->assertSame(self::VISITOR, $this->probe('10.0.0.9', ['CF-Connecting-IP' => self::VISITOR, 'X-Forwarded-For' => '198.51.100.1, '.self::CLOUDFLARE])['ip']);
+        $this->assertTrue(app(Proxy::class)->viaCloudflare());
         $this->assertSame(self::VISITOR, $this->probe(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR])['ip']);
+    }
+
+    /**
+     * Review before 0.52: a proxy of the container passes CF-Connecting-IP on from anybody who reaches it past Cloudflare. Such a
+     * header claims nothing: the address of the connection counts, and the request does not count as one through Cloudflare.
+     */
+    public function test_cf_connecting_ip_sent_to_the_proxy_of_the_container_past_cloudflare_is_ignored(): void
+    {
+        config(['kasmin.trusted_proxies' => '10.0.0.9']);
+        $this->storeCloudflareList();
+        $this->proxy('cloudflare');
+
+        foreach (['X-Forwarded-For' => '192.0.2.44', 'none' => null, 'spoofed in front' => self::CLOUDFLARE.', 192.0.2.44'] as $case => $forwarded) {
+            $headers = ['CF-Connecting-IP' => '198.51.100.1'] + ($forwarded !== null ? ['X-Forwarded-For' => $forwarded] : []);
+            $this->assertSame('10.0.0.9', $this->probe('10.0.0.9', $headers)['ip'], $case);
+            $this->assertFalse(app(Proxy::class)->viaCloudflare(), $case);
+            $this->assertFalse(ProxyMonitor::throughCloudflare(Request::create('/', server: ['REMOTE_ADDR' => '10.0.0.9'])), $case);
+        }
     }
 
     public function test_switched_off_the_settings_trust_nothing(): void
@@ -263,12 +288,20 @@ class ProxyTest extends TestCase
             'text' => ['ipv4_cidrs' => ['<script>'], 'ipv6_cidrs' => []],
             'no IPv4 range' => ['ipv4_cidrs' => [], 'ipv6_cidrs' => ['2400:cb00::/32']],
             'too many' => ['ipv4_cidrs' => array_map(fn (int $i) => "10.{$i}.0.0/16", range(0, 200)), 'ipv6_cidrs' => []],
+            // Review after 0.52: an internal range would trust every computer of the own network.
+            'internal' => ['ipv4_cidrs' => ['173.245.48.0/20', '10.0.0.0/8'], 'ipv6_cidrs' => []],
+            'internal inside' => ['ipv4_cidrs' => ['172.0.0.0/8'], 'ipv6_cidrs' => []],
+            'internal IPv6' => ['ipv4_cidrs' => ['173.245.48.0/20'], 'ipv6_cidrs' => ['fd00::/16']],
         ];
         foreach ($bad as $why => $result) {
             $this->cloudflareAnswers(['success' => true, 'result' => $result]);
             $this->assertFalse(CloudflareIps::refresh(), $why);
             $this->assertCount(3, CloudflareIps::ranges(), $why);
         }
+        // Review after 0.52: an answer far larger than the list is refused (the download stops at 64 KB).
+        $this->cloudflareAnswers((string) json_encode(self::ANSWER + ['padding' => str_repeat('x', CloudflareIps::MAX_BYTES)]));
+        $this->assertFalse(CloudflareIps::refresh(), 'too large');
+        $this->assertSame('Answer too large', CloudflareIps::error());
         $this->cloudflareAnswers('', 500);
         $this->assertFalse(CloudflareIps::refresh());
         $this->assertSame('HTTP 500', CloudflareIps::error());

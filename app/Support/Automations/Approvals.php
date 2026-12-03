@@ -160,7 +160,7 @@ class Approvals
         $token = Str::random(48);
         $run->tokens()->create(['person_id' => $person->id, 'token_hash' => hash('sha256', $token), 'expires_at' => $run->expires_at ?? now()->addDays(7)]);
 
-        return route('approvals.show', $token);
+        return MailLinks::route('approvals.show', $token);
     }
 
     public function findByToken(string $token): ?AutomationApprovalToken

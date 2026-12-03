@@ -357,6 +357,8 @@ Gut zu wissen:
 
 ## 6. Portal
 
+> Was Zahlende sehen und wie sie bezahlen: [Portal → Rechnungen und Zahlungen](../portal/invoices.md).
+
 Unter *Rechnungen* sieht jede Person die ausgestellten Rechnungen, die sie zahlt, mit offenem Betrag, Fälligkeitsdatum, Referenz
 und Status (offen, teilweise bezahlt, bezahlt, überfällig) und kann das PDF öffnen. Nach einem Wechsel
 der erziehungsberechtigten Person bleiben die vorher ausgestellten Rechnungen bei der bisherigen (und nur dort sichtbar); die nächsten

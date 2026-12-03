@@ -149,24 +149,42 @@ class SimpleInstallTest extends TestCase
         }
     }
 
+    public function test_a_semicolon_cannot_add_a_host_to_the_connection(): void
+    {
+        // Review after 0.52: PDO takes the last "host=" of its DSN. A local host with "kasmin;host=203.0.113.66" as the name of the
+        // database (or a socket path with ";host=…", which counts as local) connected to 203.0.113.66 – without the access code.
+        $base = ['port' => '3306', 'user' => 'kasmin', 'password' => 'pw'];
+        $socket = '/var/run/mysqld/mysqld.sock;host=203.0.113.66;port=3306';
+        $this->assertTrue($this->locality($socket)['local'], 'a path counts as local');
+        foreach ([['host' => '127.0.0.1', 'name' => 'kasmin;host=203.0.113.66'], ['host' => $socket, 'name' => 'kasmin']] as $db) {
+            try {
+                \ks_test_database($base + $db, '127.0.0.1');
+                $this->fail('connected');
+            } catch (\PDOException $e) {
+                $this->fail('a connection was tried: '.$e->getMessage());
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('semicolon', $e->getMessage());
+            }
+        }
+    }
+
     public function test_the_own_addresses_of_the_web_server(): void
     {
         $resolve = self::resolve(...);
         $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20'], $resolve, 'unknown.host'));
         $this->assertSame(['198.51.100.20'], \ks_own_addresses([], $resolve, 'webserver.local'), 'the name of the computer');
         $this->assertSame(['10.1.1.1', '198.51.100.20'], \ks_own_addresses(['LOCAL_ADDR' => '10.1.1.1'], $resolve, 'webserver.local'));
-        // The host name of the site, when it leads here: also its IPv6 address. The port does not matter.
-        $this->assertSame(['198.51.100.20', '2001:db8::77'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'Camp.Example.org:443'], $resolve, ''));
-        // Whoever calls the page chooses the Host header: a name that does not lead to this server adds nothing.
-        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil.example'], $resolve, ''));
-        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil.example/x'], $resolve, ''), 'not a host name');
+        // The Host header proves nothing (review before 0.52): whoever calls the page chooses it, also a name of their own.
+        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'Camp.Example.org:443'], $resolve, ''));
         $this->assertSame([], \ks_own_addresses(['HTTP_HOST' => 'camp.example.org'], $resolve, ''), 'without an address of the server itself, the Host header proves nothing');
         $this->assertSame(['2001:db8::77'], \ks_own_addresses(['SERVER_ADDR' => '2001:0DB8:0:0::77'], $resolve, ''), 'one spelling of IPv6');
 
-        // An attacker who points a name of their own to this server and to their database still needs the code –
-        // unless the name of the site lists both; see the documentation (a residual risk only with a catch-all host).
-        $own = \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil.example'], $resolve, '');
+        // The attack: a name of the caller that leads to this server AND to their database, sent as Host header to a server that
+        // answers for any host name (a VPS, a default virtual host). Their database must never count as an address of this server.
+        $own = \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil-mixed.example'], $resolve, '');
+        $this->assertSame(['198.51.100.20'], $own);
         $this->assertFalse(\ks_database_locality('203.0.113.66', $own, $resolve)['local']);
+        $this->assertFalse(\ks_database_locality('evil-mixed.example', $own, $resolve)['local']);
     }
 
     public function test_the_page_explains_why_the_access_code_is_needed(): void
@@ -218,13 +236,34 @@ class SimpleInstallTest extends TestCase
         $this->assertDirectoryExists($target.'/storage/framework/sessions');
         $this->assertDirectoryExists($target.'/.well-known/acme-challenge');
         $htaccess = (string) file_get_contents($target.'/.htaccess');
-        $this->assertStringStartsWith("# Lines of this folder from before Kasmin was installed (kept by kasmin-setup.php):\nAddHandler php83-cgi .php\n", $htaccess);
-        $this->assertStringContainsString('RewriteRule ^(?!public/)(.*)$ public/$1 [L]', $htaccess);
+        $this->assertStringStartsWith("RewriteRule ^(?!public/)(.*)$ public/$1 [L]\n", $htaccess, 'Kasmin\'s rules first');
+        $this->assertStringEndsWith("# Lines of this folder from before Kasmin was installed (kept by kasmin-setup.php; rewrite rules switched off – Kasmin's\n# rules above pass every request to public/):\nAddHandler php83-cgi .php\n", $htaccess);
         $this->assertStringNotContainsString('kasmin-managed', $htaccess, 'an update never replaces it and drops the line of the hoster');
 
         // The .htaccess of the package goes first: from the moment the other files arrive, it protects them.
         $source = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
         $this->assertStringContainsString("usort(\$names, static fn (\$a, \$b): int => (\$b === '.htaccess') <=> (\$a === '.htaccess'));", $source);
+    }
+
+    /**
+     * Review after 0.52: an old .htaccess that delivers existing files as they are (left over from a CMS) came before Kasmin's rules
+     * and delivered .env and the logs (checked with Apache: 200 with the content of .env). Kasmin's rules come first now, and the
+     * rewrite lines of the old file are comments – also "RewriteEngine Off" and "RewriteBase", which would switch Kasmin's off.
+     */
+    public function test_rewrite_rules_of_an_old_htaccess_never_come_before_kasmin(): void
+    {
+        $kasmin = (string) file_get_contents(base_path('.htaccess'));
+        $old = "AddHandler php83-cgi .php\nRewriteEngine On\nRewriteCond %{REQUEST_FILENAME} -f\nRewriteRule ^.*$ - [L]\n<IfModule mod_rewrite.c>\n  rewriteengine off\n  RewriteBase /old/\n</IfModule>\n";
+        $merged = \ks_merge_htaccess($old, $kasmin);
+
+        $active = array_values(array_filter(array_map('trim', explode("\n", $merged)), fn (string $line): bool => $line !== '' && ! str_starts_with($line, '#')));
+        $rewrite = array_values(array_filter($active, fn (string $line): bool => stripos($line, 'Rewrite') === 0));
+        $this->assertSame(['RewriteEngine On', 'RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]', 'RewriteCond %{REQUEST_FILENAME} -f', 'RewriteRule ^\.well-known/ - [L]', 'RewriteRule ^(?!public/)(.*)$ public/$1 [L]'], $rewrite, 'only Kasmin\'s rewrite lines are active');
+        $this->assertContains('AddHandler php83-cgi .php', $active, 'the PHP version of the hoster stays');
+        $this->assertLessThan((int) strpos($merged, 'AddHandler'), (int) strpos($merged, 'RewriteRule (^|/)'), 'Kasmin\'s rules first');
+        $this->assertStringContainsString('# switched off by kasmin-setup.php: RewriteRule ^.*$ - [L]', $merged);
+        $this->assertStringContainsString('  # switched off by kasmin-setup.php: rewriteengine off', $merged);
+        $this->assertStringNotContainsString('kasmin-managed', $merged);
     }
 
     public function test_a_folder_that_is_not_empty_is_refused(): void

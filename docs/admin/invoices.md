@@ -354,6 +354,8 @@ Good to know:
 
 ## 6. Portal
 
+> What payers see and how they pay: [Portal → Invoices and payments](../portal/invoices.md).
+
 Under *Invoices* everybody sees the issued invoices they pay, with open amount, due date, reference and status (open,
 partially paid, paid, overdue), and can open the PDF. After a change of
 the legal guardian the invoices issued before stay with the previous legal guardian (and only there); the next ones go to the new

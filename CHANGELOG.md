@@ -7,6 +7,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
 ## [Unreleased]
 
 ## [0.51.0] - 2026-12-03
+
 Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
 
 ### Changed

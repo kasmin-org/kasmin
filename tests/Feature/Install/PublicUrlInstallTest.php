@@ -6,6 +6,7 @@ use App\Support\Install\InstallToken;
 use App\Support\Settings;
 use App\Support\System\PublicUrl;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -18,6 +19,8 @@ class PublicUrlInstallTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Before the installation the limiter counts in files: other install tests of the process would use up its budget.
+        $this->withoutMiddleware(ThrottleRequests::class);
         $this->withoutVite();
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.47']); // the installer limits requests per address
         Schema::dropAllTables();

@@ -14,6 +14,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
 use App\Support\Automations\Triggers;
+use App\Support\Input\TrimInput;
 use App\Support\Install\AfterMigrations;
 use App\Support\Language;
 use App\Support\People\PersonFields;
@@ -160,6 +161,8 @@ class AppServiceProvider extends ServiceProvider
             ->defaultDateTimeDisplayFormat(fn (): string => app()->getLocale() === 'de' ? 'd.m.Y H:i' : 'j M Y H:i');
         Table::configureUsing($formats);
         Schema::configureUsing($formats);
+        // Package 07: text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).
+        TrimInput::configureAdmin();
 
         // OpenAPI documentation of the REST API (X02): public, contains no data.
         Gate::define('viewApiDocs', fn (?Person $person = null) => true);

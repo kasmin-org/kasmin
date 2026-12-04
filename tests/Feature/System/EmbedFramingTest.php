@@ -9,6 +9,7 @@ use App\Providers\AppServiceProvider;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
+use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -137,7 +138,7 @@ class EmbedFramingTest extends TestCase
     public function test_csrf_lets_the_public_forms_through_from_another_website_but_nothing_else(): void
     {
         // The tests skip the CSRF check; here it runs as on a server, for a POST from a frame of another website.
-        $middleware = new class(app(), app('encrypter')) extends PreventRequestForgery
+        $middleware = new class(app(), app(Encrypter::class)) extends PreventRequestForgery
         {
             protected function runningUnitTests()
             {

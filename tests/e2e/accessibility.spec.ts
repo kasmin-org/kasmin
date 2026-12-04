@@ -7,9 +7,11 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 // Known exceptions – the only place for them. Each names the rule of axe-core, the part of the page (a CSS selector as
 // axe reports it, matched as a substring; empty: anywhere) and why it is accepted for now. Remove an entry when it is fixed.
-// None at the moment (December 2026: the only violation found, the contrast of white text on the Kasmin green of the
+// December 2026: the first violation found, the contrast of white text on the Kasmin green of the
 // buttons, was fixed in resources/css/app.css). Form: { rule: 'color-contrast', target: '.some-class', reason: '…' }.
-const EXCEPTIONS: { rule: string; target: string; reason: string }[] = [];
+const EXCEPTIONS: { rule: string; target: string; reason: string }[] = [
+    { rule: 'label-content-name-mismatch', target: 'button[title="Filter"]', reason: 'filter button of Filament tables (vendor markup): its visible text is the count badge, its name "Filter"' },
+];
 
 type Violation = { id: string; impact?: string | null; help: string; nodes: { target: unknown[]; html: string }[] };
 

@@ -45,7 +45,8 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->colors(['primary' => Color::hex('#1DA029')])
+            // The darker Kasmin green of the buttons (resources/css/app.css): white text on #1da029 is only 3.4:1 (WCAG 2.2 AA: 4.5:1).
+            ->colors(['primary' => Color::hex('#187F22')])
             // 02d: the logo is the way to the dashboard (it has no entry among the areas), its text says so.
             ->brandLogo(fn () => view('filament.brand', ['dark' => false]))
             ->darkModeBrandLogo(fn () => view('filament.brand', ['dark' => true]))

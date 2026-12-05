@@ -33,7 +33,7 @@ final class Memberships
     /** running (begun, not ended), future (begins later) or ended – on $on, default today. */
     public static function status(Membership $membership, ?Carbon $on = null): string
     {
-        $day = ($on ?? now())->copy()->startOfDay();
+        $day = ($on ?? LocalTime::today())->copy()->startOfDay();
         $starts = $membership->getAttribute('starts_on');
         $ends = $membership->getAttribute('ends_on');
         if ($starts !== null && Carbon::parse($starts)->startOfDay()->gt($day)) {
@@ -147,7 +147,7 @@ final class Memberships
         if ($type->validity === 'event') {
             throw ValidationException::withMessages(['type' => [(string) __('event_memberships.by_registration_only')]]);
         }
-        $startsOn = Carbon::parse($startsOn ?? now())->toDateString();
+        $startsOn = Carbon::parse($startsOn ?? LocalTime::today())->toDateString();
         $endsOn = $endsOn !== null && $endsOn !== '' ? Carbon::parse($endsOn)->toDateString() : null;
         // Without a joining fee of its own the membership takes the one of the type (Membership::booted).
         $fee = $joiningFeeCents === null ? [] : ['joining_fee_cents' => max(0, $joiningFeeCents), 'joining_fee_installments' => max(1, $installments ?? $type->joining_fee_installments)];
@@ -200,7 +200,7 @@ final class Memberships
      */
     public static function end(Membership $membership, ?string $endsOn = null): Membership
     {
-        return self::change($membership, null, Carbon::parse($endsOn ?? now())->toDateString());
+        return self::change($membership, null, Carbon::parse($endsOn ?? LocalTime::today())->toDateString());
     }
 
     /**

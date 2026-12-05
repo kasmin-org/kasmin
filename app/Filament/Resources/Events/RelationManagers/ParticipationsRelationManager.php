@@ -19,6 +19,7 @@ use App\Support\Finance\Corrections;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Lists\EventLists;
+use App\Support\LocalTime;
 use App\Support\People\EventMemberships;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -104,14 +105,14 @@ class ParticipationsRelationManager extends RelationManager
                             ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
                             ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
                         Select::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf((int) $this->getOwnerRecord()->getKey()))->default(fn () => array_key_first(EventRole::optionsOf((int) $this->getOwnerRecord()->getKey())))->required()->live(),
-                        DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(now()),
+                        DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(LocalTime::today()),
                         Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250),
                     ])
                     ->action(function (array $data) {
                         /** @var Event $event */
                         $event = $this->getOwnerRecord();
                         $person = Person::query()->whereKey((int) $data['person_id'])->firstOrFail();
-                        $offered = app(Offers::class)->offer($event, $person, (string) $data['role_key'], Carbon::parse((string) $data['until'])->endOfDay(), (string) $data['reason']);
+                        $offered = app(Offers::class)->offer($event, $person, (string) $data['role_key'], Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), (string) $data['reason']);
                         if ($offered === null) {
                             Notification::make()->title(__('events.errors.no_place'))->danger()->send();
                         }

@@ -241,10 +241,10 @@ class Invoices
             $number = str_replace(['{number}', '{year}'], [(string) $next, LocalTime::now()->format('Y')], (string) Settings::get('invoice_number_format'));
 
             $installment = $invoice->installmentOfPlan();
-            $due = $installment->due_date ?? now()->addDays($installment->due_days ?? Settings::int('invoice_due_days'));
+            $due = $installment->due_date ?? LocalTime::today()->addDays($installment->due_days ?? Settings::int('invoice_due_days'));
             $invoice->forceFill([
                 'number' => $number, 'reference' => self::creditorReference($number), 'status' => $invoice->total_cents > 0 ? 'issued' : 'paid',
-                'issued_on' => LocalTime::today()->toDateString(), 'due_on' => $due->toDateString() < LocalTime::today()->toDateString() ? now()->addDays(14)->toDateString() : $due->toDateString(),
+                'issued_on' => LocalTime::today()->toDateString(), 'due_on' => $due->toDateString() < LocalTime::today()->toDateString() ? LocalTime::today()->addDays(14)->toDateString() : $due->toDateString(),
             ])->save();
             app(Webhooks::class)->emit('invoice.issued', Presenter::invoice($invoice));
             $this->bookings->invoiceIssued($invoice);

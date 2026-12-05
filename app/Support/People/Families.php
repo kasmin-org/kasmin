@@ -31,7 +31,7 @@ final class Families
      */
     public static function keys(iterable $personIds, ?CarbonInterface $asOf = null): array
     {
-        $day = ($asOf ?? now())->toDateString();
+        $day = ($asOf ?? LocalTime::today())->toDateString();
         $keys = [];
         foreach ($personIds as $id) {
             $keys[(int) $id] = (int) $id;

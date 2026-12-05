@@ -343,7 +343,7 @@ class Payments
             }
             if ($amount < 0) {
                 // with the texts as before package 07: they make the key of the line; record() trims what it stores
-                $line = $reconciliation->record($import, $date ?? now(), -$amount, trim($rawReference), trim($rawName), $iban, $occurrence);
+                $line = $reconciliation->record($import, $date ?? LocalTime::today(), -$amount, trim($rawReference), trim($rawName), $iban, $occurrence);
                 $line === null ? $result['duplicates']++ : $result['outgoing']++;
                 $result['outgoing_matched'] += $line?->status === 'matched' ? 1 : 0;
 
@@ -357,7 +357,7 @@ class Payments
                 continue;
             }
             $payment = Payment::query()->create([
-                'amount_cents' => $amount, 'paid_on' => ($date ?? now())->toDateString(), 'method' => 'bank', 'reference' => Str::limit($reference, 250),
+                'amount_cents' => $amount, 'paid_on' => ($date ?? LocalTime::today())->toDateString(), 'method' => 'bank', 'reference' => Str::limit($reference, 250),
                 'payer_name' => Str::limit($name, 250), 'iban' => $iban ?: null, 'bank_import_id' => $import->id, 'hash' => $hash, 'match' => 'unmatched',
             ]);
             $result['imported']++;

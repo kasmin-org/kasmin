@@ -11,6 +11,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Install\Requirements;
 use App\Support\Lists\CampFolderJobs;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use App\Support\System\DatabaseErrors;
 use App\Support\System\TimeBudget;
@@ -790,7 +791,7 @@ class PrintJobs
             return $kind->downloadName($job);
         }
 
-        return ($job->kind === 'labels' ? __('letters.labels.file') : __('letters.file')).'-'.($job->finished_at ?? now())->format('Y-m-d').'.pdf';
+        return ($job->kind === 'labels' ? __('letters.labels.file') : __('letters.file')).'-'.($job->finished_at ?? LocalTime::now())->format('Y-m-d').'.pdf';
     }
 
     /**

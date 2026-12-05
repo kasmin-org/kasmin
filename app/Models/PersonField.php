@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
+use App\Support\LocalTime;
 use App\Support\People\PersonFields;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -147,7 +148,7 @@ class PersonField extends BaseModel
 
         return (string) preg_replace_callback('/\{(number)(?::(\d{1,2}))?\}|\{year\}/', function (array $m) use ($number, $at): string {
             if ($m[0] === '{year}') {
-                return ($at ?? now())->format('Y');
+                return ($at ?? LocalTime::now())->format('Y');
             }
 
             return ($m[2] ?? '') !== '' ? str_pad((string) $number, (int) $m[2], '0', STR_PAD_LEFT) : (string) $number;

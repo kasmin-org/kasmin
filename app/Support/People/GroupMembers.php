@@ -521,7 +521,7 @@ class GroupMembers
         }
         $ended = DB::table('group_memberships')->where('group_id', $group->id)->where('person_id', $personId)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', LocalTime::today()->toDateString()))
-            ->update(['ends_on' => now()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one (F8)
+            ->update(['ends_on' => LocalTime::today()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one (F8)
         if ($ended > 0) {
             Permissions::forget(); // roles through the group (V17)
             GroupRoles::membersChanged($group, $personId, false, $source);

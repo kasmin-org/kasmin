@@ -233,7 +233,7 @@ class ExpenseClaimResource extends Resource
                             $set('way', $cash ? 'cash' : 'sepa');
                         }
                     }),
-                BookingDate::make('paid_on', __('accounting.expenses.admin.paid_on'), beforeStart: true)->required()->default(now())
+                BookingDate::make('paid_on', __('accounting.expenses.admin.paid_on'), beforeStart: true)->required()->default(LocalTime::today())
                     ->maxDate(fn (Get $get) => $get('way') === 'sepa' ? now()->addMonth() : now()),
                 Toggle::make('per_person')->label(__('accounting.expenses.admin.per_person'))->visible(fn (Get $get) => $many && $get('way') === 'sepa'),
             ]);

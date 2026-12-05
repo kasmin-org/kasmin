@@ -95,7 +95,7 @@ class JournalEntryResource extends Resource
         $isPerOrganisation = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('system_key'), Journal::PER_ORGANISATION, true);
 
         return [
-            BookingDate::make('date', __('accounting.date'))->required()->default(now()),
+            BookingDate::make('date', __('accounting.date'))->required()->default(LocalTime::today()),
             TextInput::make('text')->label(__('accounting.text'))->required()->maxLength(250),
             TextInput::make('receipt')->label(__('accounting.receipt'))->maxLength(120),
             // A new upload only: a path typed into the state of the form is refused (no other file of the installation).

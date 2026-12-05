@@ -17,6 +17,7 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\FixedAssets;
 use App\Support\Accounting\SupplierInvoices;
 use App\Support\Finance\Organisations;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -49,8 +50,8 @@ class ManageSupplierInvoices extends ManageRecords
                     ->createOptionForm(OrganisationResource::fields(null, 'supplier'))
                     ->createOptionUsing(fn (array $data) => CostCenterResource::attempt(fn () => app(Organisations::class)->create(OrganisationResource::values($data)))?->id),
                 TextInput::make('number')->label(__('accounting.suppliers.number'))->required()->maxLength(60),
-                BookingDate::make('issued_on', __('accounting.suppliers.issued_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.before_start')->required()->default(now())->maxDate(now()),
-                DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->default(now()->addDays(14)),
+                BookingDate::make('issued_on', __('accounting.suppliers.issued_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.before_start')->required()->default(LocalTime::today())->maxDate(LocalTime::today()),
+                DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->default(LocalTime::today()->addDays(14)),
                 MoneyInput::input('amount_cents', __('accounting.suppliers.amount'))->required(),
                 Select::make('account_id')->label(__('accounting.suppliers.account'))->required()->default(fn () => ExpenseClaims::defaultAccount()?->id)->live()
                     ->options(fn () => SupplierInvoices::accounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())->searchable(),

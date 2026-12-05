@@ -11,6 +11,7 @@ use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Install\Requirements;
 use App\Support\Lists\ListTable;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Carbon;
@@ -71,7 +72,7 @@ class ReportPack
         $closedBy = Person::query()->find($period->closed_by_id)?->fullName();
 
         return [
-            'period' => $period, 'organisation' => (string) Settings::get('organisation_name'), 'created_at' => now(), 'created_by' => self::creator(),
+            'period' => $period, 'organisation' => (string) Settings::get('organisation_name'), 'created_at' => LocalTime::now(), 'created_by' => self::creator(),
             'status' => $period->isClosed()
                 ? ($closedBy !== null ? (string) __('statements.pack.closed', ['date' => $period->closed_at?->isoFormat('LLL'), 'name' => $closedBy]) : (string) __('statements.pack.closed_unknown', ['date' => $period->closed_at?->isoFormat('LLL')]))
                 : (string) __('statements.pack.open'),

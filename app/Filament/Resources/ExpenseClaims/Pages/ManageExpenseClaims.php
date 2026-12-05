@@ -15,6 +15,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
 use App\Support\Finance\Iban;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -48,7 +49,7 @@ class ManageExpenseClaims extends ManageRecords
                 Select::make('person_id')->label(__('accounting.expenses.admin.person'))->searchable()->required()->live()
                     ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
                     ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
-                DatePicker::make('date')->label(__('accounting.expenses.admin.date'))->required()->default(now())->maxDate(now()),
+                DatePicker::make('date')->label(__('accounting.expenses.admin.date'))->required()->default(LocalTime::today())->maxDate(LocalTime::today()),
                 MoneyInput::input('amount_cents', __('accounting.expenses.admin.amount'))->required()->minValue(0.01),
                 TextInput::make('purpose')->label(__('accounting.expenses.admin.purpose'))->maxLength(250)->required(),
                 Select::make('account_id')->label(__('accounting.expenses.admin.account'))->default(fn () => ExpenseClaims::defaultAccount()?->id)

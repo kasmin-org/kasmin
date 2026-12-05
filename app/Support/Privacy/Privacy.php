@@ -24,6 +24,7 @@ use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
 use App\Support\Input\TrimInput;
 use App\Support\Lists\CampFolderJobs;
+use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\PrintJobs;
 use App\Support\People\Families;
@@ -64,7 +65,7 @@ class Privacy
             ],
             'keep' => [
                 'invoices' => [
-                    'count' => Invoice::query()->where('payer_id', $person->id)->where('issued_on', '>=', now()->subYears($invoiceYears)->toDateString())->count(),
+                    'count' => Invoice::query()->where('payer_id', $person->id)->where('issued_on', '>=', LocalTime::today()->subYears($invoiceYears)->toDateString())->count(),
                     'reason' => __('privacy.reason_invoices', ['years' => $invoiceYears]),
                 ],
                 'participations' => [

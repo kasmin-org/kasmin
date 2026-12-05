@@ -17,6 +17,7 @@ use App\Support\Accounting\Balances;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -98,7 +99,7 @@ class FundResource extends Resource
                 ->schema(fn (Fund $record) => [
                     Select::make('to')->searchable()->label(__('accounting.funds.transfer_to'))->required()->options(fn () => Fund::query()->whereKeyNot($record->id)->orderBy('name')->pluck('name', 'id')->all()),
                     MoneyInput::input('amount', __('accounting.amount'))->required(),
-                    BookingDate::make('date', __('accounting.date'))->required()->default(now()),
+                    BookingDate::make('date', __('accounting.date'))->required()->default(LocalTime::today()),
                     TextInput::make('text')->label(__('accounting.funds.decision'))->required()->maxLength(200),
                 ])
                 ->action(fn (Fund $record, array $data) => CostCenterResource::attempt(fn () => app(Journal::class)->post(

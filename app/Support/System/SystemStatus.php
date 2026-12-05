@@ -7,6 +7,7 @@ use App\Support\Backup\Backups;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Forms\FieldLabels;
 use App\Support\Install\Requirements;
+use App\Support\LocalTime;
 use App\Support\Mail\Sender;
 use App\Support\People\MembershipOverlaps;
 use App\Support\Proxy\ProxyMonitor;
@@ -43,7 +44,7 @@ class SystemStatus
         try {
             $value = DB::table('system_meta')->where('key', self::HEARTBEAT_KEY)->value('value');
 
-            return is_string($value) ? Carbon::parse($value) : null;
+            return is_string($value) ? LocalTime::fromDatabase($value) : null;
         } catch (Throwable) {
             return null;
         }

@@ -9,6 +9,7 @@ use App\Models\EventRole;
 use App\Models\InvoiceLine;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\People\Families;
@@ -249,7 +250,7 @@ class Billing
     /** Whether the registration was cancelled before the first day of the event (RL7: its membership for the duration never applied). */
     public static function cancelledBeforeStart(Event $event, Participation $participation): bool
     {
-        return ($participation->cancelled_at ?? now())->toDateString() < $event->starts_at->toDateString();
+        return ($participation->cancelled_at ?? LocalTime::today())->toDateString() < $event->starts_at->toDateString();
     }
 
     /** The cancellation fee is charged once, with the last refundable instalment. */

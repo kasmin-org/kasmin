@@ -194,7 +194,7 @@ class DemoData
             ['key' => 'deposit', 'label' => ['de' => 'Anzahlung', 'en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'confirms_place' => true, 'sort' => 1],
             ['key' => 'balance', 'label' => ['de' => 'Restbetrag', 'en' => 'Balance'], 'kind' => 'rest', 'due_date' => LocalTime::now()->addYear()->setDate($year, 6, 1)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'refund_until_days' => 30, 'sort' => 2],
         ]);
-        $next->prices()->create(['role_key' => 'child', 'until_date' => now()->subDay()->toDateString(), 'price_cents' => 39000, 'sort' => 1]);
+        $next->prices()->create(['role_key' => 'child', 'until_date' => LocalTime::today()->subDay()->toDateString(), 'price_cents' => 39000, 'sort' => 1]);
         // Flat rates of the camp (R39), on the accounts of the standard chart when they are there.
         $account = fn (string $key) => Account::query()->where('name', trans('accounting.defaults.accounts.'.$key, [], $de ? 'de' : 'en'))->value('id');
         $next->flatRates()->createMany([
@@ -263,7 +263,7 @@ class DemoData
         // An overpaid deposit: the rest is a credit of the payer with a refund proposal (R22).
         $family = Invoice::query()->where('status', 'paid')->first();
         if ($family !== null) {
-            $credit = Payment::query()->create(['amount_cents' => 2000, 'paid_on' => now()->subDays(3)->toDateString(), 'method' => 'bank', 'match' => 'credit',
+            $credit = Payment::query()->create(['amount_cents' => 2000, 'paid_on' => LocalTime::today()->subDays(3)->toDateString(), 'method' => 'bank', 'match' => 'credit',
                 'payer_id' => $family->payer_id, 'reference' => $family->reference, 'payer_name' => $family->payer_name, 'iban' => 'AT611904300234573201']);
             Refund::query()->create(['payer_id' => $family->payer_id, 'payment_id' => $credit->id, 'amount_cents' => 2000,
                 'iban' => $credit->iban, 'payer_name' => $credit->payer_name, 'reason' => __('finance.overpaid', ['number' => $family->number], $locale)]);

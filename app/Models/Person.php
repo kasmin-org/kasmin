@@ -215,7 +215,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
      */
     public function ageAt(?Carbon $date = null): ?int
     {
-        return $this->birth_date !== null ? date_diff($this->birth_date, $date ?? now())->y : null;
+        return $this->birth_date !== null ? date_diff($this->birth_date, $date ?? LocalTime::today())->y : null;
     }
 
     /** @return HasMany<ContactPoint, $this> */

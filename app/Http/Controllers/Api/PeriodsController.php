@@ -16,6 +16,7 @@ use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
 use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Amount;
+use App\Support\LocalTime;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -87,7 +88,7 @@ class PeriodsController extends AccountingController
         if ($data['copy_budgets'] ?? false) {
             $this->budgetsUsed();
         }
-        $period = app(Periods::class)->create($data['name'], $data['starts_on'] ?? $last?->ends_on->copy()->addDay() ?? now(), $data['ends_on'], (bool) ($data['copy_budgets'] ?? false));
+        $period = app(Periods::class)->create($data['name'], $data['starts_on'] ?? $last?->ends_on->copy()->addDay() ?? LocalTime::today(), $data['ends_on'], (bool) ($data['copy_budgets'] ?? false));
 
         return response()->json(['data' => AccountingPresenter::period($period->refresh())], 201);
     }

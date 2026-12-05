@@ -93,7 +93,7 @@ class FixedAssetResource extends Resource
 
         return [
             TextInput::make('name')->label(__('accounting.assets.name'))->required()->maxLength(120),
-            DatePicker::make('acquired_on')->label(__('accounting.assets.acquired_on'))->required()->default(now())->maxDate(now())->live()->disabled($fixed),
+            DatePicker::make('acquired_on')->label(__('accounting.assets.acquired_on'))->required()->default(LocalTime::today())->maxDate(LocalTime::today())->live()->disabled($fixed),
             MoneyInput::input('cost_cents', __('accounting.assets.cost'))->required()->disabled($fixed),
             TextInput::make('useful_life_years')->label(__('accounting.assets.life'))->required()->integer()->minValue(1)->maxValue(100)->disabled($booked),
             Select::make('account_id')->searchable()->label(__('accounting.assets.account'))->required()->disabled($fixed)
@@ -168,7 +168,7 @@ class FixedAssetResource extends Resource
                     ->visible(fn (FixedAsset $record) => self::canCreate() && ! $record->isDisposed())
                     ->modalDescription(fn (FixedAsset $record) => __('accounting.assets.dispose_hint', ['amount' => Money::format($plan->bookValue($record, LocalTime::today()))]))
                     ->schema([
-                        BookingDate::make('date', __('accounting.assets.disposed_on'))->required()->default(now())->maxDate(now()),
+                        BookingDate::make('date', __('accounting.assets.disposed_on'))->required()->default(LocalTime::today())->maxDate(LocalTime::today()),
                         MoneyInput::input('proceeds', __('accounting.assets.proceeds'))->live(),
                         Select::make('account_id')->label(__('accounting.assets.proceeds_into'))->required(fn (Get $get) => MoneyInput::toCents($get('proceeds')) > 0)
                             ->visible(fn (Get $get) => MoneyInput::toCents($get('proceeds')) > 0)

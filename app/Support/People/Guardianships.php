@@ -86,7 +86,7 @@ class Guardianships
             Person::query()->whereKey($child->id)->lockForUpdate()->firstOrFail();
             DB::table('guardianships')->where(['guardian_id' => $guardian->id, 'child_id' => $child->id])
                 ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))
-                ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
+                ->update(['ends_on' => LocalTime::today()->subDay()->toDateString(), 'updated_at' => now()]);
             Audit::record('guardianship.ended', $child, null, ['reason' => $source, 'guardian_id' => $guardian->id]);
         });
     }
@@ -162,6 +162,6 @@ class Guardianships
     {
         DB::table('guardianships')->where('child_id', $childId)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))
-            ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
+            ->update(['ends_on' => LocalTime::today()->subDay()->toDateString(), 'updated_at' => now()]);
     }
 }

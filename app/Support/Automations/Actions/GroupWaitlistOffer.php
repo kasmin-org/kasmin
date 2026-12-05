@@ -8,6 +8,7 @@ use App\Models\Group;
 use App\Models\GroupWaitlistEntry;
 use App\Support\Automations\Action;
 use App\Support\Events\Waitlist;
+use App\Support\LocalTime;
 use App\Support\People\GroupWaitlist;
 
 /**
@@ -21,7 +22,7 @@ class GroupWaitlistOffer implements Action
     public function plan(Automation $automation, ?Event $event): array
     {
         $items = [];
-        $until = now()->addDays((int) $automation->setting('offer_days', 14));
+        $until = LocalTime::now()->addDays((int) $automation->setting('offer_days', 14));
         foreach (Group::query()->where('kind', 'manual')->where('has_waitlist', true)->whereNotNull('capacity')->orderBy('name')->get() as $group) {
             $free = (int) $this->groups->free($group);
             $next = array_filter($this->waitlist->ofGroup($group), fn (array $place) => $place['entry']->skipped_at === null);
@@ -41,6 +42,6 @@ class GroupWaitlistOffer implements Action
     {
         $entry = GroupWaitlistEntry::query()->with('group', 'person')->find((int) substr($item['key'], 6));
 
-        return $entry !== null && $entry->skipped_at === null && $this->groups->offer($entry, now()->addDays((int) $automation->setting('offer_days', 14))->endOfDay()) ? 'offered' : 'skipped: no free place';
+        return $entry !== null && $entry->skipped_at === null && $this->groups->offer($entry, LocalTime::now()->addDays((int) $automation->setting('offer_days', 14))->endOfDay()) ? 'offered' : 'skipped: no free place';
     }
 }

@@ -223,10 +223,10 @@ class Releases
         $limited = (int) ($state['limited_until'] ?? 0) > $now ? (int) $state['limited_until'] : null;
 
         return [
-            'at' => $at === null ? null : Carbon::createFromTimestamp($at), 'ok' => (bool) ($state['ok'] ?? false), 'error' => isset($state['error']) ? (string) $state['error'] : null,
-            'limited_until' => $limited === null ? null : Carbon::createFromTimestamp($limited), 'remaining' => isset($state['remaining']) ? (int) $state['remaining'] : null,
+            'at' => $at === null ? null : Carbon::createFromTimestamp($at, LocalTime::timezone()), 'ok' => (bool) ($state['ok'] ?? false), 'error' => isset($state['error']) ? (string) $state['error'] : null,
+            'limited_until' => $limited === null ? null : Carbon::createFromTimestamp($limited, LocalTime::timezone()), 'remaining' => isset($state['remaining']) ? (int) $state['remaining'] : null,
             'requests' => count(array_filter(array_map(intval(...), (array) ($state['requests'] ?? [])), fn (int $t) => $t > $now - 86400)),
-            'next' => Carbon::createFromTimestamp($this->nextCheck($state, $now)),
+            'next' => Carbon::createFromTimestamp($this->nextCheck($state, $now), LocalTime::timezone()),
         ];
     }
 

@@ -13,7 +13,7 @@
                                 @elseif ($data['file_available'])
                                     {{ __('letters.jobs.done', ['count' => $data['letters'], 'until' => $job->expires_at?->isoFormat('L LT')]) }}
                                     @if ($data['without_address'] > 0)<span style="opacity:.75">({{ trans_choice('letters.without_address', $data['without_address'], ['count' => $data['without_address']]) }})</span>@endif
-                                    @if ($data['marked_at'] !== null)<span style="opacity:.75">{{ __('letters.jobs.marked_at', ['at' => \Illuminate\Support\Carbon::parse($data['marked_at'])->isoFormat('L LT')]) }}</span>@endif
+                                    @if ($data['marked_at'] !== null)<span style="opacity:.75">{{ __('letters.jobs.marked_at', ['at' => \App\Support\LocalTime::fromDatabase($data['marked_at'])?->isoFormat('L LT')]) }}</span>@endif
                                 @elseif ($data['awaits_marking'])
                                     {{-- 0.47.1 (13B): the file is gone, the letters printed from it can still be marked --}}
                                     {{ __('letters.jobs.expired_mark', ['count' => $data['letters']]) }}

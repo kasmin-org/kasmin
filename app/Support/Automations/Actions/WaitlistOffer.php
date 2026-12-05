@@ -9,6 +9,7 @@ use App\Support\Audit\Audit;
 use App\Support\Automations\Action;
 use App\Support\Events\Rounds;
 use App\Support\Events\Waitlist;
+use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\Routing;
@@ -40,7 +41,7 @@ class WaitlistOffer implements Action
                     $items[] = [
                         'key' => 'participation:'.$p->id,
                         'label' => __('automations.items.offer', ['name' => $p->person?->fullName(), 'event' => $e->title, 'position' => $place['position']]),
-                        'details' => __('automations.items.offer_until', ['date' => now()->addDays($days)->isoFormat('L')]),
+                        'details' => __('automations.items.offer_until', ['date' => LocalTime::now()->addDays($days)->isoFormat('L')]),
                     ];
                 }
             }
@@ -64,7 +65,7 @@ class WaitlistOffer implements Action
         if ($role === null || ($role->bookableLeft() ?? 1) < 1 || ! Rounds::waitlistMoves($e, $p->role_key)) {
             return 'skipped: no free place';
         }
-        $p->fill(['status' => 'offered', 'offer_expires_at' => now()->addDays((int) $automation->setting('offer_days', 7))->endOfDay()])->save();
+        $p->fill(['status' => 'offered', 'offer_expires_at' => LocalTime::now()->addDays((int) $automation->setting('offer_days', 7))->endOfDay()])->save();
         Audit::record('participation.offered', $p, null, ['until' => $p->offer_expires_at?->toIso8601String()]);
         foreach (Routing::recipients('waitlist_offer', $person, $p) as $recipient) {
             app(Composer::class)->queue('waitlist_offer', $recipient, [

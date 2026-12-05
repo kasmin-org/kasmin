@@ -153,7 +153,7 @@ class AccountingReportsController extends AccountingController
     {
         $reports = app(Reports::class);
         $annual = app(AnnualReports::class);
-        $day = Carbon::parse($data['date'] ?? now());
+        $day = Carbon::parse($data['date'] ?? LocalTime::today());
         $period = fn (): Period => $this->findOptional(Period::class, $data['period'] ?? null, 'period') ?? $this->currentPeriod()
             ?? throw ValidationException::withMessages(['period' => ['There is no period yet.']]);
 
@@ -168,7 +168,7 @@ class AccountingReportsController extends AccountingController
             'budget' => $reports->budget($period(), $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center')),
             'funds' => $reports->funds($period()),
             'ledger' => $reports->ledger($this->find(Account::class, $data['account'], 'account'),
-                Carbon::parse($data['from'] ?? $this->currentPeriod()->starts_on ?? LocalTime::today()->startOfYear()), Carbon::parse($data['to'] ?? now())),
+                Carbon::parse($data['from'] ?? $this->currentPeriod()->starts_on ?? LocalTime::today()->startOfYear()), Carbon::parse($data['to'] ?? LocalTime::today())),
             'payables' => $reports->payables($day),
             'advances' => $reports->advances($day),
             'fixed_assets' => $reports->assets($period()),

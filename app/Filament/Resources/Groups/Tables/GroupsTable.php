@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Groups\Tables;
 
 use App\Filament\Resources\Groups\GroupResource;
 use App\Models\Group;
+use App\Support\LocalTime;
 use App\Support\People\GroupDeletion;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -25,8 +26,8 @@ class GroupsTable
                 TextColumn::make('parent.name')->label(__('admin.group.parent'))->placeholder('–')->toggleable(),
                 TextColumn::make('kind')->label(__('admin.form.kind'))->badge()->formatStateUsing(fn (string $state) => __('admin.group.kinds.'.$state)),
                 TextColumn::make('people_count')->counts('people')->label(__('admin.group.members')),
-                TextColumn::make('changes')->label(__('admin.group.changes'))->toggleable()->state(fn (Group $record) => '+'.DB::table('group_memberships')->where('group_id', $record->id)->where('starts_on', '>=', now()->subDays(30)->toDateString())->count()
-                    .' / −'.DB::table('group_memberships')->where('group_id', $record->id)->whereBetween('ends_on', [now()->subDays(31)->toDateString(), now()->subDay()->toDateString()])->count()),
+                TextColumn::make('changes')->label(__('admin.group.changes'))->toggleable()->state(fn (Group $record) => '+'.DB::table('group_memberships')->where('group_id', $record->id)->where('starts_on', '>=', LocalTime::today()->subDays(30)->toDateString())->count()
+                    .' / −'.DB::table('group_memberships')->where('group_id', $record->id)->whereBetween('ends_on', [LocalTime::today()->subDays(31)->toDateString(), LocalTime::today()->subDay()->toDateString()])->count()),
             ])
             ->filters([
                 //

@@ -95,7 +95,7 @@ class PeopleBulkActions
         $members = $group->people()->whereIn('people.id', $personIds)->pluck('people.id')->map(fn ($id) => (int) $id)->all();
         $removed = DB::table('group_memberships')->where('group_id', $group->id)->whereIn('person_id', $personIds)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))
-            ->update(['ends_on' => now()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one (0.43)
+            ->update(['ends_on' => LocalTime::today()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one (0.43)
         Audit::record('group.members_removed', $group, meta: ['count' => $removed]);
         // Groups with the rule "is in group X" or "has role" (roles through the group) follow at once (G3, 0.50).
         app(RuleGroupRefresh::class)->mark($members);

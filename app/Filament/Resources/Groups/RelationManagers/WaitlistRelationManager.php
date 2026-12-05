@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Events\RegistrationException;
 use App\Support\Events\Waitlist;
+use App\Support\LocalTime;
 use App\Support\People\GroupWaitlist;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -118,9 +119,9 @@ class WaitlistRelationManager extends RelationManager
                 ActionGroup::make([
                     Action::make('offer')->label(__('admin.event.offer_place'))->icon('heroicon-o-gift')
                         ->visible(fn (GroupWaitlistEntry $record) => self::mayEdit() && $record->status === 'waiting')
-                        ->schema([DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(now())->default(now()->addDays(14))])
+                        ->schema([DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(LocalTime::today())->default(LocalTime::today()->addDays(14))])
                         ->action(function (GroupWaitlistEntry $record, array $data) {
-                            app(GroupWaitlist::class)->offer($record, Carbon::parse((string) $data['until'])->endOfDay())
+                            app(GroupWaitlist::class)->offer($record, Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay())
                                 ? Notification::make()->title(__('events.offered_to', ['name' => $record->person?->fullName()]))->success()->send()
                                 : Notification::make()->title(__('events.errors.no_place'))->danger()->send();
                         }),

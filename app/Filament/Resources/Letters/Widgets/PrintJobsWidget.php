@@ -5,10 +5,10 @@ namespace App\Filament\Resources\Letters\Widgets;
 use App\Filament\Resources\Letters\LetterResource;
 use App\Models\Person;
 use App\Models\PrintJob;
+use App\Support\LocalTime;
 use App\Support\Mail\PrintJobs;
 use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\On;
 use RuntimeException;
@@ -65,7 +65,7 @@ class PrintJobsWidget extends Widget
 
             return;
         }
-        $at = Carbon::parse((string) ($model->stats['marked_at'] ?? now()->toIso8601String()))->isoFormat('L LT');
+        $at = (LocalTime::fromDatabase((string) ($model->stats['marked_at'] ?? '')) ?? LocalTime::now())->isoFormat('L LT');
         $result['already']
             ? Notification::make()->title(__('letters.jobs.mark_already', ['at' => $at]))->warning()->send()
             : Notification::make()->title(trans_choice('letters.marked', $result['changed'], ['count' => $result['changed']]))->success()->send();

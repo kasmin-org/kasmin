@@ -5,6 +5,7 @@ namespace App\Support;
 use Carbon\CarbonInterface;
 use DateTimeInterface;
 use DateTimeZone;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /**
@@ -78,6 +79,46 @@ final class LocalTime
         }
 
         return (self::hasOffset($text) ? Carbon::parse($text) : Carbon::parse($text, self::timezone()))->utc();
+    }
+
+    /**
+     * Input of several points in time (REST/MCP): the given keys that are present and not empty are read with parse().
+     *
+     * @template TKey of array-key
+     *
+     * @param  array<TKey, mixed>  $data
+     * @param  list<string>  $keys
+     * @return array<TKey, mixed>
+     */
+    public static function inputs(array $data, array $keys): array
+    {
+        foreach ($keys as $key) {
+            if (isset($data[$key]) && $data[$key] !== '') {
+                $data[$key] = self::parse($data[$key]);
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * The same for the fields of a request before it is validated: each given field that holds a time is replaced by the
+     * same time in UTC with "Z" (ISO 8601); what cannot be read stays for the validation to refuse.
+     *
+     * @param  list<string>  $keys
+     */
+    public static function requestInputs(Request $request, array $keys): void
+    {
+        foreach ($keys as $key) {
+            $value = $request->input($key);
+            if (is_string($value) && trim($value) !== '') {
+                try {
+                    $request->merge([$key => self::parse($value)?->toIso8601ZuluString()]);
+                } catch (\Throwable) {
+                    // not a time: the rule "date" says so
+                }
+            }
+        }
     }
 
     /** Like parse(), as the text a date-time column stores (Y-m-d H:i:s in UTC). */

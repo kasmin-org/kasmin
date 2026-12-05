@@ -208,7 +208,7 @@ class EventMemberships
             if (! $started) {
                 $membership->delete(); // before the first day it never applied
             } elseif (in_array($participation->status, ['cancelled', 'declined'], true)) {
-                $day = ($participation->cancelled_at ?? now())->toDateString();
+                $day = ($participation->cancelled_at ?? LocalTime::today())->toDateString();
                 $ends = $membership->getAttribute('ends_on')?->toDateString();
                 if ($ends === null || $day < $ends) {
                     $membership->update(['ends_on' => max($day, (string) $membership->getAttribute('starts_on')?->toDateString())]);

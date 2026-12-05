@@ -4,6 +4,7 @@ namespace App\Support\System;
 
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\Mail\Placeholders;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -143,7 +144,7 @@ class KeyBackup
             return null; // never, or an earlier key (a new key has to be saved again)
         }
 
-        return ['at' => Carbon::parse($value['at']), 'name' => (string) ($value['name'] ?? ''), 'how' => (string) ($value['how'] ?? 'shown')];
+        return ['at' => LocalTime::fromDatabase($value['at']) ?? now(), 'name' => (string) ($value['name'] ?? ''), 'how' => (string) ($value['how'] ?? 'shown')];
     }
 
     public function isSaved(): bool

@@ -111,7 +111,7 @@ class AdvanceResource extends Resource
             ->schema([
                 MoneyInput::input('amount', __('accounting.expenses.admin.returned_now'))->required()->minValue(0.01),
                 Select::make('account_id')->label(__('accounting.expenses.admin.into'))->required()->options(fn () => self::moneyAccounts()),
-                BookingDate::make('date', __('accounting.date'))->required()->default(now()),
+                BookingDate::make('date', __('accounting.date'))->required()->default(LocalTime::today()),
                 TextInput::make('reference')->label(__('accounting.expenses.admin.return_reference'))->maxLength(80)->helperText(__('accounting.expenses.admin.return_reference_hint')),
             ])
             ->action(function (Advance $record, array $data) {
@@ -140,7 +140,7 @@ class AdvanceResource extends Resource
                 MoneyInput::input('returned', __('accounting.expenses.admin.returned_now'))->required()->live(onBlur: true),
                 Select::make('account_id')->label(__('accounting.expenses.admin.into'))->options(fn () => self::moneyAccounts())
                     ->required(fn (Get $get) => MoneyInput::toCents($get('returned') ?? 0) > 0),
-                BookingDate::make('date', __('accounting.date'))->required()->default(now()),
+                BookingDate::make('date', __('accounting.date'))->required()->default(LocalTime::today()),
                 Section::make(__('accounting.expenses.admin.write_off'))->compact()
                     ->description(fn (Advance $record, Get $get) => __('accounting.expenses.admin.write_off_hint', ['amount' => Money::format(max(0, $rest($record, $get)))]))
                     ->visible(fn (Advance $record, Get $get) => $rest($record, $get) > 0)->schema([

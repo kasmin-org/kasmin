@@ -51,8 +51,19 @@ after    Member            2020-01-01 ──────────────
 - A membership that would end later (e.g. notice given for 31 December) ends the day before the new one as well.
 - Fees: the yearly run counts one yearly fee per person and year, the one of the membership that began first (see
   [Limits](#limits)): Kim pays the fee of *Member* for 2027, and from 2028 the one of *Honorary member* (here none).
-- The new membership owes the joining fee of its type, like every new membership; set it to 0 on *Add membership* if a change
-  of the type should not cost one.
+- **A change of the type owes no joining fee** – the person does not join, it is a member already. This holds whenever a
+  membership of a yearly type runs on the day before the new first day: the one that ends now, or one that already ended on
+  that day (e.g. *Member* ended on 2026-12-31 with *End membership on …*, *Supporting member* from 2027-01-01). The amount on
+  *Add membership*, in REST (`joining_fee`) and MCP is then ignored; the person page says *Change of the type: no joining fee*.
+  It is the same on every way in: person page, REST/MCP, application form, import (which never charges one) and automations.
+  A **new entry** – no yearly membership on the day before, also after a gap of one day or after a membership for the
+  duration of an event – owes the joining fee of its type:
+
+  ```text
+  Member 2020-01-01 – (open)        + Supporting member from 2027-04-01  → change of the type, joining fee 0
+  Member 2020-01-01 – 2026-12-31    + Supporting member from 2027-01-01  → change of the type, joining fee 0
+  Member 2020-01-01 – 2026-12-30    + Supporting member from 2027-01-01  → new entry, joining fee of Supporting member
+  ```
 
 ### What is refused
 
@@ -224,6 +235,7 @@ joining fee 2,500.00 in 3 yearly instalments (first day of the membership: 1 Apr
 - **What a membership owes is fixed when it is added**: the membership takes the joining fee and the number of instalments of its
   type as they are that day. Changing the type later changes nothing for existing memberships. On *Add membership* (and in the
   API) the amount can be changed for this membership or set to 0, e.g. for somebody who joins again or for an honorary member.
+  A [change of the type](#a-change-of-the-type) owes none.
 - **Memberships from before version 0.34 and imported memberships owe no joining fee** – they joined before. A type without fee
   (*Pays a fee* off) charges no joining fee either.
 - Somebody who leaves before all instalments are invoiced does not get the remaining instalments automatically: the run of a

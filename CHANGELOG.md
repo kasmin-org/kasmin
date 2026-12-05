@@ -91,6 +91,18 @@ All notable changes to Kasmin are documented in this file. The format is based o
   counted them again (slow with several hundred registrations). Cancelling still counts again and tells who is registered
   then.
 
+<!-- package 12a decisions -->
+
+Decisions of the product owner on memberships, installation, the cron job and logging in (3B, 4B, 5B, 9B, 19B, 26B, 30B).
+
+### Changed (package 12a)
+
+- **A change of the membership type owes no joining fee (3B).** Whenever a yearly membership runs on the day before the new
+  first day – the one that ends now, or one that ended that day – the new membership owes no joining fee, whatever the form,
+  REST `joining_fee` or MCP say; the person page says so. Same on every way in (person page, REST/MCP, application form, import,
+  automations). A new entry (no yearly membership on the day before) owes it as before
+  ([memberships.md](docs/admin/memberships.md#a-change-of-the-type)).
+
 ## [0.59.1] - 2026-12-05
 
 ### Fixed

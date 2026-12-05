@@ -102,6 +102,9 @@ class MembershipsRelationManager extends RelationManager
                     foreach ($membership->replaced as $ended) {
                         Notification::make()->title(__('memberships.type_changed', ['type' => $ended->type?->label() ?? '?', 'date' => $ended->getAttribute('ends_on')?->isoFormat('L')]))->info()->send();
                     }
+                    if ($membership->joiningFeeWaived) {
+                        Notification::make()->title(__('memberships.joining_fee_waived'))->info()->send();
+                    }
 
                     return $membership;
                 }),

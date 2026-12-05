@@ -29,6 +29,7 @@ return [
     'overlap_other' => 'The person has the membership :type from :from to :until in this period. A person has one membership on any day: end that one first (the day before), correct its days or choose other days.',
     'open' => 'open',
     'type_changed' => 'Change of the type: the membership :type ends on :date.',
+    'joining_fee_waived' => 'Change of the type: no joining fee – the person was already a member on the day before.',
     'one_at_a_time_hint' => 'A person has one membership on any day. A running membership of another type ends the day before this first day (change of the type).',
     'overlaps' => [
         'label' => 'Memberships at the same time',

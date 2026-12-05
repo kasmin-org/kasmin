@@ -161,6 +161,27 @@ class LoginLinkElsewhereTest extends TestCase
         $this->post('/login/code', ['email' => 'robin@example.org', 'code' => $mail->code])->assertRedirect('/portal');
     }
 
+    public function test_the_switch_needs_a_login_mail_asked_for_before_the_other_person_logged_in_here(): void
+    {
+        // 19B as the documentation describes it: the login page only opens while nobody is logged in, so a login mail that may
+        // switch was asked for in this browser before the other person logged in here.
+        $robin = $this->person('Robin', 'robin@example.org');
+        $kim = $this->person('Kim', 'kim@example.org');
+        $mail = $this->requestMail('robin@example.org');
+        ['token' => $kimLink] = app(LoginLinks::class)->issue($kim);
+        $this->post('/login/link/'.$kimLink)->assertRedirect('/portal');
+        $this->assertAuthenticatedAs($kim);
+
+        // Logged in, this browser cannot ask for another login mail.
+        $tokens = LoginToken::query()->count();
+        $this->post('/login', ['email' => 'robin@example.org'])->assertRedirect();
+        $this->assertSame($tokens, LoginToken::query()->count());
+
+        $this->get($this->path($mail))->assertOk()->assertSee('Log in here in this browser instead')->assertDontSee('Log out first');
+        $this->post(route('login.link.switch', basename($this->path($mail))))->assertRedirect('/portal');
+        $this->assertAuthenticatedAs($robin);
+    }
+
     public function test_log_in_here_instead_logs_out_the_other_person(): void
     {
         $robin = $this->person('Robin', 'robin@example.org');

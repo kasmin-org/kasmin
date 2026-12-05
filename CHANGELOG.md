@@ -6,6 +6,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **A short measurement of the cron budget from before 0.61 is measured again an hour after it (9B).** After the update from
+  0.60, a single measurement below 20 seconds lost its red line but had no new measurement planned: it waited for the daily one
+  (up to a day), and the system status said *Kasmin measures again at* the current time on every call. It is now measured an
+  hour after it, and the page names that time ([hosting.md](docs/admin/hosting.md)).
+
 ## [0.61.0] - 2026-12-05
 
 ### Changed

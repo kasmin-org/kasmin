@@ -309,6 +309,9 @@ Sekunden liegt, kommt die rote Zeile mit der Benachrichtigung und ihrer Mail:
        (oder: kein Abbruch bis 240 s    → Budget 240 s, nichts rot – die erste war ein Zufall)
 ```
 
+Eine einzelne kurze Messung von **vor dem Update auf 0.61** (sie war damals rot) wird genauso nachgemessen, eine Stunde nach
+ihr; bis dahin nennt die Zeile diese Uhrzeit.
+
 ### Mit oder ohne `proc_open()`
 
 Wo PHP Prozesse starten darf – die Funktion `proc_open()` und ein PHP für die Kommandozeile –, läuft jeder Befehl als **eigener

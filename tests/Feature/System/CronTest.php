@@ -560,6 +560,26 @@ class CronTest extends TestCase
         $this->assertNull($after['request'] ?? null);
     }
 
+    /**
+     * Review after 0.61 (9B): a single short measurement stored by 0.60 has no request "confirm" and no confirm_at. It is
+     * measured again an hour after it – not only with the first quiet call of the next day – and the page names that time,
+     * not "now" over and over.
+     */
+    public function test_a_short_measurement_from_before_the_update_is_measured_again_an_hour_after_it(): void
+    {
+        $this->calls(5);
+        $measuredAt = now()->subMinutes(30);
+        CronBudget::update(['measured' => 12, 'reached' => null, 'measured_at' => $measuredAt->toIso8601String(), 'request' => null, 'requested_by' => null,
+            'history' => [['at' => $measuredAt->toIso8601String(), 'seconds' => 12, 'stopped' => true, 'cap' => 240]]]);
+
+        $this->assertNull(CronBudget::tooShort());
+        $this->assertSame('2027-03-10T10:30:00+00:00', CronBudget::unconfirmedShort()['again_at']->utc()->toIso8601String());
+        $this->assertFalse(CronBudget::measureNow(false), 'not before the hour');
+        $this->travel(30)->minutes();
+        $this->calls(5);
+        $this->assertTrue(CronBudget::measureNow(false), 'an hour after the measurement, the same day');
+    }
+
     /** Review 0.48 / 7A: "php" at the hoster is another version or php-cgi – the tasks run in the call itself, with a warning. */
     public function test_a_wrong_php_for_the_command_line_runs_the_tasks_in_the_call_itself(): void
     {

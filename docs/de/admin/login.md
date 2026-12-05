@@ -153,8 +153,9 @@ Sie bietet diese Wege:
    hat (nur dort gilt er ohnehin). Links in anderen Mails (Rechnung, Newsletter) haben keinen Code; die Seite schlägt stattdessen vor,
    den Link in einem anderen Browser zu öffnen (z. B. in einem privaten Fenster).
 2. **Stattdessen hier in diesem Browser anmelden** (Schaltfläche, POST mit Formular-Token) – **nur, wenn die Anmeldung genau in
-   diesem Browser angefordert wurde** (Entscheidung 19B): z. B. hat Robin die Anmeldemail am gemeinsamen Computer angefordert, an
-   dem Kim noch angemeldet ist, oder sich dort registriert. Kim wird in diesem Browser abgemeldet – die Sitzung und ihr gemerktes
+   diesem Browser angefordert wurde** (Entscheidung 19B): z. B. hat Robin sich mit einem Registrierungsformular am gemeinsamen
+   Computer registriert, an dem Kim noch angemeldet ist, oder dort die Anmeldemail angefordert, bevor Kim sich angemeldet hat (die
+   Anmeldeseite selbst öffnet sich nur, solange niemand angemeldet ist). Kim wird in diesem Browser abgemeldet – die Sitzung und ihr gemerktes
    Gerät enden, das Cookie wird ersetzt – und Robin wird mit dem Link angemeldet. Die Statuszeile sagt *Kim Beispiel wurde
    abgemeldet; jetzt ist Robin Beispiel angemeldet.*
 3. Sonst **Zuerst abmelden**: Ein Link, der in einem anderen Browser geöffnet wird als dem, der ihn angefordert hat, ein Link, den

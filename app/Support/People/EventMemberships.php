@@ -264,15 +264,15 @@ class EventMemberships
     }
 
     /**
-     * A membership of a yearly type changed: the registrations of the person for events that have not begun follow (who is
-     * a member on the first day needs no membership for the duration).
+     * A membership of the person changed: the registrations of the person for events that have not begun follow (who is a
+     * member on the first day needs no membership for the duration). Also after a membership for the duration of another
+     * event (review after 0.61, 4B): when it goes or moves away, one it cut runs to its last day again. Its own registration
+     * is left out (sync() made the change).
      */
     public function memberChanged(Membership $membership): void
     {
-        if (MembershipType::query()->whereKey($membership->membership_type_id)->value('validity') === 'event') {
-            return;
-        }
         Participation::query()->where('person_id', $membership->person_id)->whereIn('status', self::ACCEPTED)
+            ->when($membership->participation_id !== null, fn ($q) => $q->whereKeyNot($membership->participation_id))
             ->whereHas('event', fn ($q) => $q->where('starts_at', '>', now()))->get()->each(fn (Participation $p) => $this->sync($p));
     }
 

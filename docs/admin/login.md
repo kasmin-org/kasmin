@@ -145,8 +145,8 @@ It offers these ways:
    (the code only works there anyway). Links in other mails (invoice, newsletter) have no code; the page suggests opening the link
    in another browser instead (e.g. a private window).
 2. **Log in here in this browser instead** (button, POST with the form token) – **only when the login was requested in this very
-   browser** (decision 19B): e.g. Robin asked for the login mail on the shared computer where Kim is still logged in, or signed up
-   there. Kim is logged out in this browser – the session and its remembered device end, the cookie is replaced – and Robin is
+   browser** (decision 19B): e.g. Robin signed up with a sign-up form on the shared computer where Kim is still logged in, or
+   asked for the login mail there before Kim logged in (the login page itself only opens when nobody is logged in). Kim is logged out in this browser – the session and its remembered device end, the cookie is replaced – and Robin is
    logged in with the link. The status line says *Kim Example was logged out; Robin Example is now logged in.*
 3. Otherwise **Log out first**: a link opened in another browser than the one that asked for it, a link nobody asked for in a
    browser (made by the administration) and the long links of other mails (invoice, newsletter, reminders – limited logins) never

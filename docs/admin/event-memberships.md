@@ -54,7 +54,8 @@ membership, also for the duration of an event*, see [Custom fields](person-field
 another membership covers the first day** – of a yearly type or for another event, also of another type: somebody at two events
 on the same days gets one membership (and pays the fee of each event). **Another membership that begins during the event ends it
 on the day before** – when it is made, when the event is moved and when the other membership is added; when the other one goes
-again, it runs to the last day of the event again. The audit log records *membership.ended_before_other* with the last day, the
+again, it runs to the last day of the event again (for an event that has not begun – also when the other one is the
+membership of another event that is cancelled or moved away). The audit log records *membership.ended_before_other* with the last day, the
 other membership and the event. Example with numbers:
 
 ```text

@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use RuntimeException;
@@ -464,7 +465,9 @@ class CronTest extends TestCase
     public function test_a_hoster_that_stops_calls_before_twenty_seconds_gets_a_red_notice_to_forward(): void
     {
         $this->calls(5);
-        CronBudget::update(['measured' => 14, 'measured_at' => now()->toIso8601String()]);
+        // 9B: confirmed – two measurements in a row stopped below 20 s.
+        $stop = fn (int $seconds, int $hoursAgo) => ['at' => now()->subHours($hoursAgo)->toIso8601String(), 'seconds' => $seconds, 'stopped' => true, 'cap' => 240];
+        CronBudget::update(['measured' => 14, 'measured_at' => now()->toIso8601String(), 'history' => [$stop(14, 0), $stop(13, 1)]]);
         $this->assertSame(['seconds' => 20, 'source' => 'measured'], CronBudget::current(), '14 s minus 10 % would be 12 s');
         $this->assertSame(14, CronBudget::tooShort());
         $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_too_short');
@@ -495,6 +498,66 @@ class CronTest extends TestCase
         $this->assertSame(15, CronBudget::tooShort());
         CronBudget::update(['time_limit' => true]);
         $this->assertNull(CronBudget::tooShort(), 'the call lifts it itself');
+    }
+
+    /** A probe that the hoster stopped after $seconds, read by the next call. */
+    private function stoppedProbe(int $seconds): void
+    {
+        $started = now()->subMinutes(5)->getTimestamp();
+        DB::table('system_meta')->updateOrInsert(['key' => CronBudget::PROBE_KEY], ['created_at' => now(), 'updated_at' => now(),
+            'value' => json_encode(['started' => $started, 'tick' => $started + $seconds, 'cap' => 240])]);
+        CronBudget::readStoppedProbe();
+    }
+
+    /** Decision 9B: a single measurement below 20 s is measured again an hour later; only a confirmation is red and mailed. */
+    public function test_a_single_measurement_below_twenty_seconds_is_measured_again_after_an_hour(): void
+    {
+        Mail::fake();
+        $this->calls(5);
+        $this->admin();
+        $this->stoppedProbe(12);
+        $state = CronBudget::state();
+        $this->assertSame(12, $state['measured'] ?? null);
+        $this->assertSame('confirm', $state['request'] ?? null);
+        $this->assertIsString($state['confirm_at'] ?? null);
+        $this->assertSame('2027-03-10T11:00:00+00:00', Carbon::parse($state['confirm_at'])->utc()->toIso8601String());
+        $this->assertNull(CronBudget::tooShort(), 'not yet');
+        $this->assertSame(12, CronBudget::unconfirmedShort()['seconds'] ?? null);
+        $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_too_short'));
+        $detail = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_budget')['detail'] ?? null;
+        $this->assertIsString($detail);
+        $this->assertStringContainsString('One measurement ended after 12 s', $detail);
+        $this->assertStringContainsString('Kasmin measures again at '.Carbon::parse('2027-03-10 11:00')->isoFormat('LT'), $detail);
+        app(SystemStatus::class)->notify(app(SystemNotifications::class));
+        $this->assertFalse(SystemNotification::query()->where('key', 'cron_too_short')->exists(), 'no mail to the administrators');
+        $this->assertTrue(AuditEvent::query()->where('action', 'system.cron_budget_short_once')->exists());
+
+        // Not before the hour – also not by the first quiet call of the next day.
+        $this->travel(59)->minutes();
+        $this->assertFalse(CronBudget::measureNow(true));
+        $this->travel(1)->minutes();
+        $this->calls(5);
+        $this->assertTrue(CronBudget::measureNow(false), 'an hour later, also in a call that is not quiet');
+
+        // Confirmed: red, and the administrators are told.
+        $this->stoppedProbe(13);
+        $this->assertSame(13, CronBudget::tooShort());
+        $this->assertNull(CronBudget::unconfirmedShort());
+        $confirmed = CronBudget::state();
+        $this->assertNull($confirmed['request'] ?? null);
+        $this->assertSame('error', collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_too_short')['status'] ?? null);
+        app(SystemStatus::class)->notify(app(SystemNotifications::class));
+        $this->assertNull(SystemNotification::query()->where('key', 'cron_too_short')->value('resolved_at'));
+
+        // Not confirmed: the second measurement reaches 33 s – nothing red, no new measurement waits.
+        CronBudget::update(['history' => [], 'measured' => null]);
+        $this->stoppedProbe(9);
+        $this->travel(61)->minutes();
+        $this->stoppedProbe(33);
+        $this->assertNull(CronBudget::tooShort());
+        $this->assertNull(CronBudget::unconfirmedShort());
+        $after = CronBudget::state();
+        $this->assertNull($after['request'] ?? null);
     }
 
     /** Review 0.48 / 7A: "php" at the hoster is another version or php-cgi – the tasks run in the call itself, with a warning. */

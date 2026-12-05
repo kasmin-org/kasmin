@@ -26,6 +26,10 @@ use Throwable;
  * its mark was not removed, and it gave no sign of life for 90 s – review 0.48 / 8A: a call that is still busy with one long
  * task is no stop) – unless the last measurement is less than an hour old –, and when an administrator asks for it on the
  * system page ("Measure now", with the next call). A change of the budget is written to the audit log.
+ *
+ * A single measurement below MIN_SECONDS is not trusted (decision 9B): something else may have ended the probe (a restart of
+ * PHP-FPM). Kasmin measures again an hour later (request "confirm"); only when that measurement is below MIN_SECONDS as well
+ * does tooShort() report it – red on the system status and a mail to the administrators.
  */
 final class CronBudget
 {
@@ -77,7 +81,7 @@ final class CronBudget
      * What is stored: measured (seconds until the hoster stopped a call, or null), reached (the cap the probe reached without
      * being stopped, or null), measured_at, history (newest first: at, seconds, stopped, cap), budget and source (of the last
      * call, for the audit log), max_execution_time and time_limit (as the last call saw them), mode (processes, in_process),
-     * request (manual, stopped: measure with the next call), requested_by.
+     * request (manual, stopped: measure with the next call; confirm: measure again from confirm_at, 9B), requested_by.
      *
      * @return array<string, mixed>
      */
@@ -197,12 +201,60 @@ final class CronBudget
     public static function tooShort(?array $state = null): ?int
     {
         $state ??= self::state();
-        if (isset($state['measured']) && (int) $state['measured'] < self::MIN_SECONDS) {
+        // 9B: confirmed by the measurement before it – both stopped by the hoster below MIN_SECONDS.
+        if (isset($state['measured']) && (int) $state['measured'] < self::MIN_SECONDS && self::shortStops($state) >= 2) {
             return (int) $state['measured'];
         }
         $limit = (int) ($state['max_execution_time'] ?? 0);
 
         return $limit > 0 && $limit < self::MIN_SECONDS && ! ($state['time_limit'] ?? true) ? $limit : null;
+    }
+
+    /**
+     * A single measurement below MIN_SECONDS that waits for its confirmation (9B): the seconds and when Kasmin measures again;
+     * null otherwise.
+     *
+     * @param  array<string, mixed>|null  $state
+     * @return array{seconds: int, again_at: Carbon}|null
+     */
+    public static function unconfirmedShort(?array $state = null): ?array
+    {
+        $state ??= self::state();
+        $measured = is_numeric($state['measured'] ?? null) ? (int) $state['measured'] : null;
+        if ($measured === null || $measured >= self::MIN_SECONDS || self::shortStops($state) >= 2) {
+            return null;
+        }
+
+        return ['seconds' => $measured, 'again_at' => self::confirmAt($state)];
+    }
+
+    /**
+     * How many measurements in a row, from the newest, the hoster stopped below MIN_SECONDS.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private static function shortStops(array $state): int
+    {
+        $count = 0;
+        foreach ((array) ($state['history'] ?? []) as $measurement) {
+            $seconds = is_array($measurement) && is_numeric($measurement['seconds'] ?? null) ? (int) $measurement['seconds'] : self::MIN_SECONDS;
+            if (! is_array($measurement) || ($measurement['stopped'] ?? false) !== true || $seconds >= self::MIN_SECONDS) {
+                break;
+            }
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * When the confirmation of a short measurement is due (9B); now when unknown.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private static function confirmAt(array $state): Carbon
+    {
+        return is_string($state['confirm_at'] ?? null) ? Carbon::parse($state['confirm_at']) : now();
     }
 
     /** Asks for a measurement with the next call of the cron job (the button on the system page, administrators). */
@@ -222,6 +274,10 @@ final class CronBudget
             return false;
         }
         $state = self::state();
+        if (($state['request'] ?? null) === 'confirm') {
+            // 9B: a measurement below MIN_SECONDS is measured again an hour later – not earlier, also not by the daily one.
+            return ! now()->isBefore(self::confirmAt($state));
+        }
         if (($state['request'] ?? null) !== null) {
             return true;
         }
@@ -268,7 +324,12 @@ final class CronBudget
         $state = self::state();
         $history = array_slice([['at' => now()->toIso8601String(), 'seconds' => $seconds, 'stopped' => $stopped, 'cap' => $cap], ...(array) ($state['history'] ?? [])], 0, self::HISTORY);
         $state = array_replace($state, ['measured' => $stopped ? max(1, $seconds) : null, 'reached' => $stopped ? null : $cap, 'measured_at' => now()->toIso8601String(),
-            'history' => $history, 'request' => null, 'requested_by' => null]);
+            'history' => $history, 'request' => null, 'requested_by' => null, 'confirm_at' => null]);
+        // 9B: the first measurement below MIN_SECONDS is measured again an hour later before it counts (tooShort()).
+        if (self::shortStops($state) === 1) {
+            $state = array_replace($state, ['request' => 'confirm', 'confirm_at' => now()->addSeconds(self::REMEASURE_AFTER)->toIso8601String()]);
+            Audit::record('system.cron_budget_short_once', null, null, ['seconds' => $seconds], 'system');
+        }
         self::update($state);
         self::noteBudget($state);
     }

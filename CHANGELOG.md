@@ -113,6 +113,11 @@ Decisions of the product owner on memberships, installation, the cron job and lo
   to a request to GitHub, so a stranger cannot use up the 60 requests per hour of the shared IP address. Once the database has
   answered, the session keeps it for the rest of the 60 minutes and shows the full list
   ([installation.md](docs/admin/installation.md#the-release-list-and-the-limit-of-github)).
+- **One measurement of the cron job below 20 s is measured again an hour later (9B).** Only when the second measurement is below
+  20 s too does the system status show the red line *the hoster stops calls too early* and the administrators get the
+  notification with its mail; until then the line *Cron job: time budget* names the short measurement and the time of the next
+  one (audit `system.cron_budget_short_once`). The daily measurement does not come earlier
+  ([hosting.md](docs/admin/hosting.md#a-hoster-that-stops-calls-before-20-seconds)).
 
 ## [0.59.1] - 2026-12-05
 

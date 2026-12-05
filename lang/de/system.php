@@ -229,6 +229,7 @@ return [
         'requested' => 'Die Messung läuft mit dem nächsten Aufruf des Cronjobs.',
         'pending_manual' => 'Messung angefordert: läuft mit dem nächsten Aufruf des Cronjobs.',
         'pending_stopped' => 'Ein Aufruf wurde unerwartet abgebrochen: Der nächste misst neu.',
+        'short_once' => 'Eine Messung endete nach :seconds s, unter den :minimum s, die Kasmin mindestens braucht. Kasmin misst um :time nach; erst wenn auch diese Messung unter :minimum s liegt, zeigt diese Seite es rot an und die Administratorinnen und Administratoren bekommen eine Mail (die erste kann auch etwas anderes beendet haben, z. B. ein Neustart von PHP).',
         'too_short_label' => 'Cronjob: Hoster bricht Aufrufe zu früh ab',
         'too_short' => 'Der Hoster bricht einen Aufruf des Cronjobs nach :seconds s ab – Kasmin braucht mindestens :minimum s je Aufruf (Mindestanforderungen). Mails, Importe und PDFs gehen dann nur in sehr kleinen Schritten weiter, und Aufrufe werden mitten in der Arbeit abgebrochen. Bitte leiten Sie den Text unten an Ihren Hoster weiter.',
         'forward_show' => 'Text für den Hoster',

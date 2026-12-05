@@ -229,6 +229,7 @@ return [
         'requested' => 'The measurement runs with the next call of the cron job.',
         'pending_manual' => 'Measurement asked for: runs with the next call of the cron job.',
         'pending_stopped' => 'A call was stopped unexpectedly: the next one measures again.',
+        'short_once' => 'One measurement ended after :seconds s, below the :minimum s Kasmin needs at least. Kasmin measures again at :time; only if that measurement is below :minimum s too does this page show it in red and the administrators get a mail (something else, e.g. a restart of PHP, may have ended the first one).',
         'too_short_label' => 'Cron job: the hoster stops calls too early',
         'too_short' => 'The hoster stops a call of the cron job after :seconds s – Kasmin needs at least :minimum s per call (minimum requirements). Mails, imports and PDFs then go on in very small steps, and calls are stopped in the middle of their work. Please forward the text below to your hoster.',
         'forward_show' => 'Text for the hoster',

@@ -133,7 +133,10 @@ class SystemStatus
         $checks[] = [
             'key' => 'cron_budget', 'label' => __('system.cron_budget.label'), 'url' => self::docsUrl('admin/hosting'),
             'status' => $budget['source'] === 'start' ? 'info' : 'ok',
-            'detail' => self::budgetText($budget).($budget['mode'] !== null ? ' '.__('system.cron_budget.mode_'.$budget['mode']) : ''),
+            'detail' => self::budgetText($budget).($budget['mode'] !== null ? ' '.__('system.cron_budget.mode_'.$budget['mode']) : '')
+                // 9B: a single measurement below 20 s is measured again before it counts.
+                .(($once = CronBudget::unconfirmedShort()) !== null ? ' '.__('system.cron_budget.short_once', ['seconds' => $once['seconds'], 'minimum' => CronBudget::MIN_SECONDS,
+                    'time' => $once['again_at']->isoFormat('LT')]) : ''),
         ];
         // Review 0.48 / 5B: a hoster that stops a call before 20 s does not meet the minimum requirements – red, with a text to
         // forward to the hoster.

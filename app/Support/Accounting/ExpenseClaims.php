@@ -257,7 +257,9 @@ class ExpenseClaims
                     + $this->entry($claim, 'expense', today(), 'approved', $by), $lines);
                 $reversal->forceFill(['reverses_id' => $entry->id])->save();
             }
-            $claim->forceFill(['status' => 'submitted', 'decided_by_id' => null, 'decided_at' => null])->save();
+            // 78B (package 12c): a claim of an event forgets the cost centre of the first approval, so the new approval follows the
+            // series of the event as it is now (it may have got its own cost centre since, PR2/73B); the account stays.
+            $claim->forceFill(['status' => 'submitted', 'decided_by_id' => null, 'decided_at' => null] + ($claim->event_id !== null ? ['cost_center_id' => null] : []))->save();
 
             return $entry?->number;
         });

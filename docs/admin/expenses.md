@@ -230,7 +230,10 @@ receipt – is corrected with **Cancel approval** in its row (package 08, BH4):
 
 - the expense is booked the other way round **today** (*Expenses to pay back* of the person / the expense account, in the cost
   centre of the approval; today needs an open period);
-- the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it;
+- the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it. A claim **with an
+  event** forgets the cost centre of the first approval (package 12c, 78B): the new approval follows the series of the event as it
+  is now – e.g. the series got its own cost centre since ([A series that gets a cost centre later](accounting.md#a-series-that-gets-a-cost-centre-later)).
+  The account stays; a claim without an event keeps its cost centre;
 - a reason is optional and goes into the audit log (`expense_claim.approval_cancelled` with the number of the booking);
 - the person gets a **short mail** (package 12c, 74B), as for the approval – *Your expense claim is being checked again*: "The
   approval of your expense claim of 02/07/2027 over 61.70 (Craft material) has been taken back. The claim is being checked again;

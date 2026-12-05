@@ -6,6 +6,9 @@ use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
+use App\Models\CostCenter;
+use App\Models\Event;
+use App\Models\EventSeries;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
 use App\Models\OutgoingMail;
@@ -184,6 +187,40 @@ class ExpenseCorrectionsTest extends TestCase
         $this->claims->approve($bank, $this->bo);
         $this->claims->payOut([$bank->refresh()], Account::system('bank'), '2027-07-15', 'transferred', false, $this->toni);
         $this->assertThrows(fn () => $this->claims->cancelCashPayout($bank->refresh(), $this->bo), AccountingException::class, 'use Payout came back');
+    }
+
+    public function test_after_taking_back_an_approval_a_claim_of_an_event_follows_its_series(): void
+    {
+        // 78B (package 12c): Kim's claim for the alumni weekend was approved while its series had no cost centre ("General").
+        // The series got "Alumni" since; the approval is taken back – the new approval books on "Alumni", not on "General" again.
+        // A claim without an event keeps the cost centre of its first approval.
+        Settings::set('use_cost_centers', '1');
+        $series = EventSeries::query()->create(['name' => 'Alumni weekend']);
+        $event = Event::query()->create(['title' => 'Alumni weekend 2027', 'starts_at' => '2027-07-03 10:00', 'ends_at' => '2027-07-04 16:00', 'event_series_id' => $series->id]);
+        $claim = $this->claims->submit($this->kim, ['date' => '2027-07-02', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'event_id' => $event->id,
+            'account_id' => Account::query()->where('name', 'Material')->firstOrFail()->id], $this->toni);
+        $plain = $this->claim(1250, 'Stamps');
+        $this->claims->approve($claim, $this->bo);
+        $this->claims->approve($plain, $this->bo);
+        $general = CostCenter::default();
+        $this->assertSame([$general->id, $general->id], [$claim->refresh()->cost_center_id, $plain->refresh()->cost_center_id]);
+
+        $alumni = CostCenter::query()->create(['name' => 'Alumni', 'carries' => true]);
+        $series->forceFill(['cost_center_id' => $alumni->id])->save();
+        $this->claims->cancelApproval($claim, $this->bo);
+        $this->claims->cancelApproval($plain, $this->bo);
+        $this->assertSame([null, $general->id], [$claim->refresh()->cost_center_id, $plain->refresh()->cost_center_id]);
+        $this->assertSame(Account::query()->where('name', 'Material')->value('id'), $claim->account_id, 'the account stays');
+
+        // The form of the approval proposes no cost centre; approved without one, the claim follows the series.
+        $this->actingAs($this->bo)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->mountTableAction('approve', $claim)->assertTableActionDataSet(['cost_center_id' => null]);
+        $this->claims->approve($claim->refresh(), $this->bo);
+        $this->claims->approve($plain->refresh(), $this->bo);
+        $this->assertSame([$alumni->id, $general->id], [$claim->refresh()->cost_center_id, $plain->refresh()->cost_center_id]);
+        $line = JournalEntry::query()->where('kind', 'expense')->where('source_id', $claim->id)->whereNull('reverses_id')->whereDoesntHave('reversal')->sole()
+            ->lines()->where('debit_cents', 6170)->sole();
+        $this->assertSame($alumni->id, $line->cost_center_id);
     }
 
     public function test_the_person_gets_a_short_mail_when_an_approval_or_a_cash_payout_is_cancelled(): void

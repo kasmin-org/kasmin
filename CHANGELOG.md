@@ -130,6 +130,9 @@ Decisions of the product owner on the accounting, the imports and the documentat
   /event-series/{id}` (MCP `update_event_series`): when the moves of a series that gets a cost centre are refused, the new name and a
   new cost centre *with the name of the series* are not saved either; before, the name was saved first
   ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+- **After *Cancel approval* a claim of an event follows its series again (78B).** The cost centre of the first approval is cleared
+  (the account stays), so the new approval books on the cost centre of the series as it is now – e.g. after the series got its own;
+  a claim without an event keeps its cost centre ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
 
 ## [0.60.0] - 2026-12-05
 

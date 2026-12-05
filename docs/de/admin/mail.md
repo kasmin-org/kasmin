@@ -127,6 +127,12 @@ erziehungsberechtigte Person nennen sie die Kinder, z. B. „das Sicherheitsblat
 Sicherheitsblatt. Installationen, die diese Vorlagen schon haben, sehen den neuen Text als *Neuer Standard* und übernehmen
 ihn, wenn sie wollen (siehe *Mit Standard vergleichen* unten).
 
+Bis 0.52 versprachen die Vorlagen *Sicherheitsblatt ausfüllen* und *Sicherheitsblatt jährlich bestätigen* eine Bestätigung
+„mit einem Klick“, die das Portal nicht mehr anbietet (das Blatt ist vorausgefüllt und wird nach einem Blick auf alles unten
+bestätigt). Das Update gibt diesen beiden Vorlagen den aktuellen Standardtext, wenn ihr Text noch genau der alte Standard ist
+(Deutsch oder Englisch); der alte Text bleibt als Version und lässt sich wiederherstellen. Eine Vorlage, die Ihre Organisation
+geändert hat, bleibt, wie sie ist – prüfen Sie sie selbst auf „mit einem Klick“.
+
 Erlaubt sind `{% if %}`, `{% for %}`, `{% set %}` und die Filter `upper`, `lower`, `capitalize`, `title`, `default`,
 `join`, `length`, `first`, `last`, `trim`, `nl2br`.
 

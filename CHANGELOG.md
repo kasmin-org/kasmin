@@ -133,6 +133,18 @@ Decisions of the product owner on memberships, installation, the cron job and lo
   link for demo.example.org* / *Bestätigungs-Link für demo.example.org* (before: *Please confirm your registration –
   &lt;organisation&gt;*), like the mail with a code ([registration.md](docs/admin/registration.md#confirming-a-sign-up-legal-guardians)).
 
+<!-- package 12b decisions -->
+
+Decisions of the product owner on mails, forms and the portal (11B, 12B, 14B, 40B, 45B, 46B, 61B) and the age next to the birth
+date.
+
+### Changed (package 12b)
+
+- **The safety sheet mails lose the promise of "one click" where they are unchanged (11B).** The update gives the templates *Fill in
+  the safety sheet* and *Yearly confirmation of the safety sheet* the current standard text (check and confirm the prefilled
+  sheet) where their text is still exactly the old standard of up to 0.52 (German or English); the old text stays as a version.
+  A changed template stays ([mail.md](docs/admin/mail.md#templates)).
+
 ## [0.59.1] - 2026-12-05
 
 ### Fixed

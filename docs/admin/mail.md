@@ -126,6 +126,12 @@ e.g. "the safety sheet of Ann and Ben". With the installation template *Club wit
 speak of the details "in the form *Emergency contact and health*" instead of the safety sheet. Installations that already
 have these templates see the new text as *New standard* and take it over when they want (see *Compare with standard* below).
 
+Up to 0.52 the templates *Fill in the safety sheet* and *Yearly confirmation of the safety sheet* promised to confirm "with
+one click", which the portal no longer offers (the sheet is prefilled and confirmed at the bottom after a look at everything).
+The update gives these two templates the current standard text where their text is still exactly the old standard (German or
+English); the old text stays as a version and can be restored. A template your organisation changed stays as it is – check it
+for "one click" yourself.
+
 Allowed: `{% if %}`, `{% for %}`, `{% set %}` and the filters `upper`, `lower`, `capitalize`, `title`, `default`,
 `join`, `length`, `first`, `last`, `trim`, `nl2br`.
 

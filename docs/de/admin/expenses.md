@@ -246,8 +246,9 @@ der erst nach der Eröffnung eingereicht wird, wird wie üblich gebucht, am Tag 
 Eine freigegebene Auslage, die **noch nicht ausbezahlt** ist – irrtümlich freigegeben, auf das falsche Konto oder die falsche
 Kostenstelle, oder zweimal für denselben Beleg –, korrigiert **Freigabe stornieren** in ihrer Zeile (Paket 08, BH4):
 
-- der Aufwand wird **heute** in die Gegenrichtung gebucht (*Offene Auslagen* der Person an das Aufwandskonto, in der Kostenstelle der
-  Freigabe; heute braucht eine offene Periode);
+- der Aufwand wird **heute** in die Gegenrichtung gebucht (*Offene Auslagen* der Person an das Aufwandskonto, in der Kostenstelle, auf
+  der die Zeile jetzt steht – der der Freigabe oder der, auf die ihre Reihe sie inzwischen umgebucht hat, PR2/73B; heute braucht eine
+  offene Periode);
 - die Auslage ist wieder **eingereicht**: neu freigeben – auch auf ein anderes Konto, eine andere Kostenstelle oder einen anderen Tag –
   oder ablehnen. Eine Auslage **mit Veranstaltung** vergisst die Kostenstelle der ersten Freigabe (Paket 12c, 78B): Die neue Freigabe
   folgt der Reihe der Veranstaltung, wie sie jetzt ist – z. B. hat die Reihe inzwischen eine eigene Kostenstelle bekommen

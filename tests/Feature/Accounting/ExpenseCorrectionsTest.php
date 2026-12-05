@@ -18,10 +18,12 @@ use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Periods;
+use App\Support\Accounting\SeriesCostCenter;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -221,6 +223,33 @@ class ExpenseCorrectionsTest extends TestCase
         $line = JournalEntry::query()->where('kind', 'expense')->where('source_id', $claim->id)->whereNull('reverses_id')->whereDoesntHave('reversal')->sole()
             ->lines()->where('debit_cents', 6170)->sole();
         $this->assertSame($alumni->id, $line->cost_center_id);
+    }
+
+    public function test_an_approval_taken_back_after_its_series_moved_its_lines_leaves_no_rest_on_the_old_cost_centre(): void
+    {
+        // Review of package 12c (78B with PR2/73B): Kim's claim was approved on "General" while the series had no cost centre; the
+        // series then got "Alumni" through the preview, which moved the line onto "Alumni". Taking the approval back must reverse
+        // it where it is now ("Alumni") – reversed on "General", the new approval (on "Alumni", 78B) left General at -61.70 and
+        // Alumni at 123.40.
+        Settings::set('use_cost_centers', '1');
+        $series = EventSeries::query()->create(['name' => 'Alumni weekend']);
+        $event = Event::query()->create(['title' => 'Alumni weekend 2027', 'starts_at' => '2027-07-03 10:00', 'ends_at' => '2027-07-04 16:00', 'event_series_id' => $series->id]);
+        $claim = $this->claims->submit($this->kim, ['date' => '2027-07-02', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'event_id' => $event->id,
+            'account_id' => Account::query()->where('name', 'Material')->firstOrFail()->id], $this->toni);
+        $this->claims->approve($claim, $this->bo);
+        $general = CostCenter::default();
+        $alumni = CostCenter::query()->create(['name' => 'Alumni', 'carries' => true]);
+        $this->assertSame(1, app(SeriesCostCenter::class)->assign($series, $alumni, true, $this->bo)['lines']);
+
+        $this->claims->cancelApproval($claim->refresh(), $this->bo);
+        $this->claims->approve($claim->refresh(), $this->bo);
+        $material = Account::query()->where('name', 'Material')->value('id');
+        $on = function (CostCenter $center) use ($material): int {
+            $lines = DB::table('journal_lines')->where('account_id', $material)->where('cost_center_id', $center->id);
+
+            return (int) (clone $lines)->sum('debit_cents') - (int) (clone $lines)->sum('credit_cents');
+        };
+        $this->assertSame([0, 6170], [$on($general), $on($alumni)]);
     }
 
     public function test_the_person_gets_a_short_mail_when_an_approval_or_a_cash_payout_is_cancelled(): void

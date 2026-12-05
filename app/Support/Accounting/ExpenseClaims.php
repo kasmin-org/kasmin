@@ -250,8 +250,9 @@ class ExpenseClaims
                 ->whereNull('reverses_id')->whereDoesntHave('reversal')->lockForUpdate()->first();
             if ($entry !== null) {
                 // A deferred line goes back to its real account: the rule of the deferral applies again today (as Journal::reverse).
+                // It is taken back on the cost centre it is on now: a series that got (another) cost centre since moved it (PR2/73B).
                 $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents,
-                    'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
+                    'credit' => $l->debit_cents, 'cost_center' => $this->costCenterNow($l, $entry), 'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
                 $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
                     'text' => mb_substr(self::text('entry.approval_cancelled', ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose, 'number' => (string) $entry->number]), 0, 250)]
                     + $this->entry($claim, 'expense', today(), 'approved', $by), $lines);
@@ -752,6 +753,42 @@ class ExpenseClaims
 
             return $made;
         });
+    }
+
+    /**
+     * The cost centre a line of an event is on now. A series that gets (another) cost centre moves the lines of its events in open
+     * periods by bookings of the kind cost_center_move (PR2, 73B; also Q38, Q45) – the line itself keeps the old one. Taking an
+     * approval back on the old one would leave the old cost centre below zero and, approved again on the new one (78B), the new one
+     * with the amount twice (review of package 12c):
+     *
+     *   approved on General 61.70 ─► series gets Alumni: move General -61.70 / Alumni +61.70
+     *   taken back on General: General -61.70, Alumni 61.70 ─► approved again on Alumni: Alumni 123.40   (wrong)
+     *   taken back on Alumni:  General 0,      Alumni 0      ─► approved again on Alumni: Alumni 61.70    (right)
+     *
+     * A move of the same event and account from that cost centre after the approval – in the period of the line (a deposit still
+     * deferred moves in a later one) – took it along; followed from move to move (also back again).
+     */
+    private function costCenterNow(JournalLine $line, JournalEntry $entry): ?int
+    {
+        $center = $line->cost_center_id;
+        if ($center === null || $line->event_id === null) {
+            return $center;
+        }
+        $period = $line->deferred_account_id === null ? Period::of($entry->date) : null;
+        $after = $entry->id;
+        while (true) { // the moves come one after the other (a larger id each time), so this ends
+            $moves = JournalLine::query()->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+                ->where('journal_entries.kind', CostCenterMoves::KIND)->where('journal_entries.id', '>', $after)
+                ->where('journal_lines.event_id', $line->event_id)->where('journal_lines.account_id', $line->account_id)
+                ->when($line->deferred_account_id === null, fn ($q) => $q->whereNull('journal_lines.deferred_account_id'), fn ($q) => $q->where('journal_lines.deferred_account_id', $line->deferred_account_id))
+                ->when($period !== null, fn ($q) => $q->whereDate('journal_entries.date', '>=', $period->starts_on)->whereDate('journal_entries.date', '<=', $period->ends_on));
+            $move = (clone $moves)->where('journal_lines.cost_center_id', $center)->orderBy('journal_entries.id')->value('journal_entries.id');
+            $to = $move !== null ? (clone $moves)->where('journal_entries.id', $move)->where('journal_lines.cost_center_id', '!=', $center)->orderBy('journal_lines.id')->value('journal_lines.cost_center_id') : null;
+            if ($to === null) {
+                return $center;
+            }
+            [$center, $after] = [(int) $to, (int) $move];
+        }
     }
 
     private function has(ExpenseClaim $claim, string $kind): bool

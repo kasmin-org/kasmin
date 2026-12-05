@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Reports;
 
+use App\Filament\Pages\PrivacyPage;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Automation;
@@ -21,7 +22,6 @@ use App\Support\People\EmergencyContacts;
 use App\Support\People\Guardianships;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
-use App\Filament\Pages\PrivacyPage;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -214,7 +214,7 @@ class PrivacyTest extends TestCase
         $this->assertSame(['Gran Ash'], $kim->emergencyContacts()->pluck('name')->all());
         $notice = \DB::table('notification_events')->where('topic', 'safety_updates')->sole();
         $this->assertSame('An emergency contact of Kim Ash was removed: the person was anonymised. Please ask Alex Ash (legal guardian) for another one.', $notice->summary);
-        $this->assertStringNotContainsString('Sam', (string) $notice->summary);
+        $this->assertStringNotContainsString('Sam', $notice->summary);
     }
 
     public function test_retention_deletes_old_safety_sheets_only(): void

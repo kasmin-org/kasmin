@@ -201,6 +201,21 @@ guardian saves the contacts in the portal, each contact keeps its note: the stor
 else the same name, else the same phone number. Example: the office notes "only reachable in the afternoon" for Grandma; Alex
 changes Grandma's phone number in the portal – the note stays, and Alex never sees it. A note sent from the portal is ignored.
 
+**A contact without a phone number is asked for it** (review 0.44, 10A; package 09). The phone number stays required. Contacts
+made before without one – e.g. the other legal guardian with only an e-mail address from the change to one legal guardian in
+0.44 – show *Please add a phone number: an emergency contact needs one.* at the field on the page *Emergency contacts*, and the
+start page of the portal lists the task *Please add the phone number of the emergency contact Robin Birch*. Saving the contacts
+again requires the number; the e-mail address stays.
+
+**A contact made from a person stays linked to it** (review 0.44, 8B; package 09): the other legal guardian, when a child got
+exactly one legal guardian (the update links such contacts: a former legal guardian of the child with exactly the name of the
+contact, else exactly one person with its e-mail address and name). Saving the contacts again keeps the link with the contact of
+the same name or e-mail address. The **copy of the data** of that person lists where it is an emergency contact
+(`emergency_contact_of`: child, name, relation, phone, e-mail address). When the person is **anonymised**, the contact is
+removed from the child – it would name somebody who no longer exists – and the administration gets a notice (notice *Safety sheets*,
+without the name of the anonymised person): *An emergency contact of Kim Ash was removed: the person was anonymised. Please ask
+Alex Ash (legal guardian) for another one.*
+
 Since package 02c the legal guardian also keeps the contacts **in the safety sheet itself**, as a numbered list: 1. itself
 (fixed), then the contacts of the child and its own ones, with *Applies to all my children* to choose where a contact
 belongs (shown with two or more children). The **relation** is a choice with suggestions (*legal guardian, grandparent,

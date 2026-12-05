@@ -286,6 +286,20 @@ Small items from the reviews.
   deleted; its line now also goes from a first instalment that is not paid back – the correction of a deposit of 50.00 + 5.00
   holds 50.00. Cancelled on or after the first day the fee stays as before
   ([event-memberships.md](docs/admin/event-memberships.md#the-fee-on-the-invoice)).
+- **A legal guardian of children is not anonymised (review 0.44, 4B).** The children would have no legal guardian afterwards:
+  the privacy page, REST and MCP refuse it (also in the preview, `refused`) and name the children and the way – first *Change
+  the legal guardian* on the page of each child. A guardianship ends by itself at the age set for it
+  ([privacy.md](docs/admin/privacy.md#deletion-requests)).
+- **Emergency contacts without a phone number are asked for it (review 0.44, 10A).** The portal shows the task "Please add the
+  phone number of the emergency contact …" and a hint at the field; saving requires the number
+  ([families.md](docs/admin/families.md#emergency-contacts)).
+- **The import keeps the legal guardian of a family when the rows name them in another order (review 0.44, 12A).** Row 1 *Alex,
+  Sam*, row 2 *Sam, Alex*: an e-mail address or phone of a legal guardian joins the rows whichever column it is in, both children
+  get Alex, Sam becomes the emergency contact of both ([import.md](docs/admin/import.md#recognising-families)).
+- **An emergency contact made from a person stays linked to it (review 0.44, 8B).** New column
+  `emergency_contacts.from_person_id`; the update links the contacts made by the change to one legal guardian. The copy of the data
+  of the person lists them (`emergency_contact_of`); anonymising the person removes them from the children and tells the
+  administration without naming the person ([families.md](docs/admin/families.md#emergency-contacts)).
 
 ### Fixed (package 09)
 

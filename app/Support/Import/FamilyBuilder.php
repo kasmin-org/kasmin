@@ -104,7 +104,7 @@ class FamilyBuilder
             foreach ($this->links($row, $withAddress, $withNames) as $reason => $value) {
                 // The e-mail address or phone of a legal guardian links the rows whichever column it is in (review 0.44, 12A:
                 // row 1 Alex, Sam – row 2 Sam, Alex is one family).
-                $key = (string) preg_replace('/ [12]$/', ' of a legal guardian', $reason).'|'.$value;
+                $key = preg_replace('/ [12]$/', ' of a legal guardian', $reason).'|'.$value;
                 if (isset($seen[$key])) {
                     $a = $this->find($parents, $i);
                     $b = $this->find($parents, $seen[$key]);

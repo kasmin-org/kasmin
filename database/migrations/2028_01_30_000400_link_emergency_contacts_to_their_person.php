@@ -26,24 +26,37 @@ return new class extends Migration
                 $table->foreignId('from_person_id')->nullable()->constrained('people')->nullOnDelete();
             });
         }
-        $name = fn (object $p): string => mb_strtolower(trim($p->first_name.' '.$p->last_name));
-        DB::table('emergency_contacts')->whereNull('from_person_id')->orderBy('id')->chunkById(500, function ($contacts) use ($name) {
+        $text = function (object $row, string $key): string {
+            $values = (array) $row;
+
+            return isset($values[$key]) && is_scalar($values[$key]) ? trim((string) $values[$key]) : '';
+        };
+        $named = fn (object $p, string $wanted): bool => mb_strtolower(trim($text($p, 'first_name').' '.$text($p, 'last_name'))) === $wanted;
+        DB::table('emergency_contacts')->whereNull('from_person_id')->orderBy('id')->chunkById(500, function ($contacts) use ($text, $named) {
             foreach ($contacts as $contact) {
-                $wanted = mb_strtolower(trim((string) $contact->name));
+                $wanted = mb_strtolower($text($contact, 'name'));
+                $email = mb_strtolower($text($contact, 'email'));
+                $child = (int) $text($contact, 'person_id');
                 $found = [];
                 if (Schema::hasTable('guardianships')) {
-                    $former = DB::table('guardianships')->where('child_id', $contact->person_id)->pluck('guardian_id');
-                    $found = DB::table('people')->whereIn('id', $former)->whereNull('anonymised_at')->get(['id', 'first_name', 'last_name'])
-                        ->filter(fn (object $p) => $name($p) === $wanted)->pluck('id')->all();
+                    $former = DB::table('guardianships')->where('child_id', $child)->pluck('guardian_id');
+                    foreach (DB::table('people')->whereIn('id', $former)->whereNull('anonymised_at')->get(['id', 'first_name', 'last_name']) as $p) {
+                        if ($named($p, $wanted)) {
+                            $found[] = (int) $text($p, 'id');
+                        }
+                    }
                 }
-                if ($found === [] && is_string($contact->email) && $contact->email !== '' && Schema::hasTable('contact_points')) {
-                    $owners = DB::table('contact_points')->where('type', 'email')->where('value', mb_strtolower($contact->email))->pluck('person_id');
-                    $found = DB::table('people')->whereIn('id', $owners)->whereNull('anonymised_at')->get(['id', 'first_name', 'last_name'])
-                        ->filter(fn (object $p) => $name($p) === $wanted)->pluck('id')->all();
+                if ($found === [] && $email !== '' && Schema::hasTable('contact_points')) {
+                    $owners = DB::table('contact_points')->where('type', 'email')->where('value', $email)->pluck('person_id');
+                    foreach (DB::table('people')->whereIn('id', $owners)->whereNull('anonymised_at')->get(['id', 'first_name', 'last_name']) as $p) {
+                        if ($named($p, $wanted)) {
+                            $found[] = (int) $text($p, 'id');
+                        }
+                    }
                 }
-                $found = array_values(array_unique(array_map(intval(...), $found)));
-                if (count($found) === 1 && $found[0] !== (int) $contact->person_id) {
-                    DB::table('emergency_contacts')->where('id', $contact->id)->update(['from_person_id' => $found[0]]);
+                $found = array_values(array_unique($found));
+                if (count($found) === 1 && $found[0] !== $child) {
+                    DB::table('emergency_contacts')->where('id', $text($contact, 'id'))->update(['from_person_id' => $found[0]]);
                 }
             }
         });

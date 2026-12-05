@@ -49,7 +49,7 @@ class EmergencyContacts
             $links = $stored->filter(fn (EmergencyContact $c) => $c->from_person_id !== null);
             $stored->each(fn (EmergencyContact $c) => $c->delete());
             foreach ($rows as $sort => $row) {
-                $link = $links->first(fn (EmergencyContact $c) => mb_strtolower(trim($c->name)) === mb_strtolower((string) $row['name']))
+                $link = $links->first(fn (EmergencyContact $c) => mb_strtolower(trim($c->name)) === mb_strtolower(is_string($row['name']) ? $row['name'] : ''))
                     ?? ($row['email'] !== null ? $links->first(fn (EmergencyContact $c) => mb_strtolower((string) $c->email) === $row['email']) : null);
                 if ($link !== null) {
                     $links = $links->reject(fn (EmergencyContact $c) => $c->is($link));

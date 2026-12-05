@@ -693,6 +693,9 @@ class ApiParityTest extends TestCase
         $anonymise = "/api/v1/people/{$ann->public_id}/anonymise";
         $this->withToken($read)->postJson($anonymise, ['reason' => 'Asked for it'])->assertForbidden();
         $this->withToken($write)->postJson($anonymise, [])->assertUnprocessable()->assertJsonValidationErrors('reason');
+        // Review 0.44, 4B: not while it is the legal guardian of Cleo; the guardianship ends first.
+        $this->withToken($write)->postJson($anonymise, ['preview' => true])->assertOk()->assertJsonCount(1, 'data.refused');
+        DB::table('guardianships')->where('guardian_id', $ann->id)->update(['ends_on' => now()->subDay()->toDateString()]);
         $this->withToken($write)->postJson($anonymise, ['preview' => true])->assertOk()->assertJsonPath('data.anonymised', false)->assertJsonPath('data.plan.delete.contact_points', 1)->assertJsonPath('data.refused', []);
         $this->assertNull($ann->refresh()->getAttribute('anonymised_at'));
         $role = $ann->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);

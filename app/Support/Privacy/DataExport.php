@@ -3,9 +3,9 @@
 namespace App\Support\Privacy;
 
 use App\Models\Consent;
+use App\Models\EmergencyContact;
 use App\Models\FormResponse;
 use App\Models\GroupWaitlistEntry;
-use App\Models\EmergencyContact;
 use App\Models\Invoice;
 use App\Models\Membership;
 use App\Models\OutgoingMail;

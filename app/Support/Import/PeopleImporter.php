@@ -390,7 +390,10 @@ class PeopleImporter
         $locale = (string) ($pending['locale'] ?? 'de');
         $this->batch = $batch;
         $this->guardians = array_map(intval(...), (array) ($pending['guardians'] ?? []));
-        $this->familyGuardians = array_map(intval(...), (array) ($pending['family_guardians'] ?? []));
+        $this->familyGuardians = [];
+        foreach ((array) ($pending['family_guardians'] ?? []) as $family => $id) {
+            $this->familyGuardians[(string) $family] = is_numeric($id) ? (int) $id : 0;
+        }
         $this->rowsWithoutFamily = (int) ($pending['without_family'] ?? 0);
         $from = (int) ($stats['done'] ?? 0);
         $to = min(count($rows), $from + self::BLOCK);
@@ -530,7 +533,7 @@ class PeopleImporter
             $guardian = $this->guardian($row, $given[0]);
             $family = isset($row['family']) && is_scalar($row['family']) ? (string) $row['family'] : null;
             if ($family !== null) {
-                $this->familyGuardians[$family] ??= (int) $guardian->id;
+                $this->familyGuardians[$family] ??= $guardian->id;
             }
             try {
                 app(Guardianships::class)->add($person, $guardian, 'import');
@@ -602,11 +605,11 @@ class PeopleImporter
      */
     private function guardianKey(array $row, int $n, string $family): string
     {
-        $first = trim((string) ($row["guardian{$n}_first_name"] ?? ''));
-        $last = trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'];
-        $email = Str::lower(trim((string) ($row["guardian{$n}_email"] ?? '')));
+        $text = fn (string $key): string => isset($row[$key]) && is_scalar($row[$key]) ? trim((string) $row[$key]) : '';
+        $email = Str::lower($text("guardian{$n}_email"));
+        $last = $text("guardian{$n}_last_name") !== '' ? $text("guardian{$n}_last_name") : $text('last_name');
 
-        return $email !== '' ? 'mail:'.$email : 'name:'.Str::lower($first.'|'.$last.'|'.$family);
+        return $email !== '' ? 'mail:'.$email : 'name:'.Str::lower($text("guardian{$n}_first_name").'|'.$last.'|'.$family);
     }
 
     /** @param  array<string, mixed>  $row */

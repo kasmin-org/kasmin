@@ -1083,6 +1083,19 @@ data*, the AI setting of the organisation, which letters a token sees. A refusal
 REST writes into the audit log, it writes for the tool as well, with "mcp" as the actor (`list.exported`,
 `camp_folder.exported`, `journal.receipt_viewed`).
 
+**Every download is logged (15B, package 12c).** Since package 12c the PDF of an invoice (`invoice.pdf_downloaded`, with its
+number), the document of an event (`event.document_downloaded`, with the event and the title), the letters PDF at once
+(`letters.pdf_downloaded`, with the number of letters and the part) and the PDF from the background (`letters.pdf_downloaded` or,
+for address labels, `labels.pdf_downloaded`, with the job and its pages) are logged as well – on both ways, with `channel` `api` or
+`mcp` and the token as the actor; no name, address or amount. Over MCP the file goes to the provider of the AI assistant, so the
+log shows who took which file where. A refused download (scope, rights) writes nothing. Example: an assistant fetches the invoice
+`2027-0042` →
+
+```text
+Audit log  05.12.2027 10:14  MCP token "Assistant" (for Ada Admin)  invoice.pdf_downloaded  Invoice 2027-0042
+           details: number 2027-0042, channel mcp
+```
+
 | File | Tool | REST | Scopes |
 |---|---|---|---|
 | Document of an event | `download_event_document` | `GET /event-documents/{id}/download` | `events:read` |

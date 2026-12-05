@@ -14,6 +14,7 @@ use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Models\PrintJob;
 use App\Models\Role;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
@@ -350,6 +351,42 @@ class McpFilesTest extends TestCase
     {
         $this->file($this->token(['finance:read']), 'download_receipt');
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'journal.receipt_viewed')->sole()->actor_type);
+    }
+
+    public function test_the_invoice_pdf_the_documents_and_the_letters_are_logged_on_both_ways(): void
+    {
+        // 15B (package 12c): like receipts and the camp folder – over MCP the file goes to the AI provider.
+        $actions = ['download_event_document' => 'event.document_downloaded', 'download_invoice_pdf' => 'invoice.pdf_downloaded',
+            'download_letters_part' => 'letters.pdf_downloaded', 'download_letters_pdf' => 'letters.pdf_downloaded'];
+        $scopes = ['events:read', 'finance:read', 'mail:read', 'people:read'];
+        $mcp = $this->token($scopes);
+        $rest = $this->token($scopes, false);
+        foreach ($actions as $tool => $action) {
+            $this->file($mcp, $tool);
+            $this->restBytes($rest, $tool);
+            $logged = AuditEvent::query()->where('action', $action)->orderByDesc('id')->limit(2)->get()->reverse()->values();
+            $this->assertSame([['mcp', 'mcp'], ['api', 'api']], $logged->map(fn (AuditEvent $e) => [$e->actor_type, $e->meta['channel'] ?? null])->all(), $tool);
+        }
+        $this->assertSame(4, AuditEvent::query()->where('action', 'letters.pdf_downloaded')->count(), 'at once and from the background');
+        $categories = AuditEvent::query()->whereIn('action', array_values($actions))->pluck('category', 'action')->all();
+        $this->assertEquals(['event.document_downloaded' => 'events', 'invoice.pdf_downloaded' => 'finance', 'letters.pdf_downloaded' => 'mail'], $categories);
+        $document = AuditEvent::query()->where('action', 'event.document_downloaded')->firstOrFail();
+        $this->assertSame([$this->event->id, 'Packing list'], [$document->meta['event_id'] ?? null, $document->meta['title'] ?? null]);
+        $parts = AuditEvent::query()->where('action', 'letters.pdf_downloaded')->get()->filter(fn (AuditEvent $e) => isset($e->meta['part']));
+        $this->assertSame([[1, 1]], $parts->map(fn (AuditEvent $e) => [$e->meta['letters'] ?? null, $e->meta['part'] ?? null])->unique()->values()->all());
+        // No name or address of the letters or the invoice in the log.
+        $meta = (string) json_encode(AuditEvent::query()->whereIn('action', array_values($actions))->pluck('meta')->all());
+        $this->assertStringNotContainsString('Krause', $meta);
+        $this->assertStringNotContainsString('Garden', $meta);
+
+        // Address labels from the background are logged as labels; a refused download is not logged.
+        $labels = $this->withToken($rest)->postJson('/api/v1/letters/jobs', ['kind' => 'labels'])->assertSuccessful();
+        $this->assertSame('done', $labels->json('data.status'));
+        $this->withToken($rest)->get('/api/v1/letters/jobs/'.PrintJob::query()->where('kind', 'labels')->sole()->id.'/download')->assertOk();
+        $this->assertSame('people', AuditEvent::query()->where('action', 'labels.pdf_downloaded')->sole()->category);
+        $before = AuditEvent::query()->count();
+        $this->withToken($this->token(['events:read'], false))->get('/api/v1'.$this->rest['download_invoice_pdf'])->assertForbidden();
+        $this->assertSame($before, AuditEvent::query()->count());
     }
 
     public function test_a_file_over_the_limit_is_refused_with_a_hint_to_rest(): void

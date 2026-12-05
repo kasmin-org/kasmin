@@ -1126,6 +1126,19 @@ REST**: Das Tool reicht den Aufruf mit demselben Token weiter, und die API entsc
 dieselbe (`HTTP 403: …`), und was REST ins Protokoll schreibt, schreibt es für das Tool ebenso, mit „mcp“ als Akteur
 (`list.exported`, `camp_folder.exported`, `journal.receipt_viewed`).
 
+**Jeder Download wird protokolliert (15B, Paket 12c).** Seit Paket 12c kommen das PDF einer Rechnung (`invoice.pdf_downloaded`, mit
+ihrer Nummer), das Dokument einer Veranstaltung (`event.document_downloaded`, mit Veranstaltung und Titel), das Briefe-PDF sofort
+(`letters.pdf_downloaded`, mit der Zahl der Briefe und dem Teil) und das PDF aus dem Hintergrund (`letters.pdf_downloaded` oder, bei
+Adressetiketten, `labels.pdf_downloaded`, mit dem Auftrag und seinen Seiten) dazu – auf beiden Wegen, mit `channel` `api` oder `mcp`
+und dem Token als Akteur; ohne Namen, Adressen oder Beträge. Über MCP geht die Datei an den Anbieter des KI-Assistenten, das
+Protokoll zeigt also, wer welche Datei wohin geholt hat. Ein abgelehnter Download (Berechtigung, Rechte) schreibt nichts. Beispiel:
+Ein Assistent holt die Rechnung `2027-0042` →
+
+```text
+Audit-Protokoll  05.12.2027 10:14  MCP-Token „Assistent“ (für Ada Admin)  invoice.pdf_downloaded  Rechnung 2027-0042
+                 Details: Nummer 2027-0042, Kanal mcp
+```
+
 | Datei | Tool | REST | Berechtigungen |
 |---|---|---|---|
 | Dokument einer Veranstaltung | `download_event_document` | `GET /event-documents/{id}/download` | `events:read` |

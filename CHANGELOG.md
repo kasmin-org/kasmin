@@ -89,6 +89,19 @@ date.
   at once while it is chosen (a small script; Alpine in the administration), without JavaScript after sending the form. A date in
   the future shows *This date is in the future – please check it.* instead ([registration.md](docs/admin/registration.md#person-page)).
 
+<!-- package 12c decisions -->
+
+Decisions of the product owner on the accounting, the imports and the documentation (15B, 16B, 24A, 35A, 62B, 65B, 69A, 71B,
+73B, 74B, 76B, 78B).
+
+### Changed (package 12c)
+
+- **Downloads of invoices, documents and letters through REST and MCP are in the audit log (15B).** `GET /invoices/{id}/pdf`
+  (`invoice.pdf_downloaded`), `GET /event-documents/{id}/download` (`event.document_downloaded`), `GET /letters/pdf` and
+  `GET /letters/jobs/{id}/download` (`letters.pdf_downloaded`, address labels `labels.pdf_downloaded`) and their MCP tools write an
+  entry with `channel` `api` or `mcp` – no name, address or amount; over MCP the file goes to the provider of the AI assistant
+  ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
+
 ## [0.60.0] - 2026-12-05
 
 ### Added

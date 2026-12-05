@@ -7,6 +7,7 @@ use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\PrintJob;
 use App\Support\Api\ApiContext;
+use App\Support\Audit\Audit;
 use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
 use App\Support\Mail\PrintJobs;
@@ -57,10 +58,13 @@ class LettersController extends ApiController
         $letters = $this->visible($ids === [] ? Letters::waiting() : OutgoingMail::query()->where('channel', 'post')->whereIn('id', $ids)->orderBy('id'))->with('person', 'organisation')->get();
         $parts = self::partHeaders('Letters', $letters->count());
         try {
-            $pdf = app(Letters::class)->pdf(Letters::part($letters, $part));
+            $pdf = app(Letters::class)->pdf($chosen = Letters::part($letters, $part));
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422, $parts);
         }
+        // 15B (package 12c): every download over REST and MCP is in the audit log (the number of letters and the part, no address).
+        Audit::record('letters.pdf_downloaded', null, null, ['letters' => $chosen->count(), 'part' => $part,
+            'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="letters.pdf"'] + $parts);
     }
@@ -192,6 +196,10 @@ class LettersController extends ApiController
         if ($model->status !== 'done' || $model->file === null || ! Storage::disk('local')->exists($model->file)) {
             return response()->json(['message' => $model->status === 'failed' ? 'The PDF failed: '.$model->error : 'The PDF is still being made.', 'data' => PrintJobs::data($model)], 409);
         }
+
+        // 15B (package 12c): every download over REST and MCP is in the audit log, letters and address labels alike.
+        Audit::record($model->kind === 'labels' ? 'labels.pdf_downloaded' : 'letters.pdf_downloaded', null, null, ['job' => $model->id,
+            'pages' => $model->stats['pages'] ?? null, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 
         return response()->download(Storage::disk('local')->path($model->file), PrintJobs::fileName($model), ['Content-Type' => 'application/pdf']);
     }

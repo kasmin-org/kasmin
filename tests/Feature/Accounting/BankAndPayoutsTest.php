@@ -486,6 +486,27 @@ class BankAndPayoutsTest extends TestCase
         $this->assertBalanced();
     }
 
+    public function test_one_transfer_of_a_sepa_file_booked_as_its_total_comes_back_alone(): void
+    {
+        // A SEPA file holds one transfer per claim (or per person); the bank books the file as one line with its total (Q30).
+        // When Robin's transfer of 18.30 bounces (wrong IBAN), only Robin's 18.30 come back – Kim's money arrived. The line
+        // is not one transfer: only the claims of the same person in it come back together; Kim can come back later as well.
+        $kim = $this->claim('Kim', 'AT483200000012345864', 1000);
+        $robin = $this->claim('Robin', 'DE89370400440532013000', 1830);
+        $this->claims->pay([$kim, $robin], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->import(['02.07.2027;-28,30;SEPA collective transfer;;']);
+        $this->assertSame(['matched', 2], [$this->line(2830)->status, $this->line(2830)->entries()->count()], 'the total of the file');
+        $this->assertCount(1, $this->claims->transfer($robin->refresh()), 'a transfer of its own');
+
+        $this->import(['06.07.2027;18,30;Return: wrong IBAN;Bank;', '08.07.2027;10,00;Return: account closed;Bank;']);
+        $this->claims->returnPayout($robin->refresh(), 'Wrong IBAN', $this->treasurer, Payment::query()->where('amount_cents', 1830)->sole()->id);
+        $this->assertSame(['paid', 'approved'], [$kim->refresh()->status, $robin->refresh()->status]);
+        $this->claims->returnPayout($kim, 'Account closed', $this->treasurer, Payment::query()->where('amount_cents', 1000)->sole()->id);
+        $this->assertSame('approved', $kim->refresh()->status);
+        $this->assertSame(2, JournalEntry::query()->where('kind', 'expense_payout')->whereNotNull('reverses_id')->count());
+        $this->assertBalanced();
+    }
+
     public function test_a_line_that_confirms_other_bookings_as_well_is_reset_first(): void
     {
         // BK6: a line matched with a payout and a booking of something else is no transfer of claims alone: refused.

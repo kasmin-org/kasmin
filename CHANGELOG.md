@@ -6,6 +6,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **Payout came back from a SEPA file booked as its total (BK6)** – when the bank books a SEPA file as one line with its total,
+  *Payout came back* took the claims of all people in the file as one transfer and asked for the sum of the file, so the
+  bounced transfer of one person could not be booked back any more. A transfer goes to one person: only the claims of the same
+  person in the line come back together, the payouts of the others stay ([expenses.md](docs/admin/expenses.md)).
+
 ## [0.59.0] - 2026-12-05
 
 ### Added

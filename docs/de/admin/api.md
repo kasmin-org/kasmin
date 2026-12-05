@@ -704,7 +704,7 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
   Auszahlung); er wird von *Ungeklärte Zahlungen* genommen und bleibt mit `match` `returned` (ein neuer Import des Auszugs
   erkennt ihn; zuordnen lässt er sich nicht). Es genügt `finance:write`, wie beim Stornieren einer Zahlung an Lieferant:innen:
   Damit wird kein Geld freigegeben, die neue Auszahlung braucht wieder `approvals:decide`. Eine Überweisung für mehrere Auslagen
-  (Paket 08): Alle Auslagen der Zeile kommen gemeinsam zurück, `payment` ist ihre Summe; die Antwort nennt sie in `returned`, eine
+  (Paket 08): Alle Auslagen derselben Person in der Zeile kommen gemeinsam zurück, `payment` ist ihre Summe; die Antwort nennt sie in `returned`, eine
   Ablehnung in `claims`. MCP: `return_expense_payout`.
 - `POST /expense-claims/{id}/cancel-cash-payout` (Paket 08) mit optionalem `reason`: eine irrtümlich erfasste **Barauszahlung**
   wird heute zurückgebucht, die Auslage ist wieder `approved`. Nur für eine Auszahlung von einem Kassakonto (sonst `422` – eine

@@ -36,7 +36,8 @@ angenommen            ersten Rate             der Veranstaltung         der Vera
 | Auf der **Warteliste**, ein **Angebot**, eine offene **Anfrage** | noch keine – sie entsteht, wenn der Platz genommen oder die Anfrage bestätigt wird |
 | **Storno vor** dem ersten Tag | wird **gelöscht** (sie galt nie) |
 | **Storno am oder nach** dem ersten Tag | **endet am Storno-Tag** |
-| Die Veranstaltung wird **verschoben** | wandert mit (erster und letzter Tag); ist die Person am neuen ersten Tag Mitglied und hat die Veranstaltung nicht begonnen, wird sie gelöscht |
+| Die Veranstaltung wird **verschoben** | wandert mit (erster und letzter Tag); ist die Person am neuen ersten Tag Mitglied und hat die Veranstaltung nicht begonnen, wird sie gelöscht; beginnt in den neuen Tagen eine andere Mitgliedschaft, endet sie am Tag davor |
+| Eine andere Mitgliedschaft der Person **beginnt während der Veranstaltung** (auch eine, die es bei der Annahme der Anmeldung schon gab) | endet am Tag davor – siehe unten |
 | Die Person wird **vor** der Veranstaltung Mitglied einer Jahresart (am oder vor ihrem ersten Tag) | wird gelöscht: Ein Mitglied braucht keine |
 | Die Person wird **während** der Veranstaltung Mitglied einer Jahresart (sie hat begonnen) | endet am Tag vor dem Beginn der Jahres-Mitgliedschaft – ein [Wechsel der Art](memberships.md#ein-wechsel-der-art) |
 | Die Rolle bekommt eine andere Art oder keine | folgt bei jeder Anmeldung der Rolle |
@@ -53,9 +54,12 @@ Beitrittsgebühr** (die Art hat keine) und zählen **nicht** als *erste Jahres-M
 
 **Eine Mitgliedschaft zur selben Zeit.** Eine Person hat an jedem Tag höchstens eine Mitgliedschaft, gleich welcher Art (siehe
 [Mitgliedschaften](memberships.md#eine-mitgliedschaft-zur-selben-zeit)). Eine Mitgliedschaft für die Dauer einer Veranstaltung
-entsteht daher **nicht an Tagen, die eine andere Mitgliedschaft abdeckt** – einer Jahresart oder einer anderen Veranstaltung, auch
-einer anderen Art: Wer an denselben Tagen bei zwei Veranstaltungen ist, bekommt eine Mitgliedschaft (und zahlt den Beitrag jeder
-Veranstaltung). Ein Beispiel mit Zahlen:
+entsteht daher **nicht, wenn eine andere Mitgliedschaft den ersten Tag abdeckt** – einer Jahresart oder einer anderen
+Veranstaltung, auch einer anderen Art: Wer an denselben Tagen bei zwei Veranstaltungen ist, bekommt eine Mitgliedschaft (und zahlt
+den Beitrag jeder Veranstaltung). **Beginnt während der Veranstaltung eine andere Mitgliedschaft, endet sie am Tag davor** – beim
+Anlegen, beim Verschieben der Veranstaltung und wenn die andere Mitgliedschaft hinzukommt; fällt die andere wieder weg, läuft sie
+wieder bis zum letzten Tag der Veranstaltung. Das Protokoll hält *membership.ended_before_other* mit dem letzten Tag, der anderen
+Mitgliedschaft und der Veranstaltung fest. Ein Beispiel mit Zahlen:
 
 ```text
 Robin, kein Mitglied; zwei Veranstaltungen mit Mitgliedschaft für ihre Dauer
@@ -66,8 +70,20 @@ Robin wird Mitglied ab 2027-06-12 (während der Visionssuche, die begonnen hat)
 ```
 
 Eine Veranstaltung, die über eine Jahres-Mitgliedschaft verschoben wird, die in ihrer Mitte beginnt, behält ihre Mitgliedschaft
-für die Dauer: Eine solche Überschneidung zeigt der Systemstatus
-([Gleichzeitige Mitgliedschaften](memberships.md#gleichzeitige-mitgliedschaften-aus-älteren-versionen)); sie wird von Hand
+für die Dauer bis zum Tag davor:
+
+```text
+Sam, angemeldet für das Lager 2027-07-10 – 2027-07-20  → Mitgliedschaft für die Dauer 2027-07-10 – 2027-07-20
+Sam wird Mitglied ab 2027-09-01
+Das Lager wird auf 2027-08-25 – 2027-09-05 verschoben  → Mitgliedschaft für die Dauer 2027-08-25 – 2027-08-31
+                                                         (Protokoll: membership.ended_before_other)
+Das Lager wird zurück in den Juli verschoben           → wieder 2027-07-10 – 2027-07-20
+```
+
+Ältere Versionen ließen solche Überschneidungen stehen; das Update mit dieser Regel beendet jede davon ebenso und nennt die Zahl im
+Bericht des Updates (*Mitgliedschaften für die Dauer einer Veranstaltung, die sich mit einer während der Veranstaltung beginnenden
+Mitgliedschaft überschnitten: 3 enden jetzt am Tag vor deren Beginn*). Überschneidungen anderer Art zeigt weiter der Systemstatus
+([Gleichzeitige Mitgliedschaften](memberships.md#gleichzeitige-mitgliedschaften-aus-älteren-versionen)); sie werden von Hand
 korrigiert.
 
 ## Der Beitrag auf der Rechnung

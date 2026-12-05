@@ -125,8 +125,9 @@ Memberships at the same time – 2 people have memberships at the same time … 
 Correct each person on the person page, tab *Memberships*: end the older membership on the day before the newer one begins
 (Ann: *Member* → *Edit* → last day 2023-12-31; Ben the same), or delete one that was entered by mistake. A function such as
 *Board member* belongs into a [role](roles.md): give the role, then delete the membership. The list is computed on every call
-of the page – a corrected person leaves it at once. An event that is moved over a membership can also cause an overlap (see
-[Membership for the duration of an event](event-memberships.md)); it is listed the same way.
+of the page – a corrected person leaves it at once. A membership for the duration of an event is not listed when another
+membership begins during the event: it ends the day before by itself, and the update that brought this rule ended the older ones of
+this kind (see [Membership for the duration of an event](event-memberships.md#when-the-membership-comes-moves-and-goes)).
 
 ## On the person page
 

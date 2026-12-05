@@ -102,6 +102,11 @@ Decisions of the product owner on memberships, installation, the cron job and lo
   REST `joining_fee` or MCP say; the person page says so. Same on every way in (person page, REST/MCP, application form, import,
   automations). A new entry (no yearly membership on the day before) owes it as before
   ([memberships.md](docs/admin/memberships.md#a-change-of-the-type)).
+- **A membership for the duration of an event ends the day before another membership begins during the event (4B).** When it is
+  made, when the event is moved and when the other membership is added – with the audit entry `membership.ended_before_other`;
+  without the other membership it runs to the last day again. Before, it was not made at all, or (event moved) overlapped. The
+  update ends the older overlaps of this kind the same way and names the number in the report of the update; the system status
+  lists only the remaining other overlaps ([event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
 
 ## [0.59.1] - 2026-12-05
 

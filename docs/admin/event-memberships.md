@@ -34,7 +34,8 @@ accepted              first instalment        of the event              of the e
 | On the **waitlist**, an **offer**, an open **request** | none yet – it comes when the place is taken or the request confirmed |
 | **Cancelled before** the first day | is **deleted** (it never applied) |
 | **Cancelled on or after** the first day | **ends on the day of the cancellation** |
-| The event is **moved** | moves with it (first and last day); if the person is a member on the new first day and the event has not begun, it is deleted |
+| The event is **moved** | moves with it (first and last day); if the person is a member on the new first day and the event has not begun, it is deleted; if another membership begins during the new days, it ends the day before |
+| Another membership of the person **begins during the event** (also one that already existed when the registration was accepted) | ends the day before – see below |
 | The person becomes a member of a yearly type **before** the event (on or before its first day) | is deleted: a member needs none |
 | The person becomes a member of a yearly type **during** the event (it has begun) | ends the day before the yearly membership begins – a [change of the type](memberships.md#a-change-of-the-type) |
 | The role gets another type, or none | follows for every registration of the role |
@@ -49,9 +50,12 @@ Memberships for the duration of an event are **never** part of the yearly run of
 membership, also for the duration of an event*, see [Custom fields](person-fields.md)).
 
 **One membership at a time.** A person has at most one membership on any day, whatever its type (see
-[Memberships](memberships.md#one-membership-at-a-time)). A membership for the duration of an event is therefore **not made on
-days another membership covers** – of a yearly type or for another event, also of another type: somebody at two events on the
-same days gets one membership (and pays the fee of each event). Example with numbers:
+[Memberships](memberships.md#one-membership-at-a-time)). A membership for the duration of an event is therefore **not made when
+another membership covers the first day** – of a yearly type or for another event, also of another type: somebody at two events
+on the same days gets one membership (and pays the fee of each event). **Another membership that begins during the event ends it
+on the day before** – when it is made, when the event is moved and when the other membership is added; when the other one goes
+again, it runs to the last day of the event again. The audit log records *membership.ended_before_other* with the last day, the
+other membership and the event. Example with numbers:
 
 ```text
 Robin, no member; two events with a membership for their duration
@@ -61,9 +65,20 @@ Robin becomes a Member from 2027-06-12 (during the vision quest, which has begun
                                                                         → the event membership ends on 2027-06-11
 ```
 
-An event moved over a yearly membership that begins in its middle keeps its membership for the duration: such an overlap is
-listed on the system status page ([Memberships at the same time](memberships.md#memberships-at-the-same-time-from-older-versions))
-and is corrected by hand.
+An event moved over a yearly membership that begins in its middle keeps its membership for the duration up to the day before:
+
+```text
+Sam, registered for the camp 2027-07-10 – 2027-07-20  → membership for the duration 2027-07-10 – 2027-07-20
+Sam becomes a Member from 2027-09-01
+The camp is moved to 2027-08-25 – 2027-09-05           → membership for the duration 2027-08-25 – 2027-08-31
+                                                         (audit log: membership.ended_before_other)
+The camp is moved back to July                         → 2027-07-10 – 2027-07-20 again
+```
+
+Older versions kept such overlaps; the update that brings this rule ends each of them the same way and names the number in the report
+of the update (*Memberships for the duration of an event that overlapped a membership beginning during the event: 3 now end on
+the day before it begins*). Overlaps of other kinds stay on the system status page
+([Memberships at the same time](memberships.md#memberships-at-the-same-time-from-older-versions)) and are corrected by hand.
 
 ## The fee on the invoice
 

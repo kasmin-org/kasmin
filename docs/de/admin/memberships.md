@@ -127,8 +127,9 @@ Korrigieren Sie jede Person auf der Personenseite, Reiter *Mitgliedschaften*: Be
 dem Beginn der neueren (Ann: *Mitglied* → *Bearbeiten* → letzter Tag 2023-12-31; Ben ebenso), oder löschen Sie eine irrtümlich
 eingetragene. Eine Funktion wie *Vorstandsmitglied* gehört in eine [Rolle](roles.md): Rolle vergeben, dann die Mitgliedschaft
 löschen. Die Liste wird bei jedem Aufruf der Seite berechnet – eine korrigierte Person verschwindet sofort daraus. Auch eine
-Veranstaltung, die über eine Mitgliedschaft verschoben wird, kann eine Überschneidung ergeben (siehe
-[Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)); sie erscheint ebenso in der Liste.
+Eine Mitgliedschaft für die Dauer einer Veranstaltung erscheint nicht, wenn während der Veranstaltung eine andere Mitgliedschaft
+beginnt: Sie endet von selbst am Tag davor, und das Update mit dieser Regel hat die älteren Fälle dieser Art beendet (siehe
+[Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md#wann-die-mitgliedschaft-entsteht-wandert-und-geht)).
 
 ## Auf der Personenseite
 

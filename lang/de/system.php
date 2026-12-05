@@ -144,6 +144,7 @@ return [
         'trimmed' => 'Leerzeichen am Anfang und Ende aus :total gespeicherten Werten entfernt: Namen und Adressen :people, E-Mail-Adressen und Telefonnummern :contacts, Notfallkontakte :emergency, eigene Felder :fields, Formularantworten :answers, Bankzeilen :bank.',
         'trimmed_conflicts' => ':count Werte wurden nicht bereinigt, weil sie danach gleich wie eine andere E-Mail-Adresse oder ein anderer eindeutiger Feldwert wären (Personen: :people). Bitte prüfen Sie diese Personen (Duplikate) und korrigieren Sie die Werte von Hand.',
         'trimmed_unreadable' => ':count verschlüsselte Werte konnten mit dem Schlüssel der Installation nicht gelesen werden und blieben unverändert.',
+        'event_memberships_ended_before_other' => 'Mitgliedschaften für die Dauer einer Veranstaltung, die sich mit einer während der Veranstaltung beginnenden Mitgliedschaft überschnitten: :count enden jetzt am Tag vor deren Beginn (Protokoll: membership.ended_before_other).',
     ],
     'database_version' => [
         'label' => 'Version des Datenbankservers',

@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Memberships that overlap (02b, review 0.50 / 3B). Since 02b a person has at most one membership on any day (Memberships);
- * older versions allowed memberships of different types at the same time (and events moved over a membership can still
- * cause one). Nothing is changed by itself: the system status lists the people with their memberships and a link, an
+ * older versions allowed memberships of different types at the same time (an event moved over a membership no longer causes
+ * one: its membership for the duration ends the day before, 4B). Nothing is changed by itself: the system status lists the people with their memberships and a link, an
  * administrator corrects them (end one the day before the other begins, or delete one entered by mistake). The upgrade
  * of 02b stored what it found then (system_meta "membership_overlaps_at_upgrade"); the list itself is computed on every call.
  */

@@ -48,12 +48,6 @@ final class Memberships
         return self::overlapping($person, $startsOn, $endsOn, $except)->where('membership_type_id', $typeId)->exists();
     }
 
-    /** Whether another membership of any type overlaps the period from $startsOn to $endsOn (null = open), 02b. */
-    public static function overlapsAny(Person|int $person, string $startsOn, ?string $endsOn, ?int $except = null): bool
-    {
-        return self::overlapping($person, $startsOn, $endsOn, $except)->exists();
-    }
-
     /** Whether a yearly membership of the person runs on $day or begins later (02b: an application then adds none). */
     public static function isMemberFrom(Person $person, string $day): bool
     {

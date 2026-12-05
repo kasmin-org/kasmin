@@ -28,8 +28,9 @@ use Illuminate\View\View;
  * address who is not locked, not anonymised and old enough); the answer never shows whether an address is known.
  *
  * 02b: the code of a login mail only works in the browser that asked for it (LoginLinks). A link opened in a browser
- * where somebody else is logged in shows whose link it is, its code for the browser that asked, and a button to log in
- * here instead (POST); showing the page uses nothing. The same person already logged in simply goes on.
+ * where somebody else is logged in shows whose link it is, its code for the browser that asked, and – only when the link was
+ * asked for in this very browser (19B, LoginLinks::requestedHere()) – a button to log in here instead (POST); otherwise the
+ * hint to log out first. Showing the page uses nothing. The same person already logged in simply goes on.
  */
 class LoginController extends Controller
 {
@@ -95,7 +96,8 @@ class LoginController extends Controller
 
                 return view('auth.link-other', [
                     'token' => $token, 'owner' => $owner->fullName(), 'current' => $current->fullName(),
-                    'code' => $this->links->shownCode($model, $token),
+                    'code' => $this->links->shownCode($model, $token), 'switch' => LoginLinks::requestedHere($model, $request->session()),
+                    'mailLink' => $model->purpose === 'mail_link',
                 ]);
             }
         }
@@ -128,7 +130,7 @@ class LoginController extends Controller
 
     /**
      * "Log in here in this browser instead": logs out the person of this browser (session and remembered device end) and
-     * logs in the person of the link. Only by POST with the form token.
+     * logs in the person of the link. Only by POST with the form token, and only for a link asked for in this browser (19B).
      */
     public function switchLink(Request $request, string $token): RedirectResponse
     {
@@ -137,6 +139,11 @@ class LoginController extends Controller
             return $this->consumeLink($request, $token);
         }
         $model = $this->links->findByToken($token);
+        if ($model !== null && ! $current->is($model->owner()) && ! LoginLinks::requestedHere($model, $request->session())) {
+            Audit::record('login.switch_refused', $model->owner(), null, ['token_id' => $model->id, 'purpose' => $model->purpose, 'logged_in' => $current->id], 'system');
+
+            return to_route('login.link', $token); // asked for in another browser, or a link of a mail: the page asks to log out first
+        }
         $used = $model !== null && ! $current->is($model->owner()) ? $this->links->consume($model) : null;
         if ($used === null) {
             return to_route('login.link', $token); // used meanwhile, expired, or the own link: the page says which
@@ -172,7 +179,7 @@ class LoginController extends Controller
 
             return view('auth.link-other', [
                 'token' => $issued['token'], 'owner' => $owner->fullName(), 'current' => $current->fullName(),
-                'code' => $issued['code'], 'intro' => 'auth_link.other_intro_sign_up',
+                'code' => $issued['code'], 'intro' => 'auth_link.other_intro_sign_up', 'switch' => LoginLinks::requestedHere($model, $request->session()), 'mailLink' => false,
             ]);
         }
         $used = $this->links->consume($model);

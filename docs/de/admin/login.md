@@ -147,15 +147,26 @@ Bis 02b wurde ein Anmeldelink, der in einem Browser mit einer anderen angemeldet
 
 > Dieser Anmeldelink gehört zu Robin Beispiel; in diesem Browser ist Kim Beispiel angemeldet.
 
-Sie bietet zwei Wege:
+Sie bietet diese Wege:
 
 1. **Code im anderen Browser eingeben** – der Code genau dieser Anmeldemail, groß, zum Eingeben in dem Browser, der ihn angefordert
    hat (nur dort gilt er ohnehin). Links in anderen Mails (Rechnung, Newsletter) haben keinen Code; die Seite schlägt stattdessen vor,
    den Link in einem anderen Browser zu öffnen (z. B. in einem privaten Fenster).
-2. **Stattdessen hier in diesem Browser anmelden** (Schaltfläche, POST mit Formular-Token): Kim wird in diesem Browser abgemeldet –
-   die Sitzung und ihr gemerktes Gerät enden, das Cookie wird ersetzt – und Robin wird mit dem Link angemeldet (ein Link aus einer
-   anderen Mail gibt die übliche eingeschränkte Anmeldung). Die Statuszeile sagt *Kim Beispiel wurde abgemeldet; jetzt ist Robin
-   Beispiel angemeldet.*
+2. **Stattdessen hier in diesem Browser anmelden** (Schaltfläche, POST mit Formular-Token) – **nur, wenn die Anmeldung genau in
+   diesem Browser angefordert wurde** (Entscheidung 19B): z. B. hat Robin die Anmeldemail am gemeinsamen Computer angefordert, an
+   dem Kim noch angemeldet ist, oder sich dort registriert. Kim wird in diesem Browser abgemeldet – die Sitzung und ihr gemerktes
+   Gerät enden, das Cookie wird ersetzt – und Robin wird mit dem Link angemeldet. Die Statuszeile sagt *Kim Beispiel wurde
+   abgemeldet; jetzt ist Robin Beispiel angemeldet.*
+3. Sonst **Zuerst abmelden**: Ein Link, der in einem anderen Browser geöffnet wird als dem, der ihn angefordert hat, ein Link, den
+   niemand in einem Browser angefordert hat (von der Verwaltung erstellt), und die langen Links anderer Mails (Rechnung, Newsletter,
+   Erinnerungen – eingeschränkte Anmeldungen) melden die Person dieses Browsers nie ab. Die Seite sagt *Um sich hier als Robin
+   Beispiel anzumelden, melden Sie zuerst Kim Beispiel ab (Menü → Abmelden) und öffnen Sie den Link dann noch einmal* (bei Links aus
+   Mails: *Ein Link aus einer Benachrichtigung meldet hier nie jemand anderen an …*). Auch ein POST der Schaltfläche wird abgelehnt
+   (Protokoll `login.switch_refused`) und führt zurück zur Seite.
+
+Warum: Ein versehentlich weitergeleiteter Link oder einer, der an einem Computer geöffnet wird, den jemand anderer nutzt, darf diese
+Person nicht mit einem Klick abmelden und jemand anderen anmelden – umschalten darf hier nur, wer die Anmeldung an diesem Computer
+angefordert hat.
 
 Das Anzeigen der Seite **verbraucht nichts**: Der Link bleibt gültig, bis die Schaltfläche gedrückt wird (ein GET ändert nie etwas).
 Ist die Person des Links in diesem Browser schon angemeldet, geht es einfach weiter zum Portal; ein Anmeldelink in einer
@@ -170,7 +181,8 @@ eingeschränkten Sitzung derselben Person fragt nach *Weiter* und gibt die volls
     │       └── eingeschränkt, Link ist ein Anmeldelink ──► „Anmeldung bestätigen“ → vollständig angemeldet
     └── eine andere Person angemeldet ────► Seite „In diesem Browser ist jemand anderes angemeldet“
             ├── Code angezeigt → im Browser eingegeben, der ihn angefordert hat → dort angemeldet
-            └── „Stattdessen hier in diesem Browser anmelden“ (POST) → andere Person abgemeldet → angemeldet
+            ├── in diesem Browser angefordert: „Stattdessen hier in diesem Browser anmelden“ (POST) → andere Person abgemeldet → angemeldet
+            └── anderswo angefordert oder Link einer Mail: „Zuerst abmelden“ (keine Schaltfläche)
 ```
 
 

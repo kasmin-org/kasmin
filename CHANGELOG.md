@@ -118,6 +118,11 @@ Decisions of the product owner on memberships, installation, the cron job and lo
   notification with its mail; until then the line *Cron job: time budget* names the short measurement and the time of the next
   one (audit `system.cron_budget_short_once`). The daily measurement does not come earlier
   ([hosting.md](docs/admin/hosting.md#a-hoster-that-stops-calls-before-20-seconds)).
+- **"Log in here instead" only in the browser that asked for the login (19B).** A login link opened where somebody else is logged
+  in offers the switch only when the login mail was requested (or the sign-up made) in this very browser; a link asked for in
+  another browser, one made by the administration and the long links of other mails (limited logins) never switch – the page says
+  *Log out first*, and a POST of the switch is refused (audit `login.switch_refused`)
+  ([login.md](docs/admin/login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
 
 ## [0.59.1] - 2026-12-05
 

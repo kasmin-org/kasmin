@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.61.1] - 2026-12-05
+
 ### Fixed
 
 - **A membership for the duration of an event follows when the membership of another event goes or moves (4B).** A camp
@@ -3405,7 +3407,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.61.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.61.1...develop
+[0.61.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.1
 [0.61.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.0
 [0.60.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.60.0
 [0.59.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.59.1

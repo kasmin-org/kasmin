@@ -17,6 +17,7 @@ use App\Support\Accounting\Periods;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
 use App\Support\Input\TrimInput;
+use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\People\GroupMembers;
 use App\Support\Settings;
@@ -149,7 +150,7 @@ class Payments
             if (self::elsewhereAccounts($fresh)->doesntContain('id', $account->id)) {
                 throw new RuntimeException(__('finance.elsewhere_account'));
             }
-            $day = $on !== null && $on !== '' ? Carbon::parse($on)->startOfDay() : (Period::of($fresh->paid_on)?->isClosed() === false ? $fresh->paid_on->copy() : today());
+            $day = $on !== null && $on !== '' ? Carbon::parse($on)->startOfDay() : (Period::of($fresh->paid_on)?->isClosed() === false ? $fresh->paid_on->copy() : LocalTime::today());
             if ($day->lt($fresh->paid_on)) {
                 throw new RuntimeException(__('finance.elsewhere_before_paid', ['date' => $fresh->paid_on->isoFormat('L')]));
             }

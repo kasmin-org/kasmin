@@ -9,6 +9,7 @@ use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\PrintJob;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
 use App\Support\Mail\PrintJobs;
@@ -139,7 +140,7 @@ class LetterResource extends Resource
             Notification::make()->title(trans_choice('letters.without_address', $skipped, ['count' => $skipped]))->warning()->send();
         }
 
-        return response()->streamDownload(fn () => print ($pdf), __('letters.file').'-'.now()->format('Y-m-d').'.pdf', ['Content-Type' => 'application/pdf']);
+        return response()->streamDownload(fn () => print ($pdf), __('letters.file').'-'.LocalTime::now()->format('Y-m-d').'.pdf', ['Content-Type' => 'application/pdf']);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Support\System;
 
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
@@ -70,7 +71,7 @@ class AutoUpdate
 
             return 'announced';
         }
-        if (now()->lt($due) || ! $this->inWindow() || ($state['failed_on'] ?? null) === now()->toDateString()) {
+        if (now()->lt($due) || ! $this->inWindow() || ($state['failed_on'] ?? null) === LocalTime::today()->toDateString()) {
             return 'waiting';
         }
 
@@ -85,7 +86,7 @@ class AutoUpdate
     public function dueAt(array $release): Carbon
     {
         [$hour, $minute] = $this->time();
-        $earliest = Carbon::parse((string) $release['published_at'])->setTimezone(config('app.timezone'))->addDays(max(0, Settings::int('auto_update_days')));
+        $earliest = Carbon::parse((string) $release['published_at'])->setTimezone(LocalTime::timezone())->addDays(max(0, Settings::int('auto_update_days')));
         $due = $earliest->copy()->setTime($hour, $minute);
 
         return $due->lt($earliest) ? $due->addDay() : $due;
@@ -103,7 +104,7 @@ class AutoUpdate
             $finish = $this->updater->run();
         } catch (Throwable $e) {
             report($e);
-            $this->save(['failed_on' => now()->toDateString()] + $state);
+            $this->save(['failed_on' => LocalTime::today()->toDateString()] + $state);
             $this->mail('failed', ['version' => $release['version'], 'error' => $e->getMessage()]);
             Audit::record('system.auto_update_failed', null, null, ['version' => $release['version'], 'error' => $e->getMessage()], 'system');
 
@@ -172,7 +173,7 @@ class AutoUpdate
     private function inWindow(): bool
     {
         [$hour, $minute] = $this->time();
-        $start = now()->copy()->setTime($hour, $minute);
+        $start = LocalTime::now()->setTime($hour, $minute);
 
         return now()->between($start, $start->copy()->addHours(self::WINDOW_HOURS));
     }

@@ -6,7 +6,6 @@ use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Support\Events\PublicForms;
 use App\Support\Mail\Newsletter;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -34,7 +33,7 @@ use Illuminate\Support\Str;
  * @property string $ask_address "no", "optional" or "required": the address of the person (V9)
  * @property int $min_age younger people are not taken (B1, 0.44); 0: everybody. New forms: the age at which guardianships end
  */
-class PublicForm extends Model
+class PublicForm extends BaseModel
 {
     use Auditable;
 

@@ -15,6 +15,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Input\TrimInput;
 use App\Support\Language;
+use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\System\TimeBudget;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -250,7 +251,7 @@ class PersonFields
     public static function groupsOf(Person $person): array
     {
         return array_values(array_map(intval(...), DB::table('group_memberships')->where('person_id', $person->id)
-            ->where(fn (QueryBuilder $q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))->distinct()->pluck('group_id')->all()));
+            ->where(fn (QueryBuilder $q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))->distinct()->pluck('group_id')->all()));
     }
 
     /**
@@ -983,7 +984,7 @@ class PersonFields
      */
     public function remind(): int
     {
-        $today = today();
+        $today = LocalTime::today();
         $sent = 0;
         $locale = Language::current();
         foreach (PersonField::query()->where('type', 'date')->where('active', true)->whereNotNull('reminder_days')->get() as $field) {

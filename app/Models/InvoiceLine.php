@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -23,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $member_discount_cents the member discount (V5), a position of its own after the other discount; negative on a credit note
  * @property string|null $member_discount_label
  */
-class InvoiceLine extends Model
+class InvoiceLine extends BaseModel
 {
     protected $guarded = ['id'];
 

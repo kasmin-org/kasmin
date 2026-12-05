@@ -6,6 +6,7 @@ use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use App\Support\System\SystemNotifications;
 use Illuminate\Support\Carbon;
@@ -97,7 +98,7 @@ final class Retention
         if ($years === null) {
             return ['claims' => collect(), 'entries' => collect()];
         }
-        $today = ($today ?? today())->copy()->startOfDay();
+        $today = ($today ?? LocalTime::today())->copy()->startOfDay();
         $younger = $today->copy()->subYears($years)->toDateString(); // nothing younger than the years can be due
         $claims = ExpenseClaim::query()->whereNotNull('receipt_path')->whereIn('status', self::DONE)->whereDate('date', '<', $younger)->orderBy('id')->get()
             ->filter(fn (ExpenseClaim $claim) => self::inFolders((string) $claim->receipt_path) && $today->gt(self::keptUntil($this->bookedOn($claim), $years)))->values();
@@ -138,7 +139,7 @@ final class Retention
         if ($days === null) {
             return collect();
         }
-        $today = ($today ?? today())->copy()->startOfDay();
+        $today = ($today ?? LocalTime::today())->copy()->startOfDay();
         $claim = (new ExpenseClaim)->getMorphClass();
 
         return ExpenseClaim::query()->where('status', 'paid')->whereNotNull('iban')->whereNotNull('paid_at')

@@ -5,6 +5,7 @@ namespace App\Support\Auth;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Audit\AuditRetention;
+use App\Support\LocalTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,7 @@ class Sessions
         $own = self::currentDevice($request);
         $lifetime = (int) config('session.lifetime', 120);
         $list = DB::table('sessions')->where('user_id', $person->id)->orderByDesc('last_activity')->get()->map(function (object $row) use ($current, $devices, $lifetime) {
-            $last = Carbon::createFromTimestamp((int) $row->last_activity)->setTimezone(config('app.timezone'));
+            $last = Carbon::createFromTimestamp((int) $row->last_activity)->setTimezone(LocalTime::timezone());
             $device = $devices->get($row->id);
 
             return [
@@ -44,7 +45,7 @@ class Sessions
                 'device' => (string) (AuditRetention::shortAgent($row->user_agent) ?? '–'),
                 'ip' => (string) ($row->ip_address ?? '–'),
                 'last' => $last,
-                'until' => $device?->expires_at?->copy()->setTimezone(config('app.timezone')) ?? $last->copy()->addMinutes($lifetime),
+                'until' => $device?->expires_at?->copy()->setTimezone(LocalTime::timezone()) ?? $last->copy()->addMinutes($lifetime),
                 'remembered' => $device !== null,
                 'device_id' => $device?->id,
             ];
@@ -58,7 +59,7 @@ class Sessions
             if ($device->id === $own) {
                 foreach ($list as $i => $entry) {
                     if ($entry['current']) {
-                        $list[$i]['until'] = $device->expires_at?->copy()->setTimezone(config('app.timezone')) ?? $entry['until'];
+                        $list[$i]['until'] = $device->expires_at?->copy()->setTimezone(LocalTime::timezone()) ?? $entry['until'];
                         $list[$i]['remembered'] = true;
 
                         continue 2;
@@ -69,8 +70,8 @@ class Sessions
                 'current' => $device->id === $own,
                 'device' => $device->device ?? '–',
                 'ip' => $device->ip_address ?? '–',
-                'last' => ($device->last_used_at ?? $device->created_at ?? now())->copy()->setTimezone(config('app.timezone')),
-                'until' => ($device->expires_at ?? now())->copy()->setTimezone(config('app.timezone')),
+                'last' => ($device->last_used_at ?? $device->created_at ?? now())->copy()->setTimezone(LocalTime::timezone()),
+                'until' => ($device->expires_at ?? now())->copy()->setTimezone(LocalTime::timezone()),
                 'remembered' => true,
                 'device_id' => $device->id,
             ];

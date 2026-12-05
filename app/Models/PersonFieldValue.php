@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $unique_value
  * @property Carbon|null $reminded_for
  */
-class PersonFieldValue extends Model
+class PersonFieldValue extends BaseModel
 {
     protected $guarded = ['id'];
 
@@ -67,7 +68,7 @@ class PersonFieldValue extends Model
                     ->join('group_memberships', 'group_memberships.group_id', '=', 'person_field_groups.group_id')
                     ->whereColumn('person_field_groups.person_field_id', $table.'.person_field_id')
                     ->whereColumn('group_memberships.person_id', $table.'.person_id')
-                    ->where(fn (QueryBuilder $now) => $now->whereNull('group_memberships.ends_on')->orWhereDate('group_memberships.ends_on', '>=', now()->toDateString())));
+                    ->where(fn (QueryBuilder $now) => $now->whereNull('group_memberships.ends_on')->orWhereDate('group_memberships.ends_on', '>=', LocalTime::today()->toDateString())));
         });
     }
 }

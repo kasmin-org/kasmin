@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * Filters, sorting and columns of a table under a name (AD11).
@@ -15,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $shared
  * @property array<string, mixed> $state
  */
-class SavedView extends Model
+class SavedView extends BaseModel
 {
     protected $guarded = ['id'];
 

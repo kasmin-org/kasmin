@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
 /**
@@ -11,7 +10,7 @@ use LogicException;
  * @property array<string, mixed>|null $changes
  * @property array<string, mixed>|null $meta
  */
-class AuditEvent extends Model
+class AuditEvent extends BaseModel
 {
     public $timestamps = false;
 

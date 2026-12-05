@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Engine;
+use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use Illuminate\Support\Facades\DB;
 
@@ -45,7 +46,7 @@ class ReservePlaces
     public function tick(): int
     {
         $done = 0;
-        foreach (Event::query()->whereNotNull('reserve_reminder_on')->whereNull('reserve_reminded_at')->whereDate('reserve_reminder_on', '<=', now()->toDateString())
+        foreach (Event::query()->whereNotNull('reserve_reminder_on')->whereNull('reserve_reminded_at')->whereDate('reserve_reminder_on', '<=', LocalTime::today()->toDateString())
             ->where('starts_at', '>', now())->whereIn('status', ['open', 'full', 'closed'])->with('roles')->get() as $event) {
             $event->forceFill(['reserve_reminded_at' => now()])->saveQuietly();
             $free = $event->roles->filter(fn (EventRole $r) => $r->capacity !== null && $r->reserveLeft() > 0);

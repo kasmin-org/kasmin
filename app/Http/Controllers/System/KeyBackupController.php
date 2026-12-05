@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Auth\Reconfirm;
+use App\Support\LocalTime;
 use App\Support\System\KeyBackup;
 use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
@@ -55,7 +56,7 @@ class KeyBackupController extends Controller
 
         $headers = ['Cache-Control' => 'no-store, private', 'Pragma' => 'no-cache', 'X-Robots-Tag' => 'noindex'];
         if ($data['how'] === 'file') {
-            $name = 'kasmin-key-'.(preg_replace('/[^a-z0-9.-]+/', '-', strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST))) ?: 'installation').'-'.now()->format('Y-m-d').'.json';
+            $name = 'kasmin-key-'.(preg_replace('/[^a-z0-9.-]+/', '-', strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST))) ?: 'installation').'-'.LocalTime::now()->format('Y-m-d').'.json';
             $file = $this->backup->encrypt((string) $data['password']); // first: the key counts as saved only once the file exists
             $this->backup->markSaved($person, $data['how']);
 

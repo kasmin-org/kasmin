@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Finance\Iban;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
@@ -31,7 +30,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $matched_by_id
  * @property Carbon|null $matched_at
  */
-class OutgoingPayment extends Model
+class OutgoingPayment extends BaseModel
 {
     use Auditable;
 

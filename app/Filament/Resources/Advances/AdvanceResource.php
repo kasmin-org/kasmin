@@ -18,6 +18,7 @@ use App\Support\Accounting\Advances;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Money;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -106,7 +107,7 @@ class AdvanceResource extends Resource
         return Action::make('give_back')->label(__('accounting.expenses.admin.give_back'))->icon('heroicon-o-arrow-uturn-left')->color('gray')
             ->visible(fn (Advance $record) => self::canCreate() && ! $record->isSettled() && $record->openCents() > 0)
             ->modalDescription(fn (Advance $record) => __('accounting.expenses.admin.give_back_hint', ['amount' => Money::format($record->openCents())]))
-            ->fillForm(fn (Advance $record) => ['amount' => max(0, $record->openCents()), 'account_id' => self::returnAccount($record), 'date' => now()->toDateString()])
+            ->fillForm(fn (Advance $record) => ['amount' => max(0, $record->openCents()), 'account_id' => self::returnAccount($record), 'date' => LocalTime::today()->toDateString()])
             ->schema([
                 MoneyInput::input('amount', __('accounting.expenses.admin.returned_now'))->required()->minValue(0.01),
                 Select::make('account_id')->label(__('accounting.expenses.admin.into'))->required()->options(fn () => self::moneyAccounts()),
@@ -133,7 +134,7 @@ class AdvanceResource extends Resource
         return Action::make('settle')->label(__('accounting.expenses.admin.settle'))->icon('heroicon-o-check-badge')->color('success')
             ->visible(fn (Advance $record) => self::canCreate() && ! $record->isSettled())
             ->modalDescription(fn (Advance $record) => __('accounting.expenses.admin.settle_hint', ['amount' => Money::format($record->openCents())]))
-            ->fillForm(fn (Advance $record) => ['returned' => max(0, $record->openCents()), 'account_id' => self::returnAccount($record), 'date' => now()->toDateString(),
+            ->fillForm(fn (Advance $record) => ['returned' => max(0, $record->openCents()), 'account_id' => self::returnAccount($record), 'date' => LocalTime::today()->toDateString(),
                 'write_off_account_id' => ExpenseClaims::defaultAccount()?->id, 'write_off_cost_center_id' => Advances::writeOffCostCenter($record)])
             ->schema([
                 MoneyInput::input('returned', __('accounting.expenses.admin.returned_now'))->required()->live(onBlur: true),

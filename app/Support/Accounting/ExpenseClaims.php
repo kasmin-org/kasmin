@@ -16,6 +16,7 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Finance\Iban;
 use App\Support\Finance\InvoicePdf;
+use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Notifier;
@@ -82,7 +83,7 @@ class ExpenseClaims
         }
         [$cents, $purpose] = $this->amountAndPurpose($data);
         $date = Carbon::parse($data['date'])->startOfDay();
-        if ($date->isAfter(today())) {
+        if ($date->isAfter(LocalTime::today())) {
             throw AccountingException::because('expense_date');
         }
         $event = isset($data['event_id']) ? Event::query()->find((int) $data['event_id']) : null;
@@ -254,7 +255,7 @@ class ExpenseClaims
                     'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
                 $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
                     'text' => mb_substr(self::text('entry.approval_cancelled', ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose, 'number' => (string) $entry->number]), 0, 250)]
-                    + $this->entry($claim, 'expense', today(), 'approved', $by), $lines);
+                    + $this->entry($claim, 'expense', LocalTime::today(), 'approved', $by), $lines);
                 $reversal->forceFill(['reverses_id' => $entry->id])->save();
             }
             // 78B (package 12c): a claim of an event forgets the cost centre of the first approval, so the new approval follows the
@@ -378,7 +379,7 @@ class ExpenseClaims
         if (! in_array($way, self::WAYS, true) || ($way === 'cash') !== ($from->money === 'cash') || $from->money === null) {
             throw AccountingException::because('expense_way');
         }
-        if ($way !== 'sepa' && Carbon::parse($on)->startOfDay()->gt(today())) {
+        if ($way !== 'sepa' && Carbon::parse($on)->startOfDay()->gt(LocalTime::today())) {
             throw AccountingException::because('expense_way_future');
         }
 
@@ -461,8 +462,8 @@ class ExpenseClaims
             }
             $numbers = [];
             foreach ($group as [$member, $memberEntry]) {
-                $day = $payment !== null ? $payment->paid_on : ($member->paid_on ?? today());
-                $day = Period::of($day)?->isClosed() === false ? $day->copy() : today();
+                $day = $payment !== null ? $payment->paid_on : ($member->paid_on ?? LocalTime::today());
+                $day = Period::of($day)?->isClosed() === false ? $day->copy() : LocalTime::today();
                 $lines = array_values($memberEntry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
                     'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
                 $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $memberEntry->receipt,
@@ -574,7 +575,7 @@ class ExpenseClaims
                 'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
             $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
                 'text' => mb_substr(self::text('entry.cash_payout_cancelled', ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose, 'number' => (string) $entry->number]), 0, 250)]
-                + $this->entry($claim, 'expense_payout', today(), 'paid', $by), $lines);
+                + $this->entry($claim, 'expense_payout', LocalTime::today(), 'paid', $by), $lines);
             $reversal->forceFill(['reverses_id' => $entry->id])->save();
             $claim->forceFill(['status' => 'approved', 'paid_on' => null, 'paid_at' => null, 'paid_from_account_id' => null, 'iban' => null, 'account_holder' => null])->save();
 
@@ -610,7 +611,7 @@ class ExpenseClaims
     public function donate(ExpenseClaim $claim, ?Person $by = null): ExpenseClaim
     {
         $this->expect($claim, ['approved']);
-        $date = $this->bookingDate(today());
+        $date = $this->bookingDate(LocalTime::today());
         $opening = app(Opening::class);
         $opening->ensure();
         DB::transaction(function () use ($claim, $by, $date, $opening) {
@@ -797,7 +798,7 @@ class ExpenseClaims
         $period = Period::of($date);
         $first = Period::query()->min('starts_on');
         if (($period !== null && $period->isClosed()) || ($period === null && $first !== null && $date->lt(Carbon::parse((string) $first)))) {
-            return today();
+            return LocalTime::today();
         }
 
         return $date->copy();
@@ -832,7 +833,7 @@ class ExpenseClaims
         ])->all();
 
         $messageId = SepaCreditTransfer::messageId();
-        $execution = $date->isPast() ? today() : $date;
+        $execution = $date->lte(LocalTime::today()) ? LocalTime::today() : $date;
         $xml = app(SepaCreditTransfer::class)->render(SepaCreditTransfer::debtor($from), array_values($payments), $execution, $messageId);
         BankReconciliation::recordFile($messageId, $from, $execution, 'expense_claims', $entries, $by);
 

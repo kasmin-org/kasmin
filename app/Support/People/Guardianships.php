@@ -5,6 +5,7 @@ namespace App\Support\People;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -71,7 +72,7 @@ class Guardianships
             if ($old !== null) {
                 self::endRunning($child->id);
             }
-            $this->link($child, $guardian, $old !== null ? now()->toDateString() : null);
+            $this->link($child, $guardian, $old !== null ? LocalTime::today()->toDateString() : null);
             Audit::record('guardian.changed', $child, ['guardian_id' => ['old' => $old, 'new' => $guardian->id]], ['source' => $source]);
 
             return true;
@@ -84,7 +85,7 @@ class Guardianships
         DB::transaction(function () use ($child, $guardian, $source) {
             Person::query()->whereKey($child->id)->lockForUpdate()->firstOrFail();
             DB::table('guardianships')->where(['guardian_id' => $guardian->id, 'child_id' => $child->id])
-                ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
+                ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))
                 ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
             Audit::record('guardianship.ended', $child, null, ['reason' => $source, 'guardian_id' => $guardian->id]);
         });
@@ -113,7 +114,7 @@ class Guardianships
     public static function guardianId(int $childId): ?int
     {
         $id = DB::table('guardianships')->where('child_id', $childId)
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))
             ->orderByDesc('id')->value('guardian_id');
 
         return $id !== null ? (int) $id : null;
@@ -160,7 +161,7 @@ class Guardianships
     private static function endRunning(int $childId): void
     {
         DB::table('guardianships')->where('child_id', $childId)
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))
             ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
     }
 }

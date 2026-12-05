@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -22,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $reopened_reason
  * @property bool|null $deposits_cash_basis deposits count on their real account in the income and expenditure account (Q37, 0.42); false for periods closed before
  */
-class Period extends Model
+class Period extends BaseModel
 {
     use Auditable;
 

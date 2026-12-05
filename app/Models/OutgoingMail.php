@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -34,7 +33,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $printed_at
  * @property int|null $printed_by_id
  */
-class OutgoingMail extends Model
+class OutgoingMail extends BaseModel
 {
     use HasUuids;
 

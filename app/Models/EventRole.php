@@ -8,7 +8,6 @@ use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\Records\Records;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -40,7 +39,7 @@ use Illuminate\Validation\ValidationException;
  * @property bool $counts_as_sibling
  * @property int|null $registration_form_id
  */
-class EventRole extends Model
+class EventRole extends BaseModel
 {
     use Auditable;
 

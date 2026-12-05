@@ -9,6 +9,7 @@ use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -171,7 +172,7 @@ class EventMemberships
             Person::query()->whereKey($participation->person_id)->lockForUpdate()->first();
             $membership = self::of($participation);
             $type = self::typeOf($participation);
-            $started = today()->gte($event->starts_at->copy()->startOfDay());
+            $started = LocalTime::today()->gte(LocalTime::date($event->starts_at));
             if (in_array($participation->status, self::ACCEPTED, true) && $type !== null && ! self::isMember($participation->person_id, $event->starts_at)) {
                 $days = self::days($participation->person_id, $event, $membership?->id);
                 if ($membership === null) {

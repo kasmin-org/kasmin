@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -27,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $cancelled_on handed out by mistake and cancelled (F7): closed, nothing open
  * @property int|null $created_by_id
  */
-class Advance extends Model
+class Advance extends BaseModel
 {
     use Auditable;
 

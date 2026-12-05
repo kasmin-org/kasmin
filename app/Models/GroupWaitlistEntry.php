@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -21,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $skip_reason
  * @property Carbon|null $offer_expires_at
  */
-class GroupWaitlistEntry extends Model
+class GroupWaitlistEntry extends BaseModel
 {
     use Auditable;
 

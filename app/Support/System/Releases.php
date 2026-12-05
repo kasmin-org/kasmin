@@ -2,6 +2,7 @@
 
 namespace App\Support\System;
 
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
@@ -188,7 +189,7 @@ class Releases
     public function nightlySlot(int $now, bool $after = false): int
     {
         [$hour, $minute] = AutoUpdate::timeOfDay();
-        $zone = (string) config('app.timezone');
+        $zone = LocalTime::timezone();
         $offset = self::LEAD_MINUTES - self::offsetMinutes();
         $day = Carbon::createFromTimestamp($now, $zone)->startOfDay();
         $last = null;

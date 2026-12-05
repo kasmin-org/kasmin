@@ -14,6 +14,7 @@ use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Support\Audit\Audit;
 use App\Support\Finance\Iban;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -75,7 +76,7 @@ class SupplierInvoices
             throw AccountingException::because('supplier_number');
         }
         $issued = Carbon::parse($data['issued_on'])->startOfDay();
-        if ($issued->isAfter(today())) {
+        if ($issued->isAfter(LocalTime::today())) {
             throw AccountingException::because('supplier_date');
         }
         $due = filled($data['due_on'] ?? null) ? Carbon::parse($data['due_on'])->startOfDay() : $issued->copy();
@@ -277,7 +278,7 @@ class SupplierInvoices
                 throw AccountingException::because('supplier_confirmed');
             }
             $original = Period::of($payment->paid_on);
-            $date = $original !== null && ! $original->isClosed() ? $payment->paid_on->copy() : today();
+            $date = $original !== null && ! $original->isClosed() ? $payment->paid_on->copy() : LocalTime::today();
             if ($entry !== null) {
                 $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
                     'supplier_id' => $l->supplier_id, 'text' => $l->text, 'event' => $l->event_id])->all());
@@ -457,7 +458,7 @@ class SupplierInvoices
         })->values()->all();
 
         $messageId = SepaCreditTransfer::messageId();
-        $execution = $date->isPast() ? today() : $date;
+        $execution = $date->lte(LocalTime::today()) ? LocalTime::today() : $date;
         $xml = app(SepaCreditTransfer::class)->render(SepaCreditTransfer::debtor($from), array_values($transfers), $execution, $messageId);
         BankReconciliation::recordFile($messageId, $from, $execution, 'supplier_invoices', $entries, $by);
 

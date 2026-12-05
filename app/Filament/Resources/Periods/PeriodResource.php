@@ -19,6 +19,7 @@ use App\Support\Accounting\Budgets;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
@@ -84,7 +85,7 @@ class PeriodResource extends Resource
 
         return Action::make('create')->label(__('accounting.periods.create'))->icon('heroicon-o-plus')->visible(fn () => self::canCreate())
             ->schema(fn () => [
-                TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(80)->default(fn () => (string) (($last()?->ends_on->year ?? now()->year) + ($last() !== null ? 1 : 0))),
+                TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(80)->default(fn () => (string) (($last()?->ends_on->year ?? LocalTime::now()->year) + ($last() !== null ? 1 : 0))),
                 DatePicker::make('starts_on')->label(__('accounting.periods.from'))->required()->default(fn () => $last()?->ends_on->copy()->addDay())->disabled(fn () => $last() !== null)->dehydrated(),
                 DatePicker::make('ends_on')->label(__('accounting.periods.to'))->required()->default(fn () => $last()?->ends_on->copy()->addYear())->afterOrEqual('starts_on'),
                 Text::make(fn () => $last() === null ? __('accounting.periods.first_hint') : __('accounting.periods.next_hint')),

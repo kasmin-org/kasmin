@@ -16,6 +16,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
@@ -89,9 +90,9 @@ class AccountingReportsPage extends Page
         $this->account = request()->integer('account') ?: null;
         $current = Period::of(now()) ?? Period::query()->latest('ends_on')->first();
         $this->period = $current?->id;
-        $this->day = now()->toDateString();
-        $this->from = $current?->starts_on->toDateString() ?? now()->startOfYear()->toDateString();
-        $this->to = now()->toDateString();
+        $this->day = LocalTime::today()->toDateString();
+        $this->from = $current?->starts_on->toDateString() ?? LocalTime::today()->startOfYear()->toDateString();
+        $this->to = LocalTime::today()->toDateString();
     }
 
     /** @return array<string, string> */

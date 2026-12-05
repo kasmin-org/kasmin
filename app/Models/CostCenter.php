@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
@@ -18,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property int|null $fund_id
  * @property int $sort
  */
-class CostCenter extends Model
+class CostCenter extends BaseModel
 {
     use Auditable;
 

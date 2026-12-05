@@ -6,6 +6,7 @@ use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use App\Support\People\Memberships;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\DatePicker;
@@ -102,7 +103,7 @@ final class MembershipColumns
         if (! is_string($state) || $state === '') {
             return $query;
         }
-        $day = filled($data['on'] ?? null) ? Carbon::parse((string) $data['on'])->toDateString() : now()->toDateString();
+        $day = filled($data['on'] ?? null) ? Carbon::parse((string) $data['on'])->toDateString() : LocalTime::today()->toDateString();
         $type = filled($data['type'] ?? null) ? (int) $data['type'] : null;
         $validity = in_array($data['validity'] ?? null, MembershipType::VALIDITIES, true) ? $data['validity'] : null;
         $ofType = fn ($q) => ($type !== null ? $q->where('membership_type_id', $type) : $q)->when($validity !== null, fn ($q) => $q->whereHas('type', fn ($t) => $t->where('validity', $validity)));

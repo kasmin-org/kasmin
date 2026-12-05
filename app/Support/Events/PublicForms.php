@@ -15,6 +15,7 @@ use App\Support\Auth\Logins;
 use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Language;
+use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Newsletter;
@@ -148,7 +149,7 @@ class PublicForms
             return false;
         }
         try {
-            return Carbon::parse($birthDate)->startOfDay()->gt(today()->subYears($age));
+            return Carbon::parse($birthDate)->startOfDay()->gt(LocalTime::today()->subYears($age));
         } catch (\Throwable) {
             return false;
         }
@@ -224,7 +225,7 @@ class PublicForms
             // the office does. Otherwise a new one from today, checked like every other (V2, Memberships::add()).
             // Only a type for a calendar year: one for the duration of an event comes from registrations (V3).
             $type = $form->membership_type_id !== null ? MembershipType::query()->whereKey($form->membership_type_id)->where('validity', 'year')->first() : null;
-            if ($type !== null && ! Memberships::isMemberFrom($person, now()->toDateString())) {
+            if ($type !== null && ! Memberships::isMemberFrom($person, LocalTime::today()->toDateString())) {
                 try {
                     Memberships::add($person, $type);
                 } catch (ValidationException $e) {

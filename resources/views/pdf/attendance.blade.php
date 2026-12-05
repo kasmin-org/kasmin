@@ -23,7 +23,7 @@
 </style>
 </head>
 <body>
-<div class="footer">{{ $list->title }} · {{ now()->isoFormat('LLL') }}</div>
+<div class="footer">{{ $list->title }} · {{ \App\Support\LocalTime::now()->isoFormat('LLL') }}</div>
 @foreach ($list->sections as $section)
     <div class="part">
         <h1>{{ $list->title }}</h1>

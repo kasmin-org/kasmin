@@ -16,6 +16,7 @@ use App\Support\Finance\Credits;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
+use App\Support\LocalTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class FinanceController extends ApiController
         $this->scope('finance:read');
         $page = Invoice::query()->with('event')
             ->when($request->query('status'), fn ($q, $s) => $s === 'overdue'
-                ? $q->whereIn('status', ['issued', 'partially_paid'])->whereDate('due_on', '<', now()->toDateString())
+                ? $q->whereIn('status', ['issued', 'partially_paid'])->whereDate('due_on', '<', LocalTime::today()->toDateString())
                 : $q->where('status', $s))
             ->when($request->query('event'), fn ($q, $e) => $q->whereHas('event', fn ($q) => $q->where('public_id', $e)))
             ->when($request->query('organisation'), fn ($q, $o) => $q->where('organisation_id', is_numeric($o) ? (int) $o : 0))

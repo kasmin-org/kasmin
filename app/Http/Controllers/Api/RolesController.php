@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Support\Api\ApiContext;
 use App\Support\Auth\GroupRoles;
+use App\Support\LocalTime;
 use App\Support\Records\Records;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -65,7 +66,7 @@ class RolesController extends ApiController
         }
         $model->roleAssignments()->create([
             'role_id' => $role->id, 'event_id' => $event?->id,
-            'starts_on' => array_key_exists('starts_on', $data) ? $data['starts_on'] : now()->toDateString(), 'ends_on' => $data['ends_on'] ?? null,
+            'starts_on' => array_key_exists('starts_on', $data) ? $data['starts_on'] : LocalTime::today()->toDateString(), 'ends_on' => $data['ends_on'] ?? null,
         ]);
 
         return $this->list($model, 201);

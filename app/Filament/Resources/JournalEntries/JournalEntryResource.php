@@ -21,6 +21,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -156,7 +157,7 @@ class JournalEntryResource extends Resource
                 ->modalDescription(__('accounting.reverse_hint'))->modalSubmitActionLabel(__('accounting.reverse'))
                 ->visible(fn (JournalEntry $record) => self::canCreate() && Journal::reversible($record))
                 // The day of the booking while its period is open, else today.
-                ->fillForm(fn (JournalEntry $record) => ['date' => (Period::of($record->date)?->isClosed() === false ? $record->date : today())->toDateString()])
+                ->fillForm(fn (JournalEntry $record) => ['date' => (Period::of($record->date)?->isClosed() === false ? $record->date : LocalTime::today())->toDateString()])
                 ->schema([BookingDate::make('date', __('accounting.date'))->required()])
                 ->action(fn (JournalEntry $record, array $data) => CostCenterResource::attempt(fn () => app(Journal::class)->reverse($record, null, $data['date'] ?? null))),
         ]);

@@ -7,6 +7,7 @@ use App\Models\SavedView;
 use App\Support\Audit\Audit;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Select;
@@ -146,7 +147,7 @@ trait ListTools
 
         return response()->streamDownload(function () use ($content) {
             echo $content;
-        }, ListExport::fileName(str($title)->ascii()->toString().'-'.now()->format('Y-m-d'), $format), ['Content-Type' => ListExport::TYPES[$format], 'Cache-Control' => 'private, no-store']);
+        }, ListExport::fileName(str($title)->ascii()->toString().'-'.LocalTime::now()->format('Y-m-d'), $format), ['Content-Type' => ListExport::TYPES[$format], 'Cache-Control' => 'private, no-store']);
     }
 
     /** The area of the permissions of a resource (AreaAccess), for the category of an export in the audit log (Q6). */

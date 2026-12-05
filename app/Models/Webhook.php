@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Webhooks\Webhooks;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -15,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $secret
  * @property bool $active
  */
-class Webhook extends Model
+class Webhook extends BaseModel
 {
     use Auditable;
 

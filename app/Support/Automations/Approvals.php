@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Logins;
+use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Notifier;
@@ -89,7 +90,7 @@ class Approvals
         $last = Settings::get('approval_summary_last');
         $last = $last !== null && $last !== '' ? Carbon::parse($last) : null;
         // The latest time of day that has passed (today or yesterday).
-        $due = collect($times)->map(fn (string $t) => now()->copy()->setTimeFromTimeString($t))
+        $due = collect($times)->map(fn (string $t) => LocalTime::now()->setTimeFromTimeString($t))
             ->flatMap(fn (Carbon $t) => [$t, $t->copy()->subDay()])->filter(fn (Carbon $t) => $t->lte(now()))->max();
         if ($last === null) {
             // The first look after the summary was switched on: the next time of day counts, not one that has passed already.

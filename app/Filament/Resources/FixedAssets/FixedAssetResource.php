@@ -18,6 +18,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\FixedAssets;
 use App\Support\Accounting\Money;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -146,7 +147,7 @@ class FixedAssetResource extends Resource
             TextColumn::make('cost_cents')->label(__('accounting.assets.cost'))->alignEnd()->sortable()->formatStateUsing(fn (FixedAsset $record) => Money::format($record->cost_cents))
                 ->description(fn (FixedAsset $record) => __('accounting.assets.per_year', ['amount' => Money::format(intdiv($record->cost_cents, max(1, $record->useful_life_years)))])),
             TextColumn::make('useful_life_years')->label(__('accounting.assets.life_short'))->alignEnd(),
-            TextColumn::make('book_value')->label(__('accounting.assets.book_value'))->alignEnd()->state(fn (FixedAsset $record) => Money::format($plan->bookValue($record, today())))
+            TextColumn::make('book_value')->label(__('accounting.assets.book_value'))->alignEnd()->state(fn (FixedAsset $record) => Money::format($plan->bookValue($record, LocalTime::today())))
                 ->description(fn (FixedAsset $record) => ($start = $plan->startValue($record)) !== null ? __('accounting.assets.start_value', ['amount' => Money::format($start)]) : null),
             TextColumn::make('disposed_on')->label(__('accounting.assets.status'))->badge()->color(fn (FixedAsset $record) => $record->isDisposed() ? 'gray' : 'success')
                 ->state(fn (FixedAsset $record) => $record->disposed_on !== null ? __('accounting.assets.disposed', ['date' => $record->disposed_on->isoFormat('L')]) : __('accounting.assets.active')),
@@ -165,7 +166,7 @@ class FixedAssetResource extends Resource
                     ->action(fn (FixedAsset $record, array $data) => CostCenterResource::attemptOrStay(fn () => app(FixedAssets::class)->update($record, self::values($data)))),
                 Action::make('dispose')->label(__('accounting.assets.dispose'))->icon('heroicon-o-arrow-right-start-on-rectangle')->color('warning')
                     ->visible(fn (FixedAsset $record) => self::canCreate() && ! $record->isDisposed())
-                    ->modalDescription(fn (FixedAsset $record) => __('accounting.assets.dispose_hint', ['amount' => Money::format($plan->bookValue($record, today()))]))
+                    ->modalDescription(fn (FixedAsset $record) => __('accounting.assets.dispose_hint', ['amount' => Money::format($plan->bookValue($record, LocalTime::today()))]))
                     ->schema([
                         BookingDate::make('date', __('accounting.assets.disposed_on'))->required()->default(now())->maxDate(now()),
                         MoneyInput::input('proceeds', __('accounting.assets.proceeds'))->live(),

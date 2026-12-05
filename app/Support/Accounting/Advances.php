@@ -8,6 +8,7 @@ use App\Models\CostCenter;
 use App\Models\JournalEntry;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -212,7 +213,7 @@ class Advances
             $entry = JournalEntry::query()->where('kind', 'advance')->where('source_type', $fresh->getMorphClass())->where('source_id', $fresh->id)
                 ->whereNull('reverses_id')->whereDoesntHave('reversal')->with('lines')->first() ?? throw AccountingException::because('advance_cancel_none');
             $this->counter($fresh, $entry, 'advance_cancelled', $by);
-            $fresh->forceFill(['cancelled_on' => today()->toDateString(), 'settled_on' => today()->toDateString()])->save();
+            $fresh->forceFill(['cancelled_on' => LocalTime::today()->toDateString(), 'settled_on' => LocalTime::today()->toDateString()])->save();
             Audit::record('accounting.advance_cancelled', $fresh, null, ['booking' => $entry->number, 'amount' => Money::format((int) $fresh->amount_cents)]);
             $advance->setRawAttributes($fresh->getAttributes(), true);
 
@@ -240,7 +241,7 @@ class Advances
             'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
         $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
             'text' => ExpenseClaims::text('entry.'.$text, ['name' => $advance->person->fullName(), 'number' => (string) $entry->number])]
-            + $this->entry($advance, $entry->kind, today(), $text, $by), $lines);
+            + $this->entry($advance, $entry->kind, LocalTime::today(), $text, $by), $lines);
         $reversal->forceFill(['reverses_id' => $entry->id])->save();
         BankReconciliation::released($entry); // a cancelled booking no longer confirms a line of the bank statement
 

@@ -16,6 +16,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
 use App\Support\Finance\Iban;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -259,7 +260,7 @@ class ExpenseClaimResource extends Resource
 
         return response()->streamDownload(function () use ($sepa) {
             echo $sepa;
-        }, 'sepa-'.now()->format('Y-m-d-His').'.xml', ['Content-Type' => 'application/xml', 'Cache-Control' => 'private, no-store']);
+        }, 'sepa-'.LocalTime::now()->format('Y-m-d-His').'.xml', ['Content-Type' => 'application/xml', 'Cache-Control' => 'private, no-store']);
     }
 
     /**

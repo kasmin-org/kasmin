@@ -2,6 +2,7 @@
 
 namespace App\Support\Backup;
 
+use App\Support\LocalTime;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +20,7 @@ class DatabaseBackup
     {
         $connection = DB::connection();
         $driver = $connection->getDriverName();
-        $relative = trim((string) config('kasmin.backup_path'), '/').'/kasmin-'.$label.'-'.now()->format('Ymd-His').'.sql.gz';
+        $relative = trim((string) config('kasmin.backup_path'), '/').'/kasmin-'.$label.'-'.LocalTime::now()->format('Ymd-His').'.sql.gz';
         $absolute = Storage::disk('local')->path($relative);
         @mkdir(dirname($absolute), 0700, true);
 

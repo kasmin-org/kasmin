@@ -12,6 +12,7 @@ use App\Models\OpeningItem;
 use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Refund;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -78,7 +79,7 @@ class Opening
     {
         $start = $this->start();
 
-        return $start !== null && ! $this->made() && (today()->lt($start) || Period::query()->oldest('starts_on')->value('status') !== 'closed');
+        return $start !== null && ! $this->made() && (LocalTime::today()->lt($start) || Period::query()->oldest('starts_on')->value('status') !== 'closed');
     }
 
     /**
@@ -88,7 +89,7 @@ class Opening
     public function ensure(): bool
     {
         $start = $this->start();
-        if ($start === null || today()->lt($start)) {
+        if ($start === null || LocalTime::today()->lt($start)) {
             return false;
         }
         if ($this->made()) {
@@ -155,8 +156,8 @@ class Opening
             }
             $items = $document instanceof Payment ? $this->paymentItems($document) : $this->refundItems($document);
             $this->store($document, $items);
-            $start = $this->start() ?? today();
-            $day = Period::of($start)?->isClosed() === false ? $start : today();
+            $start = $this->start() ?? LocalTime::today();
+            $day = Period::of($start)?->isClosed() === false ? $start : LocalTime::today();
 
             return $this->correct($document, $this->openItems($items), 'added', $day);
         });
@@ -181,7 +182,7 @@ class Opening
             [$account, $party] = explode(':', (string) $key, 2);
             $items[] = ['account_id' => (int) $account] + DocumentBookings::partyFields($party) + ['cost_center_id' => null, 'cents' => -$cents, 'text' => null];
         }
-        $entry = $this->correct($document, $this->openItems($items), 'removed', today());
+        $entry = $this->correct($document, $this->openItems($items), 'removed', LocalTime::today());
         OpeningItem::query()->where('source_type', $document->getMorphClass())->where('source_id', $document->getKey())->delete();
 
         return $entry;
@@ -194,7 +195,7 @@ class Opening
     public function rejected(ExpenseClaim $claim): ?JournalEntry
     {
         return $this->correct($claim, [['account_id' => Account::system('open_expenses')->id, 'person_id' => $claim->person_id, 'organisation_id' => null, 'cost_center_id' => null, 'cents' => $claim->amount_cents, 'text' => $claim->purpose]],
-            'claim_rejected', today(), ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose]);
+            'claim_rejected', LocalTime::today(), ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose]);
     }
 
     /**
@@ -204,10 +205,10 @@ class Opening
      */
     public function paidBefore(ExpenseClaim $claim): ?JournalEntry
     {
-        $start = $this->start() ?? today();
+        $start = $this->start() ?? LocalTime::today();
 
         return $this->correct($claim, [['account_id' => Account::system('open_expenses')->id, 'person_id' => $claim->person_id, 'organisation_id' => null, 'cost_center_id' => null, 'cents' => $claim->amount_cents, 'text' => $claim->purpose]],
-            'claim_paid_before', Period::of($start)?->isClosed() === false ? $start : today(), ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose]);
+            'claim_paid_before', Period::of($start)?->isClosed() === false ? $start : LocalTime::today(), ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose]);
     }
 
     /**

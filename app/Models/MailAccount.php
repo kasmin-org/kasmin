@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
+use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $dkim_selector
  * @property string|null $dkim_private_key
  */
-class MailAccount extends Model
+class MailAccount extends BaseModel
 {
     use Auditable;
 
@@ -89,7 +89,7 @@ class MailAccount extends Model
         if ($key === false || ! openssl_pkey_export($key, $private)) {
             throw new \RuntimeException('OpenSSL could not create a key.');
         }
-        $this->forceFill(['dkim_private_key' => $private, 'dkim_selector' => $this->dkim_selector ?: 'kasmin'.now()->format('Ym')])->save();
+        $this->forceFill(['dkim_private_key' => $private, 'dkim_selector' => $this->dkim_selector ?: 'kasmin'.LocalTime::now()->format('Ym')])->save();
 
         return $this->dkimRecord() ?? '';
     }

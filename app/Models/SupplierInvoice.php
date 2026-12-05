@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Accounting\Money;
-use Illuminate\Database\Eloquent\Model;
+use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -34,7 +34,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $cancel_reason
  * @property int|null $created_by_id
  */
-class SupplierInvoice extends Model
+class SupplierInvoice extends BaseModel
 {
     use Auditable;
 
@@ -94,7 +94,7 @@ class SupplierInvoice extends Model
 
     public function isOverdue(): bool
     {
-        return $this->openCents() > 0 && $this->due_on !== null && $this->due_on->lt(today());
+        return $this->openCents() > 0 && $this->due_on !== null && $this->due_on->lt(LocalTime::today());
     }
 
     /** The status that follows from the amounts. */

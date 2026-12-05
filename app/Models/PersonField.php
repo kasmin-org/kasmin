@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\People\PersonFields;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -38,7 +37,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $section_id the section (heading) it is shown under, null: "More details"
  * @property Carbon|null $created_at
  */
-class PersonField extends Model
+class PersonField extends BaseModel
 {
     use Auditable;
     use HasInternalKey;

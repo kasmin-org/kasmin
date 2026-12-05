@@ -8,6 +8,7 @@ use App\Models\Membership;
 use App\Support\Automations\Action;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
+use App\Support\LocalTime;
 
 /**
  * PR04: invoices for the yearly membership fee per paying person (a child's legal guardian).
@@ -50,6 +51,6 @@ class MembershipInvoices implements Action
 
     private function year(Automation $automation): int
     {
-        return (int) ($automation->setting('year') ?: now()->format('Y'));
+        return (int) ($automation->setting('year') ?: LocalTime::now()->format('Y'));
     }
 }

@@ -6,6 +6,7 @@ use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -115,7 +116,7 @@ final class Memberships
         $first = (string) $other->getAttribute('starts_on')?->toDateString();
 
         return $type->validity === 'year' && $other->type?->validity === 'event' && $other->participation_id !== null
-            && $first > today()->toDateString() && $startsOn <= $first && ($endsOn === null || $endsOn >= $first);
+            && $first > LocalTime::today()->toDateString() && $startsOn <= $first && ($endsOn === null || $endsOn >= $first);
     }
 
     /** "Overlaps the membership Member from 01.01.2020 (open)": which one, so that it can be found and corrected. */

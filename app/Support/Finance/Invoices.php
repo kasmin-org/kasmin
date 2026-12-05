@@ -13,6 +13,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Api\Presenter;
+use App\Support\LocalTime;
 use App\Support\People\EventMemberships;
 use App\Support\People\Families;
 use App\Support\Settings;
@@ -233,17 +234,17 @@ class Invoices
 
         return DB::transaction(function () use ($invoice) {
             // One number range, or one per year (IN03); the row is locked, so numbers have no gaps.
-            $range = Settings::bool('invoice_number_per_year') ? 'invoice_next_number_'.now()->format('Y') : 'invoice_next_number';
+            $range = Settings::bool('invoice_number_per_year') ? 'invoice_next_number_'.LocalTime::now()->format('Y') : 'invoice_next_number';
             DB::table('system_meta')->insertOrIgnore(['key' => $range, 'value' => $range === 'invoice_next_number' ? Settings::get($range) : '1', 'created_at' => now(), 'updated_at' => now()]);
             $next = max(1, (int) DB::table('system_meta')->where('key', $range)->lockForUpdate()->value('value'));
             Settings::set($range, (string) ($next + 1));
-            $number = str_replace(['{number}', '{year}'], [(string) $next, now()->format('Y')], (string) Settings::get('invoice_number_format'));
+            $number = str_replace(['{number}', '{year}'], [(string) $next, LocalTime::now()->format('Y')], (string) Settings::get('invoice_number_format'));
 
             $installment = $invoice->installmentOfPlan();
             $due = $installment->due_date ?? now()->addDays($installment->due_days ?? Settings::int('invoice_due_days'));
             $invoice->forceFill([
                 'number' => $number, 'reference' => self::creditorReference($number), 'status' => $invoice->total_cents > 0 ? 'issued' : 'paid',
-                'issued_on' => now()->toDateString(), 'due_on' => $due->toDateString() < now()->toDateString() ? now()->addDays(14)->toDateString() : $due->toDateString(),
+                'issued_on' => LocalTime::today()->toDateString(), 'due_on' => $due->toDateString() < LocalTime::today()->toDateString() ? now()->addDays(14)->toDateString() : $due->toDateString(),
             ])->save();
             app(Webhooks::class)->emit('invoice.issued', Presenter::invoice($invoice));
             $this->bookings->invoiceIssued($invoice);

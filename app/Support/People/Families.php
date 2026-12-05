@@ -2,6 +2,7 @@
 
 namespace App\Support\People;
 
+use App\Support\LocalTime;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -60,7 +61,7 @@ final class Families
     public static function members(int $personId): array
     {
         $head = self::key($personId);
-        $ids = [$head, ...self::running(DB::table('guardianships')->where('guardian_id', $head), now()->toDateString())->pluck('child_id')->map(fn ($id) => (int) $id)->all()];
+        $ids = [$head, ...self::running(DB::table('guardianships')->where('guardian_id', $head), LocalTime::today()->toDateString())->pluck('child_id')->map(fn ($id) => (int) $id)->all()];
         $ids = array_values(array_unique($ids));
         sort($ids);
 

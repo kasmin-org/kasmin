@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-
 /**
  * Answers to the questions of an event; confidential values are encrypted. Not audited via the generic trait, so values
  * never reach the log.
@@ -18,7 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<string, mixed>|null $confidential
  * @property array<string, string>|null $consents
  */
-class RegistrationAnswer extends Model
+class RegistrationAnswer extends BaseModel
 {
     protected $guarded = ['id'];
 

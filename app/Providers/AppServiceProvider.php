@@ -14,9 +14,13 @@ use App\Support\Auth\Permissions;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
 use App\Support\Automations\Triggers;
+use App\Support\Database\MariaDbConnection;
+use App\Support\Database\MySqlConnection;
+use App\Support\Database\SQLiteConnection;
 use App\Support\Input\TrimInput;
 use App\Support\Install\AfterMigrations;
 use App\Support\Language;
+use App\Support\LocalTime;
 use App\Support\People\PersonFields;
 use App\Support\People\RuleGroupRefresh;
 use App\Support\Proxy\Proxy;
@@ -32,11 +36,13 @@ use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Dedoc\Scramble\Support\RouteInfo;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\MigrationStarted;
 use Illuminate\Foundation\Events\LocaleUpdated;
@@ -68,6 +74,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Permissions::CACHE, fn () => new \ArrayObject);
         // G3 (0.50): the people whose groups with rules are recalculated at the end of this request or command.
         $this->app->singleton(RuleGroupRefresh::class);
+        // Package 11: points in time go to the database in UTC, whatever time zone the Carbon has (BindsTimesInUtc).
+        Connection::resolverFor('mysql', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MySqlConnection($pdo, $database, $prefix, $config));
+        Connection::resolverFor('mariadb', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MariaDbConnection($pdo, $database, $prefix, $config));
+        Connection::resolverFor('sqlite', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new SQLiteConnection($pdo, $database, $prefix, $config));
     }
 
     /** Also called again when the limiter is re-created before installation (EnsureSchemaIsCompatible). */
@@ -162,6 +172,8 @@ class AppServiceProvider extends ServiceProvider
             ->defaultDateTimeDisplayFormat(fn (): string => app()->getLocale() === 'de' ? 'd.m.Y H:i' : 'j M Y H:i');
         Table::configureUsing($formats);
         Schema::configureUsing($formats);
+        // Package 11: times are stored in UTC; date-time fields and columns show and take them in the time zone of the settings.
+        FilamentTimezone::set(fn (): string => LocalTime::timezone());
         // Package 07: text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).
         TrimInput::configureAdmin();
         // An empty cell of a clickable row is a link without text (axe-core link-name, WCAG 2.2 AA): show a dash instead.

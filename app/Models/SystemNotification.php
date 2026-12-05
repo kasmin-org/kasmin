@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
@@ -14,7 +13,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $url
  * @property Carbon|null $resolved_at
  */
-class SystemNotification extends Model
+class SystemNotification extends BaseModel
 {
     protected $guarded = ['id'];
 

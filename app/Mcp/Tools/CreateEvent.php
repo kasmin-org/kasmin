@@ -36,7 +36,7 @@ class CreateEvent extends ApiTool
             'ends_at' => $schema->string()->description('end, date and time (ISO 8601); required unless template or copy_of is given'),
             'template' => $schema->string()->description('id of an event template to copy (list_event_templates); only title and starts_at are used with it'),
             'copy_of' => $schema->string()->description('id of an event to copy; only title and starts_at are used with it'),
-            'status' => $schema->string()->description('draft, announced, open, closed, running, finished, archived or cancelled'),
+            'status' => $schema->string()->description('draft, announced, open, closed, running, finished or archived (cancelled is refused: cancel with cancel_event)'),
             'series_id' => $schema->integer()->description('id of the event series'),
             'organiser' => $schema->string()->description('id of the person who organises the event (V14)'),
             'location' => $schema->string()->description('place'),

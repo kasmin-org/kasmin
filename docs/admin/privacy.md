@@ -69,7 +69,8 @@ it, and an e-mail address with a space is not found at login. Other software tha
 
 **Not trimmed**, because a space can be part of the value:
 
-- passwords and passphrases (mail server, backup encryption, the key backup);
+- passwords and passphrases (mail server, backup encryption, the key backup) – but the **API key of Webling** in the import is
+  trimmed (package 12c): such a key never has a space, and one copied with a space at its end was refused by Webling;
 - the texts *then this text* and *otherwise this text* of a condition (*Insert condition*) in a mail template: they are put
   into a sentence, and `␣and your sibling` needs its space;
 - mail templates and mailings in the editor (their HTML is kept as written).
@@ -109,7 +110,9 @@ the actor type `person` (up to 0.33 `user`; the update to 0.34 changed the old e
 Reading the accounting is logged where data leaves Kasmin or a receipt is opened: `accounting.report_exported` (a report as Excel,
 CSV or PDF), `accounting.report_pack_created` (the report pack for the audit), `accounting.journal_exported` (the export for the tax
 adviser, with its layout and whether names were included), `journal.receipt_viewed`, `expense_claim.receipt_viewed` and
-`supplier_invoice.receipt_viewed`. The role
+`supplier_invoice.receipt_viewed`; through the REST API and MCP also every PDF of an invoice (`invoice.pdf_downloaded`), document
+of an event (`event.document_downloaded`) and letters or labels PDF (`letters.pdf_downloaded`, `labels.pdf_downloaded`) –
+package 12c, [API](api.md#files-over-mcp-package-05). The role
 *Auditor* does not read the log itself: it holds logins, IP addresses and changes of people that are not part of the accounting. The
 role *Auditor with audit log* reads the part of the log about the accounting – the category *Finance and accounting* (see
 [Roles and permissions](roles.md#auditors)).

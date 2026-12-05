@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_event_series')]
-#[Description('Changes the name or the cost centre of an event series. A series without a cost centre that gets one moves the booking lines of its events in open periods from the standard cost centre onto it: without confirm true the answer is HTTP 422 with the preview (moved: lines, income, expense, deferred) and nothing changes – show it to the human and ask first.')]
+#[Description('Changes the name or the cost centre of an event series. A series that gets another cost centre (also one without a cost centre so far) moves the booking lines of its events in open periods from the cost centre it booked on (its own, or the standard one) onto the new one: without confirm true the answer is HTTP 422 with the preview (moved: lines, income, expense, deferred) and nothing changes – show it to the human and ask first.')]
 class UpdateEventSeries extends ApiTool
 {
     public const ENDPOINT = ['PATCH', '/event-series/{series}'];

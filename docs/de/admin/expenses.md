@@ -246,11 +246,19 @@ der erst nach der Eröffnung eingereicht wird, wird wie üblich gebucht, am Tag 
 Eine freigegebene Auslage, die **noch nicht ausbezahlt** ist – irrtümlich freigegeben, auf das falsche Konto oder die falsche
 Kostenstelle, oder zweimal für denselben Beleg –, korrigiert **Freigabe stornieren** in ihrer Zeile (Paket 08, BH4):
 
-- der Aufwand wird **heute** in die Gegenrichtung gebucht (*Offene Auslagen* der Person an das Aufwandskonto, in der Kostenstelle der
-  Freigabe; heute braucht eine offene Periode);
+- der Aufwand wird **heute** in die Gegenrichtung gebucht (*Offene Auslagen* der Person an das Aufwandskonto, in der Kostenstelle, auf
+  der die Zeile jetzt steht – der der Freigabe oder der, auf die ihre Reihe sie inzwischen umgebucht hat, PR2/73B; heute braucht eine
+  offene Periode);
 - die Auslage ist wieder **eingereicht**: neu freigeben – auch auf ein anderes Konto, eine andere Kostenstelle oder einen anderen Tag –
-  oder ablehnen;
-- ein Grund ist optional und kommt ins Protokoll (`expense_claim.approval_cancelled` mit der Nummer der Buchung).
+  oder ablehnen. Eine Auslage **mit Veranstaltung** vergisst die Kostenstelle der ersten Freigabe (Paket 12c, 78B): Die neue Freigabe
+  folgt der Reihe der Veranstaltung, wie sie jetzt ist – z. B. hat die Reihe inzwischen eine eigene Kostenstelle bekommen
+  ([Eine Reihe bekommt später eine Kostenstelle](accounting.md#eine-reihe-bekommt-später-eine-kostenstelle)). Das Konto bleibt; eine
+  Auslage ohne Veranstaltung oder zu einer Veranstaltung, deren Reihe keine Kostenstelle hat, behält ihre Kostenstelle;
+- ein Grund ist optional und kommt ins Protokoll (`expense_claim.approval_cancelled` mit der Nummer der Buchung);
+- die Person bekommt eine **kurze Mail** (Paket 12c, 74B), wie bei der Freigabe – *Ihre Auslage wird noch einmal geprüft*: „Die
+  Freigabe Ihrer Auslage vom 02.07.2027 über 61,70 (Bastelmaterial) wurde zurückgenommen. Die Auslage wird noch einmal geprüft; Sie
+  bekommen Bescheid, sobald darüber entschieden ist.“ Der Grund steht nicht darin (er kann eine interne Notiz sein), auch keine IBAN.
+  Ohne E-Mail-Adresse keine Mail.
 
 Es gilt die Regel der Freigabe: Mit eingeschaltetem [Vier-Augen-Prinzip](#freigabe-durch-eine-zweite-person-vier-augen-prinzip) nicht
 die Person, die die Auslage eingetragen hat, und nicht die, für die sie ist – ihnen zeigt Kasmin den Knopf nicht. Eine Auslage der
@@ -380,7 +388,10 @@ nicht da. **Barauszahlung stornieren** in der Zeile der ausbezahlten Auslage (Pa
 - die Auszahlung wird **heute** in die Gegenrichtung gebucht (*Kassa* an *Offene Auslagen* der Person; heute braucht eine offene
   Periode) – die Kassa in Kasmin hat das Geld wieder, wie die echte;
 - die Auslage ist wieder **freigegeben**: offen, zum neuen Auszahlen (bar oder per Bank) oder als Spende;
-- ein Grund ist optional und kommt ins Protokoll (`expense_claim.cash_payout_cancelled` mit der Nummer der Buchung).
+- ein Grund ist optional und kommt ins Protokoll (`expense_claim.cash_payout_cancelled` mit der Nummer der Buchung);
+- die Person bekommt eine **kurze Mail** (Paket 12c, 74B) – *Ihre Barauszahlung wurde storniert*: „Die Barauszahlung von 40,00 für
+  Ihre Auslage vom 02.07.2027 (Busfahrkarten) wurde storniert. Die Auslage ist wieder offen; Sie bekommen das Geld erneut
+  ausbezahlt.“ Ohne Grund und ohne IBAN.
 
 Nur für eine Auszahlung von einem **Kassakonto**: Eine von einem Bankkonto, die nicht stattgefunden hat, ist ein
 [Rückläufer](#eine-auszahlung-kam-zurück-rückläufer). Wie das Auszahlen gibt es Geld frei: Mit eingeschaltetem

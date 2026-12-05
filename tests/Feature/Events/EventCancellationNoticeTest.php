@@ -12,6 +12,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\Cancellation;
 use App\Support\Install\Defaults;
+use App\Support\Settings;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -182,5 +183,36 @@ class EventCancellationNoticeTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/events/{$this->camp->public_id}/cancel", ['confirm' => true, 'notify' => false])->assertOk()
             ->assertJsonPath('data.mails_queued', 0)->assertJsonPath('data.letters_queued', 0);
         $this->assertSame(0, $this->notices());
+    }
+
+    /** 45B: "Cancelled" only with the action – the form of the event, PATCH and MCP update_event refuse the status. */
+    public function test_the_status_cancelled_comes_only_with_the_action(): void
+    {
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])
+            ->assertSee('only with the action')
+            ->fillForm(['status' => 'cancelled'])->call('save')->assertHasFormErrors(['status']);
+        $this->assertSame('open', $this->camp->refresh()->status);
+
+        $token = ApiToken::issue($this->admin, 'test', ['events:write'])['plain'];
+        $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'cancelled'])->assertStatus(422)
+            ->assertJsonPath('errors.status.0', 'An event is cancelled with POST /api/v1/events/{id}/cancel (MCP cancel_event), which tells the people registered – not with the status.');
+        $this->withToken($token)->postJson('/api/v1/events', ['title' => 'Cancelled at once', 'starts_at' => '2027-08-01 10:00', 'ends_at' => '2027-08-02 10:00', 'status' => 'cancelled'])
+            ->assertStatus(422)->assertJsonValidationErrors('status');
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($this->admin, 'assistant', ['events:write'], true)['plain'];
+        $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'update_event', 'arguments' => ['id' => $this->camp->public_id, 'status' => 'cancelled']]])
+            ->assertOk()->assertJsonPath('result.isError', true);
+        $text = $answer->json('result.content.0.text');
+        $this->assertIsString($text);
+        $this->assertStringContainsString('(MCP cancel_event)', $text);
+        $this->assertSame(['open', 0], [$this->camp->refresh()->status, $this->notices()]);
+
+        // Cancelled by the action, the status may stay in the form and with PATCH; taking place again is the status as before.
+        $this->withToken($token)->postJson("/api/v1/events/{$this->camp->public_id}/cancel", ['confirm' => true, 'notify' => false])->assertOk();
+        $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'cancelled', 'location' => 'Club house'])->assertOk();
+        Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->call('save')->assertHasNoFormErrors();
+        $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertOk()->assertJsonPath('data.status', 'open');
     }
 }

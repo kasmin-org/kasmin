@@ -11,6 +11,7 @@ use App\Models\Refund;
 use App\Support\Api\Amount;
 use App\Support\Api\ApiContext;
 use App\Support\Api\Presenter;
+use App\Support\Audit\Audit;
 use App\Support\Finance\Credits;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
@@ -110,8 +111,11 @@ class FinanceController extends ApiController
         $this->scope('finance:read');
         $model = Invoice::query()->findOrFail($invoice);
         $service = app(InvoicePdf::class);
+        $pdf = $service->render($model);
+        // 15B (package 12c): every download over REST and MCP is in the audit log – over MCP the file goes to the AI provider.
+        Audit::record('invoice.pdf_downloaded', $model, null, ['number' => $model->number, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 
-        return response($service->render($model), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$service->fileName($model).'"']);
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$service->fileName($model).'"']);
     }
 
     /** Record a payment; a fully paid invoice sends the payment confirmation. */

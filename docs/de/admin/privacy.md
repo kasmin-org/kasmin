@@ -75,7 +75,9 @@ genau zu solchen Fehlern geführt.
 
 **Nicht getrimmt**, weil ein Leerzeichen zum Wert gehören kann:
 
-- Passwörter und Passphrasen (Mailserver, Verschlüsselung der Datensicherung, Schlüsselsicherung);
+- Passwörter und Passphrasen (Mailserver, Verschlüsselung der Datensicherung, Schlüsselsicherung) – der **API-Schlüssel von
+  Webling** beim Import wird aber getrimmt (Paket 12c): Ein solcher Schlüssel hat nie ein Leerzeichen, und einer, der mit einem
+  Leerzeichen am Ende kopiert wurde, wurde von Webling abgelehnt;
 - die Texte *dann dieser Text* und *sonst dieser Text* einer Bedingung (*Bedingung einfügen*) in einer Mailvorlage: Sie
   werden in einen Satz eingesetzt, und `␣und deine Geschwister` braucht sein Leerzeichen;
 - Mailvorlagen und Aussendungen im Editor (ihr HTML bleibt, wie es geschrieben wurde).
@@ -117,7 +119,9 @@ Anmeldung schreibt unter anderem `login.succeeded`, `login.failed`, `address.con
 Das Lesen der Buchhaltung wird vermerkt, wo Daten Kasmin verlassen oder ein Beleg geöffnet wird: `accounting.report_exported` (ein Bericht als
 Excel, CSV oder PDF), `accounting.report_pack_created` (das Berichtspaket für die Rechnungsprüfung), `accounting.journal_exported` (der Export
 für die Steuerberatung, mit Aufbau und ob Namen dabei waren), `journal.receipt_viewed`, `expense_claim.receipt_viewed` und
-`supplier_invoice.receipt_viewed`. Die Rolle
+`supplier_invoice.receipt_viewed`; über die REST-API und MCP auch jedes PDF einer Rechnung (`invoice.pdf_downloaded`), Dokument
+einer Veranstaltung (`event.document_downloaded`) und Briefe- oder Etiketten-PDF (`letters.pdf_downloaded`, `labels.pdf_downloaded`) –
+Paket 12c, [API](api.md#dateien-über-mcp-paket-05). Die Rolle
 *Rechnungsprüfung* liest das Protokoll selbst nicht: Es enthält Anmeldungen, IP-Adressen und Änderungen an Personen, die nicht zur
 Buchhaltung gehören. Die Rolle *Rechnungsprüfung mit Protokoll* liest den Teil des Protokolls, der die Buchhaltung betrifft – die
 Kategorie *Finanzen und Buchhaltung* (siehe [Rollen und Rechte](roles.md#rechnungsprüfung)).

@@ -28,8 +28,8 @@ overwrites your data. The page never says whether an address is known.
 ## Registering without an account
 
 With a form *Register for an event* you register **yourself** – without logging in first. The form asks for your name,
-e-mail address and date of birth, perhaps your address and the questions of the event, and shows when the registration
-opens and closes. After the confirmation you are registered and get the usual confirmation mail and invoice; afterwards
+e-mail address and date of birth (below it your age of today, to check the date), perhaps your address and the questions of
+the event, and shows when the registration opens and closes. After the confirmation you are registered and get the usual confirmation mail and invoice; afterwards
 you can log in to the portal with the same address to see your registration.
 
 **Children are not registered with a public form.** Every form has a minimum age (usually 18). Whoever is younger gets

@@ -18,7 +18,7 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 *Personen → Personen importieren*:
 
 1. **Quelle**: eine CSV- oder Excel-Datei, deren erste Zeile die Spaltennamen enthält, dazu ein Name der Quelle (z. B. `old-list`); oder
-   Webling mit seiner Adresse und einem API-Schlüssel mit Leserecht (wird nicht gespeichert). Dateien werden gleich nach dem Einlesen gelöscht; die Zeilen bleiben höchstens eine Stunde im Zwischenspeicher, während Sie im Assistenten arbeiten.
+   Webling mit seiner Adresse und einem API-Schlüssel mit Leserecht (wird nicht gespeichert; mitkopierte Leerzeichen und Zeilenumbrüche an seinem Anfang oder Ende entfernt Kasmin seit Paket 12c). Dateien werden gleich nach dem Einlesen gelöscht; die Zeilen bleiben höchstens eine Stunde im Zwischenspeicher, während Sie im Assistenten arbeiten.
 2. **Felder zuordnen**: Wählen Sie für jedes Kasmin-Feld die Spalte. Spalten, die wie die Felder heißen (oder wie die
    Standardfelder von Webling), werden automatisch zugeordnet.
 3. **Probelauf**, Fehler und Vorschläge für Familien prüfen, dann **Importieren**.
@@ -89,7 +89,7 @@ Import 2.000 Zeilen ─▶ Anfrage 1: Zeilen    1–425  (20 s)  „425 von 2000
 | `guardian1_name` | wahlweise der ganze Name in einem Feld („Vorname Nachname“) |
 | `guardian2_…` | eine zweite erziehungsberechtigte Person, dieselben Felder: seit 0.44 wird sie **Notfallkontakt des Kindes** (Name, Beziehung „erziehungsberechtigt“, Telefon, E-Mail-Adresse; Vorname und Telefon sind nötig wie bei jedem Notfallkontakt – sonst meldet die Zeile *guardian2 is no emergency contact … – left out*), keine Person mit Zugang – jedes Kind hat genau eine erziehungsberechtigte Person ([Kinder und ihre erziehungsberechtigte Person](families.md)) |
 | `family` | optionaler Schlüssel der Familie: In Zeilen mit demselben Schlüssel werden Erziehungsberechtigte ohne E-Mail-Adresse an ihrem Namen als dieselbe Person erkannt |
-| `groups` | Namen von Gruppen, durch Beistriche getrennt (werden angelegt, wenn sie fehlen) |
+| `groups` | Namen von Gruppen, durch Beistriche getrennt (werden angelegt, wenn sie fehlen); nur von Hand geführte Gruppen – eine Regelgruppe wird abgelehnt ([unten](#regelgruppen-in-der-spalte-groups)) |
 | `membership_type`, `membership_start`, `membership_end` | Mitgliedschaft (der Name der Mitgliedsart wie unter *Personen → Mitgliedsarten*, z. B. `Kind (außerordentliches Mitglied)`). Eine Art, die die Person hat oder hatte, wird nicht noch einmal importiert; eine laufende Mitgliedschaft einer anderen Art endet am Tag vor `membership_start` (ein [Wechsel der Art](memberships.md#ein-wechsel-der-art), den ein Rückgängigmachen aufhebt); eine Überschneidung, die sich so nicht lösen lässt, ist eine Meldung der Zeile – eine Person hat an jedem Tag eine Mitgliedschaft |
 | `participations` | frühere Teilnahmen: `Titel der Veranstaltung:role:status;…`, z. B. `Summer camp 2026:child:attended` (die Veranstaltung muss es geben) |
 | `field:<Feld>` | ein [Stammdatenfeld](person-fields.md), mit seinem internen Schlüssel, seiner ID oder seinem Namen: `field:mitgliedsnummer`, `field:Eintrittsdatum` |
@@ -101,6 +101,21 @@ aus ist, werden Zeilen mit Spalten für Erziehungsberechtigte mit einer Meldung 
 *noch nicht bestätigt*, bis sich die Person zum ersten Mal mit einer davon anmeldet ([Anmelden](login.md#bestätigte-adressen)); eine
 eigene Bestätigungsmail ist nicht nötig. Wer schon eine bestätigte Anmelde-Adresse hat, meldet sich mit einer weiteren importierten
 erst an, wenn sie im Portal bestätigt ist.
+
+<a id="regelgruppen-in-der-spalte-groups"></a>
+**Regelgruppen in der Spalte `groups` (Paket 12c, 62B).** Die Mitglieder einer Gruppe *nach Regeln* und einer Gruppe der
+*Teilnehmenden einer Veranstaltung* berechnet Kasmin ([Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden)); der Import
+kann niemanden hineinsetzen. Eine Zeile, die eine solche Gruppe nennt, wird **abgelehnt** – in der Vorschau und beim Import –,
+mit einer Meldung zu dieser Zeile; die anderen Zeilen werden importiert. Nehmen Sie die Gruppe aus der Zelle, oder machen Sie sie
+vorher zu einer Gruppe von Hand. Beispiel (*Junioren* ist eine Gruppe nach Regeln, *Küchenteam* von Hand):
+
+```text
+ Zeile 1  Ivo;Lake;Küchenteam, Junioren → abgelehnt: group "Junioren" is a group with rules (by rules): its members are
+                                           calculated, the import cannot add anybody – remove it from groups
+ Zeile 2  Kai;Lake;Küchenteam, Chor     → importiert, in „Küchenteam“ und der neuen Gruppe „Chor“
+```
+
+Die Meldungen der Zeilenprüfung sind (wie die anderen, z. B. *birth_date is not a date*) englisch.
 
 Jede Zelle wird getrimmt: Leerzeichen, Zeilenumbrüche und unsichtbare Zeichen an ihrem Anfang und Ende (z. B. ein geschütztes
 Leerzeichen oder die Byte-Order-Mark einer Tabelle) werden entfernt, Text darin bleibt ([Datenschutz → Leerzeichen am Anfang

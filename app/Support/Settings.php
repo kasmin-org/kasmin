@@ -51,6 +51,7 @@ class Settings
         'auto_update_days' => '10',
         'auto_update_time' => '05:00',  // 0.47.2: new installations (before 04:00, kept by 2027_12_10_000100); the check of GitHub runs a few minutes before
         'mail_test_address' => '',       // MS08: all mails go here
+        'mail_test_address_last' => '',  // 46B: the address of the test mode last used, offered when it is switched on again
         'mailing_approval_above' => '50', // MM07; 0 = never
         'timezone' => null, // UTC; stored times are in this time zone, so it is chosen at the set-up
         'digest_time' => null,

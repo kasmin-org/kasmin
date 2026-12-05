@@ -14,7 +14,8 @@ child (see [Emergency contacts](emergency-contacts.md)).
 ## Adding a child
 
 1. On the overview press **Add a child**.
-2. Enter first name, last name and date of birth.
+2. Enter first name, last name and date of birth. Below the date the age of today appears at once (without JavaScript after
+   saving), e.g. *Age today: 10 years*; a date in the future gets a hint – please check it.
 3. Choose the gender: female, male or diverse. Your organisation plans rooms with it, so "not specified" is not offered.
    For some choices a note of your organisation appears below the field – please read it.
 4. Press **Save**. The page of the child opens.

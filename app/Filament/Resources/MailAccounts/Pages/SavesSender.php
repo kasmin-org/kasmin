@@ -12,7 +12,8 @@ use App\Support\Settings;
 /**
  * The form shows the mail account and the sender together; the sender (name, address, reply-to) lives in its own
  * table. These helpers move the three fields between the form and that table – and, since the feedback round 02e, the
- * mail test mode (a toggle and the address, the setting mail_test_address: empty = off).
+ * mail test mode (a toggle and the address, the setting mail_test_address: empty = off; mail_test_address_last keeps the
+ * address when it is switched off, 46B).
  */
 trait SavesSender
 {
@@ -45,6 +46,11 @@ trait SavesSender
         if ($this->testAddress !== null && $this->testAddress !== (string) Settings::get('mail_test_address')) {
             $before = Sender::testAddress();
             Settings::set('mail_test_address', $this->testAddress);
+            // 46B: switched off, the address is remembered and offered again when the test mode is switched on.
+            $remember = $this->testAddress !== '' ? $this->testAddress : $before;
+            if ($remember !== null) {
+                Settings::set('mail_test_address_last', $remember);
+            }
             Audit::record('settings.updated', null, ['mail_test_address' => ['old' => $before, 'new' => $this->testAddress !== '' ? $this->testAddress : null]], ['section' => 'mail']);
         }
     }
@@ -58,8 +64,9 @@ trait SavesSender
         $sender = SenderProfile::main();
 
         return $data + ['from_name' => $sender->from_name ?? (string) Settings::get('organisation_name'), 'from_address' => $sender->from_address ?? (string) Settings::get('organisation_email'), 'reply_to' => $sender?->reply_to]
-            // An address stored before (global settings) is the test mode switched on with that address. Only for administrators:
-            // the state of the form goes to the browser, also that of a hidden section.
-            + (Permissions::administrator() ? ['mail_test_mode' => Sender::testAddress() !== null, 'mail_test_address' => Sender::testAddress()] : []);
+            // An address stored before (global settings) is the test mode switched on with that address; switched off, the address
+            // last used waits in the field for switching it on again (46B). Only for administrators: the state of the form goes
+            // to the browser, also that of a hidden section.
+            + (Permissions::administrator() ? ['mail_test_mode' => Sender::testAddress() !== null, 'mail_test_address' => Sender::testAddress() ?? (filled(Settings::get('mail_test_address_last')) ? Settings::get('mail_test_address_last') : null)] : []);
     }
 }

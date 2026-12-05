@@ -513,7 +513,28 @@ Event series "Alumni weekend" → Edit → Cost centre: "Alumni weekend"
 
 Nothing to move (no line in an open period): saved at once, without the box. The series is locked and read again when saving – a
 double click or two people at once move the lines once; the audit log has `event.series_cost_center_assigned` with the bookings.
-A series that **has** a cost centre and gets another one moves nothing (its lines stay where they were booked). REST: `PATCH
+**Name and cost centre are saved together** (package 12c, 76B): the new name, a new cost centre *with the name of the series* and the
+moves are one transaction – if moving is refused (e.g. a line came in between and the box was not ticked, or the period was closed
+meanwhile), nothing is saved: the series keeps its old name and no new cost centre is left behind.
+
+**From one cost centre to another** (package 12c, 73B): a series that **has** a cost centre and gets another one does the same – its
+lines with an event in open periods on the **old** cost centre move onto the new one, after the same preview and box (before 12c
+nothing moved). Lines without an event, closed periods and lines of its events on a third cost centre stay. Example: *Summer camp*
+books on *Summer camp* and moves to *Camps*; in the open 2027 it has income 400.00, food 100.00 and a deposit of 200.00 for 2028:
+
+```text
+Event series "Summer camp" → Edit → Cost centre: "Camps"
+  This series books on the cost centre "Summer camp" so far. With the cost centre "Camps", 3 booking lines of its 3 events in open
+  periods move from "Summer camp" onto it (income 400.00, expenses 100.00, deposits still deferred 200.00). Lines on other cost
+  centres and closed periods stay as they are.
+  [x] Yes, move 3 booking lines onto "Camps"   ── Save ──►  one booking "Moved to another cost centre" in 2027:
+        Income from events  Summer camp +400.00 / Camps −400.00
+        Food                Summer camp −100.00 / Camps +100.00
+        Prepaid expenses    Summer camp −200.00 / Camps +200.00   (the deposit goes into the result of 2028 on Camps)
+```
+
+The same cost centre again moves nothing. *A new cost centre with the name of the series* takes the one of that name if it exists
+(as saving does), and the preview names it. REST: `PATCH
 /event-series/{id}` with `cost_center` answers `422` with the preview (`moved`: `lines`, `income`, `expense`, `deferred`) until
 `confirm` is `true`; MCP `update_event_series` with `confirm`. Scope `events:write`, as for deleting a series.
 

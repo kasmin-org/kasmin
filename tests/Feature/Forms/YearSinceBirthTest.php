@@ -70,10 +70,11 @@ class YearSinceBirthTest extends TestCase
         $this->assertSame('2025', (string) array_key_last(YearSinceBirth::options($this->child('2025-12-31'))));
         // A birth date in the future (typing error) still offers this year.
         $this->assertSame(['unknown', 'no', '2026'], array_map(strval(...), array_keys(YearSinceBirth::options($this->child('2030-05-05')))));
-        // Unknown birth date: the last 30 years, without an age.
+        // Unknown birth date: the last 100 years (40B), without an age.
         $options = YearSinceBirth::options($this->child(null));
         $this->assertCount(2 + YearSinceBirth::YEARS_WITHOUT_BIRTH_DATE, $options);
-        $this->assertSame('1997', (string) array_key_last($options));
+        $this->assertSame(100, YearSinceBirth::YEARS_WITHOUT_BIRTH_DATE);
+        $this->assertSame('1927', (string) array_key_last($options));
         $this->assertSame('2010', $options['2010']);
         $this->assertSame('2010', YearSinceBirth::options(null)['2010']);
     }

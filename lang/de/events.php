@@ -20,6 +20,7 @@ return [
         'draft' => 'Entwurf', 'announced' => 'Angekündigt', 'open' => 'Anmeldung offen', 'closed' => 'Anmeldung geschlossen',
         'running' => 'Läuft', 'finished' => 'Beendet', 'archived' => 'Archiviert', 'cancelled' => 'Abgesagt',
     ],
+    'cancel_only_by_action' => '„Abgesagt“ nur mit der Aktion „Veranstaltung absagen“ (Termin einer Serie: „Diesen Termin absagen“) oben auf der Seite – sie informiert die Angemeldeten.',
     'roles' => ['child' => 'Kind', 'junior_counsellor' => 'Nachwuchs-Betreuung', 'staff' => 'Team', 'guest' => 'Gast'],
     'waitlist_position' => 'Platz :position von :total auf der Warteliste',
     'places_left' => 'Freie Plätze: :count',

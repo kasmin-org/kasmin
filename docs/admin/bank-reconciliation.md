@@ -137,11 +137,13 @@ of 150 lines goes through at once. Lines of earlier statements are matched again
 incomplete, 1,750 rows missing – import the same file again*. The entry links to *Payments* and **stays until the same file
 has been imported completely** – by the same person or anybody else; then it is removed for everybody. Every upload that is
 still incomplete updates the number; the date stays that of the first upload, and whoever went on with the file gets the
-entry as well.
+entry as well. **A new number counts as news** (package 12c, 16B): an entry already seen becomes unread again, so the bell shows
+it in its count – also for who did not upload this time.
 
 ```text
- 03/12 upload 1 (Ada):  1,750 missing → bell of Ada: "Bank import of 03/12/2026 incomplete, 1,750 rows missing"
- 04/12 upload 2 (Toni): 1,500 missing → bell of Ada and Toni: "… of 03/12/2026 incomplete, 1,500 rows missing"
+ 03/12 upload 1 (Ada):  1,750 missing → bell of Ada: "Bank import of 03/12/2026 incomplete, 1,750 rows missing"   (1 new)
+        Ada opens the bell                                                                                       (seen)
+ 04/12 upload 2 (Toni): 1,500 missing → bell of Ada and Toni: "… of 03/12/2026 incomplete, 1,500 rows missing"  (1 new each)
  …
  04/12 upload 8 (Ada):  done         → the entry is gone at both bells
 ```
@@ -149,8 +151,16 @@ entry as well.
 Stored is **only the number** and a fingerprint of the file with its bank account (a SHA-256 hash, to recognise the same
 file again; it cannot be turned back into the file) – no line, amount, name, IBAN or file name. "The same file" means the
 same bytes: an export of the bank made again (e.g. one more day) is another file – import it completely, and the old
-entry stays until the first file is done or the entry is read and forgotten (the bell shows the latest eight entries). The
-same file as the statement of another bank account is another import with an entry of its own.
+entry stays until the first file is done. Then remove it with **Done** next to the entry (package 12c, 65B), at the bell or on
+*Notifications*: it removes **your** entry only – who else has it keeps theirs –, and a later upload of the first file that is
+still incomplete brings it back. The same file as the statement of another bank account is another import with an entry of
+its own.
+
+```text
+ 03/12 export 1 (1–31 Dec), stops: 1,750 missing → bell: "Bank import of 03/12/2026 incomplete, 1,750 rows missing" [Done]
+ 04/12 export 2 (1 Dec–1 Jan), imported completely → export 1 will never be finished
+       Ada clicks [Done]                            → the entry is gone at the bell of Ada (Toni's stays until he clicks)
+```
 
 ## 3. How Kasmin matches – from certain to suggestion
 

@@ -14,6 +14,7 @@ use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Bus;
+use App\Support\Events\Cancellation;
 use App\Support\Events\Waitlist;
 use App\Support\People\Children;
 use App\Support\Records\Records;
@@ -45,7 +46,15 @@ class EventForm
                 Select::make('event_series_id')->searchable()->preload()->label(__('admin.event.series'))->relationship('series', 'name')->createOptionForm([
                     TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(200),
                 ]),
-                Select::make('status')->label(__('admin.event.status'))->options(__('events.event_status'))->default('draft')->required(),
+                // 45B: "Cancelled" only with the action "Cancel the event", which tells the people registered.
+                Select::make('status')->label(__('admin.event.status'))->default('draft')->required()
+                    ->options(fn (?Event $record) => collect(__('events.event_status'))->when($record?->status !== 'cancelled', fn ($all) => $all->except('cancelled'))->all())
+                    ->rule(fn (?Event $record) => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                        if (Cancellation::statusRefused($record, $value)) {
+                            $fail(__('events.cancel_only_by_action'));
+                        }
+                    })
+                    ->helperText(fn (?Event $record) => $record !== null && $record->status !== 'cancelled' ? __('events.cancel_only_by_action') : null),
                 OrganiserField::make(),
                 DateTimePicker::make('starts_at')->label(__('admin.event.starts_at'))->required()->seconds(false),
                 DateTimePicker::make('ends_at')->label(__('admin.event.ends_at'))->required()->seconds(false)->afterOrEqual('starts_at'),

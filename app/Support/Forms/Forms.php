@@ -13,6 +13,7 @@ use App\Support\Mail\Notifier;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
 use App\Support\Webhooks\Webhooks;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -39,22 +40,41 @@ class Forms
     private ?Collection $periods = null;
 
     /**
-     * The status as text (G9, 0.50): a form only for groups that the person was never a member of "does not apply"; a form
-     * that applied once (the person left the groups, or reached the age limit) is "no longer needed".
+     * The status as text (G9, 0.50; 61B): a form only for groups, only for children or only for adults that never was meant
+     * for the person "does not apply"; a form that applied once (the person left the groups, grew up, or reached the age
+     * limit) is "no longer needed".
      *
      *   form only for "Team"     never in Team ──► Does not apply      was in Team until May ──► No longer needed
+     *   form only for children   adult, never a child here ──► Does not apply   guardianship ended ──► No longer needed
+     *   form only for adults     a child ──► Does not apply
      */
     public function statusText(Form $form, Person $person, ?string $status = null): string
     {
         $status ??= $this->status($form, $person);
-        if ($status === 'not_applicable' && $form->getAttribute('applies_to') === 'groups' && ! $this->wasInGroups($form, $person)) {
+        if ($status === 'not_applicable' && ! Audience::applies($form, $person) && ! $this->appliedOnce($form, $person)) {
             return (string) __('forms.status.does_not_apply');
         }
 
         return (string) __('forms.status.'.$status);
     }
 
-    /** Whether the person is or ever was a member of one of the groups of the form (ended memberships are kept, GR04). */
+    /**
+     * Whether the form was meant for the person once: a member of one of its groups (ended memberships are kept, GR04), a
+     * child once (an ended guardianship), or the person has answers to it.
+     */
+    private function appliedOnce(Form $form, Person $person): bool
+    {
+        $appliesTo = $form->getAttribute('applies_to');
+
+        return match (is_string($appliesTo) ? $appliesTo : 'all') {
+            'groups' => $this->wasInGroups($form, $person),
+            'children' => DB::table('guardianships')->where('child_id', $person->id)->exists() || $this->current($form, $person) !== null,
+            'adults' => $this->current($form, $person) !== null,
+            default => true,
+        };
+    }
+
+    /** Whether the person is or ever was a member of one of the groups of the form. */
     private function wasInGroups(Form $form, Person $person): bool
     {
         $groups = Audience::groupIds($form);
@@ -78,8 +98,15 @@ class Forms
         if ($current === null || $current->confirmed_at === null) {
             return 'missing';
         }
-        if ($form->confirm_every_days !== null && $current->confirmed_at->lt(now()->subDays($form->confirm_every_days))) {
-            return 'expired';
+
+        return $this->periodOver($form, $person, $current->confirmed_at) ? 'expired' : 'confirmed';
+    }
+
+    /** A confirmation given then is too old: older than the period of the form, or than the period of an upcoming event. */
+    private function periodOver(Form $form, Person $person, CarbonInterface $confirmedAt): bool
+    {
+        if ($form->confirm_every_days !== null && $confirmedAt->lt(now()->subDays($form->confirm_every_days))) {
+            return true;
         }
         // Upcoming events may ask for a newer confirmation, from that number of days before the start (SF16).
         if ($form->family_emergency_contacts && $this->periods()->isNotEmpty()) {
@@ -89,13 +116,13 @@ class Forms
                     continue;
                 }
                 $from = $event->starts_at->copy()->subDays((int) $event->safety_confirm_days)->startOfDay();
-                if ($from->isPast() && $current->confirmed_at->lt($from)) {
-                    return 'expired';
+                if ($from->isPast() && $confirmedAt->lt($from)) {
+                    return true;
                 }
             }
         }
 
-        return 'confirmed';
+        return false;
     }
 
     /** @return Collection<int, Event> */
@@ -174,6 +201,14 @@ class Forms
      * "person" that names somebody who is no longer the legal guardian (a change, or the other legal guardian after the upgrade
      * to 0.44) names that person as "another person" with its stored name: the choice offers the legal guardian only.
      *
+     * Whether the period is over follows the last confirmed version (12B): a change without a confirmation (the
+     * administration, REST/MCP) does not bring last year's notes back. Such a field stays when its value was changed after
+     * that confirmation – then it is new.
+     *
+     *   confirmed 2026 "Broken arm"   changed 2027 (no confirmation)     prefill 2027
+     *   notes: Broken arm             allergies: Pollen, notes unchanged   notes: –        allergies: Pollen
+     *   notes: Broken arm             notes: Afraid of the dark            notes: Afraid of the dark
+     *
      * @return array<string, mixed>
      */
     public function prefill(Form $form, Person $person): array
@@ -183,11 +218,15 @@ class Forms
             return [];
         }
         $values = $current->values;
-        $yearOnly = array_map(strval(...), (array) ($values[self::YEAR_ONLY] ?? []));
+        $confirmed = $current->confirmed_at !== null ? $current : FormResponse::query()->where('form_id', $form->id)
+            ->where('person_id', $person->id)->whereNotNull('confirmed_at')->latest('id')->first();
+        $confirmedValues = $confirmed->values ?? [];
+        $over = $confirmed?->confirmed_at !== null && $this->periodOver($form, $person, $confirmed->confirmed_at);
+        $yearOnly = array_map(strval(...), [...(array) ($values[self::YEAR_ONLY] ?? []), ...(array) ($confirmedValues[self::YEAR_ONLY] ?? [])]);
         unset($values[self::YEAR_ONLY]);
         $guardian = null;
         foreach ($form->fields as $field) {
-            if ((! $field->carry_over || in_array($field->key, $yearOnly, true)) && $this->status($form, $person) === 'expired') {
+            if ($over && (! $field->carry_over || in_array($field->key, $yearOnly, true)) && ($values[$field->key] ?? null) === ($confirmedValues[$field->key] ?? null)) {
                 unset($values[$field->key]);
             } elseif ($field->type === 'person' && is_array($values[$field->key] ?? null) && ! empty($values[$field->key]['person'])) {
                 $guardian ??= (string) Guardianships::guardianOf($person)?->public_id;

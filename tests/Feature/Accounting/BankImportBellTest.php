@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Accounting;
 
+use App\Filament\Pages\NotificationsPage;
 use App\Livewire\NotificationBell;
 use App\Models\Account;
 use App\Models\NotificationEvent;
@@ -12,6 +13,7 @@ use App\Support\Accounting\Periods;
 use App\Support\Finance\BankImportNotice;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
+use App\Support\Mail\Notifier;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -152,5 +154,57 @@ class BankImportBellTest extends TestCase
         $this->assertSame(1, app(Payments::class)->import($file, 'statement.csv', self::MAPPING, null, 0.0)['remaining']);
         $this->assertSame([$this->admin->id], NotificationEvent::query()->pluck('person_id')->all());
         $this->assertStringContainsString('1 row missing', (string) NotificationEvent::query()->value('summary'));
+    }
+
+    public function test_a_changed_number_makes_the_entry_unread_again(): void
+    {
+        // 16B (package 12c): Ada saw "3 rows missing"; the next upload leaves 2 – news, so the bell counts it again.
+        $file = $this->statement(4);
+        $this->upload($this->admin, $file);
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(NotificationBell::class)->call('markRead');
+        $this->assertNotNull(NotificationEvent::query()->sole()->read_at);
+
+        $this->travel(1)->hours();
+        $this->upload($this->admin, $file);
+        $entry = NotificationEvent::query()->sole();
+        $this->assertNull($entry->read_at);
+        $this->assertStringContainsString('2 rows missing', $entry->summary);
+        $this->actingAs($this->admin);
+        Livewire::test(NotificationBell::class)->assertSee('Notifications, 1 new');
+
+        // The same number again (e.g. a summary written again unchanged) keeps it read.
+        Livewire::test(NotificationBell::class)->call('markRead');
+        app(BankImportNotice::class)->record((string) $entry->ref, 2, $this->admin);
+        $this->assertNotNull(NotificationEvent::query()->sole()->read_at);
+    }
+
+    public function test_done_removes_the_own_entry_only(): void
+    {
+        // 65B (package 12c): the bank's export was made again (another file) and imported completely – the first file will never
+        // be done, so Ada removes its entry with "Done". Toni's entry of the same file stays; nobody removes another's entry.
+        $file = $this->statement(4);
+        $this->upload($this->admin, $file);
+        $treasurer = $this->administrator('Toni');
+        $this->upload($treasurer, $file);
+        [$ada, $toni] = NotificationEvent::query()->orderBy('id')->get()->all();
+        $other = app(Notifier::class)->personal($this->admin, 'letters_pdf', 'Your letters PDF is ready');
+
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(NotificationBell::class)->assertSeeHtml('Done: remove the entry')
+            ->call('dismiss', $toni->id)->call('dismiss', $other->id); // not its own, or not of a bank import: nothing happens
+        $this->assertSame(3, NotificationEvent::query()->count());
+        Livewire::test(NotificationBell::class)->call('dismiss', $ada->id)->call('dismiss', $ada->id) // a double click
+            ->assertDontSee('Bank import of')->assertSee('Your letters PDF is ready')->assertDontSeeHtml('Done: remove the entry');
+        $this->assertSame([$toni->id, $other->id], NotificationEvent::query()->orderBy('id')->pluck('id')->all());
+
+        // The same on the page of the notifications.
+        $this->actingAs($treasurer);
+        Livewire::test(NotificationsPage::class)->assertSeeHtml('Done: remove the entry')->call('dismiss', $toni->id)->assertDontSee('Bank import of');
+        $this->assertSame([$other->id], NotificationEvent::query()->pluck('id')->all());
+
+        // A later upload of the same file that stays incomplete brings the entry back for who uploads.
+        $this->upload($this->admin, $file);
+        $this->assertSame([$this->admin->id], NotificationEvent::query()->where('topic', BankImportNotice::TOPIC)->pluck('person_id')->all());
     }
 }

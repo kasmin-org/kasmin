@@ -248,12 +248,11 @@ class EventCancellationTest extends TestCase
         $done->assertJsonPath('data.event.status', 'cancelled')->assertJsonPath('data.deposits_held', true)->assertJsonPath('data.booking.kind', 'deferral_manual')->assertJsonPath('data.booking.date', '2027-03-20');
         $this->withToken($both)->postJson($url, ['confirm' => true])->assertStatus(422);
 
-        // PATCH status: holds as well, and taking place again takes the hold back.
+        // Taking place again (PATCH status) takes the hold back; cancelling is never a PATCH of the status (45B).
         $this->withToken($events)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertOk();
         $this->assertFalse($this->camp->refresh()->deferrals_held);
-        $this->withToken($events)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'cancelled'])->assertOk();
-        $this->assertTrue($this->camp->refresh()->deferrals_held);
-        $this->withToken($events)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertOk();
+        $this->withToken($events)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'cancelled'])->assertStatus(422);
+        $this->assertFalse($this->camp->refresh()->deferrals_held);
 
         // MCP: all deposits at once.
         Settings::set('ai_processing', 'non_confidential');

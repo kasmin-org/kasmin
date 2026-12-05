@@ -20,8 +20,8 @@ class YearSinceBirth
     /** The words stored besides a year. */
     public const WORDS = ['unknown', 'no'];
 
-    /** Years offered when the birth date is unknown. */
-    public const YEARS_WITHOUT_BIRTH_DATE = 30;
+    /** Years offered when the birth date is unknown (40B: a hundred, so a vaccination of an adult can be given, too). */
+    public const YEARS_WITHOUT_BIRTH_DATE = 100;
 
     /** Earliest year accepted when there is no person to compare with (API, definitions). */
     private const int EARLIEST = 1900;

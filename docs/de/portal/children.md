@@ -14,7 +14,8 @@ des Kindes – ohne eigenen Zugang zum Kind (siehe [Notfallkontakte](emergency-c
 ## Ein Kind hinzufügen
 
 1. Tippen Sie auf der Übersicht auf **Kind hinzufügen**.
-2. Geben Sie Vorname, Nachname und Geburtsdatum ein.
+2. Geben Sie Vorname, Nachname und Geburtsdatum ein. Unter dem Datum erscheint sofort das Alter am heutigen Tag (ohne JavaScript
+   nach dem Speichern), z. B. *Alter heute: 10 Jahre*; ein Datum in der Zukunft bekommt einen Hinweis – bitte prüfen.
 3. Wählen Sie das Geschlecht: weiblich, männlich oder divers. Ihre Organisation plant damit die Zimmer, darum gibt es
    „keine Angabe“ hier nicht. Bei manchen Auswahlen erscheint darunter ein Hinweis Ihrer Organisation – bitte lesen Sie
    ihn.

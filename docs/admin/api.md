@@ -345,9 +345,9 @@ Scopes `events:read` / `events:write`.
   *From a template* and *Copy* do; people, invoices and bookings are not copied.
 - Event series: `GET|POST /event-series` (`name`, `cost_center` = id or exact name of the cost centre its events are
   booked on), `PATCH /event-series/{number}`. While the accounting and cost centres are used, `POST` without `cost_center`
-  creates a cost centre with the name of the series (or takes the one with that name); `null` is refused. A series without a cost
-  centre that gets one with `PATCH` (package 08): its booking lines with an event in open periods move from the standard cost centre
-  onto it – with lines to move only with `confirm` `true`, otherwise `422` with the preview `moved` (`lines`, `income`, `expense`,
+  creates a cost centre with the name of the series (or takes the one with that name); `null` is refused. A series that gets
+  another cost centre with `PATCH` (package 08; since package 12c also from one cost centre to another): its booking lines with an
+  event in open periods move from the cost centre it booked on (its own, or the standard one) onto the new one – with lines to move only with `confirm` `true`, otherwise `422` with the preview `moved` (`lines`, `income`, `expense`,
   `deferred`); the answer names `moved` (`bookings`, `lines`) ([Accounting](accounting.md#a-series-that-gets-a-cost-centre-later)).
   Deleting (0.42): `GET /event-series/{number}/deletion` shows what happens – `events`, `from` and `to` (the cost centres), `lines`,
   `income`, `expense`, `deferred` – and `DELETE /event-series/{number}` deletes; both take `into` = the id of another series its
@@ -1083,6 +1083,19 @@ data*, the AI setting of the organisation, which letters a token sees. A refusal
 REST writes into the audit log, it writes for the tool as well, with "mcp" as the actor (`list.exported`,
 `camp_folder.exported`, `journal.receipt_viewed`).
 
+**Every download is logged (15B, package 12c).** Since package 12c the PDF of an invoice (`invoice.pdf_downloaded`, with its
+number), the document of an event (`event.document_downloaded`, with the event and the title), the letters PDF at once
+(`letters.pdf_downloaded`, with the number of letters and the part) and the PDF from the background (`letters.pdf_downloaded` or,
+for address labels, `labels.pdf_downloaded`, with the job and its pages) are logged as well – on both ways, with `channel` `api` or
+`mcp` and the token as the actor; no name, address or amount. Over MCP the file goes to the provider of the AI assistant, so the
+log shows who took which file where. A refused download (scope, rights) writes nothing. Example: an assistant fetches the invoice
+`2027-0042` →
+
+```text
+Audit log  05.12.2027 10:14  MCP token "Assistant" (for Ada Admin)  invoice.pdf_downloaded  Invoice 2027-0042
+           details: number 2027-0042, channel mcp
+```
+
 | File | Tool | REST | Scopes |
 |---|---|---|---|
 | Document of an event | `download_event_document` | `GET /event-documents/{id}/download` | `events:read` |
@@ -1360,7 +1373,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Recurring dates: repeat, change for several dates, new rule, single events | yes | yes | yes | – |
 | Calendar feeds, list of dates for websites | yes | yes (addresses; the personal link: status and revoke) | yes (as REST) | n/a: the personal address is made only by the person in the portal |
 | Events: basic data, roles | yes | yes | yes | – |
-| Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `PATCH /events/{id}` with `status` `cancelled` or another status) | yes (`cancel_event`, `update_event`) | – |
+| Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `PATCH /events/{id}` with another status – `cancelled` is refused, 45B) | yes (`cancel_event`, `update_event`) | – |
 | Events: bus booked, seats | yes | yes | yes | – |
 | Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list, download and delete) | MCP: uploading documents |
 | Registration, participants, travel | yes | yes | yes | – |

@@ -215,7 +215,7 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
   nennt, `time` für Uhrzeit und Dauer, oder `["*"]`), `configuration` und `dry_run`.
 - `PATCH /api/v1/recurrences/{id}` mit `from` und den Feldern der Regel (was nicht geschickt wird, bleibt) – antwortet `added`,
   `removed`, `kept`; zuerst mit `dry_run`. `DELETE /api/v1/recurrences/{id}` löst in einzelne Veranstaltungen auf.
-- Ein Termin allein: `PATCH /api/v1/events/{id}` (verschoben: `starts_at`, `ends_at`; abgesagt: `status` `cancelled`).
+- Ein Termin allein: `PATCH /api/v1/events/{id}` (verschoben: `starts_at`, `ends_at`); abgesagt: `POST /api/v1/events/{id}/cancel`.
 - MCP: `list_recurrences`, `get_recurrence` (`events:read`), `create_recurrence`, `update_recurrence`,
   `apply_to_recurrence`, `delete_recurrence` (`events:write`).
 
@@ -297,15 +297,19 @@ keine Adresse:
   *Anmeldung*, z. B. `{{ registration.child }}`). Ist sie dort ausgeschaltet, bekommt niemand eine Nachricht. Installationen
   mit den Standardtexten bekommen sie mit dem Update; sie sagt, dass die Veranstaltung nicht stattfindet und dass die
   Organisation gesondert mitteilt, was mit bezahlten Beträgen geschieht.
-- Den Status im Formular der Veranstaltung auf *Abgesagt* zu ändern (oder `PATCH` mit `status` `cancelled`) schickt **keine**
-  Nachricht – nehmen Sie die Aktion *Veranstaltung absagen*, wenn die Angemeldeten informiert werden sollen.
+- **Nur mit der Aktion** (Paket 12b, 45B): Das Formular der Veranstaltung bietet den Status *Abgesagt* nicht mehr an (es nennt
+  stattdessen die Aktion), und `PATCH /api/v1/events/{id}` oder `POST /api/v1/events` mit `status` `cancelled` antworten mit
+  **422** und einem Hinweis auf `POST /api/v1/events/{id}/cancel`; MCP `update_event` ebenso (dafür gibt es `cancel_event`). So
+  bleiben die Angemeldeten nie aus Versehen uninformiert, und die Anzahlungen werden immer abgefragt. Eine schon abgesagte
+  Veranstaltung behält den Status beim Speichern; *Findet doch statt* oder ein anderer Status im Formular oder per `PATCH` setzt
+  sie wieder ein.
 
 Über die API: `POST /api/v1/events/{id}/cancel` mit `confirm: true` (seit der Feedback-Runde 02e Pflicht, **BREAKING**),
 `notify` (Standard `true`; `false` schickt nichts) und den Anzahlungen (unten); die Antwort nennt `mails_queued` und
 `letters_queued`. `dry_run: true` antwortet mit den Folgen und ändert nichts, z. B.
 `{"dry_run": true, "registrations": 38, "mails": 37, "letters": 1, "open_invoices": 12}`; ohne `confirm` kommt 422 mit
 denselben Zahlen in der Meldung. MCP `cancel_event` reicht dieselben Argumente durch (zuerst mit `dry_run`, nach der Freigabe
-durch den Menschen mit `confirm`). `PATCH /api/v1/events/{id}` mit `status` `cancelled` setzt nur den Status.
+durch den Menschen mit `confirm`). `PATCH /api/v1/events/{id}` mit `status` `cancelled` wird abgelehnt (422).
 
 ### Anzahlungen einer abgesagten Veranstaltung
 
@@ -342,8 +346,8 @@ der Lieferant:in) – Kasmin nimmt eine solche Buchung nie von selbst zurück.
 
 REST: `POST /api/v1/events/{id}/cancel` mit `deposits_into_result` = `"all"` oder einer Liste von `{real_account, cost_center}` (die IDs
 – oder die Objekte – einer Zeile aus `GET /api/v1/accounting/deferrals`; eine Zeile kann unverändert geschickt werden), `date` und `reason` – braucht `events:write`, für Anzahlungen
-auch `finance:write` und `approvals:decide` (eine Entscheidung über Geld); MCP `cancel_event`. `PATCH /api/v1/events/{id}` mit `status` `cancelled` hält die Anzahlungen ebenfalls an, ein
-anderer Status hebt das Anhalten auf.
+auch `finance:write` und `approvals:decide` (eine Entscheidung über Geld); MCP `cancel_event`. `PATCH /api/v1/events/{id}` mit einem anderen Status als `cancelled` (findet doch statt) hebt das
+Anhalten auf.
 
 ## Kalender-Feeds
 

@@ -29,8 +29,11 @@
             @endif
             @if ($askBirthDate)
                 @if (($minAge ?? 0) > 0)<p class="text-sm text-kasmin-700">{{ \App\Support\Events\PublicForms::minimumAgeHint($form) }}</p>@endif
-                <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.birth_date') }}</span>
-                    <input type="date" name="birth_date" required value="{{ old('birth_date') }}" autocomplete="bday" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+                <div>
+                    <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.birth_date') }}</span>
+                        <input type="date" id="birth_date" name="birth_date" required value="{{ old('birth_date') }}" autocomplete="bday" aria-describedby="birth_date-age" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+                    <x-age-today for="birth_date" :value="old('birth_date')" />
+                </div>
                 <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('lists.phone') }}</span>
                     <input type="tel" name="phone" maxlength="40" value="{{ old('phone') }}" autocomplete="tel" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
             @endif

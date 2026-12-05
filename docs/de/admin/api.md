@@ -360,8 +360,9 @@ Scopes `events:read` / `events:write`.
 - Veranstaltungsreihen: `GET|POST /event-series` (`name`, `cost_center` = ID oder genauer Name der Kostenstelle, auf die
   ihre Veranstaltungen gebucht werden), `PATCH /event-series/{number}`. Solange Buchhaltung und Kostenstellen verwendet werden,
   legt `POST` ohne `cost_center` eine Kostenstelle mit dem Namen der Reihe an (oder nimmt die mit diesem Namen); `null` wird
-  abgelehnt. Bekommt eine Reihe ohne Kostenstelle mit `PATCH` eine (Paket 08), werden ihre Buchungszeilen mit Veranstaltung in offenen
-  Perioden von der Standard-Kostenstelle darauf umgebucht – mit umzubuchenden Zeilen nur mit `confirm` `true`, sonst `422` mit der
+  abgelehnt. Bekommt eine Reihe mit `PATCH` eine andere Kostenstelle (Paket 08; seit Paket 12c auch von einer Kostenstelle auf eine
+  andere), werden ihre Buchungszeilen mit Veranstaltung in offenen Perioden von der Kostenstelle, auf die sie gebucht hat (ihrer
+  eigenen oder der Standard-Kostenstelle), auf die neue umgebucht – mit umzubuchenden Zeilen nur mit `confirm` `true`, sonst `422` mit der
   Vorschau `moved` (`lines`, `income`, `expense`, `deferred`); die Antwort nennt `moved` (`bookings`, `lines`)
   ([Buchhaltung](accounting.md#eine-reihe-bekommt-später-eine-kostenstelle)). Löschen (0.42): `GET /event-series/{number}/deletion` zeigt, was geschieht – `events`, `from` und `to` (die
   Kostenstellen), `lines`, `income`, `expense`, `deferred` –, `DELETE /event-series/{number}` löscht; beide nehmen `into` = die ID einer
@@ -1126,6 +1127,19 @@ REST**: Das Tool reicht den Aufruf mit demselben Token weiter, und die API entsc
 dieselbe (`HTTP 403: …`), und was REST ins Protokoll schreibt, schreibt es für das Tool ebenso, mit „mcp“ als Akteur
 (`list.exported`, `camp_folder.exported`, `journal.receipt_viewed`).
 
+**Jeder Download wird protokolliert (15B, Paket 12c).** Seit Paket 12c kommen das PDF einer Rechnung (`invoice.pdf_downloaded`, mit
+ihrer Nummer), das Dokument einer Veranstaltung (`event.document_downloaded`, mit Veranstaltung und Titel), das Briefe-PDF sofort
+(`letters.pdf_downloaded`, mit der Zahl der Briefe und dem Teil) und das PDF aus dem Hintergrund (`letters.pdf_downloaded` oder, bei
+Adressetiketten, `labels.pdf_downloaded`, mit dem Auftrag und seinen Seiten) dazu – auf beiden Wegen, mit `channel` `api` oder `mcp`
+und dem Token als Akteur; ohne Namen, Adressen oder Beträge. Über MCP geht die Datei an den Anbieter des KI-Assistenten, das
+Protokoll zeigt also, wer welche Datei wohin geholt hat. Ein abgelehnter Download (Berechtigung, Rechte) schreibt nichts. Beispiel:
+Ein Assistent holt die Rechnung `2027-0042` →
+
+```text
+Audit-Protokoll  05.12.2027 10:14  MCP-Token „Assistent“ (für Ada Admin)  invoice.pdf_downloaded  Rechnung 2027-0042
+                 Details: Nummer 2027-0042, Kanal mcp
+```
+
 | Datei | Tool | REST | Berechtigungen |
 |---|---|---|---|
 | Dokument einer Veranstaltung | `download_event_document` | `GET /event-documents/{id}/download` | `events:read` |
@@ -1405,7 +1419,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Wiederkehrende Termine: wiederholen, für mehrere Termine ändern, neue Regel, einzelne Veranstaltungen | ja | ja | ja | – |
 | Kalender-Feeds, Terminliste für Websites | ja | ja (Adressen; der persönliche Link: Stand und beenden) | ja (wie REST) | n/a: die persönliche Adresse erstellt nur die Person im Portal |
 | Veranstaltungen: Grunddaten, Rollen | ja | ja | ja | – |
-| Veranstaltungen: absagen, findet doch statt | ja | ja (`POST /events/{id}/cancel` mit den Anzahlungen; `PATCH /events/{id}` mit `status` `cancelled` oder einem anderen Status) | ja (`cancel_event`, `update_event`) | – |
+| Veranstaltungen: absagen, findet doch statt | ja | ja (`POST /events/{id}/cancel` mit den Anzahlungen; `PATCH /events/{id}` mit einem anderen Status – `cancelled` wird abgelehnt, 45B) | ja (`cancel_event`, `update_event`) | – |
 | Veranstaltungen: Bus gebucht, Sitzplätze | ja | ja | ja | – |
 | Veranstaltungen: Preise, Raten, Runden, Dokumente | ja | ja (Bild in der Verwaltung) | teils (Dokumente: anführen, herunterladen und löschen) | MCP: Dokumente hochladen |
 | Anmeldung, Teilnehmende, Anreise | ja | ja | ja | – |

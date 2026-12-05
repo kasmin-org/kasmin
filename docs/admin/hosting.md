@@ -611,7 +611,7 @@ check is skipped in the official Docker image (it serves `public/` only) and for
 A **reverse proxy** takes the requests of the browsers and passes them on to Kasmin: a web server of your own in front of it
 (nginx, Apache, Caddy, Traefik, HAProxy), the front server of a hoster, or **Cloudflare** (since 02g also in front of kasmin.org
 and the demos). Kasmin then sees every connection coming from the proxy, not from the visitor. Without a setting this has
-consequences:
+consequences (complete configurations of every kind, step by step: [Proxy configurations](proxies.md)):
 
 - **Limits per address** count for all visitors together: sending login codes (5 per minute), entering codes and opening login
   links (10 per minute each), public forms and registrations (5 per minute), the installer, the second factor, the REST API
@@ -746,11 +746,12 @@ So the setting decides the **headers**, the variable only adds **addresses**. Th
 `0.0.0.0/0`, which trusts everybody – never on a server reachable from the internet) and `PRIVATE_SUBNETS` (every private
 range); entries that are no addresses are ignored and named in the system status (warning).
 
-**Cloudflare in front of a proxy of your own** (Cloudflare → nginx or Traefik → Kasmin) – two ways:
+**Cloudflare in front of a proxy of your own** (Cloudflare → nginx or Traefik → Kasmin) – two ways (a complete nginx configuration
+for both: [Proxy configurations → Cloudflare → own nginx → Kasmin](proxies.md#cloudflare--own-nginx--kasmin)):
 
 - Choose **Cloudflare** and put the address of your own proxy into `KASMIN_TRUSTED_PROXIES`: it passes `CF-Connecting-IP`
   on unchanged and adds the address it got the request from to `X-Forwarded-For` (Traefik and Caddy do; nginx with
-  `$proxy_add_x_forwarded_for`). Kasmin takes `CF-Connecting-IP` only when that address is one of Cloudflare's; a request that
+  `$proxy_add_x_forwarded_for` – or, with `real_ip` in nginx, with `$realip_remote_addr`). Kasmin takes `CF-Connecting-IP` only when that address is one of Cloudflare's; a request that
   reaches your proxy past Cloudflare counts with the address of your proxy. Better still, let only Cloudflare reach your proxy
   (firewall: only the [ranges of Cloudflare](https://www.cloudflare.com/ips/)).
 - Let your proxy find the visitor (nginx: `set_real_ip_from` with the ranges of Cloudflare and `real_ip_header

@@ -30,6 +30,7 @@ return [
         'other' => 'Kasmin trusts X-Forwarded-For, X-Forwarded-Proto, X-Forwarded-Host and X-Forwarded-Port, only from the addresses below. The proxy must set these headers itself and replace what the browser sent.',
     ],
     'docs' => 'Documentation: reverse proxies and Cloudflare',
+    'configurations' => 'Configurations of the proxy (examples)',
     'fetched' => 'The address list of Cloudflare was fetched (:count ranges).',
     'fetch_failed' => 'The address list of Cloudflare could not be fetched (:error). Until Kasmin has one, it trusts no header of Cloudflare; the cron job tries again every hour.',
     'warning_link' => 'Open the proxy settings',

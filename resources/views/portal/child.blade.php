@@ -5,7 +5,7 @@
     @if (session('status'))<div class="mb-4 rounded-lg bg-kasmin-100 p-3 text-sm" role="status">{{ session('status') }}</div>@endif
     @if ($errors->any())<div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{{ $errors->first() }}</div>@endif
     <h1 class="text-2xl font-semibold">{{ $child->fullName() }}</h1>
-    <p class="mb-6 text-sm text-kasmin-700">@if ($child->birth_date){{ $child->birth_date->isoFormat('LL') }} · {{ __('portal.age', ['age' => $child->ageAt()]) }}@endif</p>
+    <p class="mb-6 text-sm text-kasmin-700">@if ($child->birth_date){{ $child->birth_date->isoFormat('LL') }} · {{ \App\Support\People\AgeToday::text($child->birth_date) }}@endif</p>
 
     {{-- The legal guardian (the only one, P38) changes the address and the data of the child; the child itself does not here. --}}
     @if (! $self)

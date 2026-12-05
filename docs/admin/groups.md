@@ -67,6 +67,16 @@ and is rolled back moves nobody.
                                    once more for them (at most 3 rounds)
 ```
 
+**Automations that keep triggering each other** – e.g. *joins R → put into M* and *leaves R → remove from M* with R = "not in
+group M" – would move a person back and forth for ever. After 3 rounds the recalculation stops and leaves the rest to the
+**normal hourly run** of the cron job (which again stops after 3 rounds), not to its next call: such a mistake in the settings
+runs the automations and sends their mails at most once an hour, not every 5 minutes.
+
+```
+ round 1: joins R ─► into M     round 2: leaves R ─► out of M     round 3: joins R ─► into M
+ round 4: stop – the hourly run goes on (at 11:00, 12:00 …; a cron call at 10:05 does nothing for it)
+```
+
 **Groups that depend on others** ("Member of group" of a group with rules) come after the groups they name, whatever order they
 were made in – one change is enough for the whole chain:
 

@@ -142,11 +142,14 @@ einen Eintrag in der Glocke (rechts oben) der Person, die sie hochgeladen hat, d
 der Seite geschlossen ist: *Bankimport vom 03.12.2026 unvollständig, 1.750 Zeilen fehlen – dieselbe Datei noch einmal
 importieren*. Der Eintrag führt zu *Zahlungen* und **bleibt, bis dieselbe Datei vollständig importiert ist** – von derselben
 Person oder jemand anderem; dann verschwindet er für alle. Jeder Upload, der noch unvollständig ist, aktualisiert die Zahl; das
-Datum bleibt das des ersten Uploads, und wer mit der Datei weitergemacht hat, bekommt den Eintrag ebenfalls.
+Datum bleibt das des ersten Uploads, und wer mit der Datei weitergemacht hat, bekommt den Eintrag ebenfalls. **Eine neue Zahl
+gilt als Neuigkeit** (Paket 12c, 16B): Ein schon gesehener Eintrag wird wieder ungelesen, die Glocke zählt ihn also wieder mit –
+auch bei wem diesmal nicht hochgeladen hat.
 
 ```text
- 03.12. Upload 1 (Ada):  1.750 fehlen → Glocke von Ada: „Bankimport vom 03.12.2026 unvollständig, 1.750 Zeilen fehlen“
- 04.12. Upload 2 (Toni): 1.500 fehlen → Glocke von Ada und Toni: „… vom 03.12.2026 unvollständig, 1.500 Zeilen fehlen“
+ 03.12. Upload 1 (Ada):  1.750 fehlen → Glocke von Ada: „Bankimport vom 03.12.2026 unvollständig, 1.750 Zeilen fehlen“   (1 neu)
+        Ada öffnet die Glocke                                                                                          (gesehen)
+ 04.12. Upload 2 (Toni): 1.500 fehlen → Glocke von Ada und Toni: „… vom 03.12.2026 unvollständig, 1.500 Zeilen fehlen“  (je 1 neu)
  …
  04.12. Upload 8 (Ada):  fertig      → der Eintrag ist in beiden Glocken weg
 ```
@@ -154,9 +157,16 @@ Datum bleibt das des ersten Uploads, und wer mit der Datei weitergemacht hat, be
 Gespeichert wird **nur die Anzahl** und ein Fingerabdruck der Datei mit ihrem Bankkonto (ein SHA-256-Hash, um dieselbe Datei
 wiederzuerkennen; aus ihm lässt sich die Datei nicht zurückgewinnen) – keine Zeile, kein Betrag, kein Name, keine IBAN und kein
 Dateiname. „Dieselbe Datei“ heißt dieselben Bytes: ein neu erstellter Export der Bank (z. B. ein Tag mehr) ist eine andere
-Datei – importieren Sie ihn vollständig, und der alte Eintrag bleibt, bis die erste Datei fertig ist oder der Eintrag gelesen
-und vergessen wird (die Glocke zeigt die letzten acht Einträge). Dieselbe Datei als Auszug eines anderen Bankkontos ist ein
-eigener Import mit eigenem Eintrag.
+Datei – importieren Sie ihn vollständig, und der alte Eintrag bleibt, bis die erste Datei fertig ist. Entfernen Sie ihn dann
+mit **Erledigt** neben dem Eintrag (Paket 12c, 65B), in der Glocke oder unter *Benachrichtigungen*: Das entfernt nur **Ihren**
+Eintrag – wer ihn sonst noch hat, behält seinen –, und ein späterer Upload der ersten Datei, der noch unvollständig ist, bringt
+ihn zurück. Dieselbe Datei als Auszug eines anderen Bankkontos ist ein eigener Import mit eigenem Eintrag.
+
+```text
+ 03.12. Export 1 (1.–31.12.), bricht ab: 1.750 fehlen → Glocke: „Bankimport vom 03.12.2026 unvollständig, 1.750 Zeilen fehlen“ [Erledigt]
+ 04.12. Export 2 (1.12.–1.1.), vollständig importiert → Export 1 wird nie fertig
+        Ada klickt [Erledigt]                         → der Eintrag ist in Adas Glocke weg (Tonis bleibt, bis Toni klickt)
+```
 
 ## 3. Wie Kasmin zuordnet – von sicher bis Vorschlag
 

@@ -126,6 +126,12 @@ e.g. "the safety sheet of Ann and Ben". With the installation template *Club wit
 speak of the details "in the form *Emergency contact and health*" instead of the safety sheet. Installations that already
 have these templates see the new text as *New standard* and take it over when they want (see *Compare with standard* below).
 
+Up to 0.52 the templates *Fill in the safety sheet* and *Yearly confirmation of the safety sheet* promised to confirm "with
+one click", which the portal no longer offers (the sheet is prefilled and confirmed at the bottom after a look at everything).
+The update gives these two templates the current standard text where their text is still exactly the old standard (German or
+English); the old text stays as a version and can be restored. A template your organisation changed stays as it is – check it
+for "one click" yourself.
+
 Allowed: `{% if %}`, `{% for %}`, `{% set %}` and the filters `upper`, `lower`, `capitalize`, `title`, `default`,
 `join`, `length`, `first`, `last`, `trim`, `nl2br`.
 
@@ -223,7 +229,9 @@ you can read that mailbox, otherwise nobody can log in.
  Send everything to: [ test@example.org        ]   ← only while on; required, a valid address
 ```
 
-- Switching it off and saving ends the test mode at once; the address is not kept (type it again when you switch it on).
+- Switching it off and saving ends the test mode at once; no mail goes to the address any more, but Kasmin **remembers** it
+  (since package 12b): switched on again, the field shows the address used last, e.g. *test@example.org* – change it or save.
+  Only administrators see it.
 - An address set before the update (in the global settings or with `KASMIN_MAIL_TEST_ADDRESS`) is the toggle switched on with
   that address – nothing to do.
 - Changes are written to the audit log (*settings changed*, section *mail*, with the old and the new address).

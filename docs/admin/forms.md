@@ -41,6 +41,18 @@ While *Use children and legal guardians* is off, everybody is an adult.
   For: everybody    applies – Alex fills    applies – Sam fills     applies – Lou fills
 ```
 
+**Does not apply – or no longer needed** (package 12b, 61B). Where a form does not apply, the person page and the API
+(`status_text`) say *Does not apply* when it never was meant for the person, and *No longer needed* when it was once:
+
+| Form | The person … | Status shown |
+|---|---|---|
+| For: children | an adult that never had a legal guardian in Kasmin (Sam) | *Does not apply* |
+| For: children | a child once, its guardianship has ended (Lou), or it has answers to the form | *No longer needed* |
+| For: adults | a child (Kim), without answers to the form | *Does not apply* |
+| For: adults | has answers to the form (e.g. filled in before a legal guardian was added) | *No longer needed* |
+
+*Applies until age* reached is always *No longer needed*; groups: see below.
+
 **Adults fill in their own forms** – the safety sheet included – in the portal under *My registrations* (their own page, with their forms),
 see the values of the last year pre-filled, check and confirm them once a year at the bottom of the form and keep their
 **emergency contacts** in the form itself (their own list starts at 1) or under *Emergency contacts*. The start page of the portal asks for a missing or
@@ -148,8 +160,8 @@ tetanus. It offers a choice instead of a free entry:
 - **The age** is the year minus the birth year – the age the person reached in that year (Vincent turned 3 in 2010).
 - **Checked:** a year from the birth year to this year, *unknown* or *no*. A birth date in the future (a typing error)
   still offers this year.
-- **Unknown birth date:** the choice offers the last 30 years without an age; the API accepts any year from 1900 to this
-  year.
+- **Unknown birth date:** the choice offers the last 100 years (up to 0.59: 30) without an age; the API accepts any year
+  from 1900 to this year.
 - **Where:** person forms only (*Kind: Person*), which know the person; questions of an event cannot use it (the builder
   does not offer it, `PUT /forms/{form}/definition` answers 422). In definitions and answers by REST and MCP the type is
   `year_since_birth`, the value a text such as `"2010"` (a number `2010` is accepted and stored as text), `"unknown"` or
@@ -282,6 +294,19 @@ since does not count as a change. The **summary by e-mail** can still be chosen 
 **Carried over** fields are prefilled in the next period; a field without *Carry over* is empty again once the
 confirmation is due. *Other important information you would like to tell us* is carried over (before package 02c it was
 *Other notes for this year*, not carried over).
+
+Whether the new period has begun follows the **last confirmed version**. A change without a confirmation – on the person page
+or through REST/MCP – does not bring last year's note back; a value of such a field that was changed after the last
+confirmation is new and stays prefilled:
+
+```
+  confirmed 03/2026            changed 04/2027, not confirmed      prefilled in 2027
+  ───────────────────────      ──────────────────────────────      ─────────────────────────────────
+  note: "Broken arm"           allergies: "Pollen"                 allergies: "Pollen", note: empty
+  note: "Broken arm"           note: "Afraid of the dark"          note: "Afraid of the dark"
+```
+
+The same holds for notes *for this year* given before the update to package 02c (see below).
 
 An event can ask for a **newer confirmation** (*Events → Safety sheet not older than … days*): from that number of days
 before the start, sheets confirmed earlier count as not confirmed.

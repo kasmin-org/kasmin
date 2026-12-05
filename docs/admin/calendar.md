@@ -201,7 +201,7 @@ are for events that repeat within a season; both work together – create the fi
   them, `time` for the time of day and length, or `["*"]`), `configuration` and `dry_run`.
 - `PATCH /api/v1/recurrences/{id}` with `from` and the fields of the rule (what is not sent stays) – answers `added`,
   `removed`, `kept`; `dry_run` first. `DELETE /api/v1/recurrences/{id}` makes single events.
-- A date alone: `PATCH /api/v1/events/{id}` (moved: `starts_at`, `ends_at`; cancelled: `status` `cancelled`).
+- A date alone: `PATCH /api/v1/events/{id}` (moved: `starts_at`, `ends_at`); cancelled: `POST /api/v1/events/{id}/cancel`.
 - MCP: `list_recurrences`, `get_recurrence` (`events:read`), `create_recurrence`, `update_recurrence`,
   `apply_to_recurrence`, `delete_recurrence` (`events:write`).
 
@@ -276,15 +276,18 @@ wants letters, one adult registered itself, one legal guardian has no address:
   *Registration*, e.g. `{{ registration.child }}`). Switched off there, nobody gets a message. Installations with the standard
   texts get it with the update; it says that the event does not take place and that the organisation will tell separately
   what happens with amounts paid.
-- Changing the status to *Cancelled* in the form of the event (or `PATCH` with `status` `cancelled`) sends **no** message –
-  use the action *Cancel the event* when the people registered should be told.
+- **Only with the action** (package 12b, 45B): the form of the event no longer offers the status *Cancelled* (it names the
+  action instead), and `PATCH /api/v1/events/{id}` or `POST /api/v1/events` with `status` `cancelled` answer **422** with a
+  hint to `POST /api/v1/events/{id}/cancel`; MCP `update_event` the same (use `cancel_event`). So the people registered are
+  never left untold by mistake, and the deposits are always asked about. An event that is cancelled already keeps the
+  status when it is saved; *Take place after all* or another status in the form or with `PATCH` reinstates it.
 
 Via the API: `POST /api/v1/events/{id}/cancel` with `confirm: true` (required since the feedback round 02e, **BREAKING**),
 `notify` (default `true`; `false` sends nothing) and the deposits (below); the answer names `mails_queued` and
 `letters_queued`. `dry_run: true` answers with the consequences and changes nothing, e.g.
 `{"dry_run": true, "registrations": 38, "mails": 37, "letters": 1, "open_invoices": 12}`; without `confirm` the answer is
 422 with the same numbers in the message. MCP `cancel_event` passes the same arguments through (first with `dry_run`, then,
-after the approval of the human, with `confirm`). `PATCH /api/v1/events/{id}` with `status` `cancelled` sets only the status.
+after the approval of the human, with `confirm`). `PATCH /api/v1/events/{id}` with `status` `cancelled` is refused (422).
 
 ### Deposits of a cancelled event
 
@@ -320,8 +323,8 @@ never takes such a booking back by itself.
 
 REST: `POST /api/v1/events/{id}/cancel` with `deposits_into_result` = `"all"` or a list of `{real_account, cost_center}` (the ids
 – or the objects – of a line of `GET /api/v1/accounting/deferrals`; a line can be sent as it is), `date` and `reason` – needs `events:write`, and
-`finance:write` and `approvals:decide` for deposits (a decision about money); MCP `cancel_event`. `PATCH /api/v1/events/{id}` with `status` `cancelled` holds the deposits too, another
-status takes the hold back.
+`finance:write` and `approvals:decide` for deposits (a decision about money); MCP `cancel_event`. `PATCH /api/v1/events/{id}` with another status than `cancelled` (taking place after all) takes the
+hold back.
 
 ## Calendar feeds
 

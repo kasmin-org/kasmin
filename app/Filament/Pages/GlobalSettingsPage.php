@@ -193,7 +193,8 @@ class GlobalSettingsPage extends SettingsPage
         }
 
         return new HtmlString(e(__('proxy.explain.'.$type)).' '.e(__('proxy.trusts', ['headers' => implode(', ', Proxy::HEADER_NAMES[$type])]))
-            .' <a href="'.e(ProxyMonitor::docsUrl()).'" target="_blank" rel="noopener" class="underline">'.e(__('proxy.docs')).'</a>');
+            .' <a href="'.e(ProxyMonitor::docsUrl()).'" target="_blank" rel="noopener" class="underline">'.e(__('proxy.docs')).'</a>'
+            .' · <a href="'.e(ProxyMonitor::configurationsUrl()).'" target="_blank" rel="noopener" class="underline">'.e(__('proxy.configurations')).'</a>');
     }
 
     /**

@@ -65,6 +65,7 @@ return [
         'login_address_needed' => 'The address :address is needed for the login of this person and cannot be removed here.', 'section_person' => 'Person', 'section_contacts' => 'Contact data',
         'first_name' => 'First name', 'last_name' => 'Last name', 'birth_date' => 'Date of birth', 'age' => 'Age',
         'birth_date_hint' => 'Used for the age limits of events and roles.',
+        'age_today' => '{0} Age today: under 1 year|{1} Age today: 1 year|[2,*] Age today: :age years', 'birth_date_future' => 'This date is in the future – please check it.',
         'gender' => 'Gender', 'locale' => 'Language',
         'add_contact' => 'Add contact', 'contact_type' => 'Type', 'contact_value' => 'Address/number',
         'email' => 'E-mail', 'phone' => 'Phone', 'purposes' => 'Used for', 'purposes_hint' => 'With an e-mail address used for "Login" the person logs in (one person per address).', 'primary' => 'Main contact',

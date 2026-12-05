@@ -2,6 +2,7 @@
 
 namespace App\Support\Import;
 
+use App\Support\Input\TrimInput;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -115,10 +116,15 @@ class WeblingConnector
         return $result;
     }
 
-    /** @return array<mixed> */
+    /**
+     * 71B (package 12c): the API key is trimmed – a key of Webling never has spaces, but one copied with a space or line break
+     * at its end (the password field of the wizard does not trim) was refused by Webling with 401.
+     *
+     * @return array<mixed>
+     */
     private function get(string $base, string $key, string $path): array
     {
-        $response = Http::timeout(30)->withoutRedirecting()->withHeaders(['apikey' => $key, 'Accept' => 'application/json'])->get($base.'/'.$path);
+        $response = Http::timeout(30)->withoutRedirecting()->withHeaders(['apikey' => TrimInput::text($key), 'Accept' => 'application/json'])->get($base.'/'.$path);
         if (! $response->successful()) {
             throw new RuntimeException('Webling answered '.$response->status().' for '.$path);
         }

@@ -96,7 +96,8 @@ jobs:
   docs:
     name: Documentation (Markdown lint, links, languages)
     # Every run that verifies, also when the code changed: about a minute. Locally: npx markdownlint-cli2@0.24.1 and
-    # php tests/ci/check-docs.php.
+    # php tests/ci/check-docs.php. A required check of the rule sets of main and develop (69A, docs/development/ci.md):
+    # keep the name, no matrix, no needs and no condition that skips it in a pull request – or change the rule sets with it.
     if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 10

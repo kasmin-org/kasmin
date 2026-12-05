@@ -309,6 +309,7 @@ return [
         'series_preview_plain' => ':events Veranstaltungen; keine Buchungszeile wird umgebucht.',
         'series_assigned_booking' => 'Reihe „:series“ hat die Kostenstelle :center bekommen: Buchungen ihrer Veranstaltungen umgebucht',
         'series_assign_preview' => 'Diese Reihe bucht bisher auf die Standard-Kostenstelle „:from“. Mit der Kostenstelle „:to“ werden :lines Buchungszeilen ihrer :events Veranstaltungen in offenen Perioden darauf umgebucht (Erträge :income, Aufwände :expense, noch abgegrenzte Anzahlungen :deferred). Abgeschlossene Perioden bleiben, wie sie sind.',
+        'series_change_preview' => 'Diese Reihe bucht bisher auf die Kostenstelle „:from“. Mit der Kostenstelle „:to“ werden :lines Buchungszeilen ihrer :events Veranstaltungen in offenen Perioden von „:from“ darauf umgebucht (Erträge :income, Aufwände :expense, noch abgegrenzte Anzahlungen :deferred). Zeilen auf anderen Kostenstellen und abgeschlossene Perioden bleiben, wie sie sind.',
         'series_assign_confirm' => 'Ja, :lines Buchungszeilen auf „:to“ umbuchen',
         'series_deleted' => 'Reihe gelöscht.',
     ],
@@ -479,6 +480,10 @@ return [
             'donated' => 'Sie verzichten auf die Erstattung von :amount für Ihre Auslage vom :date (:purpose). Der Betrag ist als Spende an :organisation gebucht – herzlichen Dank!',
             'returned_subject' => 'Ihre Rückerstattung konnte nicht überwiesen werden',
             'returned' => 'Die Rückerstattung von :amount für Ihre Auslage vom :date (:purpose) ist von der Bank zurückgekommen. Bitte prüfen Sie die IBAN für Rückerstattungen im Portal; wir zahlen sie erneut aus.',
+            'approval_cancelled_subject' => 'Ihre Auslage wird noch einmal geprüft',
+            'approval_cancelled' => 'Die Freigabe Ihrer Auslage vom :date über :amount (:purpose) wurde zurückgenommen. Die Auslage wird noch einmal geprüft; Sie bekommen Bescheid, sobald darüber entschieden ist.',
+            'payout_cancelled_subject' => 'Ihre Barauszahlung wurde storniert',
+            'payout_cancelled' => 'Die Barauszahlung von :amount für Ihre Auslage vom :date (:purpose) wurde storniert. Die Auslage ist wieder offen; Sie bekommen das Geld erneut ausbezahlt.',
         ],
         'portal' => [
             'title' => 'Auslagen', 'link' => 'Auslagen und Vorschüsse',
@@ -624,6 +629,8 @@ return [
         'import_hint_invoices' => 'CSV- oder Excel-Export des Bankkontos. Eingänge werden Rechnungen zugeordnet, Ausgänge (negative Beträge) übersprungen. Eine Datei, die noch einmal importiert wird, wird erkannt. Die Datei wird danach gelöscht.',
         'import_hint' => 'CSV- oder Excel-Export des Bankkontos. Eingänge werden Rechnungen zugeordnet, Ausgänge (negative Beträge) den schon gebuchten Auszahlungen – siehe Buchhaltung → Zahlungsausgänge. Doppelte Zeilen werden erkannt. Die Datei wird danach gelöscht.',
         'import_account' => 'Bankkonto',
+        'bell_done' => 'Erledigt',
+        'bell_done_label' => 'Erledigt: Eintrag „:summary“ entfernen',
         'bell_incomplete' => '{1} Bankimport vom :date unvollständig, 1 Zeile fehlt – dieselbe Datei noch einmal importieren|[2,*] Bankimport vom :date unvollständig, :count Zeilen fehlen – dieselbe Datei noch einmal importieren',
         // Q29: ein Ausgang, der noch nicht zugeordnet ist, steht auf „Ungeklärte Zahlungen“, bis er zugeordnet, gebucht oder ignoriert ist.
         'entry' => ['unclear' => 'Ausgang laut Kontoauszug, noch nicht zugeordnet', 'cleared' => 'Ausgang zugeordnet', 'ignored' => 'Ausgang ignoriert'],

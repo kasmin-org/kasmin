@@ -43,6 +43,18 @@ endet mit Alter* geendet hat. Solange *Kinder und Erziehungsberechtigte verwende
   Für: alle         gilt – Alex füllt aus   gilt – Sam füllt aus    gilt – Lou füllt aus
 ```
 
+**Gilt nicht – oder nicht mehr nötig** (Paket 12b, 61B). Wo ein Formular nicht gilt, sagen Personenseite und API (`status_text`)
+*Gilt nicht*, wenn es nie für die Person gedacht war, und *Nicht mehr nötig*, wenn es das einmal war:
+
+| Formular | Die Person … | Angezeigter Status |
+|---|---|---|
+| Für: Kinder | eine erwachsene Person, die in Kasmin nie eine erziehungsberechtigte Person hatte (Sam) | *Gilt nicht* |
+| Für: Kinder | einmal ein Kind, die Erziehungsberechtigung ist beendet (Lou), oder hat Antworten zum Formular | *Nicht mehr nötig* |
+| Für: Erwachsene | ein Kind (Kim), ohne Antworten zum Formular | *Gilt nicht* |
+| Für: Erwachsene | hat Antworten zum Formular (z. B. ausgefüllt, bevor eine erziehungsberechtigte Person dazukam) | *Nicht mehr nötig* |
+
+*Gilt bis zum Alter* erreicht ist immer *Nicht mehr nötig*; Gruppen: siehe unten.
+
 **Erwachsene füllen ihre Formulare selbst aus** – auch das Sicherheitsblatt – im Portal unter *Meine Anmeldungen*
 (ihrer eigenen Seite mit ihren Formularen), sehen die Werte des Vorjahres vorausgefüllt, prüfen und bestätigen sie einmal im Jahr
 unten im Formular und pflegen ihre **Notfallkontakte** im Formular selbst (ihre eigene Liste beginnt bei 1) oder unter
@@ -153,7 +165,7 @@ einer freien Eingabe gibt es eine Auswahl:
 - **Das Alter** ist das Jahr minus Geburtsjahr – das Alter, das die Person in diesem Jahr erreicht hat (Vincent wurde 2010 drei).
 - **Geprüft:** ein Jahr vom Geburtsjahr bis heute, *unbekannt* oder *nein*. Ein Geburtsdatum in der Zukunft (ein Tippfehler) bietet
   trotzdem dieses Jahr an.
-- **Geburtsdatum unbekannt:** Die Auswahl bietet die letzten 30 Jahre ohne Alter an; die API nimmt jedes Jahr von 1900 bis heute an.
+- **Geburtsdatum unbekannt:** Die Auswahl bietet die letzten 100 Jahre (bis 0.59: 30) ohne Alter an; die API nimmt jedes Jahr von 1900 bis heute an.
 - **Wo:** nur in Personenformularen (*Art: Person*), die die Person kennen; Fragen einer Veranstaltung können den Typ nicht verwenden
   (das Formular bietet ihn nicht an, `PUT /forms/{form}/definition` antwortet 422). In Definitionen und Antworten über REST und MCP
   heißt der Typ `year_since_birth`, der Wert ist ein Text wie `"2010"` (eine Zahl `2010` wird angenommen und als Text gespeichert),
@@ -285,6 +297,19 @@ weiterhin wählen (siehe *Vertraulichkeit*).
 Felder mit **Übernahme** sind in der nächsten Periode vorausgefüllt; ein Feld ohne *Übernahme* ist leer, sobald die Bestätigung fällig
 ist. *Sonstige wichtige Informationen, die Sie uns mitteilen möchten* wird übernommen (vor Paket 02c hieß es *Sonstiges für dieses
 Jahr* und wurde nicht übernommen).
+
+Ob die neue Periode begonnen hat, richtet sich nach der **letzten bestätigten Version**. Eine Änderung ohne Bestätigung – auf der
+Personenseite oder über REST/MCP – holt die Notiz des Vorjahres nicht zurück; ein Wert eines solchen Felds, der nach der letzten
+Bestätigung geändert wurde, ist neu und bleibt vorausgefüllt:
+
+```
+  bestätigt 03/2026            geändert 04/2027, nicht bestätigt   vorausgefüllt 2027
+  ───────────────────────      ──────────────────────────────      ─────────────────────────────────
+  Notiz: „Gips am Arm“         Allergien: „Pollen“                 Allergien: „Pollen“, Notiz: leer
+  Notiz: „Gips am Arm“         Notiz: „Angst im Dunkeln“           Notiz: „Angst im Dunkeln“
+```
+
+Dasselbe gilt für Hinweise *für dieses Jahr* von vor dem Update auf Paket 02c (siehe unten).
 
 Eine Veranstaltung kann eine **neuere Bestätigung** verlangen (*Veranstaltungen → Sicherheitsblatt nicht älter als … Tage*): Ab dieser Zahl von Tagen
 vor dem Beginn zählen früher bestätigte Blätter als nicht bestätigt.

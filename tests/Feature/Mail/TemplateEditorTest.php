@@ -196,6 +196,49 @@ class TemplateEditorTest extends TestCase
         $this->assertSame('#0055aa', Settings::get('mail_color'));
     }
 
+    /**
+     * Package 12b (11B): the two safety sheet mails that still have the old standard text with "one click" get the current
+     * standard by the update (with a version to restore); a changed text stays.
+     */
+    public function test_the_update_replaces_the_unchanged_old_one_click_texts_only(): void
+    {
+        $migration = require database_path('migrations/2028_02_02_000100_new_standard_text_of_the_one_click_safety_sheet_mails.php');
+        if (! is_object($migration) || ! method_exists($migration, 'up')) {
+            $this->fail('no migration');
+        }
+        $names = '{% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} and {% elseif not loop.last %}, {% endif %}{% endfor %}';
+        $button = '<p><a href="{{ links.login }}" style="display:inline-block;background:#1da029;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;">Open the safety sheet</a></p>';
+        $end = '<p>For data protection reasons the information itself is not included in this e-mail.</p><p>Kind regards<br>{{ organisation.name }}</p>';
+        $request = $this->template('safety_sheet_request');
+        $request->contents()->update(['html' => '<p>{{ salutation }}</p><p>for {{ event.title }} we need the current safety sheet{% if children|length > 0 %} of '.$names.'{% endif %}. If nothing has changed, confirm the information in the portal with one click.</p>'.$button.$end]);
+        // The older list of names, saved without the style of the button (as the editor does).
+        $confirm = $this->template('safety_sheet_confirm');
+        $confirm->contents()->update(['html' => '<p>{{ salutation }}</p><p>before {{ event.title }} we need your confirmation that the safety sheet{% if children|length > 0 %} of {% for child in children %}{{ child.first_name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %} is still correct. If nothing has changed, one click in the portal is enough.</p><p><a href="{{ links.login }}">Open the safety sheet</a></p>'.$end]);
+        $own = '<p>{{ salutation }}</p><p>Confirm it with one click, please.</p>';
+        $thanks = $this->template('safety_sheet_thanks');
+        $thanks->contents()->update(['html' => $own]);
+
+        $migration->up();
+        $migration->up(); // a second run changes nothing
+
+        $standards = app(TemplateStandards::class);
+        foreach ([$request, $confirm] as $template) {
+            $fresh = $template->fresh() ?? $template;
+            $this->assertFalse($standards->differs($fresh), $template->key.' has the current standard');
+            $this->assertStringNotContainsString('one click', $this->html($fresh));
+            $this->assertStringContainsString('prefilled', $this->html($fresh));
+            $this->assertSame(2, $fresh->version);
+            $this->assertStringContainsString('one click', (string) json_encode($fresh->versions()->where('version', 1)->value('snapshot')), 'the old text can be restored');
+        }
+        $this->assertSame($own, $this->html($thanks));
+
+        // A changed old text stays.
+        $changed = '<p>{{ salutation }}</p><p>If nothing has changed, confirm the information in the portal with one click. Thanks!</p>';
+        $request->contents()->update(['html' => $changed]);
+        $migration->up();
+        $this->assertSame($changed, $this->html($request));
+    }
+
     /** The contrast ratio of two colours as WCAG 2.2 defines it. */
     private static function contrast(string $a, string $b): float
     {

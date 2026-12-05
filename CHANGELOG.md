@@ -12,6 +12,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   series booked on A was taken back on A once the series moved from A to B (73B) – the move of the other lines of the event onto
   B was taken for a move of this line: A ended at −61.70 and B with the claim twice after the new approval. The reversal now
   follows only moves away from the cost centre the line is on ([expenses.md](docs/admin/expenses.md)).
+- **Cancel approval of a deposit that is in the result already.** A claim approved for an event of a later period (a deposit on
+  *Prepaid expenses*) whose event has begun since (the deposit moved into the result) was taken back on its first cost centre
+  even when its series had moved the expense onto another one since (73B). The reversal now follows the deposit into the result
+  and the moves there ([expenses.md](docs/admin/expenses.md)).
 
 ## [0.62.0] - 2026-12-05
 

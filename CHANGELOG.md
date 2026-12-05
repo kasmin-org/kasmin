@@ -148,6 +148,10 @@ date.
   confirmation (person page, REST/MCP) no longer brings last year's note – a field without *Carry over*, or a note *for this year*
   from before package 02c – back into the prefilled form; a value changed after the last confirmation stays
   ([forms.md](docs/admin/forms.md#confirmation-and-history)).
+- **Automations that keep triggering each other wait for the hourly run after 3 rounds (14B).** The recalculation of the groups
+  with rules no longer asks the next call of the cron job to go on, which ran such automations (and sent their mails) at every
+  call; the normal hourly run goes on. What does not fit into the time of a request still goes to the next call
+  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
 
 ## [0.59.1] - 2026-12-05
 

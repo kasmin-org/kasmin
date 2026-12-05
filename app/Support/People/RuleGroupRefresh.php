@@ -30,7 +30,8 @@ use Throwable;
  *                     for 200 people at a time: every group with rules, in order ("is in group X" after X)
  *                                                                          │ joins / leaves run their automations,
  *                                                                          ▼ which may mark more people
- *                                                   again for the newly marked (at most 3 rounds)
+ *                                                   again for the newly marked (at most 3 rounds, then the
+ *                                                   normal hourly run of the cron job – 14B)
  *
  * Within a request with a time limit the recalculation takes at most SECONDS (5 s: after an import block of 20 s the
  * request ends after 25 of the hoster's 30 s); what is left is handed over to the cron job: its hourly recalculation of all
@@ -42,7 +43,14 @@ class RuleGroupRefresh
     /** People recalculated together (one query per group and block; 200 people with their relations need about 4 MB). */
     public const CHUNK = 200;
 
-    /** Automations of groups that change other people: so many rounds at most, then the cron job takes over. */
+    /**
+     * Automations of groups that change other people: so many rounds at most, then the normal hourly run of the cron job
+     * takes over (14B) – not its next call, so automations that keep triggering each other (a mistake in their settings)
+     * run and send their mails at most once an hour, not at every call of the cron job.
+     *
+     *   round 1: joins R ─► automation: into M     round 2: leaves R ─► automation: out of M
+     *   round 3: joins R ─► into M                 round 4: not here ─► the hourly run (which again stops after 3)
+     */
     public const ROUNDS = 3;
 
     /** At most this long in a request or a cron call with a time limit (seconds). */
@@ -111,8 +119,8 @@ class RuleGroupRefresh
             $members = app(GroupMembers::class);
             for ($round = 1; ($ids = $this->take()) !== []; $round++) {
                 if ($round > self::ROUNDS) {
-                    // Automations that keep changing people: the cron job goes on, not this request.
-                    $this->handOver($ids);
+                    // Automations that keep changing people: the hourly run goes on, not this request nor the next call.
+                    $this->handOver($ids, soon: false);
 
                     break;
                 }
@@ -176,13 +184,21 @@ class RuleGroupRefresh
         return min(microtime(true) + self::SECONDS, $deadline ?? INF);
     }
 
-    /** @param  list<int>  $ids */
-    private function handOver(array $ids): void
+    /**
+     * @param  list<int>  $ids
+     * @param  bool  $soon  at the next call of the cron job (what did not fit into the time); false: at its hourly run
+     */
+    private function handOver(array $ids, bool $soon = true): void
     {
         if ($ids === []) {
             return;
         }
         $this->handedOver += count($ids);
+        if (! $soon) {
+            Log::info('Groups with rules: automations keep changing '.count($ids).' people; the hourly run of the cron job goes on.');
+
+            return;
+        }
         try {
             DueOnce::soon('kasmin:groups:update');
         } catch (Throwable $e) {

@@ -314,6 +314,32 @@ class RuleGroupsNowTest extends TestCase
         $this->assertTrue($this->in($this->adults, $kim));
     }
 
+    /**
+     * 14B: automations that keep triggering each other (into M on joining R, out of M on leaving R, R = "not in M") stop after
+     * 3 rounds and are left to the hourly run – not to the next call of the cron job, which would send their mails every time.
+     */
+    public function test_automations_in_a_circle_stop_after_three_rounds_until_the_hourly_run(): void
+    {
+        $m = Group::query()->create(['name' => 'M', 'kind' => 'manual']);
+        $r = $this->ruleGroup('R', [['field' => 'group', 'value' => $m->id, 'not' => true]]);
+        $this->onJoined($r, $m);
+        $out = Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => ['de' => 'Eigene', 'en' => 'Own'], 'action' => 'custom',
+            'config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'remove_group', 'group_id' => $m->id]]],
+            'trigger' => 'on_group_left', 'trigger_config' => ['group' => $r->id], 'mode' => 'automatic', 'active' => true]);
+        DueOnce::hour('kasmin:groups:update'); // ran this hour already
+
+        $kim = $this->child('Kim');
+        app(RuleGroupRefresh::class)->flush();
+
+        $this->assertGreaterThan(0, app(RuleGroupRefresh::class)->handedOver, 'cut after 3 rounds');
+        $this->assertSame([], app(RuleGroupRefresh::class)->pending());
+        $this->assertGreaterThan(0, $out->runs()->count());
+        $this->assertFalse(DueOnce::hour('kasmin:groups:update'), 'not at the next call of the cron job, at the next hour');
+        $this->travel(1)->hours();
+        $this->assertTrue(DueOnce::hour('kasmin:groups:update'));
+        $this->assertTrue($this->in($r, $kim) && $this->in($m, $kim), 'round 3 joined R and M; the hourly run goes on');
+    }
+
     /** Review before 0.50: the 5 s came on top of the shared budget of a call of the cron job, also when it was used up. */
     public function test_a_call_of_the_cron_job_keeps_to_its_budget(): void
     {

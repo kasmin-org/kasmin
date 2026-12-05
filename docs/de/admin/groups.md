@@ -67,6 +67,16 @@ Eine Änderung, die fehlschlägt und zurückgerollt wird, verschiebt niemanden.
                                      noch einmal für diese (höchstens 3 Runden)
 ```
 
+**Automationen, die sich gegenseitig auslösen** – z. B. *tritt R bei → in M* und *verlässt R → aus M* mit R = „nicht in Gruppe M“ –
+würden eine Person endlos hin und her schieben. Nach 3 Runden hört die Neuberechnung auf und überlässt den Rest dem **normalen
+stündlichen Lauf** des Cronjobs (der wieder nach 3 Runden aufhört), nicht seinem nächsten Aufruf: Ein solcher Fehler in den
+Einstellungen startet die Automationen und ihre Mails höchstens einmal pro Stunde, nicht alle 5 Minuten.
+
+```
+ Runde 1: tritt R bei ─► in M     Runde 2: verlässt R ─► aus M     Runde 3: tritt R bei ─► in M
+ Runde 4: Schluss – der stündliche Lauf macht weiter (um 11:00, 12:00 …; ein Cron-Aufruf um 10:05 tut dafür nichts)
+```
+
 **Gruppen, die von anderen abhängen** („Mitglied der Gruppe“ einer Regelgruppe), kommen nach den Gruppen, die sie nennen – egal in
 welcher Reihenfolge sie angelegt wurden; eine Änderung reicht für die ganze Kette:
 

@@ -262,6 +262,7 @@ class ExpenseClaims
             return $entry?->number;
         });
         Audit::record('expense_claim.approval_cancelled', $claim, null, ['booking' => $number, 'reason' => $reason !== '' ? mb_substr($reason, 0, 250) : null, 'by' => $by->id]);
+        $this->mail($claim, 'approval_cancelled'); // 74B (package 12c): a short note, without the reason (it may be internal)
 
         return $claim;
     }
@@ -578,6 +579,7 @@ class ExpenseClaims
             return $entry->number;
         });
         Audit::record('expense_claim.cash_payout_cancelled', $claim, null, ['booking' => $number, 'reason' => $reason !== '' ? mb_substr($reason, 0, 250) : null, 'by' => $by->id]);
+        $this->mail($claim, 'payout_cancelled'); // 74B (package 12c): a short note, without the reason (it may be internal)
 
         return $claim;
     }

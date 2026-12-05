@@ -8,6 +8,7 @@ use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
+use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\AccountingException;
@@ -183,6 +184,33 @@ class ExpenseCorrectionsTest extends TestCase
         $this->claims->approve($bank, $this->bo);
         $this->claims->payOut([$bank->refresh()], Account::system('bank'), '2027-07-15', 'transferred', false, $this->toni);
         $this->assertThrows(fn () => $this->claims->cancelCashPayout($bank->refresh(), $this->bo), AccountingException::class, 'use Payout came back');
+    }
+
+    public function test_the_person_gets_a_short_mail_when_an_approval_or_a_cash_payout_is_cancelled(): void
+    {
+        // 74B (package 12c): Kim was told "approved" and "paid back"; a cancellation is told as well – without the reason.
+        self::loginAddress($this->kim->id, 'kim@example.org');
+        $claim = $this->claim();
+        $this->claims->approve($claim, $this->bo);
+        $this->claims->cancelApproval($claim, $this->bo, 'wrong account – internal note');
+        $mail = OutgoingMail::query()->where('to_address', 'kim@example.org')->latest('id')->firstOrFail();
+        $this->assertSame('Your expense claim is being checked again', $mail->subject);
+        $this->assertStringContainsString('The approval of your expense claim of 02/07/2027 over 61,70 € (Craft material) has been taken back.', $mail->text);
+        $this->assertStringNotContainsString('internal note', $mail->html);
+
+        $this->claims->approve($claim->refresh(), $this->bo);
+        $this->claims->payOut([$claim->refresh()], Account::system('cash'), '2027-07-14', 'cash', false, $this->toni);
+        $this->claims->cancelCashPayout($claim->refresh(), $this->bo, 'no money handed over');
+        $mail = OutgoingMail::query()->where('to_address', 'kim@example.org')->latest('id')->firstOrFail();
+        $this->assertSame('Your cash payout has been cancelled', $mail->subject);
+        $this->assertStringContainsString('The cash payout of 61,70 € for your expense claim of 02/07/2027 (Craft material) has been cancelled.', $mail->text);
+        $this->assertStringNotContainsString('handed over', $mail->html);
+        $this->assertStringNotContainsString('AT48', $mail->html, 'no IBAN');
+
+        // A refused cancellation (twice: the second finds the claim approved again) sends nothing.
+        $count = OutgoingMail::query()->count();
+        $this->assertThrows(fn () => $this->claims->cancelCashPayout($claim->refresh(), $this->bo), AccountingException::class);
+        $this->assertSame($count, OutgoingMail::query()->count());
     }
 
     public function test_cancelling_a_cash_payout_needs_a_second_person_and_happens_once(): void

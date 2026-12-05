@@ -480,6 +480,10 @@ return [
             'donated' => 'Sie verzichten auf die Erstattung von :amount für Ihre Auslage vom :date (:purpose). Der Betrag ist als Spende an :organisation gebucht – herzlichen Dank!',
             'returned_subject' => 'Ihre Rückerstattung konnte nicht überwiesen werden',
             'returned' => 'Die Rückerstattung von :amount für Ihre Auslage vom :date (:purpose) ist von der Bank zurückgekommen. Bitte prüfen Sie die IBAN für Rückerstattungen im Portal; wir zahlen sie erneut aus.',
+            'approval_cancelled_subject' => 'Ihre Auslage wird noch einmal geprüft',
+            'approval_cancelled' => 'Die Freigabe Ihrer Auslage vom :date über :amount (:purpose) wurde zurückgenommen. Die Auslage wird noch einmal geprüft; Sie bekommen Bescheid, sobald darüber entschieden ist.',
+            'payout_cancelled_subject' => 'Ihre Barauszahlung wurde storniert',
+            'payout_cancelled' => 'Die Barauszahlung von :amount für Ihre Auslage vom :date (:purpose) wurde storniert. Die Auslage ist wieder offen; Sie bekommen das Geld erneut ausbezahlt.',
         ],
         'portal' => [
             'title' => 'Auslagen', 'link' => 'Auslagen und Vorschüsse',

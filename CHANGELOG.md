@@ -122,6 +122,10 @@ Decisions of the product owner on the accounting, the imports and the documentat
   (PR2): its booking lines with an event in open periods on A move onto B after the preview (form: box; REST `PATCH
   /event-series/{id}` and MCP `update_event_series`: `422` with `moved` until `confirm` `true`); before, nothing moved. The audit
   entry `event.series_cost_center_assigned` names `from` ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+- **A short mail when an approval or a cash payout of an expense claim is cancelled (74B).** *Cancel approval* (BH4) sends *Your
+  expense claim is being checked again*, *Cancel cash payout* (BK8) *Your cash payout has been cancelled* – as the mails of the
+  approval and the payout (German and English, in the language of the person), with date, amount and purpose; never the reason or
+  an IBAN. Also through REST and MCP ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
 - **The name and the cost centre of a series are saved in one transaction (76B).** *Event series → Edit* and `PATCH
   /event-series/{id}` (MCP `update_event_series`): when the moves of a series that gets a cost centre are refused, the new name and a
   new cost centre *with the name of the series* are not saved either; before, the name was saved first

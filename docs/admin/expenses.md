@@ -231,7 +231,11 @@ receipt – is corrected with **Cancel approval** in its row (package 08, BH4):
 - the expense is booked the other way round **today** (*Expenses to pay back* of the person / the expense account, in the cost
   centre of the approval; today needs an open period);
 - the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it;
-- a reason is optional and goes into the audit log (`expense_claim.approval_cancelled` with the number of the booking).
+- a reason is optional and goes into the audit log (`expense_claim.approval_cancelled` with the number of the booking);
+- the person gets a **short mail** (package 12c, 74B), as for the approval – *Your expense claim is being checked again*: "The
+  approval of your expense claim of 02/07/2027 over 61.70 (Craft material) has been taken back. The claim is being checked again;
+  you will hear from us once it is decided." The reason is not in it (it may be an internal note), nor an IBAN. Without an e-mail
+  address no mail.
 
 The rule of the approval applies: with the [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) on, not
 the person who entered the claim and not the person it is for – the button is not shown to them. A claim of the opening (a receipt
@@ -352,7 +356,10 @@ there. **Cancel cash payout** in the row of the paid claim (package 08, BK8):
 - the payout is booked the other way round **today** (*Cash* / *Expenses to pay back* of the person; today needs an open
   period) – the cash box in Kasmin has the money again, as the real one;
 - the claim is **approved** again: open, to be paid out anew (in cash or by bank) or waived;
-- a reason is optional and goes into the audit log (`expense_claim.cash_payout_cancelled` with the number of the booking).
+- a reason is optional and goes into the audit log (`expense_claim.cash_payout_cancelled` with the number of the booking);
+- the person gets a **short mail** (package 12c, 74B) – *Your cash payout has been cancelled*: "The cash payout of 40.00 for your
+  expense claim of 02/07/2027 (Bus tickets) has been cancelled. The claim is open again; you will be paid out anew." Without the
+  reason and without an IBAN.
 
 Only for a payout from a **cash account**: one from a bank account that did not happen is a [payout that came
 back](#a-payout-that-came-back). Like paying out, it releases money: with the

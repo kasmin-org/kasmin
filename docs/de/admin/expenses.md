@@ -250,7 +250,11 @@ Kostenstelle, oder zweimal für denselben Beleg –, korrigiert **Freigabe storn
   Freigabe; heute braucht eine offene Periode);
 - die Auslage ist wieder **eingereicht**: neu freigeben – auch auf ein anderes Konto, eine andere Kostenstelle oder einen anderen Tag –
   oder ablehnen;
-- ein Grund ist optional und kommt ins Protokoll (`expense_claim.approval_cancelled` mit der Nummer der Buchung).
+- ein Grund ist optional und kommt ins Protokoll (`expense_claim.approval_cancelled` mit der Nummer der Buchung);
+- die Person bekommt eine **kurze Mail** (Paket 12c, 74B), wie bei der Freigabe – *Ihre Auslage wird noch einmal geprüft*: „Die
+  Freigabe Ihrer Auslage vom 02.07.2027 über 61,70 (Bastelmaterial) wurde zurückgenommen. Die Auslage wird noch einmal geprüft; Sie
+  bekommen Bescheid, sobald darüber entschieden ist.“ Der Grund steht nicht darin (er kann eine interne Notiz sein), auch keine IBAN.
+  Ohne E-Mail-Adresse keine Mail.
 
 Es gilt die Regel der Freigabe: Mit eingeschaltetem [Vier-Augen-Prinzip](#freigabe-durch-eine-zweite-person-vier-augen-prinzip) nicht
 die Person, die die Auslage eingetragen hat, und nicht die, für die sie ist – ihnen zeigt Kasmin den Knopf nicht. Eine Auslage der
@@ -380,7 +384,10 @@ nicht da. **Barauszahlung stornieren** in der Zeile der ausbezahlten Auslage (Pa
 - die Auszahlung wird **heute** in die Gegenrichtung gebucht (*Kassa* an *Offene Auslagen* der Person; heute braucht eine offene
   Periode) – die Kassa in Kasmin hat das Geld wieder, wie die echte;
 - die Auslage ist wieder **freigegeben**: offen, zum neuen Auszahlen (bar oder per Bank) oder als Spende;
-- ein Grund ist optional und kommt ins Protokoll (`expense_claim.cash_payout_cancelled` mit der Nummer der Buchung).
+- ein Grund ist optional und kommt ins Protokoll (`expense_claim.cash_payout_cancelled` mit der Nummer der Buchung);
+- die Person bekommt eine **kurze Mail** (Paket 12c, 74B) – *Ihre Barauszahlung wurde storniert*: „Die Barauszahlung von 40,00 für
+  Ihre Auslage vom 02.07.2027 (Busfahrkarten) wurde storniert. Die Auslage ist wieder offen; Sie bekommen das Geld erneut
+  ausbezahlt.“ Ohne Grund und ohne IBAN.
 
 Nur für eine Auszahlung von einem **Kassakonto**: Eine von einem Bankkonto, die nicht stattgefunden hat, ist ein
 [Rückläufer](#eine-auszahlung-kam-zurück-rückläufer). Wie das Auszahlen gibt es Geld frei: Mit eingeschaltetem

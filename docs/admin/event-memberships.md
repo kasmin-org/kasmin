@@ -119,6 +119,14 @@ The list **Members for the duration of the event** (*Events → Lists*) shows ev
 (type, first and last day – or *member already*), when and by whom the consent was given, and its text. It replaces the list on
 paper; it can be exported as PDF, XLSX or CSV like every list.
 
+**Consent missing** (review of the roles, RL8; package 09): a membership can come without a consent in special cases – the
+yearly membership ends before the first day, the role gets its type after the registrations, the team registers without the tick
+*The person consented*, a place offered is accepted, the role is changed. The list then shows *Consent missing* in the column
+*Consented on*. Ask the person (or its legal guardians) and record the consent with *Record the consent* in the menu of the
+registration (*Events → Participants*; REST `PATCH /participations/{id}` with `membership_consent: true`, MCP
+`update_participation_status`): the text of the type, now, by you. A request for the consent in the portal or by mail is not
+built yet.
+
 ## Leaving them out of lists and figures
 
 - *People → People*, filter **Membership**: *Kind of membership* = *for a calendar year only* leaves members for the duration of

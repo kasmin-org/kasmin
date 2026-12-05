@@ -364,7 +364,7 @@ Scopes `events:read` / `events:write`.
   the registrations still in the event and the open invoices with a credit note (with open invoices `finance:write` as well, 403
   without); the answer names `registrations_cancelled` and `invoices_cancelled`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
-- `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`). With `status` `cancelled` an
+- `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
   recalculated. A participation that is cancelled, declined, attended or a no-show cannot be cancelled.
 - Offer a place out of turn: `POST /events/{id}/offers` with `person`, `role`, `until` (date) and `reason`

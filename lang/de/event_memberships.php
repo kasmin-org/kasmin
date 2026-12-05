@@ -9,6 +9,7 @@ return [
     'consent_text' => 'Text der Zustimmung', 'consent_text_hint' => 'Wer sich anmeldet und noch kein Mitglied ist, stimmt diesem Text im Formular zu (Pflicht). Leer = der Standardtext.',
     'consent_default' => 'Mit der Anmeldung bin ich für die Dauer der Veranstaltung Mitglied des Vereins (:type). Die Statuten habe ich erhalten.',
     'consent_recorded' => 'Die Person hat der Mitgliedschaft für die Dauer zugestimmt (z. B. auf Papier)',
+    'consent_record' => 'Zustimmung eintragen',
     'consent_required' => 'Bitte stimmen Sie der Mitgliedschaft für die Dauer der Veranstaltung zu.',
     'role_type' => 'Mitgliedschaft für die Dauer', 'role_type_hint' => 'Wer am ersten Tag der Veranstaltung kein Mitglied ist (keine laufende Mitgliedschaft einer Jahresart), wird für die Dauer der Veranstaltung Mitglied dieser Art – vom ersten bis zum letzten Tag, bei jeder Veranstaltung neu.',
     'fee_mode' => 'Beitrag der Mitgliedschaft für die Dauer', 'fee_modes' => ['included' => 'im Preis enthalten (Rest = Preis − Beitrag)', 'extra' => 'zusätzlich zum Preis'],
@@ -19,7 +20,7 @@ return [
     'event_types_only' => 'Hier passen nur Mitgliedsarten für die Dauer einer Veranstaltung.',
     'for_event' => 'für :event',
     'filter_validity' => 'Art der Mitgliedschaft', 'filter_validities' => ['year' => 'nur für ein Kalenderjahr', 'event' => 'nur für die Dauer einer Veranstaltung'],
-    'list' => 'Mitglieder für die Dauer', 'list_consent' => 'Zugestimmt am', 'list_consent_by' => 'Zugestimmt von', 'list_consent_text' => 'Text der Zustimmung',
+    'list' => 'Mitglieder für die Dauer', 'list_consent' => 'Zugestimmt am', 'list_consent_missing' => 'Zustimmung fehlt', 'list_consent_by' => 'Zugestimmt von', 'list_consent_text' => 'Text der Zustimmung',
     'list_membership' => 'Mitgliedschaft', 'list_member' => 'schon Mitglied', 'list_none' => '–',
     // Mitgliederrabatt (V5)
     'member_discount' => 'Mitgliederrabatt', 'member_discount_cents' => 'Mitgliederrabatt (Betrag)', 'member_discount_percent' => 'Mitgliederrabatt (%)',

@@ -330,10 +330,21 @@ class EventMembershipsTest extends TestCase
         $this->assertSame([$robin->id, '2027-01-15'], [(int) $p->membership_consent_by_id, $p->membership_consent_at?->toDateString()]);
         $this->assertStringContainsString('for the duration of the event', (string) $p->membership_consent_text);
 
-        $this->actingAs(self::loginAddress($admin, 'admin@example.org'));
+        $login = self::loginAddress($admin, 'admin@example.org');
+        $this->actingAs($login);
         $list = app(EventLists::class)->build($this->event, 'event_members');
         $this->assertSame(['1', 'Robin Quest', 'Vision seekers', 'Extraordinary (event), '.Carbon::parse('2027-06-10')->isoFormat('L').' – '.Carbon::parse('2027-06-13')->isoFormat('L')], array_slice($list->rows[0], 0, 4));
         $this->assertSame('Robin Quest', $list->rows[0][5]);
+
+        // RL8: a membership without a consent (here: the team confirms a registration made without the tick) is marked.
+        $p->forceFill(['membership_consent_at' => null, 'membership_consent_by_id' => null, 'membership_consent_text' => null])->save();
+        $this->assertSame(['Consent missing', '–'], array_slice(app(EventLists::class)->build($this->event, 'event_members')->rows[0], 4, 2));
+        // Given later (e.g. on paper): recorded at the registration, in the admin interface or via REST/MCP.
+        $token = ApiToken::issue($login, 'test', ['events:write'])['plain'];
+        $this->withToken($token)->patchJson('/api/v1/participations/'.$p->id, ['membership_consent' => true])->assertOk();
+        $this->assertNotNull($p->refresh()->membership_consent_at);
+        $this->assertSame($login->id, (int) $p->membership_consent_by_id);
+        $this->withToken($token)->patchJson('/api/v1/participations/'.$p->id, ['membership_consent' => true])->assertStatus(422);
     }
 
     public function test_a_public_form_asks_for_the_consent_and_keeps_it_with_the_time_it_was_sent(): void

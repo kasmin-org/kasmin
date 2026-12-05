@@ -125,6 +125,14 @@ Die Liste **Mitglieder für die Dauer der Veranstaltung** (*Veranstaltungen → 
 Rolle, die Mitgliedschaft (Art, erster und letzter Tag – oder *schon Mitglied*), wann und von wem zugestimmt wurde, und den Text.
 Sie ersetzt die Papierliste; sie lässt sich wie jede Liste als PDF, XLSX oder CSV exportieren.
 
+**Zustimmung fehlt** (Review der Rollen, RL8; Paket 09): In Sonderfällen entsteht eine Mitgliedschaft ohne Zustimmung – die
+Jahresmitgliedschaft endet vor dem ersten Tag, die Rolle bekommt ihre Art erst nach den Anmeldungen, das Team meldet ohne den
+Haken *Die Person hat zugestimmt* an, ein angebotener Platz wird angenommen, die Rolle wird geändert. Die Liste zeigt dann in
+der Spalte *Zugestimmt am* den Hinweis *Zustimmung fehlt*. Fragen Sie die Person (oder ihre Erziehungsberechtigten) und tragen
+Sie die Zustimmung mit *Zustimmung eintragen* im Menü der Anmeldung ein (*Veranstaltungen → Teilnehmende*; REST `PATCH
+/participations/{id}` mit `membership_consent: true`, MCP `update_participation_status`): der Text der Art, jetzt, von Ihnen.
+Eine Bitte um Zustimmung im Portal oder per Mail gibt es noch nicht.
+
 ## In Listen und Zahlen ausblenden
 
 - *Personen → Personen*, Filter **Mitgliedschaft**: *Art der Mitgliedschaft* = *nur für ein Kalenderjahr* blendet Mitglieder für

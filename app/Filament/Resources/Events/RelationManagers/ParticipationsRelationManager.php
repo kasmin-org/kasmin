@@ -147,6 +147,17 @@ class ParticipationsRelationManager extends RelationManager
             ])
             ->recordActions([
                 ActionGroup::make([
+                    // RL8: a membership for the duration without a consent – the consent given later (e.g. on paper) is recorded.
+                    Action::make('record_consent')->label(__('event_memberships.consent_record'))->icon('heroicon-o-check-badge')->requiresConfirmation()
+                        ->modalDescription(fn (Participation $record) => (string) EventMemberships::of($record)?->type?->consentText())
+                        ->visible(fn (Participation $record) => $this->mayEdit() && $record->membership_consent_at === null && EventMemberships::of($record) !== null)
+                        ->action(function (Participation $record) {
+                            $type = EventMemberships::of($record)?->type;
+                            $by = auth()->user();
+                            if ($type !== null) {
+                                EventMemberships::recordConsent($record, $type->consentText(), $by instanceof Person ? $by : null);
+                            }
+                        }),
                     Action::make('reserve')->label(__('admin.event.assign_reserve'))->icon('heroicon-o-star')
                         ->visible(fn (Participation $record) => $this->mayEdit() && $record->status === 'waitlist')
                         ->schema([Textarea::make('reason')->label(__('admin.event.reserve_reason'))->required()->maxLength(255)])

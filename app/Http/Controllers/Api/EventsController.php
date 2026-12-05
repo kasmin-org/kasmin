@@ -306,7 +306,8 @@ class EventsController extends ApiController
     }
 
     /**
-     * Change the status or the travel of a participation. Cancelling (status cancelled, with an optional reason
+     * Change the status or the travel of a participation, or record a consent given later (membership_consent true, RL8).
+     * Cancelling (status cancelled, with an optional reason
      * that is stored) frees the place for the waitlist, tells the family and recalculates draft invoices, as in the
      * admin interface; a participation that is cancelled, declined, attended or a no-show cannot be cancelled.
      */
@@ -315,9 +316,17 @@ class EventsController extends ApiController
         $this->scope('events:write');
         $model = Participation::query()->with('event', 'person')->findOrFail($participation);
         $data = $request->validate([
-            'status' => ['required_without:travel', Rule::in(Participation::STATUSES)], 'travel' => ['sometimes', Rule::in(['bus', 'car'])],
+            'status' => ['required_without_all:travel,membership_consent', Rule::in(Participation::STATUSES)], 'travel' => ['sometimes', Rule::in(['bus', 'car'])],
             'reason' => ['sometimes', 'nullable', 'string', 'max:250', 'prohibited_unless:status,cancelled'],
+            'membership_consent' => ['sometimes', 'accepted'],
         ]);
+        // RL8: the consent to a membership for the duration given later (e.g. on paper); only where a membership has none.
+        if ($request->boolean('membership_consent')) {
+            $type = $model->membership_consent_at === null ? EventMemberships::of($model)?->type : null;
+            abort_if($type === null, 422, 'This registration has no membership for the duration without a consent.');
+            $person = auth()->user();
+            EventMemberships::recordConsent($model, $type->consentText(), $person instanceof Person ? $person : null);
+        }
         if (isset($data['travel'])) {
             Bus::set($model, (string) $data['travel']);
         }

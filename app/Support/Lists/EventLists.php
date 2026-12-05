@@ -208,8 +208,11 @@ class EventLists
             $m = $memberships->get($p->id);
             $membership = $m !== null ? $m->type?->label().', '.$this->date($m->getAttribute('starts_on')).' – '.$this->date($m->getAttribute('ends_on'))
                 : (EventMemberships::isMember($p->person_id, $event->starts_at) ? (string) __('event_memberships.list_member') : (string) __('event_memberships.list_none'));
+            // Review rollen, RL8: a membership without a consent (special cases: the yearly membership ends before the first day,
+            // the role gets its type later, a place offered and accepted …) is marked, so that the consent can be asked for.
+            $consent = $p->membership_consent_at?->isoFormat('L LT') ?? ($m !== null ? (string) __('event_memberships.list_consent_missing') : '–');
             $rows[] = [(string) ($i + 1), $this->person($p)->fullName(), $p->roleName(), $membership,
-                $p->membership_consent_at?->isoFormat('L LT') ?? '–', $by->get((int) $p->membership_consent_by_id)?->fullName() ?? '–', $p->membership_consent_text ?? '–'];
+                $consent, $by->get((int) $p->membership_consent_by_id)?->fullName() ?? '–', $p->membership_consent_text ?? '–'];
         }
 
         return $this->table('event_members', [__('lists.no'), __('lists.name'), __('admin.event.role'), __('event_memberships.list_membership'), __('event_memberships.list_consent'),

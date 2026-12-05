@@ -261,6 +261,10 @@ Small items from the reviews.
   to the docs) for the labels of people and groups: people at the same address share one label with all names, a child's label
   goes to its legal guardian. REST `GET /labels` and MCP `download_labels` take `merge`; labels of letters stay one per letter
   ([letters.md](docs/admin/letters.md#4-address-labels)).
+- **"Consent missing" in the list of members for the duration (RL8, first part).** A membership for the duration without a
+  consent is marked *Consent missing*; the consent given later is recorded with *Record the consent* at the registration, REST
+  `PATCH /participations/{id}` with `membership_consent: true` or MCP `update_participation_status`. The request for the consent
+  in the portal and by mail is not built yet ([event-memberships.md](docs/admin/event-memberships.md#the-consent)).
 
 ### Changed (package 09)
 

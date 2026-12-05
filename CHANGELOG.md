@@ -6,6 +6,19 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.62.1] - 2026-12-06
+
+### Fixed
+
+- **Cancel approval after a series changed its cost centre.** A claim of an event approved by hand on cost centre B while its
+  series booked on A was taken back on A once the series moved from A to B (73B) – the move of the other lines of the event onto
+  B was taken for a move of this line: A ended at −61.70 and B with the claim twice after the new approval. The reversal now
+  follows only moves away from the cost centre the line is on ([expenses.md](docs/admin/expenses.md)).
+- **Cancel approval of a deposit that is in the result already.** A claim approved for an event of a later period (a deposit on
+  *Prepaid expenses*) whose event has begun since (the deposit moved into the result) was taken back on its first cost centre
+  even when its series had moved the expense onto another one since (73B). The reversal now follows the deposit into the result
+  and the moves there ([expenses.md](docs/admin/expenses.md)).
+
 ## [0.62.0] - 2026-12-05
 
 ### Added
@@ -3510,7 +3523,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.62.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.62.1...develop
+[0.62.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.1
 [0.62.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.0
 [0.61.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.1
 [0.61.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.0

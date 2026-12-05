@@ -21,6 +21,7 @@ use App\Support\Mail\MailLinks;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\Placeholders;
 use App\Support\Settings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -767,8 +768,13 @@ class ExpenseClaims
      *   taken back on General: General -61.70, Alumni 61.70 ─► approved again on Alumni: Alumni 123.40   (wrong)
      *   taken back on Alumni:  General 0,      Alumni 0      ─► approved again on Alumni: Alumni 61.70    (right)
      *
-     * A move of the same event and account from that cost centre after the approval – in the period of the line (a deposit still
-     * deferred moves in a later one) – took it along; followed from move to move (also back again).
+     * A move of the same event and account away from that cost centre after the approval – in the period of the line (a deposit
+     * still deferred moves in a later one) – took it along; followed from move to move (also back again). Only a move away
+     * counts: one onto that cost centre (from another one the series booked on, review after 0.62.0) left the line where it was –
+     * a move away leaves nothing there, so the balance after it is zero. A deposit (Prepaid expenses) that has been moved into
+     * the result since (Deferrals, when its event begins) is on the real account in that period, where later moves take it along:
+     *
+     *   2027: approved on A (Prepaid) ─► 2028: into the result, Material A ─► series gets B: Material A → B   (taken back on B)
      */
     private function costCenterNow(JournalLine $line, JournalEntry $entry): ?int
     {
@@ -776,21 +782,48 @@ class ExpenseClaims
         if ($center === null || $line->event_id === null) {
             return $center;
         }
-        $period = $line->deferred_account_id === null ? Period::of($entry->date) : null;
+        $event = $line->event_id;
+        [$account, $real] = [$line->account_id, $line->deferred_account_id];
+        $period = $real === null ? Period::of($entry->date) : null;
         $after = $entry->id;
-        while (true) { // the moves come one after the other (a larger id each time), so this ends
-            $moves = JournalLine::query()->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
-                ->where('journal_entries.kind', CostCenterMoves::KIND)->where('journal_entries.id', '>', $after)
-                ->where('journal_lines.event_id', $line->event_id)->where('journal_lines.account_id', $line->account_id)
-                ->when($line->deferred_account_id === null, fn ($q) => $q->whereNull('journal_lines.deferred_account_id'), fn ($q) => $q->where('journal_lines.deferred_account_id', $line->deferred_account_id))
-                ->when($period instanceof Period, fn ($q) => $q->whereDate('journal_entries.date', '>=', $period?->starts_on)->whereDate('journal_entries.date', '<=', $period?->ends_on));
-            $move = (clone $moves)->where('journal_lines.cost_center_id', $center)->orderBy('journal_entries.id')->value('journal_entries.id');
-            $to = $move !== null ? (clone $moves)->where('journal_entries.id', $move)->where('journal_lines.cost_center_id', '!=', $center)->orderBy('journal_lines.id')->value('journal_lines.cost_center_id') : null;
-            if (! is_numeric($to) || ! is_numeric($move)) {
+        while (true) { // the bookings come one after the other (a larger id each time), so this ends
+            $kinds = $real === null ? [CostCenterMoves::KIND] : [CostCenterMoves::KIND, ...Deferrals::KINDS];
+            $next = $this->linesOf($event, $account, $real, $period)->where('journal_entries.id', '>', $after)->whereIn('journal_entries.kind', $kinds)
+                ->where('journal_lines.cost_center_id', $center)->orderBy('journal_entries.id')->first(['journal_entries.id', 'journal_entries.kind', 'journal_entries.date']);
+            if ($next === null) {
                 return $center;
             }
-            [$center, $after] = [(int) $to, (int) $move];
+            $id = is_numeric($next->getAttribute('id')) ? (int) $next->getAttribute('id') : 0;
+            $moved = $this->linesOf($event, $account, $real, $period)->where('journal_entries.id', '<=', $id)->whereNotIn('journal_entries.kind', CostCenterMoves::KEPT)
+                ->where('journal_lines.cost_center_id', $center)->get(['journal_lines.debit_cents', 'journal_lines.credit_cents'])
+                ->sum(fn (JournalLine $l) => $l->debit_cents - $l->credit_cents) === 0;
+            if ($moved && $next->getAttribute('kind') === CostCenterMoves::KIND) {
+                $to = $this->linesOf($event, $account, $real, $period)->where('journal_entries.id', $id)->where('journal_lines.cost_center_id', '!=', $center)
+                    ->orderBy('journal_lines.id')->value('journal_lines.cost_center_id');
+                if (! is_numeric($to)) {
+                    return $center;
+                }
+                $center = (int) $to;
+            } elseif ($moved && $real !== null) {
+                // The deposit went into the result of the period its event begins in: on the real account, same cost centre.
+                [$account, $real, $period] = [$real, null, Period::of(Carbon::parse(is_string($date = $next->getAttribute('date')) || $date instanceof \DateTimeInterface ? $date : 'now'))];
+            }
+            $after = $id;
         }
+    }
+
+    /**
+     * The lines of an event on an account (a deposit: on the deferral account for that real account), in a period – the lines
+     * a cost_center_move adds up (CostCenterMoves::plan).
+     *
+     * @return Builder<JournalLine>
+     */
+    private function linesOf(int $event, int $account, ?int $real, ?Period $period): Builder
+    {
+        return JournalLine::query()->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->where('journal_lines.event_id', $event)->where('journal_lines.account_id', $account)
+            ->when($real === null, fn ($q) => $q->whereNull('journal_lines.deferred_account_id'), fn ($q) => $q->where('journal_lines.deferred_account_id', $real))
+            ->when($period instanceof Period, fn ($q) => $q->whereDate('journal_entries.date', '>=', $period?->starts_on)->whereDate('journal_entries.date', '<=', $period?->ends_on));
     }
 
     private function has(ExpenseClaim $claim, string $kind): bool

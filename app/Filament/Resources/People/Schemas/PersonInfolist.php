@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Forms\Forms;
 use App\Support\Forms\FormValue;
+use App\Support\People\AgeToday;
 use App\Support\People\Children;
 use App\Support\People\Guardianships;
 use Filament\Infolists\Components\TextEntry;
@@ -22,7 +23,8 @@ class PersonInfolist
             Section::make(__('admin.person.section_person'))->columns(3)->schema([
                 TextEntry::make('first_name')->label(__('admin.person.first_name')),
                 TextEntry::make('last_name')->label(__('admin.person.last_name')),
-                TextEntry::make('birth_date')->label(__('admin.person.birth_date'))->date()->placeholder('–'),
+                TextEntry::make('birth_date')->label(__('admin.person.birth_date'))->date()->placeholder('–')
+                    ->helperText(fn (Person $record) => AgeToday::text($record->birth_date)), // package 12b
                 // P38: exactly one legal guardian, who also pays for the child.
                 TextEntry::make('legal_guardian')->label(__('people.guardianship.title'))->visible(fn () => Children::used())
                     ->state(fn (Person $record) => Guardianships::guardianOf($record)?->fullName())->placeholder('–'),

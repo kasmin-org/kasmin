@@ -14,6 +14,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
 
 class PersonForm
 {
@@ -38,7 +39,9 @@ class PersonForm
                 TextInput::make('first_name')->label(__('admin.person.first_name'))->required()->maxLength(120),
                 TextInput::make('last_name')->label(__('admin.person.last_name'))->required()->maxLength(120),
                 DatePicker::make('birth_date')->label(__('admin.person.birth_date'))->maxDate(now())
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.person.birth_date_hint')),
+                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.person.birth_date_hint'))
+                    // Package 12b: the age as of today, at once while the date is chosen (a date in the future: a hint).
+                    ->helperText(fn (DatePicker $component, mixed $state) => new HtmlString(view('filament.age-today', ['path' => $component->getStatePath(), 'value' => $state])->render())),
                 Select::make('gender')->label(__('admin.person.gender'))->options(__('admin.genders'))->placeholder('–'),
             ]),
             // Address of the person (R2): a child takes the one of its legal guardian when it is created.

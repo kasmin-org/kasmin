@@ -208,6 +208,17 @@ dürfen, die **erziehungsberechtigte Person** fest, wechseln oder beenden sie (s
 [Erziehungsberechtigte Person wechseln](families.md#erziehungsberechtigte-person-wechseln)), verknüpfen **Kinder**; die Rolle
 Sicherheitsdaten pflegt die weiteren **Notfallkontakte** der Person (z. B. die andere erziehungsberechtigte Person eines Kindes).
 
+**Alter am heutigen Tag** (Paket 12b): Unter dem Geburtsdatum – auf der Seite der Person und im Formular der Person – zeigt Kasmin
+das Alter, das die Person heute hat, z. B. *Alter heute: 10 Jahre* (*unter 1 Jahr*, *1 Jahr*). Im Formular ändert es sich sofort
+beim Wählen des Datums, ohne Speichern; ein Datum in der Zukunft zeigt stattdessen *Dieses Datum liegt in der Zukunft – bitte
+prüfen.* (es lässt sich nicht speichern). Das Portal (*Kind hinzufügen*, die Seite eines Kindes) und die öffentlichen Formulare, die
+nach dem Geburtsdatum fragen, zeigen dieselbe Zeile; dort erscheint sie mit JavaScript sofort, ohne JavaScript nach dem Absenden.
+
+```
+  Geburtsdatum  [ 01.05.2016 ]           Geburtsdatum  [ 06.12.2026 ]   (heute: 5. Dezember 2026)
+  Alter heute: 10 Jahre                  Dieses Datum liegt in der Zukunft – bitte prüfen.
+```
+
 ## Doppelte Einträge
 
 *Personen → Doppelte Einträge* (Administration, Vorstand) führt wahrscheinliche Doppelte an: gleicher Name, ähnlicher Name und gleiches

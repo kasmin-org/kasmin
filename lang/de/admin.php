@@ -65,6 +65,7 @@ return [
         'login_address_needed' => 'Die Adresse :address wird für die Anmeldung dieser Person gebraucht und kann hier nicht entfernt werden.', 'section_person' => 'Person', 'section_contacts' => 'Kontaktdaten',
         'first_name' => 'Vorname', 'last_name' => 'Nachname', 'birth_date' => 'Geburtsdatum', 'age' => 'Alter',
         'birth_date_hint' => 'Wird für Altersgrenzen von Veranstaltungen und Rollen verwendet.',
+        'age_today' => '{0} Alter heute: unter 1 Jahr|{1} Alter heute: 1 Jahr|[2,*] Alter heute: :age Jahre', 'birth_date_future' => 'Dieses Datum liegt in der Zukunft – bitte prüfen.',
         'gender' => 'Geschlecht', 'locale' => 'Sprache',
         'add_contact' => 'Kontakt hinzufügen', 'contact_type' => 'Art', 'contact_value' => 'Adresse/Nummer',
         'email' => 'E-Mail', 'phone' => 'Telefon', 'purposes' => 'Verwendung', 'purposes_hint' => 'Mit einer E-Mail-Adresse mit „Anmeldung“ meldet sich die Person an (eine Person je Adresse).', 'primary' => 'Hauptkontakt',

@@ -10,8 +10,11 @@
             <input name="first_name" required maxlength="120" value="{{ old('first_name') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
         <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.last_name') }}</span>
             <input name="last_name" required maxlength="120" value="{{ old('last_name') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
-        <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.birth_date') }}</span>
-            <input type="date" name="birth_date" required value="{{ old('birth_date') }}" max="{{ now()->toDateString() }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+        <div>
+            <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.birth_date') }}</span>
+                <input type="date" id="birth_date" name="birth_date" required value="{{ old('birth_date') }}" max="{{ now()->toDateString() }}" aria-describedby="birth_date-age" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+            <x-age-today for="birth_date" :value="old('birth_date')" />
+        </div>
         <div>
             <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.gender') }}</span>
                 {{-- The note of the chosen gender (setting, PE09) appears below; without JavaScript the one of the last choice. --}}

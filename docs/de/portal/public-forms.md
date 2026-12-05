@@ -28,8 +28,8 @@ Kennt Ihre Organisation Sie schon (gleiche E-Mail-Adresse **und** gleicher Name)
 ## Ohne Zugang anmelden
 
 Mit einem Formular *Anmeldung zu einer Veranstaltung* melden Sie **sich selbst** an – ohne vorher einzuloggen. Das
-Formular fragt nach Name, E-Mail-Adresse und Geburtsdatum, vielleicht nach Ihrer Adresse und den Fragen der
-Veranstaltung, und zeigt, wann die Anmeldung öffnet und schließt. Nach der Bestätigung sind Sie angemeldet und bekommen
+Formular fragt nach Name, E-Mail-Adresse und Geburtsdatum (darunter Ihr Alter am heutigen Tag, zur Kontrolle des Datums),
+vielleicht nach Ihrer Adresse und den Fragen der Veranstaltung, und zeigt, wann die Anmeldung öffnet und schließt. Nach der Bestätigung sind Sie angemeldet und bekommen
 die übliche Bestätigung und Rechnung; danach können Sie sich mit derselben Adresse im Portal anmelden und Ihre Anmeldung
 sehen.
 

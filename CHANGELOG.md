@@ -21,6 +21,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
   *Does not apply* when such a form never was meant for the person (an adult never with a legal guardian, a child for a form for
   adults) and *No longer needed* when it was once (an ended guardianship, or answers to the form)
   ([forms.md](docs/admin/forms.md#for-children-for-adults-or-for-everybody)).
+
+### Added (package 12b)
+
+- **The age as of today next to the birth date.** The form and the page of a person in the administration, *Add a child* and the
+  page of a child in the portal and the public forms that ask for the date of birth show *Age today: 10 years* below the date –
+  at once while it is chosen (a small script; Alpine in the administration), without JavaScript after sending the form. A date in
+  the future shows *This date is in the future – please check it.* instead ([registration.md](docs/admin/registration.md#person-page)).
 - **Address labels: one per address (review 0.36, B3).** New switch *Merge address labels – one per address* (with a help button
   to the docs) for the labels of people and groups: people at the same address share one label with all names, a child's label
   goes to its legal guardian. REST `GET /labels` and MCP `download_labels` take `merge`; labels of letters stay one per letter

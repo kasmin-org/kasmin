@@ -196,6 +196,17 @@ with the safety role. Below, people who may edit people set, change and end the 
 [Changing the legal guardian](families.md#changing-the-legal-guardian)), link **children**; the role for safety data keeps the
 further **emergency contacts** of the person (e.g. the other legal guardian of a child).
 
+**Age as of today** (package 12b): below the birth date – on the person page and in the form of the person – Kasmin shows the
+age the person has today, e.g. *Age today: 10 years* (*under 1 year*, *1 year*). In the form it changes at once while the date
+is chosen, without saving; a date in the future shows *This date is in the future – please check it.* instead (it cannot be
+saved). The portal (*Add a child*, the page of a child) and the public forms that ask for the date of birth show the same
+line; there it appears at once with JavaScript, and without JavaScript after sending the form.
+
+```
+  Date of birth  [ 01/05/2016 ]          Date of birth  [ 06/12/2026 ]   (today: 5 December 2026)
+  Age today: 10 years                    This date is in the future – please check it.
+```
+
 ## Duplicates
 
 *People → Duplicates* (administrator, board) lists probable duplicates: same name, similar name and same date of birth, or same

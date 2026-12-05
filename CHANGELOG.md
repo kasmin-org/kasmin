@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.62.1] - 2026-12-06
+
 ### Fixed
 
 - **Cancel approval after a series changed its cost centre.** A claim of an event approved by hand on cost centre B while its
@@ -3521,7 +3523,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.62.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.62.1...develop
+[0.62.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.1
 [0.62.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.0
 [0.61.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.1
 [0.61.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.0

@@ -28,6 +28,7 @@ return [
         'how' => 'Steps: check requirements, download and verify the package, back up database and files, replace the files (rolled back on error), then update the database.',
         'precheck_failed' => 'The server does not meet the requirements of the new version – see the list.', 'up_to_date' => 'Kasmin is up to date.',
         'checksum' => 'Checksum mismatch – the package was not installed.', 'rolled_back' => 'Error while replacing the files, previous state restored: :error',
+        'signature' => 'Signature invalid – the package was not installed: :reason.',
         'docker' => 'This installation runs in Docker. Please update the container image (e.g. ghcr.io/kasmin-org/kasmin:latest) instead of updating inside the running container.',
         'done' => 'Kasmin :version is installed.', 'back' => 'Back to the system status',
         'newest' => 'newest', 'choose' => 'A newer version is available|:count newer versions are available – update to', 'choose_hint' => 'You can go straight to any of them; the versions in between need not be installed first. Kasmin only goes forward – an older version cannot be installed again.',
@@ -104,6 +105,23 @@ return [
         'notification_title' => 'Files of Kasmin can be downloaded',
         // 02f: the domain normally points to the folder of Kasmin; then only a web server that ignores .htaccess delivers these files.
         'ignored' => 'The web server delivers files that must never be public: :files. It ignores the .htaccess files of Kasmin (for example nginx, or Apache with "AllowOverride None"), which pass every request to the folder public/ and refuse everything else. Anybody can read the key of the installation and the password of the database. Do one of these now: point the domain to the folder public/ of Kasmin in the control panel of your hoster, or – on a server of your own with nginx – add the rules from the documentation (Common installation problems → Servers that ignore .htaccess). Then create a new password for the database at your hoster and put it into the file .env.',
+    ],
+    // Package 10: signatures of the release packages (ReleaseSignature).
+    'signature' => [
+        'label' => 'Signature of updates',
+        'no_key' => 'not checked yet: this version has no public key for the signatures of the release packages. An update checks the SHA-256 checksum of the package only (it finds damaged downloads, not a replaced package).',
+        'on' => 'on: an update installs a package only when its signature verifies with the public key of Kasmin (key :ids), besides the SHA-256 checksum.',
+        'bad_key' => 'The public key :ids in config/kasmin.php is not a valid minisign key or does not match its key id: no update can be installed. Install the files of this version again.',
+        'no_sodium' => 'The PHP extension sodium is missing: Kasmin cannot check the signature of a release package, so no update can be installed. Ask your hoster to switch on sodium (part of every PHP since 7.2).',
+        'failed' => [
+            'format' => 'the signature file is not a minisign signature',
+            'unknown_key' => 'the package was signed with a key Kasmin does not know (key :id)',
+            'invalid' => 'the signature does not match the package (key :id): the package was changed after it was signed',
+            'comment' => 'the trusted comment of the signature was changed (key :id)',
+            'file' => 'the signature belongs to another package (key :id)',
+            'no_sodium' => 'the PHP extension sodium is missing, so the signature cannot be checked',
+            'download' => 'the signature could not be downloaded',
+        ],
     ],
     'opcache' => [
         'off' => 'off: PHP compiles every file at every request. Ask your hoster to switch it on – pages get faster.',

@@ -12727,12 +12727,6 @@ parameters:
 			path: app/Support/System/Releases.php
 
 		-
-			message: '#^Method App\\Support\\System\\Releases\:\:present\(\) should return array\{tag\: string, version\: string, url\: string, zip\: string\|null, sha256\: string\|null, requirements\: string\|null, published_at\: string\|null\} but returns array\{tag\: string, version\: string, url\: string, zip\: mixed, sha256\: mixed, requirements\: mixed, published_at\: mixed\}\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/System/Releases.php
-
-		-
 			message: '#^Method App\\Support\\System\\Releases\:\:state\(\) should return array\<string, mixed\> but returns array\<mixed, mixed\>\.$#'
 			identifier: return.type
 			count: 1

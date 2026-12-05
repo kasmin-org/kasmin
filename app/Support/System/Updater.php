@@ -2,6 +2,7 @@
 
 namespace App\Support\System;
 
+use App\Support\Audit\Audit;
 use App\Support\Backup\DatabaseBackup;
 use App\Support\Install\Requirements;
 use FilesystemIterator;
@@ -20,7 +21,8 @@ use ZipArchive;
  * Self-update for installations on plain web hosting (UP01). Not available in Docker (UP02).
  *
  * 1. precheck(): requirements of the target version (PHP, extensions, functions, writable directories, disk space)
- * 2. run(): download with SHA-256 check, database and code backup, replace the files (rollback on error), empty OPcache
+ * 2. run(): download with SHA-256 check and – once a public key is configured (package 10) – the signature, database and
+ *    code backup, replace the files (rollback on error), empty OPcache
  * 3. finish(): runs in a new request with the new code – OPcache emptied once more, .env (EnvUpgrade), database migrations
  *    via kasmin:upgrade
  */
@@ -76,6 +78,11 @@ class Updater
         // A package and its checksum, both files of this release of the Kasmin repository (after 0.46.2).
         $checks[] = ['label' => 'release package available', 'ok' => $release !== null && Releases::isDownload((string) ($release['zip'] ?? ''), $release['tag'])
             && Releases::isDownload((string) ($release['sha256'] ?? ''), $release['tag'])];
+        // Package 10: once Kasmin has a public key, a package is only installed with its signature, verified with ext-sodium.
+        if (ReleaseSignature::required()) {
+            $checks[] = ['label' => 'release signature available', 'ok' => $release !== null && Releases::isDownload($release['minisig'] ?? '', $release['tag'])];
+            $checks[] = ['label' => 'PHP extension sodium (release signature)', 'ok' => ReleaseSignature::sodiumAvailable()];
+        }
 
         return ['release' => $release, 'checks' => $checks, 'passes' => collect($checks)->every(fn ($c) => $c['ok']), 'problem' => $problem];
     }
@@ -102,7 +109,9 @@ class Updater
         File::ensureDirectoryExists($dir, 0700);
 
         // Only from the releases of the Kasmin repository, over HTTPS (also every redirect) – as the set-up script (after 0.46.2).
-        foreach ([(string) $release['zip'], (string) $release['sha256']] as $url) {
+        $signed = ReleaseSignature::required();
+        $minisig = is_string($release['minisig'] ?? null) ? $release['minisig'] : '';
+        foreach ([(string) $release['zip'], (string) $release['sha256'], ...($signed ? [$minisig] : [])] as $url) {
             if (! Releases::isDownload($url, (string) $release['tag'])) {
                 throw new RuntimeException((string) __('system.update.precheck_failed'));
             }
@@ -114,6 +123,11 @@ class Updater
         if (! hash_equals($expected, (string) hash_file('sha256', $zip))) {
             @unlink($zip);
             throw new RuntimeException((string) __('system.update.checksum'));
+        }
+        if ($signed) {
+            // The trusted comment names the file (kasmin-<tag>.zip, as the release workflow calls it): the signed package of
+            // another version is refused under this name.
+            $this->verifySignature($zip, $minisig, $release['version']);
         }
 
         app(DatabaseBackup::class)->create('before-update-'.$release['version']);
@@ -173,6 +187,24 @@ class Updater
         File::put(storage_path('framework/kasmin-update.json'), (string) json_encode(['token' => hash('sha256', $token), 'expires' => now()->addMinutes(30)->timestamp, 'version' => $release['version']]));
 
         return url('/system/update/finish?token='.$token);
+    }
+
+    /**
+     * Package 10: the signature of the package, with one of the public keys of this version (ReleaseSignature). A signature
+     * that does not verify leaves the installation as it is, is recorded in the audit log and named in the error.
+     */
+    private function verifySignature(string $zip, string $url, mixed $version): void
+    {
+        try {
+            $text = Http::timeout(30)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->get($url)->throw()->body();
+            ReleaseSignature::verify($zip, $text, basename($zip));
+        } catch (Throwable $e) {
+            @unlink($zip);
+            $reason = $e instanceof SignatureFailure ? $e->reason : 'download';
+            Audit::record('system.update_signature_failed', null, null, ['version' => $version, 'reason' => $reason, 'key' => $e instanceof SignatureFailure ? $e->keyId : null], 'system');
+
+            throw new RuntimeException((string) __('system.update.signature', ['reason' => $e instanceof SignatureFailure ? $e->getMessage() : (string) __('system.signature.failed.download')]));
+        }
     }
 
     /** Second step in a new request: migrations with the new code. */

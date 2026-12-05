@@ -31,7 +31,7 @@ class Releases
     public const REPOSITORY = 'kasmin-org/kasmin';
 
     /**
-     * Packages, checksums and requirements are only taken from the releases of the Kasmin repository, over HTTPS – the
+     * Packages, checksums, signatures and requirements are only taken from the releases of the Kasmin repository, over HTTPS – the
      * same rule as in the set-up script (P04, 0.46.2; the self-update since 0.46.3).
      */
     public const DOWNLOAD_PREFIX = 'https://github.com/'.self::REPOSITORY.'/releases/download/';
@@ -229,7 +229,7 @@ class Releases
         ];
     }
 
-    /** @return array{tag: string, version: string, url: string, zip: ?string, sha256: ?string, requirements: ?string, published_at: ?string}|null */
+    /** @return array{tag: string, version: string, url: string, zip: ?string, sha256: ?string, minisig: ?string, requirements: ?string, published_at: ?string}|null */
     public function latest(): ?array
     {
         $all = $this->all();
@@ -242,7 +242,7 @@ class Releases
      * All published versions that are newer than the installed one, newest first – to choose the version to update to.
      * Pre-releases and drafts are left out. From the last successful check (check()).
      *
-     * @return list<array{tag: string, version: string, url: string, zip: ?string, sha256: ?string, requirements: ?string, published_at: ?string}>
+     * @return list<array{tag: string, version: string, url: string, zip: ?string, sha256: ?string, minisig: ?string, requirements: ?string, published_at: ?string}>
      */
     public function newer(): array
     {
@@ -253,7 +253,7 @@ class Releases
         return $newer;
     }
 
-    /** @return array{tag: string, version: string, url: string, zip: ?string, sha256: ?string, requirements: ?string, published_at: ?string}|null */
+    /** @return array{tag: string, version: string, url: string, zip: ?string, sha256: ?string, minisig: ?string, requirements: ?string, published_at: ?string}|null */
     public function find(string $version): ?array
     {
         $version = self::plain($version);
@@ -271,7 +271,7 @@ class Releases
      * The releases of the last successful check; what is not a file of this release of the Kasmin repository is left out
      * again (the list is stored in the database).
      *
-     * @return list<array{tag: string, version: string, url: string, zip: ?string, sha256: ?string, requirements: ?string, published_at: ?string}>
+     * @return list<array{tag: string, version: string, url: string, zip: ?string, sha256: ?string, minisig: ?string, requirements: ?string, published_at: ?string}>
      */
     private function all(): array
     {
@@ -284,7 +284,7 @@ class Releases
             }
             $tag = (string) $r['tag'];
             $file = fn (string $key) => is_string($r[$key] ?? null) && self::isDownload($r[$key], $tag) ? $r[$key] : null;
-            $all[] = ['tag' => $tag, 'version' => ltrim($tag, 'v'), 'url' => (string) ($r['url'] ?? ''), 'zip' => $file('zip'), 'sha256' => $file('sha256'),
+            $all[] = ['tag' => $tag, 'version' => ltrim($tag, 'v'), 'url' => (string) ($r['url'] ?? ''), 'zip' => $file('zip'), 'sha256' => $file('sha256'), 'minisig' => $file('minisig'),
                 'requirements' => $file('requirements'), 'published_at' => isset($r['published_at']) ? (string) $r['published_at'] : null];
         }
 
@@ -325,14 +325,18 @@ class Releases
 
     /**
      * @param  array<string, mixed>  $r
-     * @return array{tag: string, version: string, url: string, zip: ?string, sha256: ?string, requirements: ?string, published_at: ?string}
+     * @return array{tag: string, version: string, url: string, zip: ?string, sha256: ?string, minisig: ?string, requirements: ?string, published_at: ?string}
      */
     private static function present(array $r): array
     {
         $tag = (string) $r['tag_name'];
         // Only files of this release in the Kasmin repository; anything else is left out, as if the release had no such file.
         $assets = collect((array) ($r['assets'] ?? []))->filter(fn ($a) => is_array($a) && self::isDownload((string) ($a['browser_download_url'] ?? ''), $tag));
-        $find = fn (string $suffix) => $assets->first(fn ($a) => str_ends_with((string) ($a['name'] ?? ''), $suffix))['browser_download_url'] ?? null;
+        $find = function (string $suffix) use ($assets): ?string {
+            $url = $assets->first(fn ($a) => str_ends_with((string) ($a['name'] ?? ''), $suffix))['browser_download_url'] ?? null;
+
+            return is_string($url) ? $url : null;
+        };
 
         return [
             'tag' => $tag,
@@ -340,8 +344,10 @@ class Releases
             'url' => (string) ($r['html_url'] ?? ''),
             'zip' => $find('.zip'),
             'sha256' => $find('.zip.sha256'),
+            // Package 10: the signature of the package (minisign), mandatory once a public key is configured (ReleaseSignature).
+            'minisig' => $find('.zip.minisig'),
             'requirements' => $find('requirements.json'),
-            'published_at' => $r['published_at'] ?? null,
+            'published_at' => is_string($r['published_at'] ?? null) ? $r['published_at'] : null,
         ];
     }
 

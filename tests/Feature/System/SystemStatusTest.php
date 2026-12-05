@@ -22,6 +22,8 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Mockery;
+use Tests\Support\Minisign;
 use Tests\TestCase;
 
 class SystemStatusTest extends TestCase
@@ -203,6 +205,26 @@ class SystemStatusTest extends TestCase
         config(['kasmin.runtime' => null]);
         $this->assertTrue(collect(app(Updater::class)->precheck()['checks'])->contains(fn ($c) => str_starts_with($c['label'], 'PHP '.PHP_VERSION)));
         $this->assertFalse(app(Updater::class)->finish('wrong-token'));
+    }
+
+    public function test_package_10_the_status_says_whether_updates_are_checked_by_their_signature(): void
+    {
+        $updater = Mockery::mock(Updater::class, [app(Releases::class)])->makePartial();
+        $updater->shouldReceive('available')->andReturn(true); // not in Docker
+        $this->app->instance(Updater::class, $updater);
+        /** @return array<string, mixed>|null */
+        $check = fn (): ?array => collect(app(SystemStatus::class)->checks())->firstWhere('key', 'release_signature');
+        $this->assertSame(['info', __('system.signature.no_key')], [$check()['status'] ?? null, $check()['detail'] ?? null], 'no key yet: the checksum only');
+
+        $key = Minisign::keyPair();
+        config(['kasmin.release_keys' => [$key['id'] => $key['public']]]);
+        $this->assertSame(['ok', __('system.signature.on', ['ids' => $key['id']])], [$check()['status'] ?? null, $check()['detail'] ?? null]);
+        config(['kasmin.release_keys' => ['0123456789ABCDEF' => $key['public']]]);
+        $this->assertSame('error', $check()['status'] ?? null, 'a key that does not match its id');
+
+        config(['kasmin.runtime' => 'docker']);
+        $this->app->forgetInstance(Updater::class);
+        $this->assertNull($check(), 'Docker: the image is updated, not the files');
     }
 
     public function test_requirements_name_every_item_and_the_database_version_and_memory_are_shown(): void

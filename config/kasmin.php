@@ -23,6 +23,18 @@ return [
     'install_token' => env('KASMIN_INSTALL_TOKEN'),
 
     /*
+     * Public keys of the release signatures (package 10, docs/development/signing.md): key id (16 hexadecimal digits, as
+     * minisign prints it) => public key (the second line of minisign.pub). Never read from .env – the key is part of the
+     * code, like the set-up script (KASMIN_RELEASE_KEYS in installer/kasmin-setup.php, the same list). Empty: packages are
+     * checked by their SHA-256 checksum only. Once a key is here, the self-update installs a package only with a valid
+     * signature. Key rotation: add the new key, release, sign with the new key from the next release on, then remove
+     * the old key.
+     */
+    'release_keys' => [
+        // 'ABCDEF0123456789' => 'RW…',
+    ],
+
+    /*
      * "docker" in the official image: the self-update is disabled there (update the image instead).
      */
     'runtime' => env('KASMIN_RUNTIME'),

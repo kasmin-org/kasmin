@@ -243,6 +243,44 @@ class ProxyTest extends TestCase
         }
     }
 
+    /**
+     * The headers nginx sends with the configuration of docs/admin/proxies.md: what it got ($sent), X-Forwarded-For ending with the
+     * address it got the request from ($connection), the scheme and the host.
+     *
+     * @param  array<string, string>  $sent
+     * @return array<string, string>
+     */
+    private function nginx(string $connection, array $sent): array
+    {
+        return array_merge($sent, ['X-Forwarded-For' => isset($sent['X-Forwarded-For']) ? $sent['X-Forwarded-For'].', '.$connection : $connection,
+            'X-Forwarded-Proto' => 'https', 'X-Forwarded-Host' => 'camp.example.org', 'Host' => 'camp.example.org']);
+    }
+
+    public function test_the_nginx_configuration_of_the_documentation_behind_cloudflare(): void
+    {
+        // Package 12c (35A), docs/admin/proxies.md: Cloudflare → nginx on the same server → Kasmin. nginx takes the visitor from
+        // CF-Connecting-IP only from the ranges of Cloudflare (real_ip), passes CF-Connecting-IP on and ends X-Forwarded-For with
+        // the address of the Cloudflare server ($realip_remote_addr). Kasmin: kind "Cloudflare", KASMIN_TRUSTED_PROXIES=127.0.0.1.
+        config(['kasmin.trusted_proxies' => '127.0.0.1']);
+        $this->storeCloudflareList();
+        $this->proxy('cloudflare');
+
+        // Through Cloudflare (it sets CF-Connecting-IP and X-Forwarded-For with the visitor): the visitor, https, "through Cloudflare".
+        $seen = $this->probe('127.0.0.1', $this->nginx(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR, 'X-Forwarded-For' => '198.51.100.1, '.self::VISITOR]));
+        $this->assertSame([self::VISITOR, true], [$seen['ip'], $seen['secure']]);
+        $this->assertTrue(app(Proxy::class)->viaCloudflare());
+        // Straight to nginx, past Cloudflare, with a made-up CF-Connecting-IP: the address of nginx – the header is not believed.
+        $seen = $this->probe('127.0.0.1', $this->nginx('192.0.2.44', ['CF-Connecting-IP' => '198.51.100.1', 'X-Forwarded-For' => self::CLOUDFLARE]));
+        $this->assertSame('127.0.0.1', $seen['ip']);
+        $this->assertFalse(app(Proxy::class)->viaCloudflare());
+        // Straight to Kasmin past nginx (port open by mistake): nothing of it is believed.
+        $this->assertSame('192.0.2.44', $this->probe('192.0.2.44', $this->nginx(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR]))['ip']);
+        // The explanation below the choice in the settings links to that page.
+        foreach (Proxy::TYPES as $type) {
+            $this->assertStringContainsString('/admin/proxies/" target="_blank"', GlobalSettingsPage::proxyExplanation($type)->toHtml(), $type);
+        }
+    }
+
     public function test_switched_off_the_settings_trust_nothing(): void
     {
         $this->proxy('nginx', '10.0.0.5');

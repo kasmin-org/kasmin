@@ -629,7 +629,8 @@ wird nichts angezeigt.
 
 Ein **Reverse-Proxy** nimmt die Anfragen der Browser entgegen und reicht sie an Kasmin weiter: ein eigener Webserver davor (nginx,
 Apache, Caddy, Traefik, HAProxy), der Frontserver eines Hosters oder **Cloudflare** (seit 02g auch vor kasmin.org und den
-Demos). Kasmin sieht dann jede Verbindung vom Proxy kommen, nicht von den Besucher:innen. Ohne Einstellung hat das Folgen:
+Demos). Kasmin sieht dann jede Verbindung vom Proxy kommen, nicht von den Besucher:innen. Ohne Einstellung hat das Folgen
+(vollständige Konfigurationen jeder Art, Schritt für Schritt: [Proxy-Konfigurationen](proxies.md)):
 
 - **Grenzen je Adresse** gelten für alle gemeinsam: Anmeldecodes senden (5 je Minute), Codes eingeben und Anmeldelinks öffnen
   (je 10 je Minute), öffentliche Formulare und Anmeldungen (5 je Minute), der Installer, der zweite Faktor, die REST-API ohne
@@ -771,11 +772,12 @@ weitere Bereiche (bis `0.0.0.0/0`, das allen vertraut – nie auf einem Server, 
 `PRIVATE_SUBNETS` (jeder private Bereich); Einträge, die keine Adressen sind, werden ignoriert und im Systemstatus genannt
 (Warnung).
 
-**Cloudflare vor einem eigenen Proxy** (Cloudflare → nginx oder Traefik → Kasmin) – zwei Wege:
+**Cloudflare vor einem eigenen Proxy** (Cloudflare → nginx oder Traefik → Kasmin) – zwei Wege (eine vollständige nginx-Konfiguration
+für beide: [Proxy-Konfigurationen → Cloudflare → eigenes nginx → Kasmin](proxies.md#cloudflare--eigenes-nginx--kasmin)):
 
 - **Cloudflare** wählen und die Adresse des eigenen Proxys in `KASMIN_TRUSTED_PROXIES` eintragen: Er reicht
   `CF-Connecting-IP` unverändert weiter und hängt die Adresse, von der er die Anfrage bekam, an `X-Forwarded-For` an (Traefik
-  und Caddy tun das; nginx mit `$proxy_add_x_forwarded_for`). Kasmin nimmt `CF-Connecting-IP` nur, wenn diese Adresse eine von
+  und Caddy tun das; nginx mit `$proxy_add_x_forwarded_for` – oder, mit `real_ip` in nginx, mit `$realip_remote_addr`). Kasmin nimmt `CF-Connecting-IP` nur, wenn diese Adresse eine von
   Cloudflare ist; eine Anfrage, die Ihren Proxy an Cloudflare vorbei erreicht, zählt mit der Adresse Ihres Proxys. Besser
   noch: Nur Cloudflare darf Ihren Proxy erreichen (Firewall: nur die [Bereiche von Cloudflare](https://www.cloudflare.com/ips/)).
 - Den eigenen Proxy die Besucher:innen ermitteln lassen (nginx: `set_real_ip_from` mit den Bereichen von Cloudflare und

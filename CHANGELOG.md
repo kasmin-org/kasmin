@@ -141,6 +141,13 @@ Decisions of the product owner on the accounting, the imports and the documentat
   what to do with a wrong (encrypted) password, when installing again with the set-up script works (empty folder and empty
   database) and `kasmin:login-link` for a command line
   ([installation.md](docs/admin/installation.md#a-mail-server-stored-without-the-test-is-wrong)).
+- **New page *Proxy configurations* (35A).** For every kind of proxy Kasmin knows (Cloudflare, nginx, Apache, Caddy, Traefik,
+  HAProxy, another one): what to set in Kasmin (kind, addresses, `KASMIN_TRUSTED_PROXIES`) and a configuration to start from; in
+  detail Cloudflare → own nginx → Kasmin – kind *Cloudflare*, `KASMIN_TRUSTED_PROXIES` with the address of nginx, a complete nginx
+  configuration (`real_ip` from `CF-Connecting-IP` only from the ranges of Cloudflare, `X-Forwarded-For` ending with
+  `$realip_remote_addr`, `X-Forwarded-Proto`, `Host`/`X-Forwarded-Host`, timeouts, a job that keeps the ranges up to date) and how to
+  check it in the system status and the audit log. Linked from [hosting.md](docs/admin/hosting.md#reverse-proxy) and below the kind
+  of proxy in *Global settings → Proxy* ([proxies.md](docs/admin/proxies.md)).
 
 ## [0.60.0] - 2026-12-05
 

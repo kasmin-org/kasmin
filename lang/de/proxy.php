@@ -30,6 +30,7 @@ return [
         'other' => 'Kasmin vertraut X-Forwarded-For, X-Forwarded-Proto, X-Forwarded-Host und X-Forwarded-Port, nur von den Adressen unten. Der Proxy muss diese Kopfzeilen selbst setzen und ersetzen, was der Browser gesendet hat.',
     ],
     'docs' => 'Dokumentation: Reverse-Proxys und Cloudflare',
+    'configurations' => 'Konfigurationen des Proxys (Beispiele)',
     'fetched' => 'Die Adressliste von Cloudflare wurde abgerufen (:count Bereiche).',
     'fetch_failed' => 'Die Adressliste von Cloudflare konnte nicht abgerufen werden (:error). Bis Kasmin eine hat, vertraut es keiner Kopfzeile von Cloudflare; der Cronjob versucht es jede Stunde wieder.',
     'warning_link' => 'Proxy-Einstellungen öffnen',

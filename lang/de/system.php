@@ -35,11 +35,13 @@ return [
     ],
     'schema' => [
         'title' => [
+            'unreachable' => 'Datenbank gerade nicht erreichbar',
             'not_installed' => 'Kasmin ist noch nicht installiert',
             'upgrade_required' => 'Aktualisierung erforderlich',
             'database_newer' => 'Die Datenbank ist neuer als diese Version',
         ],
         'text' => [
+            'unreachable' => 'Kasmin erreicht seine Datenbank gerade nicht – der Datenbankserver antwortet nicht oder lehnt die Anmeldung ab. Meist ist das nur eine kurze Störung. Bitte versuchen Sie es in einigen Minuten wieder; diese Seite lädt sich jede Minute selbst neu. Bleibt es so, prüft die Verwaltung den Datenbankserver beim Hosting (und die Datenbankdaten in der Datei .env).',
             'not_installed' => 'Die Datenbank ist leer. Bitte führen Sie die Installation aus.',
             'upgrade_required' => 'Diese Kasmin-Version ist neuer als die Datenbank. Jemand mit Administrationsrechten muss die Aktualisierung ausführen, bevor Kasmin wieder genutzt werden kann.',
             'database_newer' => 'Die Datenbank wurde von einer neueren Kasmin-Version aktualisiert. Ein Zurückwechseln auf ältere Versionen ist nicht möglich. Bitte installieren Sie wieder die neuere Version.',
@@ -144,6 +146,7 @@ return [
         'trimmed' => 'Leerzeichen am Anfang und Ende aus :total gespeicherten Werten entfernt: Namen und Adressen :people, E-Mail-Adressen und Telefonnummern :contacts, Notfallkontakte :emergency, eigene Felder :fields, Formularantworten :answers, Bankzeilen :bank.',
         'trimmed_conflicts' => ':count Werte wurden nicht bereinigt, weil sie danach gleich wie eine andere E-Mail-Adresse oder ein anderer eindeutiger Feldwert wären (Personen: :people). Bitte prüfen Sie diese Personen (Duplikate) und korrigieren Sie die Werte von Hand.',
         'trimmed_unreadable' => ':count verschlüsselte Werte konnten mit dem Schlüssel der Installation nicht gelesen werden und blieben unverändert.',
+        'event_memberships_ended_before_other' => 'Mitgliedschaften für die Dauer einer Veranstaltung, die sich mit einer während der Veranstaltung beginnenden Mitgliedschaft überschnitten: :count enden jetzt am Tag vor deren Beginn (Protokoll: membership.ended_before_other).',
     ],
     'database_version' => [
         'label' => 'Version des Datenbankservers',
@@ -228,6 +231,7 @@ return [
         'requested' => 'Die Messung läuft mit dem nächsten Aufruf des Cronjobs.',
         'pending_manual' => 'Messung angefordert: läuft mit dem nächsten Aufruf des Cronjobs.',
         'pending_stopped' => 'Ein Aufruf wurde unerwartet abgebrochen: Der nächste misst neu.',
+        'short_once' => 'Eine Messung endete nach :seconds s, unter den :minimum s, die Kasmin mindestens braucht. Kasmin misst um :time nach; erst wenn auch diese Messung unter :minimum s liegt, zeigt diese Seite es rot an und die Administratorinnen und Administratoren bekommen eine Mail (die erste kann auch etwas anderes beendet haben, z. B. ein Neustart von PHP).',
         'too_short_label' => 'Cronjob: Hoster bricht Aufrufe zu früh ab',
         'too_short' => 'Der Hoster bricht einen Aufruf des Cronjobs nach :seconds s ab – Kasmin braucht mindestens :minimum s je Aufruf (Mindestanforderungen). Mails, Importe und PDFs gehen dann nur in sehr kleinen Schritten weiter, und Aufrufe werden mitten in der Arbeit abgebrochen. Bitte leiten Sie den Text unten an Ihren Hoster weiter.',
         'forward_show' => 'Text für den Hoster',

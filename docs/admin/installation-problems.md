@@ -18,6 +18,7 @@ what happens when it does not go that way – with the messages you then see and
 | *The database server is MariaDB 10.6 …* | an old database server | [Database version and `explicit_defaults_for_timestamp`](#database-version-and-explicit_defaults_for_timestamp) |
 | *The mail server did not accept the connection or the login* | server, port, encryption or login of the mail server | [The test of the mail server fails](#the-test-of-the-mail-server-fails) |
 | `/install` asks for the *one-time token* | the hand-over from the script did not work | [/install asks for the token](#install-asks-for-the-token) |
+| *Database currently not reachable* (every page, status 503) | the database server does not answer or refuses the login | [Database currently not reachable](#database-currently-not-reachable) |
 
 ## The access code: when the script asks for it
 
@@ -288,3 +289,27 @@ The script hands the one-time token over to `/install` by itself. If `/install` 
 cookies, or JavaScript is switched off and the button *Continue to the installation* was not pressed –, the token is in the
 file `.env` of the folder of Kasmin as `KASMIN_INSTALL_TOKEN=…` (read it via FTP); type it into the field of the page. More:
 [Installing Kasmin → The one-time token](installation.md#the-one-time-token-of-install).
+
+## Database currently not reachable
+
+Since decision 26B Kasmin tells a database that **does not answer** from an **empty** one:
+
+```text
+database                                           what every page shows
+───────────────────────────────────────────────    ──────────────────────────────────────────────────────
+answers, has the tables of Kasmin                  Kasmin (or the upgrade, or "database is newer")
+answers, but is empty                              the installer /install
+does not answer: connection refused, server       "Database currently not reachable" (503, German and
+down, wrong password, unknown host                 English, reloads every minute); the API answers 503
+```
+
+Before, every error of the connection led to `/install` – which then asked for the one-time token of a new installation, as if
+the data were gone. Now the page says *Database currently not reachable – Kasmin cannot reach its database right now …*, with
+the status 503 and `Retry-After: 60`, so that search engines and monitoring take it for a short outage. Kasmin sends no mail
+about it (it could not read the administrators from the database anyway) and installs nothing into such a database:
+`kasmin:install`, `kasmin:upgrade` and the start of the Docker container stop with a message.
+
+What to do: mostly it is a short outage of the hoster – wait a few minutes. If it stays: check in the control panel of the hoster
+that the database server runs and the database still exists, and compare the data with the file `.env` of the folder of Kasmin
+(`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`; read and change it via FTP). A password changed in the control
+panel must be changed in `.env` as well.

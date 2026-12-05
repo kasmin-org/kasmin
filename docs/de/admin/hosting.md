@@ -281,8 +281,8 @@ sein Budget vorbei ist **und** sein letztes Lebenszeichen älter als 90 Sekunden
 
 #### Ein Hoster, der Aufrufe vor 20 Sekunden abbricht
 
-Die Mindestanforderung sind 30 Sekunden je Anfrage. Findet die Messung, dass der Hoster einen Aufruf des Cronjobs **vor 20
-Sekunden** abbricht (oder liegt `max_execution_time` von PHP unter 20 Sekunden und lässt sich nicht aufheben), arbeitet Kasmin
+Die Mindestanforderung sind 30 Sekunden je Anfrage. Finden **zwei Messungen nacheinander**, dass der Hoster einen Aufruf des
+Cronjobs **vor 20 Sekunden** abbricht (oder liegt `max_execution_time` von PHP unter 20 Sekunden und lässt sich nicht aufheben), arbeitet Kasmin
 trotzdem mit einem Budget von 20 Sekunden – mit einem kleineren könnte kaum eine Aufgabe beginnen –, aber solche Aufrufe werden
 oft mitten in der Arbeit abgebrochen, und Mails, Importe und PDFs gehen nur in sehr kleinen Schritten weiter. Der Systemstatus
 zeigt dann eine rote Zeile **Cronjob: Hoster bricht Aufrufe zu früh ab**, und alle Administrator:innen bekommen eine
@@ -295,6 +295,19 @@ Systembenachrichtigung (Glocke und Mail). Beide enthalten einen Text zum Weiterl
 
 Die Adresse im Text enthält nie den Token. Findet eine spätere Messung 20 Sekunden oder mehr, verschwindet die Zeile, und die
 Benachrichtigung ist erledigt.
+
+**Eine kurze Messung wird nachgemessen (seit Entscheidung 9B).** Einer einzelnen Messung unter 20 Sekunden traut Kasmin nicht
+sofort: Auch etwas anderes kann die Messung beendet haben (ein Neustart von PHP-FPM oder des Servers). Kasmin misst dann **eine
+Stunde später** nach (nicht früher, auch nicht durch die tägliche Messung); bis dahin sagt das die Zeile *Cronjob:
+Zeitbudget*, ohne Rot und ohne Mail, z. B. *Eine Messung endete nach 12 s, unter den 20 s, die Kasmin mindestens braucht. Kasmin
+misst um 11:00 nach …*. Das Protokoll hält *system.cron_budget_short_once* fest. Erst wenn auch die zweite Messung unter 20
+Sekunden liegt, kommt die rote Zeile mit der Benachrichtigung und ihrer Mail:
+
+```text
+10:00  Messung: Abbruch nach 12 s       → Budget 20 s, „Kasmin misst um 11:00 nach“, kein Rot, keine Mail
+11:00  Messung: Abbruch nach 13 s       → rote Zeile „Hoster bricht Aufrufe zu früh ab“, Benachrichtigung + Mail
+       (oder: kein Abbruch bis 240 s    → Budget 240 s, nichts rot – die erste war ein Zufall)
+```
 
 ### Mit oder ohne `proc_open()`
 

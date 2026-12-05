@@ -29,6 +29,9 @@ class Membership extends Model
      */
     public array $replaced = [];
 
+    /** Whether Memberships::add() left out the joining fee of the type because the type changed (3B); not stored. */
+    public bool $joiningFeeWaived = false;
+
     protected static function booted(): void
     {
         // A member on the first day of an event needs no membership for its duration (V3).

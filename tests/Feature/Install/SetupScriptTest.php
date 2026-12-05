@@ -274,7 +274,9 @@ class SetupScriptTest extends TestCase
     {
         $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
         $web = substr($script, (int) strpos($script, '// Web'));
-        $this->assertSame(1, substr_count($web, 'ks_web_releases('), 'one request per call, shared by the installation and the list');
+        // 5B: a second call only when the first one asked nobody (60 minutes after the upload, before the database answered).
+        $this->assertSame(2, substr_count($web, 'ks_web_releases('), 'one request per call, shared by the installation and the list');
+        $this->assertMatchesRegularExpression('/if \(! \$databaseChecked\) \{\s*\$databaseChecked = true;\s*\[\$githubReleases, \$githubError\] = ks_web_releases\(/', $web);
         $this->assertSame(0, substr_count($web, 'ks_github_releases('), 'only through ks_web_releases(), after the access code');
         $this->assertSame(0, substr_count($web, 'ks_release_list($development)'), 'never a second fetch through ks_release_list()');
     }
@@ -332,7 +334,9 @@ class SetupScriptTest extends TestCase
         // 02f: without the code only in the first 60 minutes after the upload – then also the database must be local.
         $this->assertStringContainsString('elseif (($_POST[\'step\'] ?? \'\') === \'code\' || ($window === 0 && ! ks_unlocked($_SESSION, $accessCode))) {', $web);
         $this->assertSame(substr_count($web, 'ks_unlocked($_SESSION'), substr_count($web, 'ks_unlocked($_SESSION, $accessCode)'), 'every check with the current code');
-        $this->assertStringContainsString('ks_web_releases($_SESSION, $lang, $accessCode, null, null, $window > 0)', $web);
+        // 5B: in the 60 minutes only once the database has answered in this session.
+        $this->assertStringContainsString('$databaseChecked = $window > 0 && ks_database_checked($_SESSION);', $web);
+        $this->assertStringContainsString('ks_web_releases($_SESSION, $lang, $accessCode, null, null, $databaseChecked)', $web);
     }
 
     public function test_the_release_list_is_not_cached_in_the_temporary_folder_and_takes_only_kasmin_downloads(): void

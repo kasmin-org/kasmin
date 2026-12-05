@@ -76,9 +76,11 @@ Code funktioniert auf derselben Seite).
   ([Anmelden](login.md#wie-lange-eine-anmeldung-gilt)).
 - **Jemand anderes angemeldet** in dem Browser, in dem der Link bestätigt wird: Die Adresse wird trotzdem bestätigt, dann sagt die
   Seite „Diese Bestätigung gehört zu Robin Beispiel; in diesem Browser ist Kim Beispiel angemeldet.“, mit einem Code für den Browser
-  der Registrierung und der Schaltfläche *Stattdessen hier in diesem Browser anmelden*
-  ([Anmelden](login.md#ein-link-in-einem-browser-in-dem-jemand-anderes-angemeldet-ist)).
-- Eine Registrierung über die API (`POST /api/v1/public/forms/{slug}`) hat keinen Browser: Ihre Bestätigungsmail enthält nur den Link.
+  der Registrierung und – nur im Browser der Registrierung (19B) – der Schaltfläche *Stattdessen hier in diesem Browser anmelden*,
+  anderswo dem Hinweis *Zuerst abmelden* ([Anmelden](login.md#ein-link-in-einem-browser-in-dem-jemand-anderes-angemeldet-ist)).
+- Eine Registrierung über die API (`POST /api/v1/public/forms/{slug}`) hat keinen Browser: Ihre Bestätigungsmail enthält nur den Link,
+  mit dem Betreff *Bestätigungs-Link für demo.example.org* (der Host der öffentlichen Adresse, seit 30B; vorher: *Bitte bestätigen
+  Sie Ihre Registrierung – &lt;Organisation&gt;*).
 
 ```text
  Formular gesendet ──► Seite „Bitte bestätigen Sie Ihre E-Mail-Adresse“ (Feld für den Code)

@@ -51,8 +51,20 @@ nachher  Mitglied          2020-01-01 ──────────────
 - Eine Mitgliedschaft, die später enden würde (z. B. gekündigt zum 31. Dezember), endet ebenso am Tag vor der neuen.
 - Beiträge: Der Jahreslauf zählt einen Jahresbeitrag je Person und Jahr, den der zuerst begonnenen Mitgliedschaft (siehe
   [Grenzen](#grenzen)): Kim zahlt für 2027 den Beitrag von *Mitglied* und ab 2028 den von *Ehrenmitglied* (hier keinen).
-- Die neue Mitgliedschaft schuldet die Beitrittsgebühr ihrer Art, wie jede neue Mitgliedschaft; setzen Sie sie bei
-  *Mitgliedschaft hinzufügen* auf 0, wenn ein Wechsel der Art keine kosten soll.
+- **Ein Wechsel der Art schuldet keine Beitrittsgebühr** – die Person tritt nicht bei, sie ist schon Mitglied. Das gilt immer,
+  wenn am Tag vor dem neuen ersten Tag eine Mitgliedschaft einer Art für ein Kalenderjahr läuft: die, die jetzt endet, oder eine,
+  die an diesem Tag schon geendet hat (z. B. *Mitglied* beendet zum 31.12.2026, *Förderndes Mitglied*
+  ab 01.01.2027). Der Betrag bei *Mitgliedschaft hinzufügen*, in REST (`joining_fee`) und MCP wird dann nicht verwendet; die
+  Personenseite meldet *Wechsel der Art: keine Beitrittsgebühr*. Das gilt auf jedem Weg: Personenseite, REST/MCP,
+  Bewerbungsformular, Import (der nie eine verrechnet) und Automationen. Ein **neuer Eintritt** – am Tag davor keine
+  Mitgliedschaft für ein Kalenderjahr, auch nach einer Lücke von einem Tag oder nach einer Mitgliedschaft für die Dauer einer
+  Veranstaltung – schuldet die Beitrittsgebühr seiner Art:
+
+  ```text
+  Mitglied 2020-01-01 – (offen)        + Förderndes Mitglied ab 2027-04-01  → Wechsel der Art, Beitrittsgebühr 0
+  Mitglied 2020-01-01 – 2026-12-31     + Förderndes Mitglied ab 2027-01-01  → Wechsel der Art, Beitrittsgebühr 0
+  Mitglied 2020-01-01 – 2026-12-30     + Förderndes Mitglied ab 2027-01-01  → neuer Eintritt, Beitrittsgebühr von Förderndes Mitglied
+  ```
 
 ### Was abgelehnt wird
 
@@ -115,8 +127,9 @@ Korrigieren Sie jede Person auf der Personenseite, Reiter *Mitgliedschaften*: Be
 dem Beginn der neueren (Ann: *Mitglied* → *Bearbeiten* → letzter Tag 2023-12-31; Ben ebenso), oder löschen Sie eine irrtümlich
 eingetragene. Eine Funktion wie *Vorstandsmitglied* gehört in eine [Rolle](roles.md): Rolle vergeben, dann die Mitgliedschaft
 löschen. Die Liste wird bei jedem Aufruf der Seite berechnet – eine korrigierte Person verschwindet sofort daraus. Auch eine
-Veranstaltung, die über eine Mitgliedschaft verschoben wird, kann eine Überschneidung ergeben (siehe
-[Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)); sie erscheint ebenso in der Liste.
+Eine Mitgliedschaft für die Dauer einer Veranstaltung erscheint nicht, wenn während der Veranstaltung eine andere Mitgliedschaft
+beginnt: Sie endet von selbst am Tag davor, und das Update mit dieser Regel hat die älteren Fälle dieser Art beendet (siehe
+[Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md#wann-die-mitgliedschaft-entsteht-wandert-und-geht)).
 
 ## Auf der Personenseite
 
@@ -231,7 +244,7 @@ Beitrittsgebühr 2.500,00 in 3 Jahresraten (erster Tag der Mitgliedschaft: 1. Ap
 - **Was eine Mitgliedschaft schuldet, steht beim Hinzufügen fest**: Die Mitgliedschaft übernimmt Beitrittsgebühr und Ratenzahl
   ihrer Art, wie sie an diesem Tag sind. Wird die Art später geändert, ändert das bestehende Mitgliedschaften nicht. Bei
   *Mitgliedschaft hinzufügen* (und in der API) lässt sich der Betrag für diese Mitgliedschaft ändern oder auf 0 setzen, z. B. bei
-  einem Wiedereintritt oder einem Ehrenmitglied.
+  einem Wiedereintritt oder einem Ehrenmitglied. Ein [Wechsel der Art](#ein-wechsel-der-art) schuldet keine.
 - **Mitgliedschaften von vor Version 0.34 und importierte Mitgliedschaften schulden keine Beitrittsgebühr** – sie sind früher
   eingetreten. Eine Art ohne Beitrag (*Zahlt Beitrag* aus) verrechnet auch keine Beitrittsgebühr.
 - Wer austritt, bevor alle Raten verrechnet sind, bekommt die restlichen Raten nicht automatisch: Der Lauf eines Jahres verrechnet

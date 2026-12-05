@@ -28,8 +28,8 @@ class UpgradeCommand extends Command
 
             return self::FAILURE;
         }
-        if ($status === SchemaStatus::NotInstalled) {
-            $this->error(__('system.schema.text.not_installed'));
+        if ($status === SchemaStatus::NotInstalled || $status === SchemaStatus::Unreachable) {
+            $this->error(__('system.schema.text.'.$status->value)); // 26B: a database that does not answer is no empty one
 
             return self::FAILURE;
         }

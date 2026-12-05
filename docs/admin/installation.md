@@ -65,7 +65,9 @@ kasmin/        ← 3. Kasmin is in the same folder
    needed. Later, or with a database somewhere else, the script asks for an access code from a file on your web space and
    says why – see [Common installation problems](installation-problems.md#the-access-code-when-the-script-asks-for-it).
 5. Choose a version (the latest 10 releases are listed with date and changelog) – or, for testing only, tick
-   *development mode* and choose the development release of a branch (since 0.47 only `develop` has one).
+   *development mode* and choose the development release of a branch (since 0.47 only `develop` has one). Without the access
+   code (in the 60 minutes after the upload) the page shows *Newest version* at first: it loads the list from GitHub only once
+   the database has answered (see [below](#the-release-list-and-the-limit-of-github)); after that the list is there.
 6. Enter the database data. The script checks the database (InnoDB, **MariaDB 10.11 or MySQL 8.4** or newer), downloads
    the package **over HTTPS only and only from the releases of Kasmin on GitHub**, **verifies its SHA-256 checksum** (a
    package without a checksum is never installed), unpacks it **into the same folder** and writes the configuration file
@@ -166,11 +168,14 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
   default). In the folder of Kasmin its `.htaccess` passes every request to `public/` anyway, so neither could be called any
   more; if the web space does not allow deleting them, the page names them and asks to delete them via FTP.
 
-**The release list and the limit of GitHub (since 0.47.1).** The script reads the list of releases from GitHub. GitHub
+#### The release list and the limit of GitHub
+
+**Since 0.47.1.** The script reads the list of releases from GitHub. GitHub
 answers at most **60 requests per hour from one IP address** without a login – and on shared hosting many customers
 leave through the same address, so the limit can be used up by others. The script therefore asks GitHub **only after
 the right access code** (since 0.47.2 – before, every call of the page asked, also one by a stranger who only knew its
-address) or in the first 60 minutes after the upload (since 02f, when the page works without the code), **once per call** of the page at most and keeps the list for **10 minutes** in the PHP session of your browser (not in a file:
+address) or in the first 60 minutes after the upload (since 02f, when the page works without the code) **only after the
+database has answered**, **once per call** of the page at most and keeps the list for **10 minutes** in the PHP session of your browser (not in a file:
 nobody else can change it there); reloading, switching the language or installing in that time asks nobody. If the
 limit is reached, the page says so with the time it ends, e.g. *GitHub allows requests again at 14:37 (13:37 UTC), in
 about 23 minutes; then reload this page* – and it does not ask again before that time. The command line asks once per
@@ -186,6 +191,23 @@ reload / language / install     →   still opened       →   the list of the s
                                                            again after 10 min)
 after 30 min                    →   code again         →   –
 new code (file deleted)         →   code again         →   –
+```
+
+**Within the 60 minutes, without the code: the database first (decision 5B).** Before, the page asked GitHub as soon as
+anybody opened it in these 60 minutes – also a stranger who only guessed the address, without any database. Now the page
+checks the database first (local, it answers, InnoDB, version) and loads the list only after that; a wrong password or a
+database that does not answer never leads to a request to GitHub. The form offers *Newest version* until then; *Download,
+verify and unpack* checks the database, then loads the list and installs the newest version. Once the database has answered,
+the session keeps that for the rest of the 60 minutes and the page shows the full list (e.g. after a failed test of the mail
+server).
+
+```text
+within 60 minutes, no code          database                       GitHub
+────────────────────────────────    ───────────────────────────    ─────────────────────────────────
+anybody opens the page          →   form, "Newest version"     →   not asked
+submitted, wrong password       →   "Access denied for user …" →   not asked
+submitted, database answers     →   checked, kept in session   →   asked once, newest version installed
+error later (e.g. mail server)  →   still checked              →   the list of the session (full list)
 ```
 
 Why: the code is the only protection of the script. With it, a stranger could unpack Kasmin into a folder of your web

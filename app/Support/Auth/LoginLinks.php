@@ -205,6 +205,20 @@ class LoginLinks
         return $count;
     }
 
+    /**
+     * Whether the link may log in its person in this browser instead of the one logged in here (decision 19B): only a login
+     * link asked for in this browser – its token keeps the hash of the browser secret of the session that asked (a login mail
+     * or a sign-up). A link opened elsewhere, one nobody asked for in a browser, and the long links of mails (limited logins)
+     * never switch; the page asks to log out first.
+     */
+    public static function requestedHere(LoginToken $model, Session $session): bool
+    {
+        $bound = $model->getAttribute('browser_hash');
+        $secret = $session->get(self::BROWSER_KEY);
+
+        return $model->purpose !== 'mail_link' && $model->scope !== 'limited' && is_string($bound) && is_string($secret) && hash_equals($bound, self::browserHash($secret));
+    }
+
     /** The code of the link to show on its page, if the link has one that still works (the newest login mail). */
     public function shownCode(LoginToken $model, #[\SensitiveParameter] string $token): ?string
     {

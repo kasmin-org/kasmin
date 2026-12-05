@@ -47,6 +47,11 @@ class InstallCommand extends Command
 
             return self::FAILURE;
         }
+        if (! $installer->databaseAnswers()) {
+            $this->error((string) __('system.schema.text.unreachable')); // 26B: no empty database – it does not answer
+
+            return self::FAILURE;
+        }
         if ($installer->isInstalled()) {
             $this->error('Kasmin is already installed. Use kasmin:upgrade for upgrades.');
 

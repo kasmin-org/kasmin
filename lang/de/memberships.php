@@ -29,6 +29,7 @@ return [
     'overlap_other' => 'Die Person hat in diesem Zeitraum die Mitgliedschaft :type vom :from bis :until. Eine Person hat an jedem Tag eine Mitgliedschaft: Beenden Sie diese zuerst (am Vortag), korrigieren Sie ihre Tage oder wählen Sie andere Tage.',
     'open' => 'offen',
     'type_changed' => 'Wechsel der Art: Die Mitgliedschaft :type endet am :date.',
+    'joining_fee_waived' => 'Wechsel der Art: keine Beitrittsgebühr – die Person war am Tag davor schon Mitglied.',
     'one_at_a_time_hint' => 'Eine Person hat an jedem Tag eine Mitgliedschaft. Eine laufende Mitgliedschaft einer anderen Art endet am Tag vor diesem ersten Tag (Wechsel der Art).',
     'overlaps' => [
         'label' => 'Gleichzeitige Mitgliedschaften',

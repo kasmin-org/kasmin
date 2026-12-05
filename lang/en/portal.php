@@ -4,6 +4,7 @@ return [
     'mail_address_subject' => 'Please confirm your new address – :organisation', 'mail_address_text' => 'Hello :name, please confirm that this is your new e-mail address.', 'mail_address_note' => 'The link is valid for 24 hours. If this was not you, ignore this mail; nothing changes.',
     'mail_address_changed_subject' => 'Your e-mail address was changed – :organisation', 'mail_address_changed_text' => 'Hello :name, an e-mail address of your account was changed or added.', 'mail_address_changed_note' => 'If this was not you, please contact the organisation at once.',
     'mail_sign_up_subject_code' => 'Confirmation code :code and confirmation link for :host',
+    'mail_sign_up_subject_link' => 'Confirmation link for :host',
     'mail_sign_up_code_label' => 'Your confirmation code',
     'mail_sign_up_code_where' => 'Either click the link above OR enter the code on the page "Enter code" in the same browser in which you signed up. The code does not work in another browser – the link works in every browser.',
     'mail_sign_up_subject' => 'Please confirm your registration – :organisation', 'mail_sign_up_text' => 'Hello :name, please confirm your registration.', 'mail_sign_up_note' => 'The link is valid for :days days. If this was not you, ignore this mail; nothing is stored then.',

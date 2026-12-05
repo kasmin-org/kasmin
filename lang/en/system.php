@@ -35,11 +35,13 @@ return [
     ],
     'schema' => [
         'title' => [
+            'unreachable' => 'Database currently not reachable',
             'not_installed' => 'Kasmin is not installed yet',
             'upgrade_required' => 'Upgrade required',
             'database_newer' => 'Database is newer than this version',
         ],
         'text' => [
+            'unreachable' => 'Kasmin cannot reach its database right now – the database server does not answer or refuses the login. Mostly this is only a short outage. Please try again in a few minutes; this page reloads by itself every minute. If it stays like this, the administration checks the database server with the hoster (and the database data in the file .env).',
             'not_installed' => 'The database is empty. Please run the installer.',
             'upgrade_required' => 'This version of Kasmin is newer than the database. An administrator has to run the upgrade before Kasmin can be used again.',
             'database_newer' => 'The database was upgraded by a newer version of Kasmin. Downgrades are not supported. Please install the newer version again.',
@@ -144,6 +146,7 @@ return [
         'trimmed' => 'Spaces at the beginning and end removed from :total stored values: names and addresses :people, e-mail addresses and phone numbers :contacts, emergency contacts :emergency, own fields :fields, form answers :answers, bank lines :bank.',
         'trimmed_conflicts' => ':count values were not trimmed because they would then be the same as another e-mail address or unique field value (people: :people). Please check these people (duplicates) and correct the values by hand.',
         'trimmed_unreadable' => ':count encrypted values could not be read with the key of the installation and were left as they are.',
+        'event_memberships_ended_before_other' => 'Memberships for the duration of an event that overlapped a membership beginning during the event: :count now end on the day before it begins (audit log: membership.ended_before_other).',
     ],
     'database_version' => [
         'label' => 'Version of the database server',
@@ -228,6 +231,7 @@ return [
         'requested' => 'The measurement runs with the next call of the cron job.',
         'pending_manual' => 'Measurement asked for: runs with the next call of the cron job.',
         'pending_stopped' => 'A call was stopped unexpectedly: the next one measures again.',
+        'short_once' => 'One measurement ended after :seconds s, below the :minimum s Kasmin needs at least. Kasmin measures again at :time; only if that measurement is below :minimum s too does this page show it in red and the administrators get a mail (something else, e.g. a restart of PHP, may have ended the first one).',
         'too_short_label' => 'Cron job: the hoster stops calls too early',
         'too_short' => 'The hoster stops a call of the cron job after :seconds s – Kasmin needs at least :minimum s per call (minimum requirements). Mails, imports and PDFs then go on in very small steps, and calls are stopped in the middle of their work. Please forward the text below to your hoster.',
         'forward_show' => 'Text for the hoster',

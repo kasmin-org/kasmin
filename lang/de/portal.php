@@ -4,6 +4,7 @@ return [
     'mail_address_subject' => 'Bitte bestätigen Sie Ihre neue Adresse – :organisation', 'mail_address_text' => 'Guten Tag :name, bitte bestätigen Sie, dass dies Ihre neue E-Mail-Adresse ist.', 'mail_address_note' => 'Der Link gilt 24 Stunden. Falls Sie das nicht waren, ignorieren Sie diese Nachricht; es ändert sich nichts.',
     'mail_address_changed_subject' => 'Ihre E-Mail-Adresse wurde geändert – :organisation', 'mail_address_changed_text' => 'Guten Tag :name, eine E-Mail-Adresse Ihres Zugangs wurde geändert oder hinzugefügt.', 'mail_address_changed_note' => 'Falls Sie das nicht waren, wenden Sie sich bitte sofort an die Organisation.',
     'mail_sign_up_subject_code' => 'Bestätigungs-Code :code und Bestätigungs-Link für :host',
+    'mail_sign_up_subject_link' => 'Bestätigungs-Link für :host',
     'mail_sign_up_code_label' => 'Ihr Bestätigungs-Code',
     'mail_sign_up_code_where' => 'Klicken Sie entweder auf den Link oben ODER geben Sie den Code auf der Seite „Code eingeben“ im selben Browser ein, in dem Sie sich registriert haben. In einem anderen Browser gilt der Code nicht – der Link funktioniert in jedem Browser.',
     'mail_sign_up_subject' => 'Bitte bestätigen Sie Ihre Registrierung – :organisation', 'mail_sign_up_text' => 'Guten Tag :name, bitte bestätigen Sie Ihre Registrierung.', 'mail_sign_up_note' => 'Der Link gilt :days Tage. Falls Sie das nicht waren, ignorieren Sie diese Nachricht; dann wird nichts gespeichert.',

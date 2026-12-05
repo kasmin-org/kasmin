@@ -175,7 +175,7 @@ class SignUpConfirmationTest extends TestCase
         $this->actingAs($kim)->post((string) parse_url($mail->url, PHP_URL_PATH))->assertOk()
             ->assertSee('This confirmation belongs to Robin Example; Kim Example is logged in in this browser.')
             ->assertSee('Enter the code in the other browser')
-            ->assertSee('Log in here in this browser instead');
+            ->assertDontSee('Log in here in this browser instead')->assertSee('Log out first'); // 19B: signed up in another browser
         $robin = self::loginOf('robin@example.org');
         $this->assertNotNull($robin->contactPoints()->where('value', 'robin@example.org')->value('verified_at'), 'the address is confirmed anyway');
         $this->assertAuthenticatedAs($kim);
@@ -201,9 +201,20 @@ class SignUpConfirmationTest extends TestCase
 
     public function test_log_in_here_instead_after_a_confirmation(): void
     {
-        $mail = $this->signUp();
         $kim = self::loginAddress(Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example']), 'kim@example.org');
+        // 19B: confirmed in another browser where Kim is logged in – no switch, only the hint to log out first.
+        $other = $this->signUp('sam@example.org');
         $this->otherBrowser();
+        $elsewhere = (string) $this->actingAs($kim)->post((string) parse_url($other->url, PHP_URL_PATH))->getContent();
+        $this->assertStringNotContainsString('/switch', $elsewhere);
+        $this->assertStringContainsString('data-log-out-first', $elsewhere);
+
+        // In the browser that signed up (Kim logged in there meanwhile): "Log in here instead".
+        $this->otherBrowser();
+        $mail = $this->signUp();
+        $session = session()->all();
+        $this->otherBrowser();
+        session()->put($session);
         $page = (string) $this->actingAs($kim)->post((string) parse_url($mail->url, PHP_URL_PATH))->getContent();
         $this->assertSame(1, preg_match('#/login/link/([A-Za-z0-9]+)/switch#', $page, $link));
         $this->post('/login/link/'.($link[1] ?? '').'/switch')->assertRedirect(route('portal'));
@@ -212,9 +223,15 @@ class SignUpConfirmationTest extends TestCase
 
     public function test_a_sign_up_through_the_api_has_no_code(): void
     {
-        $mail = new ConfirmSignUpMail('Robin Example', route('register.confirm', 'x'), 3);
+        config(['app.url' => 'https://demo-en.example.org']);
+        $mail = new ConfirmSignUpMail('Robin Example', MailLinks::route('register.confirm', 'x'), 3);
         $this->assertStringNotContainsString('data-login-code', $mail->render());
         $this->assertStringNotContainsString('code', strtolower($mail->envelope()->subject ?? ''));
+        // 30B: the subject names the host, as the one with a code does.
+        $this->assertSame('Confirmation link for demo-en.example.org', $mail->envelope()->subject);
+        app()->setLocale('de');
+        $this->assertSame('Bestätigungs-Link für demo-en.example.org', $mail->envelope()->subject);
+        app()->setLocale('en');
         $this->assertNull(app(LoginLinks::class)->issue(self::loginAddress(Person::factory()->create(), 'x@example.org'))['code']);
     }
 }

@@ -48,16 +48,17 @@ final class Memberships
         return self::overlapping($person, $startsOn, $endsOn, $except)->where('membership_type_id', $typeId)->exists();
     }
 
-    /** Whether another membership of any type overlaps the period from $startsOn to $endsOn (null = open), 02b. */
-    public static function overlapsAny(Person|int $person, string $startsOn, ?string $endsOn, ?int $except = null): bool
-    {
-        return self::overlapping($person, $startsOn, $endsOn, $except)->exists();
-    }
-
     /** Whether a yearly membership of the person runs on $day or begins later (02b: an application then adds none). */
     public static function isMemberFrom(Person $person, string $day): bool
     {
         return $person->memberships()->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day))
+            ->whereHas('type', fn ($q) => $q->where('validity', 'year'))->exists();
+    }
+
+    /** Whether a membership of a yearly type of the person runs on $day (a new one from the day after changes the type, 3B). */
+    private static function memberOnYearly(Person $person, string $day): bool
+    {
+        return $person->memberships()->whereDate('starts_on', '<=', $day)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day))
             ->whereHas('type', fn ($q) => $q->where('validity', 'year'))->exists();
     }
 
@@ -134,6 +135,10 @@ final class Memberships
      * type that runs on the first day ends the day before (02b, plan()); the returned membership names them in "replaced", for
      * the message.
      *
+     * A change of the type owes no joining fee (decision 3B): whoever is a member of a yearly type on the day before the new
+     * first day – the membership that ends now, or one that ended that day – does not join, whatever $joiningFeeCents says.
+     * Only a real new entry (no yearly membership on the day before) owes it; "joining_fee_waived" says so, for the message.
+     *
      * @throws ValidationException
      */
     public static function add(Person $person, MembershipType $type, ?string $startsOn = null, ?string $endsOn = null, ?int $joiningFeeCents = null, ?int $installments = null): Membership
@@ -155,9 +160,14 @@ final class Memberships
                 $old->update(['ends_on' => $dayBefore]);
                 Audit::record('membership.type_changed', $old, null, ['ends_on' => $dayBefore, 'new_type' => $type->id]);
             }
+            $continues = self::memberOnYearly($person, $dayBefore);
+            if ($continues) {
+                $fee = ['joining_fee_cents' => 0, 'joining_fee_installments' => 1];
+            }
             /** @var Membership $membership */
             $membership = $person->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => $startsOn, 'ends_on' => $endsOn] + $fee);
             $membership->replaced = array_values($ending->all());
+            $membership->joiningFeeWaived = $continues && (bool) $type->getAttribute('pays_fee') && $type->joining_fee_cents > 0;
 
             return $membership;
         });

@@ -22,8 +22,9 @@ use Illuminate\Support\Facades\DB;
  * - Cancelled before the first day it is deleted (it never applied); cancelled later it ends on the day of the cancellation.
  * - When the event is moved, the membership moves with it.
  * - Every event makes its own membership: who comes twice is a member twice and pays twice. Never two at the same time (02b):
- *   on days that another membership covers (of any type, e.g. a second event at the same time) none is made; the fee is
- *   charged all the same (RL3).
+ *   when another membership covers the first day (of any type, e.g. a second event at the same time) none is made; the fee
+ *   is charged all the same (RL3). Another membership that begins during the event cuts it: it ends the day before (4B), also
+ *   when the event is moved, with an audit entry (membership.ended_before_other).
  * - The fee is a line of its own on the invoice of the first instalment (Billing); none for members and for a place of 0.
  */
 class EventMemberships
@@ -172,19 +173,30 @@ class EventMemberships
             $type = self::typeOf($participation);
             $started = today()->gte($event->starts_at->copy()->startOfDay());
             if (in_array($participation->status, self::ACCEPTED, true) && $type !== null && ! self::isMember($participation->person_id, $event->starts_at)) {
-                $dates = ['starts_on' => $event->starts_at->toDateString(), 'ends_on' => $event->ends_at->toDateString()];
+                $days = self::days($participation->person_id, $event, $membership?->id);
                 if ($membership === null) {
                     $person = Person::query()->find($participation->person_id);
-                    // Already a membership on these days (e.g. two events at the same time): no second one – a person has at most
-                    // one membership on any day, whatever its type (02b).
-                    if ($person === null || Memberships::overlapsAny($person, $dates['starts_on'], $dates['ends_on'])) {
+                    // Already a membership on the first day (e.g. two events at the same time): no second one – a person has at
+                    // most one membership on any day, whatever its type (02b).
+                    if ($person === null || $days === null) {
                         return;
                     }
-                    $created = $person->memberships()->create($dates + ['membership_type_id' => $type->id, 'participation_id' => $participation->id, 'joining_fee_cents' => 0, 'joining_fee_installments' => 1]);
+                    $created = $person->memberships()->create($days['dates'] + ['membership_type_id' => $type->id, 'participation_id' => $participation->id, 'joining_fee_cents' => 0, 'joining_fee_installments' => 1]);
                     Audit::record('membership.for_event', $created, null, ['event' => $event->id, 'participation' => $participation->id], 'system');
-                } elseif ((int) $membership->membership_type_id !== $type->id || $membership->getAttribute('starts_on')?->toDateString() !== $dates['starts_on']
-                    || $membership->getAttribute('ends_on')?->toDateString() !== $dates['ends_on']) {
-                    $membership->update($dates + ['membership_type_id' => $type->id]);
+                    self::recordCut($created, $days, $event);
+                } elseif ($days === null) {
+                    // Moved onto days another membership covers from the first day: before the first day it never applies; once
+                    // begun it stays and the system status lists the overlap (MembershipOverlaps).
+                    if (! $started) {
+                        $membership->delete();
+                    }
+                } elseif ((int) $membership->membership_type_id !== $type->id || $membership->getAttribute('starts_on')?->toDateString() !== $days['dates']['starts_on']
+                    || $membership->getAttribute('ends_on')?->toDateString() !== $days['dates']['ends_on']) {
+                    $cut = $days['before'] !== null && self::day($membership->getAttribute('ends_on')) !== $days['dates']['ends_on'];
+                    $membership->update($days['dates'] + ['membership_type_id' => $type->id]);
+                    if ($cut) {
+                        self::recordCut($membership, $days, $event);
+                    }
                 }
 
                 return;
@@ -202,6 +214,47 @@ class EventMemberships
                 }
             }
         });
+    }
+
+    /**
+     * The days of the membership for the duration of $event (4B): from the first to the last day of the event, but ending the
+     * day before another membership of the person (any type, except $except) begins during the event – a person has one
+     * membership on any day. Null when another membership covers the first day: then none is made.
+     *
+     * @return array{dates: array{starts_on: string, ends_on: string}, before: ?Membership}|null
+     */
+    public static function days(int $personId, Event $event, ?int $except = null): ?array
+    {
+        $first = $event->starts_at->toDateString();
+        $last = $event->ends_at->toDateString();
+        $others = fn () => Membership::query()->where('person_id', $personId)->when($except !== null, fn ($q) => $q->whereKeyNot($except));
+        if ($others()->whereDate('starts_on', '<=', $first)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $first))->exists()) {
+            return null;
+        }
+        $next = $others()->whereDate('starts_on', '>', $first)->whereDate('starts_on', '<=', $last)->oldest('starts_on')->orderBy('id')->first();
+        $starts = self::day($next?->getAttribute('starts_on'));
+        $ends = $starts !== null ? Carbon::parse($starts)->subDay()->toDateString() : $last;
+
+        return ['dates' => ['starts_on' => $first, 'ends_on' => $ends], 'before' => $next];
+    }
+
+    /** A date column as Y-m-d, or null. */
+    private static function day(mixed $value): ?string
+    {
+        return $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : null;
+    }
+
+    /**
+     * The audit entry when another membership cuts the one for the duration (4B).
+     *
+     * @param  array{dates: array{starts_on: string, ends_on: string}, before: ?Membership}  $days
+     */
+    private static function recordCut(Membership $membership, array $days, Event $event): void
+    {
+        if ($days['before'] !== null) {
+            Audit::record('membership.ended_before_other', $membership, null,
+                ['ends_on' => $days['dates']['ends_on'], 'other' => $days['before']->id, 'event' => $event->id], 'system');
+        }
     }
 
     /** All registrations of a role again, e.g. after its membership type changed. */
@@ -224,14 +277,14 @@ class EventMemberships
     }
 
     /**
-     * The event was moved: its memberships move with it, those that ended with a cancellation stay as they are. Then each
-     * registration is checked again (02b): who is a member on the new first day needs none before it begins.
+     * The event was moved: its memberships move with it (sync()), those that ended with a cancellation stay as they are. Who
+     * is a member on the new first day needs none before it begins (02b); another membership that begins during the new days
+     * ends it the day before (4B).
      */
     public function moved(Event $event): void
     {
         $memberships = Membership::query()->with('participation')->whereHas('participation', fn ($q) => $q->where('event_id', $event->id)->whereIn('status', self::ACCEPTED))->get();
         foreach ($memberships as $membership) {
-            $membership->update(['starts_on' => $event->starts_at->toDateString(), 'ends_on' => $event->ends_at->toDateString()]);
             if ($membership->participation !== null) {
                 $this->sync($membership->participation);
             }

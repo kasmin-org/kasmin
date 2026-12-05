@@ -81,12 +81,15 @@ class SchemaGuard
 
     private function determine(): SchemaStatus
     {
+        // 26B: only a database that answers and has no table of the migrations is empty (the installer); one that does not
+        // answer at all (connection refused, wrong password, unknown database server) is Unreachable – before, every error
+        // here sent the visitors to /install.
         try {
             if (! $this->migrator->repositoryExists()) {
                 return SchemaStatus::NotInstalled;
             }
         } catch (Throwable) {
-            return SchemaStatus::NotInstalled;
+            return SchemaStatus::Unreachable;
         }
 
         $dbVersion = $this->databaseVersion();

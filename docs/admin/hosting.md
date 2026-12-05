@@ -270,8 +270,8 @@ its budget has ended **and** its last sign of life is older than 90 seconds.
 
 #### A hoster that stops calls before 20 seconds
 
-The minimum requirement is 30 seconds per request. If the measurement finds that the hoster stops a call of the cron job
-**before 20 seconds** (or PHP's `max_execution_time` is below 20 seconds and cannot be lifted), Kasmin still works with a budget
+The minimum requirement is 30 seconds per request. If **two measurements in a row** find that the hoster stops a call of the cron
+job **before 20 seconds** (or PHP's `max_execution_time` is below 20 seconds and cannot be lifted), Kasmin still works with a budget
 of 20 seconds – a smaller one would hardly let a task start –, but such calls are often stopped in the middle of their work, and
 mails, imports and PDFs only go on in very small steps. The system status then shows a red line **Cron job: the hoster stops
 calls too early**, and every administrator gets a system notification (bell and mail). Both contain a text to forward to the
@@ -284,6 +284,19 @@ hoster, for example:
 
 The address in the text never contains the token. When a later measurement finds 20 seconds or more, the line disappears and the
 notification is resolved.
+
+**One short measurement is measured again (since decision 9B).** A single measurement below 20 seconds is not trusted at once:
+something else may have ended the probe (a restart of PHP-FPM or of the server). Kasmin then measures again **one hour later**
+(not earlier, also not by the daily measurement); until then the line *Cron job: time budget* says so, without red and
+without a mail, e.g. *One measurement ended after 12 s, below the 20 s Kasmin needs at least. Kasmin measures again at 11:00 …*.
+The audit log records *system.cron_budget_short_once*. Only when the second measurement is below 20 seconds too does the red line
+come, with the notification and its mail:
+
+```text
+10:00  measurement: stopped after 12 s  → budget 20 s, "Kasmin measures again at 11:00", no red, no mail
+11:00  measurement: stopped after 13 s  → red line "the hoster stops calls too early", notification + mail
+       (or: not stopped up to 240 s     → budget 240 s, nothing red – the first one was an accident)
+```
 
 ### With or without `proc_open()`
 

@@ -237,12 +237,13 @@ class ExpenseCorrectionsTest extends TestCase
         $claim = $this->claims->submit($this->kim, ['date' => '2027-07-02', 'amount_cents' => 2400, 'purpose' => 'Paper', 'event_id' => $event->id,
             'cost_center_id' => $workshop->id, 'account_id' => Account::query()->where('name', 'Material')->firstOrFail()->id], $this->toni);
         $this->claims->approve($claim, $this->bo);
-        $this->assertSame($workshop->id, $claim->refresh()->cost_center_id);
+        $center = fn (): mixed => ExpenseClaim::query()->whereKey($claim->id)->value('cost_center_id');
+        $this->assertEquals($workshop->id, $center());
 
         $this->claims->cancelApproval($claim, $this->bo);
-        $this->assertSame($workshop->id, $claim->refresh()->cost_center_id);
-        $this->claims->approve($claim, $this->bo);
-        $this->assertSame($workshop->id, $claim->refresh()->cost_center_id);
+        $this->assertEquals($workshop->id, $center(), 'kept after Cancel approval');
+        $this->claims->approve($claim->refresh(), $this->bo);
+        $this->assertEquals($workshop->id, $center(), 'approved again on it');
     }
 
     public function test_an_approval_taken_back_after_its_series_moved_its_lines_leaves_no_rest_on_the_old_cost_centre(): void

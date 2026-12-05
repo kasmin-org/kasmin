@@ -783,10 +783,10 @@ class ExpenseClaims
                 ->where('journal_entries.kind', CostCenterMoves::KIND)->where('journal_entries.id', '>', $after)
                 ->where('journal_lines.event_id', $line->event_id)->where('journal_lines.account_id', $line->account_id)
                 ->when($line->deferred_account_id === null, fn ($q) => $q->whereNull('journal_lines.deferred_account_id'), fn ($q) => $q->where('journal_lines.deferred_account_id', $line->deferred_account_id))
-                ->when($period !== null, fn ($q) => $q->whereDate('journal_entries.date', '>=', $period->starts_on)->whereDate('journal_entries.date', '<=', $period->ends_on));
+                ->when($period instanceof Period, fn ($q) => $q->whereDate('journal_entries.date', '>=', $period?->starts_on)->whereDate('journal_entries.date', '<=', $period?->ends_on));
             $move = (clone $moves)->where('journal_lines.cost_center_id', $center)->orderBy('journal_entries.id')->value('journal_entries.id');
             $to = $move !== null ? (clone $moves)->where('journal_entries.id', $move)->where('journal_lines.cost_center_id', '!=', $center)->orderBy('journal_lines.id')->value('journal_lines.cost_center_id') : null;
-            if ($to === null) {
+            if (! is_numeric($to) || ! is_numeric($move)) {
                 return $center;
             }
             [$center, $after] = [(int) $to, (int) $move];

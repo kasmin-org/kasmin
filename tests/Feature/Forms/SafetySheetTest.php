@@ -103,6 +103,39 @@ class SafetySheetTest extends TestCase
         $this->assertSame(2, DB::table('form_responses')->count());
     }
 
+    /**
+     * 12B: whether a note "only for this year" is prefilled follows the last confirmed version – a change without a
+     * confirmation (administration, REST/MCP) neither brings it back nor removes a note changed since.
+     */
+    public function test_a_note_for_this_year_follows_the_last_confirmed_version(): void
+    {
+        [, $child] = $this->family();
+        $this->sheet->fields()->where('key', 'notes')->update(['carry_over' => false]);
+        $sheet = $this->sheet->fresh(['fields']) ?? $this->sheet;
+        $forms = app(Forms::class);
+        $forms->save($sheet, $child, $this->answers(), null);
+
+        // Within the period an unconfirmed change keeps the note.
+        $this->travel(10)->days();
+        $forms->save($sheet, $child, ['allergies' => 'Pollen'] + $forms->prefill($sheet, $child), null, false);
+        $this->assertSame('missing', $forms->status($sheet, $child));
+        $this->assertSame('Afraid of the dark', $forms->prefill($sheet, $child)['notes'] ?? null);
+
+        // A year later, a change without a confirmation does not bring last year's note back.
+        $this->travel(366)->days();
+        $current = $forms->current($sheet, $child);
+        $this->assertNotNull($current);
+        $forms->save($sheet, $child, ['allergies' => 'Pollen, dust'] + $current->values, null, false);
+        $this->assertSame('missing', $forms->status($sheet, $child));
+        $prefill = $forms->prefill($sheet, $child);
+        $this->assertArrayNotHasKey('notes', $prefill);
+        $this->assertSame('Pollen, dust', $prefill['allergies']);
+
+        // A note changed after the last confirmation is new and stays.
+        $forms->save($sheet, $child, ['notes' => 'Broken arm'] + $prefill, null, false);
+        $this->assertSame('Broken arm', $forms->prefill($sheet, $child)['notes']);
+    }
+
     public function test_safety_sheet_does_not_apply_from_the_age_limit(): void
     {
         [$user, $child] = $this->family(childAge: 16);

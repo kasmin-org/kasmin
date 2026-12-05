@@ -283,6 +283,19 @@ since does not count as a change. The **summary by e-mail** can still be chosen 
 confirmation is due. *Other important information you would like to tell us* is carried over (before package 02c it was
 *Other notes for this year*, not carried over).
 
+Whether the new period has begun follows the **last confirmed version**. A change without a confirmation – on the person page
+or through REST/MCP – does not bring last year's note back; a value of such a field that was changed after the last
+confirmation is new and stays prefilled:
+
+```
+  confirmed 03/2026            changed 04/2027, not confirmed      prefilled in 2027
+  ───────────────────────      ──────────────────────────────      ─────────────────────────────────
+  note: "Broken arm"           allergies: "Pollen"                 allergies: "Pollen", note: empty
+  note: "Broken arm"           note: "Afraid of the dark"          note: "Afraid of the dark"
+```
+
+The same holds for notes *for this year* given before the update to package 02c (see below).
+
 An event can ask for a **newer confirmation** (*Events → Safety sheet not older than … days*): from that number of days
 before the start, sheets confirmed earlier count as not confirmed.
 

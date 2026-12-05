@@ -144,6 +144,10 @@ date.
   the safety sheet* and *Yearly confirmation of the safety sheet* the current standard text (check and confirm the prefilled
   sheet) where their text is still exactly the old standard of up to 0.52 (German or English); the old text stays as a version.
   A changed template stays ([mail.md](docs/admin/mail.md#templates)).
+- **The prefill of a note "only for this year" follows the last confirmed version of the safety sheet (12B).** A change without a
+  confirmation (person page, REST/MCP) no longer brings last year's note – a field without *Carry over*, or a note *for this year*
+  from before package 02c – back into the prefilled form; a value changed after the last confirmation stays
+  ([forms.md](docs/admin/forms.md#confirmation-and-history)).
 
 ## [0.59.1] - 2026-12-05
 

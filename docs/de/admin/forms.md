@@ -286,6 +286,19 @@ Felder mit **Übernahme** sind in der nächsten Periode vorausgefüllt; ein Feld
 ist. *Sonstige wichtige Informationen, die Sie uns mitteilen möchten* wird übernommen (vor Paket 02c hieß es *Sonstiges für dieses
 Jahr* und wurde nicht übernommen).
 
+Ob die neue Periode begonnen hat, richtet sich nach der **letzten bestätigten Version**. Eine Änderung ohne Bestätigung – auf der
+Personenseite oder über REST/MCP – holt die Notiz des Vorjahres nicht zurück; ein Wert eines solchen Felds, der nach der letzten
+Bestätigung geändert wurde, ist neu und bleibt vorausgefüllt:
+
+```
+  bestätigt 03/2026            geändert 04/2027, nicht bestätigt   vorausgefüllt 2027
+  ───────────────────────      ──────────────────────────────      ─────────────────────────────────
+  Notiz: „Gips am Arm“         Allergien: „Pollen“                 Allergien: „Pollen“, Notiz: leer
+  Notiz: „Gips am Arm“         Notiz: „Angst im Dunkeln“           Notiz: „Angst im Dunkeln“
+```
+
+Dasselbe gilt für Hinweise *für dieses Jahr* von vor dem Update auf Paket 02c (siehe unten).
+
 Eine Veranstaltung kann eine **neuere Bestätigung** verlangen (*Veranstaltungen → Sicherheitsblatt nicht älter als … Tage*): Ab dieser Zahl von Tagen
 vor dem Beginn zählen früher bestätigte Blätter als nicht bestätigt.
 

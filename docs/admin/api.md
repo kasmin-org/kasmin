@@ -360,7 +360,9 @@ Scopes `events:read` / `events:write`.
   was. Since the feedback round 02e (**BREAKING**) `confirm: true` is required (422 without, the message names the
   consequences), the people registered get the message *Event cancelled* unless `notify` is `false`, and `dry_run: true`
   answers with `registrations`, `mails`, `letters` and `open_invoices` without changing anything. The answer has `event`,
-  `deposits_held`, `booking`, `mails_queued` and `letters_queued`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
+  `deposits_held`, `booking`, `mails_queued` and `letters_queued`. Package 09 (K2): `cancel_registrations: true` also cancels
+  the registrations still in the event and the open invoices with a credit note (with open invoices `finance:write` as well, 403
+  without); the answer names `registrations_cancelled` and `invoices_cancelled`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are

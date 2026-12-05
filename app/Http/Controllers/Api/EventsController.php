@@ -115,6 +115,8 @@ class EventsController extends ApiController
      * Feedback round 02e (BREAKING): confirm true is required, the people registered get the message "Event
      * cancelled" unless notify is false, and the answer names mails_queued and letters_queued; dry_run answers with the
      * consequences (registrations, mails, letters, open invoices) and changes nothing – what the dialog of the admin shows.
+     * Review 0.35, K2: cancel_registrations true also cancels the registrations and the open invoices (credit notes; with open
+     * invoices finance:write); the answer names registrations_cancelled and invoices_cancelled.
      */
     #[BodyParameter('deposits_into_result', 'deposits booked into the result now: "all" (or ["all"]), or a list of {real_account, cost_center} – ids or the objects of GET /accounting/deferrals ("account" is taken as the real account too); needs finance:write and approvals:decide', type: 'string|array')]
     #[BodyParameter('date', 'day of the booking of the deposits, in an open period (default today)', type: 'string')]
@@ -122,6 +124,7 @@ class EventsController extends ApiController
     #[BodyParameter('confirm', 'true to cancel – required (the answer without it names the consequences)', type: 'boolean')]
     #[BodyParameter('notify', 'send the message "Event cancelled" to the people registered (default true)', type: 'boolean')]
     #[BodyParameter('dry_run', 'only the consequences: registrations, mails, letters, open_invoices; changes nothing', type: 'boolean')]
+    #[BodyParameter('cancel_registrations', 'also cancel the registrations still in the event and cancel its open invoices with a credit note (default false; with open invoices it needs finance:write)', type: 'boolean')]
     public function cancel(Request $request, string $event): JsonResponse
     {
         $this->scope('events:write');
@@ -130,8 +133,10 @@ class EventsController extends ApiController
             'deposits_into_result' => ['sometimes', 'nullable'],
             'date' => ['sometimes', 'nullable', 'date'], 'reason' => ['sometimes', 'nullable', 'string', 'max:200'],
             'confirm' => ['sometimes', 'boolean'], 'notify' => ['sometimes', 'boolean'], 'dry_run' => ['sometimes', 'boolean'],
+            'cancel_registrations' => ['sometimes', 'boolean'],
         ]);
         $notify = (bool) ($data['notify'] ?? true);
+        $withRegistrations = $request->boolean('cancel_registrations');
         $consequences = app(Cancellation::class)->consequences($model);
         if (! $notify) {
             [$consequences['mails'], $consequences['letters']] = [0, 0];
@@ -177,12 +182,16 @@ class EventsController extends ApiController
             throw ValidationException::withMessages(['confirm' => [sprintf('Send confirm: true to cancel the event. Registrations: %d; the message "Event cancelled" would go out as %d e-mail(s) and %d letter(s)%s.',
                 $consequences['registrations'], $consequences['mails'], $consequences['letters'], $notify ? ' (notify: false sends none)' : '')]]);
         }
+        if ($withRegistrations && $consequences['open_invoices'] > 0) {
+            $this->scope('finance:write'); // K2: cancelling the open invoices with a credit note
+        }
         $person = auth()->user();
-        $done = app(Cancellation::class)->cancel($model, $keys, $data['date'] ?? null, $data['reason'] ?? null, $person instanceof Person ? $person : null, $notify);
+        $done = app(Cancellation::class)->cancel($model, $keys, $data['date'] ?? null, $data['reason'] ?? null, $person instanceof Person ? $person : null, $notify, $withRegistrations);
 
         return response()->json(['data' => [
             'event' => Presenter::event($done['event']->load('series', 'roles', 'installments', 'prices'), true), 'deposits_held' => $done['held'],
             'mails_queued' => $done['mails'], 'letters_queued' => $done['letters'],
+            'registrations_cancelled' => $done['registrations_cancelled'], 'invoices_cancelled' => $done['invoices_cancelled'],
             'booking' => $done['booking'] !== null ? AccountingPresenter::booking($done['booking']->load(AccountingPresenter::BOOKING_WITH), true) : null,
         ]]);
     }

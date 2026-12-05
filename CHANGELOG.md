@@ -249,6 +249,15 @@ Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.
 
 Small items from the reviews.
 
+### Added (package 09)
+
+- **Cancelling an event can cancel the registrations and the open invoices too (review 0.35, K2).** New option *Also cancel the
+  registrations and their open invoices* (off by default): the registrations still in the event become *cancelled* (no mail
+  *Confirmation of the cancellation*, no place offered), its open invoices are cancelled with a credit note, what was paid becomes
+  a credit with a refund proposal; with open invoices it needs *Finance: edit*. REST/MCP: `cancel_registrations` (with open
+  invoices also `finance:write`), the answer names `registrations_cancelled` and `invoices_cancelled`
+  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+
 ### Changed (package 09)
 
 - **Safety sheet mails for adults and for the club (P20).** An adult who fills in its own sheet reads "your safety sheet"

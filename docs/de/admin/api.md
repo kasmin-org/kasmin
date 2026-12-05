@@ -376,7 +376,9 @@ Scopes `events:read` / `events:write`.
   (**BREAKING**) ist `confirm: true` Pflicht (sonst 422, die Meldung nennt die Folgen), die Angemeldeten bekommen die Nachricht
   *Absage der Veranstaltung*, außer `notify` ist `false`, und `dry_run: true` antwortet mit `registrations`, `mails`, `letters`
   und `open_invoices`, ohne etwas zu ändern. Die Antwort enthält `event`, `deposits_held`, `booking`, `mails_queued` und
-  `letters_queued`. MCP `cancel_event`. Siehe [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
+  `letters_queued`. Paket 09 (K2): `cancel_registrations: true` storniert auch die Anmeldungen, die noch in der Veranstaltung sind,
+  und die offenen Rechnungen mit einer Gutschrift (mit offenen Rechnungen zusätzlich `finance:write`, sonst 403); die Antwort nennt
+  `registrations_cancelled` und `invoices_cancelled`. MCP `cancel_event`. Siehe [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` ändert `status` oder `travel` (`bus`, `car`). Mit `status` `cancelled` wird ein
   optionaler `reason` gespeichert; die Familie wird informiert, der Platz geht an die Warteliste, und Rechnungsentwürfe werden

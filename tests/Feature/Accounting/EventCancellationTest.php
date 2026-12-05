@@ -10,8 +10,11 @@ use App\Models\AuditEvent;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventSeries;
+use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\OutgoingMail;
+use App\Models\Participation;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
@@ -157,6 +160,45 @@ class EventCancellationTest extends TestCase
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->mountAction('cancel_event')
             ->setActionData(['deposits' => [$this->key($this->accommodation())], 'confirm' => 'Cancel '])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame(['cancelled', true, 0], [$this->camp->refresh()->status, $this->camp->deferrals_held, JournalEntry::query()->where('kind', 'deferral_manual')->count()]);
+    }
+
+    /**
+     * Review 0.35, K2: with cancel_registrations the registrations still in the event are cancelled too (no mail "Cancellation
+     * confirmed", no place offered) and its open invoices are cancelled with a credit note; with open invoices that needs
+     * finance:write (REST, MCP) or Finance: edit (the dialog). Without the option nothing of it changes.
+     */
+    public function test_cancelling_can_cancel_the_registrations_and_the_open_invoices(): void
+    {
+        $this->camp->roles()->create(['role_key' => 'child', 'capacity' => 1]);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '2016-01-01']);
+        $lou = Person::factory()->create(['first_name' => 'Lou', 'birth_date' => '2016-01-01']);
+        $registered = Participation::query()->create(['event_id' => $this->camp->id, 'person_id' => $kim->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+        $waiting = Participation::query()->create(['event_id' => $this->camp->id, 'person_id' => $lou->id, 'role_key' => 'child', 'status' => 'waitlist', 'registered_at' => now()]);
+        $invoice = Invoice::query()->where('event_id', $this->camp->id)->where('type', 'invoice')->sole();
+        $url = "/api/v1/events/{$this->camp->public_id}/cancel";
+
+        $events = ApiToken::issue($this->admin, 'test', ['events:write'])['plain'];
+        $this->withToken($events)->postJson($url, ['confirm' => true, 'cancel_registrations' => true])->assertForbidden();
+        $this->assertSame('open', $this->camp->refresh()->status);
+
+        $finance = ApiToken::issue($this->admin, 'test', ['events:write', 'finance:write'])['plain'];
+        $this->withToken($finance)->postJson($url, ['confirm' => true, 'cancel_registrations' => true, 'notify' => false])->assertOk()
+            ->assertJsonPath('data.registrations_cancelled', 2)->assertJsonPath('data.invoices_cancelled', 1);
+        $this->assertSame(['cancelled', 'cancelled'], [$registered->refresh()->status, $waiting->refresh()->status]);
+        $this->assertSame('Event cancelled', $registered->cancel_reason);
+        $this->assertSame('cancelled', $invoice->refresh()->status);
+        $this->assertSame(-40000, Invoice::query()->where('corrects_id', $invoice->id)->where('type', 'credit_note')->sole()->total_cents);
+        $this->assertSame(0, OutgoingMail::query()->count(), 'no mail "Cancellation confirmed", no offer');
+        $this->assertBalanced();
+    }
+
+    public function test_without_the_option_registrations_and_invoices_stay(): void
+    {
+        $this->camp->roles()->create(['role_key' => 'child', 'capacity' => 5]);
+        $kim = Participation::query()->create(['event_id' => $this->camp->id, 'person_id' => Person::factory()->create()->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+        $done = app(Cancellation::class)->cancel($this->camp);
+        $this->assertSame([0, 0, 'registered', 'issued'], [$done['registrations_cancelled'], $done['invoices_cancelled'], $kim->refresh()->status,
+            Invoice::query()->where('event_id', $this->camp->id)->where('type', 'invoice')->sole()->status]);
     }
 
     /**

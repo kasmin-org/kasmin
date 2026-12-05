@@ -16,6 +16,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Calendar\RecurrenceRule;
 use App\Support\Calendar\Recurrences;
 use App\Support\Events\Cancellation;
+use App\Support\Finance\Reminders;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\Contracts\HasActions;
@@ -146,6 +147,12 @@ final class RecurrenceActions
                 if ($c['mails'] + $c['letters'] > 0) {
                     $fields[] = Toggle::make('notify')->label(__('calendar.recurrence.cancel_notify'))->helperText(__('calendar.recurrence.cancel_notify_hint'))->default(true)->live();
                 }
+                // Review 0.35, K2: also cancel the registrations and the open invoices (with a credit note); off by default.
+                if ($c['registrations'] + $c['open_invoices'] > 0) {
+                    $allowed = $c['open_invoices'] === 0 || Permissions::current('finance', 'edit');
+                    $fields[] = Toggle::make('cancel_registrations')->label(__('calendar.recurrence.cancel_with_registrations'))->default(false)->disabled(! $allowed)
+                        ->helperText(__('calendar.recurrence.cancel_with_registrations_hint').($allowed ? '' : ' '.__('calendar.recurrence.cancel_with_registrations_no_right')));
+                }
                 $fields[] = TextInput::make('confirm')->label(__('calendar.recurrence.cancel_confirm', ['word' => __('calendar.recurrence.cancel_word')]))
                     ->validationAttribute(__('calendar.recurrence.cancel_word'))->required()->live(debounce: 250)->autocomplete(false)
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
@@ -167,12 +174,19 @@ final class RecurrenceActions
                 abort_unless(self::mayEdit($event()), 403);
                 $keys = DeferralsPage::canEdit() ? array_values(array_map(strval(...), (array) ($data['deposits'] ?? []))) : [];
                 $person = auth()->user();
+                $withRegistrations = (bool) ($data['cancel_registrations'] ?? false);
+                // The open invoices are cancelled with them: Finance: edit, checked here as well (the toggle is disabled without).
+                abort_if($withRegistrations && Reminders::heldFor($event()) > 0 && ! Permissions::current('finance', 'edit'), 403);
                 $done = CostCenterResource::attempt(fn () => app(Cancellation::class)->cancel($event(), $keys, $data['date'] ?? null, (string) ($data['reason'] ?? ''),
-                    $person instanceof Person ? $person : null, notify: (bool) ($data['notify'] ?? true)));
+                    $person instanceof Person ? $person : null, notify: (bool) ($data['notify'] ?? true), cancelRegistrations: $withRegistrations));
                 if ($done !== null) {
                     $sent = $done['mails'] + $done['letters'] > 0 ? trans_choice('calendar.recurrence.cancel_sent', $done['mails'], ['count' => $done['mails']])
                         .($done['letters'] > 0 ? ' '.trans_choice('calendar.recurrence.cancel_letters_queued', $done['letters'], ['count' => $done['letters']]) : '') : null;
-                    $body = trim(($sent ?? '').' '.($done['held'] ? (string) __('calendar.recurrence.deposits_held') : ''));
+                    $parts = array_filter([$sent,
+                        $done['registrations_cancelled'] > 0 ? trans_choice('calendar.recurrence.cancel_registrations_done', $done['registrations_cancelled'], ['count' => $done['registrations_cancelled']]) : null,
+                        $done['invoices_cancelled'] > 0 ? trans_choice('calendar.recurrence.cancel_invoices_done', $done['invoices_cancelled'], ['count' => $done['invoices_cancelled']]) : null,
+                        $done['held'] ? (string) __('calendar.recurrence.deposits_held') : null], fn (?string $part) => $part !== null);
+                    $body = implode(' ', $parts);
                     Notification::make()->title(__('calendar.recurrence.cancelled_done'))->body($body !== '' ? $body : null)->success()->send();
                 }
             });

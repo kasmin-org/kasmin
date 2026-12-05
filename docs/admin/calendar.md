@@ -216,7 +216,15 @@ are for events that repeat within a season; both work together – create the fi
   – registered, requested, confirmed, on the waitlist or with an open offer – gets the message **Event cancelled** (mail
   template of the same name, group *Registration*; as every registration mail it goes to the legal guardians of a minor and
   to the person itself for its own registration, by post to somebody who wants letters). Cancel registrations or refund as
-  needed afterwards;
+  needed afterwards – or tick the option below;
+- **option *Also cancel the registrations and their open invoices*** (review 0.35, K2; package 09; off by default): every
+  registration still in the event becomes *cancelled* (reason *Event cancelled*; no mail *Confirmation of the cancellation* and no place
+  offered – the message *Event cancelled* says it), memberships for its duration follow as for every cancellation, and the open
+  invoices of the event (issued or partly paid) are **cancelled with a credit note**; what was paid becomes a credit of the
+  payer with a proposal of a refund (*Refunds*). With open invoices it needs *Finance: edit* (otherwise the switch is greyed out
+  with a hint). Example: 38 registrations, 12 open invoices of 250.00, 3 of them paid 100.00 – 38 registrations cancelled, 12
+  credit notes of −250.00, 3 refund proposals of 100.00. All in one step: a credit note that cannot be booked leaves the event
+  as it was;
 - **invoices stay, but automatic payment reminders and reminder fees stop** for the invoices of the event while it is
   cancelled; the dialog names the number of open invoices. With *Take place after all* they go on (a reminder that became
   due meanwhile is sent then). Example: deposit due on 29 January, event cancelled on 2 February – no reminder on 5 February
@@ -246,6 +254,7 @@ wants letters, one adult registered itself, one legal guardian has no address:
  │ go to them or their legal guardians. It has 12 open invoices: […]                    │
  │                                                                                      │
  │ [x] Send the message “Event cancelled” to the people registered                     │
+ │ [ ] Also cancel the registrations and their open invoices                           │
  │ Type “cancel” to confirm: [ cancel           ]                                       │
  │                                                                                      │
  │ [ Yes, cancel the event, send 37 e-mails and print 1 letter ]   [ Cancel ]           │

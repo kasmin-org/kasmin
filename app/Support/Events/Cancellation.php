@@ -3,6 +3,7 @@
 namespace App\Support\Events;
 
 use App\Models\Event;
+use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\MailTemplate;
 use App\Models\Participation;
@@ -11,6 +12,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
 use App\Support\Audit\Audit;
+use App\Support\Finance\Invoices;
 use App\Support\Finance\Reminders;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Routing;
@@ -86,6 +88,29 @@ final readonly class Cancellation
     }
 
     /**
+     * K2: the registrations still in the event become "cancelled" (the memberships for its duration follow them), and its open
+     * invoices are cancelled with a credit note. No mail "Cancellation confirmed" and no place offered: the event is cancelled.
+     *
+     * @return array{0: int, 1: int} registrations and invoices cancelled
+     */
+    private function cancelRegistrations(Event $event): array
+    {
+        $why = (string) __('calendar.recurrence.cancelled_reason');
+        $registrations = 0;
+        foreach ($event->participations()->whereIn('status', self::TOLD)->orderBy('id')->get() as $participation) {
+            $participation->fill(['status' => 'cancelled', 'offer_expires_at' => null, 'cancelled_at' => now(), 'cancel_reason' => $why])->save();
+            $registrations++;
+        }
+        $invoices = 0;
+        foreach (Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->orderBy('id')->get() as $invoice) {
+            app(Invoices::class)->cancel($invoice, $why);
+            $invoices++;
+        }
+
+        return [$registrations, $invoices];
+    }
+
+    /**
      * The deposits deferred for the event, for the list with ticks: key "real account:cost centre" (Deferrals::key()),
      * the accounts, the cost centre and the amount (prepaid positive, deferred income negative).
      *
@@ -109,16 +134,20 @@ final readonly class Cancellation
 
     /**
      * Cancels the event; the deposits in $intoResult (keys) are booked into the result on $date with $reason. With $notify
-     * the people registered get the notice "Event cancelled" (queued in the same transaction: all or nothing).
+     * the people registered get the notice "Event cancelled" (queued in the same transaction: all or nothing). With
+     * $cancelRegistrations (review 0.35, K2) the registrations still in the event are cancelled as well – without the mail
+     * "Cancellation confirmed", the notice says it – and its open invoices (issued or partly paid) are cancelled with a credit
+     * note; what was paid becomes a credit with a proposal of a refund, as for every cancelled invoice.
      *
      * @param  list<string>  $intoResult
-     * @return array{event: Event, held: bool, booking: JournalEntry|null, mails: int, letters: int}
+     * @return array{event: Event, held: bool, booking: JournalEntry|null, mails: int, letters: int, registrations_cancelled: int, invoices_cancelled: int}
      */
-    public function cancel(Event $event, array $intoResult = [], \DateTimeInterface|string|null $date = null, ?string $reason = null, ?Person $by = null, bool $notify = false): array
+    public function cancel(Event $event, array $intoResult = [], \DateTimeInterface|string|null $date = null, ?string $reason = null, ?Person $by = null, bool $notify = false,
+        bool $cancelRegistrations = false): array
     {
         $intoResult = array_values(array_unique($intoResult));
 
-        return DB::transaction(function () use ($event, $intoResult, $date, $reason, $by, $notify) {
+        return DB::transaction(function () use ($event, $intoResult, $date, $reason, $by, $notify, $cancelRegistrations) {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($locked->status === 'cancelled') {
                 throw AccountingException::because('event_cancelled_already', ['event' => $locked->title]);
@@ -138,10 +167,13 @@ final readonly class Cancellation
                     }
                 }
             }
-            Audit::record('event.cancelled', $locked, null, ['deposits_into_result' => $intoResult, 'booking' => $booking?->number, 'mails' => $sent['mail'], 'letters' => $sent['letter']]);
+            [$registrations, $invoices] = $cancelRegistrations ? $this->cancelRegistrations($locked) : [0, 0];
+            Audit::record('event.cancelled', $locked, null, ['deposits_into_result' => $intoResult, 'booking' => $booking?->number, 'mails' => $sent['mail'], 'letters' => $sent['letter'],
+                'registrations_cancelled' => $registrations, 'invoices_cancelled' => $invoices]);
             $event->setRawAttributes($locked->refresh()->getAttributes(), true);
 
-            return ['event' => $event, 'held' => (bool) $event->deferrals_held, 'booking' => $booking, 'mails' => $sent['mail'], 'letters' => $sent['letter']];
+            return ['event' => $event, 'held' => (bool) $event->deferrals_held, 'booking' => $booking, 'mails' => $sent['mail'], 'letters' => $sent['letter'],
+                'registrations_cancelled' => $registrations, 'invoices_cancelled' => $invoices];
         });
     }
 }

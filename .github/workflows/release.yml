@@ -12,6 +12,9 @@ name: Release packages
 # Package 10: every package and its checksum are signed with minisign (Ed25519) – <zip>.minisig and <zip>.sha256.minisig
 # next to them. The secret key is the secret KASMIN_SIGNING_KEY of the environment "release"; the public key is in
 # config/kasmin.php and installer/kasmin-setup.php. docs/development/signing.md.
+# Two jobs: "package" builds with third-party code (Composer, npm, Vite, artisan) and has neither the environment nor
+# write access; "publish" signs and publishes in a fresh runner that runs no dependency of Kasmin – code of the build could
+# otherwise read the secret key (e.g. through $GITHUB_ENV or a program put on the PATH for the following steps).
 
 on:
   push:
@@ -20,7 +23,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -31,9 +34,10 @@ jobs:
     # A manual run only builds the development release of develop (a tag is released by pushing it).
     if: github.event_name == 'push' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
-    # Package 10: the secrets of the release signatures belong to this environment; its deployment rules allow only develop
-    # and the release tags v* (docs/development/signing.md).
-    environment: release
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
       # A stable release is the merge commit of its pull request on main: pushes to main and tags skip the tests
@@ -106,15 +110,30 @@ jobs:
           php artisan kasmin:requirements > /tmp/pkg/requirements.json || echo '{}' > /tmp/pkg/requirements.json
           cp public/api/openapi.json /tmp/pkg/openapi.json
           cd /tmp/pkg && sha256sum "${name}.zip" > "${name}.zip.sha256"
+      - uses: actions/upload-artifact@v7
+        with: { name: package, path: /tmp/pkg/, if-no-files-found: error, retention-days: 1 }
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    # Package 10: the secrets of the release signatures belong to this environment; its deployment rules allow only develop
+    # and the release tags v* (docs/development/signing.md). Only this job has them, and only this job may write releases.
+    environment: release
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.package.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with: { name: package, path: /tmp/pkg }
       # Package 10: minisign signs the package and its checksum; the trusted comment names the file, so the signature of one
       # package is never valid for another. Only this step sees the secret key, written to a file of its own that is
-      # deleted at the end. Then the package must verify with the public key of this version (config/kasmin.php) – a
-      # secret key that does not belong to it, or a missing signature once a public key is there, stops the release here.
+      # deleted at the end.
       - name: Sign the package
         env:
           KASMIN_SIGNING_KEY: ${{ secrets.KASMIN_SIGNING_KEY }}
           KASMIN_SIGNING_KEY_PASSWORD: ${{ secrets.KASMIN_SIGNING_KEY_PASSWORD }}
-          TAG: ${{ steps.v.outputs.release }}
         run: |
           name="kasmin-${TAG}"
           if [ -n "$KASMIN_SIGNING_KEY" ]; then
@@ -129,11 +148,22 @@ jobs:
           else
             echo "::warning::The secret KASMIN_SIGNING_KEY is missing: the package is not signed."
           fi
-          php artisan kasmin:release:verify "/tmp/pkg/${name}.zip"
+      # The package must verify with the public key of this version – the check of the set-up script (ks_minisign_verify(),
+      # the same keys as config/kasmin.php), run without the secret and without any dependency. A secret key that does not
+      # belong to the public key, or a missing signature once a public key is there, stops the release here.
+      - name: Verify the signature
+        run: |
+          php -r '
+            define("KASMIN_SETUP_FUNCTIONS_ONLY", true);
+            require "installer/kasmin-setup.php";
+            if (KASMIN_RELEASE_KEYS === []) { echo "No public key in the code yet: nothing to verify.\n"; exit(0); }
+            $zip = "/tmp/pkg/".ks_package_name($argv[1]);
+            echo "Signature valid (key ", ks_minisign_verify($zip, (string) @file_get_contents($zip.".minisig"), ks_package_name($argv[1])), ").\n";
+          ' "$TAG"
       - name: Release notes
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            awk -v v="${{ steps.v.outputs.version }}" '
+            awk -v v="${{ needs.package.outputs.version }}" '
               $0 ~ "^## \\[" v "\\]" {p=1; next} p && /^## \[/ {exit} p {print}' CHANGELOG.md > /tmp/notes.md
           else
             # shellcheck disable=SC2016 # the backticks are Markdown
@@ -143,11 +173,10 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.v.outputs.release }}
         run: |
           if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
             gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
             git tag -f "$TAG" "$GITHUB_SHA" && git push -f origin "refs/tags/$TAG"
           fi
-          flags=""; [ "${{ steps.v.outputs.prerelease }}" = "true" ] && flags="--prerelease"
+          flags=""; [ "${{ needs.package.outputs.prerelease }}" = "true" ] && flags="--prerelease"
           gh release create "$TAG" /tmp/pkg/* --title "$TAG" --notes-file /tmp/notes.md --verify-tag $flags

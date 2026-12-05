@@ -83,8 +83,9 @@ Decisions of the product owner on the accounting, the imports and the documentat
 - **Release packages are signed (minisign, Ed25519).** The release workflow signs every package and its checksum
   (`<zip>.minisig`, `<zip>.sha256.minisig`) with the secret key `KASMIN_SIGNING_KEY` of the GitHub environment *release*; the
   trusted comment names the file. `php artisan kasmin:release:verify` checks a package with the public keys of the installed
-  version – the workflow runs it right after signing, so a secret that does not belong to the public key stops the release
-  ([signing.md](docs/development/signing.md)).
+  version. The package is built in a job without the secret and without write access; a second job in the environment, which
+  runs no dependency of Kasmin, signs it and checks the signature with the public key of the code before anything is
+  published, so a secret that does not belong to the public key stops the release ([signing.md](docs/development/signing.md)).
 - **The self-update checks the signature** with ext-sodium (both formats of minisign, `ED` and `Ed`) against the public keys in
   `config/kasmin.php` (`release_keys`, a list for key rotation). A release without `.minisig` is not offered, a package whose
   signature does not verify is deleted, nothing is changed, and the audit log has `system.update_signature_failed`

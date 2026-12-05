@@ -10,9 +10,8 @@ use Illuminate\Console\Command;
 
 /**
  * Package 10: verifies the minisign signature of a release package with the public keys of this version – what the
- * self-update does before it installs a package. The release workflow runs it right after signing: a secret key that does
- * not belong to the public key in config/kasmin.php stops the release before anything is published. Admins can check a
- * package they downloaded by hand.
+ * self-update does before it installs a package. Admins can check a package they downloaded by hand. (The release workflow
+ * checks its signature with ks_minisign_verify() of the set-up script instead: the signing job runs no dependency.)
  */
 class ReleaseVerifyCommand extends Command
 {

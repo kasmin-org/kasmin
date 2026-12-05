@@ -22,9 +22,17 @@ build kasmin-v1.2.0.zip                            download kasmin-v1.2.0.zip
 sha256sum      -> kasmin-v1.2.0.zip.sha256         download .sha256   -> checksum must match
 minisign -S    -> kasmin-v1.2.0.zip.minisig        download .minisig  -> signature must verify with
    (secret key KASMIN_SIGNING_KEY)                     a public key of the installed version
-kasmin:release:verify (public key of the code)         and name "file:kasmin-v1.2.0.zip"
+verify (public key of the code)                        and name "file:kasmin-v1.2.0.zip"
 gh release create (zip, .sha256, .minisig, ...)    only then: backup, replace the files
 ```
+
+## Two jobs
+
+The workflow builds in the job *package*: Composer, npm, Vite and `php artisan` run third-party code there. That job has
+neither the environment *release* nor write access, so no dependency can read the secret key – not even by planting
+something for a later step (`$GITHUB_ENV`, `$GITHUB_PATH`). It hands the files over as an artifact to the job *publish*,
+which alone has the environment and `contents: write`, runs no dependency of Kasmin, signs, verifies with the public key of
+the code (`ks_minisign_verify()` of the set-up script, without the secret) and publishes.
 
 ## The format
 
@@ -98,8 +106,8 @@ publishes the package without a signature, which is fine while the code has no p
    - `ReleaseSignatureTest` checks that both lists are equal, that every key id belongs to its key and that
      `KASMIN_SIGNED_SINCE` is set together with the first key.
 
-   The release workflow of this release signs its package, and `php artisan kasmin:release:verify` in the same step checks
-   the signature with the new public key – a secret that does not belong to it stops the release before anything is
+   The release workflow of this release signs its package, and the next step checks the signature with the new public key
+   (`ks_minisign_verify()` of the set-up script) – a secret that does not belong to it stops the release before anything is
    published. Publish the new `installer/kasmin-setup.php` on the website as well (it is the download the installation guide
    links to).
 6. Delete `kasmin-release.key` from your computer once the backup and the secret are in place.
@@ -126,7 +134,7 @@ checked as described below. Say so in the release notes and in a security adviso
 ```sh
 # with minisign, against the public key of the code (the second line of the .pub file)
 minisign -Vm kasmin-v1.2.0.zip -P RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3
-# with Kasmin itself (the public keys of the installed version; what the release workflow runs)
+# with Kasmin itself (the public keys of the installed version)
 php artisan kasmin:release:verify kasmin-v1.2.0.zip [--signature=other.minisig] [--name=kasmin-v1.2.0.zip]
 ```
 

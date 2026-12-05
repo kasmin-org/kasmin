@@ -341,13 +341,11 @@ class ExpenseCorrectionsTest extends TestCase
         $event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-07-03 10:00', 'ends_at' => '2027-07-10 16:00', 'event_series_id' => $series->id]);
         $material = Account::query()->where('name', 'Material')->firstOrFail();
         $claim = $this->claims->submit($this->kim, ['date' => '2027-07-02', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'event_id' => $event->id, 'account_id' => $material->id], $this->toni);
-        $on = function () use ($material, $a, $b, $c): array {
-            return array_map(function (CostCenter $center) use ($material): int {
-                $lines = DB::table('journal_lines')->where('account_id', $material->id)->where('cost_center_id', $center->id);
+        $on = (fn (): array => array_map(function (CostCenter $center) use ($material): int {
+            $lines = DB::table('journal_lines')->where('account_id', $material->id)->where('cost_center_id', $center->id);
 
-                return (int) (clone $lines)->sum('debit_cents') - (int) (clone $lines)->sum('credit_cents');
-            }, [$a, $b, $c]);
-        };
+            return (int) (clone $lines)->sum('debit_cents') - (int) (clone $lines)->sum('credit_cents');
+        }, [$a, $b, $c]));
         $assign = app(SeriesCostCenter::class);
         $this->claims->approve($claim, $this->bo);
         $assign->assign($series, $b, true, $this->bo);

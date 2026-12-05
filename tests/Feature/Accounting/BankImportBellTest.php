@@ -153,4 +153,27 @@ class BankImportBellTest extends TestCase
         $this->assertSame([$this->admin->id], NotificationEvent::query()->pluck('person_id')->all());
         $this->assertStringContainsString('1 row missing', (string) NotificationEvent::query()->value('summary'));
     }
+
+    public function test_a_changed_number_makes_the_entry_unread_again(): void
+    {
+        // 16B (package 12c): Ada saw "3 rows missing"; the next upload leaves 2 – news, so the bell counts it again.
+        $file = $this->statement(4);
+        $this->upload($this->admin, $file);
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(NotificationBell::class)->call('markRead');
+        $this->assertNotNull(NotificationEvent::query()->sole()->read_at);
+
+        $this->travel(1)->hours();
+        $this->upload($this->admin, $file);
+        $entry = NotificationEvent::query()->sole();
+        $this->assertNull($entry->read_at);
+        $this->assertStringContainsString('2 rows missing', $entry->summary);
+        $this->actingAs($this->admin);
+        Livewire::test(NotificationBell::class)->assertSee('Notifications, 1 new');
+
+        // The same number again (e.g. a summary written again unchanged) keeps it read.
+        Livewire::test(NotificationBell::class)->call('markRead');
+        app(BankImportNotice::class)->record((string) $entry->ref, 2, $this->admin);
+        $this->assertNotNull(NotificationEvent::query()->sole()->read_at);
+    }
 }

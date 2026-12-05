@@ -142,11 +142,14 @@ einen Eintrag in der Glocke (rechts oben) der Person, die sie hochgeladen hat, d
 der Seite geschlossen ist: *Bankimport vom 03.12.2026 unvollständig, 1.750 Zeilen fehlen – dieselbe Datei noch einmal
 importieren*. Der Eintrag führt zu *Zahlungen* und **bleibt, bis dieselbe Datei vollständig importiert ist** – von derselben
 Person oder jemand anderem; dann verschwindet er für alle. Jeder Upload, der noch unvollständig ist, aktualisiert die Zahl; das
-Datum bleibt das des ersten Uploads, und wer mit der Datei weitergemacht hat, bekommt den Eintrag ebenfalls.
+Datum bleibt das des ersten Uploads, und wer mit der Datei weitergemacht hat, bekommt den Eintrag ebenfalls. **Eine neue Zahl
+gilt als Neuigkeit** (Paket 12c, 16B): Ein schon gesehener Eintrag wird wieder ungelesen, die Glocke zählt ihn also wieder mit –
+auch bei wem diesmal nicht hochgeladen hat.
 
 ```text
- 03.12. Upload 1 (Ada):  1.750 fehlen → Glocke von Ada: „Bankimport vom 03.12.2026 unvollständig, 1.750 Zeilen fehlen“
- 04.12. Upload 2 (Toni): 1.500 fehlen → Glocke von Ada und Toni: „… vom 03.12.2026 unvollständig, 1.500 Zeilen fehlen“
+ 03.12. Upload 1 (Ada):  1.750 fehlen → Glocke von Ada: „Bankimport vom 03.12.2026 unvollständig, 1.750 Zeilen fehlen“   (1 neu)
+        Ada öffnet die Glocke                                                                                          (gesehen)
+ 04.12. Upload 2 (Toni): 1.500 fehlen → Glocke von Ada und Toni: „… vom 03.12.2026 unvollständig, 1.500 Zeilen fehlen“  (je 1 neu)
  …
  04.12. Upload 8 (Ada):  fertig      → der Eintrag ist in beiden Glocken weg
 ```

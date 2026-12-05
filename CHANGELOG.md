@@ -101,6 +101,9 @@ Decisions of the product owner on the accounting, the imports and the documentat
   `GET /letters/jobs/{id}/download` (`letters.pdf_downloaded`, address labels `labels.pdf_downloaded`) and their MCP tools write an
   entry with `channel` `api` or `mcp` – no name, address or amount; over MCP the file goes to the provider of the AI assistant
   ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
+- **The bell entry "Bank import … incomplete" becomes unread again when its number changes (16B)** – at the bell of everybody who
+  has it, so the new number is counted; the same number keeps it read
+  ([bank-reconciliation.md](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
 
 ## [0.60.0] - 2026-12-05
 

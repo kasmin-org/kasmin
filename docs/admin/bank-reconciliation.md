@@ -137,11 +137,13 @@ of 150 lines goes through at once. Lines of earlier statements are matched again
 incomplete, 1,750 rows missing – import the same file again*. The entry links to *Payments* and **stays until the same file
 has been imported completely** – by the same person or anybody else; then it is removed for everybody. Every upload that is
 still incomplete updates the number; the date stays that of the first upload, and whoever went on with the file gets the
-entry as well.
+entry as well. **A new number counts as news** (package 12c, 16B): an entry already seen becomes unread again, so the bell shows
+it in its count – also for who did not upload this time.
 
 ```text
- 03/12 upload 1 (Ada):  1,750 missing → bell of Ada: "Bank import of 03/12/2026 incomplete, 1,750 rows missing"
- 04/12 upload 2 (Toni): 1,500 missing → bell of Ada and Toni: "… of 03/12/2026 incomplete, 1,500 rows missing"
+ 03/12 upload 1 (Ada):  1,750 missing → bell of Ada: "Bank import of 03/12/2026 incomplete, 1,750 rows missing"   (1 new)
+        Ada opens the bell                                                                                       (seen)
+ 04/12 upload 2 (Toni): 1,500 missing → bell of Ada and Toni: "… of 03/12/2026 incomplete, 1,500 rows missing"  (1 new each)
  …
  04/12 upload 8 (Ada):  done         → the entry is gone at both bells
 ```

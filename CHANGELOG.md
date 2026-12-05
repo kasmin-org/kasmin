@@ -257,6 +257,10 @@ Small items from the reviews.
   a credit with a refund proposal; with open invoices it needs *Finance: edit*. REST/MCP: `cancel_registrations` (with open
   invoices also `finance:write`), the answer names `registrations_cancelled` and `invoices_cancelled`
   ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+- **Address labels: one per address (review 0.36, B3).** New switch *Merge address labels – one per address* (with a help button
+  to the docs) for the labels of people and groups: people at the same address share one label with all names, a child's label
+  goes to its legal guardian. REST `GET /labels` and MCP `download_labels` take `merge`; labels of letters stay one per letter
+  ([letters.md](docs/admin/letters.md#4-address-labels)).
 
 ### Changed (package 09)
 

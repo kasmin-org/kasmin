@@ -267,6 +267,20 @@ Personen ohne Anschrift fehlen; eine Meldung sagt, wie viele. Jedes Etiketten-PD
 Mitgliedschaften*, Zahl der Etiketten, nicht die Namen). Drucken Sie den ersten Bogen auf Normalpapier zur Probe: Drucker
 verschieben um ein bis zwei Millimeter.
 
+**Ein Etikett je Anschrift** (Review 0.36, B3; Paket 09): Beim Erstellen von Etiketten für Personen (Personenliste, Gruppe; REST
+`GET /labels` und MCP `download_labels` mit `merge`) *Adressetiketten zusammenführen – eines je Anschrift* anhaken. Personen mit
+derselben Anschrift (Straße, Postleitzahl, Ort, Land, ohne Groß-/Kleinschreibung verglichen) teilen sich **ein Etikett mit allen
+Namen**; ein **Kind** mit erziehungsberechtigter Person bekommt kein eigenes – es geht an seine **erziehungsberechtigte
+Person**, einmal, auch wenn diese ebenfalls gewählt ist. Das Fragezeichen neben dem Schalter öffnet diesen Abschnitt. Etiketten
+von Briefen bleiben eines je Brief (jeder Brief braucht sein Kuvert).
+
+```text
+Gewählt: Kim Krause (Gartenweg 4), Alex Esche und Sam Esche (beide Hauptstraße 1), Cleo Esche (8, erziehungsberechtigt: Alex)
+
+ohne Zusammenführen:  Kim Krause │ Alex Esche │ Sam Esche     (Cleo: keine eigene Anschrift – fehlt)
+zusammengeführt:      Kim Krause │ Alex Esche und Sam Esche   (Cleos Etikett ist das von Alex)
+```
+
 ## 5. Beispiel
 
 Ein Kleingartenverein (erfundene Zahlen) hat 184 Mitglieder, 120 davon ohne E-Mail. Nach dem Import (Spalte `postal_mail`
@@ -305,7 +319,7 @@ die 120 Briefe: fünf Bögen.
 | das PDF im Hintergrund, eine Datei (0.46) | `POST /letters/jobs` (`kind` = `letters` oder `labels`, `ids`, `layout`, `start`; `201` fertig, `202` läuft), `GET /letters/jobs/{number}`, `POST /letters/jobs/{number}/continue`, `GET /letters/jobs/{number}/download` (`409` nicht fertig, `410` gelöscht); keiner davon markiert; `printed_ids` sind die Briefe in der Datei, `marked_at`, wann sie markiert wurden | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (eingebettete Ressource, höchstens 8 MB; das PDF geht dann an den Anbieter des KI-Assistenten) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) |
 | die Briefe eines PDFs aus dem Hintergrund als gedruckt markieren (0.46.1) | `POST /letters/jobs/{number}/printed`: genau die noch wartenden Briefe der Datei, einmal je Datei (erneut: `changed` 0, `already_marked` true); `409`, solange es entsteht oder wenn es fehlschlug, `422` bei Etiketten, `404`, wenn der Token nicht jeden Brief der Datei sieht | `mark_letters_pdf_printed` | `mail:write` oder `finance:write` |
 | als gedruckt markieren / zurücklegen | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` oder `finance:write` (MCP ebenso seit 0.39.1) |
-| Adressetiketten | `GET /labels` (`people` = öffentliche IDs, oder `group` = Nummer, oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; höchstens 200 – mit `letters` die Teile der Briefe, 40 –, `part` für mehr); Kopfzeilen `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | `download_labels` (seit Paket 05, die Datei höchstens 8 MB) | `people:read` (Briefe zusätzlich `mail:read` oder `finance:read`) |
+| Adressetiketten | `GET /labels` (`people` = öffentliche IDs, oder `group` = Nummer, oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; `merge` = ein Etikett je Anschrift (B3, Personen und Gruppen); höchstens 200 – mit `letters` die Teile der Briefe, 40 –, `part` für mehr); Kopfzeilen `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | `download_labels` (seit Paket 05, die Datei höchstens 8 MB) | `people:read` (Briefe zusätzlich `mail:read` oder `finance:read`) |
 
 Das Mail-Protokoll (`GET /outgoing-mails`) listet Briefe mit dem Status `print` oder `printed`.
 

@@ -39,6 +39,7 @@ class DownloadLabels extends ApiTool
             'layout' => $schema->string()->enum(['3x8', '3x7', '2x8', '2x7'])->description('the sheet (default 3x8)'),
             'start' => $schema->integer()->description('the first free label of a sheet used in part (default 1)'),
             'part' => $schema->integer()->description('the part, from 1 (default 1)'),
+            'merge' => $schema->boolean()->description('people or group: one label per address with all names, a child\'s label goes to its legal guardian (default false)'),
         ];
     }
 }

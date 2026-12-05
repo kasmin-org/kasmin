@@ -254,6 +254,19 @@ People without an address are left out; a message says how many. Every PDF of la
 *People and memberships*, number of labels, not the names). Test the first sheet on plain paper: printers shift by a
 millimetre or two.
 
+**One label per address** (review 0.36, B3; package 09): tick *Merge address labels – one per address* when making the labels of
+people (list of people, group; REST `GET /labels` and MCP `download_labels` with `merge`). People at the same address (street,
+postal code, town, country, compared without upper and lower case) share **one label with all names**; a **child** with a legal
+guardian gets no label of its own – it goes to its **legal guardian**, once, also when the legal guardian is chosen too. The
+question mark next to the switch opens this section. Labels of letters stay one per letter (each letter needs its own envelope).
+
+```text
+Chosen: Kim Krause (Garden lane 4), Alex Ash and Sam Ash (both Main street 1), Cleo Ash (8, legal guardian Alex)
+
+without merging:   Kim Krause │ Alex Ash │ Sam Ash        (Cleo: no address of its own – left out)
+merged:            Kim Krause │ Alex Ash and Sam Ash      (Cleo's label is Alex's)
+```
+
 ## 5. Example
 
 An allotment association (invented numbers) has 184 members, 120 without e-mail. After the import (the column
@@ -292,7 +305,7 @@ letters: five sheets.
 | the PDF in the background, one file (0.46) | `POST /letters/jobs` (`kind` = `letters` or `labels`, `ids`, `layout`, `start`; `201` done, `202` running), `GET /letters/jobs/{number}`, `POST /letters/jobs/{number}/continue`, `GET /letters/jobs/{number}/download` (`409` not ready, `410` deleted); none of them marks; `printed_ids` are the letters in the file, `marked_at` when they were marked | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (an embedded resource, at most 8 MB; the PDF then goes to the provider of the AI assistant) | `mail:read` or `finance:read` (labels also `people:read`) |
 | mark the letters of a PDF in the background as printed (0.46.1) | `POST /letters/jobs/{number}/printed`: exactly the letters in the file that still wait, once per file (again: `changed` 0, `already_marked` true); `409` while it is made or when it failed, `422` for labels, `404` when the token does not see every letter of the file | `mark_letters_pdf_printed` | `mail:write` or `finance:write` |
 | mark as printed / put back | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` or `finance:write` (MCP the same since 0.39.1) |
-| address labels | `GET /labels` (`people` = public ids, or `group` = id, or `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; at most 200 – with `letters` the parts of the letters, 40 –, `part` for more); headers `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | `download_labels` (since package 05, the file at most 8 MB) | `people:read` (letters also `mail:read` or `finance:read`) |
+| address labels | `GET /labels` (`people` = public ids, or `group` = id, or `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; `merge` = one label per address (B3, people and groups); at most 200 – with `letters` the parts of the letters, 40 –, `part` for more); headers `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | `download_labels` (since package 05, the file at most 8 MB) | `people:read` (letters also `mail:read` or `finance:read`) |
 
 The mail log (`GET /outgoing-mails`) lists letters with the status `print` or `printed`.
 

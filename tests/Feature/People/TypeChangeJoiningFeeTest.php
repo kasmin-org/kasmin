@@ -130,6 +130,6 @@ class TypeChangeJoiningFeeTest extends TestCase
         app(PeopleImporter::class)->import([$row + ['membership_type' => 'Member', 'membership_start' => '2020-01-01']], 'test');
         app(PeopleImporter::class)->import([$row + ['membership_type' => 'Supporting member', 'membership_start' => '2027-04-01']], 'test');
         $dana = Person::query()->where('first_name', 'Dana')->sole();
-        $this->assertSame([[0, 1], [0, 1]], $dana->memberships()->orderBy('starts_on')->get()->map(fn (Membership $m) => $this->fee($m))->all());
+        $this->assertSame([[0, 1], [0, 1]], $dana->memberships()->oldest('starts_on')->get()->map(fn (Membership $m) => $this->fee($m))->all());
     }
 }

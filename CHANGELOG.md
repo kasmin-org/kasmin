@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-05
+
 ### Added
 
 - **The age as of today next to the birth date.** The form and the page of a person in the administration, *Add a child* and the
@@ -3508,7 +3510,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.61.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.62.0...develop
+[0.62.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.0
 [0.61.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.1
 [0.61.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.0
 [0.60.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.60.0

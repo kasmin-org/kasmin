@@ -320,7 +320,9 @@ booked or matched for several claims: the bank sends the whole transfer back, so
 **all of them** back together, and the money that came back is **their sum**. The dialog lists the claims of the transfer and the
 sum and offers only incoming payments of the sum; each claim is approved again, each person gets the mail, and the audit log names
 the claims that came back together. A line of the statement that confirms other bookings as well (e.g. a payout and bank fees)
-is no transfer of claims alone: *Payout came back* is refused until the line is reset (*Accounting → Outgoing payments*).
+is no transfer of claims alone: *Payout came back* is refused until the line is reset (*Accounting → Outgoing payments*). A
+transfer goes to **one person**: when the bank books a whole SEPA file as one line with its total, the payouts of the other people
+in it are transfers of their own – only the claims of the same person come back together, the others stay paid.
 
 ```text
                                    Bank      Expenses to pay back (Kim)   Unclear payments

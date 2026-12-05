@@ -489,9 +489,9 @@ class ExpenseClaims
     }
 
     /**
-     * The claims paid out with the same transfer as this one (BK6): the paid claims whose payouts the line of the statement
-     * that confirms this payout confirms as well – this one included, by id. Only this one while no line confirms it or
-     * when the line confirms other bookings too (returnPayout refuses that).
+     * The claims paid out with the same transfer as this one (BK6): the paid claims of the same person whose payouts the
+     * line of the statement that confirms this payout confirms as well – this one included, by id. Only this one while no
+     * line confirms it or when the line confirms other bookings too (returnPayout refuses that).
      *
      * @return list<ExpenseClaim>
      */
@@ -517,8 +517,10 @@ class ExpenseClaims
 
     /**
      * The payouts the lines of the statement confirm that confirm this one (BK6), this one included. Every booking of those
-     * lines must be the payout of a paid expense claim that is not reversed: otherwise the money that came back is not the
-     * transfer of the claims alone (refused).
+     * lines must be the payout of an expense claim: otherwise the money that came back is not the transfer of the claims
+     * alone (refused). A transfer goes to one person: the payouts of other people in the line are transfers of their own (a
+     * SEPA file the bank books as one line with its total, Q30) and stay; those of the same person must be paid and not
+     * reversed.
      *
      * @return list<JournalEntry>
      */
@@ -528,14 +530,19 @@ class ExpenseClaims
         $ids = DB::table('outgoing_payment_entries')->whereIn('outgoing_payment_id', $lines)->select('journal_entry_id');
         $entries = JournalEntry::query()->with('lines')->whereIn('id', $ids)->orderBy('id')->get();
         $type = (new ExpenseClaim)->getMorphClass();
-        foreach ($entries as $other) {
-            if ($other->kind !== 'expense_payout' || $other->source_type !== $type || $other->reverses_id !== null || $other->reversal()->exists()
-                || ExpenseClaim::query()->whereKey($other->source_id)->value('status') !== 'paid') {
+        if ($entries->contains(fn (JournalEntry $other) => $other->kind !== 'expense_payout' || $other->source_type !== $type)) {
+            throw AccountingException::because('expense_return_mixed');
+        }
+        $claims = ExpenseClaim::query()->whereKey($entries->map(fn (JournalEntry $e) => (int) $e->source_id)->all())->get(['id', 'person_id', 'status'])->keyBy('id');
+        $person = $claims->get((int) $entry->source_id)?->person_id;
+        $same = $entries->filter(fn (JournalEntry $other) => $claims->get((int) $other->source_id)?->person_id === $person);
+        foreach ($same as $other) {
+            if ($other->reverses_id !== null || $other->reversal()->exists() || $claims->get((int) $other->source_id)?->status !== 'paid') {
                 throw AccountingException::because('expense_return_mixed');
             }
         }
 
-        return array_values($entries->all());
+        return array_values($same->all());
     }
 
     /**

@@ -348,7 +348,9 @@ Kontoauszugs, die für mehrere Auslagen gebucht oder zugeordnet ist: Die Bank sc
 Auslagen der Überweisung und die Summe und bietet nur Eingänge über die Summe an; jede Auslage ist wieder freigegeben, jede Person bekommt
 die Mail, und das Protokoll nennt die Auslagen, die gemeinsam zurückkamen. Eine Zeile des Kontoauszugs, die auch andere Buchungen
 bestätigt (z. B. eine Auszahlung und Bankspesen), ist keine Überweisung nur von Auslagen: Der *Rückläufer* wird abgelehnt, bis die Zeile
-zurückgesetzt ist (*Buchhaltung → Zahlungsausgänge*).
+zurückgesetzt ist (*Buchhaltung → Zahlungsausgänge*). Eine Überweisung geht an **eine Person**: Bucht die Bank eine ganze SEPA-Datei
+als eine Zeile mit ihrer Summe, sind die Auszahlungen der anderen Personen darin eigene Überweisungen – nur die Auslagen derselben
+Person kommen gemeinsam zurück, die anderen bleiben ausbezahlt.
 
 ```text
                                     Bank      Offene Auslagen (Kim)   Ungeklärte Zahlungen

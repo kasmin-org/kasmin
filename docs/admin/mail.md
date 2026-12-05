@@ -108,6 +108,7 @@ available):
 |---|---|
 | `{{ salutation }}` | "Guten Tag First Last," for adults (formal), "Hallo First," for children – gender-neutral |
 | `{{ recipient.first_name }}`, `.last_name`, `.full_name`, `.age` | the recipient |
+| `{{ recipient.about_self }}` | yes when the mail is only about the recipient – e.g. an adult who fills in its own safety sheet (`{% if recipient.about_self %}your safety sheet{% else %}the safety sheet of …{% endif %}`) |
 | `{{ recipient.fields.member_number\|default('') }}`, `{{ children[0].fields.… }}` | a [custom field](person-fields.md#6-in-mails) of the recipient or of a child, listed by name under *Insert placeholder* |
 | `{{ children }}` | list of the children the mail is about (`{% for child in children %}{{ child.first_name }}{% endfor %}`) |
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | event |
@@ -118,6 +119,12 @@ available):
 
 `{{ family.name }}` is gone since 0.34, as families are not stored: the update replaced it in the templates by
 `{{ recipient.last_name }}`.
+
+**Mails of the safety sheet** (request, yearly confirmation, thanks, reminder): for an adult who fills in its own sheet the
+standard texts say "your safety sheet" instead of "the safety sheet of Kim"; for a legal guardian they name the children,
+e.g. "the safety sheet of Ann and Ben". With the installation template *Club without children* the same four templates
+speak of the details "in the form *Emergency contact and health*" instead of the safety sheet. Installations that already
+have these templates see the new text as *New standard* and take it over when they want (see *Compare with standard* below).
 
 Allowed: `{% if %}`, `{% for %}`, `{% set %}` and the filters `upper`, `lower`, `capitalize`, `title`, `default`,
 `join`, `length`, `first`, `last`, `trim`, `nl2br`.
@@ -136,6 +143,11 @@ Allowed: `{% if %}`, `{% for %}`, `{% set %}` and the filters `upper`, `lower`, 
 ## Look
 
 *Administration → Organisation → Look of the e-mails*: logo, colour and footer of all mails.
+
+The **colour** is the one of the buttons and of the line on top. Their text is white, so the colour must be dark enough:
+WCAG 2.2 AA asks for a contrast of at least **4.5:1**. The standard is **#187f22** (5.1:1); up to version 0.54 it was the
+Kasmin green of the logo, #1da029, with only 3.4:1 – the update replaces it where it was still the standard, a colour chosen
+by the organisation stays. Examples: #0055aa (dark blue) 7.3:1, #2a9df4 (light blue) 2.9:1 – too light.
 
 ## Mailings
 

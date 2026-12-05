@@ -385,7 +385,10 @@ class CampFolderInBackgroundTest extends TestCase
         $own = (int) $this->withToken($token)->postJson('/api/v1/events/'.$other->public_id.'/camp-folder/jobs')->assertCreated()->json('data.id');
 
         $this->actAs($this->admin);
-        app(Privacy::class)->anonymise(Person::query()->where('first_name', 'Alex')->firstOrFail(), 'request');
+        $alex = Person::query()->where('first_name', 'Alex')->firstOrFail();
+        // A legal guardian of children is anonymised only after its guardianships ended (review 0.44, 4B).
+        $alex->wards()->get()->each(fn (Person $kid) => app(Guardianships::class)->end($kid, $alex, 'test'));
+        app(Privacy::class)->anonymise($alex, 'request');
         $this->assertSame('expired', PrintJob::query()->findOrFail($id)->status);
         Storage::disk('local')->assertMissing($file);
         $this->assertSame(['failed', 'A person of this camp folder was anonymised; make the camp folder again.'], [PrintJob::query()->findOrFail($again)->status, PrintJob::query()->findOrFail($again)->error]);

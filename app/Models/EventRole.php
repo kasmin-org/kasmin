@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Events\Rounds;
+use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\Records\Records;
 use Illuminate\Database\Eloquent\Builder;
@@ -121,6 +122,17 @@ class EventRole extends Model
     public static function templates(): array
     {
         return array_map(fn (string $key) => (string) self::templateName($key), array_combine(array_keys(self::TEMPLATES), array_keys(self::TEMPLATES)));
+    }
+
+    /**
+     * The templates offered for a new role (P42): without children and legal guardians (V6) not those a legal guardian
+     * registers ("Child", "Junior counsellor"). Older clients may still name every template by its key.
+     *
+     * @return array<string, string> key => name
+     */
+    public static function offeredTemplates(): array
+    {
+        return Children::used() ? self::templates() : array_diff_key(self::templates(), array_filter(self::TEMPLATES, fn (array $t) => $t['registered_by'] === 'guardian'));
     }
 
     /**

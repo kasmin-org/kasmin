@@ -11,7 +11,7 @@ return [
         'insurance' => 'Versicherung', 'swimmers' => 'Schwimmen', 'consents' => 'Einwilligungen', 'changes' => 'Änderungen seit der letzten Veranstaltung',
         'event_members' => 'Mitglieder für die Dauer der Veranstaltung', // V3: who became a member for the duration and who consented when
     ],
-    'remind' => 'Erinnerung senden', 'remind_families' => 'Ausgewählte Familien erinnern', 'remind_confirm' => 'Den ausgewählten Familien eine Erinnerung senden?', 'reminded' => ':sent Erinnerungen gesendet, :skipped übersprungen (heute schon erinnert oder keine E-Mail-Adresse).',
+    'remind' => 'Erinnerung senden', 'remind_families' => 'Ausgewählte erinnern (bzw. ihre Erziehungsberechtigten)', 'remind_confirm' => 'Den Ausgewählten bzw. ihren Erziehungsberechtigten eine Erinnerung senden?', 'reminded' => ':sent Erinnerungen gesendet, :skipped übersprungen (heute schon erinnert oder keine E-Mail-Adresse).',
     'total' => 'Gesamt', 'returning' => 'Schon dabei gewesen', 'new' => 'Neu',
     'custom_fields' => 'Stammdatenfelder als Spalten',
     // 0.49: the camp folder of a larger camp in the background (review 0.48 / 1A)

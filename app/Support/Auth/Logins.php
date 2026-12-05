@@ -2,11 +2,13 @@
 
 namespace App\Support\Auth;
 
+use App\Mail\NoLoginWithAddressMail;
 use App\Models\ContactPoint;
 use App\Models\Person;
 use App\Support\Accounting\FourEyes;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\Language;
 use App\Support\People\Children;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -14,6 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -195,6 +199,34 @@ final class Logins
             ->whereHas('person', fn (Builder $q) => $q->whereNull('anonymised_at'))->value('person_id');
 
         return $id !== null ? Person::query()->find((int) $id) : null;
+    }
+
+    /** At most one notice "no login with this address" per address and day (P27). */
+    public const int NOTICE_SECONDS = 86400;
+
+    /**
+     * P27: a login asked for with an address Kasmin knows but that opens no login (an address of a merged duplicate never
+     * brings "login" along, an address not yet confirmed by the person …) gets a short notice – to this address only, at most
+     * once a day, without naming the right address. Unknown addresses get nothing; the page answers the same for all.
+     * Returns whether a notice went out.
+     */
+    public static function noticeWithoutLogin(string $email): bool
+    {
+        $email = Str::lower(trim($email));
+        if (self::find($email) !== null) {
+            return false;
+        }
+        $person = Person::query()->whereNull('anonymised_at')
+            ->whereHas('contactPoints', fn (Builder $q) => $q->where('type', 'email')->where('value', $email))->orderBy('id')->first();
+        $key = 'login-no-address|'.hash('sha256', $email);
+        if ($person === null || RateLimiter::tooManyAttempts($key, 1)) {
+            return false;
+        }
+        RateLimiter::hit($key, self::NOTICE_SECONDS);
+        Mail::to($email)->locale(in_array($person->locale, Language::SUPPORTED, true) ? $person->locale : Language::current())->send(new NoLoginWithAddressMail);
+        Audit::record('login.no_login_address', $person, null, null, 'system');
+
+        return true;
     }
 
     /**

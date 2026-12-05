@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $email (P38, 0.44: e.g. the other legal guardian)
  * @property string|null $note
  * @property int $sort
+ * @property int|null $from_person_id the person it was made from (review 0.44, 8B: e.g. the other legal guardian)
  */
 class EmergencyContact extends Model
 {
@@ -30,5 +31,11 @@ class EmergencyContact extends Model
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class);
+    }
+
+    /** @return BelongsTo<Person, $this> the person the contact was made from (8B) */
+    public function fromPerson(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'from_person_id');
     }
 }

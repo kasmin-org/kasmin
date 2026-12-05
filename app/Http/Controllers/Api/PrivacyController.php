@@ -109,7 +109,7 @@ class PrivacyController extends ApiController
     /** @return list<string> why the person cannot be anonymised now */
     private function refusals(Person $person): array
     {
-        return $person->activeRoleKeys() !== [] ? [(string) __('privacy.has_roles')] : [];
+        return app(Privacy::class)->refusals($person);
     }
 
     /** Whether the export holds emergency contacts: those the person or one of its children entered (R2). */

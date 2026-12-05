@@ -6,6 +6,93 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-05
+
+### Added
+
+- **Cancelling an event can cancel the registrations and the open invoices too (review 0.35, K2).** New option *Also cancel the
+  registrations and their open invoices* (off by default): the registrations still in the event become *cancelled* (no mail
+  *Confirmation of the cancellation*, no place offered), its open invoices are cancelled with a credit note, what was paid becomes
+  a credit with a refund proposal; with open invoices it needs *Finance: edit*. REST/MCP: `cancel_registrations` (with open
+  invoices also `finance:write`), the answer names `registrations_cancelled` and `invoices_cancelled`
+  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+- **Address labels: one per address (review 0.36, B3).** New switch *Merge address labels – one per address* (with a help button
+  to the docs) for the labels of people and groups: people at the same address share one label with all names, a child's label
+  goes to its legal guardian. REST `GET /labels` and MCP `download_labels` take `merge`; labels of letters stay one per letter
+  ([letters.md](docs/admin/letters.md#4-address-labels)).
+- **"Consent missing" in the list of members for the duration (RL8, first part).** A membership for the duration without a
+  consent is marked *Consent missing*; the consent given later is recorded with *Record the consent* at the registration, REST
+  `PATCH /participations/{id}` with `membership_consent: true` or MCP `update_participation_status`. The request for the consent
+  in the portal and by mail is not built yet ([event-memberships.md](docs/admin/event-memberships.md#the-consent)).
+
+### Changed
+
+- **Safety sheet mails for adults and for the club (P20).** An adult who fills in its own sheet reads "your safety sheet"
+  instead of "the safety sheet of" and the own name (new placeholder `{{ recipient.about_self }}`); with the installation template
+  *Club without children* the four templates speak of the form *Emergency contact and health*. Existing templates show the new
+  text as *New standard* ([mail.md](docs/admin/mail.md#templates)).
+- **A login with a known address that opens no login gets a notice (P27).** E.g. an address of a merged duplicate (it never
+  brings *Login* along): a short mail to this address only, at most once a day, without the right address – "Logging in is not
+  possible with this address …". Unknown addresses get nothing; the page answers the same for all
+  ([login.md](docs/admin/login.md#confirmed-addresses)).
+- **The camp leader sees the changes of the registrations of its events again (P40).** The standard role *Camp leader* has the
+  permission *Audit log* for *Events and registrations*; for a role of the own events it counts in the timeline of a person page
+  for the registrations of its own events only, never on the page *Audit log*. Existing installations get it where the role still
+  has its standard permissions ([privacy.md](docs/admin/privacy.md#audit-log)).
+- **No "family account" and fewer "families" in the interface (P41).** Families are not stored since 0.34: the sign-up form is of
+  the kind *Sign-up (legal guardians)*, titled *Sign up as a legal guardian* (an unchanged title *Create a family account* is
+  renamed by the update); the lists remind *the selected (or their legal guardians)*, the bell says "safety sheets still missing
+  for Ann, Ben"; the texts of the waitlist, the new season and the page explanations speak of legal guardians, participants and the people
+  concerned. "Family" stays only for the automatic family (a legal guardian and its children)
+  ([registration.md](docs/admin/registration.md#public-forms)).
+- **Without children no templates *Child* and *Junior counsellor* for a new role (P42).** While *Use children and legal guardians*
+  is off, the event form offers only *Team* and *Guest*; REST and MCP still accept every template key
+  ([participant-roles.md](docs/admin/participant-roles.md)).
+- **`POST /people` takes custom fields and the country (P43)** – `fields` (field id or exact name => value, checked as by
+  `PATCH /people/{id}/fields`, with the scope of the field's area) and `country`; MCP `create_person` the same. A `membership_type`
+  still creates the membership without a joining fee, as an import; the fee comes with `POST /people/{id}/memberships`
+  ([api.md](docs/admin/api.md#people)).
+- **The note of an emergency contact is for the administration only (P44).** The portal no longer shows or takes it (page
+  *Emergency contacts* and the safety sheet); saving the contacts in the portal keeps the note of each stored contact (same name
+  and phone, else name, else phone) ([families.md](docs/admin/families.md#emergency-contacts)).
+- **Docs: the role *Event organiser* in the table of permissions (K3).** [roles.md](docs/admin/roles.md#permissions) has a column
+  *Event organiser* ("own events only", may create them) and an example: the leader of a drama group sees her rehearsal
+  weekend with its participants, not the summer camp, and needs *Safety* and the role for the event for health data.
+- **Cancelled before the first day, the fee of the membership for the duration goes too (RL7).** The membership was already
+  deleted; its line now also goes from a first instalment that is not paid back – the correction of a deposit of 50.00 + 5.00
+  holds 50.00. Cancelled on or after the first day the fee stays as before
+  ([event-memberships.md](docs/admin/event-memberships.md#the-fee-on-the-invoice)).
+- **A legal guardian of children is not anonymised (review 0.44, 4B).** The children would have no legal guardian afterwards:
+  the privacy page, REST and MCP refuse it (also in the preview, `refused`) and name the children and the way – first *Change
+  the legal guardian* on the page of each child. A guardianship ends by itself at the age set for it
+  ([privacy.md](docs/admin/privacy.md#deletion-requests)).
+- **Emergency contacts without a phone number are asked for it (review 0.44, 10A).** The portal shows the task "Please add the
+  phone number of the emergency contact …" and a hint at the field; saving requires the number
+  ([families.md](docs/admin/families.md#emergency-contacts)).
+- **The import keeps the legal guardian of a family when the rows name them in another order (review 0.44, 12A).** Row 1 *Alex,
+  Sam*, row 2 *Sam, Alex*: an e-mail address or phone of a legal guardian joins the rows whichever column it is in, both children
+  get Alex, Sam becomes the emergency contact of both ([import.md](docs/admin/import.md#recognising-families)).
+- **An emergency contact made from a person stays linked to it (review 0.44, 8B).** New column
+  `emergency_contacts.from_person_id`; the update links the contacts made by the change to one legal guardian. The copy of the data
+  of the person lists them (`emergency_contact_of`); anonymising the person removes them from the children and tells the
+  administration without naming the person ([families.md](docs/admin/families.md#emergency-contacts)).
+
+### Fixed
+
+- **The accessibility test fails when a page it checks is missing.** `tests/e2e/accessibility.spec.ts` left the public form,
+  the page of a child and the other portal pages out without a word when the start page linked no form, the portal no child or
+  a page answered with another status; now the test fails, so that a page is never reported accessible without being checked.
+- **Readable buttons in the mails and borders in the portal (WCAG 2.2 AA).** The standard colour of the mail buttons (white
+  text) was the Kasmin green of the logo, #1da029, with a contrast of **3.4:1**; it is now **#187f22** with **5.1:1** (AA: 4.5:1),
+  also in the login, confirmation and approval mails. The update replaces a stored #1da029, a colour of one's own stays; the
+  settings page names the 4.5:1. The highlighted borders of the cards and choices of the portal, the mail settings and the
+  newsletter page (`kasmin-500`, **2.7:1** against white) use `kasmin-600` (**5.1:1**; AA for components: 3:1). The logo and the
+  brand green elsewhere stay ([mail.md](docs/admin/mail.md#look)).
+- **Typing the confirmation word in *Cancel event* no longer counts again.** The dialog counts the registrations, mails, letters
+  and open invoices once, when it opens, and keeps the numbers with the dialog; before, every keystroke in the live field
+  counted them again (slow with several hundred registrations). Cancelling still counts again and tells who is registered
+  then.
+
 ## [0.59.1] - 2026-12-05
 
 ### Fixed
@@ -3267,7 +3354,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.59.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.60.0...develop
+[0.60.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.60.0
 [0.59.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.59.1
 [0.59.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.59.0
 [0.58.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.58.0

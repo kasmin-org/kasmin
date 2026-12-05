@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Reports;
 
+use App\Filament\Pages\PrivacyPage;
+use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Automation;
 use App\Models\Consent;
@@ -16,11 +18,13 @@ use App\Models\Role;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Notifier;
+use App\Support\People\EmergencyContacts;
 use App\Support\People\Guardianships;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class PrivacyTest extends TestCase
@@ -134,10 +138,83 @@ class PrivacyTest extends TestCase
         $this->assertSame(0, RegistrationAnswer::query()->where('person_id', $kim->id)->count(), 'never to a child of another legal guardian');
         $this->assertNull(RegistrationAnswer::query()->find($inWeekend->id), 'no other child of the family takes part');
 
-        // The legal guardian is anonymised: its children have no legal guardian any more (they pay for themselves).
+        // Review 0.44, 4B: the legal guardian of a child is not anonymised – the child would have none; the message names it and
+        // the way. Once the administration ended (or changed) the guardianship, it is.
+        try {
+            app(Privacy::class)->anonymise($alex, 'request');
+            $this->fail('anonymised a legal guardian of a child');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('still the legal guardian of '.$max->fullName(), $e->getMessage());
+            $this->assertStringContainsString('Change the legal guardian', $e->getMessage());
+        }
+        $this->assertNull($alex->refresh()->anonymised_at);
+        app(Guardianships::class)->end($max, $alex, 'test');
+        $this->assertSame([], app(Privacy::class)->refusals($alex->refresh()));
         app(Privacy::class)->anonymise($alex, 'request');
-        $this->assertNull(Guardianships::guardianId($max->id));
+        $this->assertNotNull($alex->refresh()->anonymised_at);
         $this->assertSame($sam->id, Guardianships::guardianId($kim->id));
+    }
+
+    /** Review 0.44, 4B: REST and MCP refuse it the same way; the preview names the reason; the admin page shows it instead of the button. */
+    public function test_rest_mcp_and_the_page_refuse_a_legal_guardian_of_children(): void
+    {
+        $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
+        foreach (['Kim' => 10, 'Lou' => 8] as $name => $age) {
+            app(Guardianships::class)->add(Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => now()->subYears($age)]), $alex, 'test');
+        }
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $admin = self::loginAddress($admin->id, 'ada@example.org');
+        $token = ApiToken::issue($admin, 'test', ['privacy:write'])['plain'];
+
+        $preview = $this->withToken($token)->postJson('/api/v1/people/'.$alex->public_id.'/anonymise', ['preview' => true])->assertOk();
+        $this->assertSame(['This person is still the legal guardian of Kim Ash, Lou Ash. The children would have no legal guardian afterwards. '
+            .'First enter another legal guardian on the page of each child (“Change the legal guardian”), then anonymise.'], $preview->json('data.refused'));
+        $this->withToken($token)->postJson('/api/v1/people/'.$alex->public_id.'/anonymise', ['reason' => 'request'])->assertStatus(422)
+            ->assertJsonPath('reasons.0', $preview->json('data.refused.0'));
+        $this->assertNull($alex->refresh()->anonymised_at);
+
+        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(PrivacyPage::class)->call('review', $alex->id)->assertSee('still the legal guardian of Kim Ash, Lou Ash')->assertDontSeeHtml('wire:click="anonymise"')
+            ->call('anonymise')->assertNotified();
+        $this->assertNull($alex->refresh()->anonymised_at);
+    }
+
+    /**
+     * Review 0.44, 8B: an emergency contact made from a person (the other legal guardian) stays linked to it – also when the
+     * contacts are saved again; the copy of the data of the person shows it, and anonymising the person removes it at the child
+     * and tells the administration without naming the person. The update links the contacts of the change to one legal guardian.
+     */
+    public function test_an_emergency_contact_made_from_a_person_goes_with_its_anonymisation(): void
+    {
+        $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
+        $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Birch']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(9)]);
+        app(Guardianships::class)->add($kim, $sam, 'test');
+        app(Guardianships::class)->change($kim, $alex, 'test'); // Sam was the legal guardian until yesterday
+        $kim->emergencyContacts()->create(['name' => 'Sam Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 200', 'email' => 'sam@example.org', 'sort' => 0]);
+        $kim->emergencyContacts()->create(['name' => 'Gran Ash', 'relation' => 'grandparent', 'phone' => '+43 1 300', 'sort' => 1]);
+
+        $migration = require database_path('migrations/2028_01_30_000400_link_emergency_contacts_to_their_person.php');
+        if (! is_object($migration) || ! method_exists($migration, 'up')) {
+            $this->fail('no migration');
+        }
+        $migration->up();
+        $this->assertSame([$sam->id, null], $kim->emergencyContacts()->orderBy('sort')->pluck('from_person_id')->all());
+
+        // Saved again (portal, person page, REST, MCP): the link stays with the same contact, also with a new phone number.
+        app(EmergencyContacts::class)->replace($kim, [['name' => 'Gran Ash', 'phone' => '+43 1 300'], ['name' => 'Sam Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'sam@example.org']], 'portal');
+        $this->assertSame([null, $sam->id], $kim->emergencyContacts()->orderBy('sort')->pluck('from_person_id')->all());
+
+        $this->assertSame([['child' => 'Kim Ash', 'name' => 'Sam Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'sam@example.org']],
+            app(DataExport::class)->for($sam)['emergency_contact_of']);
+        $this->assertSame(1, app(Privacy::class)->plan($sam)['delete']['emergency_contacts']);
+
+        app(Privacy::class)->anonymise($sam, 'request');
+        $this->assertSame(['Gran Ash'], $kim->emergencyContacts()->pluck('name')->all());
+        $notice = \DB::table('notification_events')->where('topic', 'safety_updates')->sole();
+        $this->assertSame('An emergency contact of Kim Ash was removed: the person was anonymised. Please ask Alex Ash (legal guardian) for another one.', $notice->summary);
+        $this->assertStringNotContainsString('Sam', $notice->summary);
     }
 
     public function test_retention_deletes_old_safety_sheets_only(): void

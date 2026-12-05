@@ -177,6 +177,39 @@ class PeopleImporterTest extends TestCase
         $this->assertFalse(Families::related($kim->id, $max->id), 'the family column itself is not stored');
     }
 
+    /**
+     * Review 0.44, 12A: the legal guardians of one family in another order in the next row (row 1: Alex, Sam; row 2: Sam, Alex)
+     * – the guardian chosen for the family before comes first: both children get Alex (one family, sibling discount), Sam is
+     * the emergency contact of both. Also by name within the column "family".
+     */
+    public function test_swapped_legal_guardians_of_a_family_give_the_children_the_same_one(): void
+    {
+        $alex = ['first_name' => 'Alex', 'email' => 'alex@example.org', 'phone' => '+43 1 100'];
+        $sam = ['first_name' => 'Sam', 'email' => 'sam@example.org', 'phone' => '+43 1 200'];
+        $row = fn (string $child, array $one, array $two) => ['first_name' => $child, 'last_name' => 'Lake', 'birth_date' => '2016-01-01',
+            'guardian1_first_name' => $one['first_name'], 'guardian1_email' => $one['email'], 'guardian1_phone' => $one['phone'],
+            'guardian2_first_name' => $two['first_name'], 'guardian2_email' => $two['email'], 'guardian2_phone' => $two['phone']];
+        app(PeopleImporter::class)->import([$row('Kim', $alex, $sam), $row('Lou', $sam, $alex), $row('Max', $sam, $alex)], 'test');
+
+        [$kim, $lou, $max] = array_map(fn (string $name) => Person::query()->where('first_name', $name)->sole(), ['Kim', 'Lou', 'Max']);
+        foreach ([$kim, $lou, $max] as $child) {
+            $this->assertSame(['Alex'], $child->guardians()->pluck('first_name')->all(), $child->first_name);
+            $this->assertSame(['Sam Lake'], $child->emergencyContacts()->pluck('name')->all(), $child->first_name);
+        }
+        $this->assertTrue(Families::related($kim->id, $lou->id));
+        $this->assertSame(0, Person::query()->where('first_name', 'Sam')->count(), 'Sam is no person of its own, only the emergency contact');
+
+        // Without e-mail addresses, by name within the column "family"; a guardian of another family keeps the order of its row.
+        app(PeopleImporter::class)->import([
+            ['first_name' => 'Ada', 'last_name' => 'Pond', 'family' => 'P', 'guardian1_first_name' => 'Pat', 'guardian2_first_name' => 'Ria', 'guardian2_phone' => '+43 1 300'],
+            ['first_name' => 'Bo', 'last_name' => 'Pond', 'family' => 'P', 'guardian1_first_name' => 'Ria', 'guardian2_first_name' => 'Pat', 'guardian2_phone' => '+43 1 400'],
+            ['first_name' => 'Cy', 'last_name' => 'Pond', 'family' => 'Q', 'guardian1_first_name' => 'Ria', 'guardian2_first_name' => 'Pat', 'guardian2_phone' => '+43 1 500'],
+        ], 'test');
+        $guardian = fn (string $child) => Person::query()->where('first_name', $child)->sole()->guardians()->sole();
+        $this->assertSame(['Pat', 'Pat', 'Ria'], [$guardian('Ada')->first_name, $guardian('Bo')->first_name, $guardian('Cy')->first_name]);
+        $this->assertSame($guardian('Ada')->id, $guardian('Bo')->id);
+    }
+
     public function test_rollback_restores_and_deletes(): void
     {
         $first = app(PeopleImporter::class)->import($this->rows(), 'test');

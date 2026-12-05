@@ -43,7 +43,7 @@ return [
         'condition_hint' => 'The text may contain placeholders. Kasmin writes the condition into the template in the right syntax.',
         'operators' => ['filled' => 'filled in / yes', 'empty' => 'empty / no', 'equals' => 'equal to', 'not_equals' => 'not equal to', 'greater' => 'greater than', 'less' => 'less than'],
         'fields' => [
-            'recipient' => 'Recipient', 'recipient.first_name' => 'First name', 'recipient.last_name' => 'Last name', 'recipient.full_name' => 'Full name', 'recipient.age' => 'Age',
+            'recipient' => 'Recipient', 'recipient.first_name' => 'First name', 'recipient.last_name' => 'Last name', 'recipient.full_name' => 'Full name', 'recipient.age' => 'Age', 'recipient.about_self' => 'Mail is only about the recipient (e.g. their own safety sheet)',
             'salutation' => 'Salutation',
             'children' => 'Children', 'children.first_name' => 'first name', 'children.last_name' => 'last name', 'children.full_name' => 'full name', 'children.age' => 'age',
             'organisation' => 'Organisation', 'organisation.name' => 'Name of the organisation',

@@ -11,7 +11,7 @@ return [
         'insurance' => 'Insurance', 'swimmers' => 'Swimmers', 'consents' => 'Consents', 'changes' => 'Changes since the last event',
         'event_members' => 'Members for the duration of the event', // V3: who became a member for the duration and who consented when
     ],
-    'remind' => 'Send reminder', 'remind_families' => 'Remind selected families', 'remind_confirm' => 'Send a reminder to the selected families?', 'reminded' => ':sent reminders sent, :skipped skipped (already reminded today or no e-mail address).',
+    'remind' => 'Send reminder', 'remind_families' => 'Remind the selected (or their legal guardians)', 'remind_confirm' => 'Send a reminder to the selected or their legal guardians?', 'reminded' => ':sent reminders sent, :skipped skipped (already reminded today or no e-mail address).',
     'total' => 'Total', 'returning' => 'Were there before', 'new' => 'New',
     'custom_fields' => 'Custom fields as columns',
     // 0.49: the camp folder of a larger camp in the background (review 0.48 / 1A)

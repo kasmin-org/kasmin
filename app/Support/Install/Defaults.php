@@ -23,7 +23,8 @@ class Defaults
         'board' => ['de' => 'Vorstand', 'en' => 'Board', 'admin' => true],
         'treasurer' => ['de' => 'Finanzen', 'en' => 'Treasurer', 'admin' => true],
         'safety_officer' => ['de' => 'Sicherheitsdaten', 'en' => 'Safety officer', 'admin' => true],
-        'camp_leader' => ['de' => 'Lagerleitung', 'en' => 'Camp leader', 'admin' => true, 'own' => true],
+        // Sees the changes of the registrations of its events in the timeline of a person (P40); never the audit log page.
+        'camp_leader' => ['de' => 'Lagerleitung', 'en' => 'Camp leader', 'admin' => true, 'own' => true, 'audit' => ['events']],
         'counsellor' => ['de' => 'Betreuung', 'en' => 'Counsellor', 'admin' => false, 'own' => true],
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],
         // The auditor with the part of the audit log about the accounting (Q6): its permission "Audit log" counts for that category only.
@@ -120,12 +121,12 @@ class Defaults
         }
         if ($template === 'club') {
             app(ClubDefaults::class)->install(app()->getLocale() === 'en' ? 'en' : 'de');
-            app(MailTemplateDefaults::class)->install();
+            app(MailTemplateDefaults::class)->install('club');
 
             return;
         }
         app(FormDefaults::class)->install();
-        app(MailTemplateDefaults::class)->install();
+        app(MailTemplateDefaults::class)->install('camp');
         app(AutomationDefaults::class)->install();
         app(EventTemplateDefaults::class)->install($defaults);
 
@@ -140,13 +141,13 @@ class Defaults
     }
 
     /**
-     * Every installation has a sign-up form for family accounts, switched off (B16). The migration made it before the
+     * Every installation has a sign-up form for legal guardians, switched off (B16). The migration made it before the
      * language was chosen; here it gets the title and address in the language of the installation.
      */
     private function installSignUpForm(): void
     {
         $form = PublicForm::query()->where('kind', 'signup')->orderBy('id')->first()
-            ?? PublicForm::query()->create(['kind' => 'signup', 'slug' => 'sign-up', 'title' => 'Create a family account', 'active' => false, 'needs_approval' => false, 'ask_newsletter' => true]);
+            ?? PublicForm::query()->create(['kind' => 'signup', 'slug' => 'sign-up', 'title' => 'Sign up as a legal guardian', 'active' => false, 'needs_approval' => false, 'ask_newsletter' => true]);
         if ($form->slug === 'sign-up' && PublicForm::query()->where('kind', 'signup')->count() === 1) {
             $slug = PublicForm::slugFrom(__('public.signup_slug'));
             if ($slug !== '' && ! PublicForm::slugTaken($slug, $form->id)) {

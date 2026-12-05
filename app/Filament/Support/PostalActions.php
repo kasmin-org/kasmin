@@ -29,7 +29,7 @@ class PostalActions
     {
         return [
             BulkAction::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')
-                ->schema(LetterResource::labelFields())
+                ->schema(LetterResource::labelFields(people: true))
                 ->action(fn (Collection $records, array $data) => self::labels(Person::query()->whereKey($records->modelKeys())->orderBy('last_name')->orderBy('first_name')->get(), $data, 'people')),
             BulkAction::make('postal_mail')->label(__('letters.bulk_postal'))->icon('heroicon-o-envelope-open')
                 ->visible(fn () => Permissions::current('people', 'edit'))
@@ -65,7 +65,7 @@ class PostalActions
     {
         return Action::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->color('gray')
             ->visible(fn () => Permissions::current('people'))
-            ->schema(fn (Group $record) => LetterResource::labelFields(Labels::membersOf($record)->count(), Labels::$perPdf))
+            ->schema(fn (Group $record) => LetterResource::labelFields(Labels::membersOf($record)->count(), Labels::$perPdf, people: true))
             // A big group in parts (F10): "1–200", "201–400" …
             ->action(fn (Group $record, array $data) => self::labels(Letters::part(Labels::membersOf($record), (int) ($data['part'] ?? 1), Labels::$perPdf), $data, 'group '.$record->id));
     }
@@ -76,7 +76,7 @@ class PostalActions
      */
     private static function labels(iterable $people, array $data, string $about): ?StreamedResponse
     {
-        $found = Labels::ofPeople($people);
+        $found = Labels::forPeople($people, (bool) ($data['merge'] ?? false));
         try {
             $pdf = app(Labels::class)->pdf($found['addresses'], (string) ($data['layout'] ?? '3x8'), (int) ($data['start'] ?? 1), $about);
         } catch (RuntimeException $e) {

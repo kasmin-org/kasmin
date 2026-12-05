@@ -61,4 +61,7 @@ return [
     'step_up_button' => 'Bestätigung senden',
     'step_up_back' => 'Zurück zum Portal',
     'methods' => ['magic_link' => 'Anmeldelink', 'code' => 'Code aus der E-Mail', 'mail_link' => 'Link in einer E-Mail (eingeschränkter Zugang)', 'cli_link' => 'Link vom Server', 'sign_up_link' => 'Bestätigungslink der Registrierung', 'sign_up_code' => 'Code der Registrierung'],
+    'no_login_subject' => 'Anmeldung mit dieser Adresse nicht möglich – :organisation',
+    'no_login_text' => 'Mit dieser Adresse ist keine Anmeldung möglich. Bitte verwenden Sie die Adresse, mit der Sie sich bisher angemeldet haben, oder wenden Sie sich an :organisation.',
+    'no_login_note' => 'Sie bekommen diese E-Mail, weil jemand diese Adresse auf der Anmeldeseite eingegeben hat. Wenn das nicht Sie waren, können Sie sie ignorieren.',
 ];

@@ -39,8 +39,7 @@
                         <input id="contact_{{ $i }}_email" name="{{ $base }}[email]" value="{{ $row['email'] ?? '' }}" maxlength="254" type="email" placeholder="{{ __('forms.contact_email') }}" aria-label="{{ __('forms.contact_email') }}" aria-describedby="contact_{{ $i }}_email_hint" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
                         <p id="contact_{{ $i }}_email_hint" class="mt-1 text-xs text-kasmin-700">{{ __('forms.contact_email_hint') }}</p>
                     </div>
-                    {{-- A note of the administration stays when the sheet is confirmed. --}}
-                    <input type="hidden" name="{{ $base }}[note]" value="{{ $row['note'] ?? '' }}">
+                    {{-- The note of the administration is never sent to the portal; it stays when the sheet is confirmed (P44). --}}
                     @if ($fixed && $severalChildren)
                         <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="{{ $base }}[all]" value="1" @checked($row === null || ! empty($row['all']))> {{ __('forms.contact_for_all') }}</label>
                     @elseif ($fixed)

@@ -194,6 +194,11 @@ Scopes `people:read` / `people:write`.
   and address (`street`, `postal_code`, `city`, `country` with two letters, e.g. `AT`). `GET /people/{id}` shows
   `address` and `legal_guardian` (id and name of the legal guardian, who also pays; `null` without one). **BREAKING
   0.44:** `legal_guardians` (a list) and `payer` are gone; up to 0.33 it had `families`.
+  `POST /people` also takes the `country` and custom fields as `fields` – an object of field id or exact name => value, checked
+  as by `PATCH /people/{id}/fields` (scope of the area of the field; nothing is created when one is wrong) – since package 09
+  (P43). Example: `{"first_name": "Kim", "last_name": "Ash", "country": "AT", "fields": {"Member since": "2027-03-01"}}`. A
+  `membership_type` creates the membership as an import does, **without a joining fee** (as for members who joined before); for a
+  new member who owes the fee create the person first and then the membership with `POST /people/{id}/memberships`.
 - Contact data: `GET|POST /people/{id}/contact-points` (`type` `email` or `phone`, `value`, `purposes`,
   `is_primary`), `DELETE /people/{id}/contact-points/{number}`. An e-mail address with `login` in `purposes` is a login address
   ([Login](login.md#who-may-log-in)); an address can be the login of one person only – a second one answers `422`. A
@@ -355,9 +360,11 @@ Scopes `events:read` / `events:write`.
   was. Since the feedback round 02e (**BREAKING**) `confirm: true` is required (422 without, the message names the
   consequences), the people registered get the message *Event cancelled* unless `notify` is `false`, and `dry_run: true`
   answers with `registrations`, `mails`, `letters` and `open_invoices` without changing anything. The answer has `event`,
-  `deposits_held`, `booking`, `mails_queued` and `letters_queued`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
+  `deposits_held`, `booking`, `mails_queued` and `letters_queued`. Package 09 (K2): `cancel_registrations: true` also cancels
+  the registrations still in the event and the open invoices with a credit note (with open invoices `finance:write` as well, 403
+  without); the answer names `registrations_cancelled` and `invoices_cancelled`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
-- `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`). With `status` `cancelled` an
+- `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
   recalculated. A participation that is cancelled, declined, attended or a no-show cannot be cancelled.
 - Offer a place out of turn: `POST /events/{id}/offers` with `person`, `role`, `until` (date) and `reason`

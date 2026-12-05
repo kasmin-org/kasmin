@@ -99,7 +99,11 @@ Robin zahlt insgesamt               150,00                      155,00
   den Mitgliedsbeitrag (5,00).
 - *Im Preis enthalten* ist **nie mehr als der Preis**: Ein reduzierter Platz um 3,00 mit 5,00 Beitrag kostet 3,00, alles davon
   Beitrag (Anzahlung 0,00, Beitrag 3,00). *Zusätzlich zum Preis* ist es immer der Beitrag der Art (3,00 + 5,00).
-- **Storno**: Die Zeile bleibt, solange die Rate nicht zurückgezahlt wird; mit einer erstattbaren ersten Rate geht sie mit ihr.
+- **Storno vor dem ersten Tag** (RL7, Paket 09): Die Mitgliedschaft wird gelöscht und ihre Zeile **fällt mit weg** – auch auf
+  einer ersten Rate, die nicht zurückgezahlt wird. Die Korrektur der Rechnung (vorgeschlagen unter *Automatisierungen*)
+  enthält die Rate ohne den Beitrag: aus einer Anzahlung von 50,00 + 5,00 wird 50,00.
+- **Storno am oder nach dem ersten Tag**: Die Mitgliedschaft galt, die Zeile bleibt, solange die Rate nicht zurückgezahlt wird;
+  mit einer erstattbaren ersten Rate geht sie mit ihr.
 - Den Beitrag einer Art ändern Sie unter *Mitgliedsarten*; schon verrechnete Zeilen bleiben.
 
 ## Die Zustimmung
@@ -120,6 +124,14 @@ hat der Mitgliedschaft für die Dauer zugestimmt (z. B. auf Papier)* sie genauso
 Die Liste **Mitglieder für die Dauer der Veranstaltung** (*Veranstaltungen → Listen*) zeigt alle in einer solchen Rolle: Name,
 Rolle, die Mitgliedschaft (Art, erster und letzter Tag – oder *schon Mitglied*), wann und von wem zugestimmt wurde, und den Text.
 Sie ersetzt die Papierliste; sie lässt sich wie jede Liste als PDF, XLSX oder CSV exportieren.
+
+**Zustimmung fehlt** (Review der Rollen, RL8; Paket 09): In Sonderfällen entsteht eine Mitgliedschaft ohne Zustimmung – die
+Jahresmitgliedschaft endet vor dem ersten Tag, die Rolle bekommt ihre Art erst nach den Anmeldungen, das Team meldet ohne den
+Haken *Die Person hat zugestimmt* an, ein angebotener Platz wird angenommen, die Rolle wird geändert. Die Liste zeigt dann in
+der Spalte *Zugestimmt am* den Hinweis *Zustimmung fehlt*. Fragen Sie die Person (oder ihre Erziehungsberechtigten) und tragen
+Sie die Zustimmung mit *Zustimmung eintragen* im Menü der Anmeldung ein (*Veranstaltungen → Teilnehmende*; REST `PATCH
+/participations/{id}` mit `membership_consent: true`, MCP `update_participation_status`): der Text der Art, jetzt, von Ihnen.
+Eine Bitte um Zustimmung im Portal oder per Mail gibt es noch nicht.
 
 ## In Listen und Zahlen ausblenden
 
@@ -159,4 +171,6 @@ Beitrag einer außerordentlichen Mitgliedschaft für die Dauer.
 3. Robin (kein Mitglied) meldet sich im öffentlichen Formular an, setzt das Häkchen und bestätigt die Adresse: Robin ist vom 10.
    bis 13. Juni Mitglied; die Anzahlungsrechnung enthält 50,00 + 5,00, der Restbetrag 95,00. Ann (Mitglied des Vereins) zahlt
    50,00 und 100,00 und bekommt keine Mitgliedschaft.
-4. Robin storniert am 11. Juni: Die Mitgliedschaft endet am 11. Juni. Hätte Robin im Mai storniert, wäre sie gelöscht worden.
+4. Robin storniert am 11. Juni: Die Mitgliedschaft endet am 11. Juni, der Beitrag von 5,00 bleibt auf der Anzahlungsrechnung.
+   Hätte Robin im Mai storniert, wäre die Mitgliedschaft gelöscht worden und die Korrektur der Anzahlungsrechnung enthielte 50,00
+   ohne den Beitrag.

@@ -77,7 +77,7 @@ class OrganisationSettingsPage extends SettingsPage
             Section::make(__('admin.settings.mail_layout'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(['md' => 2])->schema([
                 FileUpload::make('mail_logo')->label(__('admin.settings.mail_logo'))->disk('local')->directory(MailImages::DIRECTORY)->visibility('private')->acceptedFileTypes(MailImages::TYPES)->maxSize(1024)
                     ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::random(32).'.'.($file->getMimeType() === 'image/png' ? 'png' : ($file->getMimeType() === 'image/gif' ? 'gif' : 'jpg'))),
-                ColorPicker::make('mail_color')->label(__('admin.settings.mail_color'))->regex('/^#[0-9a-fA-F]{6}$/')->required(),
+                ColorPicker::make('mail_color')->label(__('admin.settings.mail_color'))->helperText(__('admin.settings.mail_color_hint'))->regex('/^#[0-9a-fA-F]{6}$/')->required(),
                 Textarea::make('mail_footer')->label(__('admin.settings.mail_footer'))->rows(3)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('mail_footer')),
             ]),
             Section::make(fn () => __(Children::used() ? 'admin.settings.families' : 'admin.settings.own_events'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([

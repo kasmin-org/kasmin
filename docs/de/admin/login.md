@@ -124,7 +124,7 @@ Die Anmeldemail enthält einen Link und einen Code:
   (*Anmeldelink senden*), die erste Anmeldung eines Kindes, die Erziehungsberechtigte einrichten, eine Registrierung über die API,
   Links, die am Server erzeugt werden. Ihr Betreff lautet *Anmelde-Link für demo.example.org*.
 - **Die Bestätigungsmail einer Registrierung** funktioniert genauso (Code im Betreff, nur im Browser der Registrierung; der Link
-  überall), und die Bestätigung meldet die Person an ([Registrierung](registration.md#eine-registrierung-bestätigen-familienkonto)).
+  überall), und die Bestätigung meldet die Person an ([Registrierung](registration.md#eine-registrierung-bestätigen-erziehungsberechtigte)).
 - **REST-API und MCP** melden sich mit API-Tokens an, nie mit Codes: Für sie ändert sich nichts. Eine öffentliche Registrierung über
   die API für eine Adresse, mit der sich schon jemand anmeldet, schickt die Anmeldemail nur mit dem Link.
 - **Beim Update** auf 02b: Codes aus Mails, die vorher verschickt wurden, gelten für ihre letzten Minuten wie bisher (sie sind an
@@ -255,7 +255,7 @@ erziehungsberechtigten Person, die Rechnungen eines Mitglieds, die Verwaltung ü
  Anmeldemail mit Link und Code, nur an diese Adresse          dieselbe Antwort für alle:
           │                                                   „Wenn diese Adresse bei uns bekannt ist, haben wir
           ▼                                                    Ihnen einen Anmeldelink und einen Code geschickt.“
- Link + Weiter, oder der Code (5 falsche Codes in 30 Minuten sperren den Code)    (es geht keine Mail hinaus)
+ Link + Weiter, oder der Code (5 falsche Codes in 30 Minuten sperren den Code)    (keine Anmeldemail; *)
           │
           ▼
  erneut geprüft: darf sich die Person jetzt anmelden? ── nein ──► „Dieser Anmeldelink ist abgelaufen oder wurde
@@ -296,7 +296,7 @@ Wegen:
 
 | Woher die Adresse kommt | Bestätigt |
 |---|---|
-| Registrierungsformular (*Registrierung (Familienkonto)*) | mit dem Link in der Bestätigungsmail, bevor die Person angelegt wird |
+| Registrierungsformular (*Registrierung (Erziehungsberechtigte)*) | mit dem Link in der Bestätigungsmail, bevor die Person angelegt wird |
 | Öffentliche Formulare (Anmeldung zu einer Veranstaltung, auch als Gast; Bewerbung; Newsletter) | mit dem Link in der Bestätigungsmail, bevor etwas gespeichert wird |
 | Änderung der eigenen Adresse im Portal | mit dem Link an die neue Adresse (24 Stunden gültig) |
 | Formular der Person in der Verwaltung | mit der ersten Anmeldung mit einem Code oder dem Link einer Anmeldemail |
@@ -334,10 +334,26 @@ unbekannte Adresse (keine Mail).
 ```
 Robin: robin@example.org (bestätigt)      + robin.neu@example.org vom Büro eingetragen (nicht bestätigt)
   Anmeldung mit robin@example.org         → Mail mit Code, angemeldet
-  Anmeldung mit robin.neu@example.org     → keine Mail (dieselbe Antwort wie bei einer unbekannten Adresse)
+  Anmeldung mit robin.neu@example.org     → keine Anmeldemail (dieselbe Antwort wie bei einer unbekannten Adresse; *)
   Robin ändert die Adresse im Portal      → Link an robin.neu@example.org → bestätigt → Anmeldung damit
 Kim:   kim@example.org (nicht bestätigt, importiert, Kim war noch nie angemeldet)
   Anmeldung mit kim@example.org           → Mail mit Code; die erste Anmeldung bestätigt sie
+```
+
+\* **Eine bekannte Adresse ohne Anmeldung bekommt einen Hinweis (P27).** Kennt Kasmin die Adresse (bei einer Person, die nicht
+anonymisiert ist), öffnet sie aber keine Anmeldung – ihr fehlt die Verwendung *Anmeldung*, z. B. nach dem Zusammenführen doppelter
+Einträge, oder sie ist eine weitere, noch nicht bestätigte Anmelde-Adresse –, geht eine kurze Mail an **diese Adresse**: *„Mit
+dieser Adresse ist keine Anmeldung möglich. Bitte verwenden Sie die Adresse, mit der Sie sich bisher angemeldet haben, oder wenden
+Sie sich an (Name der Organisation).“* Sie nennt weder die richtige Adresse noch die Person, geht höchstens **einmal pro Tag** und Adresse
+hinaus (Protokoll *login.no_login_address*) und nie, solange ein Update der Datenbank aussteht. Unbekannte Adressen bekommen
+nichts, und die Seite antwortet in jedem Fall gleich – niemand erfährt daraus, ob eine Adresse bekannt ist.
+
+```
+Anmeldung mit alt@example.org (nur „Informationen“, z. B. von einem doppelten Eintrag übernommen)
+  10:00  → Hinweis an alt@example.org, Seite: „Wenn diese Adresse bei uns bekannt ist, …“
+  10:05  → keine weitere Mail, gleiche Seite
+  am nächsten Tag → wieder ein Hinweis
+Anmeldung mit niemand@example.org (unbekannt) → keine Mail, gleiche Seite
 ```
 
 Ist das alte Postfach verloren (oder übernommen), sperrt eine Administratorin oder ein Administrator die Anmeldung, ersetzt die
@@ -561,7 +577,7 @@ Rollen** ([Rollen](roles.md)).
   letzte Anmeldung zählt. Die E-Mail-Adressen des doppelten Eintrags gehen **ohne die Verwendung *Anmeldung*** (und als nicht
   bestätigt) zur behaltenen Person: Ein Eintrag, den jemand anderer angelegt hat – z. B. eine Registrierung mit dem Namen der Person –,
   darf nie zu einem Weg in die behaltene Person werden. Meldet sich die Person mit so einer Adresse an, setzen Sie *Anmeldung* im
-  Formular der Person wieder. Ein Zusammenführen gibt weiterhin nie mehr Rechte ([Anmeldung](registration.md#doppelte-einträge)).
+  Formular der Person wieder; bis dahin bekommt eine Anmeldung damit nur den Hinweis oben. Ein Zusammenführen gibt weiterhin nie mehr Rechte ([Anmeldung](registration.md#doppelte-einträge)).
 
 ## Vorteile
 

@@ -83,19 +83,26 @@ subgroups.
 *Administration → Roles* (administrators only): access per area – none, view or edit – and own roles, each with a name of
 its own (two roles cannot have the same name). Defaults:
 
-| Area | Administrator | Board | Treasurer | Safety officer | Camp leader | Auditor | Auditor with audit log |
-|---|---|---|---|---|---|---|---|
-| People, legal guardians, groups | edit | edit | view | view | view | – | – |
-| Events and participants | edit | edit | prices only | view | edit | view | view |
-| Forms | edit | edit | – | – | – | – | – |
-| Finance | edit | edit | edit | – | – | view | view |
-| Mailings and mail log | edit | edit | – | – | – | – | – |
-| Mail accounts and senders | edit | – | – | – | – | – | – |
-| Automations | edit | edit | – | – | – | – | – |
-| Settings | edit | edit | invoice and accounting settings | – | – | – | – |
-| Privacy and consents | edit | edit | – | – | – | – | – |
-| Safety sheets and health data | edit | – | – | edit | – | – | – |
-| Audit log | edit | – | – | – | – | – | view (*Finance and accounting*) |
+| Area | Administrator | Board | Treasurer | Safety officer | Camp leader | Auditor | Auditor with audit log | Event organiser |
+|---|---|---|---|---|---|---|---|---|
+| People, legal guardians, groups | edit | edit | view | view | view | – | – | view (own events) |
+| Events and participants | edit | edit | prices only | view | edit | view | view | edit (own events, may create them) |
+| Forms | edit | edit | – | – | – | – | – | – |
+| Finance | edit | edit | edit | – | – | view | view | – |
+| Mailings and mail log | edit | edit | – | – | – | – | – | – |
+| Mail accounts and senders | edit | – | – | – | – | – | – | – |
+| Automations | edit | edit | – | – | – | – | – | – |
+| Settings | edit | edit | invoice and accounting settings | – | – | – | – | – |
+| Privacy and consents | edit | edit | – | – | – | – | – | – |
+| Safety sheets and health data | edit | – | – | edit | – | – | – | – |
+| Audit log | edit | – | – | – | view (*Events and registrations*, own events, timeline only) | – | view (*Finance and accounting*) | – |
+
+The column **Event organiser** counts for **own events only** ([below](#own-events-only)) and may create events
+(*May create own events*, [delegation](#create-own-events-delegation)). Example: the leader of the drama group has the role. She
+enters the rehearsal weekend in March with herself as organiser, edits it and sees its 14 participants and their legal
+guardians (*People: view*, only these). The summer camp, which she does not organise, she does not see; nor safety sheets,
+invoices or mailings. To see the health data of her participants she additionally needs *Safety* in the role and the role for
+the event (*Person → Roles → Event*) – being the organiser is not enough for that.
 
 Only administrators, whatever permissions a role has: roles, API tokens, webhooks, system status, public address, time
 zone and AI settings, and the emergency lock of a login.

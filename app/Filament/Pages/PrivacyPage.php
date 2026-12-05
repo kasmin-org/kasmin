@@ -85,6 +85,7 @@ class PrivacyPage extends Page
             'requests' => $privacy->openRequests(),
             'person' => $person,
             'plan' => $person !== null ? $privacy->plan($person) : null,
+            'refused' => $person !== null ? $privacy->refusals($person) : [],
             'retention' => $privacy->retentionPlan(),
             'years' => Settings::get('retention_safety_years'),
         ];

@@ -18,8 +18,10 @@ use App\Support\Events\Divisions;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
+use App\Support\People\Children;
 use App\Support\Reports\Statistics;
 use App\Support\Settings;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -271,6 +273,20 @@ class ParticipantRolesTest extends TestCase
             ->call('create')->assertHasNoFormErrors();
         $role = Event::query()->where('title', 'Quest')->sole()->roles()->sole();
         $this->assertSame(['Kitchen team', 'kitchen_team', 'team', 'admin'], [$role->name, $role->role_key, $role->kind, $role->registered_by]);
+    }
+
+    /** P42: without children and legal guardians the form offers no templates a legal guardian registers. */
+    public function test_without_children_the_form_offers_no_templates_of_children(): void
+    {
+        $this->assertSame(['Child', 'Junior counsellor', 'Team', 'Guest'], array_values(EventRole::offeredTemplates()));
+        Children::set(false, 'test');
+        $this->assertSame(['staff' => 'Team', 'guest' => 'Guest'], EventRole::offeredTemplates());
+        $this->actingAs($this->admin);
+        $page = Livewire::test(CreateEvent::class);
+        $item = (string) array_key_first((array) $page->get('data.roles'));
+        $page->assertFormFieldExists("roles.{$item}.template", fn (Select $field) => array_keys($field->getOptions()) === ['staff', 'guest']);
+        // Older clients may still name the template by its key.
+        $this->assertSame('Child', EventRole::templateName('child'));
     }
 
     public function test_rest_creates_and_changes_roles_by_name_id_or_template(): void

@@ -78,6 +78,9 @@ class PeopleImporter
     /** @var array<string, int> legal guardians created or found during the import (ids), by guardian key – kept between the blocks */
     private array $guardians = [];
 
+    /** @var array<string, int> the legal guardian chosen for each family of the file (review 0.44, 12A) – kept between the blocks */
+    private array $familyGuardians = [];
+
     /** Rows imported in one transaction: a block is done or not at all (0.45). */
     public const BLOCK = 25;
 
@@ -209,7 +212,7 @@ class PeopleImporter
             'created_by_id' => auth()->id(), 'api_token_id' => ApiContext::token()?->id,
             'stats' => ['rows' => count($rows), 'done' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []],
             // Personal data only until the import is done (MI09): encrypted, removed with the last block.
-            'pending' => ['rows' => $rows, 'locale' => $locale, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'without_family' => 0,
+            'pending' => ['rows' => $rows, 'locale' => $locale, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'family_guardians' => [], 'without_family' => 0,
                 // for the audit log of the blocks only (the way never decides anything)
                 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api'],
         ]);
@@ -387,6 +390,10 @@ class PeopleImporter
         $locale = (string) ($pending['locale'] ?? 'de');
         $this->batch = $batch;
         $this->guardians = array_map(intval(...), (array) ($pending['guardians'] ?? []));
+        $this->familyGuardians = [];
+        foreach ((array) ($pending['family_guardians'] ?? []) as $family => $id) {
+            $this->familyGuardians[(string) $family] = is_numeric($id) ? (int) $id : 0;
+        }
         $this->rowsWithoutFamily = (int) ($pending['without_family'] ?? 0);
         $from = (int) ($stats['done'] ?? 0);
         $to = min(count($rows), $from + self::BLOCK);
@@ -410,6 +417,7 @@ class PeopleImporter
         $stats['done'] = $to;
         if ($to < count($rows)) {
             $pending['guardians'] = $this->guardians;
+            $pending['family_guardians'] = $this->familyGuardians;
             $pending['without_family'] = $this->rowsWithoutFamily;
             $batch->forceFill(['stats' => $stats, 'pending' => $pending])->save();
 
@@ -521,7 +529,12 @@ class PeopleImporter
         // The address of an adult is its login address (0.34), unless another person logs in with it already.
         $this->contacts($person, $isChild ? null : ($row['email'] ?? null), $row['phone'] ?? null, $isChild ? ['emergency'] : ['login', 'information', 'invoices']);
         if ($isChild) {
+            $given = $this->familyFirst($row, $given);
             $guardian = $this->guardian($row, $given[0]);
+            $family = isset($row['family']) && is_scalar($row['family']) ? (string) $row['family'] : null;
+            if ($family !== null) {
+                $this->familyGuardians[$family] ??= $guardian->id;
+            }
             try {
                 app(Guardianships::class)->add($person, $guardian, 'import');
                 if ($address !== [] && $guardian->street === null && $guardian->city === null) {
@@ -559,15 +572,53 @@ class PeopleImporter
         return $created;
     }
 
+    /**
+     * Review 0.44, 12A: the legal guardians of the rows of one family in another order (row 1: Alex, Sam; row 2: Sam, Alex)
+     * – the guardian already chosen for the family comes first, so that the children get the same one (one family, sibling
+     * discount) and the other becomes the emergency contact. Without a family, or a guardian not chosen yet, the order of the
+     * row stays.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  list<int>  $given
+     * @return non-empty-list<int>
+     */
+    private function familyFirst(array $row, array $given): array
+    {
+        $family = isset($row['family']) && is_scalar($row['family']) ? (string) $row['family'] : null;
+        $chosen = $family !== null ? ($this->familyGuardians[$family] ?? null) : null;
+        if ($chosen !== null) {
+            foreach ($given as $index => $n) {
+                if ($index > 0 && ($this->guardians[$this->guardianKey($row, $n, $family)] ?? null) === $chosen) {
+                    return [$n, ...array_values(array_diff($given, [$n]))];
+                }
+            }
+        }
+
+        return $given !== [] ? $given : [1];
+    }
+
+    /**
+     * What identifies a legal guardian of the file: its e-mail address, else its name within the family of the row (the column
+     * "family", or the one Kasmin found by e-mail or phone) – two families can have a legal guardian of the same name (0.33.1).
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function guardianKey(array $row, int $n, string $family): string
+    {
+        $text = fn (string $key): string => isset($row[$key]) && is_scalar($row[$key]) ? trim((string) $row[$key]) : '';
+        $email = Str::lower($text("guardian{$n}_email"));
+        $last = $text("guardian{$n}_last_name") !== '' ? $text("guardian{$n}_last_name") : $text('last_name');
+
+        return $email !== '' ? 'mail:'.$email : 'name:'.Str::lower($text("guardian{$n}_first_name").'|'.$last.'|'.$family);
+    }
+
     /** @param  array<string, mixed>  $row */
     private function guardian(array $row, int $n): Person
     {
         $first = trim((string) ($row["guardian{$n}_first_name"] ?? ''));
         $last = trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'];
         $email = Str::lower(trim((string) ($row["guardian{$n}_email"] ?? '')));
-        // Without an e-mail address the name is the same person only within the family of the row (the column "family", or
-        // the one Kasmin found by e-mail or phone): two families can have a legal guardian of the same name (0.33.1).
-        $key = $email !== '' ? 'mail:'.$email : 'name:'.Str::lower($first.'|'.$last.'|'.($row['family'] ?? 'row-'.(++$this->rowsWithoutFamily)));
+        $key = $this->guardianKey($row, $n, isset($row['family']) && is_scalar($row['family']) ? (string) $row['family'] : 'row-'.(++$this->rowsWithoutFamily));
         // Between two blocks (minutes with the cron job) the person may have been anonymised: then not again (review after 0.45).
         if (isset($this->guardians[$key]) && ($known = Person::query()->whereNull('anonymised_at')->find($this->guardians[$key])) !== null) {
             return $known;

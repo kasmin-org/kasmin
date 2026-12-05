@@ -90,19 +90,27 @@ eine Gruppe schließt ihre Untergruppen ein.
 *Administration → Rollen* (nur Administratorinnen und Administratoren): Zugriff pro Bereich – kein Zugriff, ansehen oder bearbeiten –
 und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht denselben Namen haben). Voreinstellung:
 
-| Bereich | Administration | Vorstand | Finanzen | Sicherheitsdaten | Lagerleitung | Rechnungsprüfung | Rechnungsprüfung mit Protokoll |
-|---|---|---|---|---|---|---|---|
-| Personen, Erziehungsberechtigte, Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – | – |
-| Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen | ansehen |
-| Formulare | bearbeiten | bearbeiten | – | – | – | – | – |
-| Finanzen | bearbeiten | bearbeiten | bearbeiten | – | – | ansehen | ansehen |
-| Aussendungen und Mailprotokoll | bearbeiten | bearbeiten | – | – | – | – | – |
-| Mailkonten und Absender | bearbeiten | – | – | – | – | – | – |
-| Automatisierungen | bearbeiten | bearbeiten | – | – | – | – | – |
-| Einstellungen | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – | – |
-| Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – | – |
-| Sicherheitsblätter und Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – | – |
-| Protokoll | bearbeiten | – | – | – | – | – | ansehen (*Finanzen und Buchhaltung*) |
+| Bereich | Administration | Vorstand | Finanzen | Sicherheitsdaten | Lagerleitung | Rechnungsprüfung | Rechnungsprüfung mit Protokoll | Veranstalter:in |
+|---|---|---|---|---|---|---|---|---|
+| Personen, Erziehungsberechtigte, Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – | – | ansehen (nur eigene) |
+| Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen | ansehen | bearbeiten (nur eigene, darf sie anlegen) |
+| Formulare | bearbeiten | bearbeiten | – | – | – | – | – | – |
+| Finanzen | bearbeiten | bearbeiten | bearbeiten | – | – | ansehen | ansehen | – |
+| Aussendungen und Mailprotokoll | bearbeiten | bearbeiten | – | – | – | – | – | – |
+| Mailkonten und Absender | bearbeiten | – | – | – | – | – | – | – |
+| Automatisierungen | bearbeiten | bearbeiten | – | – | – | – | – | – |
+| Einstellungen | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – | – | – |
+| Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – | – | – |
+| Sicherheitsblätter und Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – | – | – |
+| Protokoll | bearbeiten | – | – | – | ansehen (*Veranstaltungen und Anmeldungen*, eigene Veranstaltungen, nur im Verlauf) | – | ansehen (*Finanzen und Buchhaltung*) | – |
+
+Die Spalte **Veranstalter:in** gilt **nur für eigene Veranstaltungen** ([unten](#nur-eigene-veranstaltungen)) und darf
+Veranstaltungen anlegen (*Darf eigene Veranstaltungen anlegen*, [Delegieren](#eigene-veranstaltungen-anlegen-delegieren)).
+Beispiel: Die Leiterin der Theatergruppe hat die Rolle. Sie legt das Probenwochenende im März mit sich als veranstaltender
+Person an, bearbeitet es und sieht seine 14 Teilnehmenden und deren Erziehungsberechtigte (*Personen: ansehen*, nur diese). Das
+Sommerlager, das sie nicht veranstaltet, sieht sie nicht; ebenso keine Sicherheitsblätter, Rechnungen oder Aussendungen. Für die
+Gesundheitsdaten ihrer Teilnehmenden braucht sie zusätzlich *Sicherheitsdaten* in der Rolle und die Rolle für die Veranstaltung
+(*Person → Rollen → Veranstaltung*) – veranstaltende Person zu sein genügt dafür nicht.
 
 Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle hat: Rollen, API-Tokens, Webhooks, Systemstatus,
 öffentliche Adresse, Zeitzone und KI-Einstellungen und die Notfall-Sperre einer Anmeldung.

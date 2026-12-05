@@ -167,7 +167,50 @@ class TemplateEditorTest extends TestCase
         $this->assertStringContainsString('background:#0055aa', $html);
         $this->assertStringContainsString('&lt;b&gt;Street 1&lt;/b&gt;', $html);
         Settings::set('mail_color', 'red;} body{display:none');
-        $this->assertSame('#1da029', Composer::colour());
+        $this->assertSame('#187f22', Composer::colour());
+    }
+
+    /**
+     * Package 09 (WCAG 2.2 AA): the standard colour of the buttons has a contrast of at least 4.5:1 with their white text; the
+     * old standard stored by an installation becomes the new one, a colour of one's own stays.
+     */
+    public function test_the_standard_colour_of_the_buttons_is_readable_and_replaces_the_old_one(): void
+    {
+        $this->assertGreaterThanOrEqual(4.5, self::contrast(Composer::COLOUR, '#ffffff'));
+        $this->assertLessThan(4.5, self::contrast('#1da029', '#ffffff'));
+        $this->assertSame(Composer::COLOUR, Composer::colour());
+        $html = app(Composer::class)->layout('S', '<p><a href="https://example.org">Go</a></p>', 'en', null);
+        $this->assertStringContainsString('background:'.Composer::COLOUR, $html);
+
+        $migration = require database_path('migrations/2028_01_30_000300_darker_mail_button_colour.php');
+        if (! is_object($migration) || ! method_exists($migration, 'up')) {
+            $this->fail('no migration');
+        }
+        Settings::set('mail_color', '#1DA029');
+        $migration->up();
+        Settings::flush();
+        $this->assertSame('#187f22', Settings::get('mail_color'));
+        Settings::set('mail_color', '#0055aa');
+        $migration->up();
+        Settings::flush();
+        $this->assertSame('#0055aa', Settings::get('mail_color'));
+    }
+
+    /** The contrast ratio of two colours as WCAG 2.2 defines it. */
+    private static function contrast(string $a, string $b): float
+    {
+        $luminance = function (string $hex): float {
+            $sum = 0.0;
+            foreach ([[0, 0.2126], [2, 0.7152], [4, 0.0722]] as [$at, $weight]) {
+                $c = hexdec(substr(ltrim($hex, '#'), $at, 2)) / 255;
+                $sum += $weight * ($c <= 0.04045 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4);
+            }
+
+            return $sum;
+        };
+        [$light, $dark] = [max($luminance($a), $luminance($b)), min($luminance($a), $luminance($b))];
+
+        return ($light + 0.05) / ($dark + 0.05);
     }
 
     public function test_the_list_of_people_for_the_preview_is_narrowed_by_typing(): void

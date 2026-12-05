@@ -12,6 +12,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
 use App\Support\Mail\PrintJobs;
+use App\Support\System\Docs;
 use App\Support\System\TimeBudget;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -236,11 +237,15 @@ class LetterResource extends Resource
     }
 
     /** @return list<Field> the choice of the sheet of labels (and of the part, for more than fit in one PDF) */
-    public static function labelFields(int $count = 0, ?int $per = null): array
+    public static function labelFields(int $count = 0, ?int $per = null, bool $people = false): array
     {
         return [...self::partField($count, $per),
             Select::make('layout')->label(__('letters.labels.sheet'))->options(Labels::options())->default('3x8')->required(),
             TextInput::make('start')->label(__('letters.labels.start'))->helperText(__('letters.labels.start_hint'))->integer()->minValue(1)->maxValue(24)->default(1),
+            // Review 0.36, B3: one label per address (labels of people only; a letter needs its own envelope).
+            ...($people ? [Toggle::make('merge')->label(__('letters.labels.merge'))->helperText(__('letters.labels.merge_hint'))->default(false)
+                ->hintAction(Action::make('merge_help')->label(__('letters.labels.merge_help'))->icon('heroicon-m-question-mark-circle')
+                    ->url(Docs::url('admin/letters').(app()->getLocale() === 'de' ? '#4-adressetiketten' : '#4-address-labels'), shouldOpenInNewTab: true))] : []),
         ];
     }
 

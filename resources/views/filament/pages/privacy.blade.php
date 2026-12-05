@@ -20,12 +20,19 @@
             <ul class="mb-3 text-sm">
                 @foreach ($plan['keep'] as $what => $k)<li>{{ __('privacy.items.'.$what) }}: {{ $k['count'] }} – {{ $k['reason'] }}</li>@endforeach
             </ul>
-            <label class="block text-sm">{{ __('privacy.reason') }}
-                <input type="text" wire:model="reason" maxlength="200" class="mt-1 block w-full rounded-lg border-gray-300 dark:bg-white/5">
-            </label>
-            <div class="mt-3">
-                <x-filament::button color="danger" wire:click="anonymise" wire:confirm="{{ __('privacy.confirm') }}">{{ __('privacy.anonymise') }}</x-filament::button>
-            </div>
+            @if ($refused !== [])
+                {{-- Review 0.44, 4B: e.g. a legal guardian of children – the message names them and the way. --}}
+                <div class="rounded-lg border border-danger-600 p-3 text-sm" role="alert" data-privacy-refused>
+                    @foreach ($refused as $why)<p>{{ $why }}</p>@endforeach
+                </div>
+            @else
+                <label class="block text-sm">{{ __('privacy.reason') }}
+                    <input type="text" wire:model="reason" maxlength="200" class="mt-1 block w-full rounded-lg border-gray-300 dark:bg-white/5">
+                </label>
+                <div class="mt-3">
+                    <x-filament::button color="danger" wire:click="anonymise" wire:confirm="{{ __('privacy.confirm') }}">{{ __('privacy.anonymise') }}</x-filament::button>
+                </div>
+            @endif
         </x-filament::section>
     @endif
 

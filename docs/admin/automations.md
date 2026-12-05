@@ -138,8 +138,8 @@ Installed with the standard content, **switched off** except *Payment reminders*
 | Correct invoices | credit note and new invoice where an issued invoice no longer fits; **active** | daily · approval |
 | Release places of unpaid invoices | cancels places still unpaid some days (default 14) after the last reminder | daily · approval |
 | Membership fees | yearly membership fees per paying person | by button · approval |
-| Safety sheet reminders | families with a missing or unconfirmed safety sheet, every 7 days, at most 4 times, for events in the next 60 days; then a "still missing" notification to the team | daily 18:00 · approval |
-| Information before the event | template *Event information* to all families | 14 days before · approval |
+| Safety sheet reminders | participants (or their legal guardians) with a missing or unconfirmed safety sheet, every 7 days, at most 4 times, for events in the next 60 days; then a "still missing" notification to the team | daily 18:00 · approval |
+| Information before the event | template *Event information* to all participants (or their legal guardians) | 14 days before · approval |
 | Close the event | registered participants become "attended" | 1 day after · approval |
 | Notice: child turns 14 | one notification per child to the team | daily 07:00 · automatic |
 

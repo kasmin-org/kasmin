@@ -124,10 +124,13 @@ class SafetySheetTest extends TestCase
         $this->assertSame(['Alex Grand'], $guardian->emergencyContacts()->pluck('name')->all(), 'empty rows are left out');
         $this->get('/portal/emergency-contacts')->assertOk()->assertSee('Alex Grand');
 
-        // A note the administration wrote stays when the person saves the contacts again in the portal.
+        // A note the administration wrote is for the administration only (P44): the portal neither shows nor changes it, and it
+        // stays when the person saves the contacts again – also with a changed phone number; a note sent along is ignored.
         $guardian->emergencyContacts()->update(['note' => 'Only in the afternoon']);
-        $this->get('/portal/emergency-contacts')->assertSeeHtml('value="Only in the afternoon"');
-        $this->post('/portal/emergency-contacts', ['contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234', 'note' => 'Only in the afternoon']]])->assertRedirect('/portal');
+        $this->get('/portal/emergency-contacts')->assertOk()->assertDontSee('Only in the afternoon')->assertDontSeeHtml('[note]');
+        $this->post('/portal/emergency-contacts', ['contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 999', 'note' => 'Changed in the portal'], ['name' => 'Pat New', 'phone' => '+43 1 555', 'note' => 'Mine']]])->assertRedirect('/portal');
+        $this->assertSame(['Only in the afternoon', null], $guardian->emergencyContacts()->orderBy('sort')->pluck('note')->all());
+        $this->post('/portal/emergency-contacts', ['contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234']]])->assertRedirect('/portal');
         $this->assertSame(['Only in the afternoon'], $guardian->emergencyContacts()->pluck('note')->all());
 
         $forms = app(Forms::class);
@@ -145,6 +148,31 @@ class SafetySheetTest extends TestCase
         // The own contacts of the child come after the legal guardians; a contact entered twice appears once.
         app(EmergencyContacts::class)->replace($child, [['name' => 'alex grand', 'phone' => '+43 1 234'], ['name' => 'Pat Neighbour', 'phone' => '+43 1 555']], 'test');
         $this->assertSame(['Robin Example', 'alex grand', 'Pat Neighbour'], array_column($forms->emergencyContacts($child), 'name'));
+    }
+
+    /**
+     * Review 0.44, 10A: the phone number stays required. A stored contact without one (the change to one legal guardian made the
+     * other one a contact with an e-mail address only) is a task on the start page of the portal and is marked on the page,
+     * which asks for the number when the contacts are saved again.
+     */
+    public function test_a_contact_without_a_phone_number_is_asked_for_it(): void
+    {
+        [$user, $child] = $this->family();
+        $child->emergencyContacts()->create(['name' => 'Sam Example', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'sort' => 0]);
+
+        $this->actingAs($user)->get('/portal')->assertOk()->assertSee('Please add the phone number of the emergency contact Sam Example');
+        $this->get('/portal/emergency-contacts')->assertOk()->assertSee('Please add a phone number: an emergency contact needs one.')
+            ->assertSeeHtml('aria-describedby="children_'.$child->public_id.'_0_phone_missing"');
+        $this->from('/portal/emergency-contacts')->post('/portal/emergency-contacts', [
+            'contacts' => [], 'children' => [$child->public_id => [['name' => 'Sam Example', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org']]],
+        ])->assertRedirect('/portal/emergency-contacts')->assertSessionHasErrors('children.'.$child->public_id.'.0.phone');
+        $this->assertSame('sam@example.org', $child->emergencyContacts()->sole()->email, 'nothing is lost');
+
+        $this->post('/portal/emergency-contacts', [
+            'contacts' => [], 'children' => [$child->public_id => [['name' => 'Sam Example', 'relation' => 'legal guardian', 'phone' => '+43 1 777', 'email' => 'sam@example.org']]],
+        ])->assertRedirect('/portal');
+        $this->get('/portal')->assertOk()->assertDontSee('Please add the phone number');
+        $this->get('/portal/emergency-contacts')->assertOk()->assertDontSee('Please add a phone number');
     }
 
     public function test_guardian_fills_in_and_confirms_in_the_portal(): void

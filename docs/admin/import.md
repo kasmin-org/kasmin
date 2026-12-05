@@ -143,6 +143,12 @@ A legal guardian **without an e-mail address** is the same person only within on
 key, or of a family found by e-mail or phone. Otherwise each row gets its own person; two people of the same name then
 appear under *People → Duplicates* and can be merged there if they are the same person.
 
+**Legal guardians in another order** (review 0.44, 12A; package 09): rows of one family often name the two legal guardians in
+another order – row 1 *Alex, Sam*, row 2 *Sam, Alex*. An e-mail address or phone of a legal guardian joins the rows whichever
+column it is in, and the legal guardian chosen for the family first comes first in the later rows too: both children get Alex
+(one family, sibling discount), and Sam becomes the emergency contact of both. Without a family, or in another family, the order
+of the row counts.
+
 ## Webling
 
 The wizard and the command line read members and their member groups through the Webling API. The groups become

@@ -5,6 +5,7 @@ namespace App\Support\Privacy;
 use App\Models\AutomationRun;
 use App\Models\Consent;
 use App\Models\ContactPoint;
+use App\Models\EmergencyContact;
 use App\Models\Form;
 use App\Models\FormResponse;
 use App\Models\IncomingMail;
@@ -56,7 +57,8 @@ class Privacy
                 'form_responses' => FormResponse::query()->where('person_id', $person->id)->count(),
                 'mails' => OutgoingMail::query()->where('person_id', $person->id)->count(),
                 'family_links' => $person->guardians()->count() + $person->wards()->count(),
-                'emergency_contacts' => $person->emergencyContacts()->count(),
+                // Its own contacts and those made from it at children (8B).
+                'emergency_contacts' => $person->emergencyContacts()->count() + EmergencyContact::query()->where('from_person_id', $person->id)->count(),
                 'groups' => $person->groups()->count(),
                 'person_fields' => app(PersonFields::class)->countFor($person),
             ],
@@ -88,12 +90,14 @@ class Privacy
     public function anonymise(Person $person, string $reason): void
     {
         $reason = TrimInput::text($reason); // the page binds it to a plain Livewire property, which TrimStrings skips (package 07)
-        if ($person->activeRoleKeys() !== []) {
-            throw new \RuntimeException(__('privacy.has_roles'));
+        $refused = $this->refusals($person);
+        if ($refused !== []) {
+            throw new \RuntimeException($refused[0]);
         }
         $letters = [];
         $children = [];
-        DB::transaction(function () use ($person, $reason, &$letters, &$children) {
+        $orphans = [];
+        DB::transaction(function () use ($person, $reason, &$letters, &$children, &$orphans) {
             $plan = $this->plan($person);
             $this->redact($person);
             $person->contactPoints()->delete();
@@ -111,6 +115,7 @@ class Privacy
             $children = DB::table('guardianships')->where('guardian_id', $person->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all();
             DB::table('guardianships')->where('child_id', $person->id)->orWhere('guardian_id', $person->id)->delete();
             $person->emergencyContacts()->delete();
+            $orphans = $this->removeAsEmergencyContact($person);
             DB::table('group_memberships')->where('person_id', $person->id)->delete(); // also ended ones
             Permissions::forget();
             DB::table('calendar_links')->where('person_id', $person->id)->delete(); // the personal calendar feed (V14)
@@ -124,11 +129,58 @@ class Privacy
             Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_done', 'granted' => true, 'source' => 'admin']);
             Audit::record('privacy.anonymised', $person, null, ['reason' => $reason, 'deleted' => $plan['delete'], 'kept' => array_map(fn ($k) => $k['count'], $plan['keep'])]);
         });
+        // 8B: the administration hears which children lost an emergency contact – without the name of the anonymised person.
+        foreach ($orphans as $child) {
+            $guardian = Guardianships::guardianOf($child);
+            app(Notifier::class)->event('safety_updates', (string) __($guardian !== null ? 'privacy.contact_removed' : 'privacy.contact_removed_alone',
+                ['child' => $child->fullName(), 'guardian' => $guardian?->fullName()]), url('/admin/people/'.$child->id));
+        }
         // Letters PDFs in the background (0.46, review) with letters of the person: their files go now, not after a day.
         app(PrintJobs::class)->forgetLetters($letters);
         // The same for camp folders in the background with the page of the person (0.49): name and health data – and with the
         // pages of their children, which name the legal guardian with phone and e-mail (review before 0.49).
         app(CampFolderJobs::class)->forgetPeople([(int) $person->id, ...$children]);
+    }
+
+    /**
+     * Review 0.44, 8B: the emergency contacts made from the person (e.g. as the other legal guardian) go from the children –
+     * they would name a person that no longer exists. Returns the children that lost one.
+     *
+     * @return list<Person>
+     */
+    private function removeAsEmergencyContact(Person $person): array
+    {
+        $contacts = EmergencyContact::query()->where('from_person_id', $person->id)->with('person')->get();
+        $children = [];
+        foreach ($contacts as $contact) {
+            if ($contact->person !== null && $contact->person->anonymised_at === null) {
+                $children[$contact->person->id] = $contact->person;
+            }
+            $contact->delete();
+        }
+
+        return array_values($children);
+    }
+
+    /**
+     * Why the person cannot be anonymised now – the same for the admin interface, REST and MCP: an active role, or children it
+     * is still the legal guardian of (review 0.44, 4B: they would be left without one; the administration first gives them
+     * another legal guardian). The message names the children and the way.
+     *
+     * @return list<string>
+     */
+    public function refusals(Person $person): array
+    {
+        $refused = [];
+        if ($person->activeRoleKeys() !== []) {
+            $refused[] = (string) __('privacy.has_roles');
+        }
+        $children = $person->wards()->whereNull('people.anonymised_at')->orderBy('people.first_name')->orderBy('people.id')->get();
+        if ($children->isNotEmpty()) {
+            $refused[] = trans_choice('privacy.has_children', $children->count(), ['names' => $children->map(fn (Person $c) => $c->fullName())->implode(', ')]);
+        }
+
+        return $refused;
     }
 
     /** Removes the name and other personal data from records that do not belong to the person directly. */

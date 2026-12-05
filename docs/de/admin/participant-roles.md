@@ -17,7 +17,7 @@ Veranstaltung „Visionssuche 2027“
 
 | Feld | Bedeutung |
 |---|---|
-| **Vorlage** (nur neue Rollen) | füllt Name, Art, *Anmeldung durch* und *Zählt als Geschwisterkind* aus wie bei den Rollen früherer Versionen: *Kind*, *Nachwuchs-Betreuung*, *Team*, *Gast*. Danach ist alles änderbar. |
+| **Vorlage** (nur neue Rollen) | füllt Name, Art, *Anmeldung durch* und *Zählt als Geschwisterkind* aus wie bei den Rollen früherer Versionen: *Kind*, *Nachwuchs-Betreuung*, *Team*, *Gast*. Danach ist alles änderbar. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, werden *Kind* und *Nachwuchs-Betreuung* (Anmeldung durch die erziehungsberechtigte Person) nicht angeboten. |
 | **Name** | frei, höchstens 100 Zeichen, innerhalb der Veranstaltung eindeutig (ohne Rücksicht auf Groß- und Kleinschreibung). Steht im Portal, auf der öffentlichen Seite, in Listen, Mails (`{{ registration.role }}`), Rechnungen und in der API. |
 | **Art der Rolle** | *Teilnahme*, *Betreuung* oder *Team* – was Kasmin mit der Rolle macht, siehe unten. |
 | **Plätze**, **Reserveplätze** | wie bisher: leer = unbegrenzt; die Warteliste beginnt, wenn die buchbaren Plätze (Plätze − Reserveplätze) vergeben sind. |

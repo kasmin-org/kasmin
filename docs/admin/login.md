@@ -118,7 +118,7 @@ The login mail carries a link and a code:
   the first login of a child set up by a legal guardian, a sign-up through the API, links created on the server. Their subject is
   *Login link for demo.example.org*.
 - **The confirmation mail of a sign-up** works the same way (code in the subject, only in the browser that signed up; the link
-  anywhere), and confirming logs the person in ([Registration](registration.md#confirming-a-sign-up-family-account)).
+  anywhere), and confirming logs the person in ([Registration](registration.md#confirming-a-sign-up-legal-guardians)).
 - **REST API and MCP** log in with API tokens, never with codes: nothing changes for them. A public sign-up through the API for an
   address that already logs in sends the login mail with the link only.
 - **During the update** to 02b: codes of mails sent before it work for their last minutes as before (they have no binding).
@@ -242,7 +242,7 @@ guardian, the invoices of a member, the admin interface of a role (see [The port
           ▼                                                                  ▼
  login mail with link and code, only to this address          the same answer for everybody:
           │                                                   "If we know this address, we have sent you
-          ▼                                                    a login link and a code." (no mail is sent)
+          ▼                                                    a login link and a code." (no login mail; *)
  link + Continue, or the code (5 wrong codes in 30 minutes block the code)
           │
           ▼
@@ -283,7 +283,7 @@ An address is **confirmed** when Kasmin knows that the person reads the mails of
 
 | Where the address comes from | Confirmed |
 |---|---|
-| Sign-up form (*Sign-up (family account)*) | by the link in the confirmation mail, before the person is created |
+| Sign-up form (*Sign-up (legal guardians)*) | by the link in the confirmation mail, before the person is created |
 | Public forms (register for an event, also as a guest; application; newsletter) | by the link in the confirmation mail, before anything is stored |
 | Change of the own address in the portal | by the link to the new address (valid 24 hours) |
 | Person form of the admin interface | with the first login with a code or the link of a login mail |
@@ -319,10 +319,25 @@ confirmed yet*; the login page answers it as an unknown address (no mail).
 ```
 Robin: robin@example.org (confirmed)      + robin.new@example.org entered by the office (not confirmed)
   login with robin@example.org            → code mail, login
-  login with robin.new@example.org        → no mail (same answer as for an unknown address)
+  login with robin.new@example.org        → no login mail (same answer as for an unknown address; *)
   Robin changes the address in the portal → link to robin.new@example.org → confirmed → login with it
 Kim:   kim@example.org (not confirmed, imported, Kim never logged in)
   login with kim@example.org              → code mail; the first login confirms it
+```
+
+\* **A known address without login gets a notice (P27).** Is the address known to Kasmin (at a person who is not anonymised)
+but does not open a login – it lacks the purpose *Login*, e.g. after merging duplicates, or it is a further login address not
+confirmed yet –, a short mail goes to **this address**: *"Logging in is not possible with this address. Please use the address
+you have logged in with so far, or contact (name of the organisation)."* It names neither the right address nor the person, goes out at most
+**once a day** per address (audit log *login.no_login_address*) and never while an upgrade of the database is pending. Unknown
+addresses get nothing, and the page answers the same in every case – nobody learns from it whether an address is known.
+
+```
+login with old@example.org (only "Information", e.g. taken over from a duplicate)
+  10:00  → notice to old@example.org, page: "If we know this address, …"
+  10:05  → no further mail, same page
+  next day → notice again
+login with nobody@example.org (unknown) → no mail, same page
 ```
 
 When the old mailbox is lost (or taken over), an administrator locks the login, replaces the confirmed address in the person form
@@ -533,7 +548,7 @@ invoices; **legal guardians** their children; members of a **group** get the off
   or takes over the one of the duplicate; a lock of either of the two stays; the later last login counts. The e-mail addresses of the
   duplicate move to the kept person **without the purpose *Login*** (and as not confirmed): a record somebody else made – e.g. a
   sign-up with the name of the person – must never become a way into the kept person. Where the person logs in with such an address,
-  give *Login* again in the person form. A merge still never gives more rights ([Registration](registration.md#duplicates)).
+  give *Login* again in the person form; until then a login with it gets only the notice above. A merge still never gives more rights ([Registration](registration.md#duplicates)).
 
 ## Advantages
 

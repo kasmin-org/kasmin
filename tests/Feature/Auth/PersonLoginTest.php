@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Filament\Resources\People\Pages\EditPerson;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Mail\LoginLinkMail;
+use App\Mail\NoLoginWithAddressMail;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Automation;
@@ -122,7 +123,8 @@ class PersonLoginTest extends TestCase
         $this->assertSame('no_address', Logins::refusal($sam));
         Mail::fake();
         $this->post('/login', ['email' => 'sam@example.org'])->assertRedirect('/login/code');
-        Mail::assertNothingSent();
+        Mail::assertNotSent(LoginLinkMail::class);
+        Mail::assertSent(NoLoginWithAddressMail::class, fn (NoLoginWithAddressMail $m) => $m->hasTo('sam@example.org')); // P27: only a notice
 
         $mail = $this->loginMail('Robin@Example.org');
         $this->assertNotNull($mail);
@@ -717,7 +719,8 @@ class PersonLoginTest extends TestCase
             $this->assertNull(Logins::find($address), $address);
             Mail::fake();
             $this->post('/login', ['email' => $address])->assertRedirect('/login/code');
-            Mail::assertNothingSent();
+            Mail::assertNotSent(LoginLinkMail::class);
+            Mail::assertSent(NoLoginWithAddressMail::class, fn (NoLoginWithAddressMail $m) => $m->hasTo($address)); // P27: a notice only
         }
         $this->assertSame('robin@example.org', $robin->refresh()->loginEmail());
         $this->assertTrue($robin->mayLogIn());

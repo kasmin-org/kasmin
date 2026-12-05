@@ -7,6 +7,7 @@ use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\People\GroupMembers;
+use App\Support\People\Guardianships;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Collection;
 use RuntimeException;
@@ -78,6 +79,60 @@ class Labels
         }
 
         return ['addresses' => $addresses, 'missing' => $missing];
+    }
+
+    /**
+     * Review 0.36, B3: one label per address, chosen when the labels are made ("Merge address labels – one per address"). A
+     * child with a legal guardian gets no label of its own: the label goes to its legal guardian (who gets the letters of the
+     * child). People at the same address share one label with all their names ("Alex Ash and Sam Birch"); the order is the
+     * one of the first person of each address. Who has no address (also through its legal guardian) is counted in "missing".
+     *
+     * @param  iterable<Person>  $people
+     * @return array{addresses: list<array{name: string, lines: list<string>}>, missing: int}
+     */
+    public static function perAddress(iterable $people): array
+    {
+        /** @var array<string, array{names: list<string>, lines: list<string>}> $byAddress */
+        $byAddress = [];
+        $seen = [];
+        $missing = 0;
+        foreach ($people as $person) {
+            $recipient = Guardianships::guardianOf($person) ?? $person;
+            if (isset($seen[$recipient->id])) {
+                continue;
+            }
+            $seen[$recipient->id] = true;
+            $address = Letters::ofPerson($recipient);
+            if ($address === null) {
+                $missing++;
+
+                continue;
+            }
+            $key = mb_strtolower((string) preg_replace('/\s+/u', ' ', implode('|', $address['lines'])));
+            $byAddress[$key] ??= ['names' => [], 'lines' => $address['lines']];
+            if (! in_array($address['name'], $byAddress[$key]['names'], true)) {
+                $byAddress[$key]['names'][] = $address['name'];
+            }
+        }
+        $addresses = [];
+        foreach ($byAddress as $label) {
+            $last = array_pop($label['names']);
+            $name = $label['names'] === [] ? (string) $last : implode(', ', $label['names']).' '.__('letters.labels.and').' '.$last;
+            $addresses[] = ['name' => $name, 'lines' => $label['lines']];
+        }
+
+        return ['addresses' => $addresses, 'missing' => $missing];
+    }
+
+    /**
+     * The labels of people: one per person, or one per address with $merge (B3).
+     *
+     * @param  iterable<Person>  $people
+     * @return array{addresses: list<array{name: string, lines: list<string>}>, missing: int}
+     */
+    public static function forPeople(iterable $people, bool $merge): array
+    {
+        return $merge ? self::perAddress($people) : self::ofPeople($people);
     }
 
     /**

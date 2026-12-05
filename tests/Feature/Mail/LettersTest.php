@@ -365,6 +365,38 @@ class LettersTest extends TestCase
         app(Labels::class)->pdf([], '3x8');
     }
 
+    /**
+     * Review 0.36, B3: "Merge address labels – one per address": people at the same address share one label with both names, a
+     * child's label goes to its legal guardian (once, also when the legal guardian is chosen too); without the option one per
+     * person. The list of people, a group, REST and MCP offer it.
+     */
+    public function test_labels_can_be_merged_to_one_per_address(): void
+    {
+        $alex = $this->withMail('Alex');
+        $sam = $this->withMail('Sam'); // Main street 1, 1010 Vienna as well
+        $child = Person::factory()->create(['first_name' => 'Cleo', 'last_name' => 'Ash', 'birth_date' => now()->subYears(8)->toDateString(), 'locale' => 'en']);
+        app(Guardianships::class)->add($child, $alex, 'test');
+        $people = [$this->kim, $alex, $child, $sam];
+
+        $this->assertSame(4, count(Labels::forPeople($people, false)['addresses']) + Labels::forPeople($people, false)['missing']);
+        $merged = Labels::perAddress($people);
+        $this->assertSame([['name' => 'Kim Krause', 'lines' => ['Garden lane 4', '1234 Hilltown']], ['name' => 'Alex Ash and Sam Ash', 'lines' => ['Main street 1', '1010 Vienna', 'GERMANY']]],
+            $merged['addresses']);
+        $this->assertSame(0, $merged['missing']);
+        $this->assertSame(['Alex Ash'], array_column(Labels::perAddress([$child])['addresses'], 'name'), 'to the legal guardian');
+
+        $this->actAsAdmin();
+        Livewire::test(ListPeople::class)->callTableBulkAction('labels', [$alex, $sam], ['layout' => '3x8', 'start' => 1, 'merge' => true])->assertFileDownloaded();
+        $this->assertSame(1, AuditEvent::query()->where('action', 'labels.printed')->latest('id')->firstOrFail()->meta['count'] ?? null);
+
+        $token = ApiToken::issue($this->admin, 'script', ['people:read'])['plain'];
+        $ids = implode(',', [$alex->public_id, $sam->public_id, $child->public_id]);
+        $this->withToken($token)->get('/api/v1/labels?people='.$ids.'&merge=1')->assertOk();
+        $this->assertSame(1, AuditEvent::query()->where('action', 'labels.printed')->latest('id')->firstOrFail()->meta['count'] ?? null);
+        $this->withToken($token)->get('/api/v1/labels?people='.$ids)->assertOk();
+        $this->assertSame(2, AuditEvent::query()->where('action', 'labels.printed')->latest('id')->firstOrFail()->meta['count'] ?? null, 'one per person; Cleo has no address of its own');
+    }
+
     public function test_labels_and_by_post_in_the_list_of_people_and_on_a_group(): void
     {
         $this->actAsAdmin();

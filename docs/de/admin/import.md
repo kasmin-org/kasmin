@@ -150,6 +150,12 @@ Eine erziehungsberechtigte Person **ohne E-Mail-Adresse** ist nur innerhalb eine
 `family`-Schlüssel oder einer Familie, die über E-Mail oder Telefon gefunden wurde. Sonst bekommt jede Zeile eine eigene Person; zwei Personen
 mit demselben Namen erscheinen dann unter *Personen → Doppelte Einträge* und lassen sich dort zusammenführen, wenn sie dieselbe Person sind.
 
+**Erziehungsberechtigte in anderer Reihenfolge** (Review 0.44, 12A; Paket 09): Zeilen einer Familie nennen die zwei
+Erziehungsberechtigten oft vertauscht – Zeile 1 *Alex, Sam*, Zeile 2 *Sam, Alex*. Eine E-Mail-Adresse oder Telefonnummer einer
+erziehungsberechtigten Person verbindet die Zeilen, egal in welcher Spalte sie steht, und die zuerst für die Familie gewählte
+erziehungsberechtigte Person kommt auch in den späteren Zeilen zuerst: Beide Kinder bekommen Alex (eine Familie,
+Geschwisterrabatt), Sam wird Notfallkontakt beider. Ohne Familie oder in einer anderen Familie zählt die Reihenfolge der Zeile.
+
 ## Webling
 
 Der Assistent und die Kommandozeile lesen Mitglieder und ihre Mitgliedergruppen über die Webling-API. Die Gruppen werden zu

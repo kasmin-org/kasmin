@@ -107,10 +107,10 @@ class EventListsPage extends Page
         }
     }
 
-    /** @var list<string> keys of the selected families */
+    /** @var list<string> keys of the selected (a legal guardian with its children, or an adult) */
     public array $selected = [];
 
-    /** One-click reminder to the selected families in the list "still missing" (SF19a). */
+    /** One-click reminder to the selected (or their legal guardians) in the list "still missing" (SF19a). */
     public function remind(): void
     {
         $event = $this->events()->find($this->event);

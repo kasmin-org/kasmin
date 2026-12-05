@@ -154,6 +154,26 @@ class PermissionsTest extends TestCase
         $this->assertNull($own->fresh());
     }
 
+    /** P40: the camp leader reads the category "Events and registrations" of the audit log; the update limits existing roles to it. */
+    public function test_the_camp_leader_has_the_audit_log_of_events_and_the_update_limits_it(): void
+    {
+        $role = Role::query()->where('key', 'camp_leader')->firstOrFail();
+        $this->assertSame('view', Permissions::ofRole($role)['audit'] ?? null);
+        $this->assertSame(['events'], $role->auditCategories());
+
+        $migration = require database_path('migrations/2028_01_30_000100_camp_leader_audit_of_events.php');
+        if (! is_object($migration) || ! method_exists($migration, 'up')) {
+            $this->fail('no migration');
+        }
+        $role->forceFill(['audit_categories' => null])->save();
+        $migration->up();
+        $this->assertSame(['events'], $role->refresh()->auditCategories());
+        // Changed by hand: stays as it is.
+        $role->forceFill(['permissions' => ['events' => 'edit'], 'audit_categories' => null])->save();
+        $migration->up();
+        $this->assertNull($role->refresh()->auditCategories());
+    }
+
     public function test_permissions_of_a_role_can_be_changed(): void
     {
         $leader = $this->user('camp_leader');

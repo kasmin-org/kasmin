@@ -14,6 +14,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Import\ImportRunning;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\Privacy\Privacy;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
@@ -354,6 +355,8 @@ class ImportInBlocksTest extends TestCase
         }
         $batch = app(PeopleImporter::class)->start($rows, 'club');
         $guardian = Person::query()->where('first_name', 'Robin')->sole();
+        // A legal guardian of children is anonymised only after its guardianships ended (review 0.44, 4B).
+        $guardian->wards()->get()->each(fn (Person $kid) => app(Guardianships::class)->end($kid, $guardian, 'test'));
         app(Privacy::class)->anonymise($guardian, 'test');
 
         app(PeopleImporter::class)->continue($batch);

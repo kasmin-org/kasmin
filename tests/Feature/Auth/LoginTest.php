@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Mail\LoginLinkMail;
+use App\Mail\NoLoginWithAddressMail;
 use App\Models\AuditEvent;
 use App\Models\Form;
 use App\Models\LoginToken;
@@ -54,6 +55,34 @@ class LoginTest extends TestCase
         Mail::fake();
         $this->post('/login', ['email' => 'nobody@example.org'])->assertRedirect('/login/code');
         Mail::assertNothingSent();
+    }
+
+    /**
+     * P27: an address Kasmin knows without the purpose "login" (e.g. of a merged duplicate) gets a short notice – once a day,
+     * without the right address – and the page answers as for every other address.
+     */
+    public function test_a_known_address_without_login_gets_a_notice_once_a_day(): void
+    {
+        Mail::fake();
+        $person = $this->guardian();
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'old@example.org', 'purposes' => ['information']]);
+        $answer = $this->post('/login', ['email' => 'nobody@example.org']);
+        $this->post('/login', ['email' => 'Old@Example.org'])->assertRedirect('/login/code')->assertSessionHas('status', session('status'));
+        $this->assertSame($answer->headers->get('Location'), $this->post('/login', ['email' => 'old@example.org'])->headers->get('Location'));
+
+        Mail::assertSent(NoLoginWithAddressMail::class, 1);
+        Mail::assertSent(NoLoginWithAddressMail::class, function (NoLoginWithAddressMail $mail) {
+            $html = $mail->render();
+
+            return $mail->hasTo('old@example.org') && str_contains($html, 'not possible with this address') && ! str_contains($html, 'guardian@example.org') && ! str_contains($html, 'Robin');
+        });
+        Mail::assertNotSent(LoginLinkMail::class);
+        $this->assertTrue(AuditEvent::query()->where('action', 'login.no_login_address')->exists());
+
+        // The next day once more.
+        $this->travel(25)->hours();
+        $this->post('/login', ['email' => 'old@example.org']);
+        Mail::assertSent(NoLoginWithAddressMail::class, 2);
     }
 
     /**

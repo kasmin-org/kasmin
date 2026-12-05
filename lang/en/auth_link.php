@@ -61,4 +61,7 @@ return [
     'step_up_button' => 'Send the confirmation',
     'step_up_back' => 'Back to the portal',
     'methods' => ['magic_link' => 'Login link', 'code' => 'Code from the e-mail', 'mail_link' => 'Link in an e-mail (limited access)', 'cli_link' => 'Link created on the server', 'sign_up_link' => 'Confirmation link of the sign-up', 'sign_up_code' => 'Code of the sign-up'],
+    'no_login_subject' => 'Login not possible with this address – :organisation',
+    'no_login_text' => 'Logging in is not possible with this address. Please use the address you have logged in with so far, or contact :organisation.',
+    'no_login_note' => 'You get this e-mail because somebody entered this address on the login page. If that was not you, you can ignore it.',
 ];

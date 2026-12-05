@@ -40,6 +40,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -1117,6 +1118,10 @@ class McpParityTest extends TestCase
         $this->assertNotContains('anonymise_person', $this->listed($this->token(['audit:read', 'people:read', 'people:write', 'health:read'])));
         $this->refused($this->token(['people:write', 'audit:read']), 'anonymise_person', $arguments + ['reason' => 'Asked for it']);
         $write = $this->token(['privacy:write']);
+        // Review 0.44, 4B: not while it is the legal guardian of Cleo; the guardianship ends first.
+        $refused = $this->tool($write, 'anonymise_person', $arguments + ['preview' => true]);
+        $this->assertStringContainsString('still the legal guardian of Cleo Ash', (string) json_encode($refused));
+        DB::table('guardianships')->where('guardian_id', $ann->id)->update(['ends_on' => now()->subDay()->toDateString()]);
         $preview = $this->tool($write, 'anonymise_person', $arguments + ['preview' => true]);
         $this->assertSame([false, 1], [$preview['data']['anonymised'] ?? null, $preview['data']['plan']['delete']['contact_points'] ?? null]);
         $this->assertStringContainsString('HTTP 422', $this->refused($write, 'anonymise_person', $arguments, 'the reason is required'));

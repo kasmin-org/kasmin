@@ -84,6 +84,7 @@ class SafetySheetPortalTest extends TestCase
         $this->child->emergencyContacts()->create(['name' => 'Sam Other', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'sam@example.org', 'note' => 'Afternoons', 'sort' => 0]);
         $page = $this->actingAs($this->user)->get($this->url)->assertOk();
         $page->assertSeeHtmlInOrder(['1. Robin Example (legal guardian)', '+43 660 1234567', 'robin@example.org', '2.', 'value="Sam Other"', '3.', 'value="Alex Grand"', '4.']);
+        $page->assertDontSee('Afternoons'); // the note of the administration never reaches the portal (P44)
         // The person filling in is not an editable row; the e-mail address has only the GDPR help text.
         $page->assertDontSeeHtml('value="Robin Example"')->assertSee('Optional. Only needed so that the person can request access to their data (GDPR) without an ID document.')->assertDontSeeHtml('bus');
         // Relation: suggestions plus free text (a native datalist, also without JavaScript).
@@ -93,7 +94,7 @@ class SafetySheetPortalTest extends TestCase
         $page->assertDontSee('Applies to all my children');
 
         $this->post($this->url, ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => [
-            ['name' => 'Sam Other', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'sam@example.org', 'note' => 'Afternoons', 'all' => '0'],
+            ['name' => 'Sam Other', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'sam@example.org', 'note' => 'Sent from the portal', 'all' => '0'],
             ['name' => 'Alex Grand', 'relation' => 'Godmother', 'phone' => '+43 1 234', 'all' => '1'],
             ['name' => 'Pat Neighbour', 'relation' => 'neighbour', 'phone' => '+43 1 555', 'all' => '1'],
             ['name' => '', 'phone' => '', 'all' => '1'],
@@ -155,11 +156,12 @@ class SafetySheetPortalTest extends TestCase
 
     public function test_saving_unchanged_contacts_writes_no_log_entry_and_too_many_are_refused(): void
     {
-        $this->guardian->emergencyContacts()->create(['name' => 'Alex Grand', 'phone' => '+43 1 234', 'sort' => 0]);
+        $this->guardian->emergencyContacts()->create(['name' => 'Alex Grand', 'phone' => '+43 1 234', 'note' => 'Office only', 'sort' => 0]);
         $rows = app(EmergencyContacts::class)->sheetRows($this->child, $this->guardian);
-        $this->assertSame([['name' => 'Alex Grand', 'relation' => '', 'phone' => '+43 1 234', 'email' => '', 'note' => '', 'all' => true]], $rows);
+        $this->assertSame([['name' => 'Alex Grand', 'relation' => '', 'phone' => '+43 1 234', 'email' => '', 'all' => true]], $rows, 'without the note (P44)');
         app(EmergencyContacts::class)->saveSheetRows($this->child, $this->guardian, $rows, 'portal');
         $this->assertFalse(AuditEvent::query()->where('action', 'person.emergency_contacts_changed')->exists());
+        $this->assertSame('Office only', $this->guardian->emergencyContacts()->value('note'));
 
         $many = array_map(fn (int $i) => ['name' => 'Contact '.$i, 'phone' => '+43 1 '.$i, 'all' => '1'], range(1, EmergencyContacts::MAX + 1));
         $this->actingAs($this->user)->post($this->url, ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => $many])->assertSessionHasErrors('contacts');

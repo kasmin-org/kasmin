@@ -9,7 +9,8 @@
 
     /* Kasmin brand colours (resources/brand/README.md). The Kasmin green #1da029 is for the logo and decoration only:
        white text on it has a contrast of 3.4:1, WCAG 2.2 AA needs 4.5:1 (axe-core, tests/e2e/accessibility.spec.ts).
-       Buttons (bg-kasmin-600, white text) therefore use a darker green: 600 = 5.1:1, 700 (hover) = 6.7:1. */
+       Buttons (bg-kasmin-600, white text) therefore use a darker green: 600 = 5.1:1, 700 (hover) = 6.7:1. Borders that mark
+       a control (WCAG 1.4.11, 3:1 against white) use 600 as well: 500 has only 2.7:1 and is for decoration (package 09). */
     --color-kasmin-50: #f3faf3;
     --color-kasmin-100: #dcf1dd;
     --color-kasmin-200: #b6e3b9;

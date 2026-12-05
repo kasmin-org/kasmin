@@ -231,7 +231,16 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
   Veranstaltung ist – angemeldet, angefragt, bestätigt, auf der Warteliste oder mit offenem Angebot –, bekommt die Nachricht
   **Absage der Veranstaltung** (gleichnamige Mailvorlage, Gruppe *Anmeldung*; wie jede Anmeldungs-Mail an die
   Erziehungsberechtigten einer minderjährigen Person und an die Person selbst bei der eigenen Anmeldung, per Post an
-  Personen, die Briefe wollen). Stornieren oder erstatten Sie danach nach Bedarf;
+  Personen, die Briefe wollen). Stornieren oder erstatten Sie danach nach Bedarf – oder wählen Sie die Option darunter;
+- **Option *Auch die Anmeldungen und ihre offenen Rechnungen stornieren*** (Review 0.35, K2; Paket 09; standardmäßig aus): Jede
+  Anmeldung, die noch in der Veranstaltung ist, wird *storniert* (Grund *Veranstaltung abgesagt*; keine Mail *Bestätigung
+  der Abmeldung* und kein Platzangebot – die Nachricht *Absage der Veranstaltung* sagt es), Mitgliedschaften für die Dauer folgen
+  wie bei jeder Stornierung, und die offenen Rechnungen der Veranstaltung (ausgestellt oder teilweise bezahlt) werden **mit
+  einer Gutschrift storniert**; Bezahltes wird ein Guthaben der zahlenden Person mit einem Vorschlag zur Rückzahlung
+  (*Rückzahlungen*). Mit offenen Rechnungen braucht es *Finanzen: bearbeiten* (sonst ist der Schalter ausgegraut, mit Hinweis).
+  Beispiel: 38 Anmeldungen, 12 offene Rechnungen zu 250,00, davon 3 mit 100,00 angezahlt – 38 Anmeldungen storniert, 12
+  Gutschriften zu −250,00, 3 Vorschläge zur Rückzahlung über 100,00. Alles in einem Schritt: Lässt sich eine Gutschrift nicht
+  buchen, bleibt die Veranstaltung, wie sie war;
 - **Rechnungen bleiben, aber automatische Zahlungserinnerungen und Mahngebühren ruhen** für die Rechnungen der Veranstaltung,
   solange sie abgesagt ist; der Dialog nennt die Zahl der offenen Rechnungen. Mit *Findet doch statt* laufen sie weiter (eine
   inzwischen fällige Erinnerung geht dann hinaus). Beispiel: Anzahlung fällig am 29. Jänner, abgesagt am 2. Februar – keine
@@ -265,6 +274,7 @@ keine Adresse:
  │ Rechnungen: […]                                                                          │
  │                                                                                          │
  │ [x] Nachricht „Absage der Veranstaltung“ an die Angemeldeten schicken                    │
+ │ [ ] Auch die Anmeldungen und ihre offenen Rechnungen stornieren                          │
  │ Zur Bestätigung „absagen“ eintippen: [ absagen          ]                                │
  │                                                                                          │
  │ [ Ja, Veranstaltung absagen, 37 E-Mails verschicken und 1 Brief drucken ]  [ Abbrechen ] │

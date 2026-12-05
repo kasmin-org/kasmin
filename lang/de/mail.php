@@ -43,7 +43,7 @@ return [
         'condition_hint' => 'Der Text darf Platzhalter enthalten. Kasmin schreibt die Bedingung in der richtigen Schreibweise in die Vorlage.',
         'operators' => ['filled' => 'ausgefüllt / ja', 'empty' => 'leer / nein', 'equals' => 'gleich', 'not_equals' => 'ungleich', 'greater' => 'größer als', 'less' => 'kleiner als'],
         'fields' => [
-            'recipient' => 'Empfänger:in', 'recipient.first_name' => 'Vorname', 'recipient.last_name' => 'Nachname', 'recipient.full_name' => 'Voller Name', 'recipient.age' => 'Alter',
+            'recipient' => 'Empfänger:in', 'recipient.first_name' => 'Vorname', 'recipient.last_name' => 'Nachname', 'recipient.full_name' => 'Voller Name', 'recipient.age' => 'Alter', 'recipient.about_self' => 'Mail betrifft nur die Person selbst (z. B. ihr eigenes Sicherheitsblatt)',
             'salutation' => 'Anrede',
             'children' => 'Kinder', 'children.first_name' => 'Vorname', 'children.last_name' => 'Nachname', 'children.full_name' => 'voller Name', 'children.age' => 'Alter',
             'organisation' => 'Organisation', 'organisation.name' => 'Name der Organisation',

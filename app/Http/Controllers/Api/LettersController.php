@@ -90,7 +90,8 @@ class LettersController extends ApiController
     /**
      * Address labels as PDF: people (public ids, comma-separated or a list), group (id: its members with subgroups) or
      * letters (true: the letters waiting to be printed, needs mail:read as well); layout 3x8 (default), 3x7, 2x8, 2x7;
-     * start (the first free label of a sheet used in part). People without an address are left out.
+     * start (the first free label of a sheet used in part). People without an address are left out. merge (B3): one label
+     * per address with all names, a child's label goes to its legal guardian – people and groups only.
      */
     public function labels(Request $request): Response
     {
@@ -98,8 +99,9 @@ class LettersController extends ApiController
         $data = $request->validate([
             'people' => ['sometimes', 'nullable'], 'group' => ['sometimes', 'nullable', 'integer'], 'letters' => ['sometimes', 'boolean'],
             'layout' => ['sometimes', 'nullable', Rule::in(array_keys(Labels::LAYOUTS))], 'start' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:24'],
-            'part' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'part' => ['sometimes', 'nullable', 'integer', 'min:1'], 'merge' => ['sometimes', 'boolean'],
         ]);
+        $merge = $request->boolean('merge'); // B3: one label per address (people and groups; letters keep one each)
         // At most 200 labels of people or a group in one PDF (F10), those of the letters by the parts of the letters (40): part
         // (from 1) chooses which; X-Labels-Total and X-Labels-Parts say how many.
         $part = (int) ($data['part'] ?? 1);
@@ -111,7 +113,7 @@ class LettersController extends ApiController
         } elseif (isset($data['group'])) {
             $all = Labels::membersOf(Group::query()->findOrFail((int) $data['group']));
             $parts = self::partHeaders('Labels', $all->count(), Labels::$perPdf);
-            $found = Labels::ofPeople(Letters::part($all, $part, Labels::$perPdf));
+            $found = Labels::forPeople(Letters::part($all, $part, Labels::$perPdf), $merge);
         } else {
             $ids = self::publicIds($data['people'] ?? null);
             if ($ids === []) {
@@ -119,7 +121,7 @@ class LettersController extends ApiController
             }
             $people = Person::query()->whereIn('public_id', $ids)->whereNull('anonymised_at')->orderBy('last_name')->orderBy('first_name')->get();
             $parts = self::partHeaders('Labels', $people->count(), Labels::$perPdf);
-            $found = Labels::ofPeople(Letters::part($people, $part, Labels::$perPdf));
+            $found = Labels::forPeople(Letters::part($people, $part, Labels::$perPdf), $merge);
         }
         try {
             $pdf = app(Labels::class)->pdf($found['addresses'], (string) ($data['layout'] ?? '3x8'), (int) ($data['start'] ?? 1), 'api');

@@ -39,6 +39,16 @@ final readonly class Cancellation
     public function __construct(private Deferrals $deferrals) {}
 
     /**
+     * 45B: the status "cancelled" comes only with cancelling (the action *Cancel the event*, POST /events/{id}/cancel, MCP
+     * cancel_event), which tells the people registered and asks about the deposits – never by setting the status in the form
+     * of the event or with PATCH. An event that is cancelled already may keep the status.
+     */
+    public static function statusRefused(?Event $event, mixed $status): bool
+    {
+        return $status === 'cancelled' && $event?->status !== 'cancelled';
+    }
+
+    /**
      * What cancelling the event does, with the real numbers (for the dialog and the API): the registrations still in it,
      * the mails and letters the notice becomes (none without an active template "Event cancelled") and the open invoices
      * whose reminders stop.

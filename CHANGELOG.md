@@ -154,6 +154,11 @@ date.
   ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
 - **"Year since birth" without a birth date offers the last 100 years (40B)** instead of 30, so a vaccination of an adult can be
   chosen, too ([forms.md](docs/admin/forms.md#year-since-birth)).
+- **BREAKING: the status *Cancelled* of an event only with the action *Cancel the event* (45B).** The form of the event no longer
+  offers it (a hint names the action), `PATCH /api/v1/events/{id}` and `POST /api/v1/events` with `status` `cancelled` answer 422
+  with a hint to `POST /api/v1/events/{id}/cancel`, MCP `update_event` the same (`cancel_event`) – so the people registered are
+  told and the deposits asked about. A cancelled event keeps its status when saved; another status reinstates it as before
+  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
 
 ## [0.59.1] - 2026-12-05
 

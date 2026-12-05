@@ -42,7 +42,7 @@ class UpdateEvent extends ApiTool
             'title' => $schema->string()->description('title'),
             'starts_at' => $schema->string()->description('start, date and time (ISO 8601)'),
             'ends_at' => $schema->string()->description('end, date and time (ISO 8601)'),
-            'status' => $schema->string()->description('draft, announced, open, closed, running, finished, archived or cancelled'),
+            'status' => $schema->string()->description('draft, announced, open, closed, running, finished or archived; cancelled only stays on a cancelled event – cancel with cancel_event'),
             'series_id' => $schema->integer()->description('id of the event series'),
             'organiser' => $schema->string()->description('id of the person who organises the event (V14)'),
             'location' => $schema->string()->description('place'),

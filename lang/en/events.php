@@ -20,6 +20,7 @@ return [
         'draft' => 'Draft', 'announced' => 'Announced', 'open' => 'Registration open', 'closed' => 'Registration closed',
         'running' => 'Running', 'finished' => 'Finished', 'archived' => 'Archived', 'cancelled' => 'Cancelled',
     ],
+    'cancel_only_by_action' => '“Cancelled” only with the action “Cancel the event” (a date of a recurrence: “Cancel this date”) at the top of the page – it tells the people registered.',
     'roles' => ['child' => 'Child', 'junior_counsellor' => 'Junior counsellor', 'staff' => 'Team', 'guest' => 'Guest'],
     'waitlist_position' => 'Position :position of :total on the waitlist',
     'places_left' => 'Places left: :count',

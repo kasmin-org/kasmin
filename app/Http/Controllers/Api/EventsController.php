@@ -95,7 +95,8 @@ class EventsController extends ApiController
      * stays, null empties a field) and the roles that are not listed are removed; a role with registrations cannot
      * be removed. "prices" replaces all prices by age or date. "installments" works like roles: an instalment is
      * found by its id (or, without an id, by its exact name); the ones that are not listed are removed, but not once
-     * they have invoices.
+     * they have invoices. "status" "cancelled" is refused (422, 45B): cancel with POST /events/{id}/cancel, which tells the
+     * people registered; an event cancelled already keeps it.
      */
     public function update(Request $request, string $event): JsonResponse
     {
@@ -476,6 +477,9 @@ class EventsController extends ApiController
             'installments.*.paid_remove_group' => ['nullable', 'integer', Rule::exists('groups', 'id')->where('kind', 'manual')],
             'installments.*.revenue_account' => ['sometimes', 'nullable'], 'installments.*.cost_center' => ['sometimes', 'nullable'],
         ]);
+        if (Cancellation::statusRefused($event, $request->input('status'))) {
+            throw ValidationException::withMessages(['status' => ['An event is cancelled with POST /api/v1/events/{id}/cancel (MCP cancel_event), which tells the people registered – not with the status.']]);
+        }
         // The validated lists keep the order they were sent in, also when a rule fills a later entry first.
         $list = function (string $key) use ($data): ?array {
             if (! array_key_exists($key, $data)) {

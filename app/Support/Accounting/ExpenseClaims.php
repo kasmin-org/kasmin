@@ -21,6 +21,7 @@ use App\Support\Mail\MailLinks;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\Placeholders;
 use App\Support\Settings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -250,16 +251,19 @@ class ExpenseClaims
                 ->whereNull('reverses_id')->whereDoesntHave('reversal')->lockForUpdate()->first();
             if ($entry !== null) {
                 // A deferred line goes back to its real account: the rule of the deferral applies again today (as Journal::reverse).
+                // It is taken back on the cost centre it is on now: a series that got (another) cost centre since moved it (PR2/73B).
                 $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents,
-                    'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
+                    'credit' => $l->debit_cents, 'cost_center' => $this->costCenterNow($l, $entry), 'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
                 $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
                     'text' => mb_substr(self::text('entry.approval_cancelled', ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose, 'number' => (string) $entry->number]), 0, 250)]
                     + $this->entry($claim, 'expense', today(), 'approved', $by), $lines);
                 $reversal->forceFill(['reverses_id' => $entry->id])->save();
             }
             // 78B (package 12c): a claim of an event forgets the cost centre of the first approval, so the new approval follows the
-            // series of the event as it is now (it may have got its own cost centre since, PR2/73B); the account stays.
-            $claim->forceFill(['status' => 'submitted', 'decided_by_id' => null, 'decided_at' => null] + ($claim->event_id !== null ? ['cost_center_id' => null] : []))->save();
+            // series of the event as it is now (it may have got its own cost centre since, PR2/73B); the account stays. A series
+            // without a cost centre has nothing to follow: the claim keeps the one it was entered or approved on (review 12c).
+            $follow = $claim->event_id !== null && Event::query()->find($claim->event_id)?->costCenterId() !== null;
+            $claim->forceFill(['status' => 'submitted', 'decided_by_id' => null, 'decided_at' => null] + ($follow ? ['cost_center_id' => null] : []))->save();
 
             return $entry?->number;
         });
@@ -752,6 +756,74 @@ class ExpenseClaims
 
             return $made;
         });
+    }
+
+    /**
+     * The cost centre a line of an event is on now. A series that gets (another) cost centre moves the lines of its events in open
+     * periods by bookings of the kind cost_center_move (PR2, 73B; also Q38, Q45) – the line itself keeps the old one. Taking an
+     * approval back on the old one would leave the old cost centre below zero and, approved again on the new one (78B), the new one
+     * with the amount twice (review of package 12c):
+     *
+     *   approved on General 61.70 ─► series gets Alumni: move General -61.70 / Alumni +61.70
+     *   taken back on General: General -61.70, Alumni 61.70 ─► approved again on Alumni: Alumni 123.40   (wrong)
+     *   taken back on Alumni:  General 0,      Alumni 0      ─► approved again on Alumni: Alumni 61.70    (right)
+     *
+     * A move of the same event and account away from that cost centre after the approval – in the period of the line (a deposit
+     * still deferred moves in a later one) – took it along; followed from move to move (also back again). Only a move away
+     * counts: one onto that cost centre (from another one the series booked on, review after 0.62.0) left the line where it was –
+     * a move away leaves nothing there, so the balance after it is zero. A deposit (Prepaid expenses) that has been moved into
+     * the result since (Deferrals, when its event begins) is on the real account in that period, where later moves take it along:
+     *
+     *   2027: approved on A (Prepaid) ─► 2028: into the result, Material A ─► series gets B: Material A → B   (taken back on B)
+     */
+    private function costCenterNow(JournalLine $line, JournalEntry $entry): ?int
+    {
+        $center = $line->cost_center_id;
+        if ($center === null || $line->event_id === null) {
+            return $center;
+        }
+        $event = $line->event_id;
+        [$account, $real] = [$line->account_id, $line->deferred_account_id];
+        $period = $real === null ? Period::of($entry->date) : null;
+        $after = $entry->id;
+        while (true) { // the bookings come one after the other (a larger id each time), so this ends
+            $kinds = $real === null ? [CostCenterMoves::KIND] : [CostCenterMoves::KIND, ...Deferrals::KINDS];
+            $next = $this->linesOf($event, $account, $real, $period)->where('journal_entries.id', '>', $after)->whereIn('journal_entries.kind', $kinds)
+                ->where('journal_lines.cost_center_id', $center)->orderBy('journal_entries.id')->first(['journal_entries.id', 'journal_entries.kind', 'journal_entries.date']);
+            if ($next === null) {
+                return $center;
+            }
+            $id = is_numeric($next->getAttribute('id')) ? (int) $next->getAttribute('id') : 0;
+            $moved = $this->linesOf($event, $account, $real, $period)->where('journal_entries.id', '<=', $id)->whereNotIn('journal_entries.kind', CostCenterMoves::KEPT)
+                ->where('journal_lines.cost_center_id', $center)->get(['journal_lines.debit_cents', 'journal_lines.credit_cents'])
+                ->sum(fn (JournalLine $l) => $l->debit_cents - $l->credit_cents) === 0;
+            if ($moved && $next->getAttribute('kind') === CostCenterMoves::KIND) {
+                $to = $this->linesOf($event, $account, $real, $period)->where('journal_entries.id', $id)->where('journal_lines.cost_center_id', '!=', $center)
+                    ->orderBy('journal_lines.id')->value('journal_lines.cost_center_id');
+                if (! is_numeric($to)) {
+                    return $center;
+                }
+                $center = (int) $to;
+            } elseif ($moved && $real !== null) {
+                // The deposit went into the result of the period its event begins in: on the real account, same cost centre.
+                [$account, $real, $period] = [$real, null, Period::of(Carbon::parse(is_string($date = $next->getAttribute('date')) || $date instanceof \DateTimeInterface ? $date : 'now'))];
+            }
+            $after = $id;
+        }
+    }
+
+    /**
+     * The lines of an event on an account (a deposit: on the deferral account for that real account), in a period – the lines
+     * a cost_center_move adds up (CostCenterMoves::plan).
+     *
+     * @return Builder<JournalLine>
+     */
+    private function linesOf(int $event, int $account, ?int $real, ?Period $period): Builder
+    {
+        return JournalLine::query()->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->where('journal_lines.event_id', $event)->where('journal_lines.account_id', $account)
+            ->when($real === null, fn ($q) => $q->whereNull('journal_lines.deferred_account_id'), fn ($q) => $q->where('journal_lines.deferred_account_id', $real))
+            ->when($period instanceof Period, fn ($q) => $q->whereDate('journal_entries.date', '>=', $period?->starts_on)->whereDate('journal_entries.date', '<=', $period?->ends_on));
     }
 
     private function has(ExpenseClaim $claim, string $kind): bool

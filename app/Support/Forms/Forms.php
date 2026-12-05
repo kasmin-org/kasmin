@@ -40,22 +40,41 @@ class Forms
     private ?Collection $periods = null;
 
     /**
-     * The status as text (G9, 0.50): a form only for groups that the person was never a member of "does not apply"; a form
-     * that applied once (the person left the groups, or reached the age limit) is "no longer needed".
+     * The status as text (G9, 0.50; 61B): a form only for groups, only for children or only for adults that never was meant
+     * for the person "does not apply"; a form that applied once (the person left the groups, grew up, or reached the age
+     * limit) is "no longer needed".
      *
      *   form only for "Team"     never in Team ──► Does not apply      was in Team until May ──► No longer needed
+     *   form only for children   adult, never a child here ──► Does not apply   guardianship ended ──► No longer needed
+     *   form only for adults     a child ──► Does not apply
      */
     public function statusText(Form $form, Person $person, ?string $status = null): string
     {
         $status ??= $this->status($form, $person);
-        if ($status === 'not_applicable' && $form->getAttribute('applies_to') === 'groups' && ! $this->wasInGroups($form, $person)) {
+        if ($status === 'not_applicable' && ! Audience::applies($form, $person) && ! $this->appliedOnce($form, $person)) {
             return (string) __('forms.status.does_not_apply');
         }
 
         return (string) __('forms.status.'.$status);
     }
 
-    /** Whether the person is or ever was a member of one of the groups of the form (ended memberships are kept, GR04). */
+    /**
+     * Whether the form was meant for the person once: a member of one of its groups (ended memberships are kept, GR04), a
+     * child once (an ended guardianship), or the person has answers to it.
+     */
+    private function appliedOnce(Form $form, Person $person): bool
+    {
+        $appliesTo = $form->getAttribute('applies_to');
+
+        return match (is_string($appliesTo) ? $appliesTo : 'all') {
+            'groups' => $this->wasInGroups($form, $person),
+            'children' => DB::table('guardianships')->where('child_id', $person->id)->exists() || $this->current($form, $person) !== null,
+            'adults' => $this->current($form, $person) !== null,
+            default => true,
+        };
+    }
+
+    /** Whether the person is or ever was a member of one of the groups of the form. */
     private function wasInGroups(Form $form, Person $person): bool
     {
         $groups = Audience::groupIds($form);

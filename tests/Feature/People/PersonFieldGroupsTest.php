@@ -412,6 +412,41 @@ class PersonFieldGroupsTest extends TestCase
         $this->assertSame(['Gilt nicht', 'Nicht mehr nötig'], [$forms->statusText($form, $never), $forms->statusText($form, $left)]);
     }
 
+    /**
+     * 61B: "Does not apply" also for forms only for children or only for adults that never were meant for the person; a child
+     * that grew up (ended guardianship) or a person with answers sees "No longer needed".
+     */
+    public function test_a_form_only_for_children_or_adults_does_not_apply_to_the_others(): void
+    {
+        $forms = app(Forms::class);
+        $children = Form::query()->create(['name' => 'Children sheet', 'kind' => 'person', 'applies_to' => 'children', 'active' => true]);
+        $adults = Form::query()->create(['name' => 'Adults sheet', 'kind' => 'person', 'applies_to' => 'adults', 'active' => true]);
+        $adult = $this->person('Ada', false);
+        $guardian = $this->person('Gus', false);
+        $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Doe', 'birth_date' => '2016-05-01']);
+        $child->guardians()->attach($guardian->id, ['starts_on' => '2016-05-01']);
+        $grown = $this->person('Gil', false);
+        $grown->guardians()->attach($guardian->id, ['starts_on' => '2000-01-01', 'ends_on' => '2013-01-01']);
+
+        $this->assertSame(['not_applicable', 'not_applicable'], [$forms->status($children, $adult), $forms->status($adults, $child)]);
+        $this->assertSame('Does not apply', $forms->statusText($children, $adult));
+        $this->assertSame('Does not apply', $forms->statusText($adults, $child));
+        $this->assertSame('No longer needed', $forms->statusText($children, $grown), 'a child once');
+        $this->assertSame('Still missing', $forms->statusText($children, $child));
+        $this->assertSame('Still missing', $forms->statusText($adults, $adult));
+
+        // Answers given while the form applied: no longer needed.
+        $forms->save($adults, $guardian, [], null);
+        $guardian->guardians()->attach($adult->id, ['starts_on' => '2026-01-01']);
+        $this->assertSame('No longer needed', $forms->statusText($adults, $guardian->fresh() ?? $guardian));
+
+        $token = ApiToken::issue($this->admin(), 'test', ['people:read'])['plain'];
+        $this->withToken($token)->getJson('/api/v1/people/'.$adult->public_id.'/forms/'.$children->id)->assertOk()
+            ->assertJsonPath('data.status', 'not_applicable')->assertJsonPath('data.status_text', 'Does not apply');
+        app()->setLocale('de');
+        $this->assertSame('Gilt nicht', $forms->statusText($children, $adult));
+    }
+
     public function test_forms_for_groups_in_the_builder_the_api_and_the_definition(): void
     {
         $this->actingAs($this->admin());

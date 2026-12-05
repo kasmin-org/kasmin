@@ -43,6 +43,18 @@ endet mit Alter* geendet hat. Solange *Kinder und Erziehungsberechtigte verwende
   Für: alle         gilt – Alex füllt aus   gilt – Sam füllt aus    gilt – Lou füllt aus
 ```
 
+**Gilt nicht – oder nicht mehr nötig** (Paket 12b, 61B). Wo ein Formular nicht gilt, sagen Personenseite und API (`status_text`)
+*Gilt nicht*, wenn es nie für die Person gedacht war, und *Nicht mehr nötig*, wenn es das einmal war:
+
+| Formular | Die Person … | Angezeigter Status |
+|---|---|---|
+| Für: Kinder | eine erwachsene Person, die in Kasmin nie eine erziehungsberechtigte Person hatte (Sam) | *Gilt nicht* |
+| Für: Kinder | einmal ein Kind, die Erziehungsberechtigung ist beendet (Lou), oder hat Antworten zum Formular | *Nicht mehr nötig* |
+| Für: Erwachsene | ein Kind (Kim), ohne Antworten zum Formular | *Gilt nicht* |
+| Für: Erwachsene | hat Antworten zum Formular (z. B. ausgefüllt, bevor eine erziehungsberechtigte Person dazukam) | *Nicht mehr nötig* |
+
+*Gilt bis zum Alter* erreicht ist immer *Nicht mehr nötig*; Gruppen: siehe unten.
+
 **Erwachsene füllen ihre Formulare selbst aus** – auch das Sicherheitsblatt – im Portal unter *Meine Anmeldungen*
 (ihrer eigenen Seite mit ihren Formularen), sehen die Werte des Vorjahres vorausgefüllt, prüfen und bestätigen sie einmal im Jahr
 unten im Formular und pflegen ihre **Notfallkontakte** im Formular selbst (ihre eigene Liste beginnt bei 1) oder unter

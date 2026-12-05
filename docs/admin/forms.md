@@ -41,6 +41,18 @@ While *Use children and legal guardians* is off, everybody is an adult.
   For: everybody    applies – Alex fills    applies – Sam fills     applies – Lou fills
 ```
 
+**Does not apply – or no longer needed** (package 12b, 61B). Where a form does not apply, the person page and the API
+(`status_text`) say *Does not apply* when it never was meant for the person, and *No longer needed* when it was once:
+
+| Form | The person … | Status shown |
+|---|---|---|
+| For: children | an adult that never had a legal guardian in Kasmin (Sam) | *Does not apply* |
+| For: children | a child once, its guardianship has ended (Lou), or it has answers to the form | *No longer needed* |
+| For: adults | a child (Kim), without answers to the form | *Does not apply* |
+| For: adults | has answers to the form (e.g. filled in before a legal guardian was added) | *No longer needed* |
+
+*Applies until age* reached is always *No longer needed*; groups: see below.
+
 **Adults fill in their own forms** – the safety sheet included – in the portal under *My registrations* (their own page, with their forms),
 see the values of the last year pre-filled, check and confirm them once a year at the bottom of the form and keep their
 **emergency contacts** in the form itself (their own list starts at 1) or under *Emergency contacts*. The start page of the portal asks for a missing or

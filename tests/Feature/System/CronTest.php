@@ -573,7 +573,9 @@ class CronTest extends TestCase
             'history' => [['at' => $measuredAt->toIso8601String(), 'seconds' => 12, 'stopped' => true, 'cap' => 240]]]);
 
         $this->assertNull(CronBudget::tooShort());
-        $this->assertSame('2027-03-10T10:30:00+00:00', CronBudget::unconfirmedShort()['again_at']->utc()->toIso8601String());
+        $once = CronBudget::unconfirmedShort();
+        $this->assertNotNull($once);
+        $this->assertSame('2027-03-10T10:30:00+00:00', $once['again_at']->utc()->toIso8601String());
         $this->assertFalse(CronBudget::measureNow(false), 'not before the hour');
         $this->travel(30)->minutes();
         $this->calls(5);

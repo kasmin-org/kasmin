@@ -17,6 +17,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Text;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class EditEventSeries extends EditRecord
 {
@@ -69,35 +70,34 @@ class EditEventSeries extends EditRecord
     }
 
     /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    protected function mutateFormDataBeforeSave(array $data): array
-    {
-        return EventSeriesForm::resolve($data);
-    }
-
-    /**
      * PR2: a series without a cost centre that gets one – its booking lines in open periods move onto it (the form showed the
-     * preview and asked for the box); the service locks the series and moves them once.
+     * preview and asked for the box); the service locks the series and moves them once. 76B (package 12c): the new cost centre
+     * "with the name of the series", the name and the cost centre with its moves are saved in one transaction – a refused move
+     * keeps the old name and creates no cost centre.
      *
      * @param  array<string, mixed>  $data
      */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        if ($record instanceof EventSeries && SeriesCostCenter::applies($record) && filled($data['cost_center_id'] ?? null)) {
-            $to = CostCenter::query()->whereKey(is_numeric($data['cost_center_id']) ? (int) $data['cost_center_id'] : 0)->firstOrFail();
-            unset($data['cost_center_id']);
-            $record->update($data);
-            $person = auth()->user();
-            $done = CostCenterResource::attempt(fn () => app(SeriesCostCenter::class)->assign($record, $to, true, $person instanceof Person ? $person : null));
-            if ($done === null) {
-                $this->halt();
+        $person = auth()->user();
+        $saved = CostCenterResource::attempt(fn () => DB::transaction(function () use ($record, $data, $person): Model {
+            $data = EventSeriesForm::resolve($data);
+            if ($record instanceof EventSeries && SeriesCostCenter::applies($record) && filled($data['cost_center_id'] ?? null)) {
+                $to = CostCenter::query()->whereKey(is_numeric($data['cost_center_id']) ? (int) $data['cost_center_id'] : 0)->firstOrFail();
+                unset($data['cost_center_id']);
+                $record->update($data);
+                app(SeriesCostCenter::class)->assign($record, $to, true, $person instanceof Person ? $person : null);
+
+                return $record;
             }
 
-            return $record;
+            return parent::handleRecordUpdate($record, $data);
+        }));
+        if ($saved === null) {
+            $record->refresh(); // what the transaction did not keep
+            $this->halt();
         }
 
-        return parent::handleRecordUpdate($record, $data);
+        return $record;
     }
 }

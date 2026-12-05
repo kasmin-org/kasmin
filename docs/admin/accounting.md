@@ -513,6 +513,9 @@ Event series "Alumni weekend" → Edit → Cost centre: "Alumni weekend"
 
 Nothing to move (no line in an open period): saved at once, without the box. The series is locked and read again when saving – a
 double click or two people at once move the lines once; the audit log has `event.series_cost_center_assigned` with the bookings.
+**Name and cost centre are saved together** (package 12c, 76B): the new name, a new cost centre *with the name of the series* and the
+moves are one transaction – if moving is refused (e.g. a line came in between and the box was not ticked, or the period was closed
+meanwhile), nothing is saved: the series keeps its old name and no new cost centre is left behind.
 A series that **has** a cost centre and gets another one moves nothing (its lines stay where they were booked). REST: `PATCH
 /event-series/{id}` with `cost_center` answers `422` with the preview (`moved`: `lines`, `income`, `expense`, `deferred`) until
 `confirm` is `true`; MCP `update_event_series` with `confirm`. Scope `events:write`, as for deleting a series.

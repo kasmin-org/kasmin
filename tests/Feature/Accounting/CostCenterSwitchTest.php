@@ -4,6 +4,7 @@ namespace Tests\Feature\Accounting;
 
 use App\Filament\Pages\GlobalSettingsPage;
 use App\Filament\Resources\EventSeries\Pages\EditEventSeries;
+use App\Filament\Resources\EventSeries\Schemas\EventSeriesForm;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
@@ -264,6 +265,36 @@ class CostCenterSwitchTest extends TestCase
         // A series with a cost centre that changes it: nothing moves (PR2 is about a series without one).
         $this->withToken($token)->patchJson('/api/v1/event-series/'.$other->id, ['cost_center' => 'General'])->assertOk()->assertJsonMissingPath('moved');
         $this->assertBalanced();
+    }
+
+    public function test_the_name_and_the_cost_centre_are_saved_in_one_transaction(): void
+    {
+        // 76B (package 12c): the booking of the moves fails (here: refused by a listener, as a database error or a refusal of the
+        // journal would) – the series keeps its old name, gets no cost centre, and the new cost centre "with the name of the
+        // series" is not created. Before, the name was saved first.
+        $this->example();
+        app(CostCenterSwitch::class)->switchOn([$this->camps->id]);
+        $alumni = CostCenter::query()->create(['name' => 'Alumni weekend', 'carries' => true]);
+        $centres = CostCenter::query()->count();
+        $entries = JournalEntry::query()->count();
+        JournalEntry::creating(function (JournalEntry $entry) {
+            if ($entry->kind === CostCenterMoves::KIND) {
+                throw AccountingException::because('closed', ['period' => '2027']);
+            }
+        });
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditEventSeries::class, ['record' => $this->alumni->id])
+            ->fillForm(['name' => 'Alumni days', 'cost_center_id' => EventSeriesForm::NEW, 'confirm_move' => true])->call('save')
+            ->assertNotified('The period 2027 is closed. Reopen it first to change anything in it.');
+        $this->assertSame(['Alumni weekend', null], [$this->alumni->refresh()->name, $this->alumni->cost_center_id]);
+        $this->assertSame([$centres, $entries], [CostCenter::query()->count(), JournalEntry::query()->count()]);
+        $this->assertSame(0, AuditEvent::query()->where('action', 'event.series_cost_center_assigned')->count());
+
+        $token = ApiToken::issue($this->admin, 'events', ['events:read', 'events:write'])['plain'];
+        $this->withToken($token)->patchJson('/api/v1/event-series/'.$this->alumni->id, ['name' => 'Alumni days', 'cost_center' => $alumni->id, 'confirm' => true])
+            ->assertUnprocessable()->assertJsonPath('message', 'The period 2027 is closed. Reopen it first to change anything in it.');
+        $this->assertSame(['Alumni weekend', null], [$this->alumni->refresh()->name, $this->alumni->cost_center_id]);
+        $this->assertSame($entries, JournalEntry::query()->count());
     }
 
     /** @return array<string, int> "account" => cents of the income and expenditure account of a period, per cost centre (null: all) */

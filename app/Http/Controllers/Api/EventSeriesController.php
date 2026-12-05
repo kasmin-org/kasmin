@@ -14,6 +14,7 @@ use App\Support\Api\AccountingPresenter;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -80,9 +81,13 @@ class EventSeriesController extends ApiController
                         'expense' => AccountingPresenter::amount($preview['sums']['expense']), 'deferred' => AccountingPresenter::amount($preview['sums']['deferred'])]], 422);
             }
             unset($data['cost_center_id']);
-            $model->update($data);
             $person = auth()->user();
-            $done = $assign->assign($model, $to, $confirm, $person instanceof Person ? $person : null);
+            // 76B (package 12c): the name and the cost centre with its moves in one transaction – a refused move keeps the old name.
+            $done = DB::transaction(function () use ($model, $data, $assign, $to, $confirm, $person) {
+                $model->update($data);
+
+                return $assign->assign($model, $to, $confirm, $person instanceof Person ? $person : null);
+            });
             $moved = ['bookings' => $done['bookings'], 'lines' => $done['lines']];
         } else {
             $model->update($data);

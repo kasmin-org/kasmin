@@ -118,6 +118,10 @@ Decisions of the product owner on the accounting, the imports and the documentat
 - **The API key of Webling is trimmed (71B).** A key copied with a space, a no-break space or a line break at its beginning or end
   works in the import wizard and on the command line; before, Webling refused it with 401
   ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
+- **The name and the cost centre of a series are saved in one transaction (76B).** *Event series → Edit* and `PATCH
+  /event-series/{id}` (MCP `update_event_series`): when the moves of a series that gets a cost centre are refused, the new name and a
+  new cost centre *with the name of the series* are not saved either; before, the name was saved first
+  ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
 
 ## [0.60.0] - 2026-12-05
 

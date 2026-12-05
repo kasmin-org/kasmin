@@ -534,7 +534,10 @@ Veranstaltungsreihe „Ehemaligentreffen“ → Bearbeiten → Kostenstelle: „
 
 Nichts umzubuchen (keine Zeile in einer offenen Periode): sofort gespeichert, ohne Häkchen. Die Reihe wird beim Speichern gesperrt und neu
 gelesen – ein Doppelklick oder zwei Personen gleichzeitig buchen die Zeilen einmal um; das Protokoll hat
-`event.series_cost_center_assigned` mit den Buchungen. Eine Reihe, die **schon** eine Kostenstelle hat und eine andere bekommt, bucht nichts
+`event.series_cost_center_assigned` mit den Buchungen. **Name und Kostenstelle werden gemeinsam gespeichert** (Paket 12c, 76B): Der neue
+Name, eine neue Kostenstelle *mit dem Namen der Reihe* und die Umbuchungen sind eine Transaktion – wird das Umbuchen abgelehnt (z. B. kam
+dazwischen eine Zeile dazu und das Häkchen fehlt, oder die Periode wurde inzwischen abgeschlossen), wird nichts gespeichert: Die Reihe
+behält ihren alten Namen, und es bleibt keine neue Kostenstelle zurück. Eine Reihe, die **schon** eine Kostenstelle hat und eine andere bekommt, bucht nichts
 um (ihre Zeilen bleiben, wo sie gebucht wurden). REST: `PATCH /event-series/{id}` mit `cost_center` antwortet mit `422` und der Vorschau
 (`moved`: `lines`, `income`, `expense`, `deferred`), bis `confirm` `true` ist; MCP `update_event_series` mit `confirm`. Scope
 `events:write`, wie beim Löschen einer Reihe.

@@ -148,6 +148,10 @@ Decisions of the product owner on the accounting, the imports and the documentat
   `$realip_remote_addr`, `X-Forwarded-Proto`, `Host`/`X-Forwarded-Host`, timeouts, a job that keeps the ranges up to date) and how to
   check it in the system status and the audit log. Linked from [hosting.md](docs/admin/hosting.md#reverse-proxy) and below the kind
   of proxy in *Global settings → Proxy* ([proxies.md](docs/admin/proxies.md)).
+- **The documentation check is prepared as a required check (69A).** `docs/development/ci.md` lists *Documentation (Markdown lint,
+  links, languages)* among the required checks of the rule sets of `main` and `develop` and explains why it reports in every pull
+  request run (stable name, no matrix, no `needs`, runs in the fast path and the full run); the workflow says so at the job. The
+  rule sets themselves are changed by a maintainer ([ci.md](docs/development/ci.md#the-documentation-check-as-a-required-check)).
 
 ## [0.60.0] - 2026-12-05
 

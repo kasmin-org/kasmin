@@ -145,6 +145,7 @@ A pull request that changes documentation and code gets the full run.
 
 | Required check | Job | In the fast path |
 | --- | --- | --- |
+| Documentation (Markdown lint, links, languages) | `docs` | runs – passed or failed (since package 12c, 69A) |
 | Code style, static analysis, audit | `quality` | skipped |
 | Tests (PHP 8.3, mariadb:11) | `tests-docs-only` | passed if *Documentation* passed |
 | Tests (PHP 8.3, mysql:8.4) | `tests-docs-only` | passed if *Documentation* passed |
@@ -162,8 +163,8 @@ A pull request that changes documentation and code gets the full run.
 name with the matrix expressions left in (`Tests (PHP ${{ matrix.php }}, ${{ matrix.db }})`), not under the four names
 the rule set requires – they would wait for ever. `tests-docs-only` has the same name and the same matrix as the pull
 request matrix of `tests` and runs only in the fast path, so it reports exactly these four names; in a full run it is
-the one that is skipped under the unexpanded name. It passes only if the documentation check passed, so a broken link
-blocks the merge even though *Documentation* itself is not a required check. **When the pull request matrix of `tests`
+the one that is skipped under the unexpanded name. It passes only if the documentation check passed – before package 12c
+the only way a broken link blocked the merge; since then *Documentation* is a required check itself (below). **When the pull request matrix of `tests`
 changes, the matrix of `tests-docs-only` and the required checks change with it.** The other matrix job, *Upgrade*, has
 no stand-in: do not make its checks required.
 
@@ -204,6 +205,29 @@ The job **Documentation (Markdown lint, links, languages)** works offline (no li
    guidelines of the developer documentation exist in German.
 4. **Help pages:** every page `app/Support/System/Docs.php` links to exists in both languages (the rule of `DocsTest`).
 
+<a id="the-documentation-check-as-a-required-check"></a>
+**The documentation check as a required check (package 12c, 69A).** Broken Markdown or a dead link blocks the merge of every pull
+request – also one that changes code, where the stand-in `tests-docs-only` does not run. The rule sets of `main` and `develop`
+list it under the exact name of its check run, **`Documentation (Markdown lint, links, languages)`** (a maintainer adds it in
+*Settings → Rules*; a workflow cannot change a rule set). It works as a required check because the job is built so that it
+reports in **every** pull request run:
+
+| Condition | How the job `docs` meets it |
+| --- | --- |
+| one stable name | `name: Documentation (Markdown lint, links, languages)` – no matrix, no expression in the name. Renaming the job means changing both rule sets in the same pull request, otherwise every pull request waits for the old name |
+| runs in every pull request | `if: github.event_name != 'push' \|\| github.ref == 'refs/heads/develop'` is true for every `pull_request` event; no `paths`/`paths-ignore` on the workflow, no `needs` – it does not wait for `changes`, so it runs in the fast path and in the full run, and even if `changes` fails |
+| reports exactly once per commit | one job, one check run; a newer commit cancels the run of the one before (`concurrency`), and its own run reports again |
+| not on a push to `main` or a tag | skipped there – which is fine: a rule set checks pull requests, and the commit on `main` is the one its pull request tested |
+
+```text
+pull request (code, docs or both) ──► job docs ──► check run "Documentation (Markdown lint, links, languages)"
+                                                     passed → merge possible (with the other required checks)
+                                                     failed → merge blocked: fix the Markdown or the link
+```
+
+Before a rule set requires it, check on a recent pull request that the check run appears under exactly this name
+(*Checks* tab of the pull request).
+
 Locally, from the root of the repository:
 
 ```sh
@@ -222,8 +246,9 @@ request. A maintainer sets once (*Settings* → *Rules* and *Settings* → *Acti
   30 s)*, *Installer (bootstrap script + web installer)*, *Security scan (Semgrep)*, *Docker image*, *Container
   (variables, TLS, Let's Encrypt)*, *GUI tests (phone and desktop)*; never PHP 8.6, which pull requests do not run, and
   never the matrix of *Upgrade*, which the [fast path](#fast-path-only-documentation-changed) cannot report. A check
-  that is not in a pull request run waits for ever (e.g. `npm audit`, weekly only). *Documentation (Markdown lint,
-  links, languages)* may be added: it runs in every pull request. With *Require
+  that is not in a pull request run waits for ever (e.g. `npm audit`, weekly only). Since package 12c (decision 69A of
+  the product owner) also **Documentation (Markdown lint, links, languages)** – see
+  [The documentation check as a required check](#the-documentation-check-as-a-required-check). With *Require
   branches to be up to date before merging*, so that the pull request tested the merge result. Whoever may bypass the
   rule set can push to `main` directly – such a commit is not tested before its tag, so a bypass is for emergencies only.
 - **Tags `v*`:** a tag rule set that lets only maintainers create, move or delete release tags.

@@ -25,7 +25,9 @@ use Illuminate\Support\Facades\Schema;
  * - Dates (DATE columns: birthdays, booking dates, due dates) have no time zone and are not touched; nor are times in texts
  *   or JSON (they carry their offset, e.g. 2027-08-01T10:00:00+02:00, or stay local times).
  * - Safe to run again and to resume: the progress of each table is kept in system_meta (key MARKER), each block is written
- *   with it in one transaction, and a column that is DATETIME already is not changed again.
+ *   with it in one transaction, and a column that is DATETIME already is not changed again. The highest id of each table
+ *   is noted at the first run: a row added later (the new version runs while a broken-off update waits to go on: the cron
+ *   jobs, logins of the administrators) is in UTC already and is not moved.
  * - The numbers go into the report of the update (UpgradeReport).
  */
 return new class extends Migration
@@ -36,6 +38,9 @@ return new class extends Migration
 
     /** The time zone of the sessions before (tests): null is the one of the server. */
     public ?string $legacySessionZone = null;
+
+    /** Called after each block written (tests: a run that breaks off). */
+    public ?Closure $afterBlock = null;
 
     public function up(): void
     {
@@ -49,9 +54,18 @@ return new class extends Migration
         $zone = is_string($state['zone'] ?? null) ? $state['zone'] : $this->zone();
         $state['zone'] = $zone;
         $state['tables'] = $this->tables($state);
+        $columns = $this->columns();
+        if (! is_array($state['limits'] ?? null)) {
+            // The rows there are before the new version writes any: only these hold local times.
+            $state['limits'] = [];
+            foreach (array_keys($columns) as $table) {
+                if ($this->byId($table)) {
+                    $state['limits'][$table] = (int) self::text(DB::table($table)->max('id'));
+                }
+            }
+        }
         $this->save($state);
 
-        $columns = $this->columns();
         $altered = $this->isMySql() ? $this->alter($columns) : 0;
         $rows = 0;
         $values = 0;
@@ -198,12 +212,12 @@ return new class extends Migration
             return [0, 0];
         }
         $values = 0;
+        $limits = is_array($state['limits'] ?? null) ? $state['limits'] : [];
         foreach (array_keys($sets) as $column) {
-            $values += DB::table($table)->whereNotNull($column)->count();
+            $values += DB::table($table)->whereNotNull($column)->when(is_int($limits[$table] ?? null), fn ($q) => $q->where('id', '<=', $limits[$table]))->count();
         }
         $rows = 0;
-        $byId = Schema::hasColumn($table, 'id') && in_array(strtolower(Schema::getColumnType($table, 'id')), ['integer', 'bigint', 'int', 'mediumint', 'smallint'], true);
-        if (! $byId) {
+        if (! $this->byId($table)) {
             DB::transaction(function () use ($table, $sets, &$rows, &$state): void {
                 $rows += DB::table($table)->update($sets);
                 $state['tables'] = [...$this->tables($state), $table => 'done'];
@@ -214,15 +228,19 @@ return new class extends Migration
         }
         $done = $this->tables($state)[$table] ?? null;
         $last = is_int($done) ? $done : 0;
-        $max = (int) self::text(DB::table($table)->max('id'));
+        $limits = is_array($state['limits'] ?? null) ? $state['limits'] : [];
+        $max = is_int($limits[$table] ?? null) ? $limits[$table] : (int) self::text(DB::table($table)->max('id'));
         while ($last < $max) {
-            $to = $last + self::CHUNK;
+            $to = min($last + self::CHUNK, $max);
             DB::transaction(function () use ($table, $sets, $last, $to, &$rows, &$state): void {
                 $rows += DB::table($table)->where('id', '>', $last)->where('id', '<=', $to)->update($sets);
                 $state['tables'] = [...$this->tables($state), $table => $to];
                 $this->save($state);
             });
             $last = $to;
+            if ($this->afterBlock !== null) {
+                ($this->afterBlock)($table);
+            }
         }
 
         return [$rows, $values];
@@ -275,6 +293,12 @@ return new class extends Migration
         }
 
         return $when === [] ? $else : 'case '.implode(' ', $when).' else '.$else.' end';
+    }
+
+    /** Whether a table is converted in blocks of its integer ids. */
+    private function byId(string $table): bool
+    {
+        return Schema::hasColumn($table, 'id') && in_array(strtolower(Schema::getColumnType($table, 'id')), ['integer', 'bigint', 'int', 'mediumint', 'smallint'], true);
     }
 
     /** @return array<string, mixed> */

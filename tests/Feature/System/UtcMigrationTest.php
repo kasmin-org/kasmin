@@ -34,13 +34,14 @@ class UtcMigrationTest extends TestCase
         return in_array(DB::getDriverName(), ['mysql', 'mariadb'], true);
     }
 
-    /** Runs the migration (again). */
-    private function migrate(): void
+    /** Runs the migration (again); $afterBlock is called after each block written. */
+    private function migrate(?\Closure $afterBlock = null): void
     {
         $migration = require database_path('migrations/'.self::MIGRATION.'.php');
         $this->assertInstanceOf(Migration::class, $migration);
-        $this->assertTrue(property_exists($migration, 'legacySessionZone') && method_exists($migration, 'up'));
+        $this->assertTrue(property_exists($migration, 'legacySessionZone') && property_exists($migration, 'afterBlock') && method_exists($migration, 'up'));
         $migration->legacySessionZone = self::LEGACY_SESSION;
+        $migration->afterBlock = $afterBlock;
         $migration->up();
     }
 
@@ -138,6 +139,25 @@ class UtcMigrationTest extends TestCase
 
         $this->assertSame('2027-01-05 18:00:00', $this->value('events', $ids['event'], 'starts_at'), 'not moved twice');
         $this->assertSame('2027-08-01 10:00:00', $this->value('login_tokens', $ids['token'], 'expires_at'));
+    }
+
+    public function test_rows_the_new_version_adds_while_a_broken_off_run_waits_are_not_moved(): void
+    {
+        $ids = $this->legacy('Europe/Vienna');
+        try {
+            $this->migrate(fn (string $table) => throw new \RuntimeException('time limit of the hoster'));
+            $this->fail('the run should have stopped');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('time limit of the hoster', $e->getMessage());
+        }
+        // Before the update goes on, the new version (in UTC) logs somebody in: a link valid until 12:00 UTC.
+        $new = DB::table('login_tokens')->insertGetId(['person_id' => $ids['person'], 'token_hash' => hash('sha256', 'new'), 'purpose' => 'login', 'expires_at' => '2027-08-01 12:00:00']);
+
+        $this->migrate();
+
+        $this->assertSame('2027-08-01 10:00:00', $this->value('login_tokens', $ids['token'], 'expires_at'), 'the local time of before moves');
+        $this->assertSame('2027-08-01 12:00:00', $this->value('login_tokens', $new, 'expires_at'), 'the time in UTC stays');
+        $this->assertSame('2027-01-05 18:00:00', $this->value('events', $ids['event'], 'starts_at'));
     }
 
     public function test_without_a_time_zone_nothing_moves(): void

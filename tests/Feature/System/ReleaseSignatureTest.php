@@ -188,36 +188,39 @@ class ReleaseSignatureTest extends TestCase
         $workflow = Yaml::parseFile(base_path('.github/workflows/release.yml'));
         $this->assertIsArray($workflow);
         $this->assertSame(['contents' => 'read'], $workflow['permissions'] ?? null, 'write access only where it is needed');
+        $str = fn (mixed $value): string => is_string($value) ? $value : '';
+        $arr = fn (mixed $value): array => is_array($value) ? $value : [];
         $signing = [];
-        foreach ((array) $workflow['jobs'] as $name => $job) {
+        foreach ($arr($workflow['jobs'] ?? null) as $name => $job) {
             $this->assertIsArray($job);
             $text = (string) json_encode($job);
             if (($job['environment'] ?? null) === null) {
                 $this->assertStringNotContainsString('KASMIN_SIGNING_KEY', $text, "job {$name}");
-                $this->assertNotSame('write', $job['permissions']['contents'] ?? null, "job {$name}");
+                $this->assertNotSame('write', $arr($job['permissions'] ?? null)['contents'] ?? null, "job {$name}");
 
                 continue;
             }
-            $signing[] = $name;
+            $signing[] = $job;
             $this->assertSame('release', $job['environment']);
-            foreach ((array) $job['steps'] as $step) {
+            foreach ($arr($job['steps'] ?? null) as $step) {
                 $this->assertIsArray($step);
-                $this->assertMatchesRegularExpression('#^actions/#', (string) ($step['uses'] ?? 'actions/none'), "job {$name}: only actions of GitHub");
-                $this->assertDoesNotMatchRegularExpression('/\b(composer|npm|npx|artisan|vendor\/)/', (string) ($step['run'] ?? ''), "job {$name}: no dependency of Kasmin");
+                $this->assertMatchesRegularExpression('#^actions/#', $str($step['uses'] ?? 'actions/none'), "job {$name}: only actions of GitHub");
+                $this->assertDoesNotMatchRegularExpression('/\b(composer|npm|npx|artisan|vendor\/)/', $str($step['run'] ?? null), "job {$name}: no dependency of Kasmin");
             }
         }
         $this->assertCount(1, $signing);
 
         // The step that verifies the signature, run against a copy of the set-up script with a public key.
-        $steps = collect((array) $workflow['jobs'][$signing[0]]['steps']);
-        $run = (string) ($steps->firstWhere('name', 'Verify the signature')['run'] ?? '');
+        $verifyStep = collect($arr($signing[0]['steps'] ?? null))->first(fn ($step) => is_array($step) && ($step['name'] ?? null) === 'Verify the signature');
+        $run = $str($arr($verifyStep)['run'] ?? null);
         $this->assertSame(1, preg_match("/php -r '(.*)' \"\\\$TAG\"/s", $run, $m), $run);
+        $this->assertArrayHasKey(1, $m);
         $key = Minisign::keyPair();
         File::ensureDirectoryExists($this->dir.'/installer');
         $script = (string) preg_replace('/^const KASMIN_RELEASE_KEYS = \[.*?\];$/ms', 'const KASMIN_RELEASE_KEYS = ['.var_export($key['id'], true).' => '.var_export($key['public'], true).'];',
             (string) file_get_contents(base_path('installer/kasmin-setup.php')), 1);
         file_put_contents($this->dir.'/installer/kasmin-setup.php', $script);
-        $code = str_replace('/tmp/pkg/', $this->dir.'/', $m[1]);
+        $code = str_replace('/tmp/pkg/', $this->dir.'/', $m[1] ?? '');
         $verify = fn (string $tag): Process => tap(new Process([PHP_BINARY, '-r', $code, $tag], $this->dir))->run();
         file_put_contents($this->dir.'/kasmin-v1.2.0.zip', 'the package');
         $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'no signature');

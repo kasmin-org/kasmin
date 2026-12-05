@@ -45,8 +45,13 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            // The darker Kasmin green of the buttons (resources/css/app.css): white text on #1da029 is only 3.4:1 (WCAG 2.2 AA: 4.5:1).
-            ->colors(['primary' => Color::hex('#187F22')])
+            // The Kasmin palette of resources/css/app.css, given shade by shade: a palette generated from one colour puts the
+            // green at fixed lightness, so no shade carries white text at WCAG 2.2 AA (4.5:1) and Filament falls back to
+            // pale buttons. Here 600 = #187f22 (5.1:1) and 700 = #166b1f (6.7:1).
+            ->colors(['primary' => array_map(Color::convertToOklch(...), [
+                50 => '#f3faf3', 100 => '#dcf1dd', 200 => '#b6e3b9', 300 => '#86d08b', 400 => '#4fbf58', 500 => '#1da029',
+                600 => '#187f22', 700 => '#166b1f', 800 => '#155a1d', 900 => '#14501c', 950 => '#0a2e0f',
+            ])])
             // 02d: the logo is the way to the dashboard (it has no entry among the areas), its text says so.
             ->brandLogo(fn () => view('filament.brand', ['dark' => false]))
             ->darkModeBrandLogo(fn () => view('filament.brand', ['dark' => true]))

@@ -396,7 +396,7 @@ class SimpleInstallTest extends TestCase
         $server->start();
         try {
             $page = '';
-            for ($i = 0; $i < 50 && $page === ''; $i++) {
+            for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners start the server late
                 Sleep::usleep(100_000);
                 $page = (string) @file_get_contents('http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en');
             }

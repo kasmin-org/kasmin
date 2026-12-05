@@ -225,6 +225,26 @@ class ExpenseCorrectionsTest extends TestCase
         $this->assertSame($alumni->id, $line->cost_center_id);
     }
 
+    public function test_a_claim_of_an_event_without_a_cost_centre_of_its_series_keeps_the_one_chosen(): void
+    {
+        // Review of package 12c (78B): the series of the event has no cost centre, so the claim was entered on "Workshop" by hand.
+        // Nothing for the new approval to follow – after Cancel approval the claim keeps "Workshop" instead of falling back to
+        // the standard cost centre.
+        Settings::set('use_cost_centers', '1');
+        $series = EventSeries::query()->create(['name' => 'Workshops']);
+        $event = Event::query()->create(['title' => 'Workshop 2027', 'starts_at' => '2027-07-03 10:00', 'ends_at' => '2027-07-03 16:00', 'event_series_id' => $series->id]);
+        $workshop = CostCenter::query()->create(['name' => 'Workshop', 'carries' => true]);
+        $claim = $this->claims->submit($this->kim, ['date' => '2027-07-02', 'amount_cents' => 2400, 'purpose' => 'Paper', 'event_id' => $event->id,
+            'cost_center_id' => $workshop->id, 'account_id' => Account::query()->where('name', 'Material')->firstOrFail()->id], $this->toni);
+        $this->claims->approve($claim, $this->bo);
+        $this->assertSame($workshop->id, $claim->refresh()->cost_center_id);
+
+        $this->claims->cancelApproval($claim, $this->bo);
+        $this->assertSame($workshop->id, $claim->refresh()->cost_center_id);
+        $this->claims->approve($claim, $this->bo);
+        $this->assertSame($workshop->id, $claim->refresh()->cost_center_id);
+    }
+
     public function test_an_approval_taken_back_after_its_series_moved_its_lines_leaves_no_rest_on_the_old_cost_centre(): void
     {
         // Review of package 12c (78B with PR2/73B): Kim's claim was approved on "General" while the series had no cost centre; the

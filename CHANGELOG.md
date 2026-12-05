@@ -140,6 +140,9 @@ Decisions of the product owner on the accounting, the imports and the documentat
   its preview moved the expense line onto it; *Cancel approval* booked the reversal on the old cost centre, so the old one stayed
   below zero and the new approval (78B) put the amount onto the new one twice. The reversal now follows the moves and books on the
   cost centre the line is on now ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+- **Cancel approval keeps a cost centre chosen by hand when the series has none (78B).** A claim of an event whose series has no
+  cost centre was entered on a cost centre of its own; *Cancel approval* cleared it and the new approval fell back to the cost centre
+  of the account or the standard one. It is now cleared only when there is a cost centre of the series to follow.
 
 ### Documentation (package 12c)
 

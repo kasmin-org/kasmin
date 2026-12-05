@@ -115,6 +115,9 @@ Decisions of the product owner on the accounting, the imports and the documentat
   event* is calculated; before, the import put the person in by hand until the next recalculation. Now the row is refused with
   the message *group "Juniors" is a group with rules …* – in the preview, the import, REST and MCP alike; groups by hand and new
   groups as before ([import.md](docs/admin/import.md#groups-with-rules-in-the-column-groups)).
+- **The API key of Webling is trimmed (71B).** A key copied with a space, a no-break space or a line break at its beginning or end
+  works in the import wizard and on the command line; before, Webling refused it with 401
+  ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
 
 ## [0.60.0] - 2026-12-05
 

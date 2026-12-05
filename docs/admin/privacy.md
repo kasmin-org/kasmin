@@ -69,7 +69,8 @@ it, and an e-mail address with a space is not found at login. Other software tha
 
 **Not trimmed**, because a space can be part of the value:
 
-- passwords and passphrases (mail server, backup encryption, the key backup);
+- passwords and passphrases (mail server, backup encryption, the key backup) – but the **API key of Webling** in the import is
+  trimmed (package 12c): such a key never has a space, and one copied with a space at its end was refused by Webling;
 - the texts *then this text* and *otherwise this text* of a condition (*Insert condition*) in a mail template: they are put
   into a sentence, and `␣and your sibling` needs its space;
 - mail templates and mailings in the editor (their HTML is kept as written).

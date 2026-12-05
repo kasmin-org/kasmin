@@ -18,7 +18,7 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 *Personen → Personen importieren*:
 
 1. **Quelle**: eine CSV- oder Excel-Datei, deren erste Zeile die Spaltennamen enthält, dazu ein Name der Quelle (z. B. `old-list`); oder
-   Webling mit seiner Adresse und einem API-Schlüssel mit Leserecht (wird nicht gespeichert). Dateien werden gleich nach dem Einlesen gelöscht; die Zeilen bleiben höchstens eine Stunde im Zwischenspeicher, während Sie im Assistenten arbeiten.
+   Webling mit seiner Adresse und einem API-Schlüssel mit Leserecht (wird nicht gespeichert; mitkopierte Leerzeichen und Zeilenumbrüche an seinem Anfang oder Ende entfernt Kasmin seit Paket 12c). Dateien werden gleich nach dem Einlesen gelöscht; die Zeilen bleiben höchstens eine Stunde im Zwischenspeicher, während Sie im Assistenten arbeiten.
 2. **Felder zuordnen**: Wählen Sie für jedes Kasmin-Feld die Spalte. Spalten, die wie die Felder heißen (oder wie die
    Standardfelder von Webling), werden automatisch zugeordnet.
 3. **Probelauf**, Fehler und Vorschläge für Familien prüfen, dann **Importieren**.

@@ -31,6 +31,17 @@ class WeblingConnectorTest extends TestCase
         Http::assertSent(fn (Request $r) => $r->header('apikey')[0] === 'key');
     }
 
+    public function test_the_api_key_is_trimmed(): void
+    {
+        // 71B (package 12c): a key copied with a space, a no-break space or a line break at its end still works.
+        Http::fake(['example.webling.eu/api/1/member' => Http::response(['objects' => []])]);
+        app(WeblingConnector::class)->properties('https://example.webling.eu', " \u{00A0}abc123\n");
+        app(WeblingConnector::class)->rows('https://example.webling.eu', "abc123\t");
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $r) => $r->header('apikey') === ['abc123']);
+        Http::assertNotSent(fn (Request $r) => $r->header('apikey') !== ['abc123']);
+    }
+
     public function test_only_https(): void
     {
         $this->expectException(\RuntimeException::class);

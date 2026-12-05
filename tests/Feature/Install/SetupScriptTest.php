@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\Process\Process;
+use Tests\Support\Minisign;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -606,5 +607,116 @@ class SetupScriptTest extends TestCase
             $this->assertStringStartsWith('KASMIN_MAIL_PASSWORD: ', $e->getMessage());
             $this->assertStringContainsString('enter it in the next step (/install)', $e->getMessage());
         }
+    }
+
+    public function test_package_10_the_set_up_script_verifies_minisign_signatures(): void
+    {
+        $key = Minisign::keyPair();
+        $this->assertSame($key['id'], \ks_minisign_key($key['public'])['id'] ?? null);
+        $this->assertNull(\ks_minisign_key('RWnot-a-key'));
+        $file = $this->dir.'/kasmin-v1.2.0.zip';
+        $verify = function (string $minisig, ?string $name = 'kasmin-v1.2.0.zip', ?string $keyId = null) use ($file, $key): string {
+            try {
+                return \ks_minisign_verify($file, $minisig, $name, [$keyId ?? $key['id'] => $key['public']]);
+            } catch (RuntimeException $e) {
+                return 'refused: '.$e->getMessage();
+            }
+        };
+        foreach ([true, false] as $hashed) { // "ED" (the default of minisign) and "Ed"
+            file_put_contents($file, str_repeat('k', 2 * 1048576 + 3));
+            $minisig = Minisign::sign($key, (string) file_get_contents($file), "timestamp:1767711627\tfile:kasmin-v1.2.0.zip\thashed", $hashed);
+            $this->assertSame($key['id'], $verify($minisig));
+            $this->assertSame($key['id'], $verify($minisig, null), 'a local package: the name is not checked');
+            $this->assertSame('refused: the signature belongs to another package (key '.$key['id'].')', $verify($minisig, 'kasmin-v1.3.0.zip'));
+            $this->assertSame('refused: the trusted comment of the signature was changed (key '.$key['id'].')', $verify(Minisign::withComment($minisig, 'file:kasmin-v1.2.0.zip')));
+            $other = Minisign::keyPair();
+            $this->assertSame('refused: the package was signed with an unknown key ('.$other['id'].')', $verify(Minisign::sign($other, (string) file_get_contents($file), 'file:kasmin-v1.2.0.zip', $hashed)));
+            $forged = Minisign::sign($other, (string) file_get_contents($file), 'file:kasmin-v1.2.0.zip', $hashed, $key['id_bytes']);
+            $this->assertSame('refused: the signature does not match the package (key '.$key['id'].')', $verify($forged), 'another key behind a known key id');
+            $this->assertSame('refused: the package was signed with an unknown key ('.$key['id'].')', $verify($minisig, keyId: '0123456789ABCDEF'), 'a key id that does not belong to the key');
+            file_put_contents($file, 'changed');
+            $this->assertSame('refused: the signature does not match the package (key '.$key['id'].')', $verify($minisig));
+        }
+        $this->assertSame('refused: the signature file is not a minisign signature', $verify('not a signature'));
+    }
+
+    public function test_package_10_the_release_list_takes_the_signature_of_a_kasmin_download_only(): void
+    {
+        $prefix = 'https://github.com/kasmin-org/kasmin/releases/download/';
+        $release = fn (string $tag, string $base) => ['tag_name' => $tag, 'html_url' => '', 'published_at' => '2027-01-01T00:00:00Z', 'assets' => [
+            ['name' => "kasmin-{$tag}.zip", 'browser_download_url' => $prefix."{$tag}/kasmin-{$tag}.zip"], ['name' => "kasmin-{$tag}.zip.sha256", 'browser_download_url' => $prefix."{$tag}/kasmin-{$tag}.zip.sha256"],
+            ['name' => "kasmin-{$tag}.zip.minisig", 'browser_download_url' => $base."kasmin-{$tag}.zip.minisig"],
+        ]];
+        $list = \ks_release_list(false, fn (string $url) => (string) json_encode([$release('v1.2.0', $prefix.'v1.2.0/'), $release('v1.1.0', 'https://evil.example/')]));
+        $this->assertSame([$prefix.'v1.2.0/kasmin-v1.2.0.zip.minisig', null], array_column($list, 'sig'));
+        $this->assertSame($prefix.'v1.2.0/kasmin-v1.2.0.zip.minisig', \ks_pick_release($list, '')['sig'] ?? null);
+    }
+
+    public function test_package_10_without_a_public_key_the_checksum_decides_as_before(): void
+    {
+        $this->assertSame([], \KASMIN_RELEASE_KEYS, 'the coordinator sets the first key (docs/development/signing.md)');
+        $zip = $this->dir.'/package.zip';
+        file_put_contents($zip, 'package');
+        File::ensureDirectoryExists($this->dir.'/tmp');
+        $this->assertFileExists(\ks_download_and_verify($zip, hash('sha256', 'package'), $this->dir.'/tmp'));
+        $this->assertTrue(\ks_unsigned_allowed('v1.2.0'));
+        $this->assertTrue(\ks_unsigned_allowed('dev-develop'));
+        $this->assertNotContains('PHP extension sodium (signature of the package)', array_column(\ks_requirements($this->dir), 'label'));
+    }
+
+    /**
+     * Package 10: the set-up script with a public key – a copy of it with KASMIN_RELEASE_KEYS and KASMIN_SIGNED_SINCE set,
+     * run in a process of its own (the constants of the real script are empty until the first key).
+     */
+    public function test_package_10_with_a_public_key_a_package_needs_a_valid_signature(): void
+    {
+        $key = Minisign::keyPair();
+        $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
+        $script = (string) preg_replace('/^const KASMIN_RELEASE_KEYS = \[.*?\];$/ms', 'const KASMIN_RELEASE_KEYS = ['.var_export($key['id'], true).' => '.var_export($key['public'], true).'];', $script, 1, $keys);
+        $script = (string) preg_replace("/^const KASMIN_SIGNED_SINCE = '';$/m", "const KASMIN_SIGNED_SINCE = '0.48.0';", $script, 1, $since);
+        $this->assertSame([1, 1], [$keys, $since]);
+        file_put_contents($this->dir.'/kasmin-setup.php', $script);
+        file_put_contents($this->dir.'/kasmin-v1.2.0.zip', 'package');
+        file_put_contents($this->dir.'/good.minisig', Minisign::sign($key, 'package', "timestamp:1\tfile:kasmin-v1.2.0.zip"));
+        file_put_contents($this->dir.'/bad.minisig', Minisign::sign($key, 'another package', 'file:kasmin-v1.2.0.zip'));
+        file_put_contents($this->dir.'/run.php', <<<'PHP'
+            <?php
+            define('KASMIN_SETUP_FUNCTIONS_ONLY', true);
+            require __DIR__.'/kasmin-setup.php';
+            $dir = __DIR__;
+            @mkdir($dir.'/tmp');
+            $try = function (?string $signature, ?string $name, bool $allow) use ($dir): string {
+                try {
+                    ks_download_and_verify($dir.'/kasmin-v1.2.0.zip', hash('sha256', 'package'), $dir.'/tmp', $signature, $name, $allow);
+                    return 'installed';
+                } catch (Throwable $e) {
+                    return $e->getMessage();
+                }
+            };
+            echo json_encode([
+                'good' => $try($dir.'/good.minisig', 'kasmin-v1.2.0.zip', false),
+                'other name' => $try($dir.'/good.minisig', 'kasmin-v1.3.0.zip', false),
+                'bad' => $try($dir.'/bad.minisig', 'kasmin-v1.2.0.zip', false),
+                'bad, allowed unsigned' => $try($dir.'/bad.minisig', 'kasmin-v1.2.0.zip', true),
+                'unsigned' => $try(null, 'kasmin-v1.2.0.zip', false),
+                'unsigned, allowed' => $try(null, 'kasmin-v1.2.0.zip', true),
+                'allowed' => array_map('ks_unsigned_allowed', ['old' => 'v0.47.2', 'first signed' => 'v0.48.0', 'newer' => 'v1.2.0', 'development' => 'dev-develop']),
+                'requirements' => array_column(ks_requirements($dir), 'label'),
+            ]);
+            PHP);
+        $run = new Process([PHP_BINARY, $this->dir.'/run.php']);
+        $run->mustRun();
+        $result = json_decode($run->getOutput(), true);
+        $this->assertIsArray($result, $run->getOutput().$run->getErrorOutput());
+        $text = fn (string $key): string => is_string($result[$key] ?? null) ? $result[$key] : '';
+
+        $this->assertSame('installed', $result['good']);
+        $this->assertStringStartsWith('Signature invalid – the signature belongs to another package', $text('other name'));
+        $this->assertStringStartsWith('Signature invalid – the signature does not match the package', $text('bad'));
+        $this->assertStringStartsWith('Signature invalid', $text('bad, allowed unsigned'), 'a signature that is there must verify');
+        $this->assertStringStartsWith('The package has no signature', $text('unsigned'));
+        $this->assertSame('installed', $result['unsigned, allowed'], 'after the warning (the caller asks ks_unsigned_allowed())');
+        $this->assertSame(['old' => true, 'first signed' => false, 'newer' => false, 'development' => false], $result['allowed']);
+        $this->assertContains('PHP extension sodium (signature of the package)', (array) $result['requirements']);
     }
 }

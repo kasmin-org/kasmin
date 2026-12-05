@@ -35,9 +35,18 @@ class Timeline
         $events = Permissions::allows($viewer, 'events') ? null : Permissions::ownEvents($viewer);
         if ($events !== []) {
             $participations = Participation::query()->where('person_id', $person->id)->when($events !== null, fn ($q) => $q->whereIn('event_id', $events ?? []))->with('event')->get()->keyBy('id');
-            // The registrations are of the events the viewer sees: a role for the own events counts with its permission
-            // "Audit log" here (P40: the camp leader sees the changes of the registrations of its camps).
-            foreach ($this->log($viewer, ownEvents: true)->where('subject_type', (new Participation)->getMorphClass())->whereIn('subject_id', $participations->keys())->latest('id')->limit($limit)->get() as $audit) {
+            // A role for the own events counts with its permission "Audit log" for the registrations of the events it has that
+            // permission for (P40: the camp leader sees the changes of the registrations of its camps) – not for the events
+            // another role lets the viewer see without the audit log.
+            $morph = (new Participation)->getMorphClass();
+            $ownAudit = Permissions::ownEvents($viewer, 'audit');
+            $ofOwn = $participations->filter(fn (Participation $p) => in_array($p->event_id, $ownAudit, true))->keys();
+            $audits = $this->log($viewer)->where('subject_type', $morph)->whereIn('subject_id', $participations->keys())->latest('id')->limit($limit)->get();
+            if ($ofOwn->isNotEmpty()) {
+                $audits = $audits->merge($this->log($viewer, ownEvents: true)->where('subject_type', $morph)->whereIn('subject_id', $ofOwn)->latest('id')->limit($limit)->get())
+                    ->unique('id')->sortByDesc('id')->take($limit);
+            }
+            foreach ($audits as $audit) {
                 $p = $participations->get($audit->getAttribute('subject_id'));
                 $status = data_get($audit->changes, 'status');
                 $new = is_array($status) ? ($status['new'] ?? $status[1] ?? null) : $status;

@@ -18,6 +18,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Audit\AuditCategories;
+use App\Support\Auth\Permissions;
 use App\Support\Backup\Backups;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Invoices;
@@ -72,6 +73,25 @@ class TimelineAndBackupTest extends TestCase
         $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->guardian, [['description' => 'Cap', 'amount_cents' => 1234]]));
         $invoice->lines()->update(['person_id' => $this->child->id]);
         app(Composer::class)->queue('newsletter', $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true])->person ?? $this->child);
+    }
+
+    /**
+     * P40: the permission "Audit log" of a role for the own events counts for the registrations of those events only – not for
+     * the events another role lets the person see without the audit log.
+     */
+    public function test_the_audit_log_of_a_camp_leader_counts_for_its_own_events_only(): void
+    {
+        $this->history();
+        $other = Event::query()->create(['title' => 'Other camp', 'starts_at' => now()->addMonths(4), 'ends_at' => now()->addMonths(4)->addWeek(), 'status' => 'open']);
+        // The safety officer sees every event, without the audit log; as camp leader of another camp it reads its audit log.
+        $officer = $this->user('safety_officer');
+        $officer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'camp_leader')->value('id'), 'event_id' => $other->id]);
+        Livewire::actingAs($officer)->test(PersonTimeline::class, ['record' => $this->child->id])->assertSee('Known allergies')->assertDontSee('Timeline camp');
+        // Camp leader of the camp of the registration as well: now it sees it.
+        auth()->forgetUser();
+        $officer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'camp_leader')->value('id'), 'event_id' => Event::query()->where('title', 'Timeline camp')->value('id')]);
+        Permissions::forget();
+        Livewire::actingAs($officer->refresh())->test(PersonTimeline::class, ['record' => $this->child->id])->assertSee('Timeline camp');
     }
 
     public function test_timeline_shows_what_the_role_may_see(): void

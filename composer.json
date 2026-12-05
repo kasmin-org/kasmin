@@ -103,6 +103,11 @@
         },
         "platform": {
             "php": "8.3.0"
+        },
+        "audit": {
+            "ignore-abandoned": {
+                "symplify/rule-doc-generator-contracts": "development only: required by driftingly/rector-laravel (Rector rules), no runtime code; drop when rector-laravel no longer needs it"
+            }
         }
     },
     "minimum-stability": "stable",

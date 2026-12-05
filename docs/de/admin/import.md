@@ -102,6 +102,11 @@ aus ist, werden Zeilen mit Spalten für Erziehungsberechtigte mit einer Meldung 
 eigene Bestätigungsmail ist nicht nötig. Wer schon eine bestätigte Anmelde-Adresse hat, meldet sich mit einer weiteren importierten
 erst an, wenn sie im Portal bestätigt ist.
 
+Jede Zelle wird getrimmt: Leerzeichen, Zeilenumbrüche und unsichtbare Zeichen an ihrem Anfang und Ende (z. B. ein geschütztes
+Leerzeichen oder die Byte-Order-Mark einer Tabelle) werden entfernt, Text darin bleibt ([Datenschutz → Leerzeichen am Anfang
+und Ende von Eingaben](privacy.md#leerzeichen-am-anfang-und-ende-von-eingaben)). Der Bankimport macht dasselbe mit Name und
+Verwendungszweck jeder Zeile; ein schon importierter Kontoauszug zählt seine Zeilen weiterhin als bereits importiert.
+
 ### Stammdatenfelder
 
 Schritt 2 des Assistenten hat einen Abschnitt *Stammdatenfelder* mit den Feldern, die der Benutzer ändern darf; eine Spalte,

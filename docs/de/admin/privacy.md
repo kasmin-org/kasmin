@@ -47,6 +47,42 @@ E-Mail-Adresse ist freiwillig; das Sicherheitsblatt erklärt sie mit nur einem S
 Datenauskunft (DSGVO) ohne Ausweis anfordern kann.* Eine Anfrage von genau dieser Adresse kann ohne Ausweis beantwortet werden;
 ohne Adresse prüfen Sie die Identität wie sonst auch. Die Adresse wird für nichts anderes verwendet.
 
+## Leerzeichen am Anfang und Ende von Eingaben
+
+Kasmin entfernt Leerzeichen, Tabulatoren, Zeilenumbrüche und unsichtbare Zeichen (geschütztes Leerzeichen, Leerzeichen ohne
+Breite, die Byte-Order-Mark einer Tabelle) am **Anfang und Ende** von allem, was eingegeben wird – auf jedem Weg: Verwaltung,
+Portal, öffentliche Formulare und Registrierung, REST-API und MCP, Personenimport (auch aus Webling), Bankimport (Name und
+Verwendungszweck) und die Werte der [Stammdatenfelder](person-fields.md). Text innerhalb eines Werts bleibt, wie er ist; ein
+mehrzeiliger Text verliert nur die leeren Zeilen davor und danach.
+
+Warum: `Kim ` mit einem Leerzeichen am Ende ist ein anderer Name als `Kim` – er wird anders sortiert, die Duplikatsuche
+übersieht ihn, und eine E-Mail-Adresse mit Leerzeichen wird beim Anmelden nicht gefunden. Software, die nicht getrimmt hat, hat
+genau zu solchen Fehlern geführt.
+
+| Eingegeben | Gespeichert |
+|---|---|
+| `␣Kim␣` | `Kim` |
+| `anna@example.org␣` (mit Leerzeichen kopiert) | `anna@example.org` |
+| `Erste Zeile↵Zweite Zeile↵↵` | `Erste Zeile↵Zweite Zeile` |
+
+**Nicht getrimmt**, weil ein Leerzeichen zum Wert gehören kann:
+
+- Passwörter und Passphrasen (Mailserver, Verschlüsselung der Datensicherung, Schlüsselsicherung);
+- die Texte *dann dieser Text* und *sonst dieser Text* einer Bedingung (*Bedingung einfügen*) in einer Mailvorlage: Sie
+  werden in einen Satz eingesetzt, und `␣und deine Geschwister` braucht sein Leerzeichen;
+- Mailvorlagen und Aussendungen im Editor (ihr HTML bleibt, wie es geschrieben wurde).
+
+Während Sie tippen, ändert sich im Feld nichts; getrimmt wird beim Speichern. Ein Feld, das nur Leerzeichen enthält, gilt als
+leer (ein Pflicht-Name fehlt dann).
+
+**Bereits gespeicherte Werte** bereinigt das Update, das diese Regel bringt, einmal: Namen und Adressen, E-Mail-Adressen und
+Telefonnummern, Notfallkontakte, Stammdatenfelder, Formularantworten (auch die verschlüsselten) und Bankzeilen. Der Bericht des
+Updates nennt, wie viele Werte sich geändert haben ([Kasmin aktualisieren](upgrading.md)). Ein Wert **bleibt, wie er ist**, wenn
+der getrimmte gleich wie eine andere E-Mail-Adresse oder ein anderer Wert eines eindeutigen Felds wäre (z. B. `M-1␣` neben
+`M-1`); der Bericht nennt diese Personen (`#id`, wie in der Adresse `/admin/people/id`) – führen Sie die Duplikate zusammen oder
+korrigieren Sie den Wert von Hand. Verschlüsselte Antworten, die sich mit dem Schlüssel der Installation nicht lesen lassen,
+werden gezählt und ebenfalls gelassen.
+
 ## Aufbewahrung vertraulicher Daten
 
 Angaben aus Formularen mit Gesundheits- oder Ausweisdaten (z. B. das Sicherheitsblatt) werden jede Nacht automatisch gelöscht, wenn die

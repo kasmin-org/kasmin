@@ -5,6 +5,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrustProxies;
 use App\Support\Accounting\AccountingException;
+use App\Support\Input\TrimInput;
 use App\Support\System\BootCache;
 use App\Support\System\DatabaseErrors;
 use Illuminate\Foundation\Application;
@@ -42,6 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(EnsureSchemaIsCompatible::class);
         $middleware->append(SetLocale::class); // web, API and hooks: the language of the installation
         $middleware->append(SecurityHeaders::class);
+        // Package 07: spaces at the beginning and end of every field are removed – except in secrets (TrimInput).
+        $middleware->trimStrings(except: TrimInput::HTTP_EXCEPT);
         // Public forms work in frames of other websites, where browsers send no cookies. They change nothing before the
         // address is confirmed by mail, and they never use a login.
         // Unsubscribing uses signed links, and mail programs send no form token (one-click, RFC 8058).

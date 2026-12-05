@@ -6,6 +6,45 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-05
+
+### Added
+
+- **One-time migration `2028_01_20_000100_trim_stored_values`:** trims names and addresses, e-mail addresses and phone
+  numbers, emergency contacts, custom field values (with their unique copy), form answers – plain and encrypted (decrypted and
+  encrypted again; unreadable ones are counted and left) – and the names and purposes of bank lines, in blocks of 500 rows.
+  A value that would then equal another e-mail address or unique field value is left and reported with the people. Public
+  submissions (encrypted, deleted when carried out) and texts of the administration are not touched.
+
+### Changed
+
+- **Spaces, line breaks and invisible characters at the beginning and end of input are removed everywhere** (no-break space,
+  zero-width space, byte order mark; text inside a value stays). Livewire switches Laravel's `TrimStrings` off for its
+  requests, so the admin interface did not trim: every `TextInput`, `Textarea` and `TagsInput` of Filament now trims what it
+  hands over and validates (nothing changes while typing). Portal, public forms, sign-up, REST and MCP keep `TrimStrings`; the
+  people import (also Webling), the bank import (name, purpose) and custom field values trim with the same rule. One place
+  describes it: `App\Support\Input\TrimInput` ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
+- **Exceptions:** password fields of the admin interface, the HTTP fields `passphrase`, `smtp_password`, `imap_password`,
+  `backup_passphrase`, `backup_remote_password` (besides Laravel's `password*`), the texts *then/otherwise* of a template
+  condition, and the rich text/Markdown editors.
+- **The bank import keeps recognising statements imported before:** the key of a line is built from the texts as before, so a
+  file imported again brings no payment twice.
+- **The report of an update names what migrations changed in the data** (`App\Support\System\UpgradeReport`): kasmin:upgrade
+  prints it, so it is on the upgrade page, on the page at the end of a self-update and in the mail of an automatic update.
+
+### Fixed
+
+- **Changing an existing e-mail address or phone number on the page of a person** gave an error (the suggestion of *by post*
+  read the contact as the person), and a new contact on the page of an existing person could switch *by post*; the
+  suggestion now follows only the creation of a person.
+
+### Tests
+
+- `TrimInputTest` (admin form incl. contacts and custom fields, the declared exceptions, HTTP secrets, portal, public form,
+  REST, MCP, people import, bank import incl. a repeated file, custom fields, anonymisation reason) and
+  `TrimStoredValuesMigrationTest` (new installation, plain and encrypted values, unreadable ones, a second run, conflicts of
+  e-mail addresses and unique field values, the report of kasmin:upgrade).
+
 ## [0.57.0] - 2026-12-03
 
 ### Added
@@ -3161,7 +3200,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.57.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.58.0...develop
+[0.58.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.58.0
 [0.57.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.57.0
 [0.56.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.56.0
 [0.55.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.55.0

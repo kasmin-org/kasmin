@@ -140,6 +140,11 @@ return [
         'token_removed' => 'Datei .env: KASMIN_INSTALL_TOKEN entfernt (das Einmal-Token der Installation wird nicht mehr gebraucht).',
         'not_writable' => 'Die Datei .env konnte nicht geändert werden (keine Schreibrechte). Bitte ändern Sie LOG_STACK=single auf daily und LOG_LEVEL=debug auf warning per FTP oder im Dateimanager Ihres Hostings.',
     ],
+    'upgrade_report' => [
+        'trimmed' => 'Leerzeichen am Anfang und Ende aus :total gespeicherten Werten entfernt: Namen und Adressen :people, E-Mail-Adressen und Telefonnummern :contacts, Notfallkontakte :emergency, eigene Felder :fields, Formularantworten :answers, Bankzeilen :bank.',
+        'trimmed_conflicts' => ':count Werte wurden nicht bereinigt, weil sie danach gleich wie eine andere E-Mail-Adresse oder ein anderer eindeutiger Feldwert wären (Personen: :people). Bitte prüfen Sie diese Personen (Duplikate) und korrigieren Sie die Werte von Hand.',
+        'trimmed_unreadable' => ':count verschlüsselte Werte konnten mit dem Schlüssel der Installation nicht gelesen werden und blieben unverändert.',
+    ],
     'database_version' => [
         'label' => 'Version des Datenbankservers',
         'notification_title' => 'Der Datenbankserver ist zu alt',

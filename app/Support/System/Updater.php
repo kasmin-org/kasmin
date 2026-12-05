@@ -31,7 +31,7 @@ class Updater
 
     public const MIN_FREE_BYTES = 400 * 1024 * 1024;
 
-    /** @var list<string> what finish() changed besides the database (0.47.1: .env), for the page that ends the update */
+    /** @var list<string> what finish() changed (0.47.1: .env; package 07: the data, by the migrations), for the page that ends the update */
     public array $report = [];
 
     public function __construct(private readonly Releases $releases) {}
@@ -188,7 +188,13 @@ class Updater
         $this->report = app(EnvUpgrade::class)->apply(); // 0.47.1: kasmin:upgrade does it as well, then there is nothing left
         AutoUpdate::keepReport($this->report); // the page of this request is seen by nobody when the automatic update calls it
 
-        return Artisan::call('kasmin:upgrade', ['--no-backup' => true]) === 0;
+        $ok = Artisan::call('kasmin:upgrade', ['--no-backup' => true]) === 0;
+        // Package 07: what the migrations changed in the data, on the page that ends the update and in the mail of the automatic one.
+        $changed = UpgradeReport::pulled();
+        $this->report = [...$this->report, ...$changed];
+        AutoUpdate::keepReport($changed);
+
+        return $ok;
     }
 
     /**

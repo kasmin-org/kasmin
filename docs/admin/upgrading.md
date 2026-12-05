@@ -41,6 +41,12 @@ for large exports ([why](hosting.md#256-mb-as-room-publicuserini)). **BREAKING**
 of a camp of more than 30 participants answers `422` (`"error": "too_large"`) – start it with
 `POST /events/{id}/camp-folder/jobs` ([API](api.md#lists-of-an-event)).
 
+**Upgrade after 0.49: spaces at the beginning and end of stored values.** Nothing to do. Input is trimmed on every way in from
+now on, and a migration cleans what was stored before; its report (the output on the upgrade page, the page at the end of a
+self-update, the mail of the automatic update) names how many values changed, and the people whose value was left because it
+would then equal another e-mail address or unique field value
+([Data protection](privacy.md#spaces-at-the-beginning-and-end-of-input)).
+
 **Upgrade to 0.48.** Nothing to do – the cron job stays as it is (`php artisan schedule:run` or the web address). Its tasks
 now share one time budget per call, which Kasmin measures at your hoster once a day; until the first measurement (after a few
 calls) the budget is 25 seconds ([Hosting → The cron job](hosting.md#one-call-one-time-budget-for-all-tasks-since-048)).

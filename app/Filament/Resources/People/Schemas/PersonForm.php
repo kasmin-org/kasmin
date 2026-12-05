@@ -19,11 +19,12 @@ class PersonForm
 {
     /**
      * "By post" follows the e-mail addresses of a new person until it is saved: on without one, off with one (V10). The
-     * page of an existing person never changes it by itself.
+     * page of an existing person never changes it by itself. By the operation of the form, not by $record: inside the list of
+     * contacts, $record is the contact (an existing one gave a TypeError, a new one on the page of a person counted as "new").
      */
-    private static function suggestPost(mixed $contacts, Set $set, ?Person $record, string $path = ''): void
+    private static function suggestPost(mixed $contacts, Set $set, string $operation, string $path = ''): void
     {
-        if ($record !== null) {
+        if ($operation !== 'create') {
             return;
         }
         $hasEmail = collect(is_array($contacts) ? $contacts : [])->contains(fn ($row) => is_array($row) && ($row['type'] ?? null) === 'email' && filled($row['value'] ?? null));
@@ -49,7 +50,7 @@ class PersonForm
             ]),
             Section::make(__('admin.person.section_contacts'))->schema([
                 Repeater::make('contactPoints')->relationship()->disabled(fn (?Person $record) => Permissions::administrative($record) && ! Permissions::administrator())->label('')->columns(3)->defaultItems(0)
-                    ->live()->afterStateUpdated(fn (Get $get, Set $set, ?Person $record) => self::suggestPost($get('contactPoints'), $set, $record))
+                    ->live()->afterStateUpdated(fn (Get $get, Set $set, string $operation) => self::suggestPost($get('contactPoints'), $set, $operation))
                     ->addActionLabel(__('admin.person.add_contact'))
                     // A confirmed login address cannot be taken away here; the person changes it in the portal with a confirmation (as
                     // in the API). Only while the login is locked, administrators may (e.g. the mailbox was taken over, V17).
@@ -69,9 +70,9 @@ class PersonForm
                     })
                     ->schema([
                         Select::make('type')->label(__('admin.person.contact_type'))->options(['email' => __('admin.person.email'), 'phone' => __('admin.person.phone')])->required()->live()
-                            ->afterStateUpdated(fn (Get $get, Set $set, ?Person $record) => self::suggestPost($get('../../contactPoints'), $set, $record, '../../')),
+                            ->afterStateUpdated(fn (Get $get, Set $set, string $operation) => self::suggestPost($get('../../contactPoints'), $set, $operation, '../../')),
                         TextInput::make('value')->label(__('admin.person.contact_value'))->required()->maxLength(254)->live(onBlur: true)
-                            ->afterStateUpdated(fn (Get $get, Set $set, ?Person $record) => self::suggestPost($get('../../contactPoints'), $set, $record, '../../'))
+                            ->afterStateUpdated(fn (Get $get, Set $set, string $operation) => self::suggestPost($get('../../contactPoints'), $set, $operation, '../../'))
                             // A phone number as everywhere else (portal, forms, import, REST): any text up to 40 characters, e.g. "(02133) 40421".
                             ->email(fn ($get) => $get('type') === 'email')->rule(fn ($get) => $get('type') === 'phone' ? 'max:40' : null),
                         Select::make('purposes')->label(__('admin.person.purposes'))->multiple()->options(__('admin.purposes'))

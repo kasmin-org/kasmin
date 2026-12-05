@@ -99,6 +99,11 @@ message. Imported e-mail addresses count as *not confirmed yet* until the person
 ([Login](login.md#confirmed-addresses)); no extra confirmation mail is needed. A person who already has a confirmed login
 address can log in with a further imported one only after confirming it in the portal.
 
+Every cell is trimmed: spaces, line breaks and invisible characters at its beginning and end (e.g. a no-break space or the
+byte order mark of a spreadsheet) are removed, text inside it stays ([Data protection → Spaces at the beginning and end of
+input](privacy.md#spaces-at-the-beginning-and-end-of-input)). The bank import does the same with the name and the purpose of
+each line; a statement imported before still counts its lines as already imported.
+
 ### Custom fields
 
 Step 2 of the wizard has a section *Custom fields* with the fields the user may change; a column named like a field is

@@ -18,6 +18,7 @@ use App\Models\TransferBatch;
 use App\Support\Audit\Audit;
 use App\Support\Finance\Credits;
 use App\Support\Finance\Iban;
+use App\Support\Input\TrimInput;
 use App\Support\Settings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -155,7 +156,8 @@ class BankReconciliation
         try {
             $line = OutgoingPayment::query()->create([
                 'bank_import_id' => $import->id, 'account_id' => $account->id, 'booked_on' => $date->toDateString(), 'amount_cents' => $cents,
-                'reference' => Str::limit($reference, 245) ?: null, 'name' => Str::limit($name, 245) ?: null, 'iban' => $iban !== '' ? $iban : null, 'hash' => $hash,
+                // stored without spaces and invisible characters at the ends (package 07); the key above keeps the texts as given
+                'reference' => Str::limit(TrimInput::text($reference), 245) ?: null, 'name' => Str::limit(TrimInput::text($name), 245) ?: null, 'iban' => $iban !== '' ? $iban : null, 'hash' => $hash,
                 'status' => 'unmatched', 'auto_match' => true,
             ]);
         } catch (QueryException $e) {

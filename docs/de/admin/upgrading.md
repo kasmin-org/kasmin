@@ -41,6 +41,12 @@ Exporte ([warum](hosting.md#256-mb-als-reserve-publicuserini)). **BREAKING** fü
 Veranstaltung mit mehr als 30 Teilnehmenden antwortet `422` (`"error": "too_large"`) – starten Sie sie mit
 `POST /events/{id}/camp-folder/jobs` ([API](api.md#listen-einer-veranstaltung)).
 
+**Upgrade nach 0.49: Leerzeichen am Anfang und Ende gespeicherter Werte.** Nichts zu tun. Eingaben werden ab jetzt auf jedem
+Weg getrimmt, und eine Migration bereinigt, was vorher gespeichert wurde; ihr Bericht (die Ausgabe auf der Upgrade-Seite, die
+Seite am Ende eines Selbst-Updates, die Mail des automatischen Updates) nennt, wie viele Werte sich geändert haben, und die
+Personen, deren Wert blieb, weil er danach gleich wie eine andere E-Mail-Adresse oder ein anderer eindeutiger Feldwert wäre
+([Datenschutz](privacy.md#leerzeichen-am-anfang-und-ende-von-eingaben)).
+
 **Upgrade auf 0.48.** Nichts zu tun – der Cronjob bleibt, wie er ist (`php artisan schedule:run` oder die Webadresse). Seine
 Aufgaben teilen sich jetzt ein Zeitbudget je Aufruf, das Kasmin einmal täglich bei Ihrem Hoster misst; bis zur ersten Messung
 (nach einigen Aufrufen) ist das Budget 25 Sekunden ([Hosting → Der Cronjob](hosting.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben-seit-048)).

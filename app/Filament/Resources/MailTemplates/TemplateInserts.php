@@ -94,8 +94,9 @@ class TemplateInserts
                     ->visible(fn (Get $get) => in_array($get('operator'), TemplateCatalogue::NEEDS_VALUE, true))
                     ->required(fn (Get $get) => in_array($get('operator'), TemplateCatalogue::NEEDS_VALUE, true))
                     ->numeric(fn (Get $get) => in_array($get('operator'), ['greater', 'less'], true)),
-                Textarea::make('then')->label(__('mail.placeholders.then'))->rows(3)->required()->maxLength(5000),
-                Textarea::make('otherwise')->label(__('mail.placeholders.otherwise'))->rows(2)->maxLength(5000),
+                // Not trimmed (package 07, TrimInput): the texts are put into a sentence, " and your sibling" needs its space.
+                Textarea::make('then')->label(__('mail.placeholders.then'))->rows(3)->required()->maxLength(5000)->trim(false),
+                Textarea::make('otherwise')->label(__('mail.placeholders.otherwise'))->rows(2)->maxLength(5000)->trim(false),
             ]);
     }
 

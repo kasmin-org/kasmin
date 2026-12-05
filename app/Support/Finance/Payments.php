@@ -16,6 +16,7 @@ use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
+use App\Support\Input\TrimInput;
 use App\Support\Mail\Notifier;
 use App\Support\People\GroupMembers;
 use App\Support\Settings;
@@ -326,16 +327,22 @@ class Payments
                 continue;
             }
             $date = $this->date($row[(int) $mapping['date']] ?? null, (string) ($mapping['date_format'] ?? 'd.m.Y'));
-            $reference = trim((string) ($row[(int) ($mapping['reference'] ?? -1)] ?? ''));
-            $name = trim((string) ($row[(int) ($mapping['name'] ?? -1)] ?? ''));
+            $rawReference = (string) ($row[(int) ($mapping['reference'] ?? -1)] ?? '');
+            $rawName = (string) ($row[(int) ($mapping['name'] ?? -1)] ?? '');
+            // Purpose and name without spaces, line breaks and invisible characters at their ends (package 07) …
+            $reference = TrimInput::text($rawReference);
+            $name = TrimInput::text($rawName);
             $iban = Str::upper(str_replace(' ', '', (string) ($row[(int) ($mapping['iban'] ?? -1)] ?? '')));
-            $key = implode('|', [$date?->toDateString(), $amount, $reference, $name, $iban]);
+            // … but the key that recognises a row imported before stays as it was (trim()): a file imported again before
+            // package 07 must not bring its payments a second time.
+            $key = implode('|', [$date?->toDateString(), $amount, trim($rawReference), trim($rawName), $iban]);
             $occurrence = $seen[$key] = ($seen[$key] ?? 0) + 1;
             if ($amount < 0 && ! $outgoing) {
                 continue; // only invoicing: no bank reconciliation
             }
             if ($amount < 0) {
-                $line = $reconciliation->record($import, $date ?? now(), -$amount, $reference, $name, $iban, $occurrence);
+                // with the texts as before package 07: they make the key of the line; record() trims what it stores
+                $line = $reconciliation->record($import, $date ?? now(), -$amount, trim($rawReference), trim($rawName), $iban, $occurrence);
                 $line === null ? $result['duplicates']++ : $result['outgoing']++;
                 $result['outgoing_matched'] += $line?->status === 'matched' ? 1 : 0;
 

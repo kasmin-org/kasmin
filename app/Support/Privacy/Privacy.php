@@ -21,6 +21,7 @@ use App\Models\RegistrationAnswer;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
+use App\Support\Input\TrimInput;
 use App\Support\Lists\CampFolderJobs;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\PrintJobs;
@@ -86,6 +87,7 @@ class Privacy
      */
     public function anonymise(Person $person, string $reason): void
     {
+        $reason = TrimInput::text($reason); // the page binds it to a plain Livewire property, which TrimStrings skips (package 07)
         if ($person->activeRoleKeys() !== []) {
             throw new \RuntimeException(__('privacy.has_roles'));
         }

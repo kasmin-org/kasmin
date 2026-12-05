@@ -17,6 +17,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
+use App\Support\Input\TrimInput;
 use App\Support\People\Children;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\GroupMembers;
@@ -717,7 +718,9 @@ class PeopleImporter
         $row = [];
         foreach (self::FIELDS as $field) {
             $value = $raw[$field] ?? null;
-            $row[$field] = is_string($value) ? trim($value) : $value;
+            // Every cell without spaces, line breaks and invisible characters at its ends (package 07: also no-break spaces
+            // and the byte order mark of a spreadsheet, which trim() keeps).
+            $row[$field] = is_string($value) ? TrimInput::text($value) : $value;
         }
         foreach (['birth_date', 'membership_start', 'membership_end'] as $field) {
             if (! empty($row[$field])) {
@@ -735,7 +738,7 @@ class PeopleImporter
         }
         foreach ($raw as $key => $value) {
             if (str_starts_with((string) $key, self::FIELD_PREFIX)) {
-                $row[(string) $key] = is_string($value) ? trim($value) : $value;
+                $row[(string) $key] = is_string($value) ? TrimInput::text($value) : $value;
             }
         }
         $row['locale'] = in_array($row['locale'] ?? null, ['de', 'en'], true) ? $row['locale'] : $locale;

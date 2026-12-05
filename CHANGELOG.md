@@ -107,6 +107,12 @@ Decisions of the product owner on memberships, installation, the cron job and lo
   without the other membership it runs to the last day again. Before, it was not made at all, or (event moved) overlapped. The
   update ends the older overlaps of this kind the same way and names the number in the report of the update; the system status
   lists only the remaining other overlaps ([event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
+- **The set-up script checks the database before it asks GitHub (5B).** In the 60 minutes after the upload (no access code)
+  the page no longer loads the release list when it is opened: it offers *Newest version*, checks the database first (local,
+  it answers, InnoDB, version) and only then loads the list – a wrong password or a database that does not answer never leads
+  to a request to GitHub, so a stranger cannot use up the 60 requests per hour of the shared IP address. Once the database has
+  answered, the session keeps it for the rest of the 60 minutes and shows the full list
+  ([installation.md](docs/admin/installation.md#the-release-list-and-the-limit-of-github)).
 
 ## [0.59.1] - 2026-12-05
 

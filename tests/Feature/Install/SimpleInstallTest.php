@@ -348,7 +348,12 @@ class SimpleInstallTest extends TestCase
         // The database is checked before anything else of the installation, also before the list of GitHub is used.
         $locality = (int) strpos($web, 'ks_database_locality($db[\'host\'], ks_own_addresses($_SERVER))');
         $this->assertGreaterThan(0, $locality);
-        $this->assertLessThan((int) strpos($web, 'ks_release_list($development, null, $githubReleases), fn'), $locality);
+        // 5B: without the code the database answers before the list of GitHub is loaded and used.
+        $tested = (int) strpos($web, 'ks_test_database($db, $address);');
+        $loaded = (int) strpos($web, '[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode, null, null, true);');
+        $this->assertGreaterThan($locality, $tested);
+        $this->assertGreaterThan($tested, $loaded);
+        $this->assertLessThan((int) strpos($web, 'ks_pick_release(ks_release_list($development, null, $githubReleases), $tag)'), $loaded);
         $this->assertLessThan((int) strpos($web, 'ks_install('), $locality);
         $this->assertStringContainsString('$locality = $unlocked ? null :', $web);
         $this->assertStringContainsString("ks_install(\$release['zip'], \$release['sha'], \$target, \$db, \$appUrl, \$mail, \$mailTest === 'passed', [basename(__FILE__)], \$address);", $web);
@@ -379,6 +384,89 @@ class SimpleInstallTest extends TestCase
         $this->assertStringContainsString("\nDB_HOST=localhost\n", $env);
         $this->assertMatchesRegularExpression('#^DB_SOCKET=/var/run/mysqld/mysqld\.sock$#m', $env);
         $this->assertStringContainsString("'unix_socket' => env('DB_SOCKET', '')", (string) file_get_contents(base_path('config/database.php')), 'Laravel reads it');
+    }
+
+    public function test_within_the_60_minutes_github_is_asked_only_after_the_database_answered(): void
+    {
+        // 5B: the session remembers a database that answered for the rest of the 60 minutes – then, and only then, the list.
+        $now = 1_800_000_000;
+        $session = [];
+        $this->assertFalse(\ks_database_checked($session, $now));
+        \ks_mark_database_checked($session, 1800, $now);
+        $this->assertTrue(\ks_database_checked($session, $now + 1799));
+        $this->assertFalse(\ks_database_checked($session, $now + 1800), 'the 60 minutes are over');
+        $this->assertFalse(\ks_database_checked(['kasmin_db_checked' => 'yes'], $now));
+
+        $calls = 0;
+        $get = function () use (&$calls): string {
+            $calls++;
+
+            return (string) json_encode([['tag_name' => 'v1.0.0', 'assets' => []]]);
+        };
+        $empty = [];
+        $this->assertSame([null, null], \ks_web_releases($empty, 'en', 'ABCD-EFGH-JKLM', $get, $now, false), 'the page before the database answered');
+        $this->assertSame(0, $calls);
+        [$list] = \ks_web_releases($empty, 'en', 'ABCD-EFGH-JKLM', $get, $now, true);
+        $this->assertSame([1, 'v1.0.0'], [$calls, $list[0]['tag_name'] ?? null]);
+
+        // "Newest version": the first release with a package; a chosen tag must have one.
+        $releases = [
+            ['tag' => 'v2.0.0', 'name' => 'v2.0.0', 'date' => '', 'url' => '', 'zip' => null, 'sha' => null],
+            ['tag' => 'v1.9.0', 'name' => 'v1.9.0', 'date' => '', 'url' => '', 'zip' => 'https://example.org/a.zip', 'sha' => 'https://example.org/a.zip.sha256'],
+        ];
+        $this->assertSame('v1.9.0', \ks_pick_release($releases, '')['tag'] ?? null);
+        $this->assertSame('v1.9.0', \ks_pick_release($releases, 'v1.9.0')['tag'] ?? null);
+        $this->assertNull(\ks_pick_release($releases, 'v2.0.0'), 'no package');
+        $this->assertNull(\ks_pick_release($releases, 'v0.1.0'));
+        $this->assertNull(\ks_pick_release([], ''));
+    }
+
+    /**
+     * The page in the 60 minutes after the upload (5B), served by the development server of PHP: it offers "Newest version"
+     * without asking GitHub, and a database that does not answer is refused before GitHub is asked (this test has no access
+     * to GitHub: a request would show "GitHub is not reachable").
+     */
+    public function test_the_page_checks_the_database_before_it_asks_github(): void
+    {
+        $site = $this->dir.'/site';
+        File::ensureDirectoryExists($site);
+        copy(base_path('installer/kasmin-setup.php'), $site.'/kasmin-setup.php');
+        $port = random_int(20000, 60000);
+        $server = new Process([PHP_BINARY, '-S', '127.0.0.1:'.$port, '-t', $site]);
+        $server->start();
+        try {
+            $url = 'http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en';
+            $page = '';
+            $headers = [];
+            for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners start the server late
+                Sleep::usleep(100_000);
+                $page = (string) @file_get_contents($url);
+                $headers = $http_response_header;
+            }
+            $this->assertStringContainsString('data-newest', $page);
+            $this->assertStringContainsString('data-releases-after-database', $page);
+            $this->assertStringContainsString('name="db_host"', $page);
+            $this->assertStringNotContainsString('GitHub is not reachable', $page);
+            $cookie = '';
+            foreach ($headers as $header) {
+                if (preg_match('/^Set-Cookie:\s*(kasmin_setup=[^;]+)/i', $header, $m) === 1) {
+                    $cookie = $m[1];
+                }
+            }
+            $this->assertNotSame('', $cookie);
+            $this->assertSame(1, preg_match('/name="csrf" value="([0-9a-f]+)"/', $page, $csrf));
+
+            $post = http_build_query(['csrf' => $csrf[1] ?? '', 'step' => 'install', 'release' => '', 'db_driver' => 'mariadb', 'db_host' => '127.0.0.1', 'db_port' => '1',
+                'db_name' => 'kasmin', 'db_user' => 'kasmin', 'db_password' => 'wrong', 'app_url' => 'https://camp.example.org']);
+            $answer = (string) @file_get_contents($url, false, stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
+                'header' => "Content-Type: application/x-www-form-urlencoded\r\nCookie: {$cookie}\r\n", 'content' => $post]]));
+            $this->assertStringContainsString('class="error"', $answer);
+            $this->assertStringNotContainsString('GitHub', (string) preg_replace('/<small data-releases-after-database>.*?<\/small>/s', '', $answer), 'GitHub was not asked');
+            $this->assertStringContainsString('data-newest', $answer, 'still no list');
+            $this->assertFileDoesNotExist($site.'/.env');
+        } finally {
+            $server->stop();
+        }
     }
 
     /**

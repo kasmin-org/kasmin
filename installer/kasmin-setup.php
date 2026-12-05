@@ -20,7 +20,9 @@
  * 02f (simple install): upload the script into the EMPTY folder the domain points to and open it there; Kasmin is unpacked into
  * that same folder (its .htaccess passes every request to public/, so no address contains "/public"). Within 60 minutes after
  * the upload (the modification time of this file) and with a local database (ks_database_locality()) no access code is needed;
- * at the end the script deletes itself and hands the one-time token of /install over in a POST request (ks_handover_form()).
+ * the page then checks the database first and loads the release list from GitHub only after it answered (5B: no request to
+ * GitHub without valid database data, ks_database_checked()); at the end the script deletes itself and hands the one-time
+ * token of /install over in a POST request (ks_handover_form()).
  *
  * Otherwise the script asks in the browser for an access code that only someone with access to the web space can read: it is in
  * the file kasmin-setup-code.php next to the script (a PHP file that shows nothing when it is called over HTTP). Every
@@ -948,7 +950,8 @@ function ks_unlocked(array $session, string $code, ?int $now = null): bool
 /**
  * The release list for the page: only for a session opened with the access code $code (ks_unlocked()) – before, every call
  * of the page asked GitHub, also one by a stranger, and used up one of the 60 requests per hour of the shared IP address.
- * 02f: also in the first 60 minutes after the upload ($window), when the page installs without the code with a local database.
+ * 02f: also in the first 60 minutes after the upload ($window), when the page installs without the code with a local database –
+ * 5B: only once that database answered (ks_database_checked()); the page passes $window = false before.
  * Returns the list or null with the message why it is missing.
  *
  * @param  array<string, mixed>  $session
@@ -967,6 +970,55 @@ function ks_web_releases(array &$session, string $lang, string $code, ?callable 
     } catch (Throwable $e) {
         return [null, ($lang === 'en' ? 'GitHub is not reachable: ' : 'GitHub ist nicht erreichbar: ').$e->getMessage()];
     }
+}
+
+/**
+ * 5B: whether the database was checked in this session (ks_mark_database_checked()) – within the 60 minutes after the upload
+ * the page asks GitHub for the releases only then, so that nobody without valid database data uses up the requests of the
+ * shared IP address of the server.
+ *
+ * @param  array<string, mixed>  $session
+ */
+function ks_database_checked(array $session, ?int $now = null): bool
+{
+    $until = $session['kasmin_db_checked'] ?? null;
+
+    return is_int($until) && $until > ($now ?? time());
+}
+
+/**
+ * 5B: the database answered (ks_test_database()); valid for the rest of the 60 minutes after the upload ($window seconds).
+ *
+ * @param  array<string, mixed>  $session
+ */
+function ks_mark_database_checked(array &$session, int $window, ?int $now = null): void
+{
+    $session['kasmin_db_checked'] = ($now ?? time()) + max(0, $window);
+}
+
+/**
+ * The release to install: the one with the tag $tag, or the newest one with a package when $tag is empty (5B: the form in the
+ * 60 minutes after the upload offers "the newest version" until the database has been checked and the list is known).
+ *
+ * @param  list<array{tag: string, name: string, date: string, url: string, zip: ?string, sha: ?string}>  $list
+ * @return array{tag: string, name: string, date: string, url: string, zip: string, sha: ?string}|null
+ */
+function ks_pick_release(array $list, string $tag): ?array
+{
+    foreach ($list as $release) {
+        if ($tag !== '' && $release['tag'] !== $tag) {
+            continue;
+        }
+        $zip = $release['zip'];
+        if ($zip !== null) {
+            return ['zip' => $zip] + $release;
+        }
+        if ($tag !== '') {
+            return null;
+        }
+    }
+
+    return null;
 }
 
 /**
@@ -1511,10 +1563,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 $unlocked = ks_unlocked($_SESSION, $accessCode);
 
-// The release list: only after the right access code (0.47.2) or in the first 60 minutes after the upload (02f), at most one
-// request to GitHub per call, kept for 10 minutes in the session (0.47.1) – reloading the page, switching the language or
-// installing does not ask again. A reached limit of GitHub says when it ends.
-[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode, null, null, $window > 0);
+// The release list: only after the right access code (0.47.2) or in the first 60 minutes after the upload (02f) once the
+// database has answered (5B), at most one request to GitHub per call, kept for 10 minutes in the session (0.47.1) – reloading
+// the page, switching the language or installing does not ask again. A reached limit of GitHub says when it ends.
+$databaseChecked = $window > 0 && ks_database_checked($_SESSION);
+[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode, null, null, $databaseChecked);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] ?? '') === 'install') {
     try {
@@ -1531,12 +1584,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
         if ($locality !== null && ! $locality['local']) {
             $needCode = ks_locality_message($locality, $lang);
         } else {
+            // Without the code, a host name is tested at the address that was found local (no second DNS answer).
+            $address = $locality !== null && $locality['kind'] === 'name' ? (string) array_key_first($locality['addresses']) : null;
+            // 5B: without the code the database is checked before GitHub is asked for the releases – a wrong password or a
+            // database that does not answer never leads to a request to GitHub.
+            if (! $unlocked) {
+                ks_test_database($db, $address);
+                ks_mark_database_checked($_SESSION, $window);
+                if (! $databaseChecked) {
+                    $databaseChecked = true;
+                    [$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode, null, null, true);
+                }
+            }
             $tag = (string) ($_POST['release'] ?? '');
             if ($githubReleases === null) {
                 throw new RuntimeException((string) $githubError);
             }
-            $release = array_values(array_filter(ks_release_list($development, null, $githubReleases), fn ($r) => $r['tag'] === $tag))[0] ?? null;
-            if ($release === null || $release['zip'] === null) {
+            $release = ks_pick_release(ks_release_list($development, null, $githubReleases), $tag);
+            if ($release === null) {
                 throw new RuntimeException('Release not found.');
             }
             if ($ignoresHtaccess && empty($_POST['server_configured'])) {
@@ -1552,8 +1617,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
             $mail = ks_mail_settings(['host' => $_POST['smtp_host'] ?? '', 'port' => $_POST['smtp_port'] ?? '', 'encryption' => $_POST['smtp_encryption'] ?? '', 'username' => $_POST['smtp_username'] ?? '',
                 'password' => $_POST['smtp_password'] ?? '', 'from_address' => $_POST['mail_from_address'] ?? '', 'from_name' => $_POST['mail_from_name'] ?? '', 'admin_email' => $_POST['admin_email'] ?? '']);
             $mailTest = $mail === null ? null : (empty($_POST['mail_skip_test']) ? 'passed' : 'skipped');
-            // Without the code, a host name is tested at the address that was found local (no second DNS answer).
-            $address = $locality !== null && $locality['kind'] === 'name' ? (string) array_key_first($locality['addresses']) : null;
             $token = ks_install($release['zip'], $release['sha'], $target, $db, $appUrl, $mail, $mailTest === 'passed', [basename(__FILE__)], $address);
             // 02f: the script and its code file go (the .htaccess of Kasmin no longer lets anybody call them anyway), and so does
             // the session of the script; the token goes to /install in a POST request, never in an address.
@@ -1660,12 +1723,19 @@ $checks = ks_requirements($target);
             </div>
 
             <label><?= $development ? $t('Branch', 'Branch') : $t('Version', 'Version') ?></label>
-            <select name="release" required>
+            <select name="release" <?= $releases === [] ? '' : 'required' ?>>
+                <?php if ($releases === [] && ! $unlocked) { // 5B: the list comes once the database has answered?>
+                    <option value="" data-newest><?= $development ? $t('Neuester Branch', 'Newest branch') : $t('Neueste Version', 'Newest version') ?></option>
+                <?php } ?>
                 <?php foreach ($releases as $r) { ?>
                     <option value="<?= $h($r['tag']) ?>" <?= ($_POST['release'] ?? '') === $r['tag'] ? 'selected' : '' ?>><?= $h($r['name']) ?> (<?= $h($r['date']) ?>)</option>
                 <?php } ?>
             </select>
+            <?php if ($releases === [] && ! $unlocked) { ?>
+                <small data-releases-after-database><?= $t('Die Liste der Versionen lädt die Seite erst von GitHub, wenn die Datenbank unten geantwortet hat – ohne Zugangscode fragt niemand GitHub mit falschen Datenbankdaten. Gewählt wird die neueste Version.', 'The page loads the list of versions from GitHub only once the database below has answered – without the access code nobody asks GitHub with wrong database data. The newest version is chosen.') ?></small>
+            <?php } else { ?>
             <small><?php foreach (array_slice($releases, 0, KASMIN_MAX_RELEASES) as $r) { ?><a href="<?= $h($r['url']) ?>" target="_blank" rel="noopener"><?= $h($r['name']) ?></a> · <?php } ?><?= $t('Änderungen ansehen', 'view changes') ?></small>
+            <?php } ?>
 
             <p><small><?= $t('Kasmin wird in diesen Ordner entpackt:', 'Kasmin is unpacked into this folder:') ?> <code><?= $h($target) ?></code>. <?= $t('Seine .htaccess leitet jede Anfrage an den Unterordner public/ weiter; in keiner Adresse steht „/public“.', 'Its .htaccess passes every request to the subfolder public/; no address contains "/public".') ?></small></p>
 

@@ -70,6 +70,9 @@ kasmin/        ← 3. Kasmin liegt im selben Ordner
    [Typische Probleme bei der Installation](installation-problems.md#der-zugangscode-wann-das-skript-danach-fragt).
 5. Wählen Sie eine Version (die letzten 10 Versionen werden mit Datum und Änderungen angeführt) – oder, nur zum Testen, haken
    Sie den *Entwicklungsmodus* an und wählen Sie die Entwicklungsversion eines Branches (seit 0.47 hat nur `develop` eine).
+   Ohne Zugangscode (in den 60 Minuten nach dem Hochladen) zeigt die Seite zuerst *Neueste Version*: Die Liste lädt sie erst
+   von GitHub, wenn die Datenbank geantwortet hat (siehe [unten](#die-release-liste-und-das-limit-von-github)); danach ist die
+   Liste da.
 6. Geben Sie die Daten der Datenbank ein. Das Skript prüft die Datenbank (InnoDB, **MariaDB 10.11 oder MySQL 8.4** oder
    neuer), lädt das Paket **nur über HTTPS und nur aus den Versionen von Kasmin auf GitHub** herunter, **prüft seine
    SHA-256-Prüfsumme** (ein Paket ohne Prüfsumme wird nie installiert), entpackt es **in denselben Ordner** und schreibt die
@@ -177,12 +180,14 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
   beide wären also nicht mehr aufrufbar; lässt der Webspace das Löschen nicht zu, nennt die Seite sie und bittet, sie per
   FTP zu löschen.
 
-**Die Release-Liste und das Limit von GitHub (seit 0.47.1).** Das Skript liest die Liste der Versionen von GitHub. GitHub
+#### Die Release-Liste und das Limit von GitHub
+
+**Seit 0.47.1.** Das Skript liest die Liste der Versionen von GitHub. GitHub
 beantwortet ohne Anmeldung höchstens **60 Abfragen pro Stunde von einer IP-Adresse** – und bei Shared Hosting gehen viele
 Kundinnen und Kunden über dieselbe Adresse hinaus, das Limit können also andere aufbrauchen. Das Skript fragt GitHub deshalb
 **erst nach dem richtigen Zugangscode** (seit 0.47.2 – vorher fragte jeder Aufruf der Seite, auch der einer fremden Person,
-die nur ihre Adresse kannte) oder in den ersten 60 Minuten nach dem Hochladen (seit 02f, wenn die Seite ohne Code arbeitet),
-höchstens **einmal je Aufruf** der Seite und merkt sich die Liste **10 Minuten** in der PHP-Sitzung Ihres Browsers (nicht in
+die nur ihre Adresse kannte) oder in den ersten 60 Minuten nach dem Hochladen (seit 02f, wenn die Seite ohne Code arbeitet)
+**erst, wenn die Datenbank geantwortet hat**, höchstens **einmal je Aufruf** der Seite und merkt sich die Liste **10 Minuten** in der PHP-Sitzung Ihres Browsers (nicht in
 einer Datei: dort kann sie niemand sonst ändern); Neuladen, Sprachwechsel oder Installieren in dieser Zeit fragen niemanden.
 Ist das Limit erreicht, sagt die Seite das mit der Uhrzeit, zu der es endet, z. B. *GitHub erlaubt wieder Abfragen um 14:37
 (13:37 UTC), in etwa 23 Minuten; laden Sie die Seite dann neu* – und sie fragt vorher nicht noch einmal. Die Kommandozeile
@@ -198,6 +203,23 @@ Neuladen / Sprache / Installieren → noch offen            →  Liste der Sitzu
                                                              erneut gefragt)
 nach 30 Minuten                 →   Code erneut           →  –
 neuer Code (Datei gelöscht)     →   Code erneut           →  –
+```
+
+**In den 60 Minuten ohne Code: zuerst die Datenbank (Entscheidung 5B).** Vorher fragte die Seite GitHub, sobald jemand sie in
+diesen 60 Minuten öffnete – auch eine fremde Person, die nur die Adresse erraten hatte, ganz ohne Datenbank. Jetzt prüft die
+Seite zuerst die Datenbank (lokal, sie antwortet, InnoDB, Version) und lädt die Liste erst danach; ein falsches Passwort oder
+eine Datenbank, die nicht antwortet, führt nie zu einer Abfrage bei GitHub. Bis dahin bietet das Formular *Neueste Version* an;
+*Herunterladen, prüfen und entpacken* prüft die Datenbank, lädt dann die Liste und installiert die neueste Version. Hat die
+Datenbank einmal geantwortet, merkt sich die Sitzung das für den Rest der 60 Minuten, und die Seite zeigt die ganze Liste
+(z. B. nach einer gescheiterten Prüfung des Mailservers).
+
+```text
+in 60 Minuten, ohne Code            Datenbank                        GitHub
+────────────────────────────────    ─────────────────────────────    ─────────────────────────────────
+jemand öffnet die Seite         →   Formular, „Neueste Version“  →   nicht gefragt
+abgeschickt, falsches Passwort  →   „Access denied for user …“   →   nicht gefragt
+abgeschickt, Datenbank antwortet →  geprüft, in der Sitzung      →   einmal gefragt, neueste Version installiert
+später ein Fehler (z. B. Mail)  →   weiter geprüft               →   Liste der Sitzung (ganze Liste)
 ```
 
 Warum: Der Code ist der einzige Schutz des Skripts. Mit ihm könnte eine fremde Person Kasmin in einen Ordner Ihres

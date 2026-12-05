@@ -81,7 +81,9 @@ welcher Reihenfolge sie angelegt wurden; eine Änderung reicht für die ganze Ke
 ```
 
 Gruppen, die einander nennen (A braucht B, B braucht A), werden je einmal neu berechnet, in der Reihenfolge ihrer Nummern, nie im
-Kreis; die nächste Änderung oder der stündliche Lauf holt den Rest nach.
+Kreis; die nächste Änderung oder der stündliche Lauf holt den Rest nach. Eine Regel auf ein [Stammdatenfeld](person-fields.md), das
+nur für einige Gruppen gilt, hängt ebenso von diesen Gruppen ab – nur die Werte ihrer Mitglieder zählen –, und kommt deshalb auch
+nach ihnen.
 
 **Viele Änderungen auf einmal** – ein Import, ein Rechnungslauf, der Saison-Assistent, eine Massenaktion – werden **einmal am Ende**
 der Anfrage für alle geänderten Personen neu berechnet, nicht Zeile für Zeile. Der Import arbeitet in Blöcken von etwa 20 Sekunden;
@@ -90,7 +92,8 @@ Gruppe“) laufen wie bei jeder anderen Änderung – auch nach einem Import, de
 
 **Zeitgrenze.** Eine Anfrage darf beim Webhoster 30 Sekunden dauern. Die Neuberechnung an ihrem Ende dauert **höchstens 5 Sekunden**;
 wer übrig bleibt, geht an den Cronjob: Seine stündliche Neuberechnung aller Gruppen läuft dann beim **nächsten Aufruf** (meist
-innerhalb weniger Minuten), nicht erst in der nächsten Stunde. Gemessen mit 128 MB und 30 s (Webhoster-Tests, SQLite, 4.000 Personen,
+innerhalb weniger Minuten), nicht erst in der nächsten Stunde. In einem Aufruf des Cronjobs geht die Neuberechnung nie über dessen
+Zeitbudget hinaus. Gemessen mit 128 MB und 30 s (Webhoster-Tests, SQLite, 4.000 Personen,
 drei Regelgruppen):
 
 | Fall | Zeit | Spitze Speicher | In der Anfrage neu berechnet |
@@ -167,7 +170,8 @@ deren Einstellung weg**. Der Dialog nennt, welche Felder und Formulare, mit eine
 | *Messerkurs* nur für Team, Küche | *Messerkurs* nur für Küche |
 | Formular *Lagerblatt* nur für Team | *Lagerblatt* für **alle** |
 
-Die gespeicherten Werte bleiben; ein Feld für alle zeigt sie nun bei allen. Jede Änderung steht im Änderungsprotokoll (das Feld, das
+Die gespeicherten Werte bleiben; ein Feld für alle zeigt sie nun bei allen, und Regelgruppen auf das Feld berücksichtigen sie
+sofort. Jede Änderung steht im Änderungsprotokoll (das Feld, das
 Formular und die Gruppe). Über REST und MCP kommt dieselbe Liste als Antwort `409`, bis das Löschen bestätigt wird (siehe
 [API](api.md#gruppen)).
 

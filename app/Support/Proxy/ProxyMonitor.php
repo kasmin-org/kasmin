@@ -132,16 +132,16 @@ final readonly class ProxyMonitor
 
     /**
      * Whether a request came through Cloudflare: from one of its addresses (also without the setting), or – with the setting – from
-     * a proxy of KASMIN_TRUSTED_PROXIES behind it whose CF-Connecting-IP was used.
+     * a proxy of KASMIN_TRUSTED_PROXIES behind it whose CF-Connecting-IP was used (Proxy::apply() decided that, review before
+     * 0.52: a CF-Connecting-IP sent to that proxy past Cloudflare does not count).
      */
     public static function throughCloudflare(Request $request): bool
     {
-        $connection = Proxy::connection($request);
-        if (self::cloudflareChosen() && $request->headers->has('CF-Connecting-IP') && $request->ip() !== $connection) {
+        if (self::cloudflareChosen() && app(Proxy::class)->viaCloudflare()) {
             return true;
         }
 
-        return CloudflareIps::contains($connection);
+        return CloudflareIps::contains(Proxy::connection($request));
     }
 
     /**

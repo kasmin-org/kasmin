@@ -11,12 +11,14 @@ use App\Models\Group;
 use App\Models\GroupRoleAssignment;
 use App\Models\Person;
 use App\Models\PersonField;
+use App\Models\PersonFieldValue;
 use App\Models\Role;
 use App\Support\Forms\Audience;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupDeletion;
 use App\Support\People\GroupMembers;
 use App\Support\People\PersonFields;
+use App\Support\People\RuleGroupRefresh;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
@@ -161,5 +163,24 @@ class GroupDeletionTest extends TestCase
 
         $this->withToken($token)->deleteJson('/api/v1/groups/'.$this->team->id.'?confirm=1')->assertOk();
         $this->assertFalse($inTeam->people()->whereKey($kim->id)->exists(), 'at once');
+    }
+
+    /**
+     * Review before 0.50: a field whose last group is deleted is for everybody – values kept from earlier (G1) now count, and
+     * groups with rules on the field take these people in at once.
+     */
+    public function test_a_field_for_everybody_after_the_deletion_counts_for_groups_with_rules_at_once(): void
+    {
+        $large = Group::query()->create(['name' => 'Size L', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [
+            ['field' => 'person_field', 'person_field' => $this->hoodie->id, 'op' => 'equals', 'field_value' => 'L'],
+        ]]]);
+        $kim = Person::factory()->create(['first_name' => 'Kim']); // never in "Team", a value from an import before the setting
+        PersonFieldValue::query()->create(['person_id' => $kim->id, 'person_field_id' => $this->hoodie->id, 'text_value' => 'l']);
+        app(RuleGroupRefresh::class)->flush();
+        $this->assertSame(0, $large->people()->count(), 'the field is only for the team');
+
+        GroupDeletion::delete($this->team->refresh());
+        app(RuleGroupRefresh::class)->flush();
+        $this->assertSame(['Kim'], $large->people()->pluck('first_name')->all());
     }
 }

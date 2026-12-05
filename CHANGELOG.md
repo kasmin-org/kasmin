@@ -6,233 +6,207 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
-<!-- package 01 mysql-schema -->
+### Added
 
-Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
+- **One-time migration `2028_01_20_000100_trim_stored_values`:** trims names and addresses, e-mail addresses and phone
+  numbers, emergency contacts, custom field values (with their unique copy), form answers – plain and encrypted (decrypted and
+  encrypted again; unreadable ones are counted and left) – and the names and purposes of bank lines, in blocks of 500 rows.
+  A value that would then equal another e-mail address or unique field value is left and reported with the people. Public
+  submissions (encrypted, deleted when carried out) and texts of the administration are not touched.
 
-### Changed (package 01)
+### Changed
 
-- **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
-  one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
-  installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
-  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
-<!-- package 02 cron-followups -->
+- **Spaces, line breaks and invisible characters at the beginning and end of input are removed everywhere** (no-break space,
+  zero-width space, byte order mark; text inside a value stays). Livewire switches Laravel's `TrimStrings` off for its
+  requests, so the admin interface did not trim: every `TextInput`, `Textarea` and `TagsInput` of Filament now trims what it
+  hands over and validates (nothing changes while typing). Portal, public forms, sign-up, REST and MCP keep `TrimStrings`; the
+  people import (also Webling), the bank import (name, purpose) and custom field values trim with the same rule. One place
+  describes it: `App\Support\Input\TrimInput` ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
+- **Exceptions:** password fields of the admin interface, the HTTP fields `passphrase`, `smtp_password`, `imap_password`,
+  `backup_passphrase`, `backup_remote_password` (besides Laravel's `password*`), the texts *then/otherwise* of a template
+  condition, and the rich text/Markdown editors.
+- **The bank import keeps recognising statements imported before:** the key of a line is built from the texts as before, so a
+  file imported again brings no payment twice.
+- **The report of an update names what migrations changed in the data** (`App\Support\System\UpgradeReport`): kasmin:upgrade
+  prints it, so it is on the upgrade page, on the page at the end of a self-update and in the mail of an automatic update.
 
-Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
+### Fixed
 
-### Changed (package 02)
+- **Changing an existing e-mail address or phone number on the page of a person** gave an error (the suggestion of *by post*
+  read the contact as the person), and a new contact on the page of an existing person could switch *by post*; the
+  suggestion now follows only the creation of a person.
 
-- **The measured budget of a cron call is never below 20 s** (was 10 s). A hoster that stops calls before 20 s (or a
-  `max_execution_time` below 20 s that cannot be lifted) does not meet the minimum requirement of 30 s: the system status shows
-  a red line *Cron job: the hoster stops calls too early* with a text to forward to the hoster (address without the token), and
-  administrators get a system notification; both disappear when a later measurement finds 20 s or more.
-- **Only real stops start a new measurement.** A call gives signs of life while it works (every 10 s while a task runs as its
-  own PHP command, and whenever a task in the call asks for its remaining budget); a call counts as stopped by the hoster only
-  when its budget has ended and it was silent for 90 s. A long single task no longer triggers a measurement.
+### Tests
 
-### Added (package 02)
+- `TrimInputTest` (admin form incl. contacts and custom fields, the declared exceptions, HTTP secrets, portal, public form,
+  REST, MCP, people import, bank import incl. a repeated file, custom fields, anonymisation reason) and
+  `TrimStoredValuesMigrationTest` (new installation, plain and encrypted values, unreadable ones, a second run, conflicts of
+  e-mail addresses and unique field values, the report of kasmin:upgrade).
 
-- **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
-  the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks
-  run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
-  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP.
+## [0.57.0] - 2026-12-03
 
-<!-- package 02b setup-mail-memberships-login -->
+### Added
 
-Set-up of the mail server at the installation (review 0.50 / 1A) and one membership per person at a time (review 0.50 / 3B).
+- **Rector** with rector-laravel (`rector.php`): PHP up to 8.3, Laravel up to 13 (properties stay properties, no move to
+  attributes), dead code, code quality, Laravel code quality and collections. Applied once to `app/`, `config/`,
+  `database/`, `routes/` and `tests/` (310 files: typed class constants, first-class callables, `latest()`/`oldest()`,
+  `to_route()`, `??=`, removed unused variables, …); rules that change behaviour or only churn are skipped with their
+  reason. The CI job *Code style, static analysis, audit* runs `vendor/bin/rector --dry-run`.
+- **Accessibility checks** (WCAG 2.2 AA, axe-core via `@axe-core/playwright`) in the GUI tests at phone and desktop size:
+  start page, login, code page, sign-up, a public form (also with errors), calendar, the portal of a legal guardian and
+  pages of the admin interface. Known exceptions have one place (`EXCEPTIONS` in `tests/e2e/accessibility.spec.ts`);
+  there are none.
+- **Disallowed calls** (spaze/phpstan-disallowed-calls): debug output, `exit`/`die`, `env()` outside `config/`,
+  `eval`/`extract`, program execution, `phpinfo`, `putenv` and starting processes, each allowed only where needed.
 
-### Added (package 02b)
+### Changed
 
-- **The installers ask for the mail server and test it.** `/install` and `kasmin:install` ask for the SMTP data (host, port,
-  TLS or STARTTLS – never unencrypted –, user, password, sender address and name), log in to the server and send a test mail
-  to the first administrator **before anything is installed**; a failed test names the step and the answer of the server and
-  brings the form back (never with the password), or is skipped knowingly with a warning. The data become the mail account and
-  the sender of *E-mail sending*, the password encrypted. Before, the mail with the first login link went nowhere on web
-  hosting. Without a mail server the page after the installation says how to set one up in `.env`. Direct delivery without
-  SMTP is not offered there: it cannot be checked reliably, and login mails need SMTP.
-- **The set-up script can take the mail server already** (form and `--smtp-*` options): it tests it with a small client of its
-  own (certificate checked, `AUTH PLAIN`/`LOGIN`) before downloading and writes it to `.env` as `KASMIN_MAIL_*`; `/install`
-  shows it, tests it again and removes the lines after the installation. After an error the form of the script keeps what was
-  entered (never a password).
-- **System status: *Memberships at the same time*** – people whose memberships overlap (from older versions), with their
-  memberships and a link, and a system notification for the administrators; nothing is changed by itself. The update notes how
-  many it found.
-- **A login link in a browser where somebody else is logged in** shows a page instead of being ignored: "This login link belongs
-  to Robin Example; Kim Example is logged in in this browser." It shows the code of that login mail to type into the browser that
-  asked for it, and a button *Log in here in this browser instead* (POST with the form token) that logs the other person out
-  (session and remembered device end, the cookie is replaced) and logs in the person of the link. Showing the page uses nothing;
-  the same person already logged in simply goes on. For login links and links in other mails (limited, without a code). Audit
-  `login.link_other_person_shown`, `login.switched`, `logout` (reason `switched`).
-- **The confirmation mail of a sign-up carries a code too**, like the login mail: in the subject ("Confirmation code RZN-FR6
-  and confirmation link for demo.example.org") and in a large block, valid only in the browser that signed up (five wrong codes
-  close the entry for 30 minutes); the link works anywhere. The page after the form says "Please confirm your e-mail address …
-  You have to *either* click the link in the e-mail *OR* enter the code here." with the code field below – the same page when
-  the address was known. A sign-up through the API gets the link only.
-- **Until when a device stays logged in:** *Where you are logged in* (portal, *My data*) shows it for every device, also for
-  remembered devices whose browser was closed.
+- **PHPStan level 10** (was 8) with the **strict rules**; the 6,169 errors of the existing code are in
+  `phpstan-baseline.neon`, which only shrinks (`reportUnmatchedIgnoredErrors`); new code is checked in full.
+- **Contrast of the buttons:** white text on the Kasmin green had 3.4:1 (WCAG AA needs 4.5:1); the button greens of the
+  portal and the public pages are darker (5.1:1, hover 6.7:1). The logo keeps its colour.
+- Developer guidelines (de/en): Rector and axe-core are part of the CI (no longer *planned*), the PHPStan level, the
+  baseline and how it is reduced, the disallowed calls. `ci.md`: what the quality and GUI jobs check, and why the
+  fast path keeps the job `tests-docs-only` (the job *Documentation* cannot report the four required test checks).
 
-### Changed (package 02b)
+## [0.56.0] - 2026-12-03
 
-- **BREAKING: at most one membership per person on any day, whatever its type.** Adding a membership of another type while
-  one runs on its first day is a change of the type: the running one ends the day before (message on the person page, the old
-  membership with its new `ends_on` in the answer of `POST /people/{id}/memberships`, audit `membership.type_changed`). The
-  same type again, a membership that begins on or after the new first day and every correction (`PATCH`) that would overlap
-  another membership are refused (422, field `type`). Before, memberships of different types could run at the same time. One
-  rule for the admin interface, REST and MCP, the import (a change of the type there is undone by a rollback; a conflict is a
-  message of the row) and the application forms (a member of any type gets no second membership from a form).
-- Memberships for the duration of an event are not made on days another membership covers (of any type; before: of the same
-  type); a yearly membership that begins during an event ends the one of the event the day before; a moved event checks its
-  registrations again (a member on the new first day needs none).
-- `kasmin:install` asks for the mail server in a terminal: scripts that run it with a terminal and without the new options
-  get one question more (`--no-mail` skips it).
-- **BREAKING: a portal login is remembered for 30 days from the last use, not 400 days from the login.** Every use starts the
-  30 days again (at most one renewal per device and day, with a new secret in the cookie – rotation; a device stays logged in 29 to
-  30 days after its last use). Every remembered device has its own row (`remembered_devices`, only the hash of the secret):
-  *Log out* ends only the device it is pressed on (before: every remembered device of the person), *Log out everywhere else*, the
-  emergency lock, anonymising and merging end all. Administrators and logins with links from mails are never remembered, as
-  before. Devices remembered by an older version are taken over at their next use with 30 days.
-- **Confirming a sign-up logs the person in** (link or code) and leads to the portal, instead of a further login link page; the
-  usual rules apply (minimum age, lock, administrators never remembered). Confirmed with the link where somebody else is logged in:
-  the address is confirmed, then the page of a link elsewhere ("This confirmation belongs to …") with a code for the browser
-  that signed up and *Log in here in this browser instead*.
-- **BREAKING: the login code is in the subject of the login mail and works only in the browser that asked for it.** Subject
-  "Login code RZN-FR6 and login link for demo.example.org" (host of the public address), in the body a large code block with
-  where to enter it. The same code typed into another browser is refused ("requested in another browser", not counted as a
-  guess); the link works in every browser. Login mails nobody asked for in a browser (sent by the administration, a child's
-  first login set up by a legal guardian, a sign-up through the API) carry only the link. REST and MCP use API tokens and are
-  not affected. The login mail is a view with texts of the language files (new keys), not a stored mail template, so no
-  template of an installation is changed.
+### Added
 
-<!-- package 02f simple-install -->
+- **Files over MCP.** Eight new tools hand over the files that were REST only: `download_event_document`,
+  `download_invoice_pdf`, `export_event_list` (PDF, XLSX, CSV), `download_event_camp_folder` and `download_camp_folder`
+  (the camp folder at once and from the background), `download_receipt` (receipt file of a booking), `download_letters_part`
+  (`GET /letters/pdf`) and `download_labels`. Each passes the call on to REST with the same token, so scopes, the switch
+  *Health and safety data*, the AI setting of the organisation and the audit log (`list.exported`, `camp_folder.exported`,
+  `journal.receipt_viewed`, now with "mcp" as actor and channel) apply unchanged. The file comes as an MCP embedded resource
+  (a CSV as text, everything else as base64) after a text with `file_name`, `content_type`, `size`, `encoding` and `uri` (the
+  REST address); at most 8 MB – a larger file is refused before it is read into memory, with a hint to REST (an 8 MB document
+  over MCP: about 42 MB peak). The routes are gone from `NOT_FOR_MCP` (277 tools). Docs: the file goes to the provider of the
+  assistant ([Files over MCP](docs/admin/api.md#files-over-mcp-package-05)).
+- **Bell entry of an incomplete bank import.** A bank import stopped at the time limit leaves *Bank import of … incomplete, N
+  rows missing* at the bell of who uploaded it; every further upload of the same file updates the number, and the entry is
+  removed for everybody when the file is complete. Stored are only the number and a hash of the file with its bank account
+  (migration `2028_01_15_000100`, column `notification_events.ref`)
+  ([Bank reconciliation](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
 
-Simple installation on web hosting: upload the set-up script into the empty folder of the domain, open it within 60 minutes,
-done – no access code with a local database, no "/public" in any address, /install opens by itself.
+### Changed
 
-### Added (package 02f)
+- **BREAKING (MCP):** `download_letters_pdf` answers like the other file tools: the PDF is an embedded resource, no longer a
+  `base64` field in the JSON of the text.
 
-- **No access code in the first 60 minutes with a local database.** `kasmin-setup.php` installs without the code from
-  `kasmin-setup-code.php` when it is called within 60 minutes after the upload (modification time of the script) **and** the
-  database is local: `localhost`, a Unix socket, `127.0.0.1`/`::1`, a private (10/8, 172.16/12, 192.168/16, fc00::/7) or
-  link-local (fe80::/10) address, an address of the web server itself, or a host name whose every IPv4 and IPv6 address is one
-  of these. Otherwise – later, another public address, a mixed or an unresolvable name – the code is needed as before (with its
-  delays), and the page explains in plain words which host and addresses, why that is a risk, what counts as local and where the
-  code is ([Common installation problems](docs/admin/installation-problems.md)). Without the code a host name is tested at the
-  address that was found local (no second DNS answer).
-- **The one-time token is handed over to /install by itself:** the script sends it in a POST request to the new route
-  `/install/handover`, which keeps it in the session and opens `/install` – never in an address (access log, history,
-  Referer). The token page sends a typed token the same way.
-- **Unix sockets** as database host (a path, in the script and with `--db-host`), written to `.env` as `DB_SOCKET`.
-- **The script warns on servers that ignore .htaccess** (nginx, Caddy, lighttpd, IIS) and installs there only after a
-  confirmation; it refuses a folder below another website (Kasmin needs a domain or subdomain of its own).
-- New page **Common installation problems** / *Typische Probleme bei der Installation* (`docs/admin/installation-problems.md`).
+### Fixed
 
-### Changed (package 02f)
+- `export_event_list` over MCP now offers all options of the REST export of the attendance list (review of package 05).
 
-- **BREAKING: Kasmin is unpacked into the folder of the set-up script** – the folder the domain points to – instead of a
-  folder `kasmin/` next to it; the browser form has no target directory any more. The root `.htaccess` passes every request
-  internally to `public/`; pointing the domain to `public/` stays possible (expert option, the way for nginx). The folder must
-  be empty except the script, its code file and what hosters put into a new folder (`.well-known/`, `cgi-bin/`, `.user.ini`,
-  `php.ini`, `.ftpquota`, `error_log`, a placeholder `index.html`/`index.htm`, a `.htaccess` whose lines are kept above
-  Kasmin's rules). Download and unpacking use a working folder inside the target, removed at the end and after errors (no
-  longer the temporary folder of the server); the package's `.htaccess` is moved in first.
-- **BREAKING: the script always deletes itself and `kasmin-setup-code.php`** after unpacking, and ends its session (the box
-  *Delete this setup script afterwards* is gone). It no longer shows the address with the token.
-- **System status, *Files outside public/*:** the error now says that the web server ignores `.htaccess`, names both ways out
-  (domain to `public/`, or the nginx configuration) and links the new page (new language key `system.web_protection.ignored`).
-- The command line (`--target`) says to point the domain to the target folder (or `public/` on nginx); it needs no code.
+### Tests
 
-<!-- package 02g cloudflare-proxy -->
+- `McpFilesTest` (every file tool against REST, CSV as text, refusal without a scope and with one of two, the switch and the
+  AI setting for the camp folder and confidential lists, audit as "mcp", size limit with the REST hint, errors of the API),
+  file tools in `McpParityTest` (listing by scope, only they hand over files) and `RestMcpParityTest` (walks them as every
+  tool), `BankImportBellTest` (lifecycle over two persons, other file and other account, German text, no bank data);
+  webhoster suite: a document of 8 MB over MCP.
 
-Kasmin behind a reverse proxy or Cloudflare: the real address of the visitor for limits, audit log and login notices – from
-the headers of the chosen kind of proxy, and only from its addresses.
+## [0.55.0] - 2026-12-03
 
-### Added (package 02g)
+### Added
 
-- **Global settings → Proxy:** *Running behind a proxy?* and the kind – Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik,
-  HAProxy, other reverse proxy – with a short explanation (which headers, what the proxy must send, link to the
-  documentation) and, for a local proxy, its addresses (IP addresses or CIDR ranges, at most /8 or /16, at most 50). Kasmin
-  trusts exactly the headers of that kind (Cloudflare: `CF-Connecting-IP` and `X-Forwarded-Proto`; nginx: `X-Forwarded-For` or
-  `X-Real-IP` and `-Proto`; Apache: `-For`, `-Host`, `-Proto`; Caddy, Traefik: `-For`, `-Proto`, `-Host`; HAProxy: `-For`,
-  `-Proto`; other: `-For`, `-Proto`, `-Host`, `-Port`), and only from the addresses of the proxy; a scheme, host or port with
-  several values counts with its last one. Changes are audit-logged (`settings.proxy_changed`, old and new values). Not
-  available in REST and MCP (422, like the public address). New language file `proxy`.
-- **The address list of Cloudflare** is fetched by the new cron task `kasmin:proxy:check` (hourly; the list once a day from
-  `api.cloudflare.com`, at once when Cloudflare is chosen), checked (only ranges, none wider than /8 or /16, at most 200) and
-  stored with its date; a failure keeps the last list. Without a list no header of Cloudflare is trusted.
-- **Checks of the setting**, once a night (addresses of the audit log and the sessions of the last day) and at the login of an
-  administrator: requests through Cloudflare without the setting, Cloudflare chosen but no request through it for a day, the
-  list of Cloudflare missing or older than 3 days. Each is a system notification (mailed once), a yellow notice on every page
-  of the admin interface for administrators and a line in the system status until it is fixed; it resolves itself.
-- **System status:** the line *Reverse proxy* (kind, addresses, trusted headers, the list of Cloudflare, `KASMIN_TRUSTED_PROXIES`).
-- **A web cron call through Cloudflare** runs at most 90 seconds (Cloudflare ends a request without an answer after 100
-  seconds); its answer says `"source":"proxy"`. The measured budget is unchanged.
-- **The set-up script** counts wrong access codes per visitor behind Cloudflare: `CF-Connecting-IP` only for a request from a
-  range of Cloudflare, which it fetches when needed and keeps a day in `kasmin-setup-cloudflare.php` (deleted at the end).
+- **`DELETE /groups/{id}`** (MCP `delete_group`, people:write; a group with roles only with an administrator's token with
+  roles:write): a group used by custom fields or forms answers `409` with them (`last`: they apply to everybody afterwards)
+  until `confirm=true`; the answer names them the same way.
+- **`status_text`** next to `status` in `GET /people/{id}/forms` and `GET /people/{id}/forms/{form}` (*Does not apply*, *No
+  longer needed*, …).
 
-### Changed (package 02g)
+### Changed
 
-- Laravel's `TrustProxies` middleware is replaced by Kasmin's: the setting and `KASMIN_TRUSTED_PROXIES` are combined (the
-  setting decides the headers, the variable adds addresses; without the setting the variable works as before). The variable is
-  now read through `config('kasmin.trusted_proxies')` and accepts `PRIVATE_SUBNETS`; entries that are no addresses are ignored
-  and named in the system status. The settings are compiled into `storage/framework/kasmin-proxy.php`, so a request needs no
-  database query for them.
-- Documentation: new section *Reverse proxies and Cloudflare* in [Hosting](docs/admin/hosting.md#reverse-proxy) (de/en);
-  [Docker](docs/admin/docker.md#behind-a-reverse-proxy): the image has no web server in front of PHP, how to name the proxy;
-  [System](docs/admin/system.md#system-status): the new status line and warnings.
+- **Groups with rules follow every change at once (G3 / 3A).** A change that a rule reads – birth date, anonymisation, a value
+  of a custom field, a membership, a registration, a role (also through a group), joining or leaving a group, deleting a group,
+  merging duplicates – marks the person, on every way (person page, lists and mass actions, portal, public forms, REST/MCP,
+  import, payments, automations). At the end of the action, request or command, after the commit, the groups with rules are
+  recalculated for the marked people only, groups with the rule *Member of group* after the groups they name (no circles).
+  Many changes in one request (import block, invoice run, season wizard, mass action) are recalculated once at the end; the
+  automations of the groups run at once, also after an import. At most 5 s per request (128 MB, 30 s: the import of 2,000
+  people stays at 23 s per request); what is left goes to the next call of the cron job, which runs the hourly recalculation
+  early. The hourly run stays for dates (birthdays, memberships and roles from/until a date, `today+30`, ended events) and as a
+  safety net, and now also goes through the groups in their order. A new group with rules has its members when it is created
+  in the admin interface; saving or *Recalculate* takes the dependent groups along
+  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
+- **A group that custom fields or person forms are only for can be deleted (G2).** It drops out of their setting; a field or
+  form whose last group it was applies to everybody. The delete dialog (also in bulk) names the fields and forms, marks those
+  that then apply to everybody and links to the documentation ([groups.md](docs/admin/groups.md#deleting-a-group)). Each change
+  is logged (`group.deleted_from_settings`).
+- **Forms only for groups: "Does not apply" (G9).** A person who was never in the groups of such a form sees *Does not apply*
+  (*Gilt nicht*) instead of *No longer needed*, which stays for people who left the groups or reached the age limit.
 
-<!-- package 02c safety-sheet -->
+### Removed
 
-Safety sheet reworked: always prefilled and confirmed at the bottom, emergency contacts as a numbered list in the form,
-vaccinations as a choice of years since birth, one free text for medication, other important information carried over.
+- **BREAKING: guest invitations are gone.** Participants can no longer invite guests from the portal by a personal link: the
+  invitation form on the page of a registration, the pages `/guest/{token}` (`public.guest`, `public.guest.store`), the portal
+  route `POST /portal/children/{child}/participations/{participation}/guests` (`portal.child.guest`) and the invitation mail
+  (*Invitation – organisation*, views `mail.public-guest*`) are removed. External guests register themselves through a public
+  form of the kind *Event* in a role meant for them and, when the role names a membership type for the duration of an event,
+  are members for the duration of the event ([registration.md](docs/admin/registration.md#adults-and-guests)).
+- **BREAKING: the setting *Guests per registration* of an event and the switch *Guests register in this role* of a role are
+  removed** – in the event form, in REST (`max_guests` of `GET|POST|PATCH /events` and `/event-templates`, `roles.*.for_guests`)
+  and in MCP (`create_event`, `update_event`, the event schema). Clients that still send the fields are not refused; the fields
+  are ignored and no longer in the answers. *Two roles for guests* is no longer a reason for 422.
+- **BREAKING: the data of the invitations is discarded.** A migration drops the table `guest_invitations`, the columns
+  `events.max_guests`, `event_roles.for_guests` and `participations.guest_of_id` (the link of a guest's registration to the
+  inviting one); the registrations of guests stay as ordinary registrations in their role. The role template *Guest* stays an
+  ordinary participant role. The audit prefix `guest` (action `guest.invited`) and the language keys of the feature
+  (`public.guest_intro`, `public.mail_guest_*`, `public.guests`, `public.guests_left`, `public.invite`, `public.invited`,
+  `events.errors.no_guests`, `participant_roles.for_guests`, `participant_roles.for_guests_hint`,
+  `participant_roles.one_for_guests`) are removed; the template *Alumni / team event* of new installations no longer allows one
+  guest per registration.
 
-### Added (package 02c)
+### Fixed
 
-- **Field type *Year since birth*** (`year_since_birth`) for person forms: a choice of *unknown*, *no* and the years from this
-  year back to the birth year of the person, shown as "2010 (Vincent was 3 years old)" / "2010 (Vincent war 3 Jahre alt)";
-  stored as the year (`"2010"`), `"unknown"` or `"no"` like *Year or no/unknown*. Checked against the birth year (without a
-  birth date: the last 30 years in the portal, 1900 to this year by API). In the form builder (de/en label), in REST and MCP
-  form definitions (refused for questions of an event, 422) and answers (a year as a number is stored as text); lists and
-  exports show the year.
-- **Emergency contacts in the safety sheet** as a numbered list: 1. the legal guardian filling in (fixed, from its profile),
-  then further contacts with name, relation, phone and optional e-mail address (help text only: *Optional. Only needed so
-  that the person can request access to their data (GDPR) without an ID document.*), *Applies to all my children* with two
-  or more children, and *Add more*, which works without JavaScript (the form comes back with one more empty row). Saved
-  together with the form; unchanged contacts are not written again.
-- **Relation of an emergency contact** as a choice with suggestions and free text (0.44 item 11: *legal guardian,
-  grandparent, relative, acquaintance, neighbour*) in the portal, on the person page and in the safety sheet; REST and MCP
-  keep a text.
-- **List use *Medication*** for text fields: one row per person in the list *Medication*.
-- Demo data: every second family has a filled in safety sheet; relations of emergency contacts from the suggestions.
+- Removing people from a group in bulk now recalculates the groups with rules at once (the mass action bypassed it).
+- A rule on a custom field that is only for some groups comes after these groups and follows them (recalculating, saving
+  the group, the hourly run); deleting the last group of a field recalculates the groups with rules on the field for
+  everybody with a value.
+- In a call of the cron job the recalculation of groups with rules keeps to the time budget of the call.
 
-### Changed (package 02c)
+### Tests
 
-- **BREAKING:** the one-click confirmation *Confirm unchanged* is gone, and with it the route
-  `POST /portal/children/{child}/forms/{form}/confirm`. The form is always prefilled with the existing information (intro
-  "We have prefilled all existing information – please check it and confirm." / without answers "Please fill in the form,
-  check your information and confirm it at the very bottom.") and confirmed with the button at the bottom; the summary by
-  e-mail stays.
-- **BREAKING:** default safety sheet: *Severity of the allergy* removed; *Permanent medication* is one free text (type
-  `textarea`, list use `medication`) instead of a repeatable group; *Tetanus* and *TBE* use *Year since birth*; *Other notes
-  for this year* becomes *Other important information you would like to tell us* and is carried over. The form *Emergency
-  contact and health* of the template *Club without children* gets the same medication and information fields.
-- **Update:** an existing safety sheet (or club form) that is still exactly as installed – German or English, every country
-  variant – gets these changes and a new version; an edited form stays as it is. Stored answers stay; the latest answers of
-  every person are adapted in place: medication rows become lines ("Inhaler, Dose: 2 puffs, Time: mornings"), a severity is
-  added to the allergies text, a note given "for this year" before the update is not prefilled after its period.
-- An answer to a question removed from the form no longer counts as a change when the form is saved (no "changed" entry, no
-  notification).
-- Mail templates *Fill in the safety sheet* and *Yearly confirmation of the safety sheet*: the standard text no longer
-  promises one click but asks to check and confirm the prefilled information (standard version 11; existing templates are
-  not changed, the template editor offers the new standard).
-- Documentation: [Forms](docs/admin/forms.md) (year since birth, emergency contacts on the safety sheet, confirmation, update
-  to package 02c), [Children and their legal guardian](docs/admin/families.md#emergency-contacts),
-  [Data protection](docs/admin/privacy.md) (de/en).
+- `RemoveGuestInvitationsMigrationTest` (an installation with invitations, guests and a membership of a guest's registration:
+  the table and the three columns are gone, registrations and memberships stay, the migration runs again without harm) and
+  `GuestInvitationsRemovedTest` (routes and pages gone, REST ignores and no longer shows the fields, no MCP tool mentions them);
+  the tests of the invitations are removed.
 
-<!-- package 02d admin-nav -->
+- `RuleGroupsNowTest` (person page, REST for person data, membership, role and registration, portal, dependent groups and
+  circles, import once at the end with its automation, REST import, mass action, roles through a group, hourly run for an age,
+  after the commit and not in a rolled back transaction, hand-over to the cron job), `GroupDeletionTest` (dialog, bulk, REST
+  409/confirm and MCP, members and dependent groups), "Does not apply" in `PersonFieldGroupsTest`; webhoster suite: three groups
+  with rules in the import of 2,000 people, and in `FourThousandPeopleTest` 200 and 4,000 changed people at the end of one
+  request.
 
-Admin top bar fits on every common screen width: no dashboard entry (the logo opens it), the search shrinks to a button.
+## [0.54.1] - 2026-12-03
 
-### Changed (package 02d)
+### Security (review after the release of 0.52.0)
+
+- **Set-up script: a semicolon in the database name or socket path could add a host.** PDO takes the last `host=` of its
+  connection string, so a local host with the database name `kasmin;host=203.0.113.66` (or a socket path with `;host=…`, which
+  counts as local) connected to that server – in the 60 minutes after the upload without the access code, with a database of a
+  stranger. A `;` in the database server or name is now refused before any connection.
+- **Set-up script: rules of an old `.htaccess` came before Kasmin's.** A `.htaccess` left in the folder (e.g. from a CMS) that
+  delivers existing files as they are (`RewriteCond %{REQUEST_FILENAME} -f` + `RewriteRule ^ - [L]`) ran first and delivered
+  `.env` – checked with Apache. Kasmin's rules now come first, and the `Rewrite…` lines of the old file become comments (also
+  `RewriteEngine Off` and `RewriteBase`, which would switch Kasmin's off); other lines such as the PHP version stay. A redirect
+  to `https://` in the old file no longer applies (set it at the hoster). An installation made with 0.52.0 and such a file:
+  the system status shows `/.env` as delivered (*web protection*) – make the old `Rewrite…` lines in `.htaccess` comments via FTP.
+- **The list of Cloudflare is checked more strictly** (hardening): a range that overlaps an internal one (private, loopback,
+  reserved) refuses the answer – it would trust the headers of every computer in the own network –, the answer may have at most
+  64 KB, and a redirect is not followed.
+- **Links on the address of the installation everywhere.** After the login and confirmation mails (0.52.0), the remaining links
+  that others get by mail no longer use the host of the request: the notifications of the administrators (a stranger who
+  confirmed a sign-up with `Host: evil.example` put that host into the *new sign-up* mail), guest invitations, the mail about an
+  expense claim, and the personal login and approval links of queued mails sent by the web cron. The web cron and the command
+  line also take the **scheme** of the public address: with `APP_URL=http://…` and `https://…` as public address, mails from
+  the command line had `http://` login links.
+
+## [0.54.0] - 2026-12-03
+
+### Changed
 
 - **Top bar of the admin interface:** the entry *Dashboard* is gone from the areas at the top; the **logo** opens the
   dashboard and its text says so ("Kasmin – go to the dashboard" / "Kasmin – zum Dashboard", also as tooltip). On the phone
@@ -243,55 +217,6 @@ Admin top bar fits on every common screen width: no dashboard entry (the logo op
   the areas show their names without icons.
 - **Navigation on the left** (computers): less space above, between the groups and per entry, so that an area with a usual
   number of pages (e.g. *Events*) fits on a 1366 × 768 screen without a scroll bar.
-
-### Fixed (package 02d)
-
-- The areas at the top scrolled sideways and *Administration* was cut off (e.g. at 1280 px or with a scaled Windows
-  display), and the left navigation of *Events* showed a scroll bar on laptop screens.
-
-### Tests (package 02d)
-
-- GUI test `tests/e2e/admin-nav.spec.ts`: no overflow of the top bar at 1024, 1280, 1366, 1440 and 1920 px, the search
-  opens from its button and with `Ctrl+K`, the left navigation of *Events* fits at 1366 × 768, and on the phone the
-  dashboard is in the menu (login links `KASMIN_NAV_DESKTOP` / `KASMIN_NAV_PHONE` in the CI job). `AreasTest`: no
-  dashboard link among the areas, the logo links to the dashboard, the search button is there.
-
-<!-- package 02e feedback -->
-
-Feedback round of 2 December 2026.
-
-### Added (package 02e)
-
-- **Cancelling an event tells the people registered and asks for a typed confirmation** (item 1). The dialog of *Cancel the
-  event* names the consequences with the real numbers – registrations (also waitlist and open offers), messages, open
-  invoices – and its button says what happens, e.g. *Yes, cancel the event and send 38 e-mails* (*… without sending e-mails*
-  when nobody is told); it is only active once **cancel** / **absagen** is typed (checked on the server too). New standard
-  mail template *Event cancelled* / *Absage der Veranstaltung* (group *Registration*, routed like every registration mail; a
-  migration adds it to installations with the standard texts); a switch in the dialog sends nothing, e.g. when everybody was
-  told already. Changing the status in the form or with `PATCH` still sends nothing
-  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
-- **Searchable selects** (item 2): the filters *Event*, *List* and *Role* of *Events → Lists* are a combobox – typing filters,
-  only an existing entry can be chosen, arrow keys/Enter/Escape and tapping on the phone; the same on *Statistics*, *New
-  season*, the preview of a mail template and *Accounting → Reports*. Every select of the administration with growing lists
-  (events, groups, series, event and mail templates, forms, public forms, membership types, accounts, cost centres, funds,
-  periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/admin/lists.md#choosing-event-list-and-role-searchable)).
-- **The settings search looks on all settings pages** (item 4): the field *Search in the settings* first filters the open
-  page as before; when nothing matches there, it lists the matches on the other settings pages (global settings,
-  organisation, e-mail sending, newsletter, invoice and accounting settings, deletion and retention) as *Found in: Global
-  settings → System – Public URL*, at most 8, each a link that scrolls to the section and highlights the field. The index is
-  read from the page schemas (headings, labels, hints, helper texts) once per language and version and cached; only pages the
-  person may open are listed. The page *E-mail sending* has the search field now as well
-  ([system.md](docs/admin/system.md#finding-a-setting)).
-- **API tokens: scopes in a grid by area** (item 7): the dialog *Create token* shows the scopes in rows (People, Events, Safety
-  sheet / health data, Communication, Accounting, Automations, Administration) and columns Read / Write / Admin, with a row
-  *Global / everything*, single scopes to expand, partly set boxes and presets *Read only*, *Website (public dates and forms)*
-  and *AI assistant* (the last one also switches MCP on). Writing ticks reading, admin ticks both; unticking reading removes
-  the others. Health data and `finance:sepa` are never set by *Global* or the box of a whole area – only on their own, with a
-  warning. A summary in plain words follows every tick (*This token may: … It may not see any health data.*). Tokens still
-  store single scopes; the REST API is unchanged ([api.md](docs/admin/api.md#choosing-the-scopes-the-grid-by-area-since-package-02e)).
-
-### Changed (package 02e)
-
 - **BREAKING: the public address is required** (item 5). *Global settings → System → Public URL* must be filled in to save
   the page: `https://` (`http://` only for `localhost`, `127.x.x.x`, `[::1]`, `*.localhost`), optionally a port or folder,
   no user, `?`, `#` or the address of a page (`/admin`, `/install`, `/public` …). The set-up script and `/install` show the
@@ -347,8 +272,21 @@ Feedback round of 2 December 2026.
   and DMARC stay for every way. A migration makes SMTP accounts with a key generated in Kasmin *SMTP relay without
   signature*; the others stay with the provider, their DKIM data kept but unused. Mail accounts are not in the REST API
   ([mail.md](docs/admin/mail.md#who-signs-with-dkim), [system.md](docs/admin/system.md#system-status)).
+- *Communication → To print*: its introduction is now the explanation of the page (the key `letters.intro` is gone).
 
-### Tests (package 02e)
+### Fixed
+
+- The areas at the top scrolled sideways and *Administration* was cut off (e.g. at 1280 px or with a scaled Windows
+  display), and the left navigation of *Events* showed a scroll bar on laptop screens.
+
+### Tests
+
+- GUI test `tests/e2e/admin-nav.spec.ts`: no overflow of the top bar at 1024, 1280, 1366, 1440 and 1920 px, the search
+  opens from its button and with `Ctrl+K`, the left navigation of *Events* fits at 1366 × 768, and on the phone the
+  dashboard is in the menu (login links `KASMIN_NAV_DESKTOP` / `KASMIN_NAV_PHONE` in the CI job). `AreasTest`: no
+  dashboard link among the areas, the logo links to the dashboard, the search button is there.
+
+Feedback round of 2 December 2026.
 
 - `EventCancellationNoticeTest` (numbers, button texts de/en, typed word, notices and letters, REST `confirm`/`dry_run`/`notify`,
   parity in `RestMcpParityTest`), `SearchableFiltersTest` (combobox on the lists page, role falls back, the rule for growing
@@ -367,12 +305,41 @@ Feedback round of 2 December 2026.
   frame without the session with proof of work and rate limit, CSRF for a POST from another website, sign-up in the whole
   window, migration).
 
-<!-- package 02h page-explanations -->
-
 Every page of the navigation says under its heading what it is for.
 
-### Added (package 02h)
+- `PageExplanationTest` (every page of the navigation and the dashboard has a text in German and English, short, with
+  examples, without keys left over; the text stands under the heading before the help link on *Event series*, *New season*
+  and *Lists*, in German on a German installation; none on a page of a single record).
 
+### Added
+
+- **Cancelling an event tells the people registered and asks for a typed confirmation** (item 1). The dialog of *Cancel the
+  event* names the consequences with the real numbers – registrations (also waitlist and open offers), messages, open
+  invoices – and its button says what happens, e.g. *Yes, cancel the event and send 38 e-mails* (*… without sending e-mails*
+  when nobody is told); it is only active once **cancel** / **absagen** is typed (checked on the server too). New standard
+  mail template *Event cancelled* / *Absage der Veranstaltung* (group *Registration*, routed like every registration mail; a
+  migration adds it to installations with the standard texts); a switch in the dialog sends nothing, e.g. when everybody was
+  told already. Changing the status in the form or with `PATCH` still sends nothing
+  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+- **Searchable selects** (item 2): the filters *Event*, *List* and *Role* of *Events → Lists* are a combobox – typing filters,
+  only an existing entry can be chosen, arrow keys/Enter/Escape and tapping on the phone; the same on *Statistics*, *New
+  season*, the preview of a mail template and *Accounting → Reports*. Every select of the administration with growing lists
+  (events, groups, series, event and mail templates, forms, public forms, membership types, accounts, cost centres, funds,
+  periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/admin/lists.md#choosing-event-list-and-role-searchable)).
+- **The settings search looks on all settings pages** (item 4): the field *Search in the settings* first filters the open
+  page as before; when nothing matches there, it lists the matches on the other settings pages (global settings,
+  organisation, e-mail sending, newsletter, invoice and accounting settings, deletion and retention) as *Found in: Global
+  settings → System – Public URL*, at most 8, each a link that scrolls to the section and highlights the field. The index is
+  read from the page schemas (headings, labels, hints, helper texts) once per language and version and cached; only pages the
+  person may open are listed. The page *E-mail sending* has the search field now as well
+  ([system.md](docs/admin/system.md#finding-a-setting)).
+- **API tokens: scopes in a grid by area** (item 7): the dialog *Create token* shows the scopes in rows (People, Events, Safety
+  sheet / health data, Communication, Accounting, Automations, Administration) and columns Read / Write / Admin, with a row
+  *Global / everything*, single scopes to expand, partly set boxes and presets *Read only*, *Website (public dates and forms)*
+  and *AI assistant* (the last one also switches MCP on). Writing ticks reading, admin ticks both; unticking reading removes
+  the others. Health data and `finance:sepa` are never set by *Global* or the box of a whole area – only on their own, with a
+  warning. A summary in plain words follows every tick (*This token may: … It may not see any health data.*). Tokens still
+  store single scopes; the REST API is unchanged ([api.md](docs/admin/api.md#choosing-the-scopes-the-grid-by-area-since-package-02e)).
 - **Explanations under the heading** (feedback round of 2 December 2026, item 11): the list page of every resource and every
   page of its own in the navigation (57 pages) and the dashboard show under their title, in one to three sentences, what the
   page is for, with two examples from different areas – e.g. *Event series*: “A series brings together events that repeat –
@@ -381,194 +348,259 @@ Every page of the navigation says under its heading what it is for.
   `admin.explanations.<key>` (the class name without *Resource*/*Page* in snake case) through the render hook of the page
   heading; a page without a text shows none ([system.md](docs/admin/system.md#help)).
 
-### Changed (package 02h)
+## [0.53.0] - 2026-12-03
 
-- *Communication → To print*: its introduction is now the explanation of the page (the key `letters.intro` is gone).
+### Added
 
-### Tests (package 02h)
+- **Field type *Year since birth*** (`year_since_birth`) for person forms: a choice of *unknown*, *no* and the years from this
+  year back to the birth year of the person, shown as "2010 (Vincent was 3 years old)" / "2010 (Vincent war 3 Jahre alt)";
+  stored as the year (`"2010"`), `"unknown"` or `"no"` like *Year or no/unknown*. Checked against the birth year (without a
+  birth date: the last 30 years in the portal, 1900 to this year by API). In the form builder (de/en label), in REST and MCP
+  form definitions (refused for questions of an event, 422) and answers (a year as a number is stored as text); lists and
+  exports show the year.
+- **Emergency contacts in the safety sheet** as a numbered list: 1. the legal guardian filling in (fixed, from its profile),
+  then further contacts with name, relation, phone and optional e-mail address (help text only: *Optional. Only needed so
+  that the person can request access to their data (GDPR) without an ID document.*), *Applies to all my children* with two
+  or more children, and *Add more*, which works without JavaScript (the form comes back with one more empty row). Saved
+  together with the form; unchanged contacts are not written again.
+- **Relation of an emergency contact** as a choice with suggestions and free text (0.44 item 11: *legal guardian,
+  grandparent, relative, acquaintance, neighbour*) in the portal, on the person page and in the safety sheet; REST and MCP
+  keep a text.
+- **List use *Medication*** for text fields: one row per person in the list *Medication*.
+- Demo data: every second family has a filled in safety sheet; relations of emergency contacts from the suggestions.
 
-- `PageExplanationTest` (every page of the navigation and the dashboard has a text in German and English, short, with
-  examples, without keys left over; the text stands under the heading before the help link on *Event series*, *New season*
-  and *Lists*, in German on a German installation; none on a page of a single record).
+### Changed
 
-<!-- package 03 remove-guests -->
+- **BREAKING:** the one-click confirmation *Confirm unchanged* is gone, and with it the route
+  `POST /portal/children/{child}/forms/{form}/confirm`. The form is always prefilled with the existing information (intro
+  "We have prefilled all existing information – please check it and confirm." / without answers "Please fill in the form,
+  check your information and confirm it at the very bottom.") and confirmed with the button at the bottom; the summary by
+  e-mail stays.
+- **BREAKING:** default safety sheet: *Severity of the allergy* removed; *Permanent medication* is one free text (type
+  `textarea`, list use `medication`) instead of a repeatable group; *Tetanus* and *TBE* use *Year since birth*; *Other notes
+  for this year* becomes *Other important information you would like to tell us* and is carried over. The form *Emergency
+  contact and health* of the template *Club without children* gets the same medication and information fields.
+- **Update:** an existing safety sheet (or club form) that is still exactly as installed – German or English, every country
+  variant, also when only the form's own settings were saved again in the form builder – gets these changes and a new
+  version; an edited form stays as it is. Stored answers stay; the latest answers of
+  every person are adapted in place: medication rows become lines ("Inhaler, Dose: 2 puffs, Time: mornings"), a severity is
+  added to the allergies text, a note given "for this year" before the update is not prefilled after its period.
+- A form definition saved into an existing form (`PUT /forms/{form}/definition`, MCP, import in the builder) checks its
+  questions against the kind of that form, not the kind named in the file: a definition claiming *person* can no longer
+  put a year since birth into questions of an event, nor one claiming *registration* a custom field into a person form.
+- When the safety sheet shows a contact entered both for all children and for this child only once, saving the sheet keeps
+  the child's entry (with its own e-mail address and note) instead of deleting it.
+- An answer to a question removed from the form no longer counts as a change when the form is saved (no "changed" entry, no
+  notification).
+- Mail templates *Fill in the safety sheet* and *Yearly confirmation of the safety sheet*: the standard text no longer
+  promises one click but asks to check and confirm the prefilled information (standard version 11; existing templates are
+  not changed, the template editor offers the new standard).
+- Documentation: [Forms](docs/admin/forms.md) (year since birth, emergency contacts on the safety sheet, confirmation, update
+  to package 02c), [Children and their legal guardian](docs/admin/families.md#emergency-contacts),
+  [Data protection](docs/admin/privacy.md) (de/en).
 
-Guest invitations ("+1", PA05) removed: external guests register through a public form (review 0.44).
+## [0.52.0] - 2026-12-03
 
-### Removed (package 03)
+### Added
 
-- **BREAKING: guest invitations are gone.** Participants can no longer invite guests from the portal by a personal link: the
-  invitation form on the page of a registration, the pages `/guest/{token}` (`public.guest`, `public.guest.store`), the portal
-  route `POST /portal/children/{child}/participations/{participation}/guests` (`portal.child.guest`) and the invitation mail
-  (*Invitation – organisation*, views `mail.public-guest*`) are removed. External guests register themselves through a public
-  form of the kind *Event* in a role meant for them and, when the role names a membership type for the duration of an event,
-  are members for the duration of the event ([registration.md](docs/admin/registration.md#adults-and-guests)).
-- **BREAKING: the setting *Guests per registration* of an event and the switch *Guests register in this role* of a role are
-  removed** – in the event form, in REST (`max_guests` of `GET|POST|PATCH /events` and `/event-templates`, `roles.*.for_guests`)
-  and in MCP (`create_event`, `update_event`, the event schema). Clients that still send the fields are not refused; the fields
-  are ignored and no longer in the answers. *Two roles for guests* is no longer a reason for 422.
-- **BREAKING: the data of the invitations is discarded.** A migration drops the table `guest_invitations`, the columns
-  `events.max_guests`, `event_roles.for_guests` and `participations.guest_of_id` (the link of a guest's registration to the
-  inviting one); the registrations of guests stay as ordinary registrations in their role. The role template *Guest* stays an
-  ordinary participant role. The audit prefix `guest` (action `guest.invited`) and the language keys of the feature
-  (`public.guest_intro`, `public.mail_guest_*`, `public.guests`, `public.guests_left`, `public.invite`, `public.invited`,
-  `events.errors.no_guests`, `participant_roles.for_guests`, `participant_roles.for_guests_hint`,
-  `participant_roles.one_for_guests`) are removed; the template *Alumni / team event* of new installations no longer allows one
-  guest per registration.
+- **The installers ask for the mail server and test it.** `/install` and `kasmin:install` ask for the SMTP data (host, port,
+  TLS or STARTTLS – never unencrypted –, user, password, sender address and name), log in to the server and send a test mail
+  to the first administrator **before anything is installed**; a failed test names the step and the answer of the server and
+  brings the form back (never with the password), or is skipped knowingly with a warning. The data become the mail account and
+  the sender of *E-mail sending*, the password encrypted. Before, the mail with the first login link went nowhere on web
+  hosting. Without a mail server the page after the installation says how to set one up in `.env`. Direct delivery without
+  SMTP is not offered there: it cannot be checked reliably, and login mails need SMTP.
+- **The set-up script can take the mail server already** (form and `--smtp-*` options): it tests it with a small client of its
+  own (certificate checked, `AUTH PLAIN`/`LOGIN`) before downloading and writes it to `.env` as `KASMIN_MAIL_*`; `/install`
+  shows it, tests it again and removes the lines after the installation. After an error the form of the script keeps what was
+  entered (never a password).
+- **System status: *Memberships at the same time*** – people whose memberships overlap (from older versions), with their
+  memberships and a link, and a system notification for the administrators; nothing is changed by itself. The update notes how
+  many it found.
+- **A login link in a browser where somebody else is logged in** shows a page instead of being ignored: "This login link belongs
+  to Robin Example; Kim Example is logged in in this browser." It shows the code of that login mail to type into the browser that
+  asked for it, and a button *Log in here in this browser instead* (POST with the form token) that logs the other person out
+  (session and remembered device end, the cookie is replaced) and logs in the person of the link. Showing the page uses nothing;
+  the same person already logged in simply goes on. For login links and links in other mails (limited, without a code). Audit
+  `login.link_other_person_shown`, `login.switched`, `logout` (reason `switched`).
+- **The confirmation mail of a sign-up carries a code too**, like the login mail: in the subject ("Confirmation code RZN-FR6
+  and confirmation link for demo.example.org") and in a large block, valid only in the browser that signed up (five wrong codes
+  for an address close the entry for 30 minutes); the link works anywhere. The page after the form says "Please confirm your e-mail address …
+  You have to *either* click the link in the e-mail *OR* enter the code here." with the code field below – the same page when
+  the address was known. A sign-up through the API gets the link only.
+- **Until when a device stays logged in:** *Where you are logged in* (portal, *My data*) shows it for every device, also for
+  remembered devices whose browser was closed.
+- **No access code in the first 60 minutes with a local database.** `kasmin-setup.php` installs without the code from
+  `kasmin-setup-code.php` when it is called within 60 minutes after the upload (modification time of the script) **and** the
+  database is local: `localhost`, a Unix socket, `127.0.0.1`/`::1`, a private (10/8, 172.16/12, 192.168/16, fc00::/7) or
+  link-local (fe80::/10) address, an address of the web server itself, or a host name whose every IPv4 and IPv6 address is one
+  of these. Otherwise – later, another public address, a mixed or an unresolvable name – the code is needed as before (with its
+  delays), and the page explains in plain words which host and addresses, why that is a risk, what counts as local and where the
+  code is ([Common installation problems](docs/admin/installation-problems.md)). Without the code a host name is tested at the
+  address that was found local (no second DNS answer).
+- **The one-time token is handed over to /install by itself:** the script sends it in a POST request to the new route
+  `/install/handover`, which keeps it in the session and opens `/install` – never in an address (access log, history,
+  Referer). The token page sends a typed token the same way.
+- **Unix sockets** as database host (a path, in the script and with `--db-host`), written to `.env` as `DB_SOCKET`.
+- **The script warns on servers that ignore .htaccess** (nginx, Caddy, lighttpd, IIS) and installs there only after a
+  confirmation; it refuses a folder below another website (Kasmin needs a domain or subdomain of its own).
+- New page **Common installation problems** / *Typische Probleme bei der Installation* (`docs/admin/installation-problems.md`).
+- **Global settings → Proxy:** *Running behind a proxy?* and the kind – Cloudflare, nginx, Apache (mod_proxy), Caddy, Traefik,
+  HAProxy, other reverse proxy – with a short explanation (which headers, what the proxy must send, link to the
+  documentation) and, for a local proxy, its addresses (IP addresses or CIDR ranges, at most /8 or /16, at most 50). Kasmin
+  trusts exactly the headers of that kind (Cloudflare: `CF-Connecting-IP` and `X-Forwarded-Proto`; nginx: `X-Forwarded-For` or
+  `X-Real-IP` and `-Proto`; Apache: `-For`, `-Host`, `-Proto`; Caddy, Traefik: `-For`, `-Proto`, `-Host`; HAProxy: `-For`,
+  `-Proto`; other: `-For`, `-Proto`, `-Host`, `-Port`), and only from the addresses of the proxy; a scheme, host or port with
+  several values counts with its last one. Changes are audit-logged (`settings.proxy_changed`, old and new values). Not
+  available in REST and MCP (422, like the public address). New language file `proxy`.
+- **The address list of Cloudflare** is fetched by the new cron task `kasmin:proxy:check` (hourly; the list once a day from
+  `api.cloudflare.com`, at once when Cloudflare is chosen), checked (only ranges, none wider than /8 or /16, at most 200) and
+  stored with its date; a failure keeps the last list. Without a list no header of Cloudflare is trusted.
+- **Checks of the setting**, once a night (addresses of the audit log and the sessions of the last day) and at the login of an
+  administrator: requests through Cloudflare without the setting, Cloudflare chosen but no request through it for a day, the
+  list of Cloudflare missing or older than 3 days. Each is a system notification (mailed once), a yellow notice on every page
+  of the admin interface for administrators and a line in the system status until it is fixed; it resolves itself.
+- **System status:** the line *Reverse proxy* (kind, addresses, trusted headers, the list of Cloudflare, `KASMIN_TRUSTED_PROXIES`).
+- **A web cron call through Cloudflare** runs at most 90 seconds (Cloudflare ends a request without an answer after 100
+  seconds); its answer says `"source":"proxy"`. The measured budget is unchanged.
+- **The set-up script** counts wrong access codes per visitor behind Cloudflare: `CF-Connecting-IP` only for a request from a
+  range of Cloudflare, which it fetches when needed and keeps a day in `kasmin-setup-cloudflare.php` (deleted at the end).
 
-### Tests (package 03)
+### Changed
 
-- `RemoveGuestInvitationsMigrationTest` (an installation with invitations, guests and a membership of a guest's registration:
-  the table and the three columns are gone, registrations and memberships stay, the migration runs again without harm) and
-  `GuestInvitationsRemovedTest` (routes and pages gone, REST ignores and no longer shows the fields, no MCP tool mentions them);
-  the tests of the invitations are removed.
+- **BREAKING: at most one membership per person on any day, whatever its type.** Adding a membership of another type while
+  one runs on its first day is a change of the type: the running one ends the day before (message on the person page, the old
+  membership with its new `ends_on` in the answer of `POST /people/{id}/memberships`, audit `membership.type_changed`). The
+  same type again, a membership that begins on or after the new first day and every correction (`PATCH`) that would overlap
+  another membership are refused (422, field `type`). Before, memberships of different types could run at the same time. One
+  rule for the admin interface, REST and MCP, the import (a change of the type there is undone by a rollback; a conflict is a
+  message of the row) and the application forms (a member of any type gets no second membership from a form).
+- Memberships for the duration of an event are not made on days another membership covers (of any type; before: of the same
+  type); a yearly membership that begins during an event ends the one of the event the day before; a moved event checks its
+  registrations again (a member on the new first day needs none).
+- `kasmin:install` asks for the mail server in a terminal: scripts that run it with a terminal and without the new options
+  get one question more (`--no-mail` skips it).
+- **BREAKING: a portal login is remembered for 30 days from the last use, not 400 days from the login.** Every use starts the
+  30 days again (at most one renewal per device and day, with a new secret in the cookie – rotation; a device stays logged in 29 to
+  30 days after its last use). Every remembered device has its own row (`remembered_devices`, only the hash of the secret):
+  *Log out* ends only the device it is pressed on (before: every remembered device of the person), *Log out everywhere else*, the
+  emergency lock, anonymising and merging end all. Administrators and logins with links from mails are never remembered, as
+  before. Devices remembered by an older version are taken over at their next use with 30 days.
+- **Confirming a sign-up logs the person in** (link or code) and leads to the portal, instead of a further login link page; the
+  usual rules apply (minimum age, lock, administrators never remembered). Confirmed with the link where somebody else is logged in:
+  the address is confirmed, then the page of a link elsewhere ("This confirmation belongs to …") with a code for the browser
+  that signed up and *Log in here in this browser instead*.
+- **BREAKING: the login code is in the subject of the login mail and works only in the browser that asked for it.** Subject
+  "Login code RZN-FR6 and login link for demo.example.org" (host of the public address), in the body a large code block with
+  where to enter it. The same code typed into another browser is refused ("requested in another browser", not counted as a
+  guess); the link works in every browser. Login mails nobody asked for in a browser (sent by the administration, a child's
+  first login set up by a legal guardian, a sign-up through the API) carry only the link. REST and MCP use API tokens and are
+  not affected. The login mail is a view with texts of the language files (new keys), not a stored mail template, so no
+  template of an installation is changed.
 
-<!-- package 04 rule-groups-now -->
+Simple installation on web hosting: upload the set-up script into the empty folder of the domain, open it within 60 minutes,
+done – no access code with a local database, no "/public" in any address, /install opens by itself.
 
-Groups with rules at once, deleting groups used by fields and forms, "Does not apply" (review 0.43: G2, G3/3A, G9).
+- **BREAKING: Kasmin is unpacked into the folder of the set-up script** – the folder the domain points to – instead of a
+  folder `kasmin/` next to it; the browser form has no target directory any more. The root `.htaccess` passes every request
+  internally to `public/`; pointing the domain to `public/` stays possible (expert option, the way for nginx). The folder must
+  be empty except the script, its code file and what hosters put into a new folder (`.well-known/`, `cgi-bin/`, `.user.ini`,
+  `php.ini`, `.ftpquota`, `error_log`, a placeholder `index.html`/`index.htm`, a `.htaccess` whose lines are kept above
+  Kasmin's rules). Download and unpacking use a working folder inside the target, removed at the end and after errors (no
+  longer the temporary folder of the server); the package's `.htaccess` is moved in first.
+- **BREAKING: the script always deletes itself and `kasmin-setup-code.php`** after unpacking, and ends its session (the box
+  *Delete this setup script afterwards* is gone). It no longer shows the address with the token.
+- **System status, *Files outside public/*:** the error now says that the web server ignores `.htaccess`, names both ways out
+  (domain to `public/`, or the nginx configuration) and links the new page (new language key `system.web_protection.ignored`).
+- The command line (`--target`) says to point the domain to the target folder (or `public/` on nginx); it needs no code.
 
-### Changed (package 04)
+Kasmin behind a reverse proxy or Cloudflare: the real address of the visitor for limits, audit log and login notices – from
+the headers of the chosen kind of proxy, and only from its addresses.
 
-- **Groups with rules follow every change at once (G3 / 3A).** A change that a rule reads – birth date, anonymisation, a value
-  of a custom field, a membership, a registration, a role (also through a group), joining or leaving a group, deleting a group,
-  merging duplicates – marks the person, on every way (person page, lists and mass actions, portal, public forms, REST/MCP,
-  import, payments, automations). At the end of the action, request or command, after the commit, the groups with rules are
-  recalculated for the marked people only, groups with the rule *Member of group* after the groups they name (no circles).
-  Many changes in one request (import block, invoice run, season wizard, mass action) are recalculated once at the end; the
-  automations of the groups run at once, also after an import. At most 5 s per request (128 MB, 30 s: the import of 2,000
-  people stays at 23 s per request); what is left goes to the next call of the cron job, which runs the hourly recalculation
-  early. The hourly run stays for dates (birthdays, memberships and roles from/until a date, `today+30`, ended events) and as a
-  safety net, and now also goes through the groups in their order. A new group with rules has its members when it is created
-  in the admin interface; saving or *Recalculate* takes the dependent groups along
-  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
-- **A group that custom fields or person forms are only for can be deleted (G2).** It drops out of their setting; a field or
-  form whose last group it was applies to everybody. The delete dialog (also in bulk) names the fields and forms, marks those
-  that then apply to everybody and links to the documentation ([groups.md](docs/admin/groups.md#deleting-a-group)). Each change
-  is logged (`group.deleted_from_settings`).
-- **Forms only for groups: "Does not apply" (G9).** A person who was never in the groups of such a form sees *Does not apply*
-  (*Gilt nicht*) instead of *No longer needed*, which stays for people who left the groups or reached the age limit.
+- Laravel's `TrustProxies` middleware is replaced by Kasmin's: the setting and `KASMIN_TRUSTED_PROXIES` are combined (the
+  setting decides the headers, the variable adds addresses; without the setting the variable works as before). The variable is
+  now read through `config('kasmin.trusted_proxies')` and accepts `PRIVATE_SUBNETS`; entries that are no addresses are ignored
+  and named in the system status. The settings are compiled into `storage/framework/kasmin-proxy.php`, so a request needs no
+  database query for them.
+- Documentation: new section *Reverse proxies and Cloudflare* in [Hosting](docs/admin/hosting.md#reverse-proxy) (de/en);
+  [Docker](docs/admin/docker.md#behind-a-reverse-proxy): the image has no web server in front of PHP, how to name the proxy;
+  [System](docs/admin/system.md#system-status): the new status line and warnings.
 
-### Added (package 04)
+### Fixed (review before the release)
 
-- **`DELETE /groups/{id}`** (MCP `delete_group`, people:write; a group with roles only with an administrator's token with
-  roles:write): a group used by custom fields or forms answers `409` with them (`last`: they apply to everybody afterwards)
-  until `confirm=true`; the answer names them the same way.
-- **`status_text`** next to `status` in `GET /people/{id}/forms` and `GET /people/{id}/forms/{form}` (*Does not apply*, *No
-  longer needed*, …).
+- **Set-up script, simple install:** the addresses of the host name of the site (`Host` header) no longer count as addresses
+  of the web server. On a server that answers for any host name, a stranger could send a name of their own that leads to the
+  server and to their database, and install Kasmin without the access code with that database.
+- **Proxy, Cloudflare in front of a proxy of `KASMIN_TRUSTED_PROXIES`:** `CF-Connecting-IP` counts only when that proxy got
+  the request from Cloudflare (the last address in `X-Forwarded-For` is one of Cloudflare's). Before, anybody who reached the
+  proxy past Cloudflare could claim any address (limits of logins and forms, audit log); such a request now counts with the
+  address of the proxy and not as one through Cloudflare.
+- **Proxy, nginx:** with both `X-Forwarded-For` and `X-Real-IP` that name different visitors (one of them sent by the browser
+  past an nginx that sets only the other) the address of the connection counts, instead of the header of the browser.
+- **Links in login and confirmation mails** (login, sign-up, public forms, a new address) are on the address of the
+  installation (`public_url`, else `APP_URL`) instead of the host the request named. On a server that answers for any host
+  name, a stranger could ask for the login mail of somebody else with a `Host` header of their own: the link with the token
+  (and, since 02b, the host in the subject) led to their server.
+- **Sign-up codes:** five wrong codes are counted per address over all its sign-ups, not per sign-up – before, signing up the
+  same address again gave five more guesses each time (the login code counts per person in the same way).
 
-### Tests (package 04)
+## [0.51.0] - 2026-12-03
 
-- `RuleGroupsNowTest` (person page, REST for person data, membership, role and registration, portal, dependent groups and
-  circles, import once at the end with its automation, REST import, mass action, roles through a group, hourly run for an age,
-  after the commit and not in a rolled back transaction, hand-over to the cron job), `GroupDeletionTest` (dialog, bulk, REST
-  409/confirm and MCP, members and dependent groups), "Does not apply" in `PersonFieldGroupsTest`; webhoster suite: three groups
-  with rules in the import of 2,000 people, and in `FourThousandPeopleTest` 200 and 4,000 changed people at the end of one
-  request.
+Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
 
-<!-- package 05 files-mcp-bankbell -->
+### Changed
 
-Every file of the REST API over MCP with the rights of REST (review 0.46, 2B → A), and the bell remembers an incomplete bank
-import (review 0.43, G7).
+- **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
+  one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
+  installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
+  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
 
-### Added (package 05)
+Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
 
-- **Files over MCP.** Eight new tools hand over the files that were REST only: `download_event_document`,
-  `download_invoice_pdf`, `export_event_list` (PDF, XLSX, CSV), `download_event_camp_folder` and `download_camp_folder`
-  (the camp folder at once and from the background), `download_receipt` (receipt file of a booking), `download_letters_part`
-  (`GET /letters/pdf`) and `download_labels`. Each passes the call on to REST with the same token, so scopes, the switch
-  *Health and safety data*, the AI setting of the organisation and the audit log (`list.exported`, `camp_folder.exported`,
-  `journal.receipt_viewed`, now with "mcp" as actor and channel) apply unchanged. The file comes as an MCP embedded resource
-  (a CSV as text, everything else as base64) after a text with `file_name`, `content_type`, `size`, `encoding` and `uri` (the
-  REST address); at most 8 MB – a larger file is refused before it is read into memory, with a hint to REST (an 8 MB document
-  over MCP: about 42 MB peak). The routes are gone from `NOT_FOR_MCP` (277 tools). Docs: the file goes to the provider of the
-  assistant ([Files over MCP](docs/admin/api.md#files-over-mcp-package-05)).
-- **Bell entry of an incomplete bank import.** A bank import stopped at the time limit leaves *Bank import of … incomplete, N
-  rows missing* at the bell of who uploaded it; every further upload of the same file updates the number, and the entry is
-  removed for everybody when the file is complete. Stored are only the number and a hash of the file with its bank account
-  (migration `2028_01_15_000100`, column `notification_events.ref`)
-  ([Bank reconciliation](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
+- **The measured budget of a cron call is never below 20 s** (was 10 s). A hoster that stops calls before 20 s (or a
+  `max_execution_time` below 20 s that cannot be lifted) does not meet the minimum requirement of 30 s: the system status shows
+  a red line *Cron job: the hoster stops calls too early* with a text to forward to the hoster (address without the token), and
+  administrators get a system notification; both disappear when a later measurement finds 20 s or more.
+- **Only real stops start a new measurement.** A call gives signs of life while it works (every 10 s while a task runs as its
+  own PHP command, and whenever a task in the call asks for its remaining budget); a call counts as stopped by the hoster only
+  when its budget has ended and it was silent for 90 s. A long single task no longer triggers a measurement.
 
-### Changed (package 05)
+### Added
 
-- **BREAKING (MCP):** `download_letters_pdf` answers like the other file tools: the PDF is an embedded resource, no longer a
-  `base64` field in the JSON of the text.
+- **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
+  the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks
+  run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
+  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP. `php-cgi` (which knows no `-r`) is recognised
+  by its `-v`; a `PHP_BINARY` that is no program is named in the warning; a PHP that did not answer at all is asked again
+  after an hour; the warning disappears when the tasks run in the call for another reason (no `proc_open()`,
+  `KASMIN_CRON_MODE=in_process`).
 
-### Tests (package 05)
+## [0.50.0] - 2026-12-02
 
-- `McpFilesTest` (every file tool against REST, CSV as text, refusal without a scope and with one of two, the switch and the
-  AI setting for the camp folder and confidential lists, audit as "mcp", size limit with the REST hint, errors of the API),
-  file tools in `McpParityTest` (listing by scope, only they hand over files) and `RestMcpParityTest` (walks them as every
-  tool), `BankImportBellTest` (lifecycle over two persons, other file and other account, German text, no bank data);
-  webhoster suite: a document of 8 MB over MCP.
+### Added
 
-<!-- package 06 tools -->
+- **Help links in the portal.** Every page of the portal shows a small link *Help for this page* next to the logo that
+  opens its page of the new portal handbook in the documentation of the installed version, like the admin pages
+  (`Docs::PORTAL_PAGES`, `Docs::forPortalRoute()`); a test makes sure every portal route has a page in English and German.
+- **`compose.yaml`** in the repository: Kasmin with MariaDB 11, a certificate from Let's Encrypt and the passwords of the
+  database and the mailbox as Docker secrets – `docker compose up -d`, then `/install` with the token from the log.
 
-Quality tools of the technology package: Rector, PHPStan level 10 with a baseline, accessibility checks with axe-core.
+### Documentation
 
-### Added (package 06)
-
-- **Rector** with rector-laravel (`rector.php`): PHP up to 8.3, Laravel up to 13 (properties stay properties, no move to
-  attributes), dead code, code quality, Laravel code quality and collections. Applied once to `app/`, `config/`,
-  `database/`, `routes/` and `tests/` (310 files: typed class constants, first-class callables, `latest()`/`oldest()`,
-  `to_route()`, `??=`, removed unused variables, …); rules that change behaviour or only churn are skipped with their
-  reason. The CI job *Code style, static analysis, audit* runs `vendor/bin/rector --dry-run`.
-- **Accessibility checks** (WCAG 2.2 AA, axe-core via `@axe-core/playwright`) in the GUI tests at phone and desktop size:
-  start page, login, code page, sign-up, a public form (also with errors), calendar, the portal of a legal guardian and
-  pages of the admin interface. Known exceptions have one place (`EXCEPTIONS` in `tests/e2e/accessibility.spec.ts`);
-  there are none.
-- **Disallowed calls** (spaze/phpstan-disallowed-calls): debug output, `exit`/`die`, `env()` outside `config/`,
-  `eval`/`extract`, program execution, `phpinfo`, `putenv` and starting processes, each allowed only where needed.
-
-### Changed (package 06)
-
-- **PHPStan level 10** (was 8) with the **strict rules**; the 6,169 errors of the existing code are in
-  `phpstan-baseline.neon`, which only shrinks (`reportUnmatchedIgnoredErrors`); new code is checked in full.
-- **Contrast of the buttons:** white text on the Kasmin green had 3.4:1 (WCAG AA needs 4.5:1); the button greens of the
-  portal and the public pages are darker (5.1:1, hover 6.7:1). The logo keeps its colour.
-- Developer guidelines (de/en): Rector and axe-core are part of the CI (no longer *planned*), the PHPStan level, the
-  baseline and how it is reduced, the disallowed calls. `ci.md`: what the quality and GUI jobs check, and why the
-  fast path keeps the job `tests-docs-only` (the job *Documentation* cannot report the four required test checks).
-
-<!-- package 07 trim-input -->
-
-Input is trimmed on every way in; values stored before are cleaned once (backlog 01.12.2026).
-
-### Changed (package 07)
-
-- **Spaces, line breaks and invisible characters at the beginning and end of input are removed everywhere** (no-break space,
-  zero-width space, byte order mark; text inside a value stays). Livewire switches Laravel's `TrimStrings` off for its
-  requests, so the admin interface did not trim: every `TextInput`, `Textarea` and `TagsInput` of Filament now trims what it
-  hands over and validates (nothing changes while typing). Portal, public forms, sign-up, REST and MCP keep `TrimStrings`; the
-  people import (also Webling), the bank import (name, purpose) and custom field values trim with the same rule. One place
-  describes it: `App\Support\Input\TrimInput` ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
-- **Exceptions:** password fields of the admin interface, the HTTP fields `passphrase`, `smtp_password`, `imap_password`,
-  `backup_passphrase`, `backup_remote_password` (besides Laravel's `password*`), the texts *then/otherwise* of a template
-  condition, and the rich text/Markdown editors.
-- **The bank import keeps recognising statements imported before:** the key of a line is built from the texts as before, so a
-  file imported again brings no payment twice.
-- **The report of an update names what migrations changed in the data** (`App\Support\System\UpgradeReport`): kasmin:upgrade
-  prints it, so it is on the upgrade page, on the page at the end of a self-update and in the mail of an automatic update.
-
-### Fixed (package 07)
-
-- **Changing an existing e-mail address or phone number on the page of a person** gave an error (the suggestion of *by post*
-  read the contact as the person), and a new contact on the page of an existing person could switch *by post*; the
-  suggestion now follows only the creation of a person.
-
-### Added (package 07)
-
-- **One-time migration `2028_01_20_000100_trim_stored_values`:** trims names and addresses, e-mail addresses and phone
-  numbers, emergency contacts, custom field values (with their unique copy), form answers – plain and encrypted (decrypted and
-  encrypted again; unreadable ones are counted and left) – and the names and purposes of bank lines, in blocks of 500 rows.
-  A value that would then equal another e-mail address or unique field value is left and reported with the people. Public
-  submissions (encrypted, deleted when carried out) and texts of the administration are not touched.
-
-### Tests (package 07)
-
-- `TrimInputTest` (admin form incl. contacts and custom fields, the declared exceptions, HTTP secrets, portal, public form,
-  REST, MCP, people import, bank import incl. a repeated file, custom fields, anonymisation reason) and
-  `TrimStoredValuesMigrationTest` (new installation, plain and encrypted values, unreadable ones, a second run, conflicts of
-  e-mail addresses and unique field values, the report of kasmin:upgrade).
+- **Getting started** (`docs/getting-started`, German `docs/de/getting-started`), the first section of the documentation:
+  what Kasmin is and what it needs; the installation on web hosting with the set-up script step by step (upload, access
+  code, unpack, domain, mail server for the first login, `/install` with its token, cron job); the installation with
+  Docker with every line of `compose.yaml` explained; the first login (`/admin` and `/portal`, checking the mails, the
+  system status, saving the key); the first setup with text diagrams – the difference between a membership type and a
+  group, the first member, an event series and an event with price and places, a registration form with the consent to the
+  cancellation conditions, a public form and sending its link.
+- **Portal handbook** (`docs/portal`, German `docs/de/portal`) for legal guardians, participants, members and the team, in
+  simple language: logging in, my data, children, registrations, forms and safety sheet, emergency contacts, invoices and
+  payments, expenses, the team page, messages, copy and deletion of the own data, public forms (and which need
+  JavaScript).
+- The admin pages that describe the portal link to the handbook; *Docker* points to `compose.yaml`; *Events* names the
+  sign-up form instead of `/register`. The documentation check and `DocsGermanTest` require the German counterpart for
+  `getting-started` and `portal` as for `admin`.
 
 ## [0.49.0] - 2026-12-02
 
@@ -3166,7 +3198,16 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.49.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.57.0...develop
+[0.57.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.57.0
+[0.56.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.56.0
+[0.55.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.55.0
+[0.54.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.1
+[0.54.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.0
+[0.53.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.53.0
+[0.52.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.52.0
+[0.51.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.51.0
+[0.50.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.50.0
 [0.49.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.49.0
 [0.48.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.48.0
 [0.47.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.2

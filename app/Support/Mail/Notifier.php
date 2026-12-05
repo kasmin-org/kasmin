@@ -18,6 +18,9 @@ class Notifier
     /** @param  string|null  $area  a right the recipient needs besides the one of the topic (e.g. to see a field of people) */
     public function event(string $topic, string $summary, ?string $url = null, ?string $area = null): void
     {
+        // Mailed to the subscribers: on the address of the installation, not on the host of the request that caused it (review after
+        // 0.52 – e.g. a confirmed sign-up, a form sent from outside).
+        $url = $url !== null ? MailLinks::absolute($url) : null;
         $event = NotificationEvent::query()->create(['topic' => $topic, 'summary' => Str::limit($summary, 1000), 'url' => $url, 'area' => $area, 'created_at' => now()]);
         NotificationSubscription::ensureDefaults();
         foreach (NotificationSubscription::query()->where('topic', $topic)->where('frequency', 'immediate')->with('person')->get() as $sub) {

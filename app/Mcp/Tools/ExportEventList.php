@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('export_event_list')]
-#[Description('One list of an event as a file: format pdf, xlsx or csv, with the same choices as get_event_list (role, fields). A text with file_name, content_type, size and uri, then the file as an embedded resource: a CSV as text, PDF and XLSX as base64 (at most 8 MB, larger files via REST). Confidential lists (health and safety data) need the permission health:read and the switch "Health and safety data" of the token, and are refused while the organisation does not allow AI processing of all data; every export is recorded in the audit log. The rows themselves are in get_event_list: request the file only when the human wants the file.')]
+#[Description('One list of an event as a file: format pdf, xlsx or csv, with the same choices as get_event_list (role, fields; the attendance list as PDF with its column to sign: columns, groups, members, blank). A text with file_name, content_type, size and uri, then the file as an embedded resource: a CSV as text, PDF and XLSX as base64 (at most 8 MB, larger files via REST). Confidential lists (health and safety data) need the permission health:read and the switch "Health and safety data" of the token, and are refused while the organisation does not allow AI processing of all data; every export is recorded in the audit log. The rows themselves are in get_event_list: request the file only when the human wants the file.')]
 #[IsReadOnly]
 class ExportEventList extends ApiTool
 {
@@ -38,6 +38,10 @@ class ExportEventList extends ApiTool
             'format' => $schema->string()->enum(['pdf', 'xlsx', 'csv'])->description('pdf, xlsx or csv (csv comes as text)')->required(),
             'role' => $schema->string()->description('only this role of the event: its id or exact name'),
             'fields' => $schema->array()->items($schema->string())->description('list of participants only: custom fields (ids or names, see list_person_fields) as further columns; fields the token may not see are refused'),
+            'columns' => $schema->array()->items($schema->string())->description('attendance list only: its columns (role, status, birth_date, age, gender, guardians, phone, email, address, field:<id>, question:<form>:<key>); empty = role and the questions marked for it'),
+            'groups' => $schema->array()->items($schema->integer())->description('attendance list only: ids of groups of people, one part each (needs people:read)'),
+            'members' => $schema->boolean()->description('attendance list only: also the members of these groups who are not registered (needs people:read)'),
+            'blank' => $schema->integer()->description('attendance list only: empty rows per part for people who come unannounced, up to 50'),
         ];
     }
 }

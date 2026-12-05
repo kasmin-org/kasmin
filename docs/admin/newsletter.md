@@ -98,6 +98,8 @@ information mails, single event series and groups, deletion of the data).
 
 ## In the portal
 
+> For subscribers: [Portal → My data → Newsletter](../portal/my-data.md#newsletter).
+
 *Portal → Profile → Newsletter*: *You get the newsletter* / *You do not get the newsletter* with a button to change it. While the
 newsletter is off the section is shown only to people who are still subscribed, so they can unsubscribe. A preview of the portal
 by an administrator (*View as legal guardian*) changes nothing.

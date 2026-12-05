@@ -12,7 +12,6 @@ use App\Support\Install\Defaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /**
@@ -64,7 +63,7 @@ class LoginLinkElsewhereTest extends TestCase
 
     public function test_the_subject_carries_the_code_and_the_host_of_the_public_address(): void
     {
-        URL::useOrigin('https://demo-de.example.org');
+        config(['app.url' => 'https://demo-de.example.org']); // the public address of the installation
         $this->person('Robin', 'robin@example.org');
         $mail = $this->requestMail('robin@example.org');
         $this->assertNotNull($mail->code);

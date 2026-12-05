@@ -348,6 +348,8 @@ added twice.
 
 ### Personal feed
 
+> For the people who make one: [Portal → My data → Calendar subscription](../portal/my-data.md#calendar-subscription).
+
 In the portal, *Profile → Calendar subscription → Make a calendar address*. The address is shown **only once** – copy it into
 the calendar program (*Add calendar → From URL*). Kasmin stores only a fingerprint (hash) of it, like a password.
 

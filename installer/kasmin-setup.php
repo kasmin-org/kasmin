@@ -426,14 +426,21 @@ function ks_extract(string $zipFile, string $target, ?string $staging = null, ar
 
 /**
  * A .htaccess the hoster put into the folder (e.g. "AddHandler php83-cgi .php" for the PHP version) and the one of Kasmin
- * (02f): the lines of the hoster first, then Kasmin's rules – without the line "kasmin-managed", so that an update of Kasmin
- * never replaces the file and drops the lines of the hoster (WebProtection::replaceRoot()).
+ * (02f) – without the line "kasmin-managed", so that an update of Kasmin never replaces the file and drops the lines of the
+ * hoster (WebProtection::replaceRoot()).
+ *
+ * Review after 0.52: Kasmin's rules first, and the mod_rewrite lines of the old file are switched off (made comments). Rules of
+ * an old file before Kasmin's ran first: a common "existing files are delivered as they are" ("RewriteCond %{REQUEST_FILENAME}
+ * -f" + "RewriteRule ^ - [L]", e.g. left over from a CMS) delivered .env, the logs and every file outside public/. After Kasmin's
+ * rules they would never run (every address ends at Kasmin's last rule), and "RewriteEngine Off" or "RewriteBase" there would
+ * switch them off or bend them – so none of them is kept active. Other lines (the PHP version, headers) work as before.
  */
 function ks_merge_htaccess(string $hoster, string $kasmin): string
 {
     $kasmin = (string) preg_replace('/^.*kasmin-managed.*\n/m', '', $kasmin);
+    $hoster = (string) preg_replace('/^(\s*)(Rewrite\w*\b.*)$/mi', '$1# switched off by kasmin-setup.php: $2', rtrim($hoster));
 
-    return "# Lines of this folder from before Kasmin was installed (kept by kasmin-setup.php):\n".rtrim($hoster)."\n\n".$kasmin;
+    return rtrim($kasmin)."\n\n# Lines of this folder from before Kasmin was installed (kept by kasmin-setup.php; rewrite rules switched off – Kasmin's\n# rules above pass every request to public/):\n".$hoster."\n";
 }
 
 /** Deletes a folder with everything in it (the working folder of the script). */
@@ -462,6 +469,14 @@ function ks_remove_tree(string $path): void
  */
 function ks_test_database(array $db, ?string $address = null): void
 {
+    // Review after 0.52: PDO splits its DSN at ";" and a later key wins – a database name "kasmin;host=203.0.113.66" (or a socket
+    // path with ";host=…") checked as local would connect to that host instead, without the access code. Kasmin's own connection
+    // (Laravel) builds its DSN the same way, so such a value is refused, never escaped.
+    foreach (['host' => $db['host'], 'name' => $db['name']] as $field => $value) {
+        if (str_contains($value, ';')) {
+            throw new RuntimeException("The database {$field} must not contain a semicolon (;). / Der Datenbank-".($field === 'host' ? 'Server' : 'Name').' darf keinen Strichpunkt (;) enthalten.');
+        }
+    }
     // 02f: a path is a Unix socket of a database on this server.
     $dsn = str_starts_with($db['host'], '/')
         ? sprintf('mysql:unix_socket=%s;dbname=%s;charset=utf8mb4', $db['host'], $db['name'])
@@ -1149,11 +1164,11 @@ function ks_resolve(string $host): array
 }
 
 /**
- * The addresses of this web server (02f): SERVER_ADDR (LOCAL_ADDR on IIS), the addresses of the name of the computer
- * (gethostname()) and those of the host name of the site (HTTP_HOST). The browser chooses HTTP_HOST, and whoever owns a domain
- * chooses its addresses – so the addresses of HTTP_HOST count only when one of them is already an address of this server
- * (SERVER_ADDR or the name of the computer): then the name really leads here, and its other addresses (e.g. the IPv6 address
- * next to the IPv4 address) are this server as well.
+ * The addresses of this web server (02f): SERVER_ADDR (LOCAL_ADDR on IIS) and the addresses of the name of the computer
+ * (gethostname()). Never those of the host name of the site (HTTP_HOST, review before 0.52): whoever calls the page chooses
+ * the Host header, and whoever owns a domain chooses its addresses – a name of the caller that leads both to this server and
+ * to a database of their own would have made that database "own" on a server that answers for any host name (a VPS, a
+ * default virtual host).
  *
  * @param  array<string, mixed>  $server  $_SERVER
  * @param  (callable(string): list<string>)|null  $resolve  ks_resolve(); for tests
@@ -1171,13 +1186,6 @@ function ks_own_addresses(array $server, ?callable $resolve = null, ?string $hos
     $hostname ??= (string) gethostname();
     if ($hostname !== '') {
         $own = array_merge($own, $resolve($hostname));
-    }
-    $site = strtolower((string) preg_replace('/:\d+$/', '', trim((string) ($server['HTTP_HOST'] ?? ''))));
-    if ($site !== '' && preg_match('/^(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])$/', $site) === 1) {
-        $siteAddresses = $resolve(trim($site, '[]'));
-        if (array_intersect($siteAddresses, $own) !== []) {
-            $own = array_merge($own, $siteAddresses);
-        }
     }
 
     return array_values(array_unique($own));

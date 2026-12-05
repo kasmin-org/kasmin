@@ -109,7 +109,13 @@ Die Anmeldemail enthält einen Link und einen Code:
 ```
 
 - Der **Code steht im Betreff** und ist damit in der Benachrichtigung eines Handys zu sehen – oft ohne die Mail zu öffnen. Der
-  Hostname ist der des Links, also die öffentliche Adresse der Installation (`public_url` bzw. `APP_URL`).
+  Hostname ist der des Links, also die öffentliche Adresse der Installation (`public_url` bzw. `APP_URL`) – nie der Hostname, den
+  die Anfrage der Mail nannte (`Host`-Header): Ihn wählt, wer die Mail anfordert, und der Link mit dem Token darf nicht zu dessen
+  Server führen. Dasselbe gilt für die Links der Mails, die eine Registrierung, ein Formular oder eine neue Adresse bestätigen, für
+  Gast-Einladungen, für die Benachrichtigungen der Administrator:innen (z. B. *neue Registrierung*, geschrieben in der Anfrage
+  dessen, der sie bestätigt hat) und für die persönlichen Links in Mails aus der Warteschlange – auch wenn der Web-Cron
+  (`/system/cron`) sie verschickt: Dort gelten Adresse und Schema der Installation, nicht der Host oder `http://`, den der
+  Cron-Dienst aufgerufen hat.
 - Weil ein Code auf einem gesperrten Handy auch für andere lesbar ist, **gilt er nur in dem Browser, der die Mail angefordert hat**:
   Dieser Browser hat in seiner Sitzung ein zufälliges Geheimnis, das Anmelde-Token speichert dessen SHA-256-Hash. Der richtige Code in
   einem anderen Browser wird abgelehnt mit *Dieser Code gehört zu einer Anmeldung, die in einem anderen Browser angefordert wurde*
@@ -529,6 +535,8 @@ REST `GET /people/{id}/login` (Scope `people:read`), MCP `get_login`:
 letzte Anmeldung, zweiter Faktor, Sperre mit Begründung, frühe Anmeldung).
 
 ## Das Portal für alle, die sich anmelden dürfen
+
+> Wie das Portal für die Menschen aussieht, die es verwenden, Seite für Seite: das [Portal-Handbuch](../portal/overview.md) (Anmeldung: [Anmelden](../portal/login.md)).
 
 Wer sich anmelden darf, sieht im Portal:
 

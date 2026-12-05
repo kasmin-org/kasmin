@@ -82,6 +82,8 @@ claims that were approved before.
 
 ## 2. Submitting in the portal
 
+> For the team, in simple words: [Portal → Expenses and advances](../portal/expenses.md).
+
 In the portal the link **Expenses and advances** opens the page of the person:
 
 1. **Date of the receipt**, **amount** and **what for**. Flat rates (e.g. mileage) are not submitted here: the

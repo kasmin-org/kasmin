@@ -17,6 +17,7 @@ use App\Support\Audit\Audit;
 use App\Support\Finance\Iban;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Mail\Composer;
+use App\Support\Mail\MailLinks;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\Placeholders;
 use App\Support\Settings;
@@ -659,7 +660,7 @@ class ExpenseClaims
             'way' => __('accounting.expenses.way.'.(Account::query()->whereKey($claim->paid_from_account_id)->value('money') ?? 'bank'), [], $locale), 'organisation' => Placeholders::organisationName()];
         $html = '<p>'.e(app(Placeholders::class)->salutation($person, $locale)).'</p><p>'.e(__('accounting.expenses.mail.'.$kind, $values, $locale)).'</p>'
             .($kind === 'rejected' ? '<p>'.e(__('accounting.expenses.mail.reason', [], $locale)).' '.e((string) $claim->reason).'</p>' : '')
-            .'<p><a href="'.e(route('portal.expenses')).'">'.e(__('accounting.expenses.portal.title', [], $locale)).'</a></p>';
+            .'<p><a href="'.e(MailLinks::route('portal.expenses')).'">'.e(__('accounting.expenses.portal.title', [], $locale)).'</a></p>';
         app(Composer::class)->queueRaw($address, $person->fullName(), (string) __('accounting.expenses.mail.'.$kind.'_subject', $values, $locale), $html, $locale, 'transactional', $person->id);
     }
 }

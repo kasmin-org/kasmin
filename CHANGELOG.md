@@ -6,6 +6,89 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- package 12a decisions -->
+
+Decisions of the product owner on memberships, installation, the cron job and logging in (3B, 4B, 5B, 9B, 19B, 26B, 30B).
+
+### Changed (package 12a)
+
+- **A change of the membership type owes no joining fee (3B).** Whenever a yearly membership runs on the day before the new
+  first day – the one that ends now, or one that ended that day – the new membership owes no joining fee, whatever the form,
+  REST `joining_fee` or MCP say; the person page says so. Same on every way in (person page, REST/MCP, application form, import,
+  automations). A new entry (no yearly membership on the day before) owes it as before
+  ([memberships.md](docs/admin/memberships.md#a-change-of-the-type)).
+- **A membership for the duration of an event ends the day before another membership begins during the event (4B).** When it is
+  made, when the event is moved and when the other membership is added – with the audit entry `membership.ended_before_other`;
+  without the other membership it runs to the last day again. Before, it was not made at all, or (event moved) overlapped. The
+  update ends the older overlaps of this kind the same way and names the number in the report of the update; the system status
+  lists only the remaining other overlaps ([event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
+- **The set-up script checks the database before it asks GitHub (5B).** In the 60 minutes after the upload (no access code)
+  the page no longer loads the release list when it is opened: it offers *Newest version*, checks the database first (local,
+  it answers, InnoDB, version) and only then loads the list – a wrong password or a database that does not answer never leads
+  to a request to GitHub, so a stranger cannot use up the 60 requests per hour of the shared IP address. Once the database has
+  answered, the session keeps it for the rest of the 60 minutes and shows the full list
+  ([installation.md](docs/admin/installation.md#the-release-list-and-the-limit-of-github)).
+- **One measurement of the cron job below 20 s is measured again an hour later (9B).** Only when the second measurement is below
+  20 s too does the system status show the red line *the hoster stops calls too early* and the administrators get the
+  notification with its mail; until then the line *Cron job: time budget* names the short measurement and the time of the next
+  one (audit `system.cron_budget_short_once`). The daily measurement does not come earlier
+  ([hosting.md](docs/admin/hosting.md#a-hoster-that-stops-calls-before-20-seconds)).
+- **"Log in here instead" only in the browser that asked for the login (19B).** A login link opened where somebody else is logged
+  in offers the switch only when the login mail was requested (or the sign-up made) in this very browser; a link asked for in
+  another browser, one made by the administration and the long links of other mails (limited logins) never switch – the page says
+  *Log out first*, and a POST of the switch is refused (audit `login.switch_refused`)
+  ([login.md](docs/admin/login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
+- **A database that does not answer is no empty database (26B).** A connection error or a wrong password no longer sends every
+  visitor to `/install`: the pages show *Database currently not reachable* (status 503, `Retry-After: 60`, German and English,
+  reloads every minute), the API answers 503; only a database that answers and is empty leads to the installer.
+  `SchemaGuard::status()` has the new state `unreachable` (also in `kasmin:status`); `kasmin:install`, `kasmin:upgrade` and the
+  start of the container stop with a message. No mail to the administrators
+  ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
+- **The confirmation mail of a sign-up through the API names the host (30B).** Without a code its subject is now *Confirmation
+  link for demo.example.org* / *Bestätigungs-Link für demo.example.org* (before: *Please confirm your registration –
+  &lt;organisation&gt;*), like the mail with a code ([registration.md](docs/admin/registration.md#confirming-a-sign-up-legal-guardians)).
+
+<!-- package 12b decisions -->
+
+Decisions of the product owner on mails, forms and the portal (11B, 12B, 14B, 40B, 45B, 46B, 61B) and the age next to the birth
+date.
+
+### Changed (package 12b)
+
+- **The safety sheet mails lose the promise of "one click" where they are unchanged (11B).** The update gives the templates *Fill in
+  the safety sheet* and *Yearly confirmation of the safety sheet* the current standard text (check and confirm the prefilled
+  sheet) where their text is still exactly the old standard of up to 0.52 (German or English); the old text stays as a version.
+  A changed template stays ([mail.md](docs/admin/mail.md#templates)).
+- **The prefill of a note "only for this year" follows the last confirmed version of the safety sheet (12B).** A change without a
+  confirmation (person page, REST/MCP) no longer brings last year's note – a field without *Carry over*, or a note *for this year*
+  from before package 02c – back into the prefilled form; a value changed after the last confirmation stays
+  ([forms.md](docs/admin/forms.md#confirmation-and-history)).
+- **Automations that keep triggering each other wait for the hourly run after 3 rounds (14B).** The recalculation of the groups
+  with rules no longer asks the next call of the cron job to go on, which ran such automations (and sent their mails) at every
+  call; the normal hourly run goes on. What does not fit into the time of a request still goes to the next call
+  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
+- **"Year since birth" without a birth date offers the last 100 years (40B)** instead of 30, so a vaccination of an adult can be
+  chosen, too ([forms.md](docs/admin/forms.md#year-since-birth)).
+- **BREAKING: the status *Cancelled* of an event only with the action *Cancel the event* (45B).** The form of the event no longer
+  offers it (a hint names the action), `PATCH /api/v1/events/{id}` and `POST /api/v1/events` with `status` `cancelled` answer 422
+  with a hint to `POST /api/v1/events/{id}/cancel`, MCP `update_event` the same (`cancel_event`) – so the people registered are
+  told and the deposits asked about. A cancelled event keeps its status when saved; another status reinstates it as before
+  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+- **The mail test mode remembers its address when it is switched off (46B).** Switched on again, the field shows the address used
+  last (new setting `mail_test_address_last`, administrators only); while off no mail goes there
+  ([mail.md](docs/admin/mail.md#test-mode)).
+- **"Does not apply" also for forms only for children or only for adults (61B).** The person page and the API (`status_text`) say
+  *Does not apply* when such a form never was meant for the person (an adult never with a legal guardian, a child for a form for
+  adults) and *No longer needed* when it was once (an ended guardianship, or answers to the form)
+  ([forms.md](docs/admin/forms.md#for-children-for-adults-or-for-everybody)).
+
+### Added (package 12b)
+
+- **The age as of today next to the birth date.** The form and the page of a person in the administration, *Add a child* and the
+  page of a child in the portal and the public forms that ask for the date of birth show *Age today: 10 years* below the date –
+  at once while it is chosen (a small script; Alpine in the administration), without JavaScript after sending the form. A date in
+  the future shows *This date is in the future – please check it.* instead ([registration.md](docs/admin/registration.md#person-page)).
+
 ## [0.60.0] - 2026-12-05
 
 ### Added
@@ -92,89 +175,6 @@ All notable changes to Kasmin are documented in this file. The format is based o
   and open invoices once, when it opens, and keeps the numbers with the dialog; before, every keystroke in the live field
   counted them again (slow with several hundred registrations). Cancelling still counts again and tells who is registered
   then.
-
-<!-- package 12a decisions -->
-
-Decisions of the product owner on memberships, installation, the cron job and logging in (3B, 4B, 5B, 9B, 19B, 26B, 30B).
-
-### Changed (package 12a)
-
-- **A change of the membership type owes no joining fee (3B).** Whenever a yearly membership runs on the day before the new
-  first day – the one that ends now, or one that ended that day – the new membership owes no joining fee, whatever the form,
-  REST `joining_fee` or MCP say; the person page says so. Same on every way in (person page, REST/MCP, application form, import,
-  automations). A new entry (no yearly membership on the day before) owes it as before
-  ([memberships.md](docs/admin/memberships.md#a-change-of-the-type)).
-- **A membership for the duration of an event ends the day before another membership begins during the event (4B).** When it is
-  made, when the event is moved and when the other membership is added – with the audit entry `membership.ended_before_other`;
-  without the other membership it runs to the last day again. Before, it was not made at all, or (event moved) overlapped. The
-  update ends the older overlaps of this kind the same way and names the number in the report of the update; the system status
-  lists only the remaining other overlaps ([event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
-- **The set-up script checks the database before it asks GitHub (5B).** In the 60 minutes after the upload (no access code)
-  the page no longer loads the release list when it is opened: it offers *Newest version*, checks the database first (local,
-  it answers, InnoDB, version) and only then loads the list – a wrong password or a database that does not answer never leads
-  to a request to GitHub, so a stranger cannot use up the 60 requests per hour of the shared IP address. Once the database has
-  answered, the session keeps it for the rest of the 60 minutes and shows the full list
-  ([installation.md](docs/admin/installation.md#the-release-list-and-the-limit-of-github)).
-- **One measurement of the cron job below 20 s is measured again an hour later (9B).** Only when the second measurement is below
-  20 s too does the system status show the red line *the hoster stops calls too early* and the administrators get the
-  notification with its mail; until then the line *Cron job: time budget* names the short measurement and the time of the next
-  one (audit `system.cron_budget_short_once`). The daily measurement does not come earlier
-  ([hosting.md](docs/admin/hosting.md#a-hoster-that-stops-calls-before-20-seconds)).
-- **"Log in here instead" only in the browser that asked for the login (19B).** A login link opened where somebody else is logged
-  in offers the switch only when the login mail was requested (or the sign-up made) in this very browser; a link asked for in
-  another browser, one made by the administration and the long links of other mails (limited logins) never switch – the page says
-  *Log out first*, and a POST of the switch is refused (audit `login.switch_refused`)
-  ([login.md](docs/admin/login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
-- **A database that does not answer is no empty database (26B).** A connection error or a wrong password no longer sends every
-  visitor to `/install`: the pages show *Database currently not reachable* (status 503, `Retry-After: 60`, German and English,
-  reloads every minute), the API answers 503; only a database that answers and is empty leads to the installer.
-  `SchemaGuard::status()` has the new state `unreachable` (also in `kasmin:status`); `kasmin:install`, `kasmin:upgrade` and the
-  start of the container stop with a message. No mail to the administrators
-  ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
-- **The confirmation mail of a sign-up through the API names the host (30B).** Without a code its subject is now *Confirmation
-  link for demo.example.org* / *Bestätigungs-Link für demo.example.org* (before: *Please confirm your registration –
-  &lt;organisation&gt;*), like the mail with a code ([registration.md](docs/admin/registration.md#confirming-a-sign-up-legal-guardians)).
-
-<!-- package 12b decisions -->
-
-Decisions of the product owner on mails, forms and the portal (11B, 12B, 14B, 40B, 45B, 46B, 61B) and the age next to the birth
-date.
-
-### Changed (package 12b)
-
-- **The safety sheet mails lose the promise of "one click" where they are unchanged (11B).** The update gives the templates *Fill in
-  the safety sheet* and *Yearly confirmation of the safety sheet* the current standard text (check and confirm the prefilled
-  sheet) where their text is still exactly the old standard of up to 0.52 (German or English); the old text stays as a version.
-  A changed template stays ([mail.md](docs/admin/mail.md#templates)).
-- **The prefill of a note "only for this year" follows the last confirmed version of the safety sheet (12B).** A change without a
-  confirmation (person page, REST/MCP) no longer brings last year's note – a field without *Carry over*, or a note *for this year*
-  from before package 02c – back into the prefilled form; a value changed after the last confirmation stays
-  ([forms.md](docs/admin/forms.md#confirmation-and-history)).
-- **Automations that keep triggering each other wait for the hourly run after 3 rounds (14B).** The recalculation of the groups
-  with rules no longer asks the next call of the cron job to go on, which ran such automations (and sent their mails) at every
-  call; the normal hourly run goes on. What does not fit into the time of a request still goes to the next call
-  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
-- **"Year since birth" without a birth date offers the last 100 years (40B)** instead of 30, so a vaccination of an adult can be
-  chosen, too ([forms.md](docs/admin/forms.md#year-since-birth)).
-- **BREAKING: the status *Cancelled* of an event only with the action *Cancel the event* (45B).** The form of the event no longer
-  offers it (a hint names the action), `PATCH /api/v1/events/{id}` and `POST /api/v1/events` with `status` `cancelled` answer 422
-  with a hint to `POST /api/v1/events/{id}/cancel`, MCP `update_event` the same (`cancel_event`) – so the people registered are
-  told and the deposits asked about. A cancelled event keeps its status when saved; another status reinstates it as before
-  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
-- **The mail test mode remembers its address when it is switched off (46B).** Switched on again, the field shows the address used
-  last (new setting `mail_test_address_last`, administrators only); while off no mail goes there
-  ([mail.md](docs/admin/mail.md#test-mode)).
-- **"Does not apply" also for forms only for children or only for adults (61B).** The person page and the API (`status_text`) say
-  *Does not apply* when such a form never was meant for the person (an adult never with a legal guardian, a child for a form for
-  adults) and *No longer needed* when it was once (an ended guardianship, or answers to the form)
-  ([forms.md](docs/admin/forms.md#for-children-for-adults-or-for-everybody)).
-
-### Added (package 12b)
-
-- **The age as of today next to the birth date.** The form and the page of a person in the administration, *Add a child* and the
-  page of a child in the portal and the public forms that ask for the date of birth show *Age today: 10 years* below the date –
-  at once while it is chosen (a small script; Alpine in the administration), without JavaScript after sending the form. A date in
-  the future shows *This date is in the future – please check it.* instead ([registration.md](docs/admin/registration.md#person-page)).
 
 ## [0.59.1] - 2026-12-05
 

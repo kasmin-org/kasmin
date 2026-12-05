@@ -174,3 +174,23 @@ gateway as a proxy: it would trust headers that anybody can send.
 
 Certificates of an internal authority (e.g. for your mail server): mount `*.crt` files to
 `/usr/local/share/ca-certificates`.
+
+## Verify the image
+
+Every image published from a release tag, `main` or `develop` is signed with [cosign](https://docs.sigstore.dev/cosign/)
+(keyless): the signature is bound to the workflow of the Kasmin repository that built the image and recorded in the public
+transparency log of Sigstore. There is no key to download – the check asks for the identity of the workflow instead. With
+cosign installed:
+
+```sh
+cosign verify ghcr.io/kasmin-org/kasmin:latest \
+  --certificate-identity-regexp '^https://github.com/kasmin-org/kasmin/\.github/workflows/ci\.yml@refs/(heads/(main|develop)|tags/v[0-9]+\.[0-9]+\.[0-9]+.*)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+For one release, check the exact tag: `--certificate-identity
+https://github.com/kasmin-org/kasmin/.github/workflows/ci.yml@refs/tags/v1.2.0`. cosign prints the verified signatures as
+JSON and ends with code 0; an image that somebody else built or changed fails with `no matching signatures`. Pin the digest
+that cosign verified (`ghcr.io/kasmin-org/kasmin@sha256:…`) in `compose.yaml` if you want the container to run exactly that
+image. Images built for pull requests are not signed. Policy engines of Kubernetes (e.g. the Sigstore policy controller,
+Kyverno) take the same identity and issuer.

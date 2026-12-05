@@ -153,6 +153,42 @@ Decisions of the product owner on the accounting, the imports and the documentat
   request run (stable name, no matrix, no `needs`, runs in the fast path and the full run); the workflow says so at the job. The
   rule sets themselves are changed by a maintainer ([ci.md](docs/development/ci.md#the-documentation-check-as-a-required-check)).
 
+<!-- package 10 signing -->
+
+Signed releases (P05 of the review "PHP: The Right Way"): minisign signatures for the release packages, checked by the self-update
+and the set-up script once a public key is in the code, and cosign signatures for the Docker images.
+
+### Added (package 10)
+
+- **Release packages are signed (minisign, Ed25519).** The release workflow signs every package and its checksum
+  (`<zip>.minisig`, `<zip>.sha256.minisig`) with the secret key `KASMIN_SIGNING_KEY` of the GitHub environment *release*; the
+  trusted comment names the file. `php artisan kasmin:release:verify` checks a package with the public keys of the installed
+  version – the workflow runs it right after signing, so a secret that does not belong to the public key stops the release
+  ([signing.md](docs/development/signing.md)).
+- **The self-update checks the signature** with ext-sodium (both formats of minisign, `ED` and `Ed`) against the public keys in
+  `config/kasmin.php` (`release_keys`, a list for key rotation). A release without `.minisig` is not offered, a package whose
+  signature does not verify is deleted, nothing is changed, and the audit log has `system.update_signature_failed`
+  ([upgrading.md](docs/admin/upgrading.md#signature-of-the-packages)).
+- **The set-up script checks the signature as well** (`KASMIN_RELEASE_KEYS`, the same list): new options `--signature=` and
+  `--allow-unsigned`; a release older than `KASMIN_SIGNED_SINCE` (published before the signatures) only after a warning (box in
+  the form), a local package (`--source`) only with `--allow-unsigned`; sodium is listed as a requirement
+  ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+- **System status *Signature of updates*:** *not checked yet* while the code has no public key (the checksum alone decides, as
+  before), green with the key id, red when sodium is missing or the key in the code is broken.
+- **Docker images are signed with cosign** (keyless, GitHub OIDC, Sigstore): every image published from `main`, `develop` or a tag,
+  by its digest. How to verify: [docker.md](docs/admin/docker.md#verify-the-image).
+
+### Changed (package 10)
+
+- The CI job *Installer* installs its own (unsigned) package with `--allow-unsigned`.
+
+### Documentation (package 10)
+
+- **New page *Signing releases*** for the maintainers: the one-time set-up (key pair with minisign, the environment *release* with
+  `KASMIN_SIGNING_KEY` and `KASMIN_SIGNING_KEY_PASSWORD`, where the public key goes), key rotation, verifying by hand, cosign
+  ([signing.md](docs/development/signing.md)). Admin pages: signature of the packages and what each error means (upgrading,
+  installation), verifying the image (docker).
+
 ## [0.60.0] - 2026-12-05
 
 ### Added

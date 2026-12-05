@@ -75,7 +75,8 @@ kasmin/        ← 3. Kasmin liegt im selben Ordner
    Liste da.
 6. Geben Sie die Daten der Datenbank ein. Das Skript prüft die Datenbank (InnoDB, **MariaDB 10.11 oder MySQL 8.4** oder
    neuer), lädt das Paket **nur über HTTPS und nur aus den Versionen von Kasmin auf GitHub** herunter, **prüft seine
-   SHA-256-Prüfsumme** (ein Paket ohne Prüfsumme wird nie installiert), entpackt es **in denselben Ordner** und schreibt die
+   SHA-256-Prüfsumme** (ein Paket ohne Prüfsumme wird nie installiert) und – ab dem ersten signierten Release – **seine
+   Signatur** mit dem öffentlichen Schlüssel, der im Skript steckt ([unten](#die-signatur-des-pakets)), entpackt es **in denselben Ordner** und schreibt die
    Konfigurationsdatei `.env`. Die `.htaccess` des Ordners gibt jede Anfrage an den Unterordner `public/` darin weiter – in
    keiner Adresse von Kasmin steht `/public`. Danach **löscht sich das Skript selbst** samt seiner Code-Datei
    `kasmin-setup-code.php`.
@@ -400,6 +401,28 @@ lokales Paket braucht seine Prüfsumme: die Datei `file.zip.sha256` daneben oder
 `https://`-Adresse oder der Prüfsumme selbst (64 Hexadezimalzeichen) – ohne sie lehnt das Skript es ab. Die Ausgabe endet
 mit der Adresse von `/install` samt [Einmal-Token](#das-einmal-token-von-install); `kasmin:install` auf der Kommandozeile
 braucht kein Token.
+
+### Die Signatur des Pakets
+
+Die Releases von Kasmin sind signiert (minisign, Ed25519), und im Setup-Skript steckt der öffentliche Schlüssel des Projekts.
+Sobald es einen hat, prüft es nach der Prüfsumme die Signatur (`kasmin-v1.2.0.zip.minisig`): Ein Paket, das nach dem
+Signieren verändert wurde, die Signatur einer anderen Version oder eine Signatur mit einem unbekannten Schlüssel werden mit
+*Signatur ungültig – …* abgelehnt, und es wird nichts installiert. Die Prüfsumme findet einen beschädigten Download; die
+Signatur stellt sicher, dass das Paket unverändert vom Kasmin-Projekt stammt, auch wenn jemand Dateien eines Releases auf
+GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](upgrading.md#signatur-der-pakete).
+
+- Die Prüfung braucht die PHP-Erweiterung **sodium** (seit PHP 7.2 Teil jedes PHP; manche Hostings schalten sie ab). Die
+  Liste der Voraussetzungen des Skripts nennt sie; ohne sie wird nichts installiert – bitten Sie Ihr Hosting, sie
+  einzuschalten.
+- **Ältere Versionen** wurden veröffentlicht, bevor die Releases signiert wurden. Das Formular markiert sie mit *nicht
+  signiert* und installiert eine davon nur, wenn Sie *Eine ältere Version ohne Signatur trotzdem installieren* ankreuzen; auf
+  der Kommandozeile `--allow-unsigned`. Ein neueres Release oder ein Entwicklungs-Build ohne Signatur wird nie installiert –
+  seine Signatur könnte entfernt worden sein.
+- **Ein lokales Paket** (`--source=file.zip`) braucht ebenfalls seine Signatur: die Datei `file.zip.minisig` daneben oder
+  `--signature=` mit einer Datei oder einer `https://`-Adresse. Ein selbst gebautes Paket hat keine: `--allow-unsigned`
+  installiert es mit einer Warnung (das macht die CI).
+- Ein Setup-Skript von vor dem ersten signierten Release hat keinen Schlüssel und prüft nur die Prüfsumme. Laden Sie das
+  aktuelle Skript herunter (Schritt 3), um die Prüfung zu haben.
 
 Upgrades: siehe [upgrading.md](upgrading.md).
 

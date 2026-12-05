@@ -70,7 +70,8 @@ kasmin/        ← 3. Kasmin is in the same folder
    the database has answered (see [below](#the-release-list-and-the-limit-of-github)); after that the list is there.
 6. Enter the database data. The script checks the database (InnoDB, **MariaDB 10.11 or MySQL 8.4** or newer), downloads
    the package **over HTTPS only and only from the releases of Kasmin on GitHub**, **verifies its SHA-256 checksum** (a
-   package without a checksum is never installed), unpacks it **into the same folder** and writes the configuration file
+   package without a checksum is never installed) and – from the first signed release on – **its signature** with the public
+   key built into the script ([below](#the-signature-of-the-package)), unpacks it **into the same folder** and writes the configuration file
    `.env`. The folder's `.htaccess` passes every request to the subfolder `public/` inside – no address of Kasmin
    contains `/public`. Then the script **deletes itself** and its code file `kasmin-setup-code.php`.
    Every character is allowed in the database data (a password like `a\b$c"d#e` is written so that Kasmin reads it back
@@ -382,6 +383,26 @@ writes it to `.env` for `/install` and `kasmin:install` (both take it from there
 its checksum: the file `file.zip.sha256` next to it, or `--sha256=` with a file, an `https://` address or the checksum
 itself (64 hexadecimal characters) – without one the script refuses it. The output ends with the address of `/install`
 with its [one-time token](#the-one-time-token-of-install); `kasmin:install` on the command line needs no token.
+
+### The signature of the package
+
+The releases of Kasmin are signed (minisign, Ed25519), and the set-up script has the public key of the project built in. Once
+it has one, it checks the signature (`kasmin-v1.2.0.zip.minisig`) after the checksum: a package that was changed after it was
+signed, the signature of another version, or a signature with an unknown key are refused with *Signature invalid – …* and
+nothing is installed. The checksum finds a damaged download; the signature makes sure that the package comes unchanged from
+the Kasmin project, even if somebody replaced files of a release on GitHub. More: [Upgrading → Signature of the
+packages](upgrading.md#signature-of-the-packages).
+
+- The check needs the PHP extension **sodium** (part of every PHP since 7.2; some hosters switch it off). The list of
+  requirements of the script names it; without it nothing is installed – ask your hoster to switch it on.
+- **Older versions** were published before the releases were signed. The form marks them *not signed* and installs one only
+  when you tick *Install an older version without a signature anyway*; on the command line `--allow-unsigned`. A newer release
+  or a development build without a signature is never installed – its signature may have been removed.
+- **A local package** (`--source=file.zip`) needs its signature as well: the file `file.zip.minisig` next to it, or
+  `--signature=` with a file or an `https://` address. A package you built yourself has none: `--allow-unsigned` installs it
+  with a warning (the CI does that).
+- A set-up script from before the first signed release has no key and checks the checksum only. Download the current script
+  (step 3) to have the check.
 
 Upgrades: see [upgrading.md](upgrading.md).
 

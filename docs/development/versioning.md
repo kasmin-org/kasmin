@@ -16,7 +16,8 @@ Before 1.0.0 (`0.y.z`), MINOR releases may contain breaking changes; they are li
 - Releases are tagged on `main` as `vMAJOR.MINOR.PATCH`. Every release has release notes taken from
   [CHANGELOG.md](../../CHANGELOG.md) ([Keep a Changelog](https://keepachangelog.com) format).
 - Each tag produces a Docker image (`MAJOR.MINOR.PATCH`, `MAJOR.MINOR`, `latest` for the newest release, and `MAJOR`
-  from 1.0 – a tag `0` would mean nothing before 1.0) and an installable ZIP with checksum.
+  from 1.0 – a tag `0` would mean nothing before 1.0) and an installable ZIP with checksum. The ZIP is signed with
+  minisign, the image with cosign ([Signing releases](signing.md)).
 - Every push to `develop` produces the installable **development release** `dev-develop` (a pre-release that is
   replaced on every push; the installer offers it in *development mode*). No other branch gets a package.
 - The documentation in `docs/` belongs to the release it was tagged with.

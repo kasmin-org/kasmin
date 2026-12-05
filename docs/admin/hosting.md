@@ -298,6 +298,9 @@ come, with the notification and its mail:
        (or: not stopped up to 240 s     → budget 240 s, nothing red – the first one was an accident)
 ```
 
+A single short measurement from **before the update to 0.61** (it was red then) is measured again the same way, an hour after
+it; until then the line names that time.
+
 ### With or without `proc_open()`
 
 Where PHP may start processes – the function `proc_open()` and a PHP for the command line –, every command runs as **its own

@@ -6,6 +6,19 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.61.1] - 2026-12-05
+
+### Fixed
+
+- **A membership for the duration of an event follows when the membership of another event goes or moves (4B).** A camp
+  whose membership ended the day before the one of a course during the camp kept that last day when the course was cancelled
+  or moved – the person took part in the rest of the camp without a membership. The memberships of events that have not begun
+  now follow, as after a change of a yearly membership ([event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
+- **A short measurement of the cron budget from before 0.61 is measured again an hour after it (9B).** After the update from
+  0.60, a single measurement below 20 seconds lost its red line but had no new measurement planned: it waited for the daily one
+  (up to a day), and the system status said *Kasmin measures again at* the current time on every call. It is now measured an
+  hour after it, and the page names that time ([hosting.md](docs/admin/hosting.md)).
+
 ## [0.61.0] - 2026-12-05
 
 ### Changed
@@ -3394,7 +3407,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.61.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.61.1...develop
+[0.61.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.1
 [0.61.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.0
 [0.60.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.60.0
 [0.59.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.59.1

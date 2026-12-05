@@ -248,13 +248,18 @@ final class CronBudget
     }
 
     /**
-     * When the confirmation of a short measurement is due (9B); now when unknown.
+     * When the confirmation of a short measurement is due (9B): confirm_at, else an hour after the measurement; now when unknown.
      *
      * @param  array<string, mixed>  $state
      */
     private static function confirmAt(array $state): Carbon
     {
-        return is_string($state['confirm_at'] ?? null) ? Carbon::parse($state['confirm_at']) : now();
+        if (is_string($state['confirm_at'] ?? null)) {
+            return Carbon::parse($state['confirm_at']);
+        }
+
+        // Review after 0.61: a short measurement stored before 9B (an update from 0.60) has no confirm_at – an hour after it.
+        return is_string($state['measured_at'] ?? null) ? Carbon::parse($state['measured_at'])->addSeconds(self::REMEASURE_AFTER) : now();
     }
 
     /** Asks for a measurement with the next call of the cron job (the button on the system page, administrators). */
@@ -280,6 +285,11 @@ final class CronBudget
         }
         if (($state['request'] ?? null) !== null) {
             return true;
+        }
+        // Review after 0.61: a single short measurement without the request "confirm" (stored by 0.60) is measured again the
+        // same way, an hour after it – not only with the first quiet call of the next day.
+        if (self::unconfirmedShort($state) !== null) {
+            return ! now()->isBefore(self::confirmAt($state));
         }
         $last = isset($state['measured_at']) ? Carbon::parse((string) $state['measured_at']) : null;
 

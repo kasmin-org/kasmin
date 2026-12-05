@@ -24,6 +24,7 @@ use App\Support\Accounting\SepaCreditTransfer;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -125,6 +126,9 @@ class ExpenseClaimsTest extends TestCase
         $this->assertSame(1, NotificationEvent::query()->where('topic', 'expense_claims')->count());
         $this->assertFalse($claim->enteredCentrally());
 
+        // Review after 0.52: the link in the mail is on the address of the installation, whatever host the request named.
+        config(['app.url' => 'https://camp.example.org']);
+        app('url')->setRequest(Request::create('http://server.internal/admin'));
         $this->claims->approve($claim, $this->treasurer);
         $this->assertSame('approved', $claim->refresh()->status);
         $entry = JournalEntry::query()->where('kind', 'expense')->sole();
@@ -138,6 +142,7 @@ class ExpenseClaimsTest extends TestCase
         $mail = OutgoingMail::query()->where('to_address', 'kim@example.org')->sole();
         $this->assertStringContainsString('approved', $mail->subject);
         $this->assertStringContainsString('61,70', (string) $mail->html);
+        $this->assertStringContainsString('href="https://camp.example.org/portal/expenses"', (string) $mail->html);
 
         // Approved only once.
         $this->expectException(AccountingException::class);

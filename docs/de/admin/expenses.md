@@ -88,6 +88,8 @@ bearbeiten darf – sie zahlt aber nur Auslagen aus, die vorher freigegeben wurd
 
 ## 2. Einreichen im Portal
 
+> Für das Team in einfachen Worten: [Portal → Auslagen und Vorschüsse](../portal/expenses.md).
+
 Im Portal öffnet der Link **Auslagen und Vorschüsse** die Seite der Person:
 
 1. **Datum des Belegs**, **Betrag** und **wofür**. Pauschalen (z. B. Kilometergeld) werden hier nicht eingereicht: Die

@@ -60,7 +60,8 @@ link in the e-mail *OR* enter the code here."** with the field for the code belo
 was known (a known address gets a login mail with link and code instead; its code works on the same page).
 
 - The **code** works only in the browser that filled in the form (the confirmation mail shows it in the subject, so it is readable on
-  a locked phone). Five wrong codes for a sign-up close the code entry for 30 minutes; the link keeps working.
+  a locked phone). Five wrong codes for an address – over all its sign-ups, so a new sign-up gives no new guesses – close
+  the code entry for 30 minutes; the link keeps working.
 - The **link** works in every browser: its page asks for the button *Confirm* (mail scanners confirm nothing).
 - **Confirming logs the person in** and leads to the portal, where *Add child* follows. The usual rules apply: the minimum age, a
   lock, administrative roles (an address that already belongs to an administrator gets the login with its report and is never
@@ -199,6 +200,8 @@ be undone. A merge never gives more rights, and it is refused if both have an in
 different legal guardians (every child has exactly one).
 
 ## Portal: my data
+
+> For the people themselves: [Portal → My data](../portal/my-data.md), [Children](../portal/children.md) and [Emergency contacts](../portal/emergency-contacts.md).
 
 Legal guardians change phone numbers, e-mail addresses, their own address and those of their children, and the emergency
 contacts – their own and those of each child – themselves; subscribers of the topic

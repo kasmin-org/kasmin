@@ -81,6 +81,12 @@ final class GroupDeletion
                 }
                 Audience::setGroups($form, $rest === [] ? 'all' : 'groups', $rest);
             }
+            // A field for everybody now: the values of people outside the group count from now on, also for groups with rules
+            // on the field (G3); the members of the group are marked by the deletion itself.
+            $everybody = array_column(array_filter($affected['fields'], fn (array $r) => $r['last']), 'id');
+            if ($everybody !== []) {
+                app(RuleGroupRefresh::class)->mark(DB::table('person_field_values')->whereIn('person_field_id', $everybody)->distinct()->pluck('person_id')->all());
+            }
             Audit::record('group.deleted_from_settings', $group, null, [
                 'fields' => array_column($affected['fields'], 'name'), 'forms' => array_column($affected['forms'], 'name'),
                 'for_everybody' => array_column(array_filter([...$affected['fields'], ...$affected['forms']], fn (array $r) => $r['last']), 'name'),

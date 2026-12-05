@@ -87,11 +87,11 @@ Alles andere ist **nicht lokal**: eine öffentliche Adresse eines anderen Server
 nur **eine** seiner Adressen das tut –, und ein Hostname, der sich gar **nicht auflösen** lässt (dann kann das Skript nicht
 erkennen, wo die Datenbank liegt).
 
-Welche Adressen als „dieser Webserver“ zählen: die Adresse, auf der der Webserver antwortet (`SERVER_ADDR`), die Adressen des
-Rechnernamens und – wenn eine davon schon darunter ist – die Adressen des Hostnamens der Website (z. B. ihre IPv6-Adresse neben
-der IPv4-Adresse). Der Hostname der Website allein zählt nicht: Ihn wählt, wer die Seite aufruft. Ohne Code prüft das Skript
-die Datenbank genau an der Adresse, die es als lokal erkannt hat – ein Name, dessen Antwort sich zwischen Prüfung und
-Verbindung ändert, kann es nicht zu einer Datenbank im Internet führen.
+Welche Adressen als „dieser Webserver“ zählen: die Adresse, auf der der Webserver antwortet (`SERVER_ADDR`), und die Adressen
+des Rechnernamens. Der Hostname der Website (der `Host`-Header) zählt nie: Ihn wählt, wer die Seite aufruft – auf einem Server,
+der für jeden Namen antwortet, würde sonst der Name einer fremden Person, der zu diesem Server und zu ihrer Datenbank führt, diese
+Datenbank zur „eigenen“ machen. Ohne Code prüft das Skript die Datenbank genau an der Adresse, die es als lokal erkannt hat – ein
+Name, dessen Antwort sich zwischen Prüfung und Verbindung ändert, kann es nicht zu einer Datenbank im Internet führen.
 
 Was die Seite sagt (Beispiel mit einer Datenbank auf einem anderen Server):
 

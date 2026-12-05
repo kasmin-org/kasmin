@@ -32,6 +32,7 @@ use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Dedoc\Scramble\Support\RouteInfo;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -163,6 +164,8 @@ class AppServiceProvider extends ServiceProvider
         Schema::configureUsing($formats);
         // Package 07: text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).
         TrimInput::configureAdmin();
+        // An empty cell of a clickable row is a link without text (axe-core link-name, WCAG 2.2 AA): show a dash instead.
+        TextColumn::configureUsing(fn (TextColumn $column) => $column->placeholder('–'));
 
         // OpenAPI documentation of the REST API (X02): public, contains no data.
         Gate::define('viewApiDocs', fn (?Person $person = null) => true);

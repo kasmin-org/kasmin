@@ -13,6 +13,7 @@ use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
 use App\Support\People\Children;
 use App\Support\People\GroupMembers;
+use App\Support\People\RuleGroupRefresh;
 use Closure;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
@@ -90,13 +91,17 @@ class PeopleBulkActions
     {
         $group = Group::query()->where('kind', 'manual')->findOrFail($groupId);
         GroupRoles::mayChangeMembers($group, 'bulk', false); // a group with roles: administrators only (V17)
-        $members = GroupRoles::grantsRoles($group) ? $group->people()->whereIn('people.id', $personIds)->pluck('people.id')->all() : [];
+        $members = $group->people()->whereIn('people.id', $personIds)->pluck('people.id')->map(fn ($id) => (int) $id)->all();
         $removed = DB::table('group_memberships')->where('group_id', $group->id)->whereIn('person_id', $personIds)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
             ->update(['ends_on' => now()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one (0.43)
         Audit::record('group.members_removed', $group, meta: ['count' => $removed]);
-        foreach ($members as $id) {
-            GroupRoles::membersChanged($group, (int) $id, false, 'bulk');
+        // Groups with the rule "is in group X" or "has role" (roles through the group) follow at once (G3, 0.50).
+        app(RuleGroupRefresh::class)->mark($members);
+        if (GroupRoles::grantsRoles($group)) {
+            foreach ($members as $id) {
+                GroupRoles::membersChanged($group, $id, false, 'bulk');
+            }
         }
 
         return $removed;

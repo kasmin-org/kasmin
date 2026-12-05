@@ -92,8 +92,9 @@ Decisions of the product owner on the accounting, the imports and the documentat
   ([upgrading.md](docs/admin/upgrading.md#signature-of-the-packages)).
 - **The set-up script checks the signature as well** (`KASMIN_RELEASE_KEYS`, the same list): new options `--signature=` and
   `--allow-unsigned`; a release older than `KASMIN_SIGNED_SINCE` (published before the signatures) only after a warning (box in
-  the form), a local package (`--source`) only with `--allow-unsigned`; sodium is listed as a requirement
-  ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+  the form), a local package (`--source`) only with `--allow-unsigned`; sodium is listed as a requirement. A release offers only
+  the files named after its tag (`kasmin-<tag>.zip`, `.sha256`, `.minisig`), so the signed package of an older version cannot be
+  installed under a newer tag ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
 - **System status *Signature of updates*:** *not checked yet* while the code has no public key (the checksum alone decides, as
   before), green with the key id, red when sodium is missing or the key in the code is broken.
 - **Docker images are signed with cosign** (keyless, GitHub OIDC, Sigstore): every image published from `main`, `develop` or a tag,

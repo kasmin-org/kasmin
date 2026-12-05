@@ -353,7 +353,9 @@ class AuditCategoriesTest extends TestCase
         $this->assertSame(['system.late', 'system.early'], $actions('from='.urlencode('2027-07-31T22:00:00Z')), 'with an offset as sent');
 
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        $filter = Livewire::test(ListAuditEvents::class)->instance()->getTable()->getFilter('date');
+        $page = Livewire::test(ListAuditEvents::class)->instance();
+        $this->assertInstanceOf(ListAuditEvents::class, $page);
+        $filter = $page->getTable()->getFilter('date');
         $this->assertNotNull($filter);
         $query = AuditEvent::query();
         $filter->apply($query, ['from' => '2027-08-01', 'to' => '2027-08-01']);

@@ -100,8 +100,8 @@ class AuditEventResource extends Resource
             Filter::make('date')->schema([DatePicker::make('from')->label(__('privacy.from')), DatePicker::make('to')->label(__('privacy.to'))])
                 // Package 11: the local days of the settings (the connection compares them in UTC, as the times are stored). The
                 // parameter must be called $query: Filament hands a closure its arguments by name.
-                ->query(fn (Builder $query, array $data) => $query->when($data['from'] ?? null, fn ($q, $d) => $q->where('occurred_at', '>=', Carbon::parse(substr((string) $d, 0, 10), LocalTime::timezone())))
-                    ->when($data['to'] ?? null, fn ($q, $d) => $q->where('occurred_at', '<', Carbon::parse(substr((string) $d, 0, 10), LocalTime::timezone())->addDay()))),
+                ->query(fn (Builder $query, array $data) => $query->when($data['from'] ?? null, fn ($q, $d) => $q->where('occurred_at', '>=', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())))
+                    ->when($data['to'] ?? null, fn ($q, $d) => $q->where('occurred_at', '<', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())->addDay()))),
         ])->recordActions([ViewAction::make()]);
     }
 

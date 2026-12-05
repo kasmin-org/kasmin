@@ -679,12 +679,6 @@ parameters:
 			path: app/Filament/Resources/AuditEvents/AuditEventResource.php
 
 		-
-			message: '#^Parameter \#3 \$value of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:whereDate\(\) expects DateTimeInterface\|string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Filament/Resources/AuditEvents/AuditEventResource.php
-
-		-
 			message: '#^Cannot access offset string on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1

@@ -413,6 +413,7 @@ Everything else – logging in with a code, the overview, invoices, the other fo
 | **30 seconds** per request (`max_execution_time`) | long tasks work in blocks of 20 seconds; the cron job measures how long a call may run ([above](#how-kasmin-measures-the-budget)) |
 | a cron job, every minute or every 5 minutes (**mandatory**) | mail queue, reminders, automations, backups, automatic updates, long tasks in blocks ([above](#the-cron-job-required)) |
 | JavaScript in the browser of administrators | the administration ([above](#javascript)) |
+| any time zone of the server, PHP or database | nothing: Kasmin works in UTC on every connection and stores times in UTC (package 11); times are shown in the time zone of the settings ([System → Time zone](system.md#time-zone)) |
 
 Required PHP extensions:
 

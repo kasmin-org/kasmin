@@ -45,7 +45,7 @@ class SettingsController extends ApiController
     public const INTERFACE_ONLY = [
         'organisation_iban' => 'bank data', 'organisation_bic' => 'bank data', 'organisation_bank' => 'bank data',
         'public_url' => 'address of logins and links', 'mail_test_address' => 'all mails go there',
-        'timezone' => 'time zone of stored times', 'ai_processing' => 'AI setting',
+        'timezone' => 'time zone in which times are shown and entered', 'ai_processing' => 'AI setting',
         Retention::RECEIPT_YEARS => 'deletes receipt files', Retention::IBAN_DAYS => 'deletes IBAN copies',
         'retention_safety_years' => 'deletes health and safety data', 'retention_invoice_years' => 'deletes invoices and payments of anonymised people',
         'retention_audit_years' => 'deletes the audit log', 'audit_ip_days' => 'deletes IP addresses of the audit log', 'retention_mail_years' => 'deletes the mail log',

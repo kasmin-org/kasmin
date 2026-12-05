@@ -125,6 +125,36 @@ and the set-up script once a public key is in the code, and cosign signatures fo
   ([signing.md](docs/development/signing.md)). Admin pages: signature of the packages and what each error means (upgrading,
   installation), verifying the image (docker).
 
+<!-- package 11 utc -->
+
+Times in UTC (P07 of the review "PHP: The Right Way"): every point in time is stored in UTC and shown and entered in the time
+zone of the settings, which can now be changed at any time.
+
+### Changed (package 11)
+
+- **Times are stored in UTC; the time zone only decides how they are shown.** PHP, the database connections (MariaDB/MySQL:
+  `time_zone = '+00:00'`) and the stored values work in UTC; the admin interface, the portal, mails, PDFs, iCal and the API show
+  and take times in the time zone of *Global settings → Time zone*, and daily jobs (05:00 update, digest, daily automations,
+  "today" for due dates, ages and booking dates) follow it. Changing the time zone no longer moves stored times – before, open
+  login links and offers could expire up to two hours earlier or later ([system.md](docs/admin/system.md#time-zone)).
+- **The update converts what is stored once**: every `TIMESTAMP` column becomes `DATETIME` on MariaDB/MySQL (no limit in 2038;
+  read with the time zone the server gave the connections, NULL and defaults stay; big tables take about a minute per million
+  rows), then every date-time value moves from the time zone of the settings to UTC by the offset of its own day, in blocks, safe
+  to run again and resumed after a break; dates are not touched. The report of the update gives the numbers
+  ([system.md](docs/admin/system.md#the-change-to-utc-update-to-package-11)).
+- **REST/MCP: date and time format documented** – answers in ISO 8601 with the offset of the time zone
+  (`2027-07-06T19:00:00+02:00`, as before), requests with an offset or `Z` as sent, without an offset as local time (as before)
+  ([api.md](docs/admin/api.md#dates-and-times)).
+- **BREAKING: `occurred_at` of webhooks and `exported_at` of the data export carry the offset of the time zone** (e.g.
+  `+01:00`) instead of `+00:00` – the same moment; programs that compare the text instead of the moment need a change.
+
+### For developers (package 11)
+
+- `App\Support\LocalTime` (time zone, `now()`, `today()` as a date, `parse()` of input, `iso()` for answers); every model
+  extends `App\Models\BaseModel` (date-time attributes read in local time, written in UTC); the connections bind points in time
+  in UTC. New migrations use `datetimes()`, `dateTime()` and `softDeletesDatetime()` – a test refuses `timestamps()` and
+  `timestamp()` after `2028_02_10_000100`.
+
 ## [0.61.1] - 2026-12-05
 
 ### Fixed

@@ -15,7 +15,8 @@ use Tests\TestCase;
 /**
  * 0.46.2: with explicit_defaults_for_timestamp off (MariaDB before 10.10, or set so by a hoster) the first NOT NULL
  * TIMESTAMP of a table got ON UPDATE CURRENT_TIMESTAMP – a place on the waiting list or the expiry of a login link changed
- * with every update of the row. Every connection now sets the variable, and a migration repairs the columns.
+ * with every update of the row. Every connection now sets the variable, and a migration repairs the columns. Since
+ * package 11 there is no TIMESTAMP column any more (DATETIME, values in UTC) and new migrations must not make one.
  */
 class TimestampColumnsTest extends TestCase
 {
@@ -28,6 +29,8 @@ class TimestampColumnsTest extends TestCase
     ];
 
     private const string MIGRATION = '2027_11_30_000100_repair_timestamps_without_on_update';
+
+    private const string UTC_MIGRATION = '2028_02_10_000100_store_times_in_utc';
 
     private function onMariaDbOrMySql(): bool
     {
@@ -104,6 +107,33 @@ class TimestampColumnsTest extends TestCase
             $this->assertSame('NO', strtoupper((string) $info->nullable), $table);
         }
         $this->assertEquals($untouched, $this->column('sign_ups', 'expires_at'));
+    }
+
+    public function test_no_column_is_timestamp_any_more(): void
+    {
+        if (! $this->onMariaDbOrMySql()) {
+            $this->markTestSkipped('MariaDB and MySQL only: SQLite has one date-time type');
+        }
+        // Package 11: DATETIME everywhere – TIMESTAMP ends on 19 January 2038 and depends on the time zone of the session.
+        $left = DB::select("select TABLE_NAME as t, COLUMN_NAME as c from information_schema.COLUMNS where TABLE_SCHEMA = database() and DATA_TYPE = 'timestamp'");
+        $this->assertSame([], $left);
+        $this->assertSame(['z' => '+00:00'], (array) DB::selectOne('select @@session.time_zone as z'), 'the session works in UTC');
+    }
+
+    public function test_new_migrations_use_date_time_columns(): void
+    {
+        $offending = [];
+        $files = glob(database_path('migrations/*.php'));
+        foreach ($files === false ? [] : $files as $file) {
+            if (strcmp(basename($file, '.php'), self::UTC_MIGRATION) <= 0) {
+                continue; // older migrations made TIMESTAMP columns, which this one changed
+            }
+            $code = (string) file_get_contents($file);
+            if (preg_match('/->(timestamps|nullableTimestamps|timestampsTz|timestamp|timestampTz|softDeletes|softDeletesTz)\(/', $code) === 1) {
+                $offending[] = basename($file);
+            }
+        }
+        $this->assertSame([], $offending, 'use ->datetimes(), ->dateTime() and ->softDeletesDatetime() (no TIMESTAMP: it ends in 2038)');
     }
 
     private function column(string $table, string $column): ?\stdClass

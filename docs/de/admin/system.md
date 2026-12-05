@@ -62,9 +62,44 @@ aufgerufen hat.
 
 ## Zeitzone
 
-*Administration → Globale Einstellungen → Zeitzone*: alle Uhrzeiten und täglichen Läufe. Installationen vor 0.13 laufen in UTC, bis eine
-Zeitzone gewählt wird. Schon gespeicherte Zeiten werden nicht umgerechnet. Links und Angebote, die in diesem Moment offen sind, können daher bis
-zu zwei Stunden früher oder später ablaufen.
+*Administration → Globale Einstellungen → Zeitzone*: die Zeitzone, in der Kasmin Uhrzeiten **anzeigt** und **entgegennimmt** und
+nach der sich tägliche Läufe richten (das automatische Update um 05:00, die Sammelmail um 07:00, tägliche Automationen, „heute“
+für Fälligkeiten, Alter und Buchungsdaten). Ohne Auswahl ist es UTC.
+
+Seit Paket 11 wird jeder Zeitpunkt **in UTC gespeichert** (Spalten vom Typ `DATETIME`, ohne die Grenze 19. Jänner 2038 von
+`TIMESTAMP`). Die Zeitzone kann jederzeit geändert werden: Eine Änderung ändert nur die Anzeige, nie den gespeicherten
+Zeitpunkt – ein Login-Link, der in 30 Minuten abläuft, läuft weiter in 30 Minuten ab.
+
+```
+ gespeichert (UTC)       angezeigt in Europe/Vienna      nach Wechsel auf Europe/London
+ 2027-01-05 18:00        05.01.2027 19:00 (UTC+1)        05.01.2027 18:00
+ 2027-07-06 17:00        06.07.2027 19:00 (UTC+2)        06.07.2027 18:00
+```
+
+- **Daten** (Geburtstage, Buchungsdaten, Fälligkeiten) haben keine Zeitzone: Der 1. August bleibt der 1. August, egal was
+  eingestellt ist.
+- **Sommerzeit:** Eine Uhrzeit in der Stunde, die im Frühling übersprungen wird (02:30 am letzten Sonntag im März in Wien), gilt
+  als 03:30 Sommerzeit; eine in der Stunde, die es im Herbst doppelt gibt, als die zweite (Winterzeit).
+- **REST/MCP** antworten mit dem Versatz der Zeitzone (`2027-07-06T19:00:00+02:00`) und lesen Zeiten ohne Versatz als Ortszeit –
+  siehe [die API](api.md#datum-und-uhrzeit).
+- **Datenbank:** Kasmin arbeitet auf jeder Verbindung in UTC (MariaDB/MySQL: `time_zone = '+00:00'`); die Zeitzone des Servers
+  oder des Hosters spielt keine Rolle.
+
+### Die Umstellung auf UTC (Update auf Paket 11)
+
+Das Update rechnet das Gespeicherte einmal aus der Zeitzone der Einstellungen nach UTC um; der Bericht des Updates nennt, wie
+viele Werte es umgerechnet hat (*Zeiten werden ab jetzt in UTC gespeichert: 12 345 gespeicherte Zeiten … aus der Zeitzone
+Europe/Vienna nach UTC umgerechnet*).
+
+- MariaDB/MySQL: Jede `TIMESTAMP`-Spalte wird `DATETIME` (NULL / NOT NULL und Vorgabewerte bleiben). Die Datenbank kopiert dafür
+  jede Tabelle; bei großen Tabellen (Audit-Log, Mail-Protokoll) dauert das etwa eine Minute je Million Zeilen. Die Werte werden
+  mit der Zeitzone gelesen, die der Server den Verbindungen bisher gab, damit sich keiner verschiebt.
+- Danach wird jeder Datum-Zeit-Wert um den Versatz seines eigenen Tages (Sommer- oder Winterzeit) verschoben, in Blöcken zu 5000
+  Zeilen. Ein abgebrochener Lauf (Zeitlimit des Hosters) macht beim nächsten `kasmin:upgrade` dort weiter, wo er stehen blieb;
+  kein Wert wird doppelt verschoben.
+- Nicht umgerechnet: Daten sowie Zeiten in Texten oder JSON (sie tragen ihren Versatz oder bleiben Ortszeiten). Zeiten, die
+  frühere Migrationen desselben Updates geschrieben haben, können um den Versatz abweichen (einige Zeilen der Einstellungen).
+- Ohne Zeitzone in den Einstellungen (UTC) verschiebt sich nichts.
 
 ## Systemstatus
 

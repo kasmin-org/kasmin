@@ -155,6 +155,12 @@ final class LocalTime
         return (new \DateTimeImmutable('@'.($at ?? now())->getTimestamp()))->setTimezone(new DateTimeZone(self::timezone()))->format('P');
     }
 
+    /** The time zone of a point in time that is not in UTC (as the models give it), else null. */
+    public static function zoneOf(mixed $value): ?string
+    {
+        return $value instanceof DateTimeInterface && $value->getTimezone()->getName() !== 'UTC' ? $value->getTimezone()->getName() : null;
+    }
+
     /** Whether a value is a point in time in another zone than UTC (the database connections turn it into UTC). */
     public static function needsUtc(mixed $value): bool
     {

@@ -61,9 +61,42 @@ is red until it is corrected. Pages of the admin interface always use the addres
 
 ## Time zone
 
-*Administration → Global settings → Time zone*: all times and daily jobs. Installations before 0.13 run in UTC until a
-time zone is chosen. Times already stored are not converted, so links and offers that are open at that moment may expire up
-to two hours earlier or later.
+*Administration → Global settings → Time zone*: the time zone in which Kasmin **shows** and **takes** times, and by which
+daily jobs run (the automatic update at 05:00, the digest at 07:00, daily automations, "today" for due dates, ages and
+booking dates). Without a choice it is UTC.
+
+Since package 11 every point in time is **stored in UTC** (columns of the type `DATETIME`, without the limit of 19 January
+2038 that `TIMESTAMP` has). The time zone can be changed at any time: a change only changes how times are shown, never the
+stored moment – a login link that expires in 30 minutes still expires in 30 minutes.
+
+```
+ stored (UTC)            shown in Europe/Vienna          after a change to Europe/London
+ 2027-01-05 18:00        5 Jan 2027 19:00 (UTC+1)        5 Jan 2027 18:00
+ 2027-07-06 17:00        6 Jul 2027 19:00 (UTC+2)        6 Jul 2027 18:00
+```
+
+- **Dates** (birthdays, booking dates, due dates) have no time zone: 1 August stays 1 August whatever the setting is.
+- **Summer time:** a time entered in the hour that is skipped in spring (02:30 on the last Sunday of March in Vienna) counts
+  as 03:30 summer time; one in the hour that happens twice in autumn as the second one (winter time).
+- **REST/MCP** answer with the offset of the time zone (`2027-07-06T19:00:00+02:00`) and read times without an offset as
+  local times – see [the API](api.md#dates-and-times).
+- **Database:** Kasmin works in UTC on every connection (MariaDB/MySQL: `time_zone = '+00:00'`); the time zone of the
+  server or the hoster does not matter.
+
+### The change to UTC (update to package 11)
+
+The update converts what is stored once, from the time zone of the settings to UTC; the report of the update says how many
+values it converted (*Times are stored in UTC from now on: 12 345 stored times … converted from the time zone
+Europe/Vienna to UTC*).
+
+- MariaDB/MySQL: every `TIMESTAMP` column becomes `DATETIME` (NULL / NOT NULL and defaults stay). The database copies each
+  table for that; on big tables (the audit log, the mail log) this takes about a minute per million rows. The values are
+  read with the time zone the server gave the connections so far, so none of them moves.
+- Then every date-time value moves by the offset of its own day (summer or winter time), in blocks of 5000 rows. A run that
+  breaks off (time limit of the hoster) goes on where it stopped with the next `kasmin:upgrade`; a value is never moved twice.
+- Not converted: dates, and times in texts or JSON (they carry their offset or stay local times). Times written by earlier
+  migrations of the same update may be off by the offset (a few rows of settings).
+- Without a time zone in the settings (UTC) nothing moves.
 
 ## System status
 

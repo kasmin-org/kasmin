@@ -45,7 +45,7 @@ class SystemUpdate extends Component
         $state = $releases->checks();
         $this->notice = $state['limited_until'] !== null ? (string) __('system.github.limited', ['time' => self::time($state['limited_until'])]) : null;
         foreach ($releases->newer() as $i => $release) {
-            $date = $release['published_at'] !== null ? ' – '.Carbon::parse($release['published_at'])->isoFormat('LL') : '';
+            $date = $release['published_at'] !== null ? ' – '.LocalTime::fromDatabase($release['published_at'])?->isoFormat('LL') : '';
             $this->versions[$release['version']] = $release['version'].$date.($i === 0 ? ' ('.__('system.update.newest').')' : '');
         }
         $this->target = array_key_first($this->versions);

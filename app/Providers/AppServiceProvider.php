@@ -34,6 +34,7 @@ use Dedoc\Scramble\Support\Generator\Operation;
 use Dedoc\Scramble\Support\Generator\Response as ScrambleResponse;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Dedoc\Scramble\Support\RouteInfo;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Facades\FilamentTimezone;
@@ -177,7 +178,11 @@ class AppServiceProvider extends ServiceProvider
         // Package 07: text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).
         TrimInput::configureAdmin();
         // An empty cell of a clickable row is a link without text (axe-core link-name, WCAG 2.2 AA): show a dash instead.
-        TextColumn::configureUsing(fn (TextColumn $column) => $column->placeholder('–'));
+        // Package 11: a time of a model is in the local time zone already and stays in it, also where only its date is shown
+        // (a date column would otherwise show the day in UTC); dates (midnight UTC) and other values follow Filament's defaults.
+        $ownZone = fn (mixed $state): ?string => LocalTime::zoneOf($state);
+        TextColumn::configureUsing(fn (TextColumn $column) => $column->placeholder('–')->timezone($ownZone));
+        TextEntry::configureUsing(fn (TextEntry $entry) => $entry->timezone($ownZone));
 
         // OpenAPI documentation of the REST API (X02): public, contains no data.
         Gate::define('viewApiDocs', fn (?Person $person = null) => true);

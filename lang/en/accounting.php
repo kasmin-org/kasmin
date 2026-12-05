@@ -309,6 +309,7 @@ return [
         'series_preview_plain' => ':events events; no booking line moves.',
         'series_assigned_booking' => 'Series “:series” got the cost centre :center: bookings of its events moved onto it',
         'series_assign_preview' => 'This series books on the standard cost centre “:from” so far. With the cost centre “:to”, :lines booking lines of its :events events in open periods move onto it (income :income, expenses :expense, deposits still deferred :deferred). Closed periods stay as they are.',
+        'series_change_preview' => 'This series books on the cost centre “:from” so far. With the cost centre “:to”, :lines booking lines of its :events events in open periods move from “:from” onto it (income :income, expenses :expense, deposits still deferred :deferred). Lines on other cost centres and closed periods stay as they are.',
         'series_assign_confirm' => 'Yes, move :lines booking lines onto “:to”',
         'series_deleted' => 'Series deleted.',
     ],

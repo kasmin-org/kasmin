@@ -309,6 +309,7 @@ return [
         'series_preview_plain' => ':events Veranstaltungen; keine Buchungszeile wird umgebucht.',
         'series_assigned_booking' => 'Reihe „:series“ hat die Kostenstelle :center bekommen: Buchungen ihrer Veranstaltungen umgebucht',
         'series_assign_preview' => 'Diese Reihe bucht bisher auf die Standard-Kostenstelle „:from“. Mit der Kostenstelle „:to“ werden :lines Buchungszeilen ihrer :events Veranstaltungen in offenen Perioden darauf umgebucht (Erträge :income, Aufwände :expense, noch abgegrenzte Anzahlungen :deferred). Abgeschlossene Perioden bleiben, wie sie sind.',
+        'series_change_preview' => 'Diese Reihe bucht bisher auf die Kostenstelle „:from“. Mit der Kostenstelle „:to“ werden :lines Buchungszeilen ihrer :events Veranstaltungen in offenen Perioden von „:from“ darauf umgebucht (Erträge :income, Aufwände :expense, noch abgegrenzte Anzahlungen :deferred). Zeilen auf anderen Kostenstellen und abgeschlossene Perioden bleiben, wie sie sind.',
         'series_assign_confirm' => 'Ja, :lines Buchungszeilen auf „:to“ umbuchen',
         'series_deleted' => 'Reihe gelöscht.',
     ],

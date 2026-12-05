@@ -118,6 +118,10 @@ Decisions of the product owner on the accounting, the imports and the documentat
 - **The API key of Webling is trimmed (71B).** A key copied with a space, a no-break space or a line break at its beginning or end
   works in the import wizard and on the command line; before, Webling refused it with 401
   ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
+- **A series that changes its cost centre from A to B moves its lines too (73B).** As a series that gets its first cost centre
+  (PR2): its booking lines with an event in open periods on A move onto B after the preview (form: box; REST `PATCH
+  /event-series/{id}` and MCP `update_event_series`: `422` with `moved` until `confirm` `true`); before, nothing moved. The audit
+  entry `event.series_cost_center_assigned` names `from` ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
 - **The name and the cost centre of a series are saved in one transaction (76B).** *Event series → Edit* and `PATCH
   /event-series/{id}` (MCP `update_event_series`): when the moves of a series that gets a cost centre are refused, the new name and a
   new cost centre *with the name of the series* are not saved either; before, the name was saved first

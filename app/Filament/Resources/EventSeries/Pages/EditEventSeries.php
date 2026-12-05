@@ -82,7 +82,7 @@ class EditEventSeries extends EditRecord
         $person = auth()->user();
         $saved = CostCenterResource::attempt(fn () => DB::transaction(function () use ($record, $data, $person): Model {
             $data = EventSeriesForm::resolve($data);
-            if ($record instanceof EventSeries && SeriesCostCenter::applies($record) && filled($data['cost_center_id'] ?? null)) {
+            if ($record instanceof EventSeries && SeriesCostCenter::applies() && filled($data['cost_center_id'] ?? null)) {
                 $to = CostCenter::query()->whereKey(is_numeric($data['cost_center_id']) ? (int) $data['cost_center_id'] : 0)->firstOrFail();
                 unset($data['cost_center_id']);
                 $record->update($data);

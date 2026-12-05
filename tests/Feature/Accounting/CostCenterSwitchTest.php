@@ -262,8 +262,58 @@ class CostCenterSwitchTest extends TestCase
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'update_event_series', 'arguments' => ['id' => $other->id, 'cost_center' => 'Alumni weekend', 'confirm' => true]]])->getContent();
         $this->assertStringContainsString('\"lines\":1', $answer);
         $this->assertSame($alumni->id, $other->refresh()->cost_center_id);
-        // A series with a cost centre that changes it: nothing moves (PR2 is about a series without one).
-        $this->withToken($token)->patchJson('/api/v1/event-series/'.$other->id, ['cost_center' => 'General'])->assertOk()->assertJsonMissingPath('moved');
+        // A series with a cost centre that changes it (73B, package 12c): the same preview, then the lines move back.
+        $this->withToken($token)->patchJson('/api/v1/event-series/'.$other->id, ['cost_center' => 'General'])->assertUnprocessable()
+            ->assertJsonPath('moved.lines', 1);
+        $this->withToken($token)->patchJson('/api/v1/event-series/'.$other->id, ['cost_center' => 'General', 'confirm' => true])->assertOk()->assertJsonPath('moved.lines', 1);
+        $this->assertSame(CostCenter::default()->id, $other->refresh()->cost_center_id);
+        // The same cost centre again: nothing to move, no confirmation needed.
+        $this->withToken($token)->patchJson('/api/v1/event-series/'.$other->id, ['cost_center' => 'General'])->assertOk()->assertJsonPath('moved.lines', 0);
+        $this->assertBalanced();
+    }
+
+    public function test_a_series_that_changes_its_cost_centre_moves_its_lines_from_the_old_one(): void
+    {
+        // 73B (package 12c): "Summer camp" books on its cost centre "Summer camp" since switching on; it moves to "Camps". Its lines
+        // of 2027 on "Summer camp" move onto "Camps" after the preview (income 400.00, expenses 100.00, the deposit for 2028 of
+        // 200.00 still deferred); lines without an event and the closed 2026 stay.
+        $this->example();
+        app(CostCenterSwitch::class)->switchOn([$this->camps->id]);
+        $summer = CostCenter::query()->where('name', 'Summer camp')->firstOrFail();
+        $this->assertSame($summer->id, $this->camps->refresh()->cost_center_id);
+        $closed2026 = $this->lines('2026');
+        $camps = CostCenter::query()->create(['name' => 'Camps', 'carries' => true]);
+        $assign = app(SeriesCostCenter::class);
+        $preview = $assign->preview($this->camps, $camps);
+        $this->assertSame(['Summer camp', 'Camps', 3, ['lines' => 3, 'income' => 40000, 'expense' => 10000, 'deferred' => 20000]],
+            [$preview['from']->name, $preview['to'], $preview['events'], $preview['sums']]);
+
+        // The form names the old cost centre and asks for the box.
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditEventSeries::class, ['record' => $this->camps->id])->fillForm(['cost_center_id' => $camps->id])
+            ->assertSee('This series books on the cost centre “Summer camp” so far. With the cost centre “Camps”, 3 booking lines of its 3 events in open periods move from “Summer camp” onto it')
+            ->call('save')->assertHasFormErrors(['confirm_move' => 'accepted']);
+        $this->assertSame($summer->id, $this->camps->refresh()->cost_center_id);
+        $stale = EventSeries::query()->findOrFail($this->camps->id); // a second browser: still on "Summer camp"
+        Livewire::test(EditEventSeries::class, ['record' => $this->camps->id])->fillForm(['cost_center_id' => $camps->id, 'confirm_move' => true])
+            ->call('save')->assertHasNoFormErrors();
+        $this->assertSame($camps->id, $this->camps->refresh()->cost_center_id);
+        $this->assertSame([
+            'Food/Camps' => 10000,
+            'Income from events/Camps' => -40000,
+            'Income from events/General' => -5000,
+            'Insurance/General' => 5000,
+            'Prepaid expenses → Accommodation/Camps' => 20000,
+        ], $this->lines('2027'));
+        $this->assertSame($closed2026, $this->lines('2026'));
+        $audit = AuditEvent::query()->where('action', 'event.series_cost_center_assigned')->sole();
+        $this->assertSame(['Summer camp', 'Camps', 3], [$audit->meta['from'] ?? null, $audit->meta['cost_center'] ?? null, $audit->meta['lines'] ?? null]);
+        // The second browser saves the same: the series is read again, nothing moves twice.
+        $this->assertSame([], $assign->assign($stale, $camps, true)['bookings']);
+        // Back through "a new cost centre with the name of the series": that is "Summer camp", which exists – the preview names it.
+        Livewire::test(EditEventSeries::class, ['record' => $this->camps->id])->fillForm(['cost_center_id' => EventSeriesForm::NEW, 'confirm_move' => true])
+            ->assertSee('With the cost centre “Summer camp”, 3 booking lines')->call('save')->assertHasNoFormErrors();
+        $this->assertSame([$summer->id, 1], [$this->camps->refresh()->cost_center_id, CostCenter::query()->where('name', 'Summer camp')->count()]);
         $this->assertBalanced();
     }
 

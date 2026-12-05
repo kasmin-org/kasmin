@@ -537,8 +537,27 @@ gelesen – ein Doppelklick oder zwei Personen gleichzeitig buchen die Zeilen ei
 `event.series_cost_center_assigned` mit den Buchungen. **Name und Kostenstelle werden gemeinsam gespeichert** (Paket 12c, 76B): Der neue
 Name, eine neue Kostenstelle *mit dem Namen der Reihe* und die Umbuchungen sind eine Transaktion – wird das Umbuchen abgelehnt (z. B. kam
 dazwischen eine Zeile dazu und das Häkchen fehlt, oder die Periode wurde inzwischen abgeschlossen), wird nichts gespeichert: Die Reihe
-behält ihren alten Namen, und es bleibt keine neue Kostenstelle zurück. Eine Reihe, die **schon** eine Kostenstelle hat und eine andere bekommt, bucht nichts
-um (ihre Zeilen bleiben, wo sie gebucht wurden). REST: `PATCH /event-series/{id}` mit `cost_center` antwortet mit `422` und der Vorschau
+behält ihren alten Namen, und es bleibt keine neue Kostenstelle zurück.
+
+**Von einer Kostenstelle auf eine andere** (Paket 12c, 73B): Eine Reihe, die **schon** eine Kostenstelle hat und eine andere bekommt,
+macht dasselbe – ihre Zeilen mit Veranstaltung in offenen Perioden auf der **alten** Kostenstelle werden auf die neue umgebucht, nach
+derselben Vorschau und demselben Häkchen (vor 12c wurde nichts umgebucht). Zeilen ohne Veranstaltung, abgeschlossene Perioden und Zeilen
+ihrer Veranstaltungen auf einer dritten Kostenstelle bleiben. Beispiel: *Sommerlager* bucht auf *Sommerlager* und wechselt auf
+*Lager*; im offenen 2027 hat es Erträge 400,00, Verpflegung 100,00 und eine Anzahlung von 200,00 für 2028:
+
+```text
+Veranstaltungsreihe „Sommerlager“ → Bearbeiten → Kostenstelle: „Lager“
+  Diese Reihe bucht bisher auf die Kostenstelle „Sommerlager“. Mit der Kostenstelle „Lager“ werden 3 Buchungszeilen ihrer
+  3 Veranstaltungen in offenen Perioden von „Sommerlager“ darauf umgebucht (Erträge 400,00, Aufwände 100,00, noch abgegrenzte
+  Anzahlungen 200,00). Zeilen auf anderen Kostenstellen und abgeschlossene Perioden bleiben, wie sie sind.
+  [x] Ja, 3 Buchungszeilen auf „Lager“ umbuchen   ── Speichern ──►  eine Buchung „Auf andere Kostenstelle umgebucht“ in 2027:
+        Einnahmen aus Veranst.  Sommerlager +400,00 / Lager −400,00
+        Verpflegung             Sommerlager −100,00 / Lager +100,00
+        Geleistete Anzahlungen  Sommerlager −200,00 / Lager +200,00   (die Anzahlung kommt 2028 auf Lager in das Ergebnis)
+```
+
+Dieselbe Kostenstelle noch einmal bucht nichts um. *Neue Kostenstelle mit dem Namen der Reihe* nimmt die mit diesem Namen, wenn es sie
+gibt (wie das Speichern), und die Vorschau nennt sie. REST: `PATCH /event-series/{id}` mit `cost_center` antwortet mit `422` und der Vorschau
 (`moved`: `lines`, `income`, `expense`, `deferred`), bis `confirm` `true` ist; MCP `update_event_series` mit `confirm`. Scope
 `events:write`, wie beim Löschen einer Reihe.
 

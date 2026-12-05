@@ -54,10 +54,11 @@ class EventSeriesController extends ApiController
     }
 
     /**
-     * Changes the name or the cost centre; while cost centres are used, a series keeps one (as in the form). A series without
-     * a cost centre that gets one (PR2): its booking lines with an event in open periods move from the standard cost centre
-     * onto it – with lines to move only with confirm true, otherwise 422 with the preview (moved: lines, income, expense,
-     * deferred) and nothing changes. The answer names what moved (moved: bookings, lines).
+     * Changes the name or the cost centre; while cost centres are used, a series keeps one (as in the form). A series that gets
+     * another cost centre (PR2; since package 12c, 73B, also from one cost centre to another): its booking lines with an event in
+     * open periods move from the cost centre it booked on (its own, or the standard one) onto the new one – with lines to move
+     * only with confirm true, otherwise 422 with the preview (moved: lines, income, expense, deferred) and nothing changes. The
+     * answer names what moved (moved: bookings, lines).
      */
     public function update(Request $request, int $series): JsonResponse
     {
@@ -69,7 +70,7 @@ class EventSeriesController extends ApiController
         if (EventSeriesForm::shown() && array_key_exists('cost_center_id', $data) && $data['cost_center_id'] === null) {
             throw ValidationException::withMessages(['cost_center' => [self::NEEDS_COST_CENTER]]);
         }
-        $to = isset($data['cost_center_id']) && is_numeric($data['cost_center_id']) && SeriesCostCenter::applies($model) ? CostCenter::query()->whereKey((int) $data['cost_center_id'])->first() : null;
+        $to = isset($data['cost_center_id']) && is_numeric($data['cost_center_id']) && SeriesCostCenter::applies() ? CostCenter::query()->whereKey((int) $data['cost_center_id'])->first() : null;
         $moved = null;
         if ($to !== null) {
             $assign = app(SeriesCostCenter::class);

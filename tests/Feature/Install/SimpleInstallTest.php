@@ -440,8 +440,13 @@ class SimpleInstallTest extends TestCase
             $headers = [];
             for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners start the server late
                 Sleep::usleep(100_000);
-                $page = (string) @file_get_contents($url);
-                $headers = $http_response_header;
+                // The headers from the meta data of the stream: $http_response_header is deprecated since PHP 8.5.
+                $stream = @fopen($url, 'r');
+                if ($stream !== false) {
+                    $page = (string) stream_get_contents($stream);
+                    $headers = array_filter((array) (stream_get_meta_data($stream)['wrapper_data'] ?? []), is_string(...));
+                    fclose($stream);
+                }
             }
             $this->assertStringContainsString('data-newest', $page);
             $this->assertStringContainsString('data-releases-after-database', $page);

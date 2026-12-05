@@ -86,7 +86,7 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
 | `guardian1_name` | alternatively the full name in one field ("First Last") |
 | `guardian2_…` | a second legal guardian, same fields: since 0.44 it becomes an **emergency contact of the child** (name, relation "legal guardian", phone, e-mail address; first name and phone are needed, as for every emergency contact – otherwise the row says *guardian2 is no emergency contact … – left out*), not a person with access – every child has exactly one legal guardian ([Children and their legal guardian](families.md)) |
 | `family` | optional family key: in rows with the same key, legal guardians without e-mail address are recognised by their name as the same person |
-| `groups` | group names, comma-separated (created if missing) |
+| `groups` | group names, comma-separated (created if missing); only groups kept by hand – a group with rules is refused ([below](#groups-with-rules-in-the-column-groups)) |
 | `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Child (associate member)`). A type the person already has or had is not imported again; a running membership of another type ends the day before `membership_start` (a [change of the type](memberships.md#a-change-of-the-type), undone by a rollback); an overlap that cannot be resolved so is a message of the row – a person has one membership on any day |
 | `participations` | past participations: `Event title:role:status;…`, e.g. `Summer camp 2026:child:attended` (the event must exist) |
 | `field:<field>` | a [custom field](person-fields.md), by its internal key, id or name: `field:member_number`, `field:Member since` |
@@ -98,6 +98,19 @@ result names them. While *Use children and legal guardians* is off, rows with le
 message. Imported e-mail addresses count as *not confirmed yet* until the person logs in with one of them for the first time
 ([Login](login.md#confirmed-addresses)); no extra confirmation mail is needed. A person who already has a confirmed login
 address can log in with a further imported one only after confirming it in the portal.
+
+<a id="groups-with-rules-in-the-column-groups"></a>
+**Groups with rules in the column `groups` (package 12c, 62B).** The members of a group *by rules* and of a group of the
+*participants of an event* are calculated by Kasmin ([Groups](groups.md#when-groups-with-rules-are-recalculated)); the import
+cannot put anybody into them. A row that names such a group is **refused** – in the preview and in the import – with a message
+for that row; the other rows are imported. Take the group out of the cell, or make it a group by hand first. Example (*Juniors* is
+a group by rules, *Kitchen team* by hand):
+
+```text
+ row 1  Ivo;Lake;Kitchen team, Juniors → refused: group "Juniors" is a group with rules (by rules): its members are
+                                          calculated, the import cannot add anybody – remove it from groups
+ row 2  Kai;Lake;Kitchen team, Choir   → imported, in "Kitchen team" and the new group "Choir"
+```
 
 Every cell is trimmed: spaces, line breaks and invisible characters at its beginning and end (e.g. a no-break space or the
 byte order mark of a spreadsheet) are removed, text inside it stays ([Data protection → Spaces at the beginning and end of

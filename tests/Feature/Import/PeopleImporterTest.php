@@ -4,6 +4,7 @@ namespace Tests\Feature\Import;
 
 use App\Filament\Pages\ImportPeoplePage;
 use App\Models\Event;
+use App\Models\Group;
 use App\Models\ImportBatch;
 use App\Models\Person;
 use App\Models\Role;
@@ -159,6 +160,34 @@ class PeopleImporterTest extends TestCase
         $this->assertSame([1, 4], [$batch->stats['created'] ?? null, $batch->stats['skipped'] ?? null]);
         $this->assertSame(['Hana'], Person::query()->pluck('first_name')->all());
         $this->assertSame(0, DB::table('guardianships')->count());
+    }
+
+    public function test_a_row_naming_a_group_with_rules_is_refused(): void
+    {
+        // 62B (package 12c): the members of "Juniors" (by rules) and "Camp 2027 participants" (of an event) are calculated, so the
+        // import refuses a row that names one, with a message per row; a group by hand (or a new one) is fine.
+        Group::query()->create(['name' => 'Juniors', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => []]]);
+        $event = Event::query()->firstOrFail();
+        Group::query()->create(['name' => 'Camp 2027 participants', 'kind' => 'event', 'event_id' => $event->id]);
+        Group::query()->create(['name' => 'Kitchen team', 'kind' => 'manual']);
+        $rows = [
+            ['source_id' => '201', 'first_name' => 'Ivo', 'last_name' => 'Lake', 'groups' => 'Kitchen team, Juniors'],
+            ['source_id' => '202', 'first_name' => 'Jo', 'last_name' => 'Lake', 'groups' => ' Camp 2027 participants '],
+            ['source_id' => '203', 'first_name' => 'Kai', 'last_name' => 'Lake', 'groups' => 'Kitchen team, Choir'],
+        ];
+        $plan = app(PeopleImporter::class)->plan($rows, 'test');
+        $this->assertSame(['create' => 1, 'update' => 0, 'error' => 2], $plan['summary']);
+        $this->assertSame(['group "Juniors" is a group with rules (by rules): its members are calculated, the import cannot add anybody – remove it from groups'],
+            $plan['rows'][0]['messages']);
+        $this->assertSame(['group "Camp 2027 participants" is a group with rules (participants of an event): its members are calculated, the import cannot add anybody – remove it from groups'],
+            $plan['rows'][1]['messages']);
+
+        $batch = app(PeopleImporter::class)->import($rows, 'test');
+        $this->assertSame([1, 2], [$batch->stats['created'] ?? null, $batch->stats['skipped'] ?? null]);
+        $this->assertSame([1, 2], array_column(is_array($errors = $batch->stats['errors'] ?? null) ? $errors : [], 'row'));
+        $this->assertSame(['Kai'], Person::query()->pluck('first_name')->all());
+        $this->assertSame(['Choir', 'Kitchen team'], Person::query()->sole()->groups()->orderBy('name')->pluck('name')->all());
+        $this->assertSame(0, DB::table('group_memberships')->whereIn('group_id', Group::query()->where('kind', '!=', 'manual')->pluck('id'))->count());
     }
 
     public function test_the_family_column_only_recognises_the_same_legal_guardians(): void

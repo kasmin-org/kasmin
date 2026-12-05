@@ -855,6 +855,16 @@ class PeopleImporter
                 }
             }
         }
+        // 62B (package 12c): the members of a group with rules (or of the participants of an event) are calculated – a row that
+        // names one is refused, instead of putting the person in by hand until the next recalculation takes it out again.
+        $groups = $row['groups'] ?? '';
+        foreach (array_filter(array_map(trim(...), explode(',', is_string($groups) ? $groups : '')), fn (string $name) => $name !== '') as $name) {
+            $kind = Group::query()->where('name', $name)->value('kind');
+            if ($kind !== null && $kind !== 'manual') {
+                $messages[] = "group \"{$name}\" is a group with rules (".($kind === 'event' ? 'participants of an event' : 'by rules')
+                    .'): its members are calculated, the import cannot add anybody – remove it from groups';
+            }
+        }
         if (! empty($row['membership_type'])) {
             try {
                 if (self::membershipType($row['membership_type']) === null) {

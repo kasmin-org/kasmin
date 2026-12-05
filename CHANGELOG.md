@@ -111,6 +111,10 @@ Decisions of the product owner on the accounting, the imports and the documentat
 - **The bell entry "Bank import … incomplete" becomes unread again when its number changes (16B)** – at the bell of everybody who
   has it, so the new number is counted; the same number keeps it read
   ([bank-reconciliation.md](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
+- **The import refuses a row that names a group with rules in `groups` (62B).** A group *by rules* or of the *participants of an
+  event* is calculated; before, the import put the person in by hand until the next recalculation. Now the row is refused with
+  the message *group "Juniors" is a group with rules …* – in the preview, the import, REST and MCP alike; groups by hand and new
+  groups as before ([import.md](docs/admin/import.md#groups-with-rules-in-the-column-groups)).
 
 ## [0.60.0] - 2026-12-05
 

@@ -9,6 +9,9 @@ name: Release packages
 #   development mode of the installer). Other branches get no package: their pull request tests them.
 # - manual run on develop: the same development release, e.g. after "Update develop after a release" moved develop
 #   (a push with the GITHUB_TOKEN starts no workflow by itself).
+# Package 10: every package and its checksum are signed with minisign (Ed25519) – <zip>.minisig and <zip>.sha256.minisig
+# next to them. The secret key is the secret KASMIN_SIGNING_KEY of the environment "release"; the public key is in
+# config/kasmin.php and installer/kasmin-setup.php. docs/development/signing.md.
 
 on:
   push:
@@ -28,6 +31,9 @@ jobs:
     # A manual run only builds the development release of develop (a tag is released by pushing it).
     if: github.event_name == 'push' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
+    # Package 10: the secrets of the release signatures belong to this environment; its deployment rules allow only develop
+    # and the release tags v* (docs/development/signing.md).
+    environment: release
     steps:
       - uses: actions/checkout@v7
       # A stable release is the merge commit of its pull request on main: pushes to main and tags skip the tests
@@ -100,6 +106,30 @@ jobs:
           php artisan kasmin:requirements > /tmp/pkg/requirements.json || echo '{}' > /tmp/pkg/requirements.json
           cp public/api/openapi.json /tmp/pkg/openapi.json
           cd /tmp/pkg && sha256sum "${name}.zip" > "${name}.zip.sha256"
+      # Package 10: minisign signs the package and its checksum; the trusted comment names the file, so the signature of one
+      # package is never valid for another. Only this step sees the secret key, written to a file of its own that is
+      # deleted at the end. Then the package must verify with the public key of this version (config/kasmin.php) – a
+      # secret key that does not belong to it, or a missing signature once a public key is there, stops the release here.
+      - name: Sign the package
+        env:
+          KASMIN_SIGNING_KEY: ${{ secrets.KASMIN_SIGNING_KEY }}
+          KASMIN_SIGNING_KEY_PASSWORD: ${{ secrets.KASMIN_SIGNING_KEY_PASSWORD }}
+          TAG: ${{ steps.v.outputs.release }}
+        run: |
+          name="kasmin-${TAG}"
+          if [ -n "$KASMIN_SIGNING_KEY" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq minisign > /dev/null
+            key=$(umask 077 && mktemp)
+            trap 'rm -f "$key"' EXIT
+            printf '%s\n' "$KASMIN_SIGNING_KEY" > "$key"
+            for file in "${name}.zip" "${name}.zip.sha256"; do
+              # minisign reads the password from standard input; a key without a password does not ask for one.
+              printf '%s\n' "$KASMIN_SIGNING_KEY_PASSWORD" | minisign -S -s "$key" -m "/tmp/pkg/${file}" -t "timestamp:$(date +%s) file:${file} tag:${TAG}"
+            done
+          else
+            echo "::warning::The secret KASMIN_SIGNING_KEY is missing: the package is not signed."
+          fi
+          php artisan kasmin:release:verify "/tmp/pkg/${name}.zip"
       - name: Release notes
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then

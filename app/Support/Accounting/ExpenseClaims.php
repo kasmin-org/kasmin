@@ -789,8 +789,22 @@ class ExpenseClaims
             if (! is_numeric($to) || ! is_numeric($move)) {
                 return $center;
             }
-            [$center, $after] = [(int) $to, (int) $move];
+            // Only a move away from that cost centre took the line along; one onto it (from another cost centre the series booked
+            // on, review after 0.62.0) left it where it is. A move away leaves nothing there, so the balance after it is zero.
+            [$center, $after] = $this->balanceAfter($line, $period, $center, (int) $move) === 0 ? [(int) $to, (int) $move] : [$center, (int) $move];
         }
+    }
+
+    /** What the lines of the event and account of $line have on a cost centre up to a move – the lines a move adds up (CostCenterMoves::plan). */
+    private function balanceAfter(JournalLine $line, ?Period $period, int $center, int $move): int
+    {
+        $lines = JournalLine::query()->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->where('journal_entries.id', '<=', $move)->whereNotIn('journal_entries.kind', CostCenterMoves::KEPT)
+            ->where('journal_lines.event_id', $line->event_id)->where('journal_lines.account_id', $line->account_id)->where('journal_lines.cost_center_id', $center)
+            ->when($line->deferred_account_id === null, fn ($q) => $q->whereNull('journal_lines.deferred_account_id'), fn ($q) => $q->where('journal_lines.deferred_account_id', $line->deferred_account_id))
+            ->when($period instanceof Period, fn ($q) => $q->whereDate('journal_entries.date', '>=', $period?->starts_on)->whereDate('journal_entries.date', '<=', $period?->ends_on));
+
+        return (int) (clone $lines)->sum('journal_lines.debit_cents') - (int) (clone $lines)->sum('journal_lines.credit_cents');
     }
 
     private function has(ExpenseClaim $claim, string $kind): bool

@@ -31,7 +31,7 @@ final readonly class CostCenterMoves
     public const string KIND = 'cost_center_move';
 
     /** Kinds whose lines are never moved: Kasmin's year-end (only in closed periods anyway) and the opening. */
-    private const array KEPT = ['closing', 'allocation', 'opening'];
+    public const array KEPT = ['closing', 'allocation', 'opening'];
 
     public function __construct(private Journal $journal) {}
 

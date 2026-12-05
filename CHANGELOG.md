@@ -6,6 +6,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **Cancel approval after a series changed its cost centre.** A claim of an event approved by hand on cost centre B while its
+  series booked on A was taken back on A once the series moved from A to B (73B) – the move of the other lines of the event onto
+  B was taken for a move of this line: A ended at −61.70 and B with the claim twice after the new approval. The reversal now
+  follows only moves away from the cost centre the line is on ([expenses.md](docs/admin/expenses.md)).
+
 ## [0.62.0] - 2026-12-05
 
 ### Added

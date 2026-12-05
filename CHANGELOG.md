@@ -152,6 +152,8 @@ date.
   with rules no longer asks the next call of the cron job to go on, which ran such automations (and sent their mails) at every
   call; the normal hourly run goes on. What does not fit into the time of a request still goes to the next call
   ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
+- **"Year since birth" without a birth date offers the last 100 years (40B)** instead of 30, so a vaccination of an adult can be
+  chosen, too ([forms.md](docs/admin/forms.md#year-since-birth)).
 
 ## [0.59.1] - 2026-12-05
 

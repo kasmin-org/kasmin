@@ -153,7 +153,7 @@ einer freien Eingabe gibt es eine Auswahl:
 - **Das Alter** ist das Jahr minus Geburtsjahr – das Alter, das die Person in diesem Jahr erreicht hat (Vincent wurde 2010 drei).
 - **Geprüft:** ein Jahr vom Geburtsjahr bis heute, *unbekannt* oder *nein*. Ein Geburtsdatum in der Zukunft (ein Tippfehler) bietet
   trotzdem dieses Jahr an.
-- **Geburtsdatum unbekannt:** Die Auswahl bietet die letzten 30 Jahre ohne Alter an; die API nimmt jedes Jahr von 1900 bis heute an.
+- **Geburtsdatum unbekannt:** Die Auswahl bietet die letzten 100 Jahre (bis 0.59: 30) ohne Alter an; die API nimmt jedes Jahr von 1900 bis heute an.
 - **Wo:** nur in Personenformularen (*Art: Person*), die die Person kennen; Fragen einer Veranstaltung können den Typ nicht verwenden
   (das Formular bietet ihn nicht an, `PUT /forms/{form}/definition` antwortet 422). In Definitionen und Antworten über REST und MCP
   heißt der Typ `year_since_birth`, der Wert ist ein Text wie `"2010"` (eine Zahl `2010` wird angenommen und als Text gespeichert),

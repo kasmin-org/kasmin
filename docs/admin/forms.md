@@ -148,8 +148,8 @@ tetanus. It offers a choice instead of a free entry:
 - **The age** is the year minus the birth year – the age the person reached in that year (Vincent turned 3 in 2010).
 - **Checked:** a year from the birth year to this year, *unknown* or *no*. A birth date in the future (a typing error)
   still offers this year.
-- **Unknown birth date:** the choice offers the last 30 years without an age; the API accepts any year from 1900 to this
-  year.
+- **Unknown birth date:** the choice offers the last 100 years (up to 0.59: 30) without an age; the API accepts any year
+  from 1900 to this year.
 - **Where:** person forms only (*Kind: Person*), which know the person; questions of an event cannot use it (the builder
   does not offer it, `PUT /forms/{form}/definition` answers 422). In definitions and answers by REST and MCP the type is
   `year_since_birth`, the value a text such as `"2010"` (a number `2010` is accepted and stored as text), `"unknown"` or

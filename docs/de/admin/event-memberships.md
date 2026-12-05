@@ -58,7 +58,8 @@ entsteht daher **nicht, wenn eine andere Mitgliedschaft den ersten Tag abdeckt**
 Veranstaltung, auch einer anderen Art: Wer an denselben Tagen bei zwei Veranstaltungen ist, bekommt eine Mitgliedschaft (und zahlt
 den Beitrag jeder Veranstaltung). **Beginnt während der Veranstaltung eine andere Mitgliedschaft, endet sie am Tag davor** – beim
 Anlegen, beim Verschieben der Veranstaltung und wenn die andere Mitgliedschaft hinzukommt; fällt die andere wieder weg, läuft sie
-wieder bis zum letzten Tag der Veranstaltung. Das Protokoll hält *membership.ended_before_other* mit dem letzten Tag, der anderen
+wieder bis zum letzten Tag der Veranstaltung (bei einer Veranstaltung, die noch nicht begonnen hat – auch wenn die andere die
+Mitgliedschaft einer anderen Veranstaltung ist, die abgesagt oder weggeschoben wird). Das Protokoll hält *membership.ended_before_other* mit dem letzten Tag, der anderen
 Mitgliedschaft und der Veranstaltung fest. Ein Beispiel mit Zahlen:
 
 ```text

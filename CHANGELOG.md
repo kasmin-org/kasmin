@@ -8,6 +8,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **A membership for the duration of an event follows when the membership of another event goes or moves (4B).** A camp
+  whose membership ended the day before the one of a course during the camp kept that last day when the course was cancelled
+  or moved – the person took part in the rest of the camp without a membership. The memberships of events that have not begun
+  now follow, as after a change of a yearly membership ([event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
 - **A short measurement of the cron budget from before 0.61 is measured again an hour after it (9B).** After the update from
   0.60, a single measurement below 20 seconds lost its red line but had no new measurement planned: it waited for the daily one
   (up to a day), and the system status said *Kasmin measures again at* the current time on every call. It is now measured an

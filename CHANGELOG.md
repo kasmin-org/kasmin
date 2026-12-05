@@ -129,6 +129,9 @@ Decisions of the product owner on memberships, installation, the cron job and lo
   `SchemaGuard::status()` has the new state `unreachable` (also in `kasmin:status`); `kasmin:install`, `kasmin:upgrade` and the
   start of the container stop with a message. No mail to the administrators
   ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
+- **The confirmation mail of a sign-up through the API names the host (30B).** Without a code its subject is now *Confirmation
+  link for demo.example.org* / *Bestätigungs-Link für demo.example.org* (before: *Please confirm your registration –
+  &lt;organisation&gt;*), like the mail with a code ([registration.md](docs/admin/registration.md#confirming-a-sign-up-legal-guardians)).
 
 ## [0.59.1] - 2026-12-05
 

@@ -223,9 +223,15 @@ class SignUpConfirmationTest extends TestCase
 
     public function test_a_sign_up_through_the_api_has_no_code(): void
     {
-        $mail = new ConfirmSignUpMail('Robin Example', route('register.confirm', 'x'), 3);
+        config(['app.url' => 'https://demo-en.example.org']);
+        $mail = new ConfirmSignUpMail('Robin Example', MailLinks::route('register.confirm', 'x'), 3);
         $this->assertStringNotContainsString('data-login-code', $mail->render());
         $this->assertStringNotContainsString('code', strtolower($mail->envelope()->subject ?? ''));
+        // 30B: the subject names the host, as the one with a code does.
+        $this->assertSame('Confirmation link for demo-en.example.org', $mail->envelope()->subject);
+        app()->setLocale('de');
+        $this->assertSame('Bestätigungs-Link für demo-en.example.org', $mail->envelope()->subject);
+        app()->setLocale('en');
         $this->assertNull(app(LoginLinks::class)->issue(self::loginAddress(Person::factory()->create(), 'x@example.org'))['code']);
     }
 }

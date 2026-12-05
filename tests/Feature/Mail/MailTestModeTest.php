@@ -58,13 +58,35 @@ class MailTestModeTest extends TestCase
         $this->get('/admin')->assertSee('Test mode: all mails go to test@example.org.');
         $this->assertSame(['warning', 'test@example.org'], collect(app(SystemStatus::class)->checks())->where('key', 'test_mode')->map(fn ($c) => [$c['status'], $c['detail']])->first());
 
-        // Off: the address is no longer used (and not kept), no bar, no warning.
+        // Off: the address is no longer used (only remembered for switching it on again, 46B), no bar, no warning.
         Livewire::test(EditMailAccount::class, ['record' => $this->account->id])->assertFormSet(['mail_test_mode' => true, 'mail_test_address' => 'test@example.org'])
             ->fillForm(['mail_test_mode' => false])->assertFormFieldHidden('mail_test_address')->call('save')->assertHasNoFormErrors();
         $this->assertNull(Sender::testAddress());
         $this->assertSame('', Settings::get('mail_test_address'));
         $this->get('/admin')->assertDontSee('Test mode: all mails go to');
         $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'test_mode'));
+    }
+
+    /** 46B: switched off, the address is remembered: switching on again offers it; it is not used while off. */
+    public function test_the_address_is_remembered_when_the_test_mode_is_switched_off(): void
+    {
+        Livewire::test(EditMailAccount::class, ['record' => $this->account->id])
+            ->fillForm(['from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'mail_test_mode' => true, 'mail_test_address' => 'test@example.org'])
+            ->call('save')->assertHasNoFormErrors();
+        Livewire::test(EditMailAccount::class, ['record' => $this->account->id])->fillForm(['mail_test_mode' => false])->call('save')->assertHasNoFormErrors();
+        $this->assertNull(Sender::testAddress());
+        $this->get('/admin')->assertDontSee('Test mode: all mails go to');
+
+        Livewire::test(EditMailAccount::class, ['record' => $this->account->id])->assertFormSet(['mail_test_mode' => false, 'mail_test_address' => 'test@example.org'])
+            ->fillForm(['mail_test_mode' => true])->assertFormFieldVisible('mail_test_address')->assertFormSet(['mail_test_address' => 'test@example.org'])
+            ->call('save')->assertHasNoFormErrors();
+        $this->assertSame('test@example.org', Sender::testAddress());
+
+        // Another address is the one remembered next time.
+        Livewire::test(EditMailAccount::class, ['record' => $this->account->id])->fillForm(['mail_test_address' => 'other@example.org'])->call('save');
+        Livewire::test(EditMailAccount::class, ['record' => $this->account->id])->fillForm(['mail_test_mode' => false])->call('save');
+        Livewire::test(EditMailAccount::class, ['record' => $this->account->id])->assertFormSet(['mail_test_mode' => false, 'mail_test_address' => 'other@example.org']);
+        $this->assertNull(Sender::testAddress());
     }
 
     public function test_an_address_stored_before_is_the_toggle_switched_on(): void

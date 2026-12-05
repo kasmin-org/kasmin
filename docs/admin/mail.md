@@ -229,7 +229,9 @@ you can read that mailbox, otherwise nobody can log in.
  Send everything to: [ test@example.org        ]   ← only while on; required, a valid address
 ```
 
-- Switching it off and saving ends the test mode at once; the address is not kept (type it again when you switch it on).
+- Switching it off and saving ends the test mode at once; no mail goes to the address any more, but Kasmin **remembers** it
+  (since package 12b): switched on again, the field shows the address used last, e.g. *test@example.org* – change it or save.
+  Only administrators see it.
 - An address set before the update (in the global settings or with `KASMIN_MAIL_TEST_ADDRESS`) is the toggle switched on with
   that address – nothing to do.
 - Changes are written to the audit log (*settings changed*, section *mail*, with the old and the new address).

@@ -233,7 +233,9 @@ sich niemand anmelden.
  Alles senden an: [ test@example.org        ]   ← nur wenn an; Pflicht, eine gültige Adresse
 ```
 
-- Ausschalten und speichern beendet den Testmodus sofort; die Adresse wird nicht aufbewahrt (beim Einschalten neu eintragen).
+- Ausschalten und speichern beendet den Testmodus sofort; an die Adresse geht keine Mail mehr, aber Kasmin **merkt** sie sich
+  (seit Paket 12b): Wieder eingeschaltet, zeigt das Feld die zuletzt verwendete Adresse, z. B. *test@example.org* – ändern oder
+  speichern. Nur Administrator:innen sehen sie.
 - Eine vor dem Update eingetragene Adresse (in den globalen Einstellungen oder mit `KASMIN_MAIL_TEST_ADDRESS`) ist der
   eingeschaltete Schalter mit dieser Adresse – nichts zu tun.
 - Änderungen stehen im Änderungsprotokoll (*Einstellungen geändert*, Bereich *mail*, mit alter und neuer Adresse).

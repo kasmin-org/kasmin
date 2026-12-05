@@ -134,6 +134,14 @@ Decisions of the product owner on the accounting, the imports and the documentat
   (the account stays), so the new approval books on the cost centre of the series as it is now – e.g. after the series got its own;
   a claim without an event keeps its cost centre ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
 
+### Documentation (package 12c)
+
+- **A mail server stored "without the test" that is wrong – the way out (24A).** The installation guide names the table
+  `mail_accounts` and its columns (`smtp_host`, `smtp_port`, `smtp_encryption`, `smtp_username`), the sender in `sender_profiles`,
+  what to do with a wrong (encrypted) password, when installing again with the set-up script works (empty folder and empty
+  database) and `kasmin:login-link` for a command line
+  ([installation.md](docs/admin/installation.md#a-mail-server-stored-without-the-test-is-wrong)).
+
 ## [0.60.0] - 2026-12-05
 
 ### Added

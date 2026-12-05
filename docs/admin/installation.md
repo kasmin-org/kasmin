@@ -304,11 +304,45 @@ nobody can log in yet:
 
   For STARTTLS on port 587: `MAIL_SCHEME=smtp` and `MAIL_PORT=587`. Then request the login link again and, once logged in,
   enter the mail server under *E-mail sending* (the lines of `.env` are not needed any more).
-- The mail server was stored *without the test* and is wrong: the stored mail account counts before `.env`. In the database
-  administration of your hoster (e.g. phpMyAdmin) correct the columns `smtp_host`, `smtp_port`, `smtp_encryption` (`ssl` or
-  `tls`) and `smtp_username` of the table `mail_accounts`. The password is stored encrypted and cannot be typed there: if it
-  is wrong, delete the rows of `sender_profiles` and then of `mail_accounts` (there is only one of each after the
-  installation) and use the lines of `.env` above.
+- The mail server was stored *without the test* and is wrong: see the next section.
+
+<a id="a-mail-server-stored-without-the-test-is-wrong"></a>
+**A mail server stored without the test is wrong – the way out.** The login link does not arrive, and nobody can log in to
+correct it under *E-mail sending*. The stored mail account counts **before** `.env`, so lines in `.env` alone change nothing. Three
+ways, from the smallest:
+
+1. **Correct it in the database** – the database administration of your hoster (usually **phpMyAdmin**; the access is in the
+   customer area of the hoster, with the database user of `.env`). Table **`mail_accounts`** (one row after the installation):
+
+   | Column | Value |
+   |---|---|
+   | `smtp_host` | the mail server, e.g. `smtp.example.org` |
+   | `smtp_port` | `465` (SSL/TLS) or `587` (STARTTLS) |
+   | `smtp_encryption` | `ssl` for 465, `tls` for 587 – nothing else |
+   | `smtp_username` | the user name of the mailbox, usually its address |
+
+   The sender address is in the table **`sender_profiles`**, column `from_address` (with *Sender address rejected*: the address of
+   the mailbox). Then request the login link again on the login page: a mail that failed is tried at most 5 times (after 2, 4, 8 and
+   16 minutes), and its link may have expired by then.
+2. **The password is wrong** (*535 Authentication failed*): it is stored **encrypted** (column `smtp_password`, with the key of
+   `.env`) and cannot be typed in phpMyAdmin. Delete the row of `sender_profiles` first and then the row of `mail_accounts` (in this
+   order: a sender belongs to an account), put the lines of `.env` above in with the right password and request the login link
+   again. Kasmin then sends with `.env`; after the login enter the mail server under *E-mail sending* (with its test) and remove the
+   lines from `.env`.
+3. **Install again with the set-up script** – only right after the installation, while nothing is stored yet: the script only
+   unpacks into an **empty** folder, and `/install` only installs into an **empty** database. Delete all files of the folder of
+   Kasmin by FTP and all tables of its database (phpMyAdmin: select all tables → *Drop*), upload `kasmin-setup.php` again and enter
+   the mail server there – the script checks it (login and a test mail) before it downloads anything.
+
+```text
+login link does not arrive ──► mail server stored "without the test"
+   ├─ host, port, encryption, user or sender wrong ──► phpMyAdmin: mail_accounts / sender_profiles ──► request the link again
+   ├─ password wrong ──► delete sender_profiles, then mail_accounts ──► .env lines ──► request the link again
+   └─ nothing stored yet ──► empty folder + empty database ──► kasmin-setup.php again (it tests the mail server)
+```
+
+With a command line (e.g. the [container](docker.md)) `php artisan kasmin:login-link admin@example.org` prints a login link
+without any mail, and the mail server is corrected under *E-mail sending* after the login.
 
 ## With Docker
 

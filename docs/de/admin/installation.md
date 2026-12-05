@@ -318,11 +318,47 @@ niemand anmelden:
 
   Für STARTTLS auf Port 587: `MAIL_SCHEME=smtp` und `MAIL_PORT=587`. Fordern Sie dann den Anmeldelink erneut an und tragen Sie
   den Mailserver nach der Anmeldung unter *E-Mail-Versand* ein (die Zeilen in `.env` braucht es dann nicht mehr).
-- Der Mailserver wurde *ohne Prüfung* gespeichert und ist falsch: Das gespeicherte Mailkonto zählt vor `.env`. Korrigieren Sie
-  in der Datenbank-Verwaltung Ihres Hostings (z. B. phpMyAdmin) die Spalten `smtp_host`, `smtp_port`, `smtp_encryption`
-  (`ssl` oder `tls`) und `smtp_username` der Tabelle `mail_accounts`. Das Passwort ist verschlüsselt gespeichert und lässt
-  sich dort nicht eintippen: Ist es falsch, löschen Sie die Zeilen von `sender_profiles` und danach von `mail_accounts` (nach
-  der Installation gibt es je eine) und verwenden Sie die Zeilen in `.env` wie oben.
+- Der Mailserver wurde *ohne Prüfung* gespeichert und ist falsch: siehe den nächsten Abschnitt.
+
+<a id="ein-ohne-prüfung-gespeicherter-mailserver-ist-falsch"></a>
+**Ein ohne Prüfung gespeicherter Mailserver ist falsch – der Ausweg.** Der Anmeldelink kommt nicht an, und niemand kann sich
+anmelden, um ihn unter *E-Mail-Versand* zu korrigieren. Das gespeicherte Mailkonto zählt **vor** `.env`, Zeilen in `.env` allein
+ändern also nichts. Drei Wege, vom kleinsten an:
+
+1. **In der Datenbank korrigieren** – in der Datenbank-Verwaltung Ihres Hostings (meist **phpMyAdmin**; der Zugang steht im
+   Kundenbereich des Hostings, mit dem Datenbank-Benutzer aus `.env`). Tabelle **`mail_accounts`** (nach der Installation eine
+   Zeile):
+
+   | Spalte | Wert |
+   |---|---|
+   | `smtp_host` | der Mailserver, z. B. `smtp.example.org` |
+   | `smtp_port` | `465` (SSL/TLS) oder `587` (STARTTLS) |
+   | `smtp_encryption` | `ssl` für 465, `tls` für 587 – sonst nichts |
+   | `smtp_username` | der Benutzername des Postfachs, meist seine Adresse |
+
+   Die Absenderadresse steht in der Tabelle **`sender_profiles`**, Spalte `from_address` (bei *Sender address rejected*: die
+   Adresse des Postfachs). Fordern Sie danach auf der Anmeldeseite den Anmeldelink erneut an: Eine fehlgeschlagene Mail wird
+   höchstens 5-mal versucht (nach 2, 4, 8 und 16 Minuten), und ihr Link kann bis dahin abgelaufen sein.
+2. **Das Passwort ist falsch** (*535 Authentication failed*): Es ist **verschlüsselt** gespeichert (Spalte `smtp_password`, mit dem
+   Schlüssel aus `.env`) und lässt sich in phpMyAdmin nicht eintippen. Löschen Sie zuerst die Zeile von `sender_profiles` und danach
+   die von `mail_accounts` (in dieser Reihenfolge: ein Absender gehört zu einem Konto), tragen Sie die Zeilen in `.env` wie oben mit
+   dem richtigen Passwort ein und fordern Sie den Anmeldelink erneut an. Kasmin verschickt dann mit `.env`; tragen Sie nach der
+   Anmeldung den Mailserver unter *E-Mail-Versand* ein (mit seiner Prüfung) und entfernen Sie die Zeilen aus `.env`.
+3. **Mit dem Setup-Skript neu installieren** – nur gleich nach der Installation, solange noch nichts gespeichert ist: Das Skript
+   entpackt nur in einen **leeren** Ordner, und `/install` installiert nur in eine **leere** Datenbank. Löschen Sie per FTP alle
+   Dateien im Ordner von Kasmin und alle Tabellen seiner Datenbank (phpMyAdmin: alle Tabellen auswählen → *Löschen*), laden Sie
+   `kasmin-setup.php` erneut hoch und tragen Sie dort den Mailserver ein – das Skript prüft ihn (Anmeldung und Testmail), bevor es
+   etwas herunterlädt.
+
+```text
+Anmeldelink kommt nicht an ──► Mailserver „ohne Prüfung“ gespeichert
+   ├─ Server, Port, Verschlüsselung, Benutzer oder Absender falsch ──► phpMyAdmin: mail_accounts / sender_profiles ──► Link erneut anfordern
+   ├─ Passwort falsch ──► sender_profiles, dann mail_accounts löschen ──► Zeilen in .env ──► Link erneut anfordern
+   └─ noch nichts gespeichert ──► leerer Ordner + leere Datenbank ──► kasmin-setup.php erneut (prüft den Mailserver)
+```
+
+Mit einer Kommandozeile (z. B. im [Container](docker.md)) gibt `php artisan kasmin:login-link admin@example.org` einen
+Anmeldelink ohne Mail aus, und der Mailserver wird nach der Anmeldung unter *E-Mail-Versand* korrigiert.
 
 ## Mit Docker
 

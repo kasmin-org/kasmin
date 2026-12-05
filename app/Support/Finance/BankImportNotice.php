@@ -26,6 +26,16 @@ class BankImportNotice
         return 'bank_import:'.hash('sha256', hash_file('sha256', $path).'|'.($account ?? ''));
     }
 
+    /**
+     * "Done" (65B, package 12c): the person removes its own entry – e.g. the bank's export was made again (another file) and
+     * imported completely, so the first file will never be finished. Only an entry of this topic and of this person; the entries
+     * of the others stay. Removing it twice (a double click) removes it once.
+     */
+    public static function dismiss(Person $person, int $id): bool
+    {
+        return NotificationEvent::query()->whereKey($id)->where('person_id', $person->id)->where('topic', self::TOPIC)->delete() > 0;
+    }
+
     /** After an upload: $remaining rows of the file are still to do (0: the file is complete). */
     public function record(string $ref, int $remaining, ?Person $person): void
     {

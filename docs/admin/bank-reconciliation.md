@@ -151,8 +151,16 @@ it in its count – also for who did not upload this time.
 Stored is **only the number** and a fingerprint of the file with its bank account (a SHA-256 hash, to recognise the same
 file again; it cannot be turned back into the file) – no line, amount, name, IBAN or file name. "The same file" means the
 same bytes: an export of the bank made again (e.g. one more day) is another file – import it completely, and the old
-entry stays until the first file is done or the entry is read and forgotten (the bell shows the latest eight entries). The
-same file as the statement of another bank account is another import with an entry of its own.
+entry stays until the first file is done. Then remove it with **Done** next to the entry (package 12c, 65B), at the bell or on
+*Notifications*: it removes **your** entry only – who else has it keeps theirs –, and a later upload of the first file that is
+still incomplete brings it back. The same file as the statement of another bank account is another import with an entry of
+its own.
+
+```text
+ 03/12 export 1 (1–31 Dec), stops: 1,750 missing → bell: "Bank import of 03/12/2026 incomplete, 1,750 rows missing" [Done]
+ 04/12 export 2 (1 Dec–1 Jan), imported completely → export 1 will never be finished
+       Ada clicks [Done]                            → the entry is gone at the bell of Ada (Toni's stays until he clicks)
+```
 
 ## 3. How Kasmin matches – from certain to suggestion
 

@@ -6,6 +6,7 @@ use App\Filament\Pages\NotificationsPage;
 use App\Models\NotificationEvent;
 use App\Models\Person;
 use App\Models\PrintJob;
+use App\Support\Finance\BankImportNotice;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\PrintJobs;
 use Illuminate\View\View;
@@ -34,6 +35,15 @@ class NotificationBell extends Component
         $person = auth()->user();
         if ($person instanceof Person) {
             Notifier::unread($person)->update(['read_at' => now()]);
+        }
+    }
+
+    /** "Done" at an entry of an incomplete bank import (65B): removes the person's own entry. */
+    public function dismiss(int $id): void
+    {
+        $person = auth()->user();
+        if ($person instanceof Person) {
+            BankImportNotice::dismiss($person, $id);
         }
     }
 

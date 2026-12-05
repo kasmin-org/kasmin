@@ -94,6 +94,13 @@ date.
 Decisions of the product owner on the accounting, the imports and the documentation (15B, 16B, 24A, 35A, 62B, 65B, 69A, 71B,
 73B, 74B, 76B, 78B).
 
+### Added (package 12c)
+
+- **"Done" at the bell entry "Bank import … incomplete" (65B).** At the bell and on *Notifications*: removes the own entry – e.g.
+  when the bank's export was made again and imported completely, so the first file is never finished. The entries of others stay;
+  a later incomplete upload of the same file brings it back
+  ([bank-reconciliation.md](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
+
 ### Changed (package 12c)
 
 - **Downloads of invoices, documents and letters through REST and MCP are in the audit log (15B).** `GET /invoices/{id}/pdf`

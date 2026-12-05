@@ -6,6 +6,7 @@ use App\Models\NotificationEvent;
 use App\Models\NotificationSubscription;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\Finance\BankImportNotice;
 use App\Support\Mail\Notifier;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -73,6 +74,12 @@ class NotificationsPage extends Page
             $subscription->fill(['frequency' => $frequency, 'last_sent_at' => $subscription->last_sent_at ?? now()])->save();
         }
         Notification::make()->title(__('admin.settings.saved'))->success()->send();
+    }
+
+    /** "Done" at an entry of an incomplete bank import (65B): removes the person's own entry. */
+    public function dismiss(int $id): void
+    {
+        BankImportNotice::dismiss($this->user(), $id);
     }
 
     /** @return array<string, mixed> */

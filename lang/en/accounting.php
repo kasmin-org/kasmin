@@ -624,6 +624,8 @@ return [
         'import_hint_invoices' => 'CSV or Excel export of the bank account. Incoming payments are matched with invoices; outgoing ones (negative amounts) are skipped. A file imported again is recognised. The file is deleted afterwards.',
         'import_hint' => 'CSV or Excel export of the bank account. Incoming payments are matched with invoices; outgoing ones (negative amounts) with the payouts already booked – see Accounting → Outgoing payments. Duplicate rows are detected. The file is deleted afterwards.',
         'import_account' => 'Bank account',
+        'bell_done' => 'Done',
+        'bell_done_label' => 'Done: remove the entry “:summary”',
         'bell_incomplete' => '{1} Bank import of :date incomplete, 1 row missing – import the same file again|[2,*] Bank import of :date incomplete, :count rows missing – import the same file again',
         // Q29: an outgoing line not matched yet is booked on "Unclear payments" and back once it is matched, booked or ignored.
         'entry' => ['unclear' => 'Outgoing payment of the statement, not matched yet', 'cleared' => 'Outgoing payment matched', 'ignored' => 'Outgoing payment ignored'],

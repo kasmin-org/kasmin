@@ -17,6 +17,10 @@
                     <span style="opacity:.7">{{ $item->created_at->isoFormat('L LT') }}</span><br>
                     @if ($item->url)<a class="underline" href="{{ $item->url }}">{{ $item->summary }}</a>@else{{ $item->summary }}@endif
                     @if ($item->read_at === null)<span class="sr-only">{{ __('letters.bell.new') }}</span>@endif
+                    @if ($item->topic === \App\Support\Finance\BankImportNotice::TOPIC)
+                        <button type="button" class="ms-1 rounded px-1.5 text-xs font-semibold ring-1 ring-gray-950/10 hover:bg-gray-100 dark:ring-white/20 dark:hover:bg-white/5"
+                                wire:click="dismiss({{ $item->id }})" wire:loading.attr="disabled" aria-label="{{ __('accounting.bank.bell_done_label', ['summary' => $item->summary]) }}">{{ __('accounting.bank.bell_done') }}</button>
+                    @endif
                 </li>
             @empty
                 <li style="opacity:.7">{{ __('letters.bell.empty') }}</li>

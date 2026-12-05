@@ -624,6 +624,8 @@ return [
         'import_hint_invoices' => 'CSV- oder Excel-Export des Bankkontos. Eingänge werden Rechnungen zugeordnet, Ausgänge (negative Beträge) übersprungen. Eine Datei, die noch einmal importiert wird, wird erkannt. Die Datei wird danach gelöscht.',
         'import_hint' => 'CSV- oder Excel-Export des Bankkontos. Eingänge werden Rechnungen zugeordnet, Ausgänge (negative Beträge) den schon gebuchten Auszahlungen – siehe Buchhaltung → Zahlungsausgänge. Doppelte Zeilen werden erkannt. Die Datei wird danach gelöscht.',
         'import_account' => 'Bankkonto',
+        'bell_done' => 'Erledigt',
+        'bell_done_label' => 'Erledigt: Eintrag „:summary“ entfernen',
         'bell_incomplete' => '{1} Bankimport vom :date unvollständig, 1 Zeile fehlt – dieselbe Datei noch einmal importieren|[2,*] Bankimport vom :date unvollständig, :count Zeilen fehlen – dieselbe Datei noch einmal importieren',
         // Q29: ein Ausgang, der noch nicht zugeordnet ist, steht auf „Ungeklärte Zahlungen“, bis er zugeordnet, gebucht oder ignoriert ist.
         'entry' => ['unclear' => 'Ausgang laut Kontoauszug, noch nicht zugeordnet', 'cleared' => 'Ausgang zugeordnet', 'ignored' => 'Ausgang ignoriert'],

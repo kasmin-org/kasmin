@@ -14,20 +14,6 @@ All notable changes to Kasmin are documented in this file. The format is based o
   a credit with a refund proposal; with open invoices it needs *Finance: edit*. REST/MCP: `cancel_registrations` (with open
   invoices also `finance:write`), the answer names `registrations_cancelled` and `invoices_cancelled`
   ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
-- **The mail test mode remembers its address when it is switched off (46B).** Switched on again, the field shows the address used
-  last (new setting `mail_test_address_last`, administrators only); while off no mail goes there
-  ([mail.md](docs/admin/mail.md#test-mode)).
-- **"Does not apply" also for forms only for children or only for adults (61B).** The person page and the API (`status_text`) say
-  *Does not apply* when such a form never was meant for the person (an adult never with a legal guardian, a child for a form for
-  adults) and *No longer needed* when it was once (an ended guardianship, or answers to the form)
-  ([forms.md](docs/admin/forms.md#for-children-for-adults-or-for-everybody)).
-
-### Added (package 12b)
-
-- **The age as of today next to the birth date.** The form and the page of a person in the administration, *Add a child* and the
-  page of a child in the portal and the public forms that ask for the date of birth show *Age today: 10 years* below the date –
-  at once while it is chosen (a small script; Alpine in the administration), without JavaScript after sending the form. A date in
-  the future shows *This date is in the future – please check it.* instead ([registration.md](docs/admin/registration.md#person-page)).
 - **Address labels: one per address (review 0.36, B3).** New switch *Merge address labels – one per address* (with a help button
   to the docs) for the labels of people and groups: people at the same address share one label with all names, a child's label
   goes to its legal guardian. REST `GET /labels` and MCP `download_labels` take `merge`; labels of letters stay one per letter
@@ -173,6 +159,20 @@ date.
   with a hint to `POST /api/v1/events/{id}/cancel`, MCP `update_event` the same (`cancel_event`) – so the people registered are
   told and the deposits asked about. A cancelled event keeps its status when saved; another status reinstates it as before
   ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+- **The mail test mode remembers its address when it is switched off (46B).** Switched on again, the field shows the address used
+  last (new setting `mail_test_address_last`, administrators only); while off no mail goes there
+  ([mail.md](docs/admin/mail.md#test-mode)).
+- **"Does not apply" also for forms only for children or only for adults (61B).** The person page and the API (`status_text`) say
+  *Does not apply* when such a form never was meant for the person (an adult never with a legal guardian, a child for a form for
+  adults) and *No longer needed* when it was once (an ended guardianship, or answers to the form)
+  ([forms.md](docs/admin/forms.md#for-children-for-adults-or-for-everybody)).
+
+### Added (package 12b)
+
+- **The age as of today next to the birth date.** The form and the page of a person in the administration, *Add a child* and the
+  page of a child in the portal and the public forms that ask for the date of birth show *Age today: 10 years* below the date –
+  at once while it is chosen (a small script; Alpine in the administration), without JavaScript after sending the form. A date in
+  the future shows *This date is in the future – please check it.* instead ([registration.md](docs/admin/registration.md#person-page)).
 
 ## [0.59.1] - 2026-12-05
 

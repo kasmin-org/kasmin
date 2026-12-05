@@ -6,6 +6,44 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Changed
+
+- **A change of the membership type owes no joining fee (3B).** Whenever a yearly membership runs on the day before the new
+  first day – the one that ends now, or one that ended that day – the new membership owes no joining fee, whatever the form,
+  REST `joining_fee` or MCP say; the person page says so. Same on every way in (person page, REST/MCP, application form, import,
+  automations). A new entry (no yearly membership on the day before) owes it as before
+  ([memberships.md](docs/admin/memberships.md#a-change-of-the-type)).
+- **A membership for the duration of an event ends the day before another membership begins during the event (4B).** When it is
+  made, when the event is moved and when the other membership is added – with the audit entry `membership.ended_before_other`;
+  without the other membership it runs to the last day again. Before, it was not made at all, or (event moved) overlapped. The
+  update ends the older overlaps of this kind the same way and names the number in the report of the update; the system status
+  lists only the remaining other overlaps ([event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
+- **The set-up script checks the database before it asks GitHub (5B).** In the 60 minutes after the upload (no access code)
+  the page no longer loads the release list when it is opened: it offers *Newest version*, checks the database first (local,
+  it answers, InnoDB, version) and only then loads the list – a wrong password or a database that does not answer never leads
+  to a request to GitHub, so a stranger cannot use up the 60 requests per hour of the shared IP address. Once the database has
+  answered, the session keeps it for the rest of the 60 minutes and shows the full list
+  ([installation.md](docs/admin/installation.md#the-release-list-and-the-limit-of-github)).
+- **One measurement of the cron job below 20 s is measured again an hour later (9B).** Only when the second measurement is below
+  20 s too does the system status show the red line *the hoster stops calls too early* and the administrators get the
+  notification with its mail; until then the line *Cron job: time budget* names the short measurement and the time of the next
+  one (audit `system.cron_budget_short_once`). The daily measurement does not come earlier
+  ([hosting.md](docs/admin/hosting.md#a-hoster-that-stops-calls-before-20-seconds)).
+- **"Log in here instead" only in the browser that asked for the login (19B).** A login link opened where somebody else is logged
+  in offers the switch only when the login mail was requested (or the sign-up made) in this very browser; a link asked for in
+  another browser, one made by the administration and the long links of other mails (limited logins) never switch – the page says
+  *Log out first*, and a POST of the switch is refused (audit `login.switch_refused`)
+  ([login.md](docs/admin/login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
+- **A database that does not answer is no empty database (26B).** A connection error or a wrong password no longer sends every
+  visitor to `/install`: the pages show *Database currently not reachable* (status 503, `Retry-After: 60`, German and English,
+  reloads every minute), the API answers 503; only a database that answers and is empty leads to the installer.
+  `SchemaGuard::status()` has the new state `unreachable` (also in `kasmin:status`); `kasmin:install`, `kasmin:upgrade` and the
+  start of the container stop with a message. No mail to the administrators
+  ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
+- **The confirmation mail of a sign-up through the API names the host (30B).** Without a code its subject is now *Confirmation
+  link for demo.example.org* / *Bestätigungs-Link für demo.example.org* (before: *Please confirm your registration –
+  &lt;organisation&gt;*), like the mail with a code ([registration.md](docs/admin/registration.md#confirming-a-sign-up-legal-guardians)).
+
 ## [0.60.0] - 2026-12-05
 
 ### Added
@@ -92,48 +130,6 @@ All notable changes to Kasmin are documented in this file. The format is based o
   and open invoices once, when it opens, and keeps the numbers with the dialog; before, every keystroke in the live field
   counted them again (slow with several hundred registrations). Cancelling still counts again and tells who is registered
   then.
-
-<!-- package 12a decisions -->
-
-Decisions of the product owner on memberships, installation, the cron job and logging in (3B, 4B, 5B, 9B, 19B, 26B, 30B).
-
-### Changed (package 12a)
-
-- **A change of the membership type owes no joining fee (3B).** Whenever a yearly membership runs on the day before the new
-  first day – the one that ends now, or one that ended that day – the new membership owes no joining fee, whatever the form,
-  REST `joining_fee` or MCP say; the person page says so. Same on every way in (person page, REST/MCP, application form, import,
-  automations). A new entry (no yearly membership on the day before) owes it as before
-  ([memberships.md](docs/admin/memberships.md#a-change-of-the-type)).
-- **A membership for the duration of an event ends the day before another membership begins during the event (4B).** When it is
-  made, when the event is moved and when the other membership is added – with the audit entry `membership.ended_before_other`;
-  without the other membership it runs to the last day again. Before, it was not made at all, or (event moved) overlapped. The
-  update ends the older overlaps of this kind the same way and names the number in the report of the update; the system status
-  lists only the remaining other overlaps ([event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
-- **The set-up script checks the database before it asks GitHub (5B).** In the 60 minutes after the upload (no access code)
-  the page no longer loads the release list when it is opened: it offers *Newest version*, checks the database first (local,
-  it answers, InnoDB, version) and only then loads the list – a wrong password or a database that does not answer never leads
-  to a request to GitHub, so a stranger cannot use up the 60 requests per hour of the shared IP address. Once the database has
-  answered, the session keeps it for the rest of the 60 minutes and shows the full list
-  ([installation.md](docs/admin/installation.md#the-release-list-and-the-limit-of-github)).
-- **One measurement of the cron job below 20 s is measured again an hour later (9B).** Only when the second measurement is below
-  20 s too does the system status show the red line *the hoster stops calls too early* and the administrators get the
-  notification with its mail; until then the line *Cron job: time budget* names the short measurement and the time of the next
-  one (audit `system.cron_budget_short_once`). The daily measurement does not come earlier
-  ([hosting.md](docs/admin/hosting.md#a-hoster-that-stops-calls-before-20-seconds)).
-- **"Log in here instead" only in the browser that asked for the login (19B).** A login link opened where somebody else is logged
-  in offers the switch only when the login mail was requested (or the sign-up made) in this very browser; a link asked for in
-  another browser, one made by the administration and the long links of other mails (limited logins) never switch – the page says
-  *Log out first*, and a POST of the switch is refused (audit `login.switch_refused`)
-  ([login.md](docs/admin/login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
-- **A database that does not answer is no empty database (26B).** A connection error or a wrong password no longer sends every
-  visitor to `/install`: the pages show *Database currently not reachable* (status 503, `Retry-After: 60`, German and English,
-  reloads every minute), the API answers 503; only a database that answers and is empty leads to the installer.
-  `SchemaGuard::status()` has the new state `unreachable` (also in `kasmin:status`); `kasmin:install`, `kasmin:upgrade` and the
-  start of the container stop with a message. No mail to the administrators
-  ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
-- **The confirmation mail of a sign-up through the API names the host (30B).** Without a code its subject is now *Confirmation
-  link for demo.example.org* / *Bestätigungs-Link für demo.example.org* (before: *Please confirm your registration –
-  &lt;organisation&gt;*), like the mail with a code ([registration.md](docs/admin/registration.md#confirming-a-sign-up-legal-guardians)).
 
 ## [0.59.1] - 2026-12-05
 

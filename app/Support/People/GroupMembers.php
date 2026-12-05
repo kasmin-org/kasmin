@@ -107,14 +107,30 @@ class GroupMembers
         return collect($ordered);
     }
 
-    /** @return list<int> the groups a rule "is in group X" of this group names */
+    /**
+     * The groups the rules of this group read: those a rule "is in group X" names, and the groups a custom field of a rule
+     * is only for (P8: a value counts only for the members of these groups, so the rule follows their members as well).
+     *
+     * @return list<int>
+     */
     private static function namedGroups(Group $group): array
     {
         if ($group->kind !== 'dynamic') {
             return [];
         }
+        $ids = [];
+        foreach ((array) (($group->filter ?? [])['rules'] ?? []) as $rule) {
+            if (! is_array($rule)) {
+                continue;
+            }
+            if (($rule['field'] ?? null) === 'group') {
+                $ids[] = (int) ($rule['value'] ?? 0);
+            } elseif (($rule['field'] ?? null) === 'person_field' && ($field = app(self::class)->ruleField($rule)) !== null) {
+                array_push($ids, ...PersonFields::groupIds($field));
+            }
+        }
 
-        return array_values(array_map(fn (array $rule) => (int) ($rule['value'] ?? 0), array_filter((array) (($group->filter ?? [])['rules'] ?? []), fn ($rule) => is_array($rule) && ($rule['field'] ?? null) === 'group')));
+        return $ids;
     }
 
     /**

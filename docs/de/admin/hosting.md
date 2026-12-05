@@ -566,8 +566,21 @@ Seit 0.46.2 schützt Kasmin den Ordner für Apache (den Webserver der meisten We
   alles (Apache 2.4 und seit 0.46.3 auch das alte Apache 2.2) – auch wenn die Domain auf `public/` zeigt und das Hosting
   die `.htaccess`-Dateien der Ordner darüber liest.
   Lag im Ordner vorher eine `.htaccess` des Hostings (z. B. `AddHandler php83-cgi .php` für die PHP-Version), behält das
-  Setup-Skript ihre Zeilen über den Regeln von Kasmin und lässt die Zeile `kasmin-managed` weg (seit 02f), damit kein Update
-  die Datei ersetzt.
+  Setup-Skript ihre Zeilen **unter** den Regeln von Kasmin und lässt die Zeile `kasmin-managed` weg (seit 02f), damit kein Update
+  die Datei ersetzt. Seit 0.52.1 werden ihre `Rewrite…`-Zeilen zu Kommentaren (`# switched off by kasmin-setup.php: …`): Eine
+  von einem CMS übrig gebliebene Regel, die vorhandene Dateien unverändert ausliefert, würde sonst `.env` ausliefern, und
+  `RewriteEngine Off` oder `RewriteBase` würden die Regeln von Kasmin abschalten. Andere Zeilen (PHP-Version, Header) wirken wie
+  bisher. Eine Weiterleitung auf `https://` aus der alten Datei gilt nicht mehr – stellen Sie sie im Kundenmenü Ihres Hostings
+  ein (meist *HTTPS erzwingen*).
+
+  ```text
+  vorher (0.52.0)                     seit 0.52.1
+  ---------------------------------   ------------------------------------------------
+  alte Zeilen (RewriteRule ^ - [L])   Regeln von Kasmin: .env → 403, alles → public/
+  Regeln von Kasmin                   alte Zeilen, Rewrite… als Kommentar
+  GET /.env → 200 (ausgeliefert)      GET /.env → 403
+  ```
+
 - `.htaccess`-Dateien mit *alles verweigern* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` und `vendor/` – mit `Require all denied` (Apache 2.4),
   `Deny from all` (Apache 2.2) und seit 0.46.3 einer Rewrite-Regel, die alles verweigert (für OpenLiteSpeed, siehe unten).
@@ -763,8 +776,10 @@ Die Bereiche von Cloudflare sind **nicht Teil von Kasmin**; sie ändern sich ab 
 
 - **einmal am Tag** (wenn die gespeicherte Liste älter als 20 Stunden ist), und **sofort**, wenn eine Administratorin oder ein
   Administrator Cloudflare wählt und die Liste fehlt oder älter als einen Tag ist (die Seite sagt, ob es geklappt hat);
-- die Antwort wird **geprüft**: nur IPv4- und IPv6-Bereiche mit Präfix, keiner weiter als `/8` oder `/16`, mindestens ein
-  IPv4-Bereich, höchstens 200 – alles andere verwirft die ganze Antwort;
+- die Antwort wird **geprüft**: nur IPv4- und IPv6-Bereiche mit Präfix, keiner weiter als `/8` oder `/16`, keiner, der einen
+  internen Bereich überschneidet (`10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7` und die anderen privaten, Loopback- und
+  reservierten), mindestens ein IPv4-Bereich, höchstens 200, höchstens 64 KB und ohne Weiterleitung (seit 0.52.1) – alles
+  andere verwirft die ganze Antwort;
 - sie wird mit ihrer Uhrzeit in der Datenbank gespeichert (Systemstatus: *Cloudflare: 22 Adressbereiche vom 03.12.2026*);
 - eine **fehlgeschlagene** Abfrage behält die letzte Liste; der nächste Versuch kommt eine Stunde später (Cloudflare gewählt)
   oder sechs Stunden später (nicht gewählt). Nach **3 Tagen** ohne neue Liste warnt der Systemstatus, und mit Cloudflare

@@ -6,250 +6,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
-<!-- package 03 remove-guests -->
-
-Guest invitations ("+1", PA05) removed: external guests register through a public form (review 0.44).
-
-### Removed (package 03)
-
-- **BREAKING: guest invitations are gone.** Participants can no longer invite guests from the portal by a personal link: the
-  invitation form on the page of a registration, the pages `/guest/{token}` (`public.guest`, `public.guest.store`), the portal
-  route `POST /portal/children/{child}/participations/{participation}/guests` (`portal.child.guest`) and the invitation mail
-  (*Invitation – organisation*, views `mail.public-guest*`) are removed. External guests register themselves through a public
-  form of the kind *Event* in a role meant for them and, when the role names a membership type for the duration of an event,
-  are members for the duration of the event ([registration.md](docs/admin/registration.md#adults-and-guests)).
-- **BREAKING: the setting *Guests per registration* of an event and the switch *Guests register in this role* of a role are
-  removed** – in the event form, in REST (`max_guests` of `GET|POST|PATCH /events` and `/event-templates`, `roles.*.for_guests`)
-  and in MCP (`create_event`, `update_event`, the event schema). Clients that still send the fields are not refused; the fields
-  are ignored and no longer in the answers. *Two roles for guests* is no longer a reason for 422.
-- **BREAKING: the data of the invitations is discarded.** A migration drops the table `guest_invitations`, the columns
-  `events.max_guests`, `event_roles.for_guests` and `participations.guest_of_id` (the link of a guest's registration to the
-  inviting one); the registrations of guests stay as ordinary registrations in their role. The role template *Guest* stays an
-  ordinary participant role. The audit prefix `guest` (action `guest.invited`) and the language keys of the feature
-  (`public.guest_intro`, `public.mail_guest_*`, `public.guests`, `public.guests_left`, `public.invite`, `public.invited`,
-  `events.errors.no_guests`, `participant_roles.for_guests`, `participant_roles.for_guests_hint`,
-  `participant_roles.one_for_guests`) are removed; the template *Alumni / team event* of new installations no longer allows one
-  guest per registration.
-
-### Tests (package 03)
-
-- `RemoveGuestInvitationsMigrationTest` (an installation with invitations, guests and a membership of a guest's registration:
-  the table and the three columns are gone, registrations and memberships stay, the migration runs again without harm) and
-  `GuestInvitationsRemovedTest` (routes and pages gone, REST ignores and no longer shows the fields, no MCP tool mentions them);
-  the tests of the invitations are removed.
-
-<!-- package 04 rule-groups-now -->
-
-Groups with rules at once, deleting groups used by fields and forms, "Does not apply" (review 0.43: G2, G3/3A, G9).
-
-### Changed (package 04)
-
-- **Groups with rules follow every change at once (G3 / 3A).** A change that a rule reads – birth date, anonymisation, a value
-  of a custom field, a membership, a registration, a role (also through a group), joining or leaving a group, deleting a group,
-  merging duplicates – marks the person, on every way (person page, lists and mass actions, portal, public forms, REST/MCP,
-  import, payments, automations). At the end of the action, request or command, after the commit, the groups with rules are
-  recalculated for the marked people only, groups with the rule *Member of group* after the groups they name (no circles).
-  Many changes in one request (import block, invoice run, season wizard, mass action) are recalculated once at the end; the
-  automations of the groups run at once, also after an import. At most 5 s per request (128 MB, 30 s: the import of 2,000
-  people stays at 23 s per request); what is left goes to the next call of the cron job, which runs the hourly recalculation
-  early. The hourly run stays for dates (birthdays, memberships and roles from/until a date, `today+30`, ended events) and as a
-  safety net, and now also goes through the groups in their order. A new group with rules has its members when it is created
-  in the admin interface; saving or *Recalculate* takes the dependent groups along
-  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
-- **A group that custom fields or person forms are only for can be deleted (G2).** It drops out of their setting; a field or
-  form whose last group it was applies to everybody. The delete dialog (also in bulk) names the fields and forms, marks those
-  that then apply to everybody and links to the documentation ([groups.md](docs/admin/groups.md#deleting-a-group)). Each change
-  is logged (`group.deleted_from_settings`).
-- **Forms only for groups: "Does not apply" (G9).** A person who was never in the groups of such a form sees *Does not apply*
-  (*Gilt nicht*) instead of *No longer needed*, which stays for people who left the groups or reached the age limit.
-
-### Added (package 04)
-
-- **`DELETE /groups/{id}`** (MCP `delete_group`, people:write; a group with roles only with an administrator's token with
-  roles:write): a group used by custom fields or forms answers `409` with them (`last`: they apply to everybody afterwards)
-  until `confirm=true`; the answer names them the same way.
-- **`status_text`** next to `status` in `GET /people/{id}/forms` and `GET /people/{id}/forms/{form}` (*Does not apply*, *No
-  longer needed*, …).
-
-### Tests (package 04)
-
-- `RuleGroupsNowTest` (person page, REST for person data, membership, role and registration, portal, dependent groups and
-  circles, import once at the end with its automation, REST import, mass action, roles through a group, hourly run for an age,
-  after the commit and not in a rolled back transaction, hand-over to the cron job), `GroupDeletionTest` (dialog, bulk, REST
-  409/confirm and MCP, members and dependent groups), "Does not apply" in `PersonFieldGroupsTest`; webhoster suite: three groups
-  with rules in the import of 2,000 people, and in `FourThousandPeopleTest` 200 and 4,000 changed people at the end of one
-  request.
-
-<!-- package 05 files-mcp-bankbell -->
-
-Every file of the REST API over MCP with the rights of REST (review 0.46, 2B → A), and the bell remembers an incomplete bank
-import (review 0.43, G7).
-
-### Added (package 05)
-
-- **Files over MCP.** Eight new tools hand over the files that were REST only: `download_event_document`,
-  `download_invoice_pdf`, `export_event_list` (PDF, XLSX, CSV), `download_event_camp_folder` and `download_camp_folder`
-  (the camp folder at once and from the background), `download_receipt` (receipt file of a booking), `download_letters_part`
-  (`GET /letters/pdf`) and `download_labels`. Each passes the call on to REST with the same token, so scopes, the switch
-  *Health and safety data*, the AI setting of the organisation and the audit log (`list.exported`, `camp_folder.exported`,
-  `journal.receipt_viewed`, now with "mcp" as actor and channel) apply unchanged. The file comes as an MCP embedded resource
-  (a CSV as text, everything else as base64) after a text with `file_name`, `content_type`, `size`, `encoding` and `uri` (the
-  REST address); at most 8 MB – a larger file is refused before it is read into memory, with a hint to REST (an 8 MB document
-  over MCP: about 42 MB peak). The routes are gone from `NOT_FOR_MCP` (277 tools). Docs: the file goes to the provider of the
-  assistant ([Files over MCP](docs/admin/api.md#files-over-mcp-package-05)).
-- **Bell entry of an incomplete bank import.** A bank import stopped at the time limit leaves *Bank import of … incomplete, N
-  rows missing* at the bell of who uploaded it; every further upload of the same file updates the number, and the entry is
-  removed for everybody when the file is complete. Stored are only the number and a hash of the file with its bank account
-  (migration `2028_01_15_000100`, column `notification_events.ref`)
-  ([Bank reconciliation](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
-
-### Changed (package 05)
-
-- **BREAKING (MCP):** `download_letters_pdf` answers like the other file tools: the PDF is an embedded resource, no longer a
-  `base64` field in the JSON of the text.
-
-### Tests (package 05)
-
-- `McpFilesTest` (every file tool against REST, CSV as text, refusal without a scope and with one of two, the switch and the
-  AI setting for the camp folder and confidential lists, audit as "mcp", size limit with the REST hint, errors of the API),
-  file tools in `McpParityTest` (listing by scope, only they hand over files) and `RestMcpParityTest` (walks them as every
-  tool), `BankImportBellTest` (lifecycle over two persons, other file and other account, German text, no bank data);
-  webhoster suite: a document of 8 MB over MCP.
-
-<!-- package 06 tools -->
-
-Quality tools of the technology package: Rector, PHPStan level 10 with a baseline, accessibility checks with axe-core.
-
-### Added (package 06)
-
-- **Rector** with rector-laravel (`rector.php`): PHP up to 8.3, Laravel up to 13 (properties stay properties, no move to
-  attributes), dead code, code quality, Laravel code quality and collections. Applied once to `app/`, `config/`,
-  `database/`, `routes/` and `tests/` (310 files: typed class constants, first-class callables, `latest()`/`oldest()`,
-  `to_route()`, `??=`, removed unused variables, …); rules that change behaviour or only churn are skipped with their
-  reason. The CI job *Code style, static analysis, audit* runs `vendor/bin/rector --dry-run`.
-- **Accessibility checks** (WCAG 2.2 AA, axe-core via `@axe-core/playwright`) in the GUI tests at phone and desktop size:
-  start page, login, code page, sign-up, a public form (also with errors), calendar, the portal of a legal guardian and
-  pages of the admin interface. Known exceptions have one place (`EXCEPTIONS` in `tests/e2e/accessibility.spec.ts`);
-  there are none.
-- **Disallowed calls** (spaze/phpstan-disallowed-calls): debug output, `exit`/`die`, `env()` outside `config/`,
-  `eval`/`extract`, program execution, `phpinfo`, `putenv` and starting processes, each allowed only where needed.
-
-### Changed (package 06)
-
-- **PHPStan level 10** (was 8) with the **strict rules**; the 6,169 errors of the existing code are in
-  `phpstan-baseline.neon`, which only shrinks (`reportUnmatchedIgnoredErrors`); new code is checked in full.
-- **Contrast of the buttons:** white text on the Kasmin green had 3.4:1 (WCAG AA needs 4.5:1); the button greens of the
-  portal and the public pages are darker (5.1:1, hover 6.7:1). The logo keeps its colour.
-- Developer guidelines (de/en): Rector and axe-core are part of the CI (no longer *planned*), the PHPStan level, the
-  baseline and how it is reduced, the disallowed calls. `ci.md`: what the quality and GUI jobs check, and why the
-  fast path keeps the job `tests-docs-only` (the job *Documentation* cannot report the four required test checks).
-
-<!-- package 07 trim-input -->
-
-Input is trimmed on every way in; values stored before are cleaned once (backlog 01.12.2026).
-
-### Changed (package 07)
-
-- **Spaces, line breaks and invisible characters at the beginning and end of input are removed everywhere** (no-break space,
-  zero-width space, byte order mark; text inside a value stays). Livewire switches Laravel's `TrimStrings` off for its
-  requests, so the admin interface did not trim: every `TextInput`, `Textarea` and `TagsInput` of Filament now trims what it
-  hands over and validates (nothing changes while typing). Portal, public forms, sign-up, REST and MCP keep `TrimStrings`; the
-  people import (also Webling), the bank import (name, purpose) and custom field values trim with the same rule. One place
-  describes it: `App\Support\Input\TrimInput` ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
-- **Exceptions:** password fields of the admin interface, the HTTP fields `passphrase`, `smtp_password`, `imap_password`,
-  `backup_passphrase`, `backup_remote_password` (besides Laravel's `password*`), the texts *then/otherwise* of a template
-  condition, and the rich text/Markdown editors.
-- **The bank import keeps recognising statements imported before:** the key of a line is built from the texts as before, so a
-  file imported again brings no payment twice.
-- **The report of an update names what migrations changed in the data** (`App\Support\System\UpgradeReport`): kasmin:upgrade
-  prints it, so it is on the upgrade page, on the page at the end of a self-update and in the mail of an automatic update.
-
-### Fixed (package 07)
-
-- **Changing an existing e-mail address or phone number on the page of a person** gave an error (the suggestion of *by post*
-  read the contact as the person), and a new contact on the page of an existing person could switch *by post*; the
-  suggestion now follows only the creation of a person.
-
-### Added (package 07)
-
-- **One-time migration `2028_01_20_000100_trim_stored_values`:** trims names and addresses, e-mail addresses and phone
-  numbers, emergency contacts, custom field values (with their unique copy), form answers – plain and encrypted (decrypted and
-  encrypted again; unreadable ones are counted and left) – and the names and purposes of bank lines, in blocks of 500 rows.
-  A value that would then equal another e-mail address or unique field value is left and reported with the people. Public
-  submissions (encrypted, deleted when carried out) and texts of the administration are not touched.
-
-### Tests (package 07)
-
-- `TrimInputTest` (admin form incl. contacts and custom fields, the declared exceptions, HTTP secrets, portal, public form,
-  REST, MCP, people import, bank import incl. a repeated file, custom fields, anonymisation reason) and
-  `TrimStoredValuesMigrationTest` (new installation, plain and encrypted values, unreadable ones, a second run, conflicts of
-  e-mail addresses and unique field values, the report of kasmin:upgrade).
-
-<!-- package 08 accounting-2 -->
-
-Accounting: follow-ups of the reviews of the accounting, 0.34, 0.40, 0.41 and 0.42 (P30, P31, BH3, BH4, BH5, PA2, BK6, BK8, PR2, PR5).
-
-### Added (package 08)
-
-- **System account *Other receivables* (BH5)** – an asset for money others owe back that is no invoice of Kasmin, e.g. a supplier
-  paid twice: the second statement line is booked on it and the return as well. Existing installations get it with the migration
-  `2028_01_25_000100_add_other_receivables`; an own asset account named *Other receivables* / *Sonstige Forderungen* becomes the
-  system account instead of a second one ([correcting-mistakes.md](docs/admin/correcting-mistakes.md#paid-twice-to-a-supplier-other-receivables)).
-- **Cancel approval of an expense claim (BH4)** – for an approved claim that is not paid out yet: the expense is booked back
-  today and the claim is submitted again, to be approved anew (e.g. on another account) or rejected. The four-eyes rule of the
-  approval applies; a double click cancels once. REST `POST /expense-claims/{id}/cancel-approval`, MCP
-  `cancel_expense_claim_approval` – both need `approvals:decide`, as approving ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
-- **Cancel cash payout (BK8)** – for a payout in cash recorded by mistake: booked back today, the claim is open (approved) again.
-  Only from a cash account (a bank payout is *Payout came back*); with the four-eyes principle on, a second person – not the person
-  the claim is for, not the one who recorded the payout; a double click cancels once. REST
-  `POST /expense-claims/{id}/cancel-cash-payout`, MCP `cancel_cash_payout`, with `approvals:decide` as paying out
-  ([expenses.md](docs/admin/expenses.md#a-cash-payout-recorded-by-mistake)).
-
-### Changed (package 08)
-
-- **A payout that came back for one transfer of several claims (BK6)** – e.g. *one transfer per person*: *Payout came back* on
-  any of its claims books all claims of the statement line back together, and the incoming payment is their sum (before, it had
-  to be the amount of one claim, so there was no way). The dialog lists the claims and the sum; a line that confirms other
-  bookings as well is refused until it is reset. REST `POST /expense-claims/{id}/return` (`return_expense_payout`) answers with
-  `returned`, a refusal with `claims` ([expenses.md](docs/admin/expenses.md#a-payout-that-came-back)).
-- A *Payout came back* on a cash payout now points to *Cancel cash payout* (BK8).
-- **Expense claims from before the start paid out afterwards are expenditure of the year of the payout (BH3)** – in the income and
-  expenditure account on the expense account and cost centre of each claim, the same cash basis as invoices from before the start
-  (Q9); before, they were *Expenses to pay back from before the start* under other payments. The income statement is unchanged
-  ([accounting.md](docs/admin/accounting.md#income-and-expenditure-account-money-in-money-out)).
-- **A series that gets a cost centre later moves the lines of its events (PR2).** A series without a cost centre (not ticked when
-  cost centres were switched on) that gets one: its booking lines with an event in open periods move from the standard cost centre
-  onto it, after a preview (*N booking lines, income/expenses/deposits*) and a box in the form; closed periods stay. REST
-  `PATCH /event-series/{id}` answers `422` with `moved` until `confirm` is `true`; MCP `update_event_series` with `confirm`
-  ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
-- **The income and expenditure account per cost centre follows the moves of event lines (PR5).** Money with an event follows the
-  cost centre of its series: when lines of events move onto another cost centre (switching cost centres on, a series that gets a
-  cost centre, deleting a series), what was paid or received in the period of the move and what is still open move along – before,
-  money paid before the move stayed on the old cost centre. The total and closed periods do not change
-  ([accounting.md](docs/admin/accounting.md#income-and-expenditure-per-cost-centre-follows-the-moves)).
-- **BREAKING (API): more ways of money need `approvals:decide` (PA2)** – for every token, on REST as on MCP, like releasing money
-  (0.40): handing out an advance (`POST /advances`, `create_advance` – offered only with it), writing off the rest of an advance
-  (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), marking a refund as done (`POST /refunds/{id}/done`,
-  `mark_refund_done` – offered only with it), and booking an outgoing line as `refund` or `overpaid` (money paid too much as an
-  advance; `book_outgoing_payment`). Without it: `403`. Booking deposits into the result needed it already (0.42)
-  ([api.md](docs/admin/api.md#parity-of-rest-and-mcp-special-rights)).
-- **BREAKING: the budget of a closed period is locked (P30).** It stays as the period was closed: the dialog *Budget* shows it
-  read only, `PUT /accounting/periods/{id}/budgets` (`save_budgets`) answers `422`, and a cost centre with a budget in a closed
-  period cannot be deleted (its budget would move along). To correct it, reopen the period
-  ([accounting.md](docs/admin/accounting.md#budget)).
-- **Taking over the budget of the previous period counts only the values that change (P31).** It still replaces the whole budget;
-  the dialog appears only when values of the period change or go, lists them as *cost centre / account: old → new* (up to five,
-  the others behind *… and N more*, which opens on a tap) and asks for *Yes, I want to overwrite N values* with N = the values
-  that change. Taking over the same or only new values happens at once. **BREAKING (API):** `POST
-  /accounting/periods/{id}/budgets/copy` (`copy_budgets`) answers `422` with `values` = the values that change and their list
-  `changes`; `replaced` counts the values overwritten
-  ([accounting.md](docs/admin/accounting.md#taking-over-the-budget-of-the-previous-period)).
-
-<!-- package 09 small-items -->
-
-Small items from the reviews.
-
-### Added (package 09)
+### Added
 
 - **Cancelling an event can cancel the registrations and the open invoices too (review 0.35, K2).** New option *Also cancel the
   registrations and their open invoices* (off by default): the registrations still in the event become *cancelled* (no mail
@@ -266,7 +23,7 @@ Small items from the reviews.
   `PATCH /participations/{id}` with `membership_consent: true` or MCP `update_participation_status`. The request for the consent
   in the portal and by mail is not built yet ([event-memberships.md](docs/admin/event-memberships.md#the-consent)).
 
-### Changed (package 09)
+### Changed
 
 - **Safety sheet mails for adults and for the club (P20).** An adult who fills in its own sheet reads "your safety sheet"
   instead of "the safety sheet of" and the own name (new placeholder `{{ recipient.about_self }}`); with the installation template
@@ -318,7 +75,7 @@ Small items from the reviews.
   of the person lists them (`emergency_contact_of`); anonymising the person removes them from the children and tells the
   administration without naming the person ([families.md](docs/admin/families.md#emergency-contacts)).
 
-### Fixed (package 09)
+### Fixed
 
 - **The accessibility test fails when a page it checks is missing.** `tests/e2e/accessibility.spec.ts` left the public form,
   the page of a child and the other portal pages out without a word when the start page linked no form, the portal no child or
@@ -333,6 +90,273 @@ Small items from the reviews.
   and open invoices once, when it opens, and keeps the numbers with the dialog; before, every keystroke in the live field
   counted them again (slow with several hundred registrations). Cancelling still counts again and tells who is registered
   then.
+
+## [0.59.1] - 2026-12-05
+
+### Fixed
+
+- **Payout came back from a SEPA file booked as its total (BK6)** – when the bank books a SEPA file as one line with its total,
+  *Payout came back* took the claims of all people in the file as one transfer and asked for the sum of the file, so the
+  bounced transfer of one person could not be booked back any more. A transfer goes to one person: only the claims of the same
+  person in the line come back together, the payouts of the others stay ([expenses.md](docs/admin/expenses.md)).
+
+## [0.59.0] - 2026-12-05
+
+### Added
+
+- **System account *Other receivables* (BH5)** – an asset for money others owe back that is no invoice of Kasmin, e.g. a supplier
+  paid twice: the second statement line is booked on it and the return as well. Existing installations get it with the migration
+  `2028_01_25_000100_add_other_receivables`; an own asset account named *Other receivables* / *Sonstige Forderungen* becomes the
+  system account instead of a second one ([correcting-mistakes.md](docs/admin/correcting-mistakes.md#paid-twice-to-a-supplier-other-receivables)).
+- **Cancel approval of an expense claim (BH4)** – for an approved claim that is not paid out yet: the expense is booked back
+  today and the claim is submitted again, to be approved anew (e.g. on another account) or rejected. The four-eyes rule of the
+  approval applies; a double click cancels once. REST `POST /expense-claims/{id}/cancel-approval`, MCP
+  `cancel_expense_claim_approval` – both need `approvals:decide`, as approving ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+- **Cancel cash payout (BK8)** – for a payout in cash recorded by mistake: booked back today, the claim is open (approved) again.
+  Only from a cash account (a bank payout is *Payout came back*); with the four-eyes principle on, a second person – not the person
+  the claim is for, not the one who recorded the payout; a double click cancels once. REST
+  `POST /expense-claims/{id}/cancel-cash-payout`, MCP `cancel_cash_payout`, with `approvals:decide` as paying out
+  ([expenses.md](docs/admin/expenses.md#a-cash-payout-recorded-by-mistake)).
+
+### Changed
+
+- **A payout that came back for one transfer of several claims (BK6)** – e.g. *one transfer per person*: *Payout came back* on
+  any of its claims books all claims of the statement line back together, and the incoming payment is their sum (before, it had
+  to be the amount of one claim, so there was no way). The dialog lists the claims and the sum; a line that confirms other
+  bookings as well is refused until it is reset. REST `POST /expense-claims/{id}/return` (`return_expense_payout`) answers with
+  `returned`, a refusal with `claims` ([expenses.md](docs/admin/expenses.md#a-payout-that-came-back)).
+- A *Payout came back* on a cash payout now points to *Cancel cash payout* (BK8).
+- **Expense claims from before the start paid out afterwards are expenditure of the year of the payout (BH3)** – in the income and
+  expenditure account on the expense account and cost centre of each claim, the same cash basis as invoices from before the start
+  (Q9); before, they were *Expenses to pay back from before the start* under other payments. The income statement is unchanged
+  ([accounting.md](docs/admin/accounting.md#income-and-expenditure-account-money-in-money-out)).
+- **A series that gets a cost centre later moves the lines of its events (PR2).** A series without a cost centre (not ticked when
+  cost centres were switched on) that gets one: its booking lines with an event in open periods move from the standard cost centre
+  onto it, after a preview (*N booking lines, income/expenses/deposits*) and a box in the form; closed periods stay. REST
+  `PATCH /event-series/{id}` answers `422` with `moved` until `confirm` is `true`; MCP `update_event_series` with `confirm`
+  ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+- **The income and expenditure account per cost centre follows the moves of event lines (PR5).** Money with an event follows the
+  cost centre of its series: when lines of events move onto another cost centre (switching cost centres on, a series that gets a
+  cost centre, deleting a series), what was paid or received in the period of the move and what is still open move along – before,
+  money paid before the move stayed on the old cost centre. The total and closed periods do not change
+  ([accounting.md](docs/admin/accounting.md#income-and-expenditure-per-cost-centre-follows-the-moves)).
+- **BREAKING (API): more ways of money need `approvals:decide` (PA2)** – for every token, on REST as on MCP, like releasing money
+  (0.40): handing out an advance (`POST /advances`, `create_advance` – offered only with it), writing off the rest of an advance
+  (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), marking a refund as done (`POST /refunds/{id}/done`,
+  `mark_refund_done` – offered only with it), and booking an outgoing line as `refund` or `overpaid` (money paid too much as an
+  advance; `book_outgoing_payment`). Without it: `403`. Booking deposits into the result needed it already (0.42)
+  ([api.md](docs/admin/api.md#parity-of-rest-and-mcp-special-rights)).
+- **BREAKING: the budget of a closed period is locked (P30).** It stays as the period was closed: the dialog *Budget* shows it
+  read only, `PUT /accounting/periods/{id}/budgets` (`save_budgets`) answers `422`, and a cost centre with a budget in a closed
+  period cannot be deleted (its budget would move along). To correct it, reopen the period
+  ([accounting.md](docs/admin/accounting.md#budget)).
+- **Taking over the budget of the previous period counts only the values that change (P31).** It still replaces the whole budget;
+  the dialog appears only when values of the period change or go, lists them as *cost centre / account: old → new* (up to five,
+  the others behind *… and N more*, which opens on a tap) and asks for *Yes, I want to overwrite N values* with N = the values
+  that change. Taking over the same or only new values happens at once. **BREAKING (API):** `POST
+  /accounting/periods/{id}/budgets/copy` (`copy_budgets`) answers `422` with `values` = the values that change and their list
+  `changes`; `replaced` counts the values overwritten
+  ([accounting.md](docs/admin/accounting.md#taking-over-the-budget-of-the-previous-period)).
+
+## [0.58.0] - 2026-12-05
+
+### Added
+
+- **One-time migration `2028_01_20_000100_trim_stored_values`:** trims names and addresses, e-mail addresses and phone
+  numbers, emergency contacts, custom field values (with their unique copy), form answers – plain and encrypted (decrypted and
+  encrypted again; unreadable ones are counted and left) – and the names and purposes of bank lines, in blocks of 500 rows.
+  A value that would then equal another e-mail address or unique field value is left and reported with the people. Public
+  submissions (encrypted, deleted when carried out) and texts of the administration are not touched.
+
+### Changed
+
+- **Spaces, line breaks and invisible characters at the beginning and end of input are removed everywhere** (no-break space,
+  zero-width space, byte order mark; text inside a value stays). Livewire switches Laravel's `TrimStrings` off for its
+  requests, so the admin interface did not trim: every `TextInput`, `Textarea` and `TagsInput` of Filament now trims what it
+  hands over and validates (nothing changes while typing). Portal, public forms, sign-up, REST and MCP keep `TrimStrings`; the
+  people import (also Webling), the bank import (name, purpose) and custom field values trim with the same rule. One place
+  describes it: `App\Support\Input\TrimInput` ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
+- **Exceptions:** password fields of the admin interface, the HTTP fields `passphrase`, `smtp_password`, `imap_password`,
+  `backup_passphrase`, `backup_remote_password` (besides Laravel's `password*`), the texts *then/otherwise* of a template
+  condition, and the rich text/Markdown editors.
+- **The bank import keeps recognising statements imported before:** the key of a line is built from the texts as before, so a
+  file imported again brings no payment twice.
+- **The report of an update names what migrations changed in the data** (`App\Support\System\UpgradeReport`): kasmin:upgrade
+  prints it, so it is on the upgrade page, on the page at the end of a self-update and in the mail of an automatic update.
+
+### Fixed
+
+- **Changing an existing e-mail address or phone number on the page of a person** gave an error (the suggestion of *by post*
+  read the contact as the person), and a new contact on the page of an existing person could switch *by post*; the
+  suggestion now follows only the creation of a person.
+
+### Tests
+
+- `TrimInputTest` (admin form incl. contacts and custom fields, the declared exceptions, HTTP secrets, portal, public form,
+  REST, MCP, people import, bank import incl. a repeated file, custom fields, anonymisation reason) and
+  `TrimStoredValuesMigrationTest` (new installation, plain and encrypted values, unreadable ones, a second run, conflicts of
+  e-mail addresses and unique field values, the report of kasmin:upgrade).
+
+## [0.57.0] - 2026-12-03
+
+### Added
+
+- **Rector** with rector-laravel (`rector.php`): PHP up to 8.3, Laravel up to 13 (properties stay properties, no move to
+  attributes), dead code, code quality, Laravel code quality and collections. Applied once to `app/`, `config/`,
+  `database/`, `routes/` and `tests/` (310 files: typed class constants, first-class callables, `latest()`/`oldest()`,
+  `to_route()`, `??=`, removed unused variables, …); rules that change behaviour or only churn are skipped with their
+  reason. The CI job *Code style, static analysis, audit* runs `vendor/bin/rector --dry-run`.
+- **Accessibility checks** (WCAG 2.2 AA, axe-core via `@axe-core/playwright`) in the GUI tests at phone and desktop size:
+  start page, login, code page, sign-up, a public form (also with errors), calendar, the portal of a legal guardian and
+  pages of the admin interface. Known exceptions have one place (`EXCEPTIONS` in `tests/e2e/accessibility.spec.ts`);
+  there are none.
+- **Disallowed calls** (spaze/phpstan-disallowed-calls): debug output, `exit`/`die`, `env()` outside `config/`,
+  `eval`/`extract`, program execution, `phpinfo`, `putenv` and starting processes, each allowed only where needed.
+
+### Changed
+
+- **PHPStan level 10** (was 8) with the **strict rules**; the 6,169 errors of the existing code are in
+  `phpstan-baseline.neon`, which only shrinks (`reportUnmatchedIgnoredErrors`); new code is checked in full.
+- **Contrast of the buttons:** white text on the Kasmin green had 3.4:1 (WCAG AA needs 4.5:1); the button greens of the
+  portal and the public pages are darker (5.1:1, hover 6.7:1). The logo keeps its colour.
+- Developer guidelines (de/en): Rector and axe-core are part of the CI (no longer *planned*), the PHPStan level, the
+  baseline and how it is reduced, the disallowed calls. `ci.md`: what the quality and GUI jobs check, and why the
+  fast path keeps the job `tests-docs-only` (the job *Documentation* cannot report the four required test checks).
+
+## [0.56.0] - 2026-12-03
+
+### Added
+
+- **Files over MCP.** Eight new tools hand over the files that were REST only: `download_event_document`,
+  `download_invoice_pdf`, `export_event_list` (PDF, XLSX, CSV), `download_event_camp_folder` and `download_camp_folder`
+  (the camp folder at once and from the background), `download_receipt` (receipt file of a booking), `download_letters_part`
+  (`GET /letters/pdf`) and `download_labels`. Each passes the call on to REST with the same token, so scopes, the switch
+  *Health and safety data*, the AI setting of the organisation and the audit log (`list.exported`, `camp_folder.exported`,
+  `journal.receipt_viewed`, now with "mcp" as actor and channel) apply unchanged. The file comes as an MCP embedded resource
+  (a CSV as text, everything else as base64) after a text with `file_name`, `content_type`, `size`, `encoding` and `uri` (the
+  REST address); at most 8 MB – a larger file is refused before it is read into memory, with a hint to REST (an 8 MB document
+  over MCP: about 42 MB peak). The routes are gone from `NOT_FOR_MCP` (277 tools). Docs: the file goes to the provider of the
+  assistant ([Files over MCP](docs/admin/api.md#files-over-mcp-package-05)).
+- **Bell entry of an incomplete bank import.** A bank import stopped at the time limit leaves *Bank import of … incomplete, N
+  rows missing* at the bell of who uploaded it; every further upload of the same file updates the number, and the entry is
+  removed for everybody when the file is complete. Stored are only the number and a hash of the file with its bank account
+  (migration `2028_01_15_000100`, column `notification_events.ref`)
+  ([Bank reconciliation](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
+
+### Changed
+
+- **BREAKING (MCP):** `download_letters_pdf` answers like the other file tools: the PDF is an embedded resource, no longer a
+  `base64` field in the JSON of the text.
+
+### Fixed
+
+- `export_event_list` over MCP now offers all options of the REST export of the attendance list (review of package 05).
+
+### Tests
+
+- `McpFilesTest` (every file tool against REST, CSV as text, refusal without a scope and with one of two, the switch and the
+  AI setting for the camp folder and confidential lists, audit as "mcp", size limit with the REST hint, errors of the API),
+  file tools in `McpParityTest` (listing by scope, only they hand over files) and `RestMcpParityTest` (walks them as every
+  tool), `BankImportBellTest` (lifecycle over two persons, other file and other account, German text, no bank data);
+  webhoster suite: a document of 8 MB over MCP.
+
+## [0.55.0] - 2026-12-03
+
+### Added
+
+- **`DELETE /groups/{id}`** (MCP `delete_group`, people:write; a group with roles only with an administrator's token with
+  roles:write): a group used by custom fields or forms answers `409` with them (`last`: they apply to everybody afterwards)
+  until `confirm=true`; the answer names them the same way.
+- **`status_text`** next to `status` in `GET /people/{id}/forms` and `GET /people/{id}/forms/{form}` (*Does not apply*, *No
+  longer needed*, …).
+
+### Changed
+
+- **Groups with rules follow every change at once (G3 / 3A).** A change that a rule reads – birth date, anonymisation, a value
+  of a custom field, a membership, a registration, a role (also through a group), joining or leaving a group, deleting a group,
+  merging duplicates – marks the person, on every way (person page, lists and mass actions, portal, public forms, REST/MCP,
+  import, payments, automations). At the end of the action, request or command, after the commit, the groups with rules are
+  recalculated for the marked people only, groups with the rule *Member of group* after the groups they name (no circles).
+  Many changes in one request (import block, invoice run, season wizard, mass action) are recalculated once at the end; the
+  automations of the groups run at once, also after an import. At most 5 s per request (128 MB, 30 s: the import of 2,000
+  people stays at 23 s per request); what is left goes to the next call of the cron job, which runs the hourly recalculation
+  early. The hourly run stays for dates (birthdays, memberships and roles from/until a date, `today+30`, ended events) and as a
+  safety net, and now also goes through the groups in their order. A new group with rules has its members when it is created
+  in the admin interface; saving or *Recalculate* takes the dependent groups along
+  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
+- **A group that custom fields or person forms are only for can be deleted (G2).** It drops out of their setting; a field or
+  form whose last group it was applies to everybody. The delete dialog (also in bulk) names the fields and forms, marks those
+  that then apply to everybody and links to the documentation ([groups.md](docs/admin/groups.md#deleting-a-group)). Each change
+  is logged (`group.deleted_from_settings`).
+- **Forms only for groups: "Does not apply" (G9).** A person who was never in the groups of such a form sees *Does not apply*
+  (*Gilt nicht*) instead of *No longer needed*, which stays for people who left the groups or reached the age limit.
+
+### Removed
+
+- **BREAKING: guest invitations are gone.** Participants can no longer invite guests from the portal by a personal link: the
+  invitation form on the page of a registration, the pages `/guest/{token}` (`public.guest`, `public.guest.store`), the portal
+  route `POST /portal/children/{child}/participations/{participation}/guests` (`portal.child.guest`) and the invitation mail
+  (*Invitation – organisation*, views `mail.public-guest*`) are removed. External guests register themselves through a public
+  form of the kind *Event* in a role meant for them and, when the role names a membership type for the duration of an event,
+  are members for the duration of the event ([registration.md](docs/admin/registration.md#adults-and-guests)).
+- **BREAKING: the setting *Guests per registration* of an event and the switch *Guests register in this role* of a role are
+  removed** – in the event form, in REST (`max_guests` of `GET|POST|PATCH /events` and `/event-templates`, `roles.*.for_guests`)
+  and in MCP (`create_event`, `update_event`, the event schema). Clients that still send the fields are not refused; the fields
+  are ignored and no longer in the answers. *Two roles for guests* is no longer a reason for 422.
+- **BREAKING: the data of the invitations is discarded.** A migration drops the table `guest_invitations`, the columns
+  `events.max_guests`, `event_roles.for_guests` and `participations.guest_of_id` (the link of a guest's registration to the
+  inviting one); the registrations of guests stay as ordinary registrations in their role. The role template *Guest* stays an
+  ordinary participant role. The audit prefix `guest` (action `guest.invited`) and the language keys of the feature
+  (`public.guest_intro`, `public.mail_guest_*`, `public.guests`, `public.guests_left`, `public.invite`, `public.invited`,
+  `events.errors.no_guests`, `participant_roles.for_guests`, `participant_roles.for_guests_hint`,
+  `participant_roles.one_for_guests`) are removed; the template *Alumni / team event* of new installations no longer allows one
+  guest per registration.
+
+### Fixed
+
+- Removing people from a group in bulk now recalculates the groups with rules at once (the mass action bypassed it).
+- A rule on a custom field that is only for some groups comes after these groups and follows them (recalculating, saving
+  the group, the hourly run); deleting the last group of a field recalculates the groups with rules on the field for
+  everybody with a value.
+- In a call of the cron job the recalculation of groups with rules keeps to the time budget of the call.
+
+### Tests
+
+- `RemoveGuestInvitationsMigrationTest` (an installation with invitations, guests and a membership of a guest's registration:
+  the table and the three columns are gone, registrations and memberships stay, the migration runs again without harm) and
+  `GuestInvitationsRemovedTest` (routes and pages gone, REST ignores and no longer shows the fields, no MCP tool mentions them);
+  the tests of the invitations are removed.
+
+- `RuleGroupsNowTest` (person page, REST for person data, membership, role and registration, portal, dependent groups and
+  circles, import once at the end with its automation, REST import, mass action, roles through a group, hourly run for an age,
+  after the commit and not in a rolled back transaction, hand-over to the cron job), `GroupDeletionTest` (dialog, bulk, REST
+  409/confirm and MCP, members and dependent groups), "Does not apply" in `PersonFieldGroupsTest`; webhoster suite: three groups
+  with rules in the import of 2,000 people, and in `FourThousandPeopleTest` 200 and 4,000 changed people at the end of one
+  request.
+
+## [0.54.1] - 2026-12-03
+
+### Security (review after the release of 0.52.0)
+
+- **Set-up script: a semicolon in the database name or socket path could add a host.** PDO takes the last `host=` of its
+  connection string, so a local host with the database name `kasmin;host=203.0.113.66` (or a socket path with `;host=…`, which
+  counts as local) connected to that server – in the 60 minutes after the upload without the access code, with a database of a
+  stranger. A `;` in the database server or name is now refused before any connection.
+- **Set-up script: rules of an old `.htaccess` came before Kasmin's.** A `.htaccess` left in the folder (e.g. from a CMS) that
+  delivers existing files as they are (`RewriteCond %{REQUEST_FILENAME} -f` + `RewriteRule ^ - [L]`) ran first and delivered
+  `.env` – checked with Apache. Kasmin's rules now come first, and the `Rewrite…` lines of the old file become comments (also
+  `RewriteEngine Off` and `RewriteBase`, which would switch Kasmin's off); other lines such as the PHP version stay. A redirect
+  to `https://` in the old file no longer applies (set it at the hoster). An installation made with 0.52.0 and such a file:
+  the system status shows `/.env` as delivered (*web protection*) – make the old `Rewrite…` lines in `.htaccess` comments via FTP.
+- **The list of Cloudflare is checked more strictly** (hardening): a range that overlaps an internal one (private, loopback,
+  reserved) refuses the answer – it would trust the headers of every computer in the own network –, the answer may have at most
+  64 KB, and a redirect is not followed.
+- **Links on the address of the installation everywhere.** After the login and confirmation mails (0.52.0), the remaining links
+  that others get by mail no longer use the host of the request: the notifications of the administrators (a stranger who
+  confirmed a sign-up with `Host: evil.example` put that host into the *new sign-up* mail), guest invitations, the mail about an
+  expense claim, and the personal login and approval links of queued mails sent by the web cron. The web cron and the command
+  line also take the **scheme** of the public address: with `APP_URL=http://…` and `https://…` as public address, mails from
+  the command line had `http://` login links.
 
 ## [0.54.0] - 2026-12-03
 
@@ -3328,7 +3352,14 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.54.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.59.1...develop
+[0.59.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.59.1
+[0.59.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.59.0
+[0.58.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.58.0
+[0.57.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.57.0
+[0.56.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.56.0
+[0.55.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.55.0
+[0.54.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.1
 [0.54.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.0
 [0.53.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.53.0
 [0.52.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.52.0

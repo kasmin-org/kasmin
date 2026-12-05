@@ -546,8 +546,20 @@ Since 0.46.2 Kasmin protects the folder for Apache (the web server of most share
   `mod_rewrite` (which Kasmin needs anyway) the file refuses everything (Apache 2.4, and since 0.46.3 also the old Apache
   2.2) – also when the domain points to `public/` and the hoster reads the `.htaccess` files of the folders above it.
   If the folder held a `.htaccess` of the hoster before (e.g. `AddHandler php83-cgi .php` for the PHP version), the set-up
-  script keeps its lines on top of Kasmin's rules and leaves out the line `kasmin-managed` (since 02f), so that no update
-  replaces the file.
+  script keeps its lines **below** Kasmin's rules and leaves out the line `kasmin-managed` (since 02f), so that no update
+  replaces the file. Since 0.52.1 its `Rewrite…` lines become comments (`# switched off by kasmin-setup.php: …`): a rule left
+  over from a CMS that delivers existing files as they are would otherwise deliver `.env`, and `RewriteEngine Off` or
+  `RewriteBase` would switch Kasmin's rules off. Other lines (PHP version, headers) work as before. A redirect to `https://`
+  of the old file no longer applies – set it in the panel of your hoster (most offer *force HTTPS*).
+
+  ```text
+  before (0.52.0)                     since 0.52.1
+  ---------------------------------   ------------------------------------------------
+  old lines (RewriteRule ^ - [L])     Kasmin's rules: .env → 403, everything → public/
+  Kasmin's rules                      old lines, Rewrite… as comments
+  GET /.env → 200 (delivered)         GET /.env → 403
+  ```
+
 - `.htaccess` files with *deny everything* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` and `vendor/` – with `Require all denied` (Apache 2.4),
   `Deny from all` (Apache 2.2) and, since 0.46.3, a rewrite rule that refuses everything (for OpenLiteSpeed, see below).
@@ -735,8 +747,9 @@ hour) asks `https://api.cloudflare.com/client/v4/ips` for them:
 
 - **once a day** (when the stored list is older than 20 hours), and **at once** when an administrator chooses Cloudflare and the
   list is missing or older than a day (the page says whether it worked);
-- the answer is **checked**: only IPv4 and IPv6 ranges with a prefix, none wider than `/8` or `/16`, at least one IPv4 range,
-  at most 200 – anything else refuses the whole answer;
+- the answer is **checked**: only IPv4 and IPv6 ranges with a prefix, none wider than `/8` or `/16`, none that overlaps an
+  internal range (`10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7` and the other private, loopback and reserved ones), at least one
+  IPv4 range, at most 200, at most 64 KB and without a redirect (since 0.52.1) – anything else refuses the whole answer;
 - it is stored in the database with its time (system status: *Cloudflare: 22 address ranges from 03.12.2026*);
 - a **failed** request keeps the last list; the next try comes an hour later (Cloudflare chosen) or six hours later (not
   chosen). After **3 days** without a new list the system status warns, and with Cloudflare chosen the administrators get a

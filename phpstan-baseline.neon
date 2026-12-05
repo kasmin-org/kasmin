@@ -10779,7 +10779,7 @@ parameters:
 		-
 			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
-			count: 5
+			count: 4
 			path: app/Support/Import/PeopleImporter.php
 
 		-
@@ -11385,7 +11385,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 2
+			count: 4
 			path: app/Support/Mail/MailLinks.php
 
 		-
@@ -11815,6 +11815,12 @@ parameters:
 			path: app/Support/People/GroupDeletion.php
 
 		-
+			message: '#^Parameter \#1 \$ids of method App\\Support\\People\\RuleGroupRefresh\:\:mark\(\) expects int\|iterable\<int\|string\|null\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Support/People/GroupDeletion.php
+
+		-
 			message: '#^Parameter \#2 \$replace of function __ expects array\<string, bool\|\(Closure\(string\)\: string\)\|float\|int\|string\|null\>, array\{name\: mixed\} given\.$#'
 			identifier: argument.type
 			count: 1
@@ -11889,7 +11895,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$rule of method App\\Support\\People\\GroupMembers\:\:ruleField\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
 			identifier: argument.type
-			count: 1
+			count: 2
 			path: app/Support/People/GroupMembers.php
 
 		-
@@ -12251,6 +12257,12 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: app/Support/Privacy/Privacy.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: app/Support/Proxy/CloudflareIps.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -14079,7 +14091,7 @@ parameters:
 		-
 			message: '#^Casting to string something that''s already string\.$#'
 			identifier: cast.useless
-			count: 5
+			count: 6
 			path: tests/Feature/Accounting/ExpenseClaimsTest.php
 
 		-
@@ -15139,6 +15151,12 @@ parameters:
 			path: tests/Feature/Api/McpFilesTest.php
 
 		-
+			message: '#^Binary operation "\." between ''﻿'' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Feature/Api/McpFilesTest.php
+
+		-
 			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
@@ -15151,6 +15169,24 @@ parameters:
 			path: tests/Feature/Api/McpFilesTest.php
 
 		-
+			message: '#^Cannot access offset ''inputSchema'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/Api/McpFilesTest.php
+
+		-
+			message: '#^Cannot access offset ''properties'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/Api/McpFilesTest.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Feature/Api/McpFilesTest.php
+
+		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 2
@@ -15159,7 +15195,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 8
+			count: 9
 			path: tests/Feature/Api/McpFilesTest.php
 
 		-

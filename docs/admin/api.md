@@ -680,7 +680,7 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   money came back (not assigned, the same amount, the bank account of the payout); it is taken off *Unclear payments* and
   kept with `match` `returned` (a new import of the statement recognises it; it cannot be assigned). `finance:write` is
   enough, as for reversing a supplier payment: it releases no money, paying the claim out anew needs `approvals:decide`
-  again. One transfer for several claims (package 08): all claims of the line come back together, `payment` is their sum; the
+  again. One transfer for several claims (package 08): all claims of the same person in the line come back together, `payment` is their sum; the
   answer lists them in `returned`, a refusal names them in `claims`. MCP: `return_expense_payout`.
 - `POST /expense-claims/{id}/cancel-cash-payout` (package 08) with an optional `reason`: a payout **in cash** recorded by mistake
   is booked back today, the claim is `approved` again. Only for a payout from a cash account (`422` otherwise – a bank payout is

@@ -288,12 +288,20 @@ class ProxyTest extends TestCase
             'text' => ['ipv4_cidrs' => ['<script>'], 'ipv6_cidrs' => []],
             'no IPv4 range' => ['ipv4_cidrs' => [], 'ipv6_cidrs' => ['2400:cb00::/32']],
             'too many' => ['ipv4_cidrs' => array_map(fn (int $i) => "10.{$i}.0.0/16", range(0, 200)), 'ipv6_cidrs' => []],
+            // Review after 0.52: an internal range would trust every computer of the own network.
+            'internal' => ['ipv4_cidrs' => ['173.245.48.0/20', '10.0.0.0/8'], 'ipv6_cidrs' => []],
+            'internal inside' => ['ipv4_cidrs' => ['172.0.0.0/8'], 'ipv6_cidrs' => []],
+            'internal IPv6' => ['ipv4_cidrs' => ['173.245.48.0/20'], 'ipv6_cidrs' => ['fd00::/16']],
         ];
         foreach ($bad as $why => $result) {
             $this->cloudflareAnswers(['success' => true, 'result' => $result]);
             $this->assertFalse(CloudflareIps::refresh(), $why);
             $this->assertCount(3, CloudflareIps::ranges(), $why);
         }
+        // Review after 0.52: an answer far larger than the list is refused (the download stops at 64 KB).
+        $this->cloudflareAnswers((string) json_encode(self::ANSWER + ['padding' => str_repeat('x', CloudflareIps::MAX_BYTES)]));
+        $this->assertFalse(CloudflareIps::refresh(), 'too large');
+        $this->assertSame('Answer too large', CloudflareIps::error());
         $this->cloudflareAnswers('', 500);
         $this->assertFalse(CloudflareIps::refresh());
         $this->assertSame('HTTP 500', CloudflareIps::error());

@@ -101,15 +101,16 @@ class TrimStoredValuesMigrationTest extends TestCase
         $number = new PersonField;
         $number->fill(['name' => 'Member number', 'type' => 'text', 'is_unique' => true])->save();
         DB::table('person_field_values')->insert([
+            // A leading space: MariaDB and MySQL ignore trailing spaces in unique keys (PAD SPACE), so 'm-1 ' could not exist there.
             ['person_id' => $alex->id, 'person_field_id' => $number->id, 'text_value' => 'M-1', 'unique_value' => 'm-1', 'created_at' => now(), 'updated_at' => now()],
-            ['person_id' => $sam->id, 'person_field_id' => $number->id, 'text_value' => 'M-1 ', 'unique_value' => 'm-1 ', 'created_at' => now(), 'updated_at' => now()],
+            ['person_id' => $sam->id, 'person_field_id' => $number->id, 'text_value' => ' M-1', 'unique_value' => ' m-1', 'created_at' => now(), 'updated_at' => now()],
             ['person_id' => $sam->id, 'person_field_id' => $number->id, 'text_value' => ' M-2', 'unique_value' => ' m-2', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $this->migrate();
 
         $this->assertSame(' Alex@example.org', $copy->fresh()?->value, 'another person has this address');
-        $this->assertSame(['M-1', 'M-1 ', 'M-2'], DB::table('person_field_values')->orderBy('id')->pluck('text_value')->all());
+        $this->assertSame(['M-1', ' M-1', 'M-2'], DB::table('person_field_values')->orderBy('id')->pluck('text_value')->all());
         $this->assertSame('m-2', DB::table('person_field_values')->where('text_value', 'M-2')->value('unique_value'), 'the lower-case copy follows');
         $lines = UpgradeReport::pull();
         $this->assertCount(2, $lines);

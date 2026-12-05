@@ -25,6 +25,12 @@ class Installer
         return $this->guard->status(fresh: true) !== SchemaStatus::NotInstalled;
     }
 
+    /** 26B: whether the database answers at all – one that does not is never installed into (it is no empty one). */
+    public function databaseAnswers(): bool
+    {
+        return $this->guard->status(fresh: true) !== SchemaStatus::Unreachable;
+    }
+
     /**
      * What the installers ask about the accounting (0.39, Q3b) and their answers when nothing is chosen: the accounting
      * on (as before), budgets, cost centres and funds off. Everything can be changed later in the settings.
@@ -41,6 +47,9 @@ class Installer
      */
     public function install(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null): Person
     {
+        if (! $this->databaseAnswers()) {
+            throw new RuntimeException((string) __('system.schema.text.unreachable'));
+        }
         if ($this->isInstalled()) {
             throw new RuntimeException('Kasmin is already installed.');
         }

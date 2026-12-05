@@ -18,6 +18,7 @@ erklärt, was passiert, wenn es anders läuft – mit den Meldungen, die Sie dan
 | *Der Datenbankserver ist MariaDB 10.6 …* | ein alter Datenbankserver | [Datenbank-Version und `explicit_defaults_for_timestamp`](#datenbank-version-und-explicit_defaults_for_timestamp) |
 | *Der Mailserver hat die Verbindung oder die Anmeldung nicht angenommen* | Server, Port, Verschlüsselung oder Anmeldung des Mailservers | [Der Test des Mailservers schlägt fehl](#der-test-des-mailservers-schlägt-fehl) |
 | `/install` fragt nach dem *Einmal-Token* | die Übergabe aus dem Skript hat nicht geklappt | [/install fragt nach dem Token](#install-fragt-nach-dem-token) |
+| *Datenbank gerade nicht erreichbar* (jede Seite, Status 503) | der Datenbankserver antwortet nicht oder lehnt die Anmeldung ab | [Datenbank gerade nicht erreichbar](#datenbank-gerade-nicht-erreichbar) |
 
 ## Der Zugangscode: wann das Skript danach fragt
 
@@ -297,3 +298,27 @@ Das Skript übergibt das Einmal-Token selbst an `/install`. Fragt `/install` tro
 JavaScript ist aus und die Schaltfläche *Weiter zur Installation* wurde nicht gedrückt –, steht das Token in der Datei `.env`
 des Ordners von Kasmin als `KASMIN_INSTALL_TOKEN=…` (per FTP lesen); tippen Sie es in das Feld der Seite. Mehr:
 [Kasmin installieren → Das Einmal-Token](installation.md#das-einmal-token-von-install).
+
+## Datenbank gerade nicht erreichbar
+
+Seit Entscheidung 26B unterscheidet Kasmin eine Datenbank, die **nicht antwortet**, von einer **leeren**:
+
+```text
+Datenbank                                          was jede Seite zeigt
+───────────────────────────────────────────────    ──────────────────────────────────────────────────────
+antwortet, hat die Tabellen von Kasmin             Kasmin (oder das Upgrade, oder „Datenbank ist neuer“)
+antwortet, ist aber leer                           den Installer /install
+antwortet nicht: Verbindung abgelehnt, Server      „Datenbank gerade nicht erreichbar“ (503, Deutsch und
+aus, falsches Passwort, unbekannter Host           Englisch, lädt jede Minute neu); die API antwortet 503
+```
+
+Vorher führte jeder Fehler der Verbindung zu `/install` – das dann nach dem Einmal-Token einer neuen Installation fragte, als
+wären die Daten weg. Jetzt sagt die Seite *Datenbank gerade nicht erreichbar – Kasmin erreicht seine Datenbank gerade nicht …*,
+mit dem Status 503 und `Retry-After: 60`, damit Suchmaschinen und Überwachung es als kurze Störung erkennen. Kasmin schickt dazu
+keine Mail (die Administratorinnen und Administratoren stünden ohnehin in der Datenbank) und installiert nichts in eine solche
+Datenbank: `kasmin:install`, `kasmin:upgrade` und der Start des Docker-Containers brechen mit einer Meldung ab.
+
+Was tun: Meist ist es eine kurze Störung des Hostings – ein paar Minuten warten. Bleibt es so: Prüfen Sie im Kundenmenü des
+Hostings, ob der Datenbankserver läuft und die Datenbank noch besteht, und vergleichen Sie die Daten mit der Datei `.env` im
+Ordner von Kasmin (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`; per FTP lesen und ändern). Ein im
+Kundenmenü geändertes Passwort muss auch in `.env` geändert werden.

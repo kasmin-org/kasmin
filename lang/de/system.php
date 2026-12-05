@@ -35,11 +35,13 @@ return [
     ],
     'schema' => [
         'title' => [
+            'unreachable' => 'Datenbank gerade nicht erreichbar',
             'not_installed' => 'Kasmin ist noch nicht installiert',
             'upgrade_required' => 'Aktualisierung erforderlich',
             'database_newer' => 'Die Datenbank ist neuer als diese Version',
         ],
         'text' => [
+            'unreachable' => 'Kasmin erreicht seine Datenbank gerade nicht – der Datenbankserver antwortet nicht oder lehnt die Anmeldung ab. Meist ist das nur eine kurze Störung. Bitte versuchen Sie es in einigen Minuten wieder; diese Seite lädt sich jede Minute selbst neu. Bleibt es so, prüft die Verwaltung den Datenbankserver beim Hosting (und die Datenbankdaten in der Datei .env).',
             'not_installed' => 'Die Datenbank ist leer. Bitte führen Sie die Installation aus.',
             'upgrade_required' => 'Diese Kasmin-Version ist neuer als die Datenbank. Jemand mit Administrationsrechten muss die Aktualisierung ausführen, bevor Kasmin wieder genutzt werden kann.',
             'database_newer' => 'Die Datenbank wurde von einer neueren Kasmin-Version aktualisiert. Ein Zurückwechseln auf ältere Versionen ist nicht möglich. Bitte installieren Sie wieder die neuere Version.',

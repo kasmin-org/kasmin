@@ -34,6 +34,12 @@ class ContainerSetupCommand extends Command
 
             return self::FAILURE;
         }
+        if ($status === SchemaStatus::Unreachable) {
+            // 26B: never install into a database that does not answer – it is no empty one.
+            $this->error('[kasmin] The database does not answer (connection or login refused). Check DB_HOST, DB_DATABASE, DB_USERNAME and DB_PASSWORD.');
+
+            return self::FAILURE;
+        }
         if ($status === SchemaStatus::NotInstalled) {
             foreach ($problems = EnvConfig::problems() as $problem) {
                 $this->error('[kasmin] '.$problem);

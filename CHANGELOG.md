@@ -123,6 +123,12 @@ Decisions of the product owner on memberships, installation, the cron job and lo
   another browser, one made by the administration and the long links of other mails (limited logins) never switch – the page says
   *Log out first*, and a POST of the switch is refused (audit `login.switch_refused`)
   ([login.md](docs/admin/login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
+- **A database that does not answer is no empty database (26B).** A connection error or a wrong password no longer sends every
+  visitor to `/install`: the pages show *Database currently not reachable* (status 503, `Retry-After: 60`, German and English,
+  reloads every minute), the API answers 503; only a database that answers and is empty leads to the installer.
+  `SchemaGuard::status()` has the new state `unreachable` (also in `kasmin:status`); `kasmin:install`, `kasmin:upgrade` and the
+  start of the container stop with a message. No mail to the administrators
+  ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
 
 ## [0.59.1] - 2026-12-05
 

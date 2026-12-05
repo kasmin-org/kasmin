@@ -4,8 +4,14 @@ namespace App\Support\Schema;
 
 enum SchemaStatus: string
 {
-    /** No Kasmin tables yet – the installer has to run. */
+    /** No Kasmin tables yet in a database that answers – the installer has to run. */
     case NotInstalled = 'not_installed';
+
+    /**
+     * The database does not answer (no connection, wrong password, server down) – decision 26B: a page of its own (503), never
+     * the installer; it is no empty database.
+     */
+    case Unreachable = 'unreachable';
 
     /** Database and code match. */
     case Ok = 'ok';

@@ -34,7 +34,15 @@ class EnsureSchemaIsCompatible
 
         // The API never works on a database that does not match the code.
         if ($request->is('api/*', 'mcp')) {
-            return response()->json(['message' => __('system.schema.title.'.$status->value)], 503, ['Retry-After' => '300']);
+            return response()->json(['message' => __('system.schema.title.'.$status->value)], 503, ['Retry-After' => $status === SchemaStatus::Unreachable ? '60' : '300']);
+        }
+
+        // 26B: the database does not answer – a page of its own, never the installer (that is only for an empty database that
+        // answers). Nothing is read from the database and nobody is mailed: it is mostly a short outage of the hoster.
+        if ($status === SchemaStatus::Unreachable) {
+            return $request->expectsJson()
+                ? response()->json(['message' => __('system.schema.title.unreachable')], 503, ['Retry-After' => '60'])
+                : response()->view('system.database-unreachable', [], 503, ['Retry-After' => '60']);
         }
 
         // Files of a new version are installed: the login stays open for administrators, who run the upgrade in the browser.

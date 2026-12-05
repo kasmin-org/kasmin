@@ -35,11 +35,13 @@ return [
     ],
     'schema' => [
         'title' => [
+            'unreachable' => 'Database currently not reachable',
             'not_installed' => 'Kasmin is not installed yet',
             'upgrade_required' => 'Upgrade required',
             'database_newer' => 'Database is newer than this version',
         ],
         'text' => [
+            'unreachable' => 'Kasmin cannot reach its database right now – the database server does not answer or refuses the login. Mostly this is only a short outage. Please try again in a few minutes; this page reloads by itself every minute. If it stays like this, the administration checks the database server with the hoster (and the database data in the file .env).',
             'not_installed' => 'The database is empty. Please run the installer.',
             'upgrade_required' => 'This version of Kasmin is newer than the database. An administrator has to run the upgrade before Kasmin can be used again.',
             'database_newer' => 'The database was upgraded by a newer version of Kasmin. Downgrades are not supported. Please install the newer version again.',

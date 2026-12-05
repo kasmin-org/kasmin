@@ -37,8 +37,8 @@ class PeopleTable
             ->columns([
                 TextColumn::make('last_name')->label(__('admin.person.last_name'))->searchable()->sortable(),
                 TextColumn::make('first_name')->label(__('admin.person.first_name'))->searchable()->sortable(),
-                TextColumn::make('birth_date')->label(__('admin.person.birth_date'))->date()->sortable()->toggleable(),
-                TextColumn::make('age')->label(__('admin.person.age'))->state(fn (Person $record) => $record->ageAt()),
+                TextColumn::make('birth_date')->label(__('admin.person.birth_date'))->date()->placeholder('–')->sortable()->toggleable(),
+                TextColumn::make('age')->label(__('admin.person.age'))->state(fn (Person $record) => $record->ageAt())->placeholder('–'),
                 TextColumn::make('city')->label(__('admin.person.city'))->searchable()->sortable()->toggleable(isToggledHiddenByDefault: true),
                 ...MembershipColumns::columns(), // V2
             ])
@@ -78,7 +78,7 @@ class PeopleTable
                         ->options(fn () => Role::query()->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->label()])->all())
                         ->relationship('roleAssignments', 'role_id'),
                     SelectConstraint::make('event')->label(__('admin.event.singular'))->multiple()
-                        ->options(fn () => Event::query()->orderByDesc('starts_at')->limit(50)->pluck('title', 'id')->all())
+                        ->options(fn () => Event::query()->latest('starts_at')->limit(50)->pluck('title', 'id')->all())
                         ->relationship('participations', 'event_id'),
                     SelectConstraint::make('event_status')->label(__('lists.event_status'))->multiple()
                         ->options(fn () => (array) __('events.status'))

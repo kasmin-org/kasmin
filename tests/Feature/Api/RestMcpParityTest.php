@@ -563,9 +563,7 @@ class RestMcpParityTest extends TestCase
 
     public function test_the_migration_keeps_what_existing_tokens_could_do(): void
     {
-        $make = function (array $scopes, bool $ai): int {
-            return ApiToken::issue($this->admin, 'old', array_values($scopes), $ai)['token']->id;
-        };
+        $make = (fn (array $scopes, bool $ai): int => ApiToken::issue($this->admin, 'old', array_values($scopes), $ai)['token']->id);
         $restHealth = $make(['people:read', 'health:read', 'finance:write'], false);
         $aiHealth = $make(['people:read', 'health:read', 'finance:write'], true);
         $plain = $make(['people:read'], false);

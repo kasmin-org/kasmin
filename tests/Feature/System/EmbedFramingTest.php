@@ -9,6 +9,7 @@ use App\Providers\AppServiceProvider;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
+use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -122,7 +123,7 @@ class EmbedFramingTest extends TestCase
         $data = ['first_name' => 'Alex', 'last_name' => 'Example', 'email' => 'alex@example.org', 'privacy' => '1', 'age_confirmed' => '1'];
 
         // No cookie, no CSRF token: the answer comes in the frame itself, with the error of the proof of work.
-        $this->post('/f/news?embed=1', $data)->assertOk()->assertSee('data-pow', false)->assertSee(__('public.check_failed'))->assertDontSee('Thank you');
+        $this->post('/f/news?embed=1', $data)->assertOk()->assertSeeHtml('data-pow')->assertSee(__('public.check_failed'))->assertDontSee('Thank you');
         $this->assertSame(0, PublicSubmission::query()->count());
         $this->post('/f/news?embed=1', $data + ['pow' => $this->solve(ProofOfWork::challenge())])->assertOk()->assertSee('Thank you');
         $this->assertSame(1, PublicSubmission::query()->count());
@@ -137,7 +138,7 @@ class EmbedFramingTest extends TestCase
     public function test_csrf_lets_the_public_forms_through_from_another_website_but_nothing_else(): void
     {
         // The tests skip the CSRF check; here it runs as on a server, for a POST from a frame of another website.
-        $middleware = new class(app(), app('encrypter')) extends PreventRequestForgery
+        $middleware = new class(app(), app(Encrypter::class)) extends PreventRequestForgery
         {
             protected function runningUnitTests()
             {
@@ -162,9 +163,9 @@ class EmbedFramingTest extends TestCase
 
     public function test_a_sign_up_in_a_frame_continues_in_the_whole_window(): void
     {
-        $page = $this->get('/f/join?embed=1')->assertOk()->assertSee('target="_top"', false)->assertSee('data-embed-top', false);
+        $page = $this->get('/f/join?embed=1')->assertOk()->assertSeeHtml('target="_top"')->assertSeeHtml('data-embed-top');
         $this->assertStringContainsString('action="'.route('public.form.store', 'join').'"', (string) $page->getContent());
-        $this->get('/f/join')->assertOk()->assertDontSee('data-embed-top', false);
+        $this->get('/f/join')->assertOk()->assertDontSeeHtml('data-embed-top');
     }
 
     private function solve(string $challenge): string

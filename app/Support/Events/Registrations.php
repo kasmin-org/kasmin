@@ -178,7 +178,7 @@ class Registrations
     public function openFor(Person $person, string $registeredBy = 'guardian'): array
     {
         $result = [];
-        foreach (Event::query()->where('status', 'open')->orderBy('starts_at')->with('roles')->get() as $event) {
+        foreach (Event::query()->where('status', 'open')->oldest('starts_at')->with('roles')->get() as $event) {
             foreach ($event->roles as $role) {
                 if ($role->registered_by === $registeredBy && $role->allowsAge($person->ageAt($event->ageReferenceDate()))) {
                     $result[] = ['event' => $event, 'role' => $role];

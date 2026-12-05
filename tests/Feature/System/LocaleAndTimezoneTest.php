@@ -37,12 +37,12 @@ class LocaleAndTimezoneTest extends TestCase
     {
         $user = $this->user('de'); // what is stored for the person no longer counts
         Settings::set('default_locale', 'en');
-        $this->get('/login', ['Accept-Language' => 'de-AT,de;q=0.9'])->assertSee('<html lang="en"', false);
-        $this->actingAs($user)->get('/portal')->assertOk()->assertSee('lang="en"', false);
+        $this->get('/login', ['Accept-Language' => 'de-AT,de;q=0.9'])->assertSeeHtml('<html lang="en"');
+        $this->actingAs($user)->get('/portal')->assertOk()->assertSeeHtml('lang="en"');
         $this->assertSame('en', Person::query()->findOrFail($user->id)->locale);
 
         Settings::set('default_locale', 'de');
-        $this->get('/portal')->assertOk()->assertSee('lang="de"', false);
+        $this->get('/portal')->assertOk()->assertSeeHtml('lang="de"');
         $this->assertSame('de', Person::query()->findOrFail($user->id)->locale);
     }
 
@@ -50,11 +50,11 @@ class LocaleAndTimezoneTest extends TestCase
     {
         $user = $this->user('en');
         Settings::set('default_locale', 'de');
-        $this->get('/login')->assertOk()->assertDontSee('English')->assertDontSee('name="locale"', false);
+        $this->get('/login')->assertOk()->assertDontSee('English')->assertDontSeeHtml('name="locale"');
         $this->post('/language', ['locale' => 'en'])->assertNotFound();
-        $this->actingAs($user)->withSession(['locale' => 'en'])->get('/portal')->assertSee('lang="de"', false)->assertDontSee('name="locale"', false);
+        $this->actingAs($user)->withSession(['locale' => 'en'])->get('/portal')->assertSeeHtml('lang="de"')->assertDontSeeHtml('name="locale"');
         $this->openSignUp();
-        $this->followingRedirects()->get('/register')->assertOk()->assertDontSee('name="locale"', false);
+        $this->followingRedirects()->get('/register')->assertOk()->assertDontSeeHtml('name="locale"');
     }
 
     public function test_only_administrators_change_the_language_and_entered_texts_stay(): void

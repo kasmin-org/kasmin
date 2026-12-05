@@ -29,7 +29,7 @@ class FixedAssetsController extends AccountingController
         $assets = FixedAsset::query()->with('account', 'depreciationAccount', 'costCenter', 'disposalAccount', 'supplierInvoice')
             ->when(array_key_exists('disposed', $data), fn ($q) => $data['disposed'] ? $q->whereNotNull('disposed_on') : $q->whereNull('disposed_on'))
             ->when($account, fn ($q, Account $a) => $q->where('account_id', $a->id))
-            ->orderByDesc('acquired_on')->orderByDesc('id')->get();
+            ->latest('acquired_on')->orderByDesc('id')->get();
 
         return response()->json(['data' => $assets->map(fn (FixedAsset $a) => self::asset($a))->values()]);
     }

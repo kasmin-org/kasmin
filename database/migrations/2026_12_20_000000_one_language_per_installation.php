@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /** table => columns that held {"de": …, "en": …} */
-    private const TEXTS = [
+    private const array TEXTS = [
         'roles' => ['name'], 'automations' => ['name', 'description'], 'forms' => ['name', 'description'],
         'form_fields' => ['label', 'help'], 'public_forms' => ['title', 'intro'], 'mail_templates' => ['name'],
         'membership_types' => ['name'], 'event_installments' => ['label'], 'events' => ['cancellation_text'],

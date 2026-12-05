@@ -54,7 +54,7 @@ class PersonFieldsTable
         $table->pushToolbarActions($numbers->map(fn (PersonField $f) => BulkAction::make('assign_numbers_'.$f->id)->label(__('person_fields.assign_selected', ['field' => $f->name]))
             ->icon('heroicon-o-hashtag')->requiresConfirmation()->deselectRecordsAfterCompletion()
             ->action(function (Collection $records) use ($f): void {
-                PersonFieldResource::numbersDone(app(PersonFields::class)->assignInTime($f, array_values(array_map('intval', $records->modelKeys()))));
+                PersonFieldResource::numbersDone(app(PersonFields::class)->assignInTime($f, array_values(array_map(intval(...), $records->modelKeys()))));
             }))->values()->all());
 
         return $table;

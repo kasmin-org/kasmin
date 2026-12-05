@@ -316,7 +316,7 @@ class PersonFieldsTest extends TestCase
         foreach ([['view_area' => 'people'], ['edit_area' => 'people'], ['portal' => 'visible']] as $change) {
             try {
                 $badge->refresh()->update($change);
-                $this->fail('changed '.(string) array_key_first($change));
+                $this->fail('changed '.array_key_first($change));
             } catch (AuthorizationException) {
             }
         }

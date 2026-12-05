@@ -47,7 +47,7 @@ class YearSinceBirthTest extends TestCase
     public function test_options_go_from_this_year_back_to_the_birth_year_with_the_age_then(): void
     {
         $options = YearSinceBirth::options($this->child());
-        $this->assertSame(['unknown', 'no', '2026'], array_slice(array_map('strval', array_keys($options)), 0, 3));
+        $this->assertSame(['unknown', 'no', '2026'], array_slice(array_map(strval(...), array_keys($options)), 0, 3));
         $this->assertSame('2007', (string) array_key_last($options), 'the birth year is the last year');
         $this->assertCount(2 + 20, $options);
         $this->assertSame('2010 (Vincent was 3 years old)', $options['2010']);
@@ -66,10 +66,10 @@ class YearSinceBirthTest extends TestCase
     public function test_edge_cases_of_the_birth_date(): void
     {
         // Born this year: only this year. Born on 31 December or 1 January: the year counts as a whole.
-        $this->assertSame(['unknown', 'no', '2026'], array_map('strval', array_keys(YearSinceBirth::options($this->child('2026-01-01')))));
+        $this->assertSame(['unknown', 'no', '2026'], array_map(strval(...), array_keys(YearSinceBirth::options($this->child('2026-01-01')))));
         $this->assertSame('2025', (string) array_key_last(YearSinceBirth::options($this->child('2025-12-31'))));
         // A birth date in the future (typing error) still offers this year.
-        $this->assertSame(['unknown', 'no', '2026'], array_map('strval', array_keys(YearSinceBirth::options($this->child('2030-05-05')))));
+        $this->assertSame(['unknown', 'no', '2026'], array_map(strval(...), array_keys(YearSinceBirth::options($this->child('2030-05-05')))));
         // Unknown birth date: the last 30 years, without an age.
         $options = YearSinceBirth::options($this->child(null));
         $this->assertCount(2 + YearSinceBirth::YEARS_WITHOUT_BIRTH_DATE, $options);
@@ -109,12 +109,9 @@ class YearSinceBirthTest extends TestCase
         $child = $this->child('2016-03-03');
         app(Guardianships::class)->add($child, $guardian, 'test');
         $url = '/portal/children/'.$child->public_id.'/forms/'.$this->sheet->id;
-        $this->actingAs($user)->get($url)->assertOk()
-            ->assertSee('<option value="2019" >2019 (Vincent was 3 years old)</option>', false)
-            ->assertSee('<option value="unknown" >unknown</option>', false)
-            ->assertDontSee('<option value="2015"', false);
+        $this->actingAs($user)->get($url)->assertOk()->assertSeeHtml('<option value="2019" >2019 (Vincent was 3 years old)</option>')->assertSeeHtml('<option value="unknown" >unknown</option>')->assertDontSeeHtml('<option value="2015"');
         app(Forms::class)->save($this->sheet, $child, ['tetanus' => '2019', 'tbe' => 'no'], $guardian);
-        $this->get($url)->assertSee('<option value="2019" selected>2019 (Vincent was 3 years old)</option>', false);
+        $this->get($url)->assertSeeHtml('<option value="2019" selected>2019 (Vincent was 3 years old)</option>');
 
         $field = $this->sheet->fields->firstWhere('key', 'tetanus');
         $this->assertNotNull($field);

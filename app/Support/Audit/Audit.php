@@ -16,7 +16,7 @@ class Audit
 {
     private static ?string $requestId = null;
 
-    private const CATEGORIES = 'kasmin.audit.categories';
+    private const string CATEGORIES = 'kasmin.audit.categories';
 
     /**
      * @param  array<string, mixed>|null  $changes

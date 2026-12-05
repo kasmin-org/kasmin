@@ -130,7 +130,7 @@ class PublicFormsTest extends TestCase
         $this->form('newsletter');
         $this->post('/f/newsletter', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1', 'website' => 'spam'])->assertRedirect();
         $this->post('/f/newsletter', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en'])->assertSessionHasErrors('privacy');
-        $this->get('/f/newsletter')->assertDontSee('Thank you')->assertSee('name="email"', false);
+        $this->get('/f/newsletter')->assertDontSee('Thank you')->assertSeeHtml('name="email"');
         Mail::assertNothingSent();
         $this->assertSame(0, PublicSubmission::query()->count());
     }

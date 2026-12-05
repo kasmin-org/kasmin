@@ -53,6 +53,6 @@ class EventSeries extends Model
 
     public function nextEvent(): ?Event
     {
-        return $this->events()->where('ends_at', '>=', now())->orderBy('starts_at')->first();
+        return $this->events()->where('ends_at', '>=', now())->oldest('starts_at')->first();
     }
 }

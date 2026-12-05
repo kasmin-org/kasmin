@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /** Seconds between the row of 2027_12_10_000100 and the end of its upgrade, or before now in this run. */
-    private const SAME_RUN = 120;
+    private const int SAME_RUN = 120;
 
     public function up(): void
     {

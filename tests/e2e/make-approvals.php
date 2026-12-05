@@ -12,7 +12,7 @@ use App\Support\Settings;
 // administrator's approval link paths, one per line.
 // Single requests at once, so the links exist now (the default is one summary per day).
 Settings::set('approval_summary_time', '');
-$event = Event::query()->whereHas('installments')->orderBy('starts_at')->firstOrFail();
+$event = Event::query()->whereHas('installments')->oldest('starts_at')->firstOrFail();
 $template = Automation::query()->where('key', 'event_information')->firstOrFail();
 $links = [];
 foreach (['gui_desktop', 'gui_phone'] as $key) {

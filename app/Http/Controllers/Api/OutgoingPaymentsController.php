@@ -37,7 +37,7 @@ class OutgoingPaymentsController extends AccountingController
             ->when($account, fn ($q, Account $a) => $q->where('account_id', $a->id))
             ->when($data['from'] ?? null, fn ($q, string $from) => $q->whereDate('booked_on', '>=', $from))
             ->when($data['to'] ?? null, fn ($q, string $to) => $q->whereDate('booked_on', '<=', $to))
-            ->orderByDesc('booked_on')->orderByDesc('id')->paginate($this->perPage());
+            ->latest('booked_on')->orderByDesc('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (OutgoingPayment $l) => self::line($l))->values(),
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
@@ -54,7 +54,7 @@ class OutgoingPaymentsController extends AccountingController
         $candidates = app(BankReconciliation::class)->candidates($model, wide: true)->filter(fn (array $c) => $c['cents'] <= $model->amount_cents);
 
         return response()->json(['data' => $candidates->map(fn (array $c) => self::booking($c['entry'], $model->account_id))->values(),
-            'suggestion' => array_map('intval', (array) $model->suggestion)]);
+            'suggestion' => array_map(intval(...), (array) $model->suggestion)]);
     }
 
     /** Matches a line: bookings (ids) that together take exactly its amount out of its bank account; without them, its suggestion is confirmed. Nothing is booked. */
@@ -64,7 +64,7 @@ class OutgoingPaymentsController extends AccountingController
         $model = OutgoingPayment::query()->findOrFail($line);
         $data = $request->validate(['bookings' => ['sometimes', 'nullable', 'array', 'max:100'], 'bookings.*' => ['integer']]);
 
-        return response()->json(['data' => self::line(app(BankReconciliation::class)->match($model, array_values(array_map('intval', (array) ($data['bookings'] ?? []))), $this->user()))]);
+        return response()->json(['data' => self::line(app(BankReconciliation::class)->match($model, array_values(array_map(intval(...), (array) ($data['bookings'] ?? []))), $this->user()))]);
     }
 
     /**
@@ -102,10 +102,10 @@ class OutgoingPaymentsController extends AccountingController
             'cost_center_id' => $kind === 'account' ? $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center')?->id : null,
             'text' => isset($data['text']) ? (string) $data['text'] : null,
             'supplier_invoice_id' => $data['supplier_invoice'] ?? null,
-            'expense_claim_ids' => array_values(array_map('intval', (array) ($data['expense_claims'] ?? []))),
+            'expense_claim_ids' => array_values(array_map(intval(...), (array) ($data['expense_claims'] ?? []))),
             'refund_id' => $data['refund'] ?? null,
             'person_id' => $kind === 'overpaid' ? $this->person((string) $data['person'])->id : null,
-            'entry_ids' => array_values(array_map('intval', (array) ($data['bookings'] ?? []))),
+            'entry_ids' => array_values(array_map(intval(...), (array) ($data['bookings'] ?? []))),
         ], $this->user()))]);
     }
 
@@ -153,7 +153,7 @@ class OutgoingPaymentsController extends AccountingController
     /** @return array<string, mixed> */
     public static function line(OutgoingPayment $l): array
     {
-        $suggested = $l->status === 'suggested' ? JournalEntry::query()->with('lines')->whereIn('id', array_map('intval', (array) $l->suggestion))->orderBy('number')->get() : collect();
+        $suggested = $l->status === 'suggested' ? JournalEntry::query()->with('lines')->whereIn('id', array_map(intval(...), (array) $l->suggestion))->orderBy('number')->get() : collect();
 
         return [
             'id' => $l->id, 'date' => $l->booked_on->toDateString(), 'amount' => $l->amount_cents / 100, 'name' => $l->name, 'iban' => $l->maskedIban(),

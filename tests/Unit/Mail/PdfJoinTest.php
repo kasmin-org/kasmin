@@ -24,7 +24,7 @@ class PdfJoinTest extends TestCase
 
     protected function tearDown(): void
     {
-        array_map('unlink', glob($this->dir.'/*') ?: []);
+        array_map(unlink(...), glob($this->dir.'/*') ?: []);
         rmdir($this->dir);
         parent::tearDown();
     }

@@ -28,11 +28,11 @@ class FormDefinitions
 {
     public const FORMAT = 'kasmin-form/1';
 
-    private const FORM = ['key', 'kind', 'name', 'description', 'applies_to', 'applies_until_age', 'confirm_every_days', 'family_emergency_contacts', 'active'];
+    private const array FORM = ['key', 'kind', 'name', 'description', 'applies_to', 'applies_until_age', 'confirm_every_days', 'family_emergency_contacts', 'active'];
 
-    private const KEY = '/^[A-Za-z0-9_-]+$/';
+    private const string KEY = '/^[A-Za-z0-9_-]+$/';
 
-    private const FIELD = ['key', 'type', 'label', 'help', 'options', 'required', 'scope', 'sensitivity', 'carry_over', 'list_use'];
+    private const array FIELD = ['key', 'type', 'label', 'help', 'options', 'required', 'scope', 'sensitivity', 'carry_over', 'list_use'];
 
     /** @return array<string, mixed> */
     public function export(Form $form): array
@@ -84,7 +84,7 @@ class FormDefinitions
             foreach (array_values($data['fields']) as $i => $field) {
                 $values = array_intersect_key($field, array_flip(self::FIELD)) + ['options' => null, 'help' => null, 'list_use' => null];
                 $existing = isset($field['key']) ? $form->fields()->where('key', $field['key'])->first() : null;
-                $existing === null ? $form->fields()->create($values + ['sort' => ($i + 1) * 10]) : $existing->update($values + ['sort' => ($i + 1) * 10]);
+                $existing?->update($values + ['sort' => ($i + 1) * 10]) ?? $form->fields()->create($values + ['sort' => ($i + 1) * 10]);
             }
             Audit::record('form.definition_imported', $form, null, ['fields' => count($data['fields'])]);
 

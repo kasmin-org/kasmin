@@ -31,6 +31,7 @@ use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Dedoc\Scramble\Support\RouteInfo;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -49,10 +50,10 @@ use RuntimeException;
 class AppServiceProvider extends ServiceProvider
 {
     /** Commands that would take the schema backwards; Kasmin is upgrade-only. */
-    private const BACKWARD_COMMANDS = ['migrate:rollback', 'migrate:reset', 'migrate:refresh', 'migrate:fresh', 'db:wipe'];
+    private const array BACKWARD_COMMANDS = ['migrate:rollback', 'migrate:reset', 'migrate:refresh', 'migrate:fresh', 'db:wipe'];
 
     /** Commands that stay available while the database is newer than the code. */
-    private const ALLOWED_WHEN_DATABASE_NEWER = [
+    private const array ALLOWED_WHEN_DATABASE_NEWER = [
         'list', 'help', 'about', 'env', 'kasmin:status', 'package:discover',
         'config:clear', 'cache:clear', 'optimize:clear', 'view:clear', 'route:clear', 'down', 'up',
     ];
@@ -160,6 +161,8 @@ class AppServiceProvider extends ServiceProvider
             ->defaultDateTimeDisplayFormat(fn (): string => app()->getLocale() === 'de' ? 'd.m.Y H:i' : 'j M Y H:i');
         Table::configureUsing($formats);
         Schema::configureUsing($formats);
+        // An empty cell of a clickable row is a link without text (axe-core link-name, WCAG 2.2 AA): show a dash instead.
+        TextColumn::configureUsing(fn (TextColumn $column) => $column->placeholder('–'));
 
         // OpenAPI documentation of the REST API (X02): public, contains no data.
         Gate::define('viewApiDocs', fn (?Person $person = null) => true);

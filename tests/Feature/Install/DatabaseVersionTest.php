@@ -72,8 +72,7 @@ class DatabaseVersionTest extends TestCase
     public function test_the_installation_refuses_mariadb_before_10_11(): void
     {
         $this->server('MariaDB', '10.6.28');
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('data-database-too-old', false)
-            ->assertSee('✗ Database: MariaDB 10.6.28 (needed: MariaDB 10.11 or MySQL 8.4 or newer)', false);
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('data-database-too-old')->assertSeeHtml('✗ Database: MariaDB 10.6.28 (needed: MariaDB 10.11 or MySQL 8.4 or newer)');
 
         $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertSessionHasErrors(['database' => 'The database server is MariaDB 10.6.28. Kasmin needs MariaDB 10.11 or MySQL 8.4 or newer (older versions no longer receive security updates and store times differently) and was not installed. Ask your hoster for a newer database server.']);
         $this->assertFalse(Schema::hasTable('people'));
@@ -93,7 +92,7 @@ class DatabaseVersionTest extends TestCase
         $this->assertSame(['mariadb' => '10.11', 'mysql' => '8.4'], $json['database'] ?? null);
 
         $this->server('MySQL', '8.4.3');
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertDontSee('data-database-too-old', false)->assertSee('✓ Database: MySQL 8.4.3', false);
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertDontSeeHtml('data-database-too-old')->assertSeeHtml('✓ Database: MySQL 8.4.3');
         $this->assertSame(0, Artisan::call('kasmin:requirements'));
         $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertOk()->assertSee('Kasmin is installed');
     }

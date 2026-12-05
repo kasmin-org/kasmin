@@ -70,7 +70,7 @@ class Releases
     public const LIST = 'github_releases';
 
     /** How many releases back the list for choosing a version reaches. */
-    private const LISTED = 40;
+    private const int LISTED = 40;
 
     /**
      * Asks GitHub for the releases, if it is time to: the cron job ($by BY_CRON) once a day before the automatic update
@@ -106,7 +106,7 @@ class Releases
             }) {
                 return false;
             }
-            $requests = array_values(array_filter(array_map('intval', (array) ($state['requests'] ?? [])), fn (int $at) => $at > $now - 86400));
+            $requests = array_values(array_filter(array_map(intval(...), (array) ($state['requests'] ?? [])), fn (int $at) => $at > $now - 86400));
             $requests = array_slice([...$requests, $now], -500);
             // The tries of the cron job for this night (nextCheck()); a check by hand or by the hook does not count as one.
             $slot = $this->nightlySlot($now);
@@ -206,7 +206,7 @@ class Releases
     /** The offset of this installation (minutes): the same on every call, different for another key. */
     public static function offsetMinutes(): int
     {
-        return (int) (hexdec(substr(hash_hmac('sha256', 'kasmin-release-check', (string) config('app.key').'|'.config('app.url')), 0, 8)) % self::SPREAD_MINUTES);
+        return (int) (hexdec(substr(hash_hmac('sha256', 'kasmin-release-check', config('app.key').'|'.config('app.url')), 0, 8)) % self::SPREAD_MINUTES);
     }
 
     /**
@@ -224,7 +224,7 @@ class Releases
         return [
             'at' => $at === null ? null : Carbon::createFromTimestamp($at), 'ok' => (bool) ($state['ok'] ?? false), 'error' => isset($state['error']) ? (string) $state['error'] : null,
             'limited_until' => $limited === null ? null : Carbon::createFromTimestamp($limited), 'remaining' => isset($state['remaining']) ? (int) $state['remaining'] : null,
-            'requests' => count(array_filter(array_map('intval', (array) ($state['requests'] ?? [])), fn (int $t) => $t > $now - 86400)),
+            'requests' => count(array_filter(array_map(intval(...), (array) ($state['requests'] ?? [])), fn (int $t) => $t > $now - 86400)),
             'next' => Carbon::createFromTimestamp($this->nextCheck($state, $now)),
         ];
     }

@@ -22,7 +22,7 @@ class BankImportNotice
     /** The file as the bell knows it: a hash of its content and the bank account – not reversible, no bank data. */
     public static function ref(string $path, ?string $account): string
     {
-        return 'bank_import:'.hash('sha256', (string) hash_file('sha256', $path).'|'.($account ?? ''));
+        return 'bank_import:'.hash('sha256', hash_file('sha256', $path).'|'.($account ?? ''));
     }
 
     /** After an upload: $remaining rows of the file are still to do (0: the file is complete). */
@@ -39,7 +39,7 @@ class BankImportNotice
         foreach ($open as $event) {
             $event->forceFill(['summary' => $summary])->save();
         }
-        if ($person !== null && ! $open->contains('person_id', $person->id)) {
+        if ($person !== null && $open->doesntContain('person_id', $person->id)) {
             $event = app(Notifier::class)->personal($person, self::TOPIC, $summary, PaymentResource::getUrl());
             $event->forceFill(['ref' => $ref])->save();
         }

@@ -15,7 +15,7 @@ trait Auditable
     public static function bootAuditable(): void
     {
         static::created(function (Model $model) {
-            Audit::record(class_basename($model).'.created', $model, self::auditValues($model, array_map('strval', array_keys($model->getAttributes()))));
+            Audit::record(class_basename($model).'.created', $model, self::auditValues($model, array_map(strval(...), array_keys($model->getAttributes()))));
         });
         static::updated(function (Model $model) {
             /** @var list<string> $ignored */

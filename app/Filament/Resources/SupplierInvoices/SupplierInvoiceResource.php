@@ -119,7 +119,7 @@ class SupplierInvoiceResource extends Resource
                     ->modalDescription(__('accounting.suppliers.reverse_hint'))
                     ->schema(fn (SupplierInvoice $record) => [
                         Select::make('payment_id')->label(__('accounting.suppliers.payment'))->required()
-                            ->options($record->payments()->whereNull('reversed_on')->orderBy('paid_on')->get()->mapWithKeys(fn (SupplierPayment $p) => [
+                            ->options($record->payments()->whereNull('reversed_on')->oldest('paid_on')->get()->mapWithKeys(fn (SupplierPayment $p) => [
                                 $p->id => $p->paid_on->isoFormat('L').' · '.Money::format($p->amount_cents).' · '.__('accounting.suppliers.methods.'.$p->method),
                             ])->all()),
                         Textarea::make('reason')->label(__('accounting.suppliers.reason'))->required()->maxLength(1000),

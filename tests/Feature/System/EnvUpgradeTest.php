@@ -52,7 +52,7 @@ class EnvUpgradeTest extends TestCase
     }
 
     /** A .env of an installation from before 0.46.2, with things around the lines that must not change. */
-    private const OLD = "APP_NAME=Kasmin\nAPP_ENV=production\r\n# LOG_LEVEL=debug was the default\nLOG_CHANNEL=stack\nLOG_STACK=\"single\"\n"
+    private const string OLD = "APP_NAME=Kasmin\nAPP_ENV=production\r\n# LOG_LEVEL=debug was the default\nLOG_CHANNEL=stack\nLOG_STACK=\"single\"\n"
         ."LOG_DEPRECATIONS_CHANNEL=null\nLOG_LEVEL=debug\r\nDB_PASSWORD=\"p#ss w=rd\"\n\nKASMIN_INSTALL_TOKEN=0123456789abcdef0123456789abcdef\nMAIL_FROM_NAME=\"\${APP_NAME}\"";
 
     public function test_the_update_changes_exactly_the_old_log_defaults_and_keeps_every_other_byte(): void

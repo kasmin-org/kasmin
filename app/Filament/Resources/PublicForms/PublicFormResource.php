@@ -83,7 +83,7 @@ class PublicFormResource extends Resource
                 ->helperText(fn ($get, ?PublicForm $record) => self::addressPreview((string) $get('slug'), $record)),
             Textarea::make('intro')->label(__('public.intro'))->rows(3),
             Select::make('event_id')->searchable()->label(__('admin.event.singular'))->visible($is('event'))->required($is('event'))->live()
-                ->options(fn () => Event::query()->where('ends_at', '>=', now())->orderBy('starts_at')->pluck('title', 'id')->all()),
+                ->options(fn () => Event::query()->where('ends_at', '>=', now())->oldest('starts_at')->pluck('title', 'id')->all()),
             // The roles of the chosen event (V4).
             Select::make('role_key')->label(__('admin.event.role'))->options(fn ($get) => EventRole::optionsOf(filled($get('event_id')) ? (int) $get('event_id') : null))->visible($is('event'))->required($is('event')),
             Select::make('form_id')->searchable()->label(__('public.questions'))->visible($is('application'))

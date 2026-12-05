@@ -46,7 +46,7 @@ class McpFilesTest extends TestCase
     use RefreshDatabase;
 
     /** The tools of the files and their arguments in this test, by the scopes they need. */
-    private const TOOLS = [
+    private const array TOOLS = [
         'download_event_document' => 'events:read',
         'download_invoice_pdf' => 'finance:read',
         'export_event_list' => 'events:read',

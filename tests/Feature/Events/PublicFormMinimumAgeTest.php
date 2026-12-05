@@ -90,14 +90,13 @@ class PublicFormMinimumAgeTest extends TestCase
     {
         $form = $this->form();
         $this->assertSame(18, $form->refresh()->min_age, 'the age at which guardianships end');
-        $this->get('/f/quest')->assertOk()->assertSee('This form is for people aged 18 or older. Children are registered by their legal guardian in the portal.')
-            ->assertDontSee('guardian_email', false);
+        $this->get('/f/quest')->assertOk()->assertSee('This form is for people aged 18 or older. Children are registered by their legal guardian in the portal.')->assertDontSeeHtml('guardian_email');
 
         // Mia (12): not taken – nothing is sent, the page says what to do and links to the login of the portal.
         $this->submit()->assertSessionHasErrors(['too_young' => 'This form is for people aged 18 or older. Please let your legal guardian register you.']);
         Mail::assertNothingSent();
         $this->assertSame(0, PublicSubmission::query()->count());
-        $this->followingRedirects()->submit()->assertSee('To the login of the portal (for your legal guardian)')->assertSee('href="'.route('login').'"', false);
+        $this->followingRedirects()->submit()->assertSee('To the login of the portal (for your legal guardian)')->assertSeeHtml('href="'.route('login').'"');
         // Fields of a legal guardian (0.37) are ignored: they do not make a minor old enough.
         $this->submit(['guardian_first_name' => 'Sam', 'guardian_last_name' => 'Lee', 'guardian_email' => 'sam@example.org', 'guardian_consent' => '1'])->assertSessionHasErrors('too_young');
 
@@ -177,12 +176,12 @@ class PublicFormMinimumAgeTest extends TestCase
         // The newsletter form: a tick "I am at least 16 years old".
         Settings::set('newsletter_enabled', '1');
         PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true, 'min_age' => 16]);
-        $this->get('/f/news')->assertOk()->assertSee('I am at least 16 years old.')->assertSee('name="age_confirmed"', false)->assertDontSee('name="birth_date"', false);
+        $this->get('/f/news')->assertOk()->assertSee('I am at least 16 years old.')->assertSeeHtml('name="age_confirmed"')->assertDontSeeHtml('name="birth_date"');
         $mail = ['first_name' => 'Mia', 'last_name' => 'Lee', 'email' => 'mia@example.org', 'locale' => 'en', 'privacy' => '1'];
         $this->from('/f/news')->post('/f/news', $mail)->assertSessionHasErrors(['age_confirmed' => 'This form is for people aged 16 or older. Please let your legal guardian register you.']);
         $this->from('/f/news')->post('/f/news', $mail + ['age_confirmed' => '1'])->assertSessionHasNoErrors();
         PublicForm::query()->where('slug', 'news')->update(['min_age' => 0]);
-        $this->get('/f/news')->assertOk()->assertDontSee('name="age_confirmed"', false);
+        $this->get('/f/news')->assertOk()->assertDontSeeHtml('name="age_confirmed"');
 
         // The sign-up form (B16): the same tick.
         $signup = PublicForm::query()->where('kind', 'signup')->sole();
@@ -199,7 +198,7 @@ class PublicFormMinimumAgeTest extends TestCase
     public function test_the_address_is_optional_or_required_and_becomes_the_address_of_the_person(): void
     {
         $form = $this->form('required');
-        $this->get('/f/quest')->assertOk()->assertSee('name="street"', false)->assertSee('name="city"', false);
+        $this->get('/f/quest')->assertOk()->assertSeeHtml('name="street"')->assertSeeHtml('name="city"');
         $this->submit($this->adult())->assertSessionHasErrors(['street', 'postal_code', 'city']);
         $form->update(['ask_address' => 'optional']);
         $this->submit($this->adult() + ['street' => 'Elm road 1'])->assertSessionHasErrors(['postal_code', 'city']); // all or nothing
@@ -208,7 +207,7 @@ class PublicFormMinimumAgeTest extends TestCase
         $alex = Person::query()->where('first_name', 'Alex')->sole();
         $this->assertSame(['Elm road 1', '1234', 'Hilltown', 'DE'], [$alex->street, $alex->postal_code, $alex->city, $alex->country]);
         $form->update(['ask_address' => 'no']);
-        $this->get('/f/quest')->assertDontSee('name="street"', false);
+        $this->get('/f/quest')->assertDontSeeHtml('name="street"');
         $this->assertFalse($form->refresh()->asksAddress());
     }
 
@@ -218,7 +217,7 @@ class PublicFormMinimumAgeTest extends TestCase
         $type = MembershipType::query()->create(['name' => 'Quest member', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
         $this->event->roles()->update(['event_membership_type_id' => $type->id]);
         $this->form('required', ['min_age' => 10]);
-        $this->get('/f/quest')->assertOk()->assertSee('name="membership_consent"', false)->assertSee('name="street"', false);
+        $this->get('/f/quest')->assertOk()->assertSeeHtml('name="membership_consent"')->assertSeeHtml('name="street"');
         $address = ['street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown'];
         $this->submit($address)->assertSessionHasErrors('membership_consent');
         $this->submit($address + ['membership_consent' => '1'])->assertSessionHasNoErrors();

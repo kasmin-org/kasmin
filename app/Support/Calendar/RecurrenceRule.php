@@ -13,29 +13,29 @@ use Illuminate\Validation\ValidationException;
  * is always a date of the recurrence, also when it does not fit the pattern (the event it was made from). A day that a month
  * does not have (the 31st in April) is left out, as calendars do (RFC 5545).
  */
-final class RecurrenceRule
+final readonly class RecurrenceRule
 {
-    public const FREQUENCIES = ['daily', 'weekly', 'monthly'];
+    public const array FREQUENCIES = ['daily', 'weekly', 'monthly'];
 
     /** At most this many dates in one recurrence, and at most this many years ahead. */
-    public const MAX_DATES = 200;
+    public const int MAX_DATES = 200;
 
-    public const MAX_YEARS = 5;
+    public const int MAX_YEARS = 5;
 
     /**
      * @param  list<int>  $weekdays  ISO days 1 (Monday) … 7 (Sunday), for weekly
      */
     public function __construct(
-        public readonly string $frequency,
-        public readonly int $interval,
-        public readonly array $weekdays,
-        public readonly string $monthlyBy,
-        public readonly int $monthDay,
-        public readonly int $weekOfMonth,
-        public readonly int $weekday,
-        public readonly CarbonImmutable $startsOn,
-        public readonly ?CarbonImmutable $until,
-        public readonly ?int $count,
+        public string $frequency,
+        public int $interval,
+        public array $weekdays,
+        public string $monthlyBy,
+        public int $monthDay,
+        public int $weekOfMonth,
+        public int $weekday,
+        public CarbonImmutable $startsOn,
+        public ?CarbonImmutable $until,
+        public ?int $count,
     ) {}
 
     /**
@@ -58,7 +58,7 @@ final class RecurrenceRule
         if ($interval < 1 || $interval > 99) {
             $errors['interval'][] = __('calendar.recurrence.errors.interval');
         }
-        $weekdays = array_values(array_unique(array_map('intval', array_filter((array) ($data['weekdays'] ?? []), fn ($d) => is_numeric($d)))));
+        $weekdays = array_values(array_unique(array_map(intval(...), array_filter((array) ($data['weekdays'] ?? []), is_numeric(...)))));
         sort($weekdays);
         if ($frequency === 'weekly') {
             $weekdays = $weekdays === [] ? [$start->dayOfWeekIso] : $weekdays;
@@ -107,7 +107,7 @@ final class RecurrenceRule
     public static function of(EventRecurrence $recurrence): self
     {
         return new self(
-            $recurrence->frequency, max(1, $recurrence->every), array_map('intval', $recurrence->weekdays ?? []), $recurrence->monthly_by ?? 'weekday',
+            $recurrence->frequency, max(1, $recurrence->every), array_map(intval(...), $recurrence->weekdays ?? []), $recurrence->monthly_by ?? 'weekday',
             (int) ($recurrence->month_day ?? $recurrence->starts_on->day), (int) ($recurrence->week_of_month ?? 1), (int) ($recurrence->weekday ?? $recurrence->starts_on->dayOfWeekIso),
             CarbonImmutable::parse($recurrence->starts_on->toDateString()), $recurrence->ends_on !== null ? CarbonImmutable::parse($recurrence->ends_on->toDateString()) : null,
             $recurrence->times,

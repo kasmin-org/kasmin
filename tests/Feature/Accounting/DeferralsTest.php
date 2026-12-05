@@ -396,7 +396,7 @@ class DeferralsTest extends TestCase
         // shows the deposits under other receipts and payments; open periods and later ones use the new view.
         Schema::table('periods', fn (Blueprint $table) => $table->dropColumn('deposits_cash_basis'));
         (require database_path('migrations/2027_08_30_100100_add_deposits_cash_basis_to_periods.php'))->up();
-        $this->assertSame(['2027' => false, '2028' => true, '2029' => true], Period::query()->orderBy('starts_on')->pluck('deposits_cash_basis', 'name')->map(fn ($v) => (bool) $v)->all());
+        $this->assertSame(['2027' => false, '2028' => true, '2029' => true], Period::query()->oldest('starts_on')->pluck('deposits_cash_basis', 'name')->map(fn ($v) => (bool) $v)->all());
         $old = $rows($y2027);
         $this->assertSame([0, 0, -100000, -20000, 0], [$old['Total expenditure'], $old['Total income'], $old['Payables to suppliers'], $old['Prepaid expenses'], $old['Check (must be 0)']]);
         $this->assertArrayNotHasKey('Accommodation', $old);

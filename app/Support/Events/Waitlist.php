@@ -32,7 +32,7 @@ class Waitlist
      */
     public static function criteria(?array $order): array
     {
-        return array_values(array_unique(array_intersect(array_filter($order ?? [], 'is_string'), self::CRITERIA)));
+        return array_values(array_unique(array_intersect(array_filter($order ?? [], is_string(...)), self::CRITERIA)));
     }
 
     /** @return list<Place> */
@@ -139,12 +139,12 @@ class Waitlist
     {
         if ($event !== null) {
             $id = $event->event_series_id === null ? null : Event::query()->where('event_series_id', $event->event_series_id)->whereKeyNot($event->id)
-                ->where('starts_at', '<', $event->starts_at)->whereNotIn('status', ['draft', 'cancelled'])->orderByDesc('starts_at')->value('id');
+                ->where('starts_at', '<', $event->starts_at)->whereNotIn('status', ['draft', 'cancelled'])->latest('starts_at')->value('id');
 
             return $id === null ? [] : [(int) $id];
         }
 
-        return array_values(Event::query()->whereNotNull('event_series_id')->where('ends_at', '<', now())->whereNotIn('status', ['draft', 'cancelled'])->orderByDesc('starts_at')->get()
+        return array_values(Event::query()->whereNotNull('event_series_id')->where('ends_at', '<', now())->whereNotIn('status', ['draft', 'cancelled'])->latest('starts_at')->get()
             ->unique('event_series_id')->map(fn (Event $e) => $e->id)->all());
     }
 

@@ -1,5 +1,10 @@
 includes:
     - vendor/larastan/larastan/extension.neon
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+    - vendor/spaze/phpstan-disallowed-calls/extension.neon
+    # Errors of the code before level 10 and the strict rules (package 06). Only shrinks: an entry that no longer matches
+    # fails the run (reportUnmatchedIgnoredErrors), new code is checked in full. docs/development/guidelines.md, section 3.
+    - phpstan-baseline.neon
 
 parameters:
     paths:
@@ -8,7 +13,86 @@ parameters:
         - database
         - routes
         - tests
-    level: 8
+    level: 10
+    reportUnmatchedIgnoredErrors: true
+    strictRules:
+        # $this->assertSame() & Co. of PHPUnit are static methods called on $this, the usual style of Laravel's tests.
+        dynamicCallOnStaticMethod: false
     # The functions of the set-up script, which SetupScriptTest loads (the script itself is checked by the CI job).
     scanFiles:
         - installer/kasmin-setup.php
+
+    # Calls that do not belong in Kasmin's code (spaze/phpstan-disallowed-calls), each allowed only where it is needed.
+    disallowedFunctionCalls:
+        -
+            function:
+                - 'dd()'
+                - 'ddd()'
+                - 'dump()'
+                - 'var_dump()'
+                - 'debug_zval_dump()'
+                - 'ray()'
+            message: 'debug output must not stay in the code; use the log (Log::…) or a test assertion'
+        -
+            function:
+                - 'print_r()'
+                - 'var_export()'
+            message: 'debug output must not stay in the code'
+            # print_r($value, true) and var_export($value, true) return the text instead of printing it.
+            allowParamsAnywhere:
+                2: true
+        -
+            function:
+                - 'exit()'
+                - 'die()'
+            message: 'ends PHP without the response, the log and the cleanup of Laravel; throw an exception or return'
+            allowIn:
+                # Command-line scripts of the CI.
+                - tests/ci/*
+                - tests/upgrade-check.php
+        -
+            function: 'env()'
+            message: 'env() is read in config/ only (it returns null once the configuration is cached); use config()'
+            allowIn:
+                - config/*
+        -
+            function:
+                - 'eval()'
+                - 'extract()'
+                - 'assert_options()'
+            message: 'runs or creates code or variables from data'
+        -
+            function:
+                - 'exec()'
+                - 'shell_exec()'
+                - 'system()'
+                - 'passthru()'
+                - 'proc_open()'
+                - 'popen()'
+                - 'pcntl_exec()'
+            message: 'Kasmin runs on web hosting, where these are often switched off; start PHP commands with Symfony Process in App\Support\System\Cron'
+            allowIn:
+                # Tests that decrypt a backup with the openssl command and start a second PHP.
+                - tests/Feature/System/BackupsInTheBrowserTest.php
+                - tests/Feature/System/SystemStatusTest.php
+        -
+            function: 'phpinfo()'
+            message: 'shows the configuration, cookies and variables; only for administrators on the system page'
+            allowIn:
+                - app/Http/Controllers/System/BackupController.php
+        -
+            function: 'putenv()'
+            message: 'changes the environment of the whole process; Kasmin reads .env through config()'
+            allowIn:
+                - tests/*
+    disallowedMethodCalls:
+        -
+            method: 'Symfony\Component\Process\Process::__construct()'
+            message: 'Kasmin starts processes only in App\Support\System\Cron, which falls back to running in the request where proc_open() is off'
+            allowIn:
+                - app/Support/System/Cron.php
+                - tests/*
+    disallowedStaticCalls:
+        -
+            method: 'Illuminate\Support\Facades\Process::*()'
+            message: 'Kasmin starts processes only in App\Support\System\Cron, which falls back to running in the request where proc_open() is off'

@@ -48,9 +48,9 @@ class SignUpFormTest extends TestCase
         $form = $this->openSignUp();
         $form->update(['group_id' => $group->id, 'intro' => 'Welcome!']);
 
-        $this->get('/')->assertSee('href="'.$form->url().'"', false);
+        $this->get('/')->assertSeeHtml('href="'.$form->url().'"');
         $this->get('/register')->assertRedirect($form->url());
-        $this->get($form->url())->assertOk()->assertSee('Welcome!')->assertSee('name="privacy"', false);
+        $this->get($form->url())->assertOk()->assertSee('Welcome!')->assertSeeHtml('name="privacy"');
 
         $this->post($form->url(), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1', 'age_confirmed' => '1'])->assertRedirect('/login/code');
         $token = '';
@@ -146,7 +146,7 @@ class SignUpFormTest extends TestCase
         $form = $this->openSignUp();
         $form->update(['closes_at' => now()->subDay()]);
         $this->get('/')->assertDontSee(__('start.register'));
-        $this->get($form->url())->assertOk()->assertSee(__('public.closed'))->assertDontSee('name="privacy"', false);
+        $this->get($form->url())->assertOk()->assertSee(__('public.closed'))->assertDontSeeHtml('name="privacy"');
         $this->post($form->url(), ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'privacy' => '1', 'age_confirmed' => '1'])->assertForbidden();
     }
 

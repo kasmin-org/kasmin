@@ -35,10 +35,11 @@ class Placeholders
     public function for(Person $recipient, string $locale, array $about = []): array
     {
         $children = $about['children'] ?? [];
-        $context = [
+
+        return [
             'recipient' => $this->person($recipient),
             'salutation' => $this->salutation($recipient, $locale),
-            'children' => array_map(fn (Person $c) => $this->person($c), $children),
+            'children' => array_map($this->person(...), $children),
             'organisation' => ['name' => self::organisationName()],
             'group' => isset($about['group']) ? ['name' => $about['group']->name, 'offer_until' => isset($about['offer_until']) ? $about['offer_until']->copy()->settings(['locale' => $locale])->isoFormat('LL') : ''] : null,
             'event' => isset($about['event']) ? $this->event($about['event'], $locale) : null,
@@ -50,8 +51,6 @@ class Placeholders
                 'preferences' => URL::temporarySignedRoute('mail.preferences', now()->addDays(180), ['person' => $recipient->public_id]),
             ],
         ];
-
-        return $context;
     }
 
     /**

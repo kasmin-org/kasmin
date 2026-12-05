@@ -140,7 +140,7 @@ class JournalEntryResource extends Resource
             SelectFilter::make('kind')->label(__('accounting.kind'))->options(__('accounting.kinds')),
             SelectFilter::make('for_event')->label(__('accounting.event'))->options(fn () => AccountingFields::bookedEvents())->searchable()
                 ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('event_id', (int) $data['value'])) : $query),
-            SelectFilter::make('in_period')->searchable()->label(__('accounting.period'))->options(fn () => Period::query()->orderByDesc('starts_on')->pluck('name', 'id')->all())
+            SelectFilter::make('in_period')->searchable()->label(__('accounting.period'))->options(fn () => Period::query()->latest('starts_on')->pluck('name', 'id')->all())
                 ->query(fn (Builder $query, array $data) => ($p = Period::query()->whereKey((int) ($data['value'] ?? 0))->first()) !== null ? $query->whereBetween('date', [$p->starts_on->toDateString(), $p->ends_on->toDateString()]) : $query),
             SelectFilter::make('on_account')->searchable()->label(__('accounting.account'))->options(fn () => Account::query()->orderBy('sort')->pluck('name', 'id')->all())
                 ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('account_id', $data['value'])) : $query),

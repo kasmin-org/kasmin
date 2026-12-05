@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 final class Accounting
 {
     /** The setting of "use budgets" (0.39). */
-    public const BUDGETS = 'use_budgets';
+    public const string BUDGETS = 'use_budgets';
 
     /** "Use accounting" (0.33): off, Kasmin only invoices – no periods, no bookings, no expense claims, no reports. */
     public static function used(): bool

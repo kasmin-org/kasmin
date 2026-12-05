@@ -38,7 +38,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Opening
 {
-    private const MARKER = 'accounting_opening_on';
+    private const string MARKER = 'accounting_opening_on';
 
     /** Accounts whose start states are in the opening booking: the open items. */
     public const OPEN_ITEMS = ['receivables', 'credits', 'suspense', 'open_expenses', 'advances'];
@@ -78,7 +78,7 @@ class Opening
     {
         $start = $this->start();
 
-        return $start !== null && ! $this->made() && (today()->lt($start) || Period::query()->orderBy('starts_on')->value('status') !== 'closed');
+        return $start !== null && ! $this->made() && (today()->lt($start) || Period::query()->oldest('starts_on')->value('status') !== 'closed');
     }
 
     /**
@@ -293,7 +293,7 @@ class Opening
         if ($net !== 0) {
             $lines[] = ['account' => 'funds', 'fund' => Fund::default()->id] + $this->side(-$net);
         }
-        $first = Period::query()->orderBy('starts_on')->firstOrFail();
+        $first = Period::query()->oldest('starts_on')->firstOrFail();
         $this->journal->post(['date' => $start, 'text' => $this->text('text', ['date' => $this->day($start)]), 'kind' => 'opening', 'source' => $first, 'created_by_id' => null], $lines);
     }
 

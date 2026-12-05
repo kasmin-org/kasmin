@@ -51,7 +51,7 @@ class InvoiceArchive
                 'person_id' => $row['email'] !== '' ? ContactPoint::query()->where('type', 'email')->where('value', mb_strtolower($row['email']))->value('person_id') : null,
             ];
             $existing = ArchivedInvoice::query()->where('number', $row['number'])->first();
-            $existing !== null ? $existing->update($values) : ArchivedInvoice::query()->create(['number' => mb_substr($row['number'], 0, 60)] + $values);
+            $existing?->update($values) ?? ArchivedInvoice::query()->create(['number' => mb_substr($row['number'], 0, 60)] + $values);
             $result[$existing !== null ? 'updated' : 'imported']++;
         }
         if ($zipPath !== null) {

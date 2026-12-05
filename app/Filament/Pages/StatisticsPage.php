@@ -58,8 +58,8 @@ class StatisticsPage extends Page
     {
         // The next event with participants, otherwise the next or the latest one.
         $this->event = Event::query()->whereNotIn('status', ['draft', 'cancelled'])->where('ends_at', '>=', now()->subMonths(2))->whereHas('participations')->orderBy('starts_at')->value('id')
-            ?? Event::query()->whereNotIn('status', ['draft', 'cancelled'])->where('ends_at', '>=', now()->subMonths(2))->orderBy('starts_at')->value('id')
-            ?? Event::query()->orderByDesc('starts_at')->value('id');
+            ?? Event::query()->whereNotIn('status', ['draft', 'cancelled'])->where('ends_at', '>=', now()->subMonths(2))->oldest('starts_at')->value('id')
+            ?? Event::query()->latest('starts_at')->value('id');
     }
 
     /** @return array<string, mixed> */
@@ -71,7 +71,7 @@ class StatisticsPage extends Page
         $roles = $event !== null && ($this->role === 'participants' || $event->roles->contains('role_key', $this->role)) ? Statistics::roleKeys($event, $this->role) : [];
 
         return [
-            'events' => Event::query()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all(),
+            'events' => Event::query()->latest('starts_at')->limit(100)->pluck('title', 'id')->all(),
             'model' => $event,
             'roleOptions' => $event?->roles->mapWithKeys(fn ($r) => [$r->role_key => $r->label()])->all() ?? [],
             'ages' => $event ? $stats->ageDistribution($event, $roles) : [],

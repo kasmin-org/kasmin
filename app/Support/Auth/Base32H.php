@@ -9,9 +9,9 @@ namespace App\Support\Auth;
  */
 final class Base32H
 {
-    public const DIGITS = '0123456789ABCDEFGHJKLMNPQRTVWXYZ';
+    public const string DIGITS = '0123456789ABCDEFGHJKLMNPQRTVWXYZ';
 
-    private const ALIASES = ['O' => '0', 'I' => '1', 'S' => '5', 'U' => 'V'];
+    private const array ALIASES = ['O' => '0', 'I' => '1', 'S' => '5', 'U' => 'V'];
 
     /** A random code of the given number of digits, from a cryptographically secure source. */
     public static function random(int $length = 6): string

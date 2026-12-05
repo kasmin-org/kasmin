@@ -137,7 +137,7 @@ class EventMembershipsTest extends TestCase
         $evening = Event::query()->create(['title' => 'Open evening', 'starts_at' => '2027-09-01 18:00', 'ends_at' => '2027-09-01 21:00', 'status' => 'open']);
         $evening->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'price_cents' => 500, 'event_membership_type_id' => $this->type->id]);
         app(Registrations::class)->register($evening, $robin, 'guests', $robin, true);
-        $this->assertSame(['2027-06-10', '2027-09-01'], $robin->memberships()->orderBy('starts_on')->get()->map(fn (Membership $m) => $m->getAttribute('starts_on')->toDateString())->all());
+        $this->assertSame(['2027-06-10', '2027-09-01'], $robin->memberships()->oldest('starts_on')->get()->map(fn (Membership $m) => $m->getAttribute('starts_on')->toDateString())->all());
 
         // Who joins as a member before the event needs the membership for the duration no more.
         Memberships::add($robin, $this->member, '2027-03-01');
@@ -307,7 +307,7 @@ class EventMembershipsTest extends TestCase
     public function test_a_public_form_asks_for_the_consent_and_keeps_it_with_the_time_it_was_sent(): void
     {
         $form = PublicForm::query()->create(['slug' => 'quest', 'kind' => 'event', 'title' => 'Vision quest', 'event_id' => $this->event->id, 'role_key' => 'vision_seekers', 'active' => true]);
-        $this->get(route('public.form', 'quest'))->assertOk()->assertSee('name="membership_consent"', false);
+        $this->get(route('public.form', 'quest'))->assertOk()->assertSeeHtml('name="membership_consent"');
         $data = ['first_name' => 'Fran', 'last_name' => 'Free', 'email' => 'fran@example.org', 'birth_date' => '1991-01-01', 'privacy' => '1', 'website' => ''];
         $this->post(route('public.form.store', 'quest'), $data)->assertSessionHasErrors('membership_consent');
         $this->post(route('public.form.store', 'quest'), $data + ['membership_consent' => '1'])->assertRedirect();

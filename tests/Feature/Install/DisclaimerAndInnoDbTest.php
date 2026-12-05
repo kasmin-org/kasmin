@@ -56,7 +56,7 @@ class DisclaimerAndInnoDbTest extends TestCase
 
     public function test_the_web_installer_shows_the_disclaimer_and_needs_the_confirmation(): void
     {
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('data-disclaimer', false)->assertSee('sections 15 and 16 of the AGPL')
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('data-disclaimer')->assertSee('sections 15 and 16 of the AGPL')
             ->assertSee('There is no claim to support, replacement, damages, warranty or guarantee');
         $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Haftungsausschluss')->assertSee('Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust.');
 
@@ -74,8 +74,7 @@ class DisclaimerAndInnoDbTest extends TestCase
     public function test_a_server_without_innodb_is_refused_with_a_clear_message(): void
     {
         $this->withoutInnoDb();
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('data-innodb-missing', false)->assertSee('Kasmin needs InnoDB')
-            ->assertSee('✗ Database: storage engine InnoDB (MariaDB/MySQL)', false);
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('data-innodb-missing')->assertSee('Kasmin needs InnoDB')->assertSeeHtml('✗ Database: storage engine InnoDB (MariaDB/MySQL)');
 
         $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form(['disclaimer' => '1']))->assertSessionHasErrors(['database']);
         $this->assertFalse(Schema::hasTable('people'));

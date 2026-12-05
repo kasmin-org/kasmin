@@ -26,14 +26,14 @@ use Illuminate\Support\Facades\DB;
  * @phpstan-type Move array{period: Period, date: Carbon, lines: list<MoveLine>}
  * @phpstan-type Sums array{lines: int, income: int, expense: int, deferred: int}
  */
-final class CostCenterMoves
+final readonly class CostCenterMoves
 {
-    public const KIND = 'cost_center_move';
+    public const string KIND = 'cost_center_move';
 
     /** Kinds whose lines are never moved: Kasmin's year-end (only in closed periods anyway) and the opening. */
-    private const KEPT = ['closing', 'allocation', 'opening'];
+    private const array KEPT = ['closing', 'allocation', 'opening'];
 
-    public function __construct(private readonly Journal $journal) {}
+    public function __construct(private Journal $journal) {}
 
     /**
      * What would be booked: the moves per open period and of the deferred deposits.
@@ -44,7 +44,7 @@ final class CostCenterMoves
     public function plan(array $events): array
     {
         $events = array_filter($events, fn (array $pair) => $pair[0] !== $pair[1]);
-        $open = Period::query()->where('status', 'open')->orderBy('starts_on')->get();
+        $open = Period::query()->where('status', 'open')->oldest('starts_on')->get();
         if ($events === [] || $open->isEmpty() || ! Accounting::used()) {
             return [];
         }

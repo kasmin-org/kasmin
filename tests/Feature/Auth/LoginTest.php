@@ -174,7 +174,7 @@ class LoginTest extends TestCase
         $user = $this->guardian();
         $mail = app(Composer::class)->queueRaw((string) $user->loginEmail(), 'Robin', 'Your invoice', '<p>Hello</p>', 'en', 'invoice', $user->id);
         $mail->update(['text' => "Hello\n\nThe link is valid until ".MailLinks::UNTIL_PLACEHOLDER.".\n\nSee you"]);
-        $this->actingAs($user)->get('/portal/mails/'.$mail->uuid)->assertOk()->assertSee('See you')->assertDontSee(MailLinks::UNTIL_PLACEHOLDER, false);
+        $this->actingAs($user)->get('/portal/mails/'.$mail->uuid)->assertOk()->assertSee('See you')->assertDontSeeHtml(MailLinks::UNTIL_PLACEHOLDER);
     }
 
     public function test_codes_may_be_typed_in_lower_case_without_hyphen_and_with_look_alikes(): void

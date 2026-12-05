@@ -36,6 +36,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -63,7 +64,7 @@ class PeopleImporter
     public const FIELD_PREFIX = 'field:';
 
     /** Kind of the import records that keep the custom fields of a person before the import. */
-    private const FIELD_RECORD = 'person_field_values';
+    private const string FIELD_RECORD = 'person_field_values';
 
     public const FIELDS = [
         'source_id', 'first_name', 'last_name', 'birth_date', 'gender', 'locale', 'email', 'phone', 'street', 'postal_code', 'city', 'country',
@@ -279,7 +280,7 @@ class PeopleImporter
                 if ($retry >= self::DEADLOCK_RETRIES || ! app(ConcurrencyErrorDetector::class)->causedByConcurrencyError($e)) {
                     throw $e;
                 }
-                usleep(self::DEADLOCK_WAIT_MS * 1000 * ($retry + 1));
+                Sleep::usleep(self::DEADLOCK_WAIT_MS * 1000 * ($retry + 1));
             }
         }
     }
@@ -384,7 +385,7 @@ class PeopleImporter
         $families = (array) ($pending['families'] ?? []);
         $locale = (string) ($pending['locale'] ?? 'de');
         $this->batch = $batch;
-        $this->guardians = array_map('intval', (array) ($pending['guardians'] ?? []));
+        $this->guardians = array_map(intval(...), (array) ($pending['guardians'] ?? []));
         $this->rowsWithoutFamily = (int) ($pending['without_family'] ?? 0);
         $from = (int) ($stats['done'] ?? 0);
         $to = min(count($rows), $from + self::BLOCK);
@@ -397,7 +398,7 @@ class PeopleImporter
 
                 continue;
             }
-            $row['family'] = $row['family'] ?? ($families[$i] ?? null);
+            $row['family'] ??= $families[$i] ?? null;
             $this->rowMessages = [];
             $created = $this->importRow($row, $batch->source);
             $stats[$created ? 'created' : 'updated']++;
@@ -539,7 +540,7 @@ class PeopleImporter
             $person->forceFill(['postal_mail' => is_bool($post) ? $post : true])->save();
         }
         // The membership of the row gives out no number of a field for groups that the file brings (review 0.43, F1) …
-        $numberedForGroups = array_values(array_intersect($numbered, array_map('intval', array_keys($forGroups))));
+        $numberedForGroups = array_values(array_intersect($numbered, array_map(intval(...), array_keys($forGroups))));
         PersonFields::withoutNumbers($numberedForGroups, function () use ($person, $row): void {
             $this->groups($person, (string) ($row['groups'] ?? ''));
             $this->membership($person, $row);
@@ -634,7 +635,7 @@ class PeopleImporter
 
     private function groups(Person $person, string $names): void
     {
-        foreach (array_filter(array_map('trim', explode(',', $names))) as $name) {
+        foreach (array_filter(array_map(trim(...), explode(',', $names))) as $name) {
             $group = Group::query()->firstOrCreate(['name' => $name], ['kind' => 'manual']);
             if ($group->wasRecentlyCreated) {
                 $this->recordCreated($group);
@@ -675,8 +676,8 @@ class PeopleImporter
     /** Historical participations "Event title:role:status;…" (MI05); the event must exist. */
     private function participations(Person $person, string $value): void
     {
-        foreach (array_filter(array_map('trim', explode(';', $value))) as $entry) {
-            [$title, $role, $status] = array_pad(array_map('trim', explode(':', $entry)), 3, null);
+        foreach (array_filter(array_map(trim(...), explode(';', $value))) as $entry) {
+            [$title, $role, $status] = array_pad(array_map(trim(...), explode(':', $entry)), 3, null);
             $event = Event::query()->where('title', $title)->first();
             if ($event === null || Participation::query()->where('event_id', $event->id)->where('person_id', $person->id)->exists()) {
                 continue;
@@ -827,7 +828,7 @@ class PeopleImporter
                 $notes[] = self::secondParentNote($n);
             }
         }
-        foreach (array_filter(array_map('trim', explode(';', (string) ($row['participations'] ?? '')))) as $entry) {
+        foreach (array_filter(array_map(trim(...), explode(';', (string) ($row['participations'] ?? '')))) as $entry) {
             $title = trim(explode(':', $entry)[0]);
             if (! Event::query()->where('title', $title)->exists()) {
                 $notes[] = "event \"{$title}\" not found – participation skipped";
@@ -927,14 +928,14 @@ class PeopleImporter
         try {
             app(PersonFields::class)->setMany($person, $values);
         } catch (ValidationException $e) {
-            array_push($this->rowMessages, ...array_values(array_map('strval', Arr::flatten($e->errors()))));
+            array_push($this->rowMessages, ...array_values(array_map(strval(...), Arr::flatten($e->errors()))));
         }
     }
 
     /** @param  array<string, mixed>  $snapshot  {fields: ids, rows: the values before the import} */
     private function restoreFields(int $personId, array $snapshot): void
     {
-        $fields = array_map('intval', (array) ($snapshot['fields'] ?? []));
+        $fields = array_map(intval(...), (array) ($snapshot['fields'] ?? []));
         app(RuleGroupRefresh::class)->mark($personId); // groups with rules on these fields (G3)
         PersonFieldValue::query()->where('person_id', $personId)->whereIn('person_field_id', $fields)->delete();
         if (Person::query()->whereKey($personId)->exists()) {

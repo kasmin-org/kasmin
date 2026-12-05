@@ -1,0 +1,111 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+// Accessibility: WCAG 2.2 level AA, checked with axe-core on the public pages, the portal and pages of the admin interface,
+// at phone and desktop size (both projects of playwright.config.ts). docs/development/guidelines.md, section 3.
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+// Known exceptions – the only place for them. Each names the rule of axe-core, the part of the page (a CSS selector as
+// axe reports it, matched as a substring; empty: anywhere) and why it is accepted for now. Remove an entry when it is fixed.
+// December 2026: the first violation found, the contrast of white text on the Kasmin green of the
+// buttons, was fixed in resources/css/app.css). Form: { rule: 'color-contrast', target: '.some-class', reason: '…' }.
+const EXCEPTIONS: { rule: string; target: string; reason: string }[] = [
+    { rule: 'label-content-name-mismatch', target: 'button[title="Filter"]', reason: 'filter button of Filament tables (vendor markup): its visible text is the count badge, its name "Filter"' },
+];
+
+type Violation = { id: string; impact?: string | null; help: string; nodes: { target: unknown[]; html: string }[] };
+
+function excepted(rule: string, target: string): boolean {
+    return EXCEPTIONS.some((e) => e.rule === rule && target.includes(e.target));
+}
+
+// Runs axe-core on the page as it is now and fails with a readable list (rule, impact, element) of every violation
+// that is not a known exception.
+async function expectAccessible(page: Page, what: string) {
+    await page.waitForLoadState('networkidle');
+    const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    const found = (results.violations as Violation[]).flatMap((v) => v.nodes
+        .map((n) => ({ target: n.target.map(String).join(' '), html: n.html }))
+        .filter((n) => !excepted(v.id, n.target))
+        .map((n) => `${v.id} (${v.impact ?? 'n/a'}): ${v.help} – ${n.target} – ${n.html.slice(0, 160)}`));
+    expect.soft(found, `accessibility of ${what}`).toEqual([]);
+}
+
+async function login(page: Page, link: string) {
+    await page.goto(new URL(link).pathname);
+    await page.locator('form button').first().click();
+    await page.waitForURL(/\/(admin|portal)/);
+}
+
+test('public pages: start page, login, code page, sign-up, public form and calendar', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto('/');
+    await expectAccessible(page, 'the start page');
+
+    await page.goto('/login');
+    await expectAccessible(page, 'the login page');
+    await page.locator('input[type=email]').fill('nobody@example.org');
+    await page.locator('button[type=submit], form button').first().click();
+    await expect(page).toHaveURL(/\/login\/code/);
+    await expectAccessible(page, 'the code page');
+
+    await page.goto('/register');
+    await expectAccessible(page, 'the sign-up for legal guardians');
+
+    // A public form: the second link of the start page (the demo data switches the sign-up form on).
+    await page.goto('/');
+    const form = page.locator('[data-start] a').nth(1);
+    if (await form.count() > 0) {
+        await form.click();
+        await expect(page).toHaveURL(/\/f\/[a-z0-9-]+$/);
+        await expectAccessible(page, 'a public form');
+        // The form with the error messages of the server: sent empty, without the checks of the browser.
+        await page.locator('form').last().evaluate((f) => f.setAttribute('novalidate', ''));
+        await page.locator('form button').last().click();
+        await page.waitForLoadState('load');
+        await expectAccessible(page, 'a public form with errors');
+    }
+
+    await page.goto('/calendar');
+    await expectAccessible(page, 'the public calendar');
+});
+
+// Needs one login link of a demo legal guardian per project (created by the CI job): KASMIN_A11Y_PORTAL_DESKTOP and
+// KASMIN_A11Y_PORTAL_PHONE. Skipped when not set.
+test('portal: overview, a child, profile and emergency contacts', async ({ page }, testInfo) => {
+    test.setTimeout(90_000);
+    const link = process.env[`KASMIN_A11Y_PORTAL_${testInfo.project.name.toUpperCase()}`];
+    test.skip(!link, 'no login link given');
+
+    await login(page, link as string);
+    await expect(page).toHaveURL(/\/portal/);
+    await expectAccessible(page, 'the portal');
+    const child = await page.locator('a[href*="/portal/children/"]').first().getAttribute('href').catch(() => null);
+    for (const path of [child, '/portal/profile', '/portal/emergency-contacts']) {
+        if (path === null) {
+            continue;
+        }
+        const response = await page.goto(new URL(path, page.url()).pathname);
+        if (response?.status() === 200 && new URL(page.url()).pathname.startsWith('/portal')) {
+            await expectAccessible(page, path);
+        }
+    }
+});
+
+// Needs one login link of an administrator per project (created by the CI job): KASMIN_A11Y_ADMIN_DESKTOP and
+// KASMIN_A11Y_ADMIN_PHONE. Skipped when not set.
+const ADMIN_PAGES = ['', '/people', '/people/create', '/events', '/invoices', '/settings/organisation'];
+
+test('admin interface: dashboard, lists and forms', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    const link = process.env[`KASMIN_A11Y_ADMIN_${testInfo.project.name.toUpperCase()}`];
+    test.skip(!link, 'no login link given');
+
+    await login(page, link as string);
+    for (const path of ADMIN_PAGES) {
+        const response = await page.goto('/admin' + path);
+        expect(response?.status(), path).toBe(200);
+        expect(new URL(page.url()).pathname, 'no redirect to the login').toBe('/admin' + path);
+        await expectAccessible(page, '/admin' + path);
+    }
+});

@@ -60,7 +60,7 @@ class SignUps
         if ((string) $request->input('website') !== '') {
             $request->session()->put(self::SESSION_KEY, ['id' => null, 'email' => '']);
 
-            return redirect()->route('login.code');
+            return to_route('login.code');
         }
         abort_unless($form->state() === 'open', 403);
         // The minimum age of the form (B1): the form has no date of birth, so a tick confirms it.
@@ -81,7 +81,7 @@ class SignUps
         // The page of the code asks to confirm the address – also when it was known and a login mail went out instead.
         $request->session()->put(self::SESSION_KEY, ['id' => $id, 'email' => Str::lower(trim((string) $data['email']))]);
 
-        return redirect()->route('login.code')->with('email', $data['email']);
+        return to_route('login.code')->with('email', $data['email']);
     }
 
     /**

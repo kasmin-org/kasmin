@@ -47,7 +47,7 @@ class AnnualReports
         }
         $surplus = $sums['income'] - $sums['expense'];
         $rows[] = [(string) __('statements.cash.surplus'), Money::format($surplus)];
-        $title = (string) __('statements.cash.title', ['period' => $period->name]).($center !== null ? ' – '.$center->name : '')
+        $title = __('statements.cash.title', ['period' => $period->name]).($center !== null ? ' – '.$center->name : '')
             .($period->isClosed() ? '' : ' ('.__('accounting.reports.provisional').')');
         if ($center !== null) {
             return new ListTable($title, $this->headers(), $rows);
@@ -225,7 +225,7 @@ class AnnualReports
                     $row = [
                         $i === 0 ? (string) $entry->number : '', $i === 0 ? $entry->date->isoFormat('L') : '', $i === 0 ? (string) $entry->receipt : '',
                         $i === 0 ? $entry->text : (string) $line->text,
-                        trim((string) $line->account?->label().($line->person !== null ? ' · '.$line->person->fullName() : '').($line->event !== null ? ' · '.$line->event->title : '')),
+                        trim($line->account?->label().($line->person !== null ? ' · '.$line->person->fullName() : '').($line->event !== null ? ' · '.$line->event->title : '')),
                         $line->debit_cents > 0 ? Money::format($line->debit_cents) : '', $line->credit_cents > 0 ? Money::format($line->credit_cents) : '',
                     ];
                     if ($centers) {
@@ -237,7 +237,7 @@ class AnnualReports
                 }
             });
         $total = [(string) __('statements.journal.total'), '', '', '', '', Money::format($debit), Money::format($credit)];
-        $headers = array_map('strval', [__('accounting.number_short'), __('accounting.date'), __('accounting.receipt'), __('accounting.text'), __('accounting.account'), __('accounting.debit'), __('accounting.credit')]);
+        $headers = array_map(strval(...), [__('accounting.number_short'), __('accounting.date'), __('accounting.receipt'), __('accounting.text'), __('accounting.account'), __('accounting.debit'), __('accounting.credit')]);
         if ($centers) {
             $total[] = '';
             $headers[] = (string) __('statements.journal.where');
@@ -258,7 +258,7 @@ class AnnualReports
     private function add(array &$rows, string $label, array $amounts, array $sum, bool $always = false): array
     {
         if ($always || array_filter($amounts) !== []) {
-            $rows[] = [$label, ...array_map(fn (int $c) => Money::format($c), $amounts)];
+            $rows[] = [$label, ...array_map(Money::format(...), $amounts)];
         }
 
         return $this->plus($sum, $amounts);

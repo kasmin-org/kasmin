@@ -161,7 +161,7 @@ class EventLists
         if ($refs === []) {
             return new EloquentCollection;
         }
-        $refs = array_map('strval', $refs);
+        $refs = array_map(strval(...), $refs);
 
         return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => (in_array((string) $f->id, $refs, true) || in_array($f->key, $refs, true)) && PersonFields::visibleNow($f, $eventId))->values();
     }
@@ -209,7 +209,7 @@ class EventLists
             $membership = $m !== null ? $m->type?->label().', '.$this->date($m->getAttribute('starts_on')).' – '.$this->date($m->getAttribute('ends_on'))
                 : (EventMemberships::isMember($p->person_id, $event->starts_at) ? (string) __('event_memberships.list_member') : (string) __('event_memberships.list_none'));
             $rows[] = [(string) ($i + 1), $this->person($p)->fullName(), $p->roleName(), $membership,
-                $p->membership_consent_at !== null ? $p->membership_consent_at->isoFormat('L LT') : '–', $by->get((int) $p->membership_consent_by_id)?->fullName() ?? '–', $p->membership_consent_text ?? '–'];
+                $p->membership_consent_at?->isoFormat('L LT') ?? '–', $by->get((int) $p->membership_consent_by_id)?->fullName() ?? '–', $p->membership_consent_text ?? '–'];
         }
 
         return $this->table('event_members', [__('lists.no'), __('lists.name'), __('admin.event.role'), __('event_memberships.list_membership'), __('event_memberships.list_consent'),
@@ -594,7 +594,7 @@ class EventLists
 
     private function date(?Carbon $date): string
     {
-        return $date !== null ? $date->isoFormat('L') : '–';
+        return $date?->isoFormat('L') ?? '–';
     }
 
     /**

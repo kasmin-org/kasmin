@@ -94,7 +94,7 @@ class TwoYearReplayTest extends TestCase
 
     private int $logOffset = 0;
 
-    private const CAMP = [2025 => ['2025-08-16', '2025-08-23', 39000], 2026 => ['2026-08-22', '2026-08-29', 42000], 2027 => ['2027-08-21', '2027-08-28', 46000]];
+    private const array CAMP = [2025 => ['2025-08-16', '2025-08-23', 39000], 2026 => ['2026-08-22', '2026-08-29', 42000], 2027 => ['2027-08-21', '2027-08-28', 46000]];
 
     protected function setUp(): void
     {
@@ -196,7 +196,7 @@ class TwoYearReplayTest extends TestCase
 
     private function plan(): void
     {
-        $years = array_map('intval', array_keys($this->data['seasons']));
+        $years = array_map(intval(...), array_keys($this->data['seasons']));
         sort($years);
         foreach ($years as $index => $year) {
             $registrations = $this->data['seasons'][(string) $year]['registrations'];
@@ -418,7 +418,7 @@ class TwoYearReplayTest extends TestCase
     {
         $ids = array_map(fn (array $c) => $this->people[$c['id']]->id ?? 0, $this->families[$family]['children'] ?? []);
         $invoices = Invoice::query()->where('event_id', $this->camps[$year]->id)->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])
-            ->when(! $everything, fn ($q) => $q->where('installment_key', $installment))->whereHas('lines', fn ($q) => $q->whereIn('person_id', $ids))->get();
+            ->unless($everything, fn ($q) => $q->where('installment_key', $installment))->whereHas('lines', fn ($q) => $q->whereIn('person_id', $ids))->get();
         if ($invoices->isEmpty()) {
             if ($maybeDone) {
                 return; // one family invoice was paid with the first transfer

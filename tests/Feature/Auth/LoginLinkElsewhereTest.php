@@ -139,9 +139,7 @@ class LoginLinkElsewhereTest extends TestCase
         $this->actingAs($kim)->get($this->path($mail))->assertOk()
             ->assertSee('This login link belongs to Robin Example; Kim Example is logged in in this browser.')
             ->assertSee('Enter the code in the other browser')
-            ->assertSee((string) $mail->code)
-            ->assertSee('Log in here in this browser instead')
-            ->assertSee(route('login.link.switch', basename($this->path($mail))), false);
+            ->assertSee((string) $mail->code)->assertSee('Log in here in this browser instead')->assertSeeHtml(route('login.link.switch', basename($this->path($mail))));
         $this->assertAuthenticatedAs($kim);
         $this->assertNull(LoginToken::query()->latest('id')->value('used_at'), 'showing the page uses nothing');
         $this->assertTrue(AuditEvent::query()->where('action', 'login.link_other_person_shown')->exists());

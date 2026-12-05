@@ -105,7 +105,7 @@ class SupplierInvoicesTest extends TestCase
         $this->assertNotFalse($doc);
         $doc->registerXPathNamespace('p', SepaCreditTransfer::NAMESPACE);
 
-        return fn (string $path): array => array_map('strval', array_values($doc->xpath($path) ?: []));
+        return fn (string $path): array => array_map(strval(...), array_values($doc->xpath($path) ?: []));
     }
 
     public function test_the_example_of_the_documentation(): void

@@ -8,7 +8,7 @@ use Closure;
  * One task of the cron job (0.48): an Artisan command, started as its own PHP command where the server allows it, or a
  * function that runs in the call itself.
  */
-final class CronTask
+final readonly class CronTask
 {
     /**
      * @param  string  $name  the command ("kasmin:mail:send") or a name for a function ("kasmin-release-check")
@@ -21,11 +21,11 @@ final class CronTask
      *                       update: an update to finish must not meet commands that need the new database)
      */
     public function __construct(
-        public readonly string $name,
-        public readonly ?Closure $run = null,
-        public readonly ?Closure $due = null,
-        public readonly int $lockMinutes = 0,
-        public readonly bool $first = false,
+        public string $name,
+        public ?Closure $run = null,
+        public ?Closure $due = null,
+        public int $lockMinutes = 0,
+        public bool $first = false,
     ) {}
 
     public function isCommand(): bool

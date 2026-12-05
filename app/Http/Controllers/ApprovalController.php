@@ -41,7 +41,7 @@ class ApprovalController extends Controller
         if ($model === null || $model->run === null || $model->person === null || ! $model->person->mayLogIn()) {
             Audit::record('automation.approval_link_invalid', null, null, null, 'system');
 
-            return redirect()->route('approvals.show', $token);
+            return to_route('approvals.show', $token);
         }
         $data = $request->validate([
             'decision' => ['required', 'in:approve,deny'],
@@ -60,7 +60,7 @@ class ApprovalController extends Controller
             return back()->withErrors(['decision' => $e->getMessage()]);
         }
 
-        return redirect()->route('approvals.done')->with('status', __('automations.approval.done_'.$run->status));
+        return to_route('approvals.done')->with('status', __('automations.approval.done_'.$run->status));
     }
 
     public function done(Request $request): View

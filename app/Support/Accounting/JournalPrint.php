@@ -23,7 +23,7 @@ use RuntimeException;
 class JournalPrint
 {
     /** Characters per column: number, date, receipt, text or account, debit, credit, cost centre or fund. */
-    private const WIDTHS = [6, 10, 12, 48, 14, 14, 21];
+    private const array WIDTHS = [6, 10, 12, 48, 14, 14, 21];
 
     /** Lines of the print in one PDF at most: about 15 s and 50 MB. A property, so that tests can lower it. */
     public static int $linesPerPdf = 12000;
@@ -104,7 +104,7 @@ class JournalPrint
                 }
                 foreach ($entry->lines as $line) {
                     /** @var JournalLine $line */
-                    $account = $this->wrap(trim((string) $line->account?->label().($line->person !== null ? ' · '.$line->person->fullName() : '')
+                    $account = $this->wrap(trim($line->account?->label().($line->person !== null ? ' · '.$line->person->fullName() : '')
                         .($line->event !== null ? ' · '.$line->event->title : '').($line->text !== null && $line->text !== '' ? ' – '.$line->text : '')), self::WIDTHS[3] - 2);
                     $place = $where ? (string) ($line->fund !== null && Accounting::funds() ? $line->fund->name : $line->costCenter?->name) : '';
                     $lines[] = $this->row(['', '', '', '  '.(array_shift($account) ?? ''), $line->debit_cents > 0 ? Money::format($line->debit_cents) : '',

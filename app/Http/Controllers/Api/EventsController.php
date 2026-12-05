@@ -51,7 +51,7 @@ class EventsController extends ApiController
         $page = Event::query()->with('series', 'organiser')->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
             ->when(is_string($organiser) && $organiser !== '', fn ($q) => $q->whereIn('organiser_id', Person::query()->select('id')->where('public_id', (string) $organiser)))
             ->when(is_numeric($request->query('series')), fn ($q) => $q->where('event_series_id', (int) $request->query('series')))
-            ->orderByDesc('starts_at')->orderByDesc('id')->paginate($this->perPage());
+            ->latest('starts_at')->orderByDesc('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (Event $e) => Presenter::event($e))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
@@ -269,7 +269,7 @@ class EventsController extends ApiController
         $role = filled($request->query('role')) ? EventRole::requireIn($model, $request->query('role'))->role_key : null; // id or exact name (V4)
         $items = Participation::query()->where('event_id', $model->id)->with('person', 'event.roles')
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
-            ->when($role, fn ($q, $r) => $q->where('role_key', $r))->orderBy('registered_at')->get();
+            ->when($role, fn ($q, $r) => $q->where('role_key', $r))->oldest('registered_at')->get();
 
         return response()->json(['data' => $items->map(fn (Participation $p) => Presenter::participation($p))->values()]);
     }
@@ -478,7 +478,7 @@ class EventsController extends ApiController
             }
         }
         if (array_key_exists('reminder_days_before', $data)) {
-            $data['reminder_days_before'] = $data['reminder_days_before'] ? array_values(array_map('intval', $data['reminder_days_before'])) : null;
+            $data['reminder_days_before'] = $data['reminder_days_before'] ? array_values(array_map(intval(...), $data['reminder_days_before'])) : null;
         }
         if ($template) {
             $data = ['is_template' => true, 'status' => 'draft', 'public_page' => false] + $data;
@@ -503,7 +503,7 @@ class EventsController extends ApiController
             throw ValidationException::withMessages(['cost_center' => ['An event has no cost centre of its own: it books on the cost centre of its series (PATCH /event-series/{id}).']]);
         }
         if ($installments !== null) {
-            $installments = array_map(fn (array $item, int $i) => $this->bookedOn($item, $i), $installments, array_keys($installments));
+            $installments = array_map($this->bookedOn(...), $installments, array_keys($installments));
         }
         // The same rules between two dates as in the form, also when only one of them is sent.
         $date = fn (string $key) => array_key_exists($key, $data) ? ($data[$key] !== null ? Carbon::parse((string) $data[$key]) : null) : $event?->getAttribute($key);
@@ -654,7 +654,7 @@ class EventsController extends ApiController
                 }
             }
             $template = is_string($role['role'] ?? null) && isset(EventRole::TEMPLATES[$role['role']]) ? $role['role'] : null;
-            $name = trim((string) ($role['name'] ?? ($known !== null ? $known->name : null) ?? ($template !== null ? EventRole::templateName($template) : ($role['role'] ?? ''))));
+            $name = trim((string) ($role['name'] ?? $known->name ?? ($template !== null ? EventRole::templateName($template) : ($role['role'] ?? ''))));
             if ($name === '') {
                 $errors["roles.{$i}.name"][] = 'A new role needs its name.';
 

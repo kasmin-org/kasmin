@@ -129,7 +129,7 @@ class MailController extends ApiController
             'name' => $data['name'], 'mail_template_id' => Records::require(MailTemplate::query(), $data['template'], 'template')->id, 'routing' => $data['routing'] ?? 'guardians', 'one_per_family' => $data['one_per_family'] ?? true, 'scheduled_at' => $data['scheduled_at'] ?? null,
             'is_newsletter' => (bool) ($data['newsletter'] ?? false),
             'recipients' => [
-                'group_ids' => array_map('intval', $data['groups'] ?? []),
+                'group_ids' => array_map(intval(...), $data['groups'] ?? []),
                 'event_id' => isset($data['event']) ? Event::query()->where('public_id', $data['event'])->firstOrFail()->id : null,
                 'statuses' => $data['statuses'] ?? [],
                 'person_ids' => Person::query()->whereIn('public_id', $data['people'] ?? [])->whereNull('anonymised_at')->pluck('id')->all(),

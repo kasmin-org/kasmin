@@ -112,9 +112,7 @@ class PersonFieldsEverywhereTest extends TestCase
         app(PersonFields::class)->setMany($person, [$rank->id => 'Corporal', $secret->id => 'internal', $size->id => 'M']);
         app(PersonFields::class)->assignNumber($person, $number);
 
-        $this->actingAs($user)->get('/portal/profile')->assertOk()
-            ->assertSee('data-portal-fields', false)->assertSee('Spirit name')->assertSee('Corporal')
-            ->assertSee('data-field-value="'.$number->id.'">1<', false)->assertDontSee('Board note')->assertDontSee('internal');
+        $this->actingAs($user)->get('/portal/profile')->assertOk()->assertSeeHtml('data-portal-fields')->assertSee('Spirit name')->assertSee('Corporal')->assertSeeHtml('data-field-value="'.$number->id.'">1<')->assertDontSee('Board note')->assertDontSee('internal');
 
         $this->post('/portal/people/'.$person->public_id.'/fields', ['fields' => [
             $spirit->id => 'Swift Otter', $size->id => 'L', $rank->id => 'General', $secret->id => 'hacked', $number->id => '999',
@@ -271,7 +269,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $group = Group::query()->create(['name' => 'By rules '.uniqid(), 'kind' => 'dynamic', 'filter' => ['match' => $match, 'rules' => $rules]]);
 
-        return array_values(array_map('strval', Person::query()->whereIn('id', app(GroupMembers::class)->matching($group))->orderBy('first_name')->pluck('first_name')->all()));
+        return array_values(array_map(strval(...), Person::query()->whereIn('id', app(GroupMembers::class)->matching($group))->orderBy('first_name')->pluck('first_name')->all()));
     }
 
     public function test_rules_of_groups_on_custom_fields(): void
@@ -438,10 +436,10 @@ class PersonFieldsEverywhereTest extends TestCase
         $spirit = $this->field('Spirit name', 'text');
         $since = $this->field('Member since', 'date');
         $rank = $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
-        $public = PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join us', 'active' => true, 'needs_approval' => false, 'form_id' => $this->questions()->id]);
+        PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join us', 'active' => true, 'needs_approval' => false, 'form_id' => $this->questions()->id]);
         $send = fn (array $values) => $this->post('/f/join', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'privacy' => '1', 'values' => $values]);
 
-        $this->get('/f/join')->assertOk()->assertSee('Spirit name')->assertSee('<option value="Corporal"', false)->assertSee('type="date"', false);
+        $this->get('/f/join')->assertOk()->assertSee('Spirit name')->assertSeeHtml('<option value="Corporal"')->assertSeeHtml('type="date"');
         $send(['spirit' => 'Swift Otter', 'rank' => 'General'])->assertSessionHasErrors('values.rank');
         $send(['spirit' => 'Swift Otter', 'since' => '2027-02-01', 'rank' => 'corporal'])->assertSessionHasNoErrors();
         $this->post('/confirm/'.$this->confirmToken())->assertOk();
@@ -511,8 +509,7 @@ class PersonFieldsEverywhereTest extends TestCase
         [$user, $person] = $this->member();
         app(PersonFields::class)->setMany($person, [$spirit->id => 'Old Name', $rank->id => 'Private']);
 
-        $this->actingAs($user)->get('/portal/children/'.$person->public_id.'/register/'.$event->public_id.'/guest')->assertOk()
-            ->assertSee('value="Old Name"', false)->assertDontSee('<option value="Private" selected', false); // Rank is not shown in the portal
+        $this->actingAs($user)->get('/portal/children/'.$person->public_id.'/register/'.$event->public_id.'/guest')->assertOk()->assertSeeHtml('value="Old Name"')->assertDontSeeHtml('<option value="Private" selected'); // Rank is not shown in the portal
         $this->post('/portal/children/'.$person->public_id.'/register', ['event' => $event->public_id, 'role' => 'guest', 'values' => ['spirit' => 'New Name', 'since' => '2026-05-01', 'rank' => 'Corporal']])
             ->assertSessionHasNoErrors()->assertRedirect();
         $values = app(PersonFields::class)->values($person);

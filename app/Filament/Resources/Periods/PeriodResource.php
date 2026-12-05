@@ -80,7 +80,7 @@ class PeriodResource extends Resource
     /** First period, or the next one after the last. */
     public static function createAction(): Action
     {
-        $last = fn () => Period::query()->orderByDesc('ends_on')->first();
+        $last = fn () => Period::query()->latest('ends_on')->first();
 
         return Action::make('create')->label(__('accounting.periods.create'))->icon('heroicon-o-plus')->visible(fn () => self::canCreate())
             ->schema(fn () => [
@@ -213,7 +213,7 @@ class PeriodResource extends Resource
                 $budgets = app(Budgets::class);
                 $shown = [];
                 foreach (array_filter(explode(',', (string) ($data['shown'] ?? ''))) as $pair) {
-                    [$center, $account] = array_map('intval', explode(':', $pair, 2) + [1 => 0]);
+                    [$center, $account] = array_map(intval(...), explode(':', $pair, 2) + [1 => 0]);
                     $shown[$center][] = $account;
                 }
                 $results = [];
@@ -348,7 +348,7 @@ class PeriodResource extends Resource
                 $kinds = (array) __('accounting.periods.kinds');
                 $keys = [];
                 foreach ($record->allocationRules()->orderBy('id')->get() as $rule) {
-                    $what = (string) ($kinds[$rule->kind] ?? $rule->kind).match ($rule->kind) {
+                    $what = ($kinds[$rule->kind] ?? $rule->kind).match ($rule->kind) {
                         'fixed' => ' '.Money::format((int) $rule->value), 'percent' => ' '.number_format($rule->value / 100, 2, ',', '.').' %', default => '',
                     };
                     $keys[(string) $centers->get($rule->source_cost_center_id)?->name][] = (string) __('statements.period.rule', ['target' => (string) $centers->get($rule->target_cost_center_id)?->name, 'what' => $what]);

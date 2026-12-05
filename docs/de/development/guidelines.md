@@ -45,18 +45,42 @@ Werkzeug sich widersprechen, gilt die Regel, und das Werkzeug wird angepasst.
 | Framework | [Laravel](https://laravel.com/docs) (Konventionen der offiziellen Doku), [Filament](https://filamentphp.com/docs) für die Verwaltung, [Livewire](https://livewire.laravel.com/docs) + Blade für das Portal |
 | Autoloading | [PSR-4](https://www.php-fig.org/psr/psr-4/) |
 | Code-Stil | [PER Coding Style 2.0](https://www.php-fig.org/per/coding-style/), geprüft mit **Laravel Pint** (Preset `laravel`) |
-| Statische Analyse | **PHPStan / Larastan**, Level 8, schrittweise auf 9 und 10 (mit Baseline) |
-| Modernisierung | **Rector** mit den Regeln für PHP und Laravel (Prüflauf in der CI; *geplant*) |
+| Statische Analyse | **PHPStan / Larastan**, Level **10** mit den **Strict Rules** und **verbotenen Aufrufen**; die Fehler des älteren Codes stehen in einer Baseline, die nur kleiner wird (unten) |
+| Modernisierung | **Rector** mit den Regeln für PHP 8.3 und Laravel 13, toten Code und Code-Qualität (`rector.php`; Prüflauf in der CI) |
 | Tests | **PHPUnit** + **ParaTest**, Browser-Tests mit **Playwright** |
 | Sicherheit | [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) **Stufe 2**, [OWASP Top 10](https://owasp.org/Top10/), [OWASP Laravel Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Laravel_Cheat_Sheet.html) |
 | Datenschutz | DSGVO: Datenminimierung, Auskunft (Art. 15), Löschung/Anonymisierung (Art. 17), Datenübertragbarkeit (Art. 20) |
-| Barrierefreiheit | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Stufe **AA**, geprüft mit **axe-core** in den Browser-Tests (*geplant*) |
+| Barrierefreiheit | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Stufe **AA**, geprüft mit **axe-core** in den Browser-Tests (`tests/e2e/accessibility.spec.ts`) |
 | Versionen | [Semantic Versioning 2.0.0](https://semver.org) (Details: [`versioning.md`](../../development/versioning.md)) |
 | Changelog | [Keep a Changelog 1.1](https://keepachangelog.com/en/1.1.0/) |
 | Abhängigkeiten | `composer audit`, `npm audit`, **Dependabot** (Composer, npm, GitHub Actions) |
 
-Mit *geplant* markierte Werkzeuge sind beschlossen, aber noch nicht in der CI; bis dahin gilt die Regel ohne die
-automatische Prüfung.
+Alle diese Werkzeuge laufen in der CI ([`ci.md`](../../development/ci.md)); ein Pull Request geht nur durch, wenn sie
+bestehen.
+
+**PHPStan-Baseline.** `phpstan-baseline.neon` enthält die Fehler, die der ältere Code hatte, als das Level auf 10 stieg
+und die Strict Rules dazukamen. Sie wächst nie:
+
+- Neuer Code wird vollständig geprüft: ein neuer Fehler wird auch in einer Datei der Baseline gemeldet (die Baseline
+  zählt die Fehler jeder Art je Datei; einer mehr lässt den Lauf scheitern). Nie einen Fehler in die Baseline
+  aufnehmen – beheben oder, wo PHPStan irrt, diese eine Zeile mit `@phpstan-ignore <identifier>` und Begründung
+  ausnehmen.
+- `reportUnmatchedIgnoredErrors` ist an: ist ein Fehler der Baseline behoben, scheitert der Lauf, bis sein Eintrag
+  entfernt ist – die Baseline wird also nur kleiner. Nach dem Beheben `vendor/bin/phpstan analyse --generate-baseline`
+  ausführen und die kleinere Datei committen (im Diff prüfen, dass nur Einträge wegfallen).
+- Schrittweise: wer eine Datei ändert, behebt auch ihre Einträge der Baseline, wo das wenig Arbeit ist; größere
+  Bereiche (z. B. die Typen der Arrays eines Moduls) kommen als eigene Änderung.
+
+**Verbotene Aufrufe** (`phpstan.neon`): Debug-Ausgaben (`dd`, `dump`, `var_dump`, `print_r`/`var_export` ohne
+`true`), `exit`/`die` (nur in den Kommandozeilen-Skripten der CI), `env()` außerhalb von `config/`, `eval`/`extract`,
+die Funktionen zum Ausführen von Programmen (`exec`, `shell_exec`, `system`, `passthru`, `proc_open`, `popen`; nur zwei
+Tests), `phpinfo` (nur die Systemseite der Administrator:innen), `putenv` (nur Tests) und Prozesse außerhalb von
+`App\Support\System\Cron`. Eine neue Ausnahme nennt die Datei in `allowIn` mit Begründung.
+
+**Rector** (`rector.php`): die CI führt `vendor/bin/rector --dry-run` aus; Code, den Rector umschreiben würde, lässt die
+Prüfung scheitern – `vendor/bin/rector` ausführen, das Ergebnis durchsehen und committen. Regeln, die das Verhalten
+ändern oder nur viel Code ohne Gewinn umschreiben, sind in `rector.php` ausgenommen, jede mit Begründung. Steigt die
+älteste unterstützte PHP- oder Laravel-Version, steigen die Sets in `rector.php` mit.
 
 ## 4. Aufbau des Codes
 
@@ -113,8 +137,10 @@ automatische Prüfung.
   Requests mit der ältesten unterstützten PHP-Version und der PHP-Version des Docker-Images (8.3 und 8.5), `develop` und
   der wöchentliche Lauf mit allen und der experimentellen nächsten (siehe [`ci.md`](../../development/ci.md)).
 - **Webhoster-Grenzen:** eine eigene Test-Suite prüft schwere Vorgänge mit 128 MB und 30 Sekunden.
-- **Browser-Tests** auf Handy- und Desktop-Größe, mit **axe-core** für die Barrierefreiheit (*geplant*).
-- Vor jedem Push: Pint, PHPStan, die betroffenen Tests. Vor jedem Release: die ganze Suite.
+- **Browser-Tests** auf Handy- und Desktop-Größe, mit **axe-core** für die Barrierefreiheit (WCAG 2.2 AA: öffentliche
+  Seiten, Portal, Seiten der Verwaltung). Bekannte Ausnahmen stehen an einer Stelle, `EXCEPTIONS` in
+  `tests/e2e/accessibility.spec.ts`, jede mit Begründung.
+- Vor jedem Push: Pint, PHPStan, Rector (Prüflauf), die betroffenen Tests. Vor jedem Release: die ganze Suite.
 - **Prüfung vor und nach jedem Release:** eine unabhängige Durchsicht auf Fehler und Sicherheitslücken (mit der
   ASVS-Checkliste); Funde vor dem Release werden behoben, Funde danach als PATCH-Release.
 

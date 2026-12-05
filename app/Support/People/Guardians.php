@@ -41,9 +41,7 @@ class Guardians
         }
         DB::transaction(function () use ($child, $email) {
             $point = $child->contactPoints()->where('type', 'email')->where('value', $email)->first();
-            $point !== null
-                ? $point->forceFill(['purposes' => array_values(array_unique([...($point->purposes ?? []), 'login']))])->save()
-                : $child->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login'], 'is_primary' => $child->primaryEmail() === null]);
+            $point?->forceFill(['purposes' => array_values(array_unique([...($point->purposes ?? []), 'login']))])->save() ?? $child->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login'], 'is_primary' => $child->primaryEmail() === null]);
         });
         Audit::record('child_login.created', $child, null, ['by' => $by->id]);
         if (! $child->mayLogIn()) {

@@ -29,7 +29,7 @@ class KeyBackupTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PASSWORD = 'correct horse battery';
+    private const string PASSWORD = 'correct horse battery';
 
     protected function setUp(): void
     {
@@ -84,7 +84,7 @@ class KeyBackupTest extends TestCase
         $this->assertTrue(SystemNotification::query()->where('key', 'app_key_not_saved')->whereNull('resolved_at')->exists());
         $this->assertSame('warning', collect(app(SystemStatus::class)->checks())->firstWhere('key', 'app_key')['status'] ?? null);
 
-        $this->as($admin)->get('/admin/backups')->assertOk()->assertSee('data-key-never', false)->assertSee('data-key-code', false)
+        $this->as($admin)->get('/admin/backups')->assertOk()->assertSeeHtml('data-key-never')->assertSeeHtml('data-key-code')
             ->assertSee('Code from the mail')->assertSee('deliberately not available through the REST API or MCP');
 
         $code = $this->mailedCode($admin);
@@ -105,7 +105,7 @@ class KeyBackupTest extends TestCase
         $audit = AuditEvent::query()->where('action', 'system.key_shown')->sole();
         $this->assertSame(KeyBackup::fingerprint(), $audit->meta['fingerprint'] ?? null);
         $this->assertStringNotContainsString((string) config('app.key'), (string) json_encode(AuditEvent::query()->get()->toArray()), 'the key is never in the audit log');
-        $this->as($admin)->get('/admin/backups')->assertOk()->assertSee('data-key-saved', false)->assertDontSee('APP_KEY=', false);
+        $this->as($admin)->get('/admin/backups')->assertOk()->assertSeeHtml('data-key-saved')->assertDontSeeHtml('APP_KEY=');
 
         // The code is used up.
         $this->as($admin)->post('/admin/system/backups/key', ['how' => 'shown', 'code' => $code])->assertSessionHasErrors('code');
@@ -121,8 +121,7 @@ class KeyBackupTest extends TestCase
         $this->assertSame(Reconfirm::MAX_FAILURES, AuditEvent::query()->where('action', 'reconfirm.failed')->count());
         $this->as($admin)->post('/admin/system/backups/key', ['how' => 'shown', 'code' => $code])->assertSessionHasErrors(['code' => 'Too many wrong codes. Please try again in 15 minutes.']);
         $this->assertFalse(app(KeyBackup::class)->isSaved());
-        $this->as($admin)->from('/admin/backups')->followingRedirects()->post('/admin/system/backups/key', ['how' => 'shown', 'code' => $code])->assertOk()
-            ->assertSee('data-key-errors', false)->assertSee('Too many wrong codes.');
+        $this->as($admin)->from('/admin/backups')->followingRedirects()->post('/admin/system/backups/key', ['how' => 'shown', 'code' => $code])->assertOk()->assertSeeHtml('data-key-errors')->assertSee('Too many wrong codes.');
 
         // Another administrator is not affected.
         $other = $this->user('administrator', 'second@example.org');
@@ -193,7 +192,7 @@ class KeyBackupTest extends TestCase
         $admin->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now()])->save();
         $this->assertSame('totp', app(Reconfirm::class)->method($admin));
 
-        $this->as($admin)->get('/admin/backups')->assertOk()->assertSee('Code of your authenticator app')->assertDontSee('data-key-code', false);
+        $this->as($admin)->get('/admin/backups')->assertOk()->assertSee('Code of your authenticator app')->assertDontSeeHtml('data-key-code');
         $this->as($admin)->post('/admin/system/backups/key', ['how' => 'shown', 'code' => '000000'])->assertSessionHasErrors('code');
         $this->as($admin)->post('/admin/system/backups/key', ['how' => 'shown', 'code' => $google->getCurrentOtp($secret)])->assertOk()->assertSee('APP_KEY=');
     }
@@ -202,10 +201,8 @@ class KeyBackupTest extends TestCase
     public function test_the_key_is_saved_on_the_backups_page_and_the_system_status_links_there(): void
     {
         $admin = $this->user('administrator', 'admin@example.org');
-        $this->as($admin)->get('/admin/backups')->assertOk()->assertSee('id="key-backup"', false)->assertSee('data-key-form', false)
-            ->assertSee(route('admin.backups.key'), false)->assertSee(route('admin.backups.key.code'), false);
-        $this->as($admin)->get('/admin/system')->assertOk()->assertDontSee('data-key-form', false)->assertDontSee('data-key-code', false)
-            ->assertSee('data-check-page="app_key"', false)->assertSee(url('/admin/backups').'#key-backup', false)->assertSee('Save it on the Backups page');
+        $this->as($admin)->get('/admin/backups')->assertOk()->assertSeeHtml('id="key-backup"')->assertSeeHtml('data-key-form')->assertSeeHtml(route('admin.backups.key'))->assertSeeHtml(route('admin.backups.key.code'));
+        $this->as($admin)->get('/admin/system')->assertOk()->assertDontSeeHtml('data-key-form')->assertDontSeeHtml('data-key-code')->assertSeeHtml('data-check-page="app_key"')->assertSeeHtml(url('/admin/backups').'#key-backup')->assertSee('Save it on the Backups page');
 
         $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'app_key');
         $this->assertSame(url('/admin/backups').'#key-backup', $check['page']['url'] ?? null);
@@ -223,8 +220,7 @@ class KeyBackupTest extends TestCase
 
             return true;
         });
-        $this->as($admin)->post('/admin/system/backups/key', ['how' => 'shown', 'code' => $code])->assertOk()
-            ->assertSee('href="'.url('/admin/backups').'#key-backup"', false)->assertSee('back to the backups');
+        $this->as($admin)->post('/admin/system/backups/key', ['how' => 'shown', 'code' => $code])->assertOk()->assertSeeHtml('href="'.url('/admin/backups').'#key-backup"')->assertSee('back to the backups');
     }
 
     public function test_a_new_key_has_to_be_saved_again(): void

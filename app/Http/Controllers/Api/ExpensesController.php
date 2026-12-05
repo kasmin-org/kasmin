@@ -141,7 +141,7 @@ class ExpensesController extends ApiController
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
-        $answer = ['data' => array_map(fn (ExpenseClaim $c) => self::claim($c), $result['claims'])];
+        $answer = ['data' => array_map(self::claim(...), $result['claims'])];
         if ($result['sepa'] !== null) {
             $answer['sepa_xml'] = $result['sepa'];
         }
@@ -172,7 +172,7 @@ class ExpensesController extends ApiController
         $page = Advance::query()->with('person', 'account')
             ->when(array_key_exists('settled', $data), fn ($q) => $data['settled'] ? $q->whereNotNull('settled_on') : $q->whereNull('settled_on'))
             ->when($data['person'] ?? null, fn ($q, $p) => $q->whereHas('person', fn ($q) => $q->where('public_id', $p)))
-            ->orderByDesc('paid_on')->orderByDesc('id')->paginate($this->perPage());
+            ->latest('paid_on')->orderByDesc('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (Advance $a) => self::advance($a))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }

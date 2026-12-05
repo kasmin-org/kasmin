@@ -3,6 +3,7 @@
 namespace Tests\Feature\Install;
 
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -19,7 +20,7 @@ class SimpleInstallTest extends TestCase
     private string $dir;
 
     /** A resolver for the tests: no DNS. */
-    private const NAMES = [
+    private const array NAMES = [
         'db.internal' => ['10.0.0.5'],
         'db6.internal' => ['fd00::5'],
         'db.link' => ['fe80::1'],
@@ -256,7 +257,7 @@ class SimpleInstallTest extends TestCase
         $old = "AddHandler php83-cgi .php\nRewriteEngine On\nRewriteCond %{REQUEST_FILENAME} -f\nRewriteRule ^.*$ - [L]\n<IfModule mod_rewrite.c>\n  rewriteengine off\n  RewriteBase /old/\n</IfModule>\n";
         $merged = \ks_merge_htaccess($old, $kasmin);
 
-        $active = array_values(array_filter(array_map('trim', explode("\n", $merged)), fn (string $line): bool => $line !== '' && ! str_starts_with($line, '#')));
+        $active = array_values(array_filter(array_map(trim(...), explode("\n", $merged)), fn (string $line): bool => $line !== '' && ! str_starts_with($line, '#')));
         $rewrite = array_values(array_filter($active, fn (string $line): bool => stripos($line, 'Rewrite') === 0));
         $this->assertSame(['RewriteEngine On', 'RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]', 'RewriteCond %{REQUEST_FILENAME} -f', 'RewriteRule ^\.well-known/ - [L]', 'RewriteRule ^(?!public/)(.*)$ public/$1 [L]'], $rewrite, 'only Kasmin\'s rewrite lines are active');
         $this->assertContains('AddHandler php83-cgi .php', $active, 'the PHP version of the hoster stays');
@@ -395,8 +396,8 @@ class SimpleInstallTest extends TestCase
         $server->start();
         try {
             $page = '';
-            for ($i = 0; $i < 50 && $page === ''; $i++) {
-                usleep(100_000);
+            for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners start the server late
+                Sleep::usleep(100_000);
                 $page = (string) @file_get_contents('http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en');
             }
             $this->assertStringContainsString('This script was uploaded more than 60 minutes ago', $page);

@@ -20,7 +20,8 @@ docker compose -f compose.dev.yaml up -d app
 
 ```sh
 docker compose -f compose.dev.yaml run --rm app vendor/bin/pint --test        # code style
-docker compose -f compose.dev.yaml run --rm app vendor/bin/phpstan analyse    # static analysis (level 8)
+docker compose -f compose.dev.yaml run --rm app vendor/bin/phpstan analyse    # static analysis (level 10, baseline)
+docker compose -f compose.dev.yaml run --rm app vendor/bin/rector --dry-run    # Rector: nothing left to rewrite
 docker compose -f compose.dev.yaml run --rm app php artisan test --parallel   # tests, one process per core
 docker compose -f compose.dev.yaml run --rm app composer audit                # known vulnerabilities
 ```

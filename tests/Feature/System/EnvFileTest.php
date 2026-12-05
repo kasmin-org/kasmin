@@ -5,6 +5,7 @@ namespace Tests\Feature\System;
 use App\Support\System\EnvFile;
 use App\Support\System\EnvUpgrade;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -120,7 +121,7 @@ class EnvFileTest extends TestCase
         $other->start();
         $deadline = microtime(true) + 10;
         while (! is_file($ready) && microtime(true) < $deadline) {
-            usleep(20000);
+            Sleep::usleep(20000);
         }
         $this->assertFileExists($ready);
 

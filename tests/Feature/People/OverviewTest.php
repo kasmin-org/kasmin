@@ -59,7 +59,7 @@ class OverviewTest extends TestCase
         }
 
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/people/'.$child->id)->assertOk()->assertSee('data-person-overview', false)
+        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/people/'.$child->id)->assertOk()->assertSeeHtml('data-person-overview')
             ->assertSee($forAdmin['guardians'][0]['name'])->assertSee('Legal guardian');
         $this->get('/admin/people/'.$payer->id)->assertOk()->assertSee($child->fullName());
     }

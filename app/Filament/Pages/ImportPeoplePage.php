@@ -101,7 +101,7 @@ class ImportPeoplePage extends Page
 
     public function form(Schema $schema): Schema
     {
-        $fieldSelects = array_map(fn (string $field) => Select::make('mapping.'.$field)->label($field)->options(fn () => array_combine($this->columns, $this->columns) ?: [])
+        $fieldSelects = array_map(fn (string $field) => Select::make('mapping.'.$field)->label($field)->options(fn () => array_combine($this->columns, $this->columns))
             ->placeholder('–'), self::fields());
 
         return $schema->statePath('data')->components([
@@ -121,7 +121,7 @@ class ImportPeoplePage extends Page
                 ->visible(fn () => $this->columns !== []),
             // Custom fields (V8): only those the user may change.
             Section::make(__('import.custom_fields'))->description(__('import.custom_fields_hint'))->columns(3)
-                ->schema(array_map(fn (PersonField $f) => Select::make('mapping.fields.'.$f->key)->label($f->name)->options(fn () => array_combine($this->columns, $this->columns) ?: [])->placeholder('–'), $this->customFields()))
+                ->schema(array_map(fn (PersonField $f) => Select::make('mapping.fields.'.$f->key)->label($f->name)->options(fn () => array_combine($this->columns, $this->columns))->placeholder('–'), $this->customFields()))
                 ->visible(fn () => $this->columns !== [] && $this->customFields() !== []),
         ]);
     }
@@ -272,7 +272,7 @@ class ImportPeoplePage extends Page
                 $row[PeopleImporter::FIELD_PREFIX.$key] = $record[$column] ?? null;
             }
             if (isset($record['__id'])) {
-                $row['source_id'] = $row['source_id'] ?? $record['__id'];
+                $row['source_id'] ??= $record['__id'];
                 if (isset($record['__groups']) && empty($row['groups'])) {
                     $row['groups'] = $record['__groups'];
                 }
@@ -290,7 +290,7 @@ class ImportPeoplePage extends Page
      */
     private function weblingRaw(string $url, string $key): array
     {
-        $identity = array_combine($this->columns, $this->columns) ?: [];
+        $identity = array_combine($this->columns, $this->columns);
         $rows = app(WeblingConnector::class)->rows($url, $key, $identity);
         foreach ($rows as &$row) {
             $row['__id'] = $row['source_id'];

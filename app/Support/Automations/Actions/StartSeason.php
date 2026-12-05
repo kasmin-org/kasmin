@@ -76,7 +76,7 @@ class StartSeason implements Action
             return [];
         }
         $previous = Event::query()->where('event_series_id', $event->event_series_id)->whereNotNull('event_series_id')
-            ->where('starts_at', '<', $event->starts_at)->orderByDesc('starts_at')->first();
+            ->where('starts_at', '<', $event->starts_at)->latest('starts_at')->first();
         if ($previous === null) {
             return [];
         }

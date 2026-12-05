@@ -104,7 +104,7 @@ class RoundsTest extends TestCase
         $this->assertSame(0, $this->event->roles()->where('role_key', 'child')->sole()->directLeft());
         $this->assertSame('waitlist', app(Registrations::class)->register($this->event, $new, 'child', $new->guardians()->first())->status, 'no direct places before the open round');
         $this->runRounds();
-        $this->assertSame(['offered', 'offered', null, null, 'waitlist'], array_map(fn (Person $p) => $this->statusOf($p), [$ann, $ben, $old, $former, $new]));
+        $this->assertSame(['offered', 'offered', null, null, 'waitlist'], array_map($this->statusOf(...), [$ann, $ben, $old, $former, $new]));
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'like', 'Camp 2027: place for%')->count(), 'one mail per family');
         $this->runRounds();
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'like', 'Camp 2027: place for%')->count(), 'nobody twice');
@@ -176,7 +176,7 @@ class RoundsTest extends TestCase
         $automation = Automation::query()->where('key', 'registration_rounds')->firstOrFail();
         $this->assertCount(2, app(Engine::class)->preview($automation, $this->event), 'one offer per family');
         $this->runRounds();
-        $this->assertSame(['offered', 'offered', 'offered'], array_map(fn (Person $p) => $this->statusOf($p), [$kim, $sam, $lou]));
+        $this->assertSame(['offered', 'offered', 'offered'], array_map($this->statusOf(...), [$kim, $sam, $lou]));
 
         // One invoice per legal guardian: Alex pays for Kim and Sam, Robin for Lou.
         $invoices = Invoice::query()->where('status', 'issued')->with('lines')->get();
@@ -209,7 +209,7 @@ class RoundsTest extends TestCase
         $round = $this->round('selection', 'junior_counsellor', ['min_events' => 2]);
         $this->assertSame([$three->id, $two->id], app(Rounds::class)->candidates($round)->map(fn (Person $p) => $p->id)->all());
         $this->runRounds();
-        $this->assertSame(['offered', 'offered', null, null, null], array_map(fn (Person $p) => $this->statusOf($p), [$three, $two, $earlier, $one, $young]));
+        $this->assertSame(['offered', 'offered', null, null, null], array_map($this->statusOf(...), [$three, $two, $earlier, $one, $young]));
         app(Registrations::class)->answerOffer(Participation::query()->where('event_id', $this->event->id)->where('person_id', $three->id)->sole(), false);
         $this->runRounds();
         $this->assertSame('offered', $this->statusOf($earlier), 'the next one in order');

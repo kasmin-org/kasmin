@@ -15,7 +15,7 @@ class SystemAccountsUpgradeTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const NEW = ['suspense', 'supplier_payables', 'fixed_assets', 'prepaid_expenses', 'deferred_income', 'depreciation', 'asset_disposals', 'asset_sales'];
+    private const array NEW = ['suspense', 'supplier_payables', 'fixed_assets', 'prepaid_expenses', 'deferred_income', 'depreciation', 'asset_disposals', 'asset_sales'];
 
     public function test_own_accounts_with_the_standard_names_become_the_new_system_accounts(): void
     {

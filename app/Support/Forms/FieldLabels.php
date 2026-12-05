@@ -16,7 +16,7 @@ use App\Support\System\SystemStatus;
  */
 final class FieldLabels
 {
-    public const NOTIFICATION = 'form_duplicate_labels';
+    public const string NOTIFICATION = 'form_duplicate_labels';
 
     public static function normalise(mixed $label): string
     {

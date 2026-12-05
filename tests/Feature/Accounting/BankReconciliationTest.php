@@ -45,7 +45,7 @@ class BankReconciliationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const MAPPING = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y'];
+    private const array MAPPING = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y'];
 
     private BankReconciliation $bank;
 
@@ -396,7 +396,7 @@ class BankReconciliationTest extends TestCase
         // The statement of the savings account shows the money leaving it.
         $this->import([['06.07.2027', '-200,00', 'To the bank', 'Example camp', '']], 'AT61 1904 3002 3457 3201');
         $line = OutgoingPayment::query()->where('account_id', $savings->id)->sole();
-        $this->assertSame(['suggested', [$move->id]], [$line->status, array_map('intval', (array) $line->suggestion)]);
+        $this->assertSame(['suggested', [$move->id]], [$line->status, array_map(intval(...), (array) $line->suggestion)]);
         $this->bank->match($line, [], $this->treasurer);
         $this->assertSame(['matched', [(int) $move->number]], [$line->refresh()->status, $this->numbers($line)]);
     }

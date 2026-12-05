@@ -18,7 +18,7 @@ return new class extends Migration
         }
         if (Schema::hasColumn('event_series', 'cost_center_id')) {
             foreach (DB::table('event_series')->whereNull('cost_center_id')->pluck('id') as $series) {
-                $center = DB::table('events')->where('event_series_id', $series)->whereNotNull('cost_center_id')->orderByDesc('starts_at')->value('cost_center_id');
+                $center = DB::table('events')->where('event_series_id', $series)->whereNotNull('cost_center_id')->latest('starts_at')->value('cost_center_id');
                 if ($center !== null && DB::table('cost_centers')->where('id', $center)->exists()) {
                     DB::table('event_series')->where('id', $series)->update(['cost_center_id' => $center]);
                 }

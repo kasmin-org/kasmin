@@ -75,10 +75,7 @@ class SignUpConfirmationTest extends TestCase
     public function test_the_page_after_the_form_says_link_or_code(): void
     {
         $this->signUp();
-        $this->get('/login/code')->assertOk()
-            ->assertSee('Please confirm your e-mail address')
-            ->assertSee('You have to <strong>either</strong> click the link in the e-mail <strong>OR</strong> enter the code here.', false)
-            ->assertSee('name="code"', false);
+        $this->get('/login/code')->assertOk()->assertSee('Please confirm your e-mail address')->assertSeeHtml('You have to <strong>either</strong> click the link in the e-mail <strong>OR</strong> enter the code here.')->assertSeeHtml('name="code"');
         // The same page for a known address (a login mail went out instead): nobody learns whether it was known.
         self::loginAddress(Person::factory()->create(), 'kim@example.org');
         $this->otherBrowser();
@@ -138,7 +135,7 @@ class SignUpConfirmationTest extends TestCase
     {
         config(['app.url' => 'https://camp.example.org']);
         Mail::fake();
-        $this->post('http://evil.example'.(string) parse_url($this->formUrl, PHP_URL_PATH), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1', 'age_confirmed' => '1'])
+        $this->post('http://evil.example'.parse_url($this->formUrl, PHP_URL_PATH), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1', 'age_confirmed' => '1'])
             ->assertRedirect();
         Mail::assertSent(ConfirmSignUpMail::class, fn (ConfirmSignUpMail $mail) => str_starts_with($mail->url, 'https://camp.example.org/') && str_ends_with((string) $mail->envelope()->subject, 'camp.example.org'));
     }
@@ -152,7 +149,7 @@ class SignUpConfirmationTest extends TestCase
         config(['app.url' => 'https://camp.example.org']);
         $mail = $this->signUp();
         $this->otherBrowser();
-        $this->post('http://evil.example'.(string) parse_url($mail->url, PHP_URL_PATH))->assertRedirect();
+        $this->post('http://evil.example'.parse_url($mail->url, PHP_URL_PATH))->assertRedirect();
         $event = NotificationEvent::query()->where('topic', 'registrations')->sole();
         $this->assertStringStartsWith('https://camp.example.org/admin/people/', (string) $event->url);
         $this->assertSame('https://elsewhere.example/x', MailLinks::absolute('https://elsewhere.example/x'), 'other addresses stay');

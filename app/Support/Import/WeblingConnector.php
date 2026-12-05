@@ -43,7 +43,7 @@ class WeblingConnector
             foreach ($mapping as $field => $property) {
                 $value = $props[$property] ?? null;
                 if (is_array($value)) {
-                    $value = implode(', ', array_map('strval', $value));
+                    $value = implode(', ', array_map(strval(...), $value));
                 }
                 if ($value !== null && $value !== '') {
                     $value = (string) $value;

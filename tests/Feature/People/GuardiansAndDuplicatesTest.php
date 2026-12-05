@@ -74,7 +74,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->post(route('portal.child.login', $this->child->public_id), ['email' => 'kim@example.org'])->assertSessionHasNoErrors();
         Mail::assertSent(LoginLinkMail::class);
         $kim = self::loginOf('kim@example.org');
-        $this->actingAs($kim)->get(route('portal.form.edit', [$this->child->public_id, self::formId('safety_sheet')]))->assertOk()->assertSee('Nuts')->assertDontSee('<textarea', false);
+        $this->actingAs($kim)->get(route('portal.form.edit', [$this->child->public_id, self::formId('safety_sheet')]))->assertOk()->assertSee('Nuts')->assertDontSeeHtml('<textarea');
         $this->post(route('portal.form.update', [$this->child->public_id, self::formId('safety_sheet')]), ['values' => []])->assertForbidden();
         $this->get(route('portal.child', $this->guardian->public_id))->assertNotFound();
 
@@ -113,7 +113,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->assertNull(Guardianships::guardianOf($this->child->refresh()), 'from now on the person pays itself');
         $this->assertSame(2, OutgoingMail::query()->where('subject', 'like', 'Change for%')->count());
         $this->actingAs($this->user)->get(route('portal.child', $this->child->public_id))->assertNotFound();
-        $this->get(route('portal'))->assertOk()->assertDontSee('portal/children/'.$this->child->public_id, false);
+        $this->get(route('portal'))->assertOk()->assertDontSeeHtml('portal/children/'.$this->child->public_id);
     }
 
     public function test_duplicates_are_found_but_not_siblings_or_namesakes(): void

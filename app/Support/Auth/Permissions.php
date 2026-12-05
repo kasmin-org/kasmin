@@ -88,9 +88,7 @@ class Permissions
         // a table: worked out once per request (or job), and again after a change of what it depends on (forget()).
         $cache = app(self::CACHE);
         $key = implode('|', [$person->id, $area, $level, $admin ? 1 : 0, now()->toDateString(), self::ownEventDays()]);
-        if (! isset($cache[$key])) {
-            $cache[$key] = self::workOutOwnEvents($person, $area, $level, $admin);
-        }
+        $cache[$key] ??= self::workOutOwnEvents($person, $area, $level, $admin);
 
         return $cache[$key];
     }
@@ -104,9 +102,7 @@ class Permissions
     {
         $cache = app(self::CACHE);
         $key = 'roles|'.$person->id.'|'.now()->toDateString();
-        if (! isset($cache[$key])) {
-            $cache[$key] = array_values(Role::query()->whereIn('key', $person->activeRoleKeys())->get()->all());
-        }
+        $cache[$key] ??= array_values(Role::query()->whereIn('key', $person->activeRoleKeys())->get()->all());
 
         return $cache[$key];
     }
@@ -136,7 +132,7 @@ class Permissions
                 continue;
             }
             $has = ($admin ? self::ofRole($role) : ($role->permissions ?? self::DEFAULTS[$role->key] ?? []))[$area] ?? null;
-            if ($has !== 'edit' && ! ($has === 'view' && $level === 'view')) {
+            if ($has !== 'edit' && ($has !== 'view' || $level !== 'view')) {
                 continue;
             }
             $assignment->event_id !== null ? $ids->push($assignment->event_id) : $byRole = true;
@@ -308,7 +304,7 @@ class Permissions
         $ends = $assignment->getAttribute('ends_on');
         $starts = $assignment->getAttribute('starts_on');
         $stays = ! $removing && (int) $assignment->getAttribute('role_id') === $role->id && (int) $assignment->getAttribute('person_id') === (int) $assignment->getOriginal('person_id')
-            && ($ends === null || $ends->gte(now()->startOfDay())) && ($starts === null || $starts->lte(now()));
+            && ($ends === null || $ends->gte(today())) && ($starts === null || $starts->lte(now()));
         if (! $stays) {
             throw new AuthorizationException(__('roles.last_administrator'));
         }

@@ -15,7 +15,7 @@ use Throwable;
  */
 class DatabaseErrors
 {
-    private const MAX_SQL = 2000;
+    private const int MAX_SQL = 2000;
 
     public static function report(QueryException $e): void
     {

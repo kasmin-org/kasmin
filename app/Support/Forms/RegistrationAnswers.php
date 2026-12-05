@@ -60,7 +60,7 @@ class RegistrationAnswers
         $rules = $this->forms->rules($form, $person);
         foreach ($form->fields as $field) {
             $base = 'values.'.$field->key;
-            if ($fields !== null && ! $fields->contains('key', $field->key)) {
+            if ($fields !== null && $fields->doesntContain('key', $field->key)) {
                 unset($rules[$base]);
 
                 continue;
@@ -138,7 +138,7 @@ class RegistrationAnswers
         $normal = $confidential = $consents = [];
         foreach ($fields as $field) {
             $value = $values[$field->key] ?? null;
-            if ($value === null || $value === '' || $value === []) {
+            if (in_array($value, [null, '', []], true)) {
                 continue;
             }
             $field->isConfidential() ? $confidential[$field->key] = $value : $normal[$field->key] = $value;

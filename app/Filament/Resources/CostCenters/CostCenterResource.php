@@ -76,7 +76,7 @@ class CostCenterResource extends Resource
 
     public static function table(Table $table): Table
     {
-        $period = fn () => Period::query()->where('status', 'open')->orderBy('starts_on')->first();
+        $period = fn () => Period::query()->where('status', 'open')->oldest('starts_on')->first();
 
         return $table->defaultSort('sort')->columns([
             TextColumn::make('name')->label(__('admin.form.name'))->searchable()->description(fn (CostCenter $record) => $record->is_default ? __('accounting.cost_centers.standard') : null),
@@ -97,7 +97,7 @@ class CostCenterResource extends Resource
                 ->action(fn (CostCenter $record, array $data) => self::attempt(fn () => app(CostCenters::class)->setCarries($record, ! $record->carries, isset($data['fund_id']) ? Fund::query()->whereKey((int) $data['fund_id'])->first() : null))),
             Action::make('active')->label(__('accounting.cost_centers.active_periods'))->icon('heroicon-o-calendar')->color('gray')
                 ->visible(fn () => self::canCreate())
-                ->schema(fn (CostCenter $record) => Period::query()->where('status', 'open')->orderBy('starts_on')->get()
+                ->schema(fn (CostCenter $record) => Period::query()->where('status', 'open')->oldest('starts_on')->get()
                     ->map(fn (Period $p) => Toggle::make('p'.$p->id)->label($p->name)->default($p->costCenters()->whereKey($record->id)->exists())->disabled($record->is_default))->all())
                 ->action(function (CostCenter $record, array $data) {
                     $warnings = [];

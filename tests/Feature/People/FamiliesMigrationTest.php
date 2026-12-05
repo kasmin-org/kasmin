@@ -23,9 +23,9 @@ class FamiliesMigrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const MIGRATION = 'database/migrations/2027_04_10_000100_replace_families_by_guardianships.php';
+    private const string MIGRATION = 'database/migrations/2027_04_10_000100_replace_families_by_guardianships.php';
 
-    private const ONE_GUARDIAN = 'database/migrations/2027_10_10_000100_one_legal_guardian_per_child.php';
+    private const string ONE_GUARDIAN = 'database/migrations/2027_10_10_000100_one_legal_guardian_per_child.php';
 
     /** The tables and columns of 0.33, as an existing installation has them. */
     private function oldSchema(): void

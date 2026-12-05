@@ -390,7 +390,7 @@ class RecurrencesTest extends TestCase
         Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertActionVisible('repeat')->assertActionHidden('apply_recurrence')
             ->callAction('repeat', data: ['frequency' => 'monthly', 'interval' => 1, 'monthly_by' => 'weekday', 'week_of_month' => 1, 'weekday' => 2, 'end' => 'count', 'count' => 3])
             ->assertHasNoActionErrors()->assertNotified('2 more dates were created.');
-        $dates = Event::query()->where('title', 'Open evening')->orderBy('starts_at')->get()->all();
+        $dates = Event::query()->where('title', 'Open evening')->oldest('starts_at')->get()->all();
         $this->assertCount(3, $dates);
 
         Livewire::test(EditEvent::class, ['record' => $dates[1]->getRouteKey()])->assertActionHidden('repeat')

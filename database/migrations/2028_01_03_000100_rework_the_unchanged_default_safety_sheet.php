@@ -26,9 +26,9 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
-    private const OLD_HELP_YEAR = ['de' => 'Jahr der letzten Impfung, „nein“ oder „unbekannt“.', 'en' => 'Year of the last vaccination, "no" or "unknown".'];
+    private const array OLD_HELP_YEAR = ['de' => 'Jahr der letzten Impfung, „nein“ oder „unbekannt“.', 'en' => 'Year of the last vaccination, "no" or "unknown".'];
 
-    private const COUNTRIES = [[null, null], ['carriers_at', 'at_social_insurance'], ['carriers_de', 'de_health_insurance'], ['carriers_ch', 'ch_ahv']];
+    private const array COUNTRIES = [[null, null], ['carriers_at', 'at_social_insurance'], ['carriers_de', 'de_health_insurance'], ['carriers_ch', 'ch_ahv']];
 
     public function up(): void
     {
@@ -167,7 +167,7 @@ return new class extends Migration
         }
         // Saving the form in the form builder (e.g. only its confirmation period) writes empty options too – "choices": [],
         // "list": null, "other": false; they mean the same as none.
-        $options = array_filter($options, fn ($value) => $value !== null && $value !== false && $value !== []);
+        $options = array_filter($options, fn ($value) => ! in_array($value, [null, false, []], true));
 
         return $options === [] ? null : $options;
     }

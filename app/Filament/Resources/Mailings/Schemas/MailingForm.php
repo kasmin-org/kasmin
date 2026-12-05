@@ -42,7 +42,7 @@ class MailingForm
                 Toggle::make('is_newsletter')->label(__('newsletter.mailing'))->helperText(__('newsletter.mailing_hint'))->live()->columnSpanFull()
                     ->visible(fn (?Mailing $record) => Newsletter::enabled() || (bool) $record?->is_newsletter),
                 Select::make('recipients.group_ids')->searchable()->label(__('admin.group.plural'))->multiple()->options(fn () => Group::query()->pluck('name', 'id')),
-                Select::make('recipients.event_id')->searchable()->label(__('admin.event.singular'))->live()->options(fn () => Event::query()->orderByDesc('starts_at')->pluck('title', 'id')),
+                Select::make('recipients.event_id')->searchable()->label(__('admin.event.singular'))->live()->options(fn () => Event::query()->latest('starts_at')->pluck('title', 'id')),
                 Select::make('recipients.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status')),
                 Select::make('routing')->visible(fn () => Children::used())->dehydratedWhenHidden()->label(__('admin.mail.routing'))->options(__('admin.mail.audiences'))->default('guardians')->required()->hidden(fn ($get) => (bool) $get('is_newsletter')),
                 Toggle::make('one_per_family')->label(__('admin.mail.one_per_family'))->default(true)->hidden(fn ($get) => (bool) $get('is_newsletter') || ! Children::used()),

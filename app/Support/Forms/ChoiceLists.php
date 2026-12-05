@@ -8,7 +8,7 @@ namespace App\Support\Forms;
  */
 class ChoiceLists
 {
-    private const LISTS = [
+    private const array LISTS = [
         'carriers_at' => ['oegk' => 'ÖGK', 'bvaeb' => 'BVAEB', 'svs' => 'SVS', 'kfa_wien' => 'KFA Wien', 'kfl_ooe' => 'KFL Oberösterreich', 'other_kfa' => 'KFA (Gemeinde, Land)'],
         'carriers_de' => ['tk' => 'Techniker Krankenkasse', 'barmer' => 'BARMER', 'dak' => 'DAK-Gesundheit', 'aok' => 'AOK', 'ikk' => 'IKK', 'bkk' => 'BKK', 'kkh' => 'KKH', 'hek' => 'HEK', 'hkk' => 'hkk', 'knappschaft' => 'Knappschaft', 'private' => 'Private Krankenversicherung'],
         'carriers_ch' => ['css' => 'CSS', 'helsana' => 'Helsana', 'swica' => 'SWICA', 'concordia' => 'CONCORDIA', 'visana' => 'Visana', 'sanitas' => 'Sanitas', 'kpt' => 'KPT', 'groupe_mutuel' => 'Groupe Mutuel', 'assura' => 'Assura', 'sympany' => 'Sympany', 'atupri' => 'Atupri', 'oekk' => 'ÖKK'],

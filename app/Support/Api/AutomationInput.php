@@ -37,32 +37,32 @@ class AutomationInput
     public const APPROVAL_FIELDS = ['mode', 'max_items', 'approvals_needed', 'approver_roles'];
 
     /** Setting of the trigger => triggers that have it. */
-    private const TRIGGER_KEYS = [
+    private const array TRIGGER_KEYS = [
         'time' => ['daily', 'weekly', 'monthly', 'once'], 'weekday' => ['weekly'], 'day' => ['monthly'], 'date' => ['once'],
         'statuses' => ['on_status'], 'roles' => ['on_status'], 'group' => ['on_group_joined', 'on_group_left'], 'fields' => ['on_person_changed'],
         'days' => ['before_event', 'after_event'], 'series' => ['before_event', 'after_event', 'on_status'],
     ];
 
     /** Settings of the standard actions; actions that are not listed have none. */
-    private const CONFIG_KEYS = [
+    private const array CONFIG_KEYS = [
         'send_template' => ['template', 'statuses', 'to'], 'invoice_run' => ['installment', 'send'], 'invoice_corrections' => ['send'],
         'membership_invoices' => ['send', 'year'], 'payment_followup' => ['days'], 'waitlist_offer' => ['offer_days'], 'group_waitlist_offer' => ['offer_days'],
         'safety_sheet_reminder' => ['form', 'interval_days', 'max', 'window_days'], 'age_notice' => ['window_days', 'age'], 'start_season' => ['role', 'next_role'],
         'custom' => ['target', 'conditions', 'once', 'steps'],
     ];
 
-    private const CHANGE_TRIGGERS = ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed'];
+    private const array CHANGE_TRIGGERS = ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed'];
 
-    private const EVENT_TRIGGERS = ['manual', 'before_event', 'after_event', 'on_place_freed'];
+    private const array EVENT_TRIGGERS = ['manual', 'before_event', 'after_event', 'on_place_freed'];
 
     /** Settings of a step => step types that have it; all but those in OPTIONAL_STEP_KEYS are required. */
-    private const STEP_KEYS = [
+    private const array STEP_KEYS = [
         'send_mail' => ['template', 'to'], 'add_group' => ['group_id'], 'remove_group' => ['group_id'], 'set_status' => ['status'],
         'notify_team' => ['text'], 'webhook' => ['name'], 'invoice' => ['description', 'amount', 'revenue_account', 'cost_center'],
     ];
 
     /** Settings of a step that may be left out: the recipients of a mail; what an invoice draft is booked on (Q2, default the suggestion). */
-    private const OPTIONAL_STEP_KEYS = ['to', 'revenue_account', 'cost_center'];
+    private const array OPTIONAL_STEP_KEYS = ['to', 'revenue_account', 'cost_center'];
 
     /**
      * @param  array<array-key, mixed>  $input
@@ -386,7 +386,7 @@ class AutomationInput
      */
     private static function known(array $keys, array $allowed, string $of, string $field = 'automation'): void
     {
-        $unknown = array_diff(array_map('strval', $keys), $allowed);
+        $unknown = array_diff(array_map(strval(...), $keys), $allowed);
         if ($unknown !== []) {
             throw ValidationException::withMessages([$field => ["Not available for the {$of}: ".implode(', ', $unknown).'.']]);
         }

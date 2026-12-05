@@ -35,6 +35,6 @@ class StepUpController extends Controller
 
         $email = $person->loginEmail();
 
-        return $email !== null ? $login->sendTo($email) : redirect()->route('login');
+        return $email !== null ? $login->sendTo($email) : to_route('login');
     }
 }

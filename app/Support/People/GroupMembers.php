@@ -147,7 +147,7 @@ class GroupMembers
             foreach ($more as $id) {
                 $found[(int) $id] = true;
             }
-            $next = array_map('intval', $more);
+            $next = array_map(intval(...), $more);
         }
 
         return self::ordered($all->filter(fn (Group $g) => isset($found[(int) $g->id]))->values());
@@ -255,7 +255,7 @@ class GroupMembers
 
             return $group->event_id === null ? collect() : Participation::query()->where('event_id', $group->event_id)->whereIn('status', $statuses)
                 ->when($only !== null, fn ($q) => $q->whereIn('person_id', (array) $only))
-                ->when(! empty($filter['roles']), fn ($q) => $q->whereIn('role_key', $filter['roles']))
+                ->unless(empty($filter['roles']), fn ($q) => $q->whereIn('role_key', $filter['roles']))
                 ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->pluck('person_id')->unique()->map(fn ($id) => (int) $id)->values();
         }
         $rules = array_values(array_filter((array) ($filter['rules'] ?? []), fn ($r) => is_array($r) && in_array($r['field'] ?? null, self::FIELDS, true)));
@@ -333,7 +333,7 @@ class GroupMembers
     /** Whether a period with these first and last days (null = open) includes today. */
     public static function today(mixed $startsOn, mixed $endsOn): bool
     {
-        $today = now()->startOfDay();
+        $today = today();
 
         return ($startsOn === null || Carbon::parse($startsOn)->startOfDay()->lte($today)) && ($endsOn === null || Carbon::parse($endsOn)->startOfDay()->gte($today));
     }
@@ -411,7 +411,7 @@ class GroupMembers
                 return null;
             }
             if ($field->type === 'date') {
-                return preg_match('/^today([+-]\d{1,5})?$/', $text, $m) === 1 ? now()->startOfDay()->addDays((int) ($m[1] ?? 0))->toDateString() : substr($text, 0, 10);
+                return preg_match('/^today([+-]\d{1,5})?$/', $text, $m) === 1 ? today()->addDays((int) ($m[1] ?? 0))->toDateString() : substr($text, 0, 10);
             }
 
             return is_numeric(str_replace(',', '.', $text)) ? (float) str_replace(',', '.', $text) : $text;

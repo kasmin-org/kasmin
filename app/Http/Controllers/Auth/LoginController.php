@@ -70,7 +70,7 @@ class LoginController extends Controller
         }
 
         // Same answer whether or not the address exists (no account enumeration).
-        return redirect()->route('login.code')->with('email', $email)->with('status', __('auth_link.sent'));
+        return to_route('login.code')->with('email', $email)->with('status', __('auth_link.sent'));
     }
 
     public function showLink(Request $request, string $token): View|RedirectResponse
@@ -108,7 +108,7 @@ class LoginController extends Controller
         // Somebody is logged in: the same person goes on; another person decides on the page of the link (switchLink).
         if ($model !== null && $current instanceof Person) {
             if (! $current->is($model->owner())) {
-                return redirect()->route('login.link', $token);
+                return to_route('login.link', $token);
             }
             if ($this->enough($request, $model)) {
                 return $this->home($request, $current);
@@ -118,7 +118,7 @@ class LoginController extends Controller
         if ($used === null) {
             Audit::record('login.failed', null, null, ['method' => 'link', 'reason' => 'invalid_or_expired'], 'system');
 
-            return redirect()->route('login')->withErrors(['email' => __('auth_link.invalid')]);
+            return to_route('login')->withErrors(['email' => __('auth_link.invalid')]);
         }
 
         return $this->login($request, $used, $this->method($used));
@@ -137,7 +137,7 @@ class LoginController extends Controller
         $model = $this->links->findByToken($token);
         $used = $model !== null && ! $current->is($model->owner()) ? $this->links->consume($model) : null;
         if ($used === null) {
-            return redirect()->route('login.link', $token); // used meanwhile, expired, or the own link: the page says which
+            return to_route('login.link', $token); // used meanwhile, expired, or the own link: the page says which
         }
         $owner = $used->owner();
         Audit::record('login.switched', $owner, null, ['token_id' => $used->id, 'purpose' => $used->purpose, 'logged_out' => $current->id]);
@@ -175,7 +175,7 @@ class LoginController extends Controller
         }
         $used = $this->links->consume($model);
 
-        return $used !== null ? $this->login($request, $used, $method) : redirect()->route('login')->withErrors(['email' => __('auth_link.invalid')]);
+        return $used !== null ? $this->login($request, $used, $method) : to_route('login')->withErrors(['email' => __('auth_link.invalid')]);
     }
 
     private function method(LoginToken $token): string
@@ -222,7 +222,7 @@ class LoginController extends Controller
             $issued = $this->signUps->confirm($signUp);
             $request->session()->forget(SignUps::SESSION_KEY);
 
-            return $issued !== null ? $this->confirmed($request, $issued, 'sign_up_code') : redirect()->route('login')->withErrors(['email' => __('auth_link.invalid')]);
+            return $issued !== null ? $this->confirmed($request, $issued, 'sign_up_code') : to_route('login')->withErrors(['email' => __('auth_link.invalid')]);
         }
         $person = Logins::find((string) $data['email']);
         $model = $person !== null ? $this->links->redeemCode($person, $data['code'], $browser) : null;
@@ -244,7 +244,7 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return to_route('login');
     }
 
     private function login(Request $request, LoginToken $token, string $method): RedirectResponse
@@ -254,13 +254,13 @@ class LoginController extends Controller
         if ($person === null || ! $person->mayLogIn()) {
             Audit::record('login.failed', $person, null, ['method' => $method, 'reason' => 'not_allowed'], 'system');
 
-            return redirect()->route('login')->withErrors(['email' => __('auth_link.invalid')]);
+            return to_route('login')->withErrors(['email' => __('auth_link.invalid')]);
         }
         // Remembered devices only for full logins without administrative role: every administrator login is reported (LG02).
         $limited = $token->scope === 'limited';
         $pending = $this->upgradePending();
         if ($pending && ($limited || ! $person->isAdministrator())) {
-            return redirect()->route('login')->withErrors(['email' => __('system.upgrade.only_administrators')]);
+            return to_route('login')->withErrors(['email' => __('system.upgrade.only_administrators')]);
         }
         $legacy = LegacyLogins::active();
         Auth::login($person, remember: ! $limited && ! $legacy && ! $person->isAdministrative());
@@ -286,7 +286,7 @@ class LoginController extends Controller
         // The second factor also before the upgrade – except for the upgrade to 0.34, whose secrets are still in the old table.
         $secondFactor = $person->requiresSecondFactor() && ! $legacy;
         if ($pending && ! $secondFactor) {
-            return redirect()->route('system.upgrade');
+            return to_route('system.upgrade');
         }
 
         if ($secondFactor) {
@@ -294,7 +294,7 @@ class LoginController extends Controller
                 $request->session()->put('url.intended', route('system.upgrade'));
             }
 
-            return redirect()->route('two-factor');
+            return to_route('two-factor');
         }
 
         return redirect()->intended($person->isAdministrative() && ! $limited ? '/admin' : route('portal'));

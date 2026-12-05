@@ -208,7 +208,7 @@ class AdvanceCorrectionsTest extends TestCase
         foreach ([$this->treasurer, $this->sam, null] as $who) {
             try {
                 $this->advances->cancelReturn($advance, $return, $who);
-                $this->fail('cancelled by '.($who !== null ? $who->first_name : 'nobody'));
+                $this->fail('cancelled by '.($who->first_name ?? 'nobody'));
             } catch (AccountingException $e) {
                 $this->assertSame(__('accounting.errors.four_eyes_cancel_return'), $e->getMessage());
             }

@@ -30,7 +30,7 @@ class ErrorsAndLogTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const SECRET = 'robin.secret@example.org';
+    private const string SECRET = 'robin.secret@example.org';
 
     protected function setUp(): void
     {
@@ -269,7 +269,7 @@ class ErrorsAndLogTest extends TestCase
     public function test_the_system_status_warns_about_error_details_and_a_log_without_rotation_in_production(): void
     {
         /** @return array<string, string> */
-        $keys = fn (): array => array_map('strval', array_column(app(SystemStatus::class)->checks(), 'status', 'key'));
+        $keys = fn (): array => array_map(strval(...), array_column(app(SystemStatus::class)->checks(), 'status', 'key'));
         config(['app.debug' => true, 'app.url' => 'http://localhost']);
         $this->assertArrayNotHasKey('debug', $keys(), 'on this computer, not in production');
 

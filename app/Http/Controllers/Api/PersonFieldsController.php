@@ -171,7 +171,7 @@ class PersonFieldsController extends ApiController
                 throw ValidationException::withMessages(['values.'.$ref => (string) __('person_fields.errors.unknown', ['field' => (string) $ref])]); // switched off: gone everywhere
             }
             if ($field !== null && ! PersonFields::apiMayEdit($field)) {
-                throw new AuthorizationException((string) __('person_fields.errors.not_allowed', ['field' => $field->name]).' Scope: '.PersonFields::apiScope($field->edit_area, 'edit'));
+                throw new AuthorizationException(__('person_fields.errors.not_allowed', ['field' => $field->name]).' Scope: '.PersonFields::apiScope($field->edit_area, 'edit'));
             }
         }
         // A field only for some groups takes no value for anybody else (P8): it would be hidden at once.
@@ -292,7 +292,7 @@ class PersonFieldsController extends ApiController
             throw ValidationException::withMessages(['choices' => (string) __('person_fields.choices_needed')]);
         }
         if ($model !== null && in_array($type, ['choice', 'choices'], true)) {
-            $kept = array_map('mb_strtolower', (array) $clean['choices']);
+            $kept = array_map(mb_strtolower(...), (array) $clean['choices']);
             foreach (PersonFieldValue::query()->where('person_field_id', $model->id)->distinct()->pluck('text_value') as $used) {
                 if (! in_array(mb_strtolower((string) $used), $kept, true)) {
                     throw ValidationException::withMessages(['choices' => (string) __('person_fields.choice_in_use', ['choice' => (string) $used])]);

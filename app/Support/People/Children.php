@@ -15,7 +15,7 @@ use RuntimeException;
  */
 final class Children
 {
-    public const SETTING = 'use_children';
+    public const string SETTING = 'use_children';
 
     public static function used(): bool
     {

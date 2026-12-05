@@ -183,7 +183,7 @@ class Forms
             return [];
         }
         $values = $current->values;
-        $yearOnly = array_map('strval', (array) ($values[self::YEAR_ONLY] ?? []));
+        $yearOnly = array_map(strval(...), (array) ($values[self::YEAR_ONLY] ?? []));
         unset($values[self::YEAR_ONLY]);
         $guardian = null;
         foreach ($form->fields as $field) {
@@ -329,7 +329,7 @@ class Forms
                 }
                 ksort($value);
             }
-            if ($value !== null && $value !== '' && $value !== []) {
+            if (! in_array($value, [null, '', []], true)) {
                 $clean[$field->key] = $value;
             }
         }

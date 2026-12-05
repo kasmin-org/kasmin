@@ -19,19 +19,19 @@ use App\Support\System\EnvFile;
  * shows them (the password only as "given") and removes the lines after the installation. A container sets the same
  * variables (EnvConfig::MAIL).
  */
-final class InstallMail
+final readonly class InstallMail
 {
     /** Variables (.env of the set-up script, or of a container) => key of the SMTP data. */
-    public const ENV = [
+    public const array ENV = [
         'KASMIN_MAIL_HOST' => 'host', 'KASMIN_MAIL_PORT' => 'port', 'KASMIN_MAIL_ENCRYPTION' => 'encryption',
         'KASMIN_MAIL_USERNAME' => 'username', 'KASMIN_MAIL_PASSWORD' => 'password',
         'KASMIN_MAIL_FROM_ADDRESS' => 'from_address', 'KASMIN_MAIL_FROM_NAME' => 'from_name',
     ];
 
     /** Encryption => usual port: "ssl" is TLS from the start (465), "tls" is STARTTLS (587); never unencrypted. */
-    public const PORTS = ['ssl' => 465, 'tls' => 587];
+    public const array PORTS = ['ssl' => 465, 'tls' => 587];
 
-    public function __construct(private readonly SmtpCheck $check) {}
+    public function __construct(private SmtpCheck $check) {}
 
     /**
      * The fields of the web installer. "mail" is smtp (enter, test, store) or later (no mail server now); left out it is
@@ -88,7 +88,7 @@ final class InstallMail
     {
         $fields = ['smtp_host' => 'KASMIN_MAIL_HOST', 'smtp_port' => 'KASMIN_MAIL_PORT', 'smtp_encryption' => 'KASMIN_MAIL_ENCRYPTION', 'smtp_username' => 'KASMIN_MAIL_USERNAME',
             'mail_from_address' => 'KASMIN_MAIL_FROM_ADDRESS', 'mail_from_name' => 'KASMIN_MAIL_FROM_NAME'];
-        $given = array_filter(array_map(fn (string $name) => self::env($name), $fields), fn (?string $value) => $value !== null);
+        $given = array_filter(array_map(self::env(...), $fields), fn (?string $value) => $value !== null);
         if ($given !== []) {
             $given['mail'] = isset($given['smtp_host']) ? 'smtp' : 'later';
         }

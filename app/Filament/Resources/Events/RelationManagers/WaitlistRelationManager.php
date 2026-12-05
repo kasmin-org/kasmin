@@ -86,7 +86,8 @@ class WaitlistRelationManager extends RelationManager
                 $query->whereIn('status', ['waitlist', 'offered']);
                 $bindings = [];
                 foreach (array_keys($this->places()) as $i => $id) {
-                    array_push($bindings, $id, $i + 1);
+                    $bindings[] = $id;
+                    $bindings[] = $i + 1;
                 }
                 if ($bindings !== []) { // offers first, then the order of the rules
                     $query->orderByRaw('CASE'.str_repeat(' WHEN participations.id = ? THEN ?', count($this->places())).' ELSE 0 END', $bindings);

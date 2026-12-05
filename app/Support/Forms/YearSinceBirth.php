@@ -24,7 +24,7 @@ class YearSinceBirth
     public const YEARS_WITHOUT_BIRTH_DATE = 30;
 
     /** Earliest year accepted when there is no person to compare with (API, definitions). */
-    private const EARLIEST = 1900;
+    private const int EARLIEST = 1900;
 
     /**
      * The choices, value => text: "unknown" and "no" first, then the years from this year back to the birth year (PHP makes

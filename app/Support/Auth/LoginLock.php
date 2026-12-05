@@ -28,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class LoginLock
 {
-    public const REASON_MAX = 500;
+    public const int REASON_MAX = 500;
 
     public function lock(Person $person, Person $by, string $reason): void
     {

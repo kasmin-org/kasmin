@@ -157,7 +157,7 @@ class Invoices
      */
     public function single(Person|Organisation $payer, array $lines): Invoice
     {
-        $lines = array_map(fn (array $line) => self::accountsOf($line), $lines);
+        $lines = array_map(self::accountsOf(...), $lines);
 
         return DB::transaction(function () use ($payer, $lines) {
             $recipient = $payer instanceof Organisation ? $this->customer($payer) : [

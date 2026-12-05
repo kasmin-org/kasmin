@@ -39,8 +39,8 @@ class Periods
         if ($period !== null) {
             return $period->isClosed() ? (string) __('accounting.errors.closed_period', self::describe($period)) : null;
         }
-        $first = Period::query()->orderBy('starts_on')->first();
-        $last = Period::query()->orderByDesc('ends_on')->first();
+        $first = Period::query()->oldest('starts_on')->first();
+        $last = Period::query()->latest('ends_on')->first();
         if ($first === null || $last === null) {
             return (string) __('accounting.errors.no_periods', ['date' => $day->isoFormat('L')]);
         }
@@ -84,8 +84,8 @@ class Periods
         if ($end->lt($start)) {
             throw AccountingException::because('period_dates');
         }
-        $last = Period::query()->orderByDesc('ends_on')->first();
-        $first = Period::query()->orderBy('starts_on')->first();
+        $last = Period::query()->latest('ends_on')->first();
+        $first = Period::query()->oldest('starts_on')->first();
         if ($last !== null && $first !== null && ! $start->equalTo($last->ends_on->copy()->addDay()) && ! $end->equalTo($first->starts_on->copy()->subDay())) {
             throw AccountingException::because('period_gap', ['date' => $last->ends_on->copy()->addDay()->isoFormat('L')]);
         }
@@ -142,8 +142,8 @@ class Periods
     {
         $start = Carbon::parse($startsOn)->startOfDay();
         $end = Carbon::parse($endsOn)->startOfDay();
-        $before = Period::query()->where('ends_on', '<', $period->starts_on)->orderByDesc('ends_on')->first();
-        $after = Period::query()->where('starts_on', '>', $period->ends_on)->orderBy('starts_on')->first();
+        $before = Period::query()->where('ends_on', '<', $period->starts_on)->latest('ends_on')->first();
+        $after = Period::query()->where('starts_on', '>', $period->ends_on)->oldest('starts_on')->first();
         $affected = collect([$period, $start->notEqualTo($period->starts_on) ? $before : null, $end->notEqualTo($period->ends_on) ? $after : null])->filter();
         if ($end->lt($start) || ($before !== null && $start->lte($before->starts_on)) || ($after !== null && $end->gte($after->ends_on))) {
             throw AccountingException::because('period_dates');
@@ -223,7 +223,7 @@ class Periods
     /** @return Collection<int, Period> the period and all later closed ones that would be reopened with it */
     public function reopening(Period $period): Collection
     {
-        return Period::query()->where('starts_on', '>=', $period->starts_on)->where('status', 'closed')->orderBy('starts_on')->get();
+        return Period::query()->where('starts_on', '>=', $period->starts_on)->where('status', 'closed')->oldest('starts_on')->get();
     }
 
     /**

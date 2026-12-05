@@ -30,7 +30,7 @@ return new class extends Migration
         });
         foreach (DB::table('api_tokens')->orderBy('id')->get(['id', 'scopes', 'mcp']) as $token) {
             $scopes = json_decode((string) $token->scopes, true);
-            $scopes = is_array($scopes) ? array_values(array_filter($scopes, 'is_string')) : [];
+            $scopes = is_array($scopes) ? array_values(array_filter($scopes, is_string(...))) : [];
             $ai = (bool) $token->mcp;
             $safety = array_intersect($scopes, ['health:read', 'health:write']) !== [];
             if (! $ai && in_array('finance:write', $scopes, true) && ! in_array('finance:sepa', $scopes, true)) {

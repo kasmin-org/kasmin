@@ -112,7 +112,7 @@ class RoleResource extends Resource
         $parts = [];
         foreach (Permissions::ofRole($record) as $area => $level) {
             $categories = $area === 'audit' ? $record->auditCategories() : null;
-            $parts[] = __('roles.areas.'.$area).' ('.__('roles.levels.'.$level).($categories !== null ? ': '.implode(', ', array_map(fn (string $c) => AuditCategories::label($c), $categories)) : '').')';
+            $parts[] = __('roles.areas.'.$area).' ('.__('roles.levels.'.$level).($categories !== null ? ': '.implode(', ', array_map(AuditCategories::label(...), $categories)) : '').')';
         }
         if ($record->create_own_events && $record->is_admin) {
             $parts[] = (string) __('calendar.role.create_own_events');

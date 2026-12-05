@@ -123,7 +123,7 @@ class LettersInBackgroundTest extends TestCase
     {
         preg_match_all('#/Type /Page\b(?!s)#', $pdf, $objects);
         preg_match_all('#/Count (\d+)#', $pdf, $counts);
-        $count = (int) max([0, ...array_map('intval', $counts[1])]);
+        $count = (int) max([0, ...array_map(intval(...), $counts[1])]);
         self::assertSame(count($objects[0]), $count, 'every page is in the page tree');
 
         return $count;
@@ -152,7 +152,7 @@ class LettersInBackgroundTest extends TestCase
         // Another block in the same request only when it fits into the memory left (a fifth of memory_limit to spare).
         $limit = (string) ini_get('memory_limit');
         try {
-            ini_set('memory_limit', (string) (intdiv(memory_get_usage(), 1048576) + 200).'M');
+            ini_set('memory_limit', (intdiv(memory_get_usage(), 1048576) + 200).'M');
             $this->assertTrue(PrintJobs::fitsInMemory(40 * 1048576));
             $this->assertFalse(PrintJobs::fitsInMemory(190 * 1048576));
         } finally {
@@ -232,7 +232,7 @@ class LettersInBackgroundTest extends TestCase
         // The bell of the same page starts to poll when the page tells that a PDF was started (review 0.46).
         $bell->dispatch('print-jobs-changed')->assertSeeHtml('wire:poll.15s');
         Livewire::test(NotificationBell::class)->assertSeeHtml('wire:poll.15s');
-        $this->get('/admin/letters')->assertOk()->assertSee('aria-label="Notifications"', false)->assertSee('wire:poll.15s', false);
+        $this->get('/admin/letters')->assertOk()->assertSeeHtml('aria-label="Notifications"')->assertSeeHtml('wire:poll.15s');
     }
 
     public function test_a_double_click_or_a_second_person_gets_the_running_job(): void

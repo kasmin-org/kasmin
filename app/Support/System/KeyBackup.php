@@ -90,7 +90,7 @@ class KeyBackup
         $cipher = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt(self::envLines(), '', $nonce, $key);
         sodium_memzero($key);
 
-        return (string) json_encode([
+        return json_encode([
             'format' => self::FORMAT, 'version' => self::VERSION,
             'organisation' => Placeholders::organisationName(), 'url' => (string) config('app.url'), 'created_at' => now()->toIso8601String(),
             'fingerprint' => self::fingerprint(),

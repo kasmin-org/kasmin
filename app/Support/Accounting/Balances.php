@@ -51,7 +51,7 @@ class Balances
     {
         $rows = $this->lines($period->starts_on, $period->ends_on, false)
             ->whereHas('account', fn ($q) => $q->whereIn('type', ['income', 'expense']))
-            ->when(! $withAllocations, fn ($q) => $q->whereHas('entry', fn ($e) => $e->where('kind', '!=', 'allocation')))
+            ->unless($withAllocations, fn ($q) => $q->whereHas('entry', fn ($e) => $e->where('kind', '!=', 'allocation')))
             ->selectRaw('cost_center_id, SUM(credit_cents) - SUM(debit_cents) AS result')->groupBy('cost_center_id')->pluck('result', 'cost_center_id');
 
         return $rows->map(fn ($v) => (int) $v)->all();

@@ -26,15 +26,15 @@ use Illuminate\Support\Facades\DB;
  * Since the feedback round 02e the people registered (also on the waitlist or with an offer) get the mail "Event
  * cancelled" in the same step, unless the caller says not to; the dialog and the API name the number before.
  */
-final class Cancellation
+final readonly class Cancellation
 {
     /** The mail template of the notice to the people registered. */
-    public const TEMPLATE = 'event_cancelled';
+    public const string TEMPLATE = 'event_cancelled';
 
     /** Registrations that are told: everybody still in the event, also on the waitlist or with an open offer. */
-    public const TOLD = ['requested', 'registered', 'confirmed', 'waitlist', 'offered'];
+    public const array TOLD = ['requested', 'registered', 'confirmed', 'waitlist', 'offered'];
 
-    public function __construct(private readonly Deferrals $deferrals) {}
+    public function __construct(private Deferrals $deferrals) {}
 
     /**
      * What cancelling the event does, with the real numbers (for the dialog and the API): the registrations still in it,

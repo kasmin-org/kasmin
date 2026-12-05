@@ -225,7 +225,7 @@ class EventListsTest extends TestCase
         file_put_contents($path, app(ListExport::class)->render($list, 'xlsx'));
         $zip = new ZipArchive;
         $zip->open($path);
-        $xml = (string) $zip->getFromName('xl/worksheets/sheet1.xml').$zip->getFromName('xl/sharedStrings.xml');
+        $xml = $zip->getFromName('xl/worksheets/sheet1.xml').$zip->getFromName('xl/sharedStrings.xml');
         $zip->close();
         unlink($path);
         $this->assertStringContainsString('=1+1', $xml);

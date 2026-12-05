@@ -16,7 +16,7 @@ use Filament\Resources\Resource;
  */
 final class Areas
 {
-    public const AREAS = [
+    public const array AREAS = [
         'people' => 'heroicon-o-users',
         'events' => 'heroicon-o-calendar-days',
         'communication' => 'heroicon-o-envelope',
@@ -25,10 +25,10 @@ final class Areas
     ];
 
     /** Groups within the areas, in this order after the pages without a group. */
-    public const GROUPS = ['people_care', 'forms', 'automations', 'event_templates', 'finance_settings', 'system'];
+    public const array GROUPS = ['people_care', 'forms', 'automations', 'event_templates', 'finance_settings', 'system'];
 
     /** @var array<class-string, array{0: string, 1: string|null, 2: int}> class => [area, group, sort] */
-    public const ITEMS = [
+    public const array ITEMS = [
         Resources\People\PersonResource::class => ['people', null, 10],
         Resources\Groups\GroupResource::class => ['people', null, 30],
         Resources\MembershipTypes\MembershipTypeResource::class => ['people', null, 40],
@@ -98,7 +98,7 @@ final class Areas
      *
      * @var list<class-string>
      */
-    public const NEEDS_ACCOUNTING = [
+    public const array NEEDS_ACCOUNTING = [
         Resources\OutgoingPayments\OutgoingPaymentResource::class, Resources\JournalEntries\JournalEntryResource::class,
         Resources\ExpenseClaims\ExpenseClaimResource::class, Resources\Advances\AdvanceResource::class, Resources\SupplierInvoices\SupplierInvoiceResource::class,
         Resources\FixedAssets\FixedAssetResource::class, Pages\MoneyAccountsPage::class, Pages\DeferralsPage::class,

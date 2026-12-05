@@ -21,17 +21,17 @@ use Tests\TestCase;
  */
 class AccountingChoiceTest extends TestCase
 {
-    private const VARIABLES = ['KASMIN_ACCOUNTING', 'KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS', 'KASMIN_ORGANISATION', 'KASMIN_LOCALE',
+    private const array VARIABLES = ['KASMIN_ACCOUNTING', 'KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS', 'KASMIN_ORGANISATION', 'KASMIN_LOCALE',
         'KASMIN_TEMPLATE', 'KASMIN_DEFAULTS', 'KASMIN_ADMIN_NAME', 'KASMIN_ADMIN_EMAIL'];
 
-    private const QUESTIONS = [
+    private const array QUESTIONS = [
         'accounting' => 'Use the accounting (periods, bookings, expense claims, reports)? No: Kasmin only invoices',
         'budgets' => 'Use budgets (a plan per period and cost centre, compared with what was booked)?',
         'cost_centers' => 'Use cost centres (what a booking was for, e.g. per event)?',
         'funds' => 'Use funds (results of projects kept over the years; needs cost centres)?',
     ];
 
-    private const OPTIONS = ['--organisation' => 'Example Camp', '--locale' => 'en', '--defaults' => 'none', '--admin-name' => 'Alex Example',
+    private const array OPTIONS = ['--organisation' => 'Example Camp', '--locale' => 'en', '--defaults' => 'none', '--admin-name' => 'Alex Example',
         '--admin-email' => 'admin@example.org', '--template' => 'camp', '--accept-disclaimer' => true, '--no-mail' => true];
 
     protected function setUp(): void
@@ -193,7 +193,7 @@ class AccountingChoiceTest extends TestCase
             'admin_email' => 'alex@example.org', 'accounting' => 'yes', 'budgets' => '1', 'cost_centers' => ''], EnvConfig::form());
         $page = $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Install Kasmin'); // the language of the variable
         foreach (['value="Example Club"', 'value="Alex Example"', 'value="alex@example.org"'] as $html) {
-            $page->assertSee($html, false);
+            $page->assertSeeHtml($html);
         }
         $this->assertMatchesRegularExpression('/name="template" value="club" checked/', (string) $page->getContent());
         $this->assertMatchesRegularExpression('/name="defaults" value="none" checked/', (string) $page->getContent());
@@ -205,6 +205,6 @@ class AccountingChoiceTest extends TestCase
             putenv($name);
         }
         $this->assertSame([], EnvConfig::form());
-        $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Kasmin installieren')->assertDontSee('value="Example Club"', false);
+        $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Kasmin installieren')->assertDontSeeHtml('value="Example Club"');
     }
 }

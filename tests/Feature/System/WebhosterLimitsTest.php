@@ -234,14 +234,14 @@ class WebhosterLimitsTest extends TestCase
         auth()->logout();
         // The login page on the way to the admin interface: blocking; otherwise (portal) only a hint.
         $this->get('/admin/people')->assertRedirect('/login');
-        $this->get('/login')->assertOk()->assertSee('data-needs-javascript', false)->assertDontSee('data-needs-javascript-hint', false);
+        $this->get('/login')->assertOk()->assertSeeHtml('data-needs-javascript')->assertDontSeeHtml('data-needs-javascript-hint');
         $this->flushSession();
-        $this->get('/login')->assertOk()->assertSee('data-needs-javascript-hint', false)->assertDontSee('data-needs-javascript ', false)
+        $this->get('/login')->assertOk()->assertSeeHtml('data-needs-javascript-hint')->assertDontSeeHtml('data-needs-javascript ')
             ->assertSee('Logging in to the portal works without it');
         // The portal and the forms of the portal: no notice.
         $guardian = self::loginAddress(Person::factory()->create(['first_name' => 'Gina', 'last_name' => 'Guardian', 'birth_date' => '1985-01-01'])->id, 'gina@example.org');
         $this->actingAs($guardian);
-        $this->get('/portal')->assertOk()->assertDontSee('needs-javascript', false);
+        $this->get('/portal')->assertOk()->assertDontSeeHtml('needs-javascript');
         app()->setLocale('de');
         $this->assertSame('Bitte schalten Sie JavaScript ein', __('system.javascript.title'));
     }

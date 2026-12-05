@@ -36,7 +36,7 @@ use Illuminate\Validation\ValidationException;
 final class Logins
 {
     /** Why somebody may not log in, in the order they are checked. */
-    public const REFUSALS = ['anonymised', 'locked', 'no_address', 'too_young'];
+    public const array REFUSALS = ['anonymised', 'locked', 'no_address', 'too_young'];
 
     /**
      * Only the people who may log in now. One rule for the guard, the login, the API tokens and every list.
@@ -62,7 +62,7 @@ final class Logins
         }
         if (Children::used()) {
             $query->where(fn (Builder $q) => $q->whereNull('people.birth_date')->orWhereDate('people.birth_date', '<=', self::cutoff())
-                ->when(! $legacy, fn (Builder $q) => $q->orWhereNotNull('people.early_login_allowed_at')));
+                ->unless($legacy, fn (Builder $q) => $q->orWhereNotNull('people.early_login_allowed_at')));
         }
 
         return $query;
@@ -298,6 +298,6 @@ final class Logins
     private static function ordered(Builder $query): Builder
     {
         // The address confirmed first comes first: an address added later never takes over the mails about the login.
-        return $query->orderByRaw('case when verified_at is null then 1 else 0 end')->orderBy('verified_at')->orderByDesc('is_primary')->orderBy('id');
+        return $query->orderByRaw('case when verified_at is null then 1 else 0 end')->oldest('verified_at')->orderByDesc('is_primary')->orderBy('id');
     }
 }

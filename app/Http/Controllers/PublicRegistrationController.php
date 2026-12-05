@@ -60,6 +60,6 @@ class PublicRegistrationController extends Controller
         $issued = $this->signUps->confirm($signUp);
         $request->session()->forget(SignUps::SESSION_KEY);
 
-        return $issued !== null ? $login->confirmed($request, $issued, 'sign_up_link') : redirect()->route('login');
+        return $issued !== null ? $login->confirmed($request, $issued, 'sign_up_link') : to_route('login');
     }
 }

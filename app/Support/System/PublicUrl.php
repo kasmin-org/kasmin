@@ -17,16 +17,16 @@ use Illuminate\Support\Facades\URL;
  */
 final class PublicUrl
 {
-    public const SETTING = 'public_url';
+    public const string SETTING = 'public_url';
 
     /** The address of the last request of an administrator, remembered only while no public address is set. */
-    public const SEEN = 'public_url_seen';
+    public const string SEEN = 'public_url_seen';
 
     /** Host names that may use http:// (a computer of its own, development); every other address needs https://. */
-    private const LOCAL = '/^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|[a-z0-9.-]+\.localhost)$/i';
+    private const string LOCAL = '/^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|[a-z0-9.-]+\.localhost)$/i';
 
     /** Paths that are never the root of an installation (a copied address of a page, the folder public/). */
-    private const NOT_ROOT = '#/(public|index\.php|install|admin|login|portal|kasmin-setup\.php|system|api)(/.*)?$#i';
+    private const string NOT_ROOT = '#/(public|index\.php|install|admin|login|portal|kasmin-setup\.php|system|api)(/.*)?$#i';
 
     /**
      * The stored public address, or null while none is set. An address stored before 02e that the rules of today refuse (e.g.
@@ -117,7 +117,7 @@ final class PublicUrl
     /** APP_URL of the environment (.env), also after the public address replaced it in the configuration (RuntimeSettings). */
     public static function appUrl(): string
     {
-        return (string) (config('kasmin.app_url') ?? config('app.url'));
+        return (string) (config('kasmin.app_url', config('app.url')));
     }
 
     /** Remembers the address of a request of an administrator for the proposal – only while no public address is set. */

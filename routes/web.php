@@ -55,7 +55,7 @@ Route::get('/', function () {
 
     return view('welcome', [
         'organisation' => Placeholders::organisationName(),
-        'events' => Event::query()->where('public_page', true)->where('is_template', false)->whereNotIn('status', ['draft', 'archived', 'cancelled'])->where('ends_at', '>=', now())->orderBy('starts_at')->limit(12)->get(),
+        'events' => Event::query()->where('public_page', true)->where('is_template', false)->whereNotIn('status', ['draft', 'archived', 'cancelled'])->where('ends_at', '>=', now())->oldest('starts_at')->limit(12)->get(),
         // Signing up only through a sign-up form that is switched on and open (B16); other forms only if marked.
         'signUp' => ($form = PublicForm::signUp()) !== null && $form->state() === 'open' ? $form : null,
         'forms' => PublicForm::onStartPage(),

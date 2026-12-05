@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /** key of the standard automation => [old default, position] */
-    private const DEFAULTS = ['deposit_invoices' => ['deposit', 'pos:1'], 'balance_invoices' => ['balance', 'pos:last']];
+    private const array DEFAULTS = ['deposit_invoices' => ['deposit', 'pos:1'], 'balance_invoices' => ['balance', 'pos:last']];
 
     public function up(): void
     {

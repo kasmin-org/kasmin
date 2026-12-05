@@ -66,9 +66,9 @@ class SafetySheetPortalTest extends TestCase
 
         $this->travel(400)->days();
         $page = $this->get($this->url)->assertOk()->assertSee('We have prefilled all existing information – please check it and confirm.');
-        $page->assertSee('Inhaler, 2 puffs, mornings')->assertSee('Sleeps badly', false);
+        $page->assertSee('Inhaler, 2 puffs, mornings')->assertSeeHtml('Sleeps badly');
         // The summary by e-mail is still offered at the bottom.
-        $page->assertSee('name="summary"', false);
+        $page->assertSeeHtml('name="summary"');
 
         // Confirmed unchanged by sending the prefilled form.
         $this->post($this->url, ['values' => app(Forms::class)->prefill($this->sheet, $this->child), 'contacts_shown' => '1', 'summary' => 'without_numbers'])->assertRedirect();
@@ -83,13 +83,11 @@ class SafetySheetPortalTest extends TestCase
         $this->guardian->emergencyContacts()->create(['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234', 'sort' => 0]);
         $this->child->emergencyContacts()->create(['name' => 'Sam Other', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'sam@example.org', 'note' => 'Afternoons', 'sort' => 0]);
         $page = $this->actingAs($this->user)->get($this->url)->assertOk();
-        $page->assertSeeInOrder(['1. Robin Example (legal guardian)', '+43 660 1234567', 'robin@example.org', '2.', 'value="Sam Other"', '3.', 'value="Alex Grand"', '4.'], false);
+        $page->assertSeeHtmlInOrder(['1. Robin Example (legal guardian)', '+43 660 1234567', 'robin@example.org', '2.', 'value="Sam Other"', '3.', 'value="Alex Grand"', '4.']);
         // The person filling in is not an editable row; the e-mail address has only the GDPR help text.
-        $page->assertDontSee('value="Robin Example"', false)
-            ->assertSee('Optional. Only needed so that the person can request access to their data (GDPR) without an ID document.')
-            ->assertDontSee('bus', false);
+        $page->assertDontSeeHtml('value="Robin Example"')->assertSee('Optional. Only needed so that the person can request access to their data (GDPR) without an ID document.')->assertDontSeeHtml('bus');
         // Relation: suggestions plus free text (a native datalist, also without JavaScript).
-        $page->assertSee('list="contact_0_relation_list"', false)->assertSee('<option value="grandparent"></option>', false);
+        $page->assertSeeHtml('list="contact_0_relation_list"')->assertSeeHtml('<option value="grandparent"></option>');
         $this->assertSame(['legal guardian', 'grandparent', 'relative', 'acquaintance', 'neighbour'], Relations::suggestions());
         // One child: no choice "for all my children"; the rows keep where they belong.
         $page->assertDontSee('Applies to all my children');
@@ -123,7 +121,7 @@ class SafetySheetPortalTest extends TestCase
         $this->assertSame(['Robin Example', 'Kim Friend', 'Alex Grand'], array_column(app(Forms::class)->emergencyContacts($this->child), 'name'));
         $this->assertSame(['Robin Example', 'Alex Grand'], array_column(app(Forms::class)->emergencyContacts($sibling), 'name'));
         // The sheet of the sibling is prefilled with the contact for all children.
-        $this->get('/portal/children/'.$sibling->public_id.'/forms/'.$this->sheet->id)->assertSee('value="Alex Grand"', false)->assertDontSee('value="Kim Friend"', false);
+        $this->get('/portal/children/'.$sibling->public_id.'/forms/'.$this->sheet->id)->assertSeeHtml('value="Alex Grand"')->assertDontSeeHtml('value="Kim Friend"');
     }
 
     public function test_add_more_works_without_javascript_and_keeps_everything_entered(): void
@@ -131,9 +129,9 @@ class SafetySheetPortalTest extends TestCase
         $page = $this->actingAs($this->user)->get($this->url)->assertOk();
         // One empty row is shown, the others wait hidden for the button (with JavaScript).
         $this->assertSame(1, substr_count($page->getContent() ?: '', '<li  data-contact-row>'));
-        $page->assertSee('name="add_contact"', false)->assertSee('formnovalidate', false);
+        $page->assertSeeHtml('name="add_contact"')->assertSeeHtml('formnovalidate');
 
-        $page->assertSee('name="contacts_visible" value="1"', false);
+        $page->assertSeeHtml('name="contacts_visible" value="1"');
         // The browser sends every prepared row, the hidden ones too.
         $rows = array_fill(0, EmergencyContacts::MAX, ['name' => '', 'relation' => '', 'phone' => '', 'email' => '', 'note' => '', 'all' => '1']);
         $rows[0] = ['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234', 'all' => '1'];
@@ -141,7 +139,7 @@ class SafetySheetPortalTest extends TestCase
             ->assertRedirect($this->url)->assertSessionHas('contact_rows', 2);
         $this->assertSame(0, $this->guardian->emergencyContacts()->count(), 'nothing saved yet');
         $this->assertSame(0, FormResponse::query()->count());
-        $page = $this->get($this->url)->assertSee('value="Alex Grand"', false)->assertSee('Wasps');
+        $page = $this->get($this->url)->assertSeeHtml('value="Alex Grand"')->assertSee('Wasps');
         $this->assertSame(2, substr_count($page->getContent() ?: '', '<li  data-contact-row>'), 'one more empty row');
     }
 
@@ -150,8 +148,7 @@ class SafetySheetPortalTest extends TestCase
         $this->sheet->update(['applies_until_age' => null]);
         $this->guardian->update(['birth_date' => now()->subYears(40)]);
         $own = '/portal/children/'.$this->guardian->public_id.'/forms/'.$this->sheet->id;
-        $this->actingAs($this->user)->get($own)->assertOk()->assertDontSee('data-contact-fixed', false)
-            ->assertSee('<legend class="px-1 text-sm font-medium">1.</legend>', false)->assertDontSee('Applies to all my children');
+        $this->actingAs($this->user)->get($own)->assertOk()->assertDontSeeHtml('data-contact-fixed')->assertSeeHtml('<legend class="px-1 text-sm font-medium">1.</legend>')->assertDontSee('Applies to all my children');
         $this->post($own, ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => [['name' => 'Alex Grand', 'phone' => '+43 1 234']]])->assertSessionHasNoErrors();
         $this->assertSame(['Alex Grand'], $this->guardian->emergencyContacts()->pluck('name')->all());
     }

@@ -281,7 +281,7 @@ class ExpenseClaims
         $date = Carbon::parse($on)->startOfDay();
         $bank = $from->money === 'bank';
         $file = $bank && $sepa;
-        $missing = $file ? $list->filter(fn (ExpenseClaim $c) => ! Iban::valid((string) $c->person->payout_iban))->map(fn (ExpenseClaim $c) => $c->person->fullName())->unique() : collect();
+        $missing = $file ? $list->reject(fn (ExpenseClaim $c): bool => Iban::valid((string) $c->person->payout_iban))->map(fn (ExpenseClaim $c) => $c->person->fullName())->unique() : collect();
         if ($missing->isNotEmpty()) {
             throw AccountingException::because('no_iban', ['names' => $missing->implode(', ')]);
         }
@@ -376,7 +376,7 @@ class ExpenseClaims
             // A line of the statement suggested for this payout: decided first – booked back now, the line (the money that
             // left) could no longer be matched with it and would wait on "Unclear payments".
             if (! $confirmed && OutgoingPayment::query()->where('status', 'suggested')->where('account_id', $bank)->get(['id', 'suggestion'])
-                ->contains(fn (OutgoingPayment $l) => in_array($entry->id, array_map('intval', (array) $l->suggestion), true))) {
+                ->contains(fn (OutgoingPayment $l) => in_array($entry->id, array_map(intval(...), (array) $l->suggestion), true))) {
                 throw AccountingException::because('expense_return_suggested');
             }
             $payment = null;

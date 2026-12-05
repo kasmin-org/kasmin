@@ -30,7 +30,7 @@ class WaitlistActions
                 ->fillForm(fn (Participation|GroupWaitlistEntry $record) => ['flags' => $record->waitlist_flags ?? [], 'note' => $record->waitlist_note])
                 ->schema([
                     // Without children and legal guardians (V6) there are no siblings to take part.
-                    CheckboxList::make('flags')->label(__('events.waitlist_flags_title'))->options(fn () => collect(__('events.waitlist_flags'))->when(! Children::used(), fn ($c) => $c->except('sibling'))->all()),
+                    CheckboxList::make('flags')->label(__('events.waitlist_flags_title'))->options(fn () => collect(__('events.waitlist_flags'))->unless(Children::used(), fn ($c) => $c->except('sibling'))->all()),
                     TextInput::make('note')->label(__('events.waitlist_note'))->maxLength(250)->helperText(__('events.waitlist_note_hint')),
                 ])
                 ->action(function (Participation|GroupWaitlistEntry $record, array $data) {

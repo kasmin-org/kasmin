@@ -99,7 +99,7 @@ class PublicFormController extends Controller
             return $this->page($form, true);
         }
 
-        return redirect()->route('public.form', $form->slug)->with('sent', true);
+        return to_route('public.form', $form->slug)->with('sent', true);
     }
 
     public function confirmation(string $token): View

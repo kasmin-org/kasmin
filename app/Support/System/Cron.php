@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\PhpExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -103,7 +104,7 @@ class Cron
      */
     public static function mode(): string
     {
-        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+        $disabled = array_map(trim(...), explode(',', (string) ini_get('disable_functions')));
         $procOpen = self::$procOpen ?? (function_exists('proc_open') && ! in_array('proc_open', $disabled, true));
         if (config('kasmin.cron_mode') === 'in_process' || ! $procOpen) {
             // Not because of the PHP for the command line: an earlier check must not warn about it any more.
@@ -244,7 +245,7 @@ class Cron
         CronBudget::recordCall($started);
         CronBudget::readStoppedProbe();
         $this->noticeStoppedCalls();
-        $timeLimit = function_exists('set_time_limit') && ! in_array('set_time_limit', array_map('trim', explode(',', (string) ini_get('disable_functions'))), true);
+        $timeLimit = function_exists('set_time_limit') && ! in_array('set_time_limit', array_map(trim(...), explode(',', (string) ini_get('disable_functions'))), true);
         CronBudget::update(['max_execution_time' => (int) ini_get('max_execution_time'), 'time_limit' => $timeLimit, 'mode' => $mode]);
         CronBudget::noteBudget();
         $budget = CronBudget::current();
@@ -396,7 +397,7 @@ class Cron
                 // Review 0.48 / 8A: a task that takes longer than the budget is no stop of the hoster – the call says it lives.
                 while ($process->isRunning()) {
                     $process->checkTimeout();
-                    usleep(200_000);
+                    Sleep::usleep(200_000);
                     $this->alive();
                 }
 

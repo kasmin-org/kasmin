@@ -278,7 +278,7 @@ class OpeningTest extends TestCase
         $claims = app(ExpenseClaims::class);
         $claim = $claims->submit($kim, ['date' => '2026-09-30', 'amount_cents' => 2500, 'purpose' => 'Paint']);
         $claims->approve($claim, $this->treasurer);
-        $normal = $claims->submit($kim, ['date' => '2026-10-01', 'amount_cents' => 900, 'purpose' => 'Tape']);
+        $claims->submit($kim, ['date' => '2026-10-01', 'amount_cents' => 900, 'purpose' => 'Tape']);
         $this->on('2026-10-12');
 
         // The payout form allows the day before the start for it, and says why.

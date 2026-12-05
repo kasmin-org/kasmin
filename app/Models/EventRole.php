@@ -135,7 +135,7 @@ class EventRole extends Model
         $wanted = Records::normalise($name);
         $known = null;
         if ($wanted !== '') {
-            $known = array_search($wanted, array_map(fn (string $n) => Records::normalise($n), self::catalogue()), true);
+            $known = array_search($wanted, array_map(Records::normalise(...), self::catalogue()), true);
         }
         $base = is_string($known) && $known !== '' ? $known : (Str::limit(Str::slug($name, '_'), 28, '') ?: 'role');
         for ($i = 2, $key = $base; in_array($key, $taken, true); $i++) {
@@ -183,7 +183,7 @@ class EventRole extends Model
         if (isset($catalogue[$ref])) {
             return $ref;
         }
-        $key = array_search(Records::normalise($ref), array_map(fn (string $n) => Records::normalise($n), $catalogue), true);
+        $key = array_search(Records::normalise($ref), array_map(Records::normalise(...), $catalogue), true);
 
         return is_string($key) ? $key : null;
     }

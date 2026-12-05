@@ -26,21 +26,21 @@ use Illuminate\Support\Facades\Storage;
  */
 final class Retention
 {
-    public const RECEIPT_YEARS = 'retention_receipt_years';
+    public const string RECEIPT_YEARS = 'retention_receipt_years';
 
-    public const IBAN_DAYS = 'retention_iban_days';
+    public const string IBAN_DAYS = 'retention_iban_days';
 
     /** The stored value of a period that is switched off. */
-    public const NEVER = 'never';
+    public const string NEVER = 'never';
 
     /** Claims whose receipt is no longer needed for a decision or a payout. */
-    public const DONE = ['paid', 'donated', 'settled', 'rejected'];
+    public const array DONE = ['paid', 'donated', 'settled', 'rejected'];
 
     /** The folders of receipt files (expense claims, typed bookings): nothing outside them is ever deleted. */
-    public const FOLDERS = [ExpenseClaims::RECEIPTS, 'receipts'];
+    public const array FOLDERS = [ExpenseClaims::RECEIPTS, 'receipts'];
 
     /** The system notification of an installation that had receipts before the retention existed. */
-    public const CHOOSE = 'retention_choose';
+    public const string CHOOSE = 'retention_choose';
 
     /** Whether a stored path lies in one of the folders of receipt files (no way out of them). */
     public static function inFolders(string $path): bool
@@ -123,7 +123,7 @@ final class Retention
     }
 
     /** The days IBAN copies are kept at the latest when nothing else is chosen (Q17). */
-    public const IBAN_DEFAULT_DAYS = 60;
+    public const int IBAN_DEFAULT_DAYS = 60;
 
     /**
      * The IBAN copies the nightly run deletes with this number of days (null: none): those whose payout a line of the bank

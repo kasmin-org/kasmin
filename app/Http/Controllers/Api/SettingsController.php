@@ -24,7 +24,7 @@ use Illuminate\Validation\ValidationException;
  */
 class SettingsController extends ApiController
 {
-    private const RULES = [
+    private const array RULES = [
         'organisation_name' => ['required', 'string', 'max:70'], 'organisation_address' => ['nullable', 'string', 'max:500'], 'organisation_email' => ['nullable', 'email'],
         'organisation_website' => ['nullable', 'url'], 'organisation_legal_footer' => ['nullable', 'string', 'max:1000'],
         'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['required', 'integer', 'min:0', 'max:365'],
@@ -55,10 +55,10 @@ class SettingsController extends ApiController
     ];
 
     /** The retention periods of the accounting: read only, shown as numbers (null = kept for good). */
-    private const RETENTION = [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS];
+    private const array RETENTION = [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS];
 
     /** Settings that decide whether an approval is needed; a token for AI assistants also needs approvals:decide (on REST as on MCP). */
-    private const APPROVALS = ['mailing_approval_above', 'expense_four_eyes'];
+    private const array APPROVALS = ['mailing_approval_above', 'expense_four_eyes'];
 
     /**
      * Settings that finance:write changes as well as settings:write, as treasurers do in the admin interface (Q47): the

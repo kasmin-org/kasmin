@@ -6,6 +6,32 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-03
+
+### Added
+
+- **Rector** with rector-laravel (`rector.php`): PHP up to 8.3, Laravel up to 13 (properties stay properties, no move to
+  attributes), dead code, code quality, Laravel code quality and collections. Applied once to `app/`, `config/`,
+  `database/`, `routes/` and `tests/` (310 files: typed class constants, first-class callables, `latest()`/`oldest()`,
+  `to_route()`, `??=`, removed unused variables, …); rules that change behaviour or only churn are skipped with their
+  reason. The CI job *Code style, static analysis, audit* runs `vendor/bin/rector --dry-run`.
+- **Accessibility checks** (WCAG 2.2 AA, axe-core via `@axe-core/playwright`) in the GUI tests at phone and desktop size:
+  start page, login, code page, sign-up, a public form (also with errors), calendar, the portal of a legal guardian and
+  pages of the admin interface. Known exceptions have one place (`EXCEPTIONS` in `tests/e2e/accessibility.spec.ts`);
+  there are none.
+- **Disallowed calls** (spaze/phpstan-disallowed-calls): debug output, `exit`/`die`, `env()` outside `config/`,
+  `eval`/`extract`, program execution, `phpinfo`, `putenv` and starting processes, each allowed only where needed.
+
+### Changed
+
+- **PHPStan level 10** (was 8) with the **strict rules**; the 6,169 errors of the existing code are in
+  `phpstan-baseline.neon`, which only shrinks (`reportUnmatchedIgnoredErrors`); new code is checked in full.
+- **Contrast of the buttons:** white text on the Kasmin green had 3.4:1 (WCAG AA needs 4.5:1); the button greens of the
+  portal and the public pages are darker (5.1:1, hover 6.7:1). The logo keeps its colour.
+- Developer guidelines (de/en): Rector and axe-core are part of the CI (no longer *planned*), the PHPStan level, the
+  baseline and how it is reduced, the disallowed calls. `ci.md`: what the quality and GUI jobs check, and why the
+  fast path keeps the job `tests-docs-only` (the job *Documentation* cannot report the four required test checks).
+
 ## [0.56.0] - 2026-12-03
 
 ### Added
@@ -3135,7 +3161,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.56.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.57.0...develop
+[0.57.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.57.0
 [0.56.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.56.0
 [0.55.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.55.0
 [0.54.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.54.1

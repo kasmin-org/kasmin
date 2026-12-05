@@ -25,7 +25,7 @@ class McpGapsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const TOOLS = [
+    private const array TOOLS = [
         'list_contact_points' => 'people:read', 'add_contact_point' => 'people:write', 'remove_contact_point' => 'people:write',
         'list_guardians' => 'people:read', 'add_guardian' => 'people:write', 'end_guardianship' => 'people:write',
         'list_membership_types' => 'people:read', 'create_membership_type' => 'people:write', 'update_membership_type' => 'people:write',

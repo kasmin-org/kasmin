@@ -14,12 +14,12 @@ use App\Models\EventInstallment;
 final class InstallmentPosition
 {
     /** A position (pos:1 to pos:20, pos:last) or the key of older versions. */
-    public const PATTERN = '/^(pos:([1-9]|1\d|20|last)|[A-Za-z0-9_-]+)$/';
+    public const string PATTERN = '/^(pos:([1-9]|1\d|20|last)|[A-Za-z0-9_-]+)$/';
 
     /** What the admin interface offers. */
-    public const CHOICES = ['pos:1', 'pos:2', 'pos:3', 'pos:last'];
+    public const array CHOICES = ['pos:1', 'pos:2', 'pos:3', 'pos:last'];
 
-    public const DEFAULT = 'pos:1';
+    public const string DEFAULT = 'pos:1';
 
     public static function resolve(?Event $event, mixed $setting): ?EventInstallment
     {

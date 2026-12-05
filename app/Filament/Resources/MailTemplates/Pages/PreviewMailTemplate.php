@@ -34,7 +34,7 @@ class PreviewMailTemplate extends Page
     protected string $view = 'filament.pages.mail-template-preview';
 
     /** How many people the list offers before typing is needed. */
-    private const PEOPLE = 100;
+    private const int PEOPLE = 100;
 
     public string $search = '';
 
@@ -90,7 +90,7 @@ class PreviewMailTemplate extends Page
                 ->orderBy('last_name')->orderBy('first_name')->limit(self::PEOPLE)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->last_name.', '.$p->first_name])->all(),
             'morePeople' => Permissions::current('people') && Person::query()->whereNull('anonymised_at')->count() > self::PEOPLE,
             'chosen' => $this->person()?->fullName(),
-            'events' => Event::query()->orderByDesc('starts_at')->limit(50)->pluck('title', 'id')->all(),
+            'events' => Event::query()->latest('starts_at')->limit(50)->pluck('title', 'id')->all(),
             'maySend' => Permissions::current('mailings', 'edit'),
         ];
     }

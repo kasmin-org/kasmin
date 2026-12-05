@@ -5,7 +5,7 @@ use App\Models\PublicForm;
 
 // Used by the CI job "dast" (php artisan tinker, see scan.sh): the demo data has no public pages, so one event gets a
 // public page and public forms. Prints the paths the scanner starts from, one per line.
-$event = Event::query()->where('status', 'open')->orderBy('starts_at')->firstOrFail();
+$event = Event::query()->where('status', 'open')->oldest('starts_at')->firstOrFail();
 $event->forceFill(['public_page' => true])->save();
 $role = $event->roles()->where('registered_by', '!=', 'admin')->orderBy('id')->first();
 $forms = [

@@ -54,7 +54,7 @@ class SystemNotifications
     /** @return Collection<int, SystemNotification> notifications the person has not dismissed yet */
     public function openFor(Person $person): Collection
     {
-        if (! $this->administrators()->contains('id', $person->id)) {
+        if ($this->administrators()->doesntContain('id', $person->id)) {
             return collect();
         }
         $dismissed = DB::table('system_notification_person')->where('person_id', $person->id)->whereNotNull('dismissed_at')->pluck('system_notification_id');

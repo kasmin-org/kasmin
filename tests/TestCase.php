@@ -104,7 +104,7 @@ abstract class TestCase extends BaseTestCase
             return;
         }
         if (self::$parallelStorage === null) {
-            $root = dirname(__DIR__).'/storage/framework/testing/parallel/'.$token;
+            $root = __DIR__.'/../storage/framework/testing/parallel/'.$token;
             (new Filesystem)->deleteDirectory($root);
             foreach (['app/private', 'app/public', 'framework/cache/data', 'framework/sessions', 'framework/testing', 'framework/views', 'logs'] as $dir) {
                 @mkdir($root.'/'.$dir, 0775, true);

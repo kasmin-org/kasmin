@@ -181,7 +181,7 @@ class InvoicesTest extends TestCase
     {
         $this->child('Ann', '2014-01-01');
         Settings::set('invoice_next_number', '516');
-        $invoices = app(Invoices::class);
+        app(Invoices::class);
         $invoice = $this->issuedDeposit();
 
         $this->assertSame('R516', $invoice->number);
@@ -194,7 +194,7 @@ class InvoicesTest extends TestCase
     public function test_pdf_and_epc_payload(): void
     {
         $this->child('Ann', '2014-01-01');
-        $invoices = app(Invoices::class);
+        app(Invoices::class);
         $invoice = $this->issuedDeposit();
 
         $payload = (string) InvoicePdf::epcPayload($invoice);
@@ -226,7 +226,7 @@ class InvoicesTest extends TestCase
     public function test_bank_import_matches_by_reference_and_confirms_payment(): void
     {
         $this->child('Ann', '2014-01-01');
-        $invoices = app(Invoices::class);
+        app(Invoices::class);
         $invoice = $this->issuedDeposit();
 
         $csv = tempnam(sys_get_temp_dir(), 'bank');
@@ -250,7 +250,7 @@ class InvoicesTest extends TestCase
     public function test_partial_payment_and_suggestion_by_amount_and_name(): void
     {
         $this->child('Ann', '2014-01-01');
-        $invoices = app(Invoices::class);
+        app(Invoices::class);
         $invoice = $this->issuedDeposit();
 
         app(Payments::class)->record($invoice, 4000, Carbon::now());
@@ -278,7 +278,7 @@ class InvoicesTest extends TestCase
     public function test_reminders_before_due_and_overdue_are_sent_once(): void
     {
         $this->child('Ann', '2014-01-01');
-        $invoices = app(Invoices::class);
+        app(Invoices::class);
         $invoice = $this->issuedDeposit();
         $reminders = app(Reminders::class);
 

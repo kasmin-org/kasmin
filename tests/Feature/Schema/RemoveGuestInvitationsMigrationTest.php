@@ -24,7 +24,7 @@ class RemoveGuestInvitationsMigrationTest extends TestCase
     // Not in a transaction: the migration rebuilds "participations" on SQLite, as it does on a real installation.
     use DatabaseMigrations;
 
-    private const MIGRATION = '2028_01_10_000200_remove_guest_invitations';
+    private const string MIGRATION = '2028_01_10_000200_remove_guest_invitations';
 
     protected function setUp(): void
     {

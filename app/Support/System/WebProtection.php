@@ -79,9 +79,9 @@ class WebProtection
         HTACCESS;
 
     /** The first line of the deny files of 0.46.2, which had no MARKER: they are replaced as well. */
-    private const DENY_0462 = '# Kasmin (0.46.2): the web server delivers nothing from this folder';
+    private const string DENY_0462 = '# Kasmin (0.46.2): the web server delivers nothing from this folder';
 
-    private const CACHE_KEY = 'kasmin.web_protection';
+    private const string CACHE_KEY = 'kasmin.web_protection';
 
     /**
      * Writes the .htaccess files that are missing or that Kasmin wrote in an older version: one in every folder of FOLDERS

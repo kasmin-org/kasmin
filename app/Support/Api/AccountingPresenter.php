@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
 final class AccountingPresenter
 {
     /** What booking() shows, to load with the bookings. */
-    public const BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.organisation', 'lines.event', 'lines.deferredAccount', 'reversal'];
+    public const array BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.organisation', 'lines.event', 'lines.deferredAccount', 'reversal'];
 
     /** @return array{id: int, name: string}|null */
     public static function ref(Account|CostCenter|Fund|Period|null $model): ?array
@@ -66,7 +66,7 @@ final class AccountingPresenter
         return [
             'id' => $c->id, 'name' => $c->name, 'default' => $c->is_default, 'kind' => $c->carries ? 'carries' : 'allocated',
             'fund' => self::ref($c->resultFund()), 'sort' => $c->sort,
-            'active_periods' => $c->periods()->orderBy('starts_on')->get()->map(fn (Period $p) => self::ref($p))->values()->all(),
+            'active_periods' => $c->periods()->oldest('starts_on')->get()->map(fn (Period $p) => self::ref($p))->values()->all(),
             'bookings' => $entries()->count(), 'bookings_manual_only' => ! $entries()->where('kind', '!=', 'manual')->exists(),
             'cannot_delete' => app(CostCenters::class)->whyNotDelete($c),
         ];
@@ -157,7 +157,7 @@ final class AccountingPresenter
             'deferrals' => [
                 'moved' => array_map(fn (array $m) => ['event' => self::event($m['event']), 'date' => $m['date']->toDateString(), 'account' => self::ref(Account::query()->find($m['account_id'])),
                     'cost_center' => $m['cost_center_id'] !== null ? $center($m['cost_center_id']) : null, 'result' => self::amount($m['cents']), 'booked' => $m['booked']], $preview['deferrals']['moved']),
-                'carried' => array_map(fn (array $c) => self::deferral($c), $preview['deferrals']['carried']),
+                'carried' => array_map(self::deferral(...), $preview['deferrals']['carried']),
             ],
             'errors' => $preview['errors'], 'warnings' => $preview['warnings'],
         ];

@@ -119,7 +119,7 @@ class CampFolderInBackgroundTest extends TestCase
     {
         preg_match_all('#/Type /Page\b(?!s)#', $pdf, $objects);
         preg_match_all('#/Count (\d+)#', $pdf, $counts);
-        $count = (int) max([0, ...array_map('intval', $counts[1])]);
+        $count = (int) max([0, ...array_map(intval(...), $counts[1])]);
         self::assertSame(count($objects[0]), $count, 'every page is in the page tree');
 
         return $count;

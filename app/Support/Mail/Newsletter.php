@@ -20,9 +20,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class Newsletter
 {
-    public const ENABLED = 'newsletter_enabled';
+    public const string ENABLED = 'newsletter_enabled';
 
-    public const FORM = 'newsletter_form_id';
+    public const string FORM = 'newsletter_form_id';
 
     public static function enabled(): bool
     {

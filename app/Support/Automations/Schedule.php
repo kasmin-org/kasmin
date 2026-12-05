@@ -46,7 +46,7 @@ class Schedule
         $runs = AutomationRun::query()->where('event_id', $event->id)->with('automation')->get();
         foreach (Automation::query()->whereIn('trigger', ['before_event', 'after_event'])->get() as $automation) {
             $at = $this->at($automation, $event);
-            if ($at !== null && ! $runs->contains(fn (AutomationRun $r) => $r->automation_id === $automation->id && $r->dedupe_key === 'event:'.$event->id)) {
+            if ($at !== null && $runs->doesntContain(fn (AutomationRun $r) => $r->automation_id === $automation->id && $r->dedupe_key === 'event:'.$event->id)) {
                 $add($at, $automation->label(), 'automation', $automation->active ? ($automation->mode === 'manual' ? 'manual' : 'planned') : 'off', $automation->id);
             }
         }
@@ -91,7 +91,7 @@ class Schedule
     /** Next time of a regular automation. */
     public function next(Automation $automation): ?Carbon
     {
-        [$h, $m] = array_map('intval', explode(':', (string) $automation->triggerSetting('time', '08:00')) + [1 => '0']);
+        [$h, $m] = array_map(intval(...), explode(':', (string) $automation->triggerSetting('time', '08:00')) + [1 => '0']);
         if ($automation->trigger === 'once') {
             $date = $automation->triggerSetting('date');
             $at = filled($date) ? Carbon::parse((string) $date)->setTime($h, $m) : null;

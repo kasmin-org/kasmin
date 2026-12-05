@@ -28,7 +28,7 @@ final class TimeBudget
     public static ?float $seconds = null;
 
     /** Environment variable with the end of the shared budget of the cron call (Unix time with milliseconds). */
-    public const DEADLINE_ENV = 'KASMIN_CRON_DEADLINE';
+    public const string DEADLINE_ENV = 'KASMIN_CRON_DEADLINE';
 
     /** End of the shared budget of the cron call that runs in this process (Unix time), null outside such a call. */
     private static ?float $deadline = null;

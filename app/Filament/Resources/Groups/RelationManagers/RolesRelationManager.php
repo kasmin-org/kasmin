@@ -50,7 +50,7 @@ class RolesRelationManager extends RelationManager
             Select::make('role_id')->label(__('roles.role'))->required()->live()
                 ->options(fn () => Role::query()->where('key', '!=', 'administrator')->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->label()])->all())
                 ->helperText(__('roles.group_hint')),
-            Select::make('event_id')->searchable()->label(__('admin.event.singular'))->options(fn () => Event::query()->orderByDesc('starts_at')->limit(50)->pluck('title', 'id')->all())->helperText(__('roles.event_hint'))
+            Select::make('event_id')->searchable()->label(__('admin.event.singular'))->options(fn () => Event::query()->latest('starts_at')->limit(50)->pluck('title', 'id')->all())->helperText(__('roles.event_hint'))
                 ->visible(fn ($get) => Role::query()->find((int) $get('role_id'))?->ownEventsOnly() === true),
         ]);
     }

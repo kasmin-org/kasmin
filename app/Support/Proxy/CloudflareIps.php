@@ -19,25 +19,25 @@ use Throwable;
 final class CloudflareIps
 {
     /** One request with both lists (the same as https://www.cloudflare.com/ips-v4 and /ips-v6). */
-    public const URL = 'https://api.cloudflare.com/client/v4/ips';
+    public const string URL = 'https://api.cloudflare.com/client/v4/ips';
 
-    public const LIST = 'cloudflare_ips';
+    public const string LIST = 'cloudflare_ips';
 
     /** Time of the last list that was fetched and valid. */
-    public const AT = 'cloudflare_ips_at';
+    public const string AT = 'cloudflare_ips_at';
 
     /** Time of the last request, valid or not. */
-    public const TRIED = 'cloudflare_ips_tried_at';
+    public const string TRIED = 'cloudflare_ips_tried_at';
 
     /** Why the last request failed (empty: it did not). */
-    public const ERROR = 'cloudflare_ips_error';
+    public const string ERROR = 'cloudflare_ips_error';
 
-    public const STALE_DAYS = 3;
+    public const int STALE_DAYS = 3;
 
-    public const MAX_RANGES = 200;
+    public const int MAX_RANGES = 200;
 
     /** An answer larger than this is no list of Cloudflare (review after 0.52; the real one has about 1.5 KB). */
-    public const MAX_BYTES = 65536;
+    public const int MAX_BYTES = 65536;
 
     /** @return list<string> the stored ranges (empty: none yet) */
     public static function ranges(): array

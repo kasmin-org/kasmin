@@ -29,8 +29,7 @@ class ExampleTest extends TestCase
 
         $this->get('/')->assertOk()->assertDontSee(__('start.register'));
         $form = $this->openSignUp();
-        $this->get('/')->assertOk()
-            ->assertSee('Example Camp')->assertSee('href="'.route('login').'"', false)->assertSee('href="'.$form->url().'"', false)
+        $this->get('/')->assertOk()->assertSee('Example Camp')->assertSeeHtml('href="'.route('login').'"')->assertSeeHtml('href="'.$form->url().'"')
             ->assertSee('Summer camp')->assertDontSee('Internal meeting')->assertDontSee('Last year')
             ->assertDontSee('next versions')->assertDontSee('Version');
     }
@@ -52,7 +51,7 @@ class ExampleTest extends TestCase
         $admin = self::loginAddress($person->id, 'admin@example.org');
 
         $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/')->assertRedirect('/admin');
-        $this->get('/portal')->assertOk()->assertSee(__('portal.no_family_admin'))->assertSee('href="/admin"', false)->assertDontSee('data-child', false);
+        $this->get('/portal')->assertOk()->assertSee(__('portal.no_family_admin'))->assertSeeHtml('href="/admin"')->assertDontSeeHtml('data-child');
         // Changing the own address works for them like for everybody, also when coming back to the pages.
         Mail::fake();
         $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@example.org', 'purposes' => ['login'], 'is_primary' => true]);

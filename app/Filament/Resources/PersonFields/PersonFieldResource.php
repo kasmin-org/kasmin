@@ -93,7 +93,7 @@ class PersonFieldResource extends Resource
             Grid::make(2)->schema([
                 Select::make('applies_to')->label(__('person_fields.applies_to'))->helperText(__('person_fields.applies_to_hint'))->options(__('person_fields.applies_to_options'))
                     ->default('all')->required()->live()->selectablePlaceholder(false)
-                    ->saveRelationshipsUsing(fn (PersonField $record, $get) => PersonFields::setAppliesTo($record, (string) $get('applies_to'), array_values(array_map('intval', (array) $get('groups'))), 'data.groups')),
+                    ->saveRelationshipsUsing(fn (PersonField $record, $get) => PersonFields::setAppliesTo($record, (string) $get('applies_to'), array_values(array_map(intval(...), (array) $get('groups'))), 'data.groups')),
                 Select::make('groups')->label(__('person_fields.groups'))->multiple()->searchable()->preload()
                     ->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->visible(fn ($get) => $get('applies_to') === 'groups')->required(fn ($get) => $get('applies_to') === 'groups')
@@ -159,7 +159,7 @@ class PersonFieldResource extends Resource
      */
     public static function clean(array $data, ?PersonField $record = null): array
     {
-        $type = (string) ($data['type'] ?? ($record !== null ? $record->type : 'text'));
+        $type = (string) ($data['type'] ?? ($record->type ?? 'text'));
         $data['choices'] = in_array($type, ['choice', 'choices'], true) ? array_values(array_unique(array_filter(array_map(fn ($c) => trim((string) $c), (array) ($data['choices'] ?? []))))) : null;
         if ($type !== 'date') {
             $data['reminder_days'] = null;
@@ -268,7 +268,7 @@ class PersonFieldResource extends Resource
                 }
                 $values = ['name' => trim((string) ($row['name'] ?? '')), 'sort' => ($i + 1) * 10];
                 $section = (int) ($row['id'] ?? 0) > 0 ? PersonFieldSection::query()->find((int) $row['id']) : null;
-                $section === null ? PersonFieldSection::query()->create($values) : $section->fill($values)->save();
+                $section?->fill($values)->save() ?? PersonFieldSection::query()->create($values);
             }
         });
     }

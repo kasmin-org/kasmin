@@ -52,10 +52,12 @@ class DatabaseUnreachableTest extends TestCase
         Mail::fake();
         $this->refused();
         $this->get('/')->assertStatus(503)->assertHeader('Retry-After', '60')
-            ->assertSee('Database currently not reachable')->assertSee('Datenbank gerade nicht erreichbar')->assertDontSee('/install');
+            ->assertSee('Database currently not reachable')->assertSee('Datenbank gerade nicht erreichbar')->assertDontSee('/install')
+            // Nothing about the connection: no host, port, user or error of the driver.
+            ->assertDontSee('127.0.0.1')->assertDontSee('SQLSTATE')->assertDontSee('kasmin@');
         $this->get('/install')->assertStatus(503)->assertSee('Database currently not reachable');
         $this->get('/login')->assertStatus(503);
-        $this->getJson('/api/v1/me')->assertStatus(503)->assertJson(['message' => 'Database currently not reachable']);
+        $this->getJson('/api/v1/me')->assertStatus(503)->assertExactJson(['message' => 'Database currently not reachable']);
         Mail::assertNothingSent();
         Mail::assertNothingQueued();
 

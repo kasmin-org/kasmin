@@ -126,6 +126,34 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         $this->assertSame([], MembershipOverlaps::personIds());
     }
 
+    /**
+     * Review after 0.61: the other membership is one for the duration of another event. When it goes (cancelled before the
+     * course begins) or moves away, the membership of the camp runs to its last day again – as after a yearly one goes.
+     */
+    public function test_the_earlier_event_follows_when_the_membership_of_the_other_event_goes_or_moves(): void
+    {
+        $cleo = $this->person('Cleo');
+        $course = $this->event('2027-07-12', '2027-07-14');
+        $camp = $this->event('2027-07-10', '2027-07-20');
+        $inCourse = $this->register($course, $cleo);
+        $inCamp = $this->register($camp, $cleo);
+        $this->assertSame(['2027-07-10', '2027-07-11'], $this->days(EventMemberships::of($inCamp)));
+
+        $inCourse->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+        $this->assertNull(EventMemberships::of($inCourse));
+        $this->assertSame(['2027-07-10', '2027-07-20'], $this->days(EventMemberships::of($inCamp)));
+
+        // The course moves out of the camp: the camp runs to its last day again.
+        $dan = $this->person('Dan');
+        $course2 = $this->event('2027-07-12', '2027-07-14');
+        $this->register($course2, $dan);
+        $danInCamp = $this->register($camp, $dan);
+        $this->assertSame(['2027-07-10', '2027-07-11'], $this->days(EventMemberships::of($danInCamp)));
+        $course2->update(['starts_at' => '2027-08-01 10:00', 'ends_at' => '2027-08-03 16:00']);
+        $this->assertSame(['2027-07-10', '2027-07-20'], $this->days(EventMemberships::of($danInCamp)));
+        $this->assertSame([], MembershipOverlaps::personIds());
+    }
+
     public function test_the_update_ends_older_overlaps_of_this_kind_and_reports_them(): void
     {
         app()->setLocale('en');

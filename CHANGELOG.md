@@ -6,11 +6,123 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
-<!-- package 12a decisions -->
+### Added
 
-Decisions of the product owner on memberships, installation, the cron job and logging in (3B, 4B, 5B, 9B, 19B, 26B, 30B).
+- **The age as of today next to the birth date.** The form and the page of a person in the administration, *Add a child* and the
+  page of a child in the portal and the public forms that ask for the date of birth show *Age today: 10 years* below the date –
+  at once while it is chosen (a small script; Alpine in the administration), without JavaScript after sending the form. A date in
+  the future shows *This date is in the future – please check it.* instead ([registration.md](docs/admin/registration.md#person-page)).
 
-### Changed (package 12a)
+
+- **"Done" at the bell entry "Bank import … incomplete" (65B).** At the bell and on *Notifications*: removes the own entry – e.g.
+  when the bank's export was made again and imported completely, so the first file is never finished. The entries of others stay;
+  a later incomplete upload of the same file brings it back
+  ([bank-reconciliation.md](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
+
+### Changed
+
+- **The safety sheet mails lose the promise of "one click" where they are unchanged (11B).** The update gives the templates *Fill in
+  the safety sheet* and *Yearly confirmation of the safety sheet* the current standard text (check and confirm the prefilled
+  sheet) where their text is still exactly the old standard of up to 0.52 (German or English); the old text stays as a version.
+  A changed template stays ([mail.md](docs/admin/mail.md#templates)).
+- **The prefill of a note "only for this year" follows the last confirmed version of the safety sheet (12B).** A change without a
+  confirmation (person page, REST/MCP) no longer brings last year's note – a field without *Carry over*, or a note *for this year*
+  from before package 02c – back into the prefilled form; a value changed after the last confirmation stays
+  ([forms.md](docs/admin/forms.md#confirmation-and-history)).
+- **Automations that keep triggering each other wait for the hourly run after 3 rounds (14B).** The recalculation of the groups
+  with rules no longer asks the next call of the cron job to go on, which ran such automations (and sent their mails) at every
+  call; the normal hourly run goes on. What does not fit into the time of a request still goes to the next call
+  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
+- **"Year since birth" without a birth date offers the last 100 years (40B)** instead of 30, so a vaccination of an adult can be
+  chosen, too ([forms.md](docs/admin/forms.md#year-since-birth)).
+- **BREAKING: the status *Cancelled* of an event only with the action *Cancel the event* (45B).** The form of the event no longer
+  offers it (a hint names the action), `PATCH /api/v1/events/{id}` and `POST /api/v1/events` with `status` `cancelled` answer 422
+  with a hint to `POST /api/v1/events/{id}/cancel`, MCP `update_event` the same (`cancel_event`) – so the people registered are
+  told and the deposits asked about. A cancelled event keeps its status when saved; another status reinstates it as before
+  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+- **The mail test mode remembers its address when it is switched off (46B).** Switched on again, the field shows the address used
+  last (new setting `mail_test_address_last`, administrators only); while off no mail goes there
+  ([mail.md](docs/admin/mail.md#test-mode)).
+- **"Does not apply" also for forms only for children or only for adults (61B).** The person page and the API (`status_text`) say
+  *Does not apply* when such a form never was meant for the person (an adult never with a legal guardian, a child for a form for
+  adults) and *No longer needed* when it was once (an ended guardianship, or answers to the form)
+  ([forms.md](docs/admin/forms.md#for-children-for-adults-or-for-everybody)).
+- **Downloads of invoices, documents and letters through REST and MCP are in the audit log (15B).** `GET /invoices/{id}/pdf`
+  (`invoice.pdf_downloaded`), `GET /event-documents/{id}/download` (`event.document_downloaded`), `GET /letters/pdf` and
+  `GET /letters/jobs/{id}/download` (`letters.pdf_downloaded`, address labels `labels.pdf_downloaded`) and their MCP tools write an
+  entry with `channel` `api` or `mcp` – no name, address or amount; over MCP the file goes to the provider of the AI assistant
+  ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
+- **The bell entry "Bank import … incomplete" becomes unread again when its number changes (16B)** – at the bell of everybody who
+  has it, so the new number is counted; the same number keeps it read
+  ([bank-reconciliation.md](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
+- **The import refuses a row that names a group with rules in `groups` (62B).** A group *by rules* or of the *participants of an
+  event* is calculated; before, the import put the person in by hand until the next recalculation. Now the row is refused with
+  the message *group "Juniors" is a group with rules …* – in the preview, the import, REST and MCP alike; groups by hand and new
+  groups as before ([import.md](docs/admin/import.md#groups-with-rules-in-the-column-groups)).
+- **The API key of Webling is trimmed (71B).** A key copied with a space, a no-break space or a line break at its beginning or end
+  works in the import wizard and on the command line; before, Webling refused it with 401
+  ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
+- **A series that changes its cost centre from A to B moves its lines too (73B).** As a series that gets its first cost centre
+  (PR2): its booking lines with an event in open periods on A move onto B after the preview (form: box; REST `PATCH
+  /event-series/{id}` and MCP `update_event_series`: `422` with `moved` until `confirm` `true`); before, nothing moved. The audit
+  entry `event.series_cost_center_assigned` names `from` ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+- **A short mail when an approval or a cash payout of an expense claim is cancelled (74B).** *Cancel approval* (BH4) sends *Your
+  expense claim is being checked again*, *Cancel cash payout* (BK8) *Your cash payout has been cancelled* – as the mails of the
+  approval and the payout (German and English, in the language of the person), with date, amount and purpose; never the reason or
+  an IBAN. Also through REST and MCP ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+- **The name and the cost centre of a series are saved in one transaction (76B).** *Event series → Edit* and `PATCH
+  /event-series/{id}` (MCP `update_event_series`): when the moves of a series that gets a cost centre are refused, the new name and a
+  new cost centre *with the name of the series* are not saved either; before, the name was saved first
+  ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+- **After *Cancel approval* a claim of an event follows its series again (78B).** The cost centre of the first approval is cleared
+  (the account stays), so the new approval books on the cost centre of the series as it is now – e.g. after the series got its own;
+  a claim without an event keeps its cost centre ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+
+### Fixed
+
+- **Cancel approval after the series moved the lines.** When the series of the event got (another) cost centre after the approval,
+  its preview moved the expense line onto it; *Cancel approval* booked the reversal on the old cost centre, so the old one stayed
+  below zero and the new approval (78B) put the amount onto the new one twice. The reversal now follows the moves and books on the
+  cost centre the line is on now ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+- **Cancel approval keeps a cost centre chosen by hand when the series has none (78B).** A claim of an event whose series has no
+  cost centre was entered on a cost centre of its own; *Cancel approval* cleared it and the new approval fell back to the cost centre
+  of the account or the standard one. It is now cleared only when there is a cost centre of the series to follow.
+
+### Documentation
+
+- **A mail server stored "without the test" that is wrong – the way out (24A).** The installation guide names the table
+  `mail_accounts` and its columns (`smtp_host`, `smtp_port`, `smtp_encryption`, `smtp_username`), the sender in `sender_profiles`,
+  what to do with a wrong (encrypted) password, when installing again with the set-up script works (empty folder and empty
+  database) and `kasmin:login-link` for a command line
+  ([installation.md](docs/admin/installation.md#a-mail-server-stored-without-the-test-is-wrong)).
+- **New page *Proxy configurations* (35A).** For every kind of proxy Kasmin knows (Cloudflare, nginx, Apache, Caddy, Traefik,
+  HAProxy, another one): what to set in Kasmin (kind, addresses, `KASMIN_TRUSTED_PROXIES`) and a configuration to start from; in
+  detail Cloudflare → own nginx → Kasmin – kind *Cloudflare*, `KASMIN_TRUSTED_PROXIES` with the address of nginx, a complete nginx
+  configuration (`real_ip` from `CF-Connecting-IP` only from the ranges of Cloudflare, `X-Forwarded-For` ending with
+  `$realip_remote_addr`, `X-Forwarded-Proto`, `Host`/`X-Forwarded-Host`, timeouts, a job that keeps the ranges up to date) and how to
+  check it in the system status and the audit log. Linked from [hosting.md](docs/admin/hosting.md#reverse-proxy) and below the kind
+  of proxy in *Global settings → Proxy* ([proxies.md](docs/admin/proxies.md)).
+- **The documentation check is prepared as a required check (69A).** `docs/development/ci.md` lists *Documentation (Markdown lint,
+  links, languages)* among the required checks of the rule sets of `main` and `develop` and explains why it reports in every pull
+  request run (stable name, no matrix, no `needs`, runs in the fast path and the full run); the workflow says so at the job. The
+  rule sets themselves are changed by a maintainer ([ci.md](docs/development/ci.md#the-documentation-check-as-a-required-check)).
+
+## [0.61.1] - 2026-12-05
+
+### Fixed
+
+- **A membership for the duration of an event follows when the membership of another event goes or moves (4B).** A camp
+  whose membership ended the day before the one of a course during the camp kept that last day when the course was cancelled
+  or moved – the person took part in the rest of the camp without a membership. The memberships of events that have not begun
+  now follow, as after a change of a yearly membership ([event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
+- **A short measurement of the cron budget from before 0.61 is measured again an hour after it (9B).** After the update from
+  0.60, a single measurement below 20 seconds lost its red line but had no new measurement planned: it waited for the daily one
+  (up to a day), and the system status said *Kasmin measures again at* the current time on every call. It is now measured an
+  hour after it, and the page names that time ([hosting.md](docs/admin/hosting.md)).
+
+## [0.61.0] - 2026-12-05
+
+### Changed
 
 - **A change of the membership type owes no joining fee (3B).** Whenever a yearly membership runs on the day before the new
   first day – the one that ends now, or one that ended that day – the new membership owes no joining fee, whatever the form,
@@ -47,121 +159,6 @@ Decisions of the product owner on memberships, installation, the cron job and lo
 - **The confirmation mail of a sign-up through the API names the host (30B).** Without a code its subject is now *Confirmation
   link for demo.example.org* / *Bestätigungs-Link für demo.example.org* (before: *Please confirm your registration –
   &lt;organisation&gt;*), like the mail with a code ([registration.md](docs/admin/registration.md#confirming-a-sign-up-legal-guardians)).
-
-<!-- package 12b decisions -->
-
-Decisions of the product owner on mails, forms and the portal (11B, 12B, 14B, 40B, 45B, 46B, 61B) and the age next to the birth
-date.
-
-### Changed (package 12b)
-
-- **The safety sheet mails lose the promise of "one click" where they are unchanged (11B).** The update gives the templates *Fill in
-  the safety sheet* and *Yearly confirmation of the safety sheet* the current standard text (check and confirm the prefilled
-  sheet) where their text is still exactly the old standard of up to 0.52 (German or English); the old text stays as a version.
-  A changed template stays ([mail.md](docs/admin/mail.md#templates)).
-- **The prefill of a note "only for this year" follows the last confirmed version of the safety sheet (12B).** A change without a
-  confirmation (person page, REST/MCP) no longer brings last year's note – a field without *Carry over*, or a note *for this year*
-  from before package 02c – back into the prefilled form; a value changed after the last confirmation stays
-  ([forms.md](docs/admin/forms.md#confirmation-and-history)).
-- **Automations that keep triggering each other wait for the hourly run after 3 rounds (14B).** The recalculation of the groups
-  with rules no longer asks the next call of the cron job to go on, which ran such automations (and sent their mails) at every
-  call; the normal hourly run goes on. What does not fit into the time of a request still goes to the next call
-  ([groups.md](docs/admin/groups.md#when-groups-with-rules-are-recalculated)).
-- **"Year since birth" without a birth date offers the last 100 years (40B)** instead of 30, so a vaccination of an adult can be
-  chosen, too ([forms.md](docs/admin/forms.md#year-since-birth)).
-- **BREAKING: the status *Cancelled* of an event only with the action *Cancel the event* (45B).** The form of the event no longer
-  offers it (a hint names the action), `PATCH /api/v1/events/{id}` and `POST /api/v1/events` with `status` `cancelled` answer 422
-  with a hint to `POST /api/v1/events/{id}/cancel`, MCP `update_event` the same (`cancel_event`) – so the people registered are
-  told and the deposits asked about. A cancelled event keeps its status when saved; another status reinstates it as before
-  ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
-- **The mail test mode remembers its address when it is switched off (46B).** Switched on again, the field shows the address used
-  last (new setting `mail_test_address_last`, administrators only); while off no mail goes there
-  ([mail.md](docs/admin/mail.md#test-mode)).
-- **"Does not apply" also for forms only for children or only for adults (61B).** The person page and the API (`status_text`) say
-  *Does not apply* when such a form never was meant for the person (an adult never with a legal guardian, a child for a form for
-  adults) and *No longer needed* when it was once (an ended guardianship, or answers to the form)
-  ([forms.md](docs/admin/forms.md#for-children-for-adults-or-for-everybody)).
-
-### Added (package 12b)
-
-- **The age as of today next to the birth date.** The form and the page of a person in the administration, *Add a child* and the
-  page of a child in the portal and the public forms that ask for the date of birth show *Age today: 10 years* below the date –
-  at once while it is chosen (a small script; Alpine in the administration), without JavaScript after sending the form. A date in
-  the future shows *This date is in the future – please check it.* instead ([registration.md](docs/admin/registration.md#person-page)).
-
-<!-- package 12c decisions -->
-
-Decisions of the product owner on the accounting, the imports and the documentation (15B, 16B, 24A, 35A, 62B, 65B, 69A, 71B,
-73B, 74B, 76B, 78B).
-
-### Added (package 12c)
-
-- **"Done" at the bell entry "Bank import … incomplete" (65B).** At the bell and on *Notifications*: removes the own entry – e.g.
-  when the bank's export was made again and imported completely, so the first file is never finished. The entries of others stay;
-  a later incomplete upload of the same file brings it back
-  ([bank-reconciliation.md](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
-
-### Changed (package 12c)
-
-- **Downloads of invoices, documents and letters through REST and MCP are in the audit log (15B).** `GET /invoices/{id}/pdf`
-  (`invoice.pdf_downloaded`), `GET /event-documents/{id}/download` (`event.document_downloaded`), `GET /letters/pdf` and
-  `GET /letters/jobs/{id}/download` (`letters.pdf_downloaded`, address labels `labels.pdf_downloaded`) and their MCP tools write an
-  entry with `channel` `api` or `mcp` – no name, address or amount; over MCP the file goes to the provider of the AI assistant
-  ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
-- **The bell entry "Bank import … incomplete" becomes unread again when its number changes (16B)** – at the bell of everybody who
-  has it, so the new number is counted; the same number keeps it read
-  ([bank-reconciliation.md](docs/admin/bank-reconciliation.md#2-importing-the-statement)).
-- **The import refuses a row that names a group with rules in `groups` (62B).** A group *by rules* or of the *participants of an
-  event* is calculated; before, the import put the person in by hand until the next recalculation. Now the row is refused with
-  the message *group "Juniors" is a group with rules …* – in the preview, the import, REST and MCP alike; groups by hand and new
-  groups as before ([import.md](docs/admin/import.md#groups-with-rules-in-the-column-groups)).
-- **The API key of Webling is trimmed (71B).** A key copied with a space, a no-break space or a line break at its beginning or end
-  works in the import wizard and on the command line; before, Webling refused it with 401
-  ([privacy.md](docs/admin/privacy.md#spaces-at-the-beginning-and-end-of-input)).
-- **A series that changes its cost centre from A to B moves its lines too (73B).** As a series that gets its first cost centre
-  (PR2): its booking lines with an event in open periods on A move onto B after the preview (form: box; REST `PATCH
-  /event-series/{id}` and MCP `update_event_series`: `422` with `moved` until `confirm` `true`); before, nothing moved. The audit
-  entry `event.series_cost_center_assigned` names `from` ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
-- **A short mail when an approval or a cash payout of an expense claim is cancelled (74B).** *Cancel approval* (BH4) sends *Your
-  expense claim is being checked again*, *Cancel cash payout* (BK8) *Your cash payout has been cancelled* – as the mails of the
-  approval and the payout (German and English, in the language of the person), with date, amount and purpose; never the reason or
-  an IBAN. Also through REST and MCP ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
-- **The name and the cost centre of a series are saved in one transaction (76B).** *Event series → Edit* and `PATCH
-  /event-series/{id}` (MCP `update_event_series`): when the moves of a series that gets a cost centre are refused, the new name and a
-  new cost centre *with the name of the series* are not saved either; before, the name was saved first
-  ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
-- **After *Cancel approval* a claim of an event follows its series again (78B).** The cost centre of the first approval is cleared
-  (the account stays), so the new approval books on the cost centre of the series as it is now – e.g. after the series got its own;
-  a claim without an event keeps its cost centre ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
-
-### Fixed (package 12c, review)
-
-- **Cancel approval after the series moved the lines.** When the series of the event got (another) cost centre after the approval,
-  its preview moved the expense line onto it; *Cancel approval* booked the reversal on the old cost centre, so the old one stayed
-  below zero and the new approval (78B) put the amount onto the new one twice. The reversal now follows the moves and books on the
-  cost centre the line is on now ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
-- **Cancel approval keeps a cost centre chosen by hand when the series has none (78B).** A claim of an event whose series has no
-  cost centre was entered on a cost centre of its own; *Cancel approval* cleared it and the new approval fell back to the cost centre
-  of the account or the standard one. It is now cleared only when there is a cost centre of the series to follow.
-
-### Documentation (package 12c)
-
-- **A mail server stored "without the test" that is wrong – the way out (24A).** The installation guide names the table
-  `mail_accounts` and its columns (`smtp_host`, `smtp_port`, `smtp_encryption`, `smtp_username`), the sender in `sender_profiles`,
-  what to do with a wrong (encrypted) password, when installing again with the set-up script works (empty folder and empty
-  database) and `kasmin:login-link` for a command line
-  ([installation.md](docs/admin/installation.md#a-mail-server-stored-without-the-test-is-wrong)).
-- **New page *Proxy configurations* (35A).** For every kind of proxy Kasmin knows (Cloudflare, nginx, Apache, Caddy, Traefik,
-  HAProxy, another one): what to set in Kasmin (kind, addresses, `KASMIN_TRUSTED_PROXIES`) and a configuration to start from; in
-  detail Cloudflare → own nginx → Kasmin – kind *Cloudflare*, `KASMIN_TRUSTED_PROXIES` with the address of nginx, a complete nginx
-  configuration (`real_ip` from `CF-Connecting-IP` only from the ranges of Cloudflare, `X-Forwarded-For` ending with
-  `$realip_remote_addr`, `X-Forwarded-Proto`, `Host`/`X-Forwarded-Host`, timeouts, a job that keeps the ranges up to date) and how to
-  check it in the system status and the audit log. Linked from [hosting.md](docs/admin/hosting.md#reverse-proxy) and below the kind
-  of proxy in *Global settings → Proxy* ([proxies.md](docs/admin/proxies.md)).
-- **The documentation check is prepared as a required check (69A).** `docs/development/ci.md` lists *Documentation (Markdown lint,
-  links, languages)* among the required checks of the rule sets of `main` and `develop` and explains why it reports in every pull
-  request run (stable name, no matrix, no `needs`, runs in the fast path and the full run); the workflow says so at the job. The
-  rule sets themselves are changed by a maintainer ([ci.md](docs/development/ci.md#the-documentation-check-as-a-required-check)).
 
 ## [0.60.0] - 2026-12-05
 
@@ -3511,7 +3508,9 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.60.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.61.1...develop
+[0.61.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.1
+[0.61.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.0
 [0.60.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.60.0
 [0.59.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.59.1
 [0.59.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.59.0

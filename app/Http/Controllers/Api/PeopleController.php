@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Person;
 use App\Support\Api\Presenter;
 use App\Support\Import\PeopleImporter;
+use App\Support\LocalTime;
 use App\Support\People\PersonFields;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -34,7 +35,7 @@ class PeopleController extends ApiController
         $page = $query->whereNull('anonymised_at')
             ->when($data['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('first_name', 'like', "%{$s}%")->orWhere('last_name', 'like', "%{$s}%")))
             ->when($data['group'] ?? null, fn ($q, $g) => $q->whereHas('groups', fn ($q) => $q->where('groups.id', $g)))
-            ->when($data['updated_since'] ?? null, fn ($q, $d) => $q->where('updated_at', '>=', $d))
+            ->when(LocalTime::parse($data['updated_since'] ?? null), fn ($q, $d) => $q->where('updated_at', '>=', $d)) // package 11: local input, UTC stored
             ->orderBy('last_name')->orderBy('first_name')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (Person $p) => Presenter::person($p))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);

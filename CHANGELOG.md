@@ -148,6 +148,15 @@ zone of the settings, which can now be changed at any time.
 - **BREAKING: `occurred_at` of webhooks and `exported_at` of the data export carry the offset of the time zone** (e.g.
   `+01:00`) instead of `+00:00` – the same moment; programs that compare the text instead of the moment need a change.
 
+### Fixed (package 11)
+
+- **Audit log and people: time filters in the time zone of the settings.** `GET /audit?from=…&to=…`, `read_audit_log` and
+  `GET /people?updated_since=…` read a time without an offset as local time (they compared it with the UTC values); the
+  date filter of the audit log page takes local days. That filter and the filter "Overdue" of the invoices did nothing
+  before: the list showed every entry.
+- **The UTC conversion does not move rows written after its first run** – a broken-off update (time limit of the hoster)
+  waits while cron jobs and logins of the new version already write times in UTC.
+
 ### For developers (package 11)
 
 - `App\Support\LocalTime` (time zone, `now()`, `today()` as a date, `parse()` of input, `iso()` for answers); every model

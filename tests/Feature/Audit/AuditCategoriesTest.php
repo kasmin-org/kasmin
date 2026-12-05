@@ -15,10 +15,12 @@ use App\Support\Audit\AuditCategories;
 use App\Support\Auth\Permissions;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\RuntimeSettings;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use RecursiveDirectoryIterator;
@@ -331,5 +333,37 @@ class AuditCategoriesTest extends TestCase
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'read_audit_log', 'arguments' => ['category' => 'finance']]])->getContent();
         $this->assertStringContainsString('journal.posted', $answer);
         $this->assertStringNotContainsString('login.failed', $answer);
+    }
+
+    public function test_time_filters_take_local_times_and_days(): void
+    {
+        // Package 11: stored in UTC, filtered in the time zone of the settings (REST, MCP and the page).
+        Settings::set('timezone', 'Europe/Vienna');
+        RuntimeSettings::apply();
+        DB::table('audit_events')->delete();
+        $insert = fn (string $action, string $utc) => DB::table('audit_events')->insertGetId(['occurred_at' => $utc, 'actor_type' => 'system', 'action' => $action, 'category' => 'system']);
+        $before = $insert('system.before', '2027-07-31 21:30:00'); // 23:30 on 31 July in Vienna
+        $early = $insert('system.early', '2027-07-31 22:30:00');   // 00:30 on 1 August
+        $late = $insert('system.late', '2027-08-01 21:30:00');     // 23:30 on 1 August
+        $token = ApiToken::issue($this->admin, 'test', ['audit:read', 'people:read'])['plain'];
+        $actions = fn (string $query) => array_column((array) $this->withToken($token)->getJson('/api/v1/audit?'.$query)->assertOk()->json('data'), 'action');
+
+        $this->assertSame(['system.late', 'system.early'], $actions('from=2027-08-01T00:00'), 'local time without an offset');
+        $this->assertSame(['system.early', 'system.before'], $actions('to=2027-08-01T01:00'));
+        $this->assertSame(['system.late', 'system.early'], $actions('from='.urlencode('2027-07-31T22:00:00Z')), 'with an offset as sent');
+
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $filter = Livewire::test(ListAuditEvents::class)->instance()->getTable()->getFilter('date');
+        $this->assertNotNull($filter);
+        $query = AuditEvent::query();
+        $filter->apply($query, ['from' => '2027-08-01', 'to' => '2027-08-01']);
+        $this->assertEqualsCanonicalizing([$early, $late], $query->pluck('id')->all(), 'the local day 1 August');
+
+        $person = Person::factory()->create();
+        DB::table('people')->where('id', $person->id)->update(['updated_at' => '2027-08-01 08:30:00']); // 10:30 in Vienna
+        $this->travelTo(Carbon::parse('2027-08-02 12:00:00', 'UTC'));
+        $ids = fn (string $since) => array_column((array) $this->withToken($token)->getJson('/api/v1/people?updated_since='.$since)->assertOk()->json('data'), 'id');
+        $this->assertContains($person->public_id, $ids('2027-08-01T10:00'), 'updated after 10:00 local time');
+        $this->assertNotContains($person->public_id, $ids('2027-08-01T11:00'));
     }
 }

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('settle_advance')]
-#[Description('Settles an advance once its receipts are decided: returned is what the person gives back now (0 if nothing). A rest after that is written off as an expense and needs write_off_reason (optional write_off_account, write_off_cost_center); receipts above the advance become an approved expense claim. To keep a rest open, use record_advance_return instead. Show the human what will be booked and ask first.')]
+#[Description('Settles an advance once its receipts are decided: returned is what the person gives back now (0 if nothing). A rest after that is written off as an expense and needs write_off_reason (optional write_off_account, write_off_cost_center) – writing off needs approvals:decide in addition to finance:write; receipts above the advance become an approved expense claim. To keep a rest open, use record_advance_return instead. Show the human what will be booked and ask first.')]
 #[IsDestructive]
 class SettleAdvance extends ApiTool
 {

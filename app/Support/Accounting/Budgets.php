@@ -17,14 +17,15 @@ use Illuminate\Support\Facades\DB;
  *   (income and costs positive, e.g. food 2,000, participation fees 9,000). Then the planned result of the cost centre is
  *   their sum – planned income minus planned costs – and is not typed in as well.
  * Stored is always the result sign (income positive, costs negative), so the rows of a cost centre add up to its planned
- * result. A budget is a plan and books nothing, so it can be changed also in a closed period.
+ * result. A budget is a plan and books nothing; still a closed period keeps its budget as it was closed (P30): it is
+ * neither changed nor taken over there – to correct it, reopen the period.
  *
  * Budgets are optional (0.39, Q3b): while "Use budgets" is off they cannot be saved or taken over, but the stored ones
  * stay (and move with a deleted cost centre), so they are there again when it is switched on.
  *
  * A new period starts with no budget (Q3). The budget of the period before can be taken over when the period is created
- * or later (copyFromPrevious): at once while the period has no budget, else only when the values that are there may be
- * overwritten; never into a closed period.
+ * or later (copyFromPrevious): at once while that overwrites no value, else only when the values that change may be
+ * overwritten (P31); never into a closed period.
  */
 final class Budgets
 {
@@ -122,14 +123,48 @@ final class Budgets
     }
 
     /**
+     * What taking over the budget of $from would overwrite in $to (P31): every value $to has (not 0) that the take-over
+     * changes – another amount, or removed because $from did not plan it for a cost centre active in $to. Values $to gets
+     * where it had none are no overwrite. Amounts as the dialog shows them: a budget per account as the income statement
+     * shows it (costs positive), a planned result as typed in; new is null for a value that is removed. Sorted by cost
+     * centre and account.
+     *
+     * @return list<array{cost_center: string, account: string|null, old: int, new: int|null}>
+     */
+    public function changes(Period $to, ?Period $from = null): array
+    {
+        $from ??= self::previous($to);
+        $incoming = [];
+        if ($from !== null) {
+            foreach ($this->rows($from->id)->whereIn('cost_center_id', $to->costCenters()->pluck('cost_centers.id'))->where('amount_cents', '!=', 0)->get() as $row) {
+                $incoming[$row->cost_center_id.':'.($row->account_id ?? 0)] = $row->amount_cents;
+            }
+        }
+        $changes = [];
+        foreach (Budget::query()->where('period_id', $to->id)->where('amount_cents', '!=', 0)->with('costCenter', 'account')->get() as $row) {
+            $new = $incoming[$row->cost_center_id.':'.($row->account_id ?? 0)] ?? null;
+            if ($new === $row->amount_cents) {
+                continue;
+            }
+            $shown = fn (int $cents) => $row->account !== null ? self::shown($row->account, $cents) : $cents;
+            $changes[] = ['cost_center' => (string) $row->costCenter?->name, 'account' => $row->account?->name, 'old' => $shown($row->amount_cents),
+                'new' => $new !== null ? $shown($new) : null, 'sort' => [(int) $row->costCenter?->sort, mb_strtolower((string) $row->costCenter?->name), $row->account === null ? 0 : 1,
+                    (int) $row->account?->sort, mb_strtolower((string) $row->account?->name)]];
+        }
+        usort($changes, fn (array $a, array $b) => $a['sort'] <=> $b['sort']);
+
+        return array_map(fn (array $c) => ['cost_center' => $c['cost_center'], 'account' => $c['account'], 'old' => $c['old'], 'new' => $c['new']], $changes);
+    }
+
+    /**
      * Takes over the budget of the period before (Q3): the planned results and the budgets per account of every cost centre
-     * that is active in the period, as they were planned there. While the period has no budget this happens at once; with
-     * values in it only with $overwrite – then its whole budget is replaced (also what the period before did not plan).
-     * Recorded in the audit log, every row also on its own.
+     * that is active in the period, as they were planned there. It replaces the whole budget of the period (P31: A). When
+     * that overwrites values – values of the period that change or go (changes()) – only with $overwrite; otherwise (no
+     * value, only new ones or the same ones) at once. Recorded in the audit log, every row also on its own.
      *
-     * @return array{from: Period, copied: int, replaced: int}
+     * @return array{from: Period, copied: int, replaced: int, changes: list<array{cost_center: string, account: string|null, old: int, new: int|null}>}
      *
-     * @throws AccountingException for a closed period, none before it, nothing to take over, or values without $overwrite
+     * @throws AccountingException for a closed period, none before it, nothing to take over, or overwritten values without $overwrite
      */
     public function copyFromPrevious(Period $period, bool $overwrite = false): array
     {
@@ -142,16 +177,16 @@ final class Budgets
             if ($locked->isClosed()) {
                 throw AccountingException::because('closed', ['period' => $locked->name]);
             }
-            $replaced = $this->values($locked);
-            if ($replaced > 0 && ! $overwrite) {
-                throw AccountingException::because('budget_overwrite', ['period' => $locked->name, 'count' => $replaced]);
+            $changes = $this->changes($locked, $from);
+            if ($changes !== [] && ! $overwrite) {
+                throw AccountingException::because('budget_overwrite_changes', ['period' => $locked->name, 'count' => count($changes)]);
             }
             $copied = $this->copy($from, $locked);
             if ($copied === 0) {
                 throw AccountingException::because('budget_previous_empty', ['from' => $from->name, 'period' => $locked->name]);
             }
 
-            return ['from' => $from, 'copied' => $copied, 'replaced' => $replaced];
+            return ['from' => $from, 'copied' => $copied, 'replaced' => count($changes), 'changes' => $changes];
         });
     }
 
@@ -193,13 +228,18 @@ final class Budgets
      * @param  array<int, int>  $results  cost centre id => planned result in cents
      * @param  array<int, array<int, int>>  $accounts  cost centre id => account id => planned amount as the income statement shows it
      *
-     * @throws AccountingException for an account that is not an income or expense account, or a planned result next to account budgets
+     * @throws AccountingException for a closed period (P30), an account that is not an income or expense account, or a planned result next to account budgets
      */
     public function save(Period $period, array $results, array $accounts = []): void
     {
         Accounting::ensureBudgets(); // "Use budgets" (0.39)
         DB::transaction(function () use ($period, $results, $accounts) {
-            Period::query()->whereKey($period->id)->lockForUpdate()->value('id'); // two saves at once give one row per cost centre and account
+            // Locked and read again: two saves at once give one row per cost centre and account, and a closing at the same
+            // moment is seen – the budget of a closed period stays as it was closed (P30).
+            $locked = Period::query()->whereKey($period->id)->lockForUpdate()->firstOrFail();
+            if ($locked->isClosed()) {
+                throw AccountingException::because('closed', ['period' => $locked->name]);
+            }
             foreach ($accounts as $center => $amounts) {
                 foreach ($amounts as $accountId => $cents) {
                     if ($cents === 0) {

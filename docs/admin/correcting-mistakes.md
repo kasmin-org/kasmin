@@ -27,9 +27,10 @@ note or a booking of the difference. Which one depends on one question:
 | A return of an advance recorded by mistake (no money came back) | **Cancel a return** | *Accounting → Advances → … → Cancel a return* (below) |
 | An advance handed out by mistake (wrong person or amount, e.g. *paid too much* booked for the wrong person) | **Cancel the advance** – only while it has no receipts, returns or write-off | *Accounting → Advances → … → Cancel the advance* (below) |
 | A write-off of an advance, and the receipt is found after all | **Cancel the write-off**, then enter the receipt and settle anew | *Accounting → Advances → … → Cancel the write-off* (below) |
+| An expense claim approved by mistake (wrong account, cost centre, or twice), not paid out yet | **Cancel approval** – the expense is booked back today and the claim is submitted again (package 08) | *Accounting → Expense claims → … → Cancel approval* ([Expense claims](expenses.md#taking-back-an-approval)) |
 | A payment of a supplier invoice that did not happen | *Reverse payment* (not once the bank statement confirms it) | *Accounting → Supplier invoices* ([Supplier invoices](supplier-invoices.md)) |
 | A payout of an expense claim that the bank did not carry out (a SEPA file never uploaded, a transfer refused) | **Payout came back** – the payout is booked back, the claim is open again and is paid out anew (0.41) | *Accounting → Expense claims → … → Payout came back* ([Expense claims](expenses.md#a-payout-that-came-back)) |
-| A payout of an expense claim **in cash** recorded by mistake (no money handed over) | not *Payout came back* – it is refused for cash payouts, cash does not come back from the bank (0.41); a typed **counter-booking** *Cash* / *Expenses to pay back* of the person with the amount of the payout | *Accounting → Bookings → New booking* ([Accounting](accounting.md#bookings)) |
+| A payout of an expense claim **in cash** recorded by mistake (no money handed over) | **Cancel cash payout** – the payout is booked back today, the claim is open again (package 08; with the four-eyes principle on, a second person). Not *Payout came back*: cash does not come back from the bank | *Accounting → Expense claims → … → Cancel cash payout* ([Expense claims](expenses.md#a-cash-payout-recorded-by-mistake)) |
 | An outgoing line of the statement that is no payment of this account (the wrong statement imported) | *Ignore* with a reason – it is booked off *Unclear payments* again; *Reset* undoes it | *Accounting → Outgoing payments* ([Bank reconciliation](bank-reconciliation.md)) |
 | An incoming payment of the wrong statement | *Ignore* – booked back from *Unclear payments* and removed (also REST/MCP); importing the statement again brings it back | *Finance → Payments* ([Invoices](invoices.md)) |
 | A line of the bank statement matched with the wrong booking | *Reset* – the line is open again, its bookings stay | *Accounting → Outgoing payments* ([Bank reconciliation](bank-reconciliation.md)) |
@@ -89,7 +90,7 @@ is wrong is that somebody has money that is not theirs. That is an open item unt
 | **Too much paid to a person** (expense claim of 50.00, 80.00 transferred) | the line of the statement: *Book → paid too much to a person*: the payout and the difference of 30.00 as an **advance** to the person |
 | A person paid too much on an invoice, or twice | the money becomes a **credit** of the person: used for the next invoice or paid back as a refund ([Invoices](invoices.md)) |
 | **A payout of an expense claim came back** (wrong IBAN: −61.70 and a few days later +61.70 on the statement) | the payout did happen and stays confirmed by its line; **Payout came back** with the incoming payment of +61.70 books the payout back on the day the money came back and takes the incoming payment off *Unclear payments*; the claim is open again and is paid out anew ([Expense claims](expenses.md#a-payout-that-came-back)) |
-| Paid twice to a supplier | record the money the supplier owes back on an account for other receivables when you book the line, and the return when it comes; or a credit note of the supplier for the next invoice |
+| **Paid twice to a supplier** | the second line of the statement: *Book → on an account*, **Other receivables** – and the return on the same account when it comes ([below](#paid-twice-to-a-supplier-other-receivables)); or a credit note of the supplier for the next invoice |
 
 ### Paid too much to a person: the difference as an advance
 
@@ -119,6 +120,35 @@ Through REST and MCP: `POST /accounting/outgoing-payments/{id}/book` with `kind`
 (`book_outgoing_payment`).
 
 Booked for the **wrong person** or with the wrong bookings: *Cancel the advance* (above) – the line is open again – and book it anew.
+
+### Paid twice to a supplier: Other receivables
+
+The chart of accounts has the system account **Other receivables** (an asset, package 08) for money others owe back that is no
+invoice of Kasmin – a supplier paid twice, a deposit for a hall that comes back, an insurance payment that is due. Existing
+installations got it with the update; an own account named *Other receivables* (or *Sonstige Forderungen*) of the type asset
+became that system account instead of a second one. Its name can be changed; it cannot be deleted.
+
+Example: the invoice of the Hillside Lodge of 480.00 is paid by SEPA file on 3 March and – by mistake – a second time in online
+banking on 4 March. The lodge pays the money back on 20 March.
+
+1. *Accounting → Outgoing payments*, the line of 4 March (−480.00, not matched): **Book → on an account**, account *Other
+   receivables*, text *Hillside Lodge paid twice, invoice 2027-118*. Booked on the day of the line: *Other receivables / Bank 480.00*.
+2. The incoming payment of 20 March (+480.00) waits on *Unclear payments*: *Payments → Book on another account*, account *Other
+   receivables*, the same text. Booked: *Unclear payments / Other receivables 480.00*.
+
+```text
+                                   Bank      Other receivables   Supplier payables (Hillside)
+ 3 Mar  invoice paid (SEPA)       −480.00                             0.00
+ 4 Mar  paid again, line booked   −480.00       480.00 owed back
+20 Mar  money back, booked         +480.00        0.00
+        ─────────────────────────────────────────────────────────────────────
+        balance                   −480.00 = what the invoice cost; nothing open, no expense twice
+```
+
+Until the money is back, the balance sheet shows the 480.00 on *Other receivables*; the income
+statement shows nothing (no expense was booked twice). If the money never comes back, book it off with a booking *Other expenses /
+Other receivables* and a reason. Through REST and MCP: `POST /accounting/outgoing-payments/{id}/book` with `kind` `account` and
+`account` `Other receivables` (`book_outgoing_payment`), and `POST /payments/{id}/book-elsewhere` (`book_payment_elsewhere`).
 
 ## 3. Good to know – and the limits
 

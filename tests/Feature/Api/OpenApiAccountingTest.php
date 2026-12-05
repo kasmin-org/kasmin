@@ -20,9 +20,8 @@ class OpenApiAccountingTest extends TestCase
         foreach ([['/organisations', 'post'], ['/organisations/{organisation}', 'patch']] as [$path, $method]) {
             $this->assertEqualsCanonicalizing(['name', 'is_supplier', 'is_customer', 'contact_person', 'address', 'email', 'postal_mail', 'vat_id', 'iban', 'bic', 'customer_number', 'note', 'active'], $body($path, $method), "{$method} {$path}");
         }
-        foreach ([['/event-series', 'post'], ['/event-series/{series}', 'patch']] as [$path, $method]) {
-            $this->assertEqualsCanonicalizing(['name', 'cost_center'], $body($path, $method), "{$method} {$path}");
-        }
+        $this->assertEqualsCanonicalizing(['name', 'cost_center'], $body('/event-series', 'post'));
+        $this->assertEqualsCanonicalizing(['name', 'cost_center', 'confirm'], $body('/event-series/{series}', 'patch')); // PR2: moving lines is confirmed
         foreach (['use_accounting', 'expense_four_eyes'] as $field) {
             $this->assertContains($field, $body('/settings', 'patch'));
         }

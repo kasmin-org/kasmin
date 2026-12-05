@@ -12,13 +12,16 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('create_advance')]
-#[Description('Records an advance handed to a person from a bank or cash account (booked at once). Only record what a human has handed out.')]
+#[Description('Records an advance handed to a person from a bank or cash account (booked at once). Only record what a human has handed out. Money leaves: needs approvals:decide in addition to finance:write.')]
 #[IsDestructive]
 class CreateAdvance extends ApiTool
 {
     public const ENDPOINT = ['POST', '/advances'];
 
     protected string $scope = 'finance:write';
+
+    /** Money leaves (PA2), as in the REST API. */
+    protected array $alsoNeeds = ['approvals:decide'];
 
     public function handle(Request $request): Response
     {

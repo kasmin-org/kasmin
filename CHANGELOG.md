@@ -6,6 +6,64 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-05
+
+### Added
+
+- **System account *Other receivables* (BH5)** – an asset for money others owe back that is no invoice of Kasmin, e.g. a supplier
+  paid twice: the second statement line is booked on it and the return as well. Existing installations get it with the migration
+  `2028_01_25_000100_add_other_receivables`; an own asset account named *Other receivables* / *Sonstige Forderungen* becomes the
+  system account instead of a second one ([correcting-mistakes.md](docs/admin/correcting-mistakes.md#paid-twice-to-a-supplier-other-receivables)).
+- **Cancel approval of an expense claim (BH4)** – for an approved claim that is not paid out yet: the expense is booked back
+  today and the claim is submitted again, to be approved anew (e.g. on another account) or rejected. The four-eyes rule of the
+  approval applies; a double click cancels once. REST `POST /expense-claims/{id}/cancel-approval`, MCP
+  `cancel_expense_claim_approval` – both need `approvals:decide`, as approving ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+- **Cancel cash payout (BK8)** – for a payout in cash recorded by mistake: booked back today, the claim is open (approved) again.
+  Only from a cash account (a bank payout is *Payout came back*); with the four-eyes principle on, a second person – not the person
+  the claim is for, not the one who recorded the payout; a double click cancels once. REST
+  `POST /expense-claims/{id}/cancel-cash-payout`, MCP `cancel_cash_payout`, with `approvals:decide` as paying out
+  ([expenses.md](docs/admin/expenses.md#a-cash-payout-recorded-by-mistake)).
+
+### Changed
+
+- **A payout that came back for one transfer of several claims (BK6)** – e.g. *one transfer per person*: *Payout came back* on
+  any of its claims books all claims of the statement line back together, and the incoming payment is their sum (before, it had
+  to be the amount of one claim, so there was no way). The dialog lists the claims and the sum; a line that confirms other
+  bookings as well is refused until it is reset. REST `POST /expense-claims/{id}/return` (`return_expense_payout`) answers with
+  `returned`, a refusal with `claims` ([expenses.md](docs/admin/expenses.md#a-payout-that-came-back)).
+- A *Payout came back* on a cash payout now points to *Cancel cash payout* (BK8).
+- **Expense claims from before the start paid out afterwards are expenditure of the year of the payout (BH3)** – in the income and
+  expenditure account on the expense account and cost centre of each claim, the same cash basis as invoices from before the start
+  (Q9); before, they were *Expenses to pay back from before the start* under other payments. The income statement is unchanged
+  ([accounting.md](docs/admin/accounting.md#income-and-expenditure-account-money-in-money-out)).
+- **A series that gets a cost centre later moves the lines of its events (PR2).** A series without a cost centre (not ticked when
+  cost centres were switched on) that gets one: its booking lines with an event in open periods move from the standard cost centre
+  onto it, after a preview (*N booking lines, income/expenses/deposits*) and a box in the form; closed periods stay. REST
+  `PATCH /event-series/{id}` answers `422` with `moved` until `confirm` is `true`; MCP `update_event_series` with `confirm`
+  ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+- **The income and expenditure account per cost centre follows the moves of event lines (PR5).** Money with an event follows the
+  cost centre of its series: when lines of events move onto another cost centre (switching cost centres on, a series that gets a
+  cost centre, deleting a series), what was paid or received in the period of the move and what is still open move along – before,
+  money paid before the move stayed on the old cost centre. The total and closed periods do not change
+  ([accounting.md](docs/admin/accounting.md#income-and-expenditure-per-cost-centre-follows-the-moves)).
+- **BREAKING (API): more ways of money need `approvals:decide` (PA2)** – for every token, on REST as on MCP, like releasing money
+  (0.40): handing out an advance (`POST /advances`, `create_advance` – offered only with it), writing off the rest of an advance
+  (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), marking a refund as done (`POST /refunds/{id}/done`,
+  `mark_refund_done` – offered only with it), and booking an outgoing line as `refund` or `overpaid` (money paid too much as an
+  advance; `book_outgoing_payment`). Without it: `403`. Booking deposits into the result needed it already (0.42)
+  ([api.md](docs/admin/api.md#parity-of-rest-and-mcp-special-rights)).
+- **BREAKING: the budget of a closed period is locked (P30).** It stays as the period was closed: the dialog *Budget* shows it
+  read only, `PUT /accounting/periods/{id}/budgets` (`save_budgets`) answers `422`, and a cost centre with a budget in a closed
+  period cannot be deleted (its budget would move along). To correct it, reopen the period
+  ([accounting.md](docs/admin/accounting.md#budget)).
+- **Taking over the budget of the previous period counts only the values that change (P31).** It still replaces the whole budget;
+  the dialog appears only when values of the period change or go, lists them as *cost centre / account: old → new* (up to five,
+  the others behind *… and N more*, which opens on a tap) and asks for *Yes, I want to overwrite N values* with N = the values
+  that change. Taking over the same or only new values happens at once. **BREAKING (API):** `POST
+  /accounting/periods/{id}/budgets/copy` (`copy_budgets`) answers `422` with `values` = the values that change and their list
+  `changes`; `replaced` counts the values overwritten
+  ([accounting.md](docs/admin/accounting.md#taking-over-the-budget-of-the-previous-period)).
+
 ## [0.58.0] - 2026-12-05
 
 ### Added
@@ -3200,7 +3258,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.58.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.59.0...develop
+[0.59.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.59.0
 [0.58.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.58.0
 [0.57.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.57.0
 [0.56.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.56.0

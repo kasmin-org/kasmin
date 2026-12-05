@@ -13,6 +13,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Budgets;
+use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -138,9 +139,12 @@ class BudgetCopyTest extends TestCase
         $next->costCenters()->syncWithoutDetaching([$other->id]);
         app(Budgets::class)->save($next, [$this->office->id => -40000, $other->id => 10000], []);
         $this->actAsAdmin();
-        // The dialog names the number of values; without the box nothing changes.
-        Livewire::test(ManagePeriods::class)->mountTableAction('copy_budget', $next)->assertMountedActionModalSee(['already has budget values (2)', 'Yes, I want to overwrite 2 values'])
+        // The dialog lists the values that change (P31) and asks for the box; without it nothing changes.
+        Livewire::test(ManagePeriods::class)->mountTableAction('copy_budget', $next)->assertMountedActionModalSee(['These 2 values change:',
+            'Administration / Planned result: '.Money::format(-40000).' → '.Money::format(-30000), 'Youth group / Planned result: '.Money::format(10000).' → removed',
+            'Yes, I want to overwrite 2 values'])
             ->callMountedTableAction()->assertHasTableActionErrors(['confirm_overwrite']);
+        Livewire::test(ManagePeriods::class)->mountTableAction('copy_budget', $next)->assertMountedActionModalDontSee('more');
         $this->assertSame(['Administration / result' => -40000, 'Youth group / result' => 10000], $this->budget($next));
         // With it, the whole budget is replaced – also the youth group that 2027 did not plan.
         Livewire::test(ManagePeriods::class)->callTableAction('copy_budget', $next, ['confirm_overwrite' => true])->assertHasNoTableActionErrors();
@@ -148,13 +152,43 @@ class BudgetCopyTest extends TestCase
         $this->assertEquals(['from' => '2027', 'from_id' => $this->period->id, 'copied' => 4], AuditEvent::query()->where('action', 'period.budgets_copied')->sole()->meta);
         $this->assertSame(2, AuditEvent::query()->where('action', 'Budget.deleted')->count(), 'every value that goes is in the audit log');
 
-        // The service refuses as well, with the number.
+        // Taking over again changes nothing that is there: at once, without the dialog (only values that change count, P31).
+        Livewire::test(ManagePeriods::class)->callTableAction('copy_budget', $next)->assertHasNoTableActionErrors()->assertNotified('4 budget values taken over from 2027.');
+        $this->assertSame($this->plan2027(), $this->budget($next));
+        // Only new values (none of 2028 changes): at once as well.
+        Budget::query()->where('period_id', $next->id)->where('cost_center_id', $this->office->id)->delete();
+        $this->assertSame([], app(Budgets::class)->changes($next));
+        $this->assertSame(0, app(Budgets::class)->copyFromPrevious($next)['replaced']);
+
+        // The service refuses as well, with the number of the values that change.
+        app(Budgets::class)->save($next, [], [$this->camp->id => [$this->account('Food')->id => 250000]]);
         try {
             app(Budgets::class)->copyFromPrevious($next);
             $this->fail('values were overwritten without being asked');
         } catch (AccountingException $e) {
-            $this->assertStringContainsString('(4)', $e->getMessage());
+            $this->assertSame('Taking over the budget would overwrite values of the period 2028 (1). Confirm that they are to be overwritten.', $e->getMessage());
         }
+    }
+
+    public function test_more_than_five_changes_show_five_and_the_rest_behind_a_tap(): void
+    {
+        // P31 (completed): up to five values directly as "cost centre / account: old → new", the others behind "… and N more"
+        // (a details element that opens on a tap – no hover, it works on the phone); the box counts all that change.
+        $next = app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
+        $accounts = Account::query()->where('type', 'expense')->whereNotIn('name', ['Food', 'Travel'])->orderBy('id')->limit(6)->get();
+        $this->assertCount(6, $accounts);
+        app(Budgets::class)->save($next, [], [$this->camp->id => [$this->account('Food')->id => 210000, $this->account('Travel')->id => 180000]
+            + $accounts->mapWithKeys(fn (Account $a) => [$a->id => 1000])->all()]);
+        // Food changes (2,100.00 → 2,000.00), Travel stays, six accounts go, the income is new: 7 values change.
+        $changes = app(Budgets::class)->changes($next);
+        $this->assertCount(7, $changes);
+        $this->assertContains(['cost_center' => 'Summer camp', 'account' => 'Food', 'old' => 210000, 'new' => 200000], $changes);
+        $this->actAsAdmin();
+        Livewire::test(ManagePeriods::class)->mountTableAction('copy_budget', $next)
+            ->assertMountedActionModalSee(['These 7 values change:', 'Summer camp / Food: '.Money::format(210000).' → '.Money::format(200000), '… and 2 more', 'Yes, I want to overwrite 7 values']);
+        Livewire::test(ManagePeriods::class)->mountTableAction('copy_budget', $next)->assertMountedActionModalSeeHtml('<details><summary class="cursor-pointer underline">… and 2 more</summary><ul class="list-disc ps-5"><li>');
+        Livewire::test(ManagePeriods::class)->callTableAction('copy_budget', $next, ['confirm_overwrite' => true])->assertHasNoTableActionErrors();
+        $this->assertSame($this->plan2027(), $this->budget($next));
     }
 
     public function test_only_cost_centres_active_in_the_period_and_never_into_a_closed_one(): void
@@ -207,11 +241,14 @@ class BudgetCopyTest extends TestCase
         // Values there: 422 with their number, nothing changes.
         app(Budgets::class)->save($next, [$this->office->id => -50000], []);
         $before = $this->budget($next);
-        $this->withToken($token)->postJson($url)->assertUnprocessable()->assertJsonPath('values', 4);
-        $this->withToken($token)->postJson($url, ['confirm_overwrite' => false])->assertUnprocessable()->assertJsonPath('values', 4);
+        // Only the value that changes counts (P31): the administration, −500.00 → −300.00.
+        $change = [['cost_center' => 'Administration', 'account' => null, 'old' => -500, 'new' => -300]];
+        $this->withToken($token)->postJson($url)->assertUnprocessable()->assertJsonPath('values', 1)->assertJsonPath('changes', $change)
+            ->assertJsonPath('message', 'Taking over the budget would overwrite values of the period 2028 (1). Confirm that they are to be overwritten. Send confirm_overwrite true to replace them.');
+        $this->withToken($token)->postJson($url, ['confirm_overwrite' => false])->assertUnprocessable()->assertJsonPath('values', 1);
         $this->assertSame($before, $this->budget($next));
         $this->withToken($token)->postJson($url, ['confirm_overwrite' => true])->assertOk()
-            ->assertJsonPath('from.name', '2027')->assertJsonPath('copied', 4)->assertJsonPath('replaced', 4)
+            ->assertJsonPath('from.name', '2027')->assertJsonPath('copied', 4)->assertJsonPath('replaced', 1)->assertJsonPath('changes', $change)
             ->assertJsonPath('data.0.cost_center.name', 'Administration')->assertJsonPath('data.0.amount', -300);
         $this->assertSame($this->plan2027(), $this->budget($next));
 
@@ -224,6 +261,7 @@ class BudgetCopyTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/accounting/periods/2029/budgets/copy', ['confirm_overwrite' => true])->assertUnprocessable()->assertJsonPath('message', 'The period 2029 is closed. Reopen it first to change anything in it.');
 
         // MCP: the same tool.
+        app(Budgets::class)->save($next, [$this->office->id => -50000], []);
         $mcp = ApiToken::issue($this->admin, 'mcp', ['finance:read', 'finance:write'], mcp: true)['plain'];
         $call = fn (array $arguments) => (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'copy_budgets', 'arguments' => $arguments]])->getContent();

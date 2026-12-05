@@ -487,13 +487,35 @@ Debit and credit stay equal on every account: the bank, the open items and the t
 When the period of the camp of 2028 begins, the deposit goes into the result on *Summer camp*.
 
 **Limits:** lines whose cost centre is not the standard one are left alone. A series not ticked keeps no cost centre: its events
-book on the standard cost centre until you choose one when editing it – the lines booked until then are **not** moved later (book
-a correction by hand if needed). Without an open period (e.g. the year is closed and the next one not created yet) nothing is moved:
+book on the standard cost centre until you choose one when editing it – then its lines in open periods move onto it after a preview
+([below](#a-series-that-gets-a-cost-centre-later)). Without an open period (e.g. the year is closed and the next one not created yet) nothing is moved:
 deposits still deferred then stay on the standard cost centre and go into the result there. The **income and expenditure account
-per cost centre** follows the money, not these moves: what was paid or received before switching on stays on the cost centre it
-was booked on then (the income statement and the statistics show the new one). REST: `GET /accounting/cost-centers/switch-on` (preview, `create` = ids of the series) and
+per cost centre** follows these moves (package 08, PR5): money with an event follows the cost centre of its series – what was paid
+or received in the period of the move, and what is still open and paid later ([below](#income-and-expenditure-per-cost-centre-follows-the-moves)). REST: `GET /accounting/cost-centers/switch-on` (preview, `create` = ids of the series) and
 `POST /accounting/cost-centers/switch-on`, scope `settings:write`; MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`.
 `PATCH /settings` with `use_cost_centers` `true` only works while there is nothing to create or move (otherwise `422`).
+
+### A series that gets a cost centre later
+
+A series without a cost centre – created while cost centres were off and not ticked when they were switched on – books its events
+on the standard cost centre. When it gets one later (*Event series → Edit → Cost centre*, package 08, PR2), Kasmin moves the booking
+lines **with an event of the series** in **open** periods from the standard cost centre onto it, as switching on does: one booking per
+open period (kind *Moved to another cost centre*), deposits still deferred included; lines without an event and closed periods stay.
+The form shows the preview below the field and asks for a box before saving:
+
+```text
+Event series "Alumni weekend" → Edit → Cost centre: "Alumni weekend"
+  This series books on the standard cost centre "General" so far. With the cost centre "Alumni weekend", 1 booking lines of its
+  1 events in open periods move onto it (income 50.00, expenses 0.00, deposits still deferred 0.00). Closed periods stay as they are.
+  [x] Yes, move 1 booking lines onto "Alumni weekend"            ── Save ──►  Income from events / General      +50.00
+                                                                              Income from events / Alumni weekend −50.00
+```
+
+Nothing to move (no line in an open period): saved at once, without the box. The series is locked and read again when saving – a
+double click or two people at once move the lines once; the audit log has `event.series_cost_center_assigned` with the bookings.
+A series that **has** a cost centre and gets another one moves nothing (its lines stay where they were booked). REST: `PATCH
+/event-series/{id}` with `cost_center` answers `422` with the preview (`moved`: `lines`, `income`, `expense`, `deferred`) until
+`confirm` is `true`; MCP `update_event_series` with `confirm`. Scope `events:write`, as for deleting a series.
 
 ### Deleting a series
 
@@ -509,8 +531,8 @@ The dialog shows the number of events and the lines that move with their sums, e
 from "Summer camp" to "Alumni weekend" (income 400.00, expenses 100.00, deposits still deferred 200.00). Closed periods stay as they
 are.* Deleting books one booking per open period (kind *Moved to another cost centre*), as switching on does, and writes the audit
 log. The cost centre of the series stays – with its bookings of closed years and its fund; delete or deactivate it on its own if it
-is no longer needed. The limits of switching on apply here too: without an open period nothing is moved, and the income and expenditure account
-per cost centre keeps money paid before on the cost centre it was booked on. The cost centre of the series the events go into is
+is no longer needed. The limits of switching on apply here too: without an open period nothing is moved; the income and expenditure account
+per cost centre follows the moves (PR5). The cost centre of the series the events go into is
 read when deleting (not when the dialog was opened); if that series was deleted meanwhile, nothing happens and Kasmin asks again.
 
 ```text
@@ -564,8 +586,8 @@ tests of Kasmin.
 
 ## Budget
 
-A budget is the plan of a period: what each cost centre should earn and spend. It books nothing, so it can be changed at any time,
-also in a closed period. Budgets are optional: they are only there while *Use budgets* is on ([below](#use-budgets)).
+A budget is the plan of a period: what each cost centre should earn and spend. It books nothing and can be changed at any time
+while the period is open. Budgets are optional: they are only there while *Use budgets* is on ([below](#use-budgets)).
 *Periods → Budget* plans every cost centre that is active in the period in **one of two ways**:
 
 1. **Planned result** – one amount: income minus costs, so a planned loss is negative. Example: the administration plans −300.00.
@@ -599,6 +621,19 @@ Rules:
   are planned the same way, as one planned result – the sum of both – where one is planned per account and the other with a
   planned result. The planned result of the two together stays the same.
 - An account without bookings can still change its type; as an asset or liability account its budget no longer counts.
+- **A closed period keeps its budget as it was closed** (P30, package 08): *Budget* shows it read only, with the hint *The period
+  2027 is closed: its budget stays as it was closed*, and has no *Save*; REST and MCP (`save_budgets`, `copy_budgets`) answer `422`
+  (*The period 2027 is closed. Reopen it first to change anything in it.*). A cost centre with a budget in a closed period cannot be
+  deleted (its budget would move along). To correct it, reopen the period, change the budget and close it again – the
+  reopening is in the audit log with its reason.
+
+```text
+2027 closed with "Summer camp: planned result 1,500.00"
+   │
+   ├── Budget → change to 1,200.00 ──────────────────► read only, nothing saved (REST/MCP 422)
+   │
+   └── Reopen 2027 (reason "Budget corrected") ──► Budget 1,200.00 ──► close 2027 again
+```
 
 ### Taking over the budget of the previous period
 
@@ -606,9 +641,12 @@ A new period starts with **no budget** – Kasmin never copies one by itself, be
 fits as a start, take it over and change what is different:
 
 - **When creating the period:** tick *Take over the budgets of the previous period* (off by default) in *Periods → New period*.
-- **Later:** *Periods → Budget from previous period* in the row of the period. While the period has **no budget value**, it is taken over
-  at once. When it **has values already**, a dialog names their number and asks for the box *Yes, I want to overwrite X values*;
-  without it nothing changes.
+- **Later:** *Periods → Budget from previous period* in the row of the period. While taking over **overwrites no value** – the period
+  has none, or only gets values where it has none, or has the same ones already –, it is taken over at once. When values of the period
+  **change or go**, a dialog lists them and asks for the box *Yes, I want to overwrite N values*; without it nothing changes
+  (P31, package 08). Only the values that really change count: up to five are listed directly as *cost centre / account: old → new*
+  (*removed* for a value the previous period did not plan); with more, the first five and a line *… and N more* that opens the
+  others on a tap (no hover – it works on the phone as well).
 
 What is taken over: the planned results and the budgets per account of every cost centre that is **active in the new period**, as they
 were planned – per account stays per account. Taking over **replaces the whole budget** of the period: also values the previous period
@@ -624,16 +662,20 @@ Example (the budget of 2027 above, invented numbers):
                Food               2,000.00   Youth group     100.00                Food               2,000.00
                Travel             1,800.00                                         Travel             1,800.00
   Administration  planned result   −300.00                            Administration  planned result   −300.00
-                                             = 2 values  ──► dialog: "The period 2028 already has budget values (2).
-                                                                      Yes, I want to overwrite 2 values" ──► 4 values taken over
+                                             = 2 values change ──► dialog: "These 2 values change:
+                                                                 • Administration / Planned result: −400.00 → −300.00
+                                                                 • Youth group / Planned result: 100.00 → removed
+                                                                 [ ] Yes, I want to overwrite 2 values" ──► 4 values taken over
 ```
 
-The youth group had 100.00 in 2028 and nothing in 2027: after taking over it has no budget. Had 2028 been empty, the four values would
-have been taken over without a dialog.
+The youth group had 100.00 in 2028 and nothing in 2027: after taking over it has no budget. Had 2028 been empty – or had it held only
+*Administration −300.00*, the same value as 2027 –, the four values would have been taken over without a dialog: nothing is
+overwritten. Had 2028 planned eight accounts of the summer camp differently, the dialog would list five of them and *… and 3 more*;
+the box then says *Yes, I want to overwrite 8 values*.
 
 Through REST and MCP the same rule applies: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`) answers **422 with the
-number of values** (`values`) while the period has some and `confirm_overwrite` is not `true`; with it, the answer names `from`,
-`copied` and `replaced`. `POST /accounting/periods` takes `copy_budgets: true` (`create_period`).
+number of values that change** (`values`) and their list (`changes`, see [API](api.md)) while `confirm_overwrite` is not `true`; with it, the
+answer names `from`, `copied`, `replaced` (the values overwritten) and `changes`. `POST /accounting/periods` takes `copy_budgets: true` (`create_period`).
 
 ### Plan and actual
 
@@ -980,6 +1022,24 @@ The last line, *Check (must be 0)*, shows exactly that. Opening bookings are no 
 start. With a **cost centre** chosen, the report shows only the income and expenditure of that cost centre (money is not kept per cost
 centre, so the money and the other receipts and payments are left out).
 
+#### Income and expenditure per cost centre follows the moves
+
+Since package 08 (PR5) **money with an event follows the cost centre of its series**: when the booking lines of events move onto
+another cost centre – cost centres switched on later, a series that gets a cost centre later, a series deleted –, the money of those
+events moves with them in the income and expenditure account per cost centre: what was paid or received in the period of the move,
+and what is still open (an invoice paid after the move counts on the new cost centre). Money without an event (a typed booking of
+the organisation) stays. So the income and expenditure account per cost centre shows the same cost centre as the income statement.
+The total of all cost centres does not change; closed periods stay as they were closed (moves are booked only in open periods).
+
+```text
+ 1 Mar 2027  invoice camp 2027: 400.00 (cost centres off: "General")
+ 4 Mar       paid 300.00; food 100.00 paid in cash
+ 4 Mar       cost centres switched on, "Summer camp" for the series ── the lines move: Income 400.00, Food 100.00
+ 1 Apr       paid 100.00
+ Income and expenditure 2027, cost centre "Summer camp":  Income from events 400.00 (300.00 + 100.00), Food 100.00
+ Income and expenditure 2027, cost centre "General":      only what has no event (e.g. insurance 50.00)
+```
+
 ### Example: one year, two views
 
 A small association, period 1 January – 31 December 2027:
@@ -1054,8 +1114,8 @@ for 2029 paid in cash on 1 April 2027 and the invoice of 400.00 paid on 20 Novem
 ```
 
 Over the years both views come to the same sum (−800.00); they only put it into different years. Chosen with a cost centre, the
-income and expenditure account shows the deposits on the cost centre they were paid on (the one of their series then; a later move
-to another cost centre is no money and does not change it). A refund of a deposit (e.g. the camp house
+income and expenditure account shows the deposits on the cost centre of their series: a move in the period they were paid in takes
+them along (PR5, [above](#income-and-expenditure-per-cost-centre-follows-the-moves)); paid in an earlier period, they stay there. A refund of a deposit (e.g. the camp house
 pays it back after a cancellation) is money that comes back: it reduces the expenditure of the year it comes in.
 
 **Have your tax adviser confirm this treatment** when checking the export (see [Export for the tax adviser](#export-for-the-tax-adviser)):
@@ -1124,8 +1184,20 @@ your organisation needs (see the table above).
   imported after the start): they are added to the opening and settle the camp invoice, not the other open items of the person.
   **Have your tax adviser confirm this treatment** when checking the export (it follows the
   cash principle: income in the year it is received).
-- **Other open items from before the start** (credits, unclear payments, expense claims) are shown as *… from before the start*
-  when they are settled.
+- **Expense claims from before the start (cash basis, package 08, BH3):** a claim with a receipt from before the start that is still
+  owed on the start day and paid out afterwards is **expenditure in the year it is paid**, on the expense account and cost centre of
+  the claim – the same logic as for invoices. The income statement is not changed (the expense belongs to the time before; the
+  opening books what is owed against the general fund). A claim rejected after the start moves no money and shows nowhere.
+
+  ```text
+  10.09.2026  receipt Kim: craft material 61.70 (account Material)            (before the start: not booked)
+  19.10.2026  start of the accounting – opening: Expenses to pay back Kim 61.70 against the general fund
+  05.11.2026  approved (books nothing), paid out 61.70
+  Income and expenditure account 2026/27:  Material 61.70 expenditure   (not "Expenses to pay back from before the start")
+  ```
+
+- **Other open items from before the start** (credits, unclear payments) are shown as *… from before the start* when they are
+  settled.
 - **Open periods** are provisional: the title says so, and bookings can still be added.
 - **VAT** is not part of the accounting of Kasmin.
 

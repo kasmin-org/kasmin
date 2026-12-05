@@ -250,7 +250,9 @@ A transfer the bank sent back (e.g. a wrong IBAN) shows on the statement twice: 
 - **A payout of an expense claim:** *Expense claims → Payout came back* with the reason and the incoming payment of +61.70
   (0.41, see [Expense claims → A payout that came back](expenses.md#a-payout-that-came-back)). Kasmin books the payout back on
   the day the money came back, takes the incoming payment off *Unclear payments*, and the claim is open again – pay it out
-  anew to the right IBAN. The outgoing line keeps confirming the first payout: the money did leave.
+  anew to the right IBAN. The outgoing line keeps confirming the first payout: the money did leave. One transfer for several
+  claims (e.g. one transfer per person) comes back as a whole: all its claims are booked back together, the incoming payment is
+  their sum (package 08).
 - **Anything else** (a refund, an advance): reset the outgoing line if it was matched, then ignore it with the reason
   *returned by the bank*, and ignore the incoming line under *Payments* (*Ignore* books it back from *Unclear payments*;
   that booking is no payout and never confirms a line). Transfer the money again to the right IBAN; the new line confirms
@@ -333,7 +335,8 @@ file); everything after that also works via REST and MCP. IBANs are only shown m
 - `GET /accounting/outgoing-payments/{id}/candidates`: the bookings a line can be matched with, and the suggestion.
 - `POST /accounting/outgoing-payments/{id}/match` (`bookings` = ids; without them the suggestion is confirmed),
   `POST /accounting/outgoing-payments/{id}/book` (`kind` = `account` with `account`, `cost_center`, `text`;
-  `supplier_invoice`; `expense_claims`; `refund`), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) and
+  `supplier_invoice`; `expense_claims`; `refund`; `overpaid` – all but `account` mark money as paid out and need
+  `approvals:decide` as well, package 08), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) and
   `POST /accounting/outgoing-payments/{id}/reset`.
 - `POST /accounting/outgoing-payments/match` matches every open line again; `GET /accounting/outgoing-payments/not-on-statement`
   lists the payouts no line confirms.

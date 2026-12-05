@@ -10,8 +10,10 @@ use App\Models\CostCenter;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Budgets;
 use App\Support\Accounting\Closing;
+use App\Support\Accounting\CostCenters;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
@@ -62,10 +64,53 @@ class BudgetsTest extends TestCase
         $row = collect(app(Reports::class)->costCenters($period)->rows)->first(fn (array $row) => $row[0] === 'Camp');
         $this->assertSame(['Camp', Money::format(200000), Money::format(0), '', Money::format(200000), Money::format(150000), Money::format(50000)], $row);
 
-        // Empty removes the budget; a closed period can still be planned (a budget books nothing).
-        app(Closing::class)->close($period);
-        Livewire::test(ManagePeriods::class)->callTableAction('budget', $period->refresh(), ['c'.$camp->id => '', 'c'.$general->id => '-300.50'])->assertHasNoTableActionErrors();
+        // Empty removes the budget.
+        Livewire::test(ManagePeriods::class)->callTableAction('budget', $period, ['c'.$camp->id => '', 'c'.$general->id => '-300.50'])->assertHasNoTableActionErrors();
         $this->assertSame([$general->id => -30050], app(Budgets::class)->of($period));
+    }
+
+    public function test_the_budget_of_a_closed_period_is_locked(): void
+    {
+        // P30: a closed period keeps its budget as it was closed – not changed by hand, not by REST or MCP, not taken over,
+        // not moved with a deleted cost centre. To correct it, reopen the period.
+        $this->actingAs($this->user);
+        $this->withSession(['two_factor_passed' => true]);
+        $camp = CostCenter::query()->create(['name' => 'Camp', 'carries' => true]);
+        $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $budgets = app(Budgets::class);
+        $budgets->save($period, [$camp->id => 150000]);
+        app(Closing::class)->close($period);
+        $period->refresh();
+
+        try {
+            $budgets->save($period, [$camp->id => 0]);
+            $this->fail('the budget of a closed period was changed');
+        } catch (AccountingException $e) {
+            $this->assertSame('The period 2027 is closed. Reopen it first to change anything in it.', $e->getMessage());
+        }
+        // The dialog shows it read only, with the hint; a request that saves anyway is refused.
+        Livewire::test(ManagePeriods::class)->mountTableAction('budget', $period)
+            ->assertMountedActionModalSee('The period 2027 is closed: its budget stays as it was closed. To correct it, reopen the period.');
+        Livewire::test(ManagePeriods::class)->callTableAction('budget', $period, ['c'.$camp->id => '1.00'])
+            ->assertNotified('The period 2027 is closed. Reopen it first to change anything in it.');
+        $token = ApiToken::issue($this->user, 'test', ['finance:read', 'finance:write'])['plain'];
+        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Camp', 'amount' => 10]]])
+            ->assertUnprocessable()->assertJsonPath('message', 'The period 2027 is closed. Reopen it first to change anything in it.');
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($this->user, 'mcp', ['finance:read', 'finance:write'], mcp: true)['plain'];
+        $answer = (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'save_budgets', 'arguments' => ['period' => '2027', 'budgets' => [['cost_center' => 'Camp', 'amount' => 10]]]]])->getContent();
+        $this->assertStringContainsString('is closed', $answer);
+        $this->assertSame([$camp->id => 150000], $budgets->of($period));
+        // A cost centre with a budget in a closed period is not deleted (its budget would move).
+        $this->assertContains('It has a budget in the closed periods 2027, which stays as it was closed. Reopen them first, or deactivate the cost centre instead of deleting it.',
+            app(CostCenters::class)->whyNotDelete($camp));
+
+        // Reopened, it can be corrected again.
+        app(Periods::class)->reopen($period, 'Budget corrected');
+        $budgets->save($period->refresh(), [$camp->id => 120000]);
+        $this->assertSame([$camp->id => 120000], $budgets->of($period));
+        $this->assertSame([], app(CostCenters::class)->whyNotDelete($camp));
     }
 
     public function test_budgets_via_rest(): void

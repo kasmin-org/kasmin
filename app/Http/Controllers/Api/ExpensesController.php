@@ -91,6 +91,22 @@ class ExpensesController extends ApiController
         return $this->attempt(fn () => app(ExpenseClaims::class)->approve($model, $this->user(), $data['account'] ?? null, $data['cost_center'] ?? null, $data['date'] ?? null));
     }
 
+    /**
+     * Takes back the approval of a claim that is not paid out yet (BH4): the expense is booked the other way round today
+     * (in an open period, else 422) and the claim is submitted again. With the four-eyes principle on, not by the one who
+     * entered it or whose it is (422), as for approving. reason (optional) goes into the audit log. Not for the rest of an
+     * advance (422). As approving, it needs approvals:decide in addition to finance:write.
+     */
+    public function cancelApproval(Request $request, int $claim): JsonResponse
+    {
+        $this->scope('finance:write');
+        ApiContext::requireMoneyRelease('cancelling the approval of an expense claim');
+        $model = ExpenseClaim::query()->findOrFail($claim);
+        $request->validate(['reason' => ['sometimes', 'nullable', 'string', 'max:250']]);
+
+        return $this->attempt(fn () => app(ExpenseClaims::class)->cancelApproval($model, $this->user(), $request->string('reason')->toString()));
+    }
+
     /** Rejects a submitted claim; the reason is mailed to the person. */
     public function reject(Request $request, int $claim): JsonResponse
     {
@@ -153,15 +169,41 @@ class ExpensesController extends ApiController
      * A payout that came back (Q33): the bank did not carry it out or sent the money back. reason (required); payment: the
      * id of the incoming payment with which the money came back (not assigned yet, the same amount, on the bank account
      * of the payout) – needed when the statement shows the payout, it is then taken off Unclear payments. The payout is
-     * booked back, the claim is approved again and can be paid out anew (also to a corrected IBAN). 422 otherwise. Logged.
+     * booked back, the claim is approved again and can be paid out anew (also to a corrected IBAN). 422 otherwise (with claims,
+     * the ids of the claims of the transfer). Logged. One transfer for several claims (BK6): all claims of the line come back
+     * together, payment is their sum; the answer lists them in returned.
      */
     public function returnPayout(Request $request, int $claim): JsonResponse
     {
         $this->scope('finance:write');
         $model = ExpenseClaim::query()->findOrFail($claim);
         $data = $request->validate(['reason' => ['required', 'string', 'max:250'], 'payment' => ['sometimes', 'nullable', 'integer']]);
+        $claims = app(ExpenseClaims::class);
+        $transfer = array_map(fn (ExpenseClaim $c) => $c->id, $claims->transfer($model));
+        try {
+            $claims->returnPayout($model, (string) $data['reason'], $this->user(), isset($data['payment']) ? (int) $data['payment'] : null);
+        } catch (AccountingException $e) {
+            return response()->json(['message' => $e->getMessage(), 'claims' => $transfer], 422);
+        }
 
-        return $this->attempt(fn () => app(ExpenseClaims::class)->returnPayout($model, (string) $data['reason'], $this->user(), isset($data['payment']) ? (int) $data['payment'] : null));
+        // BK6: the claims of the same transfer came back with it.
+        return response()->json(['data' => self::claim($model->refresh()), 'returned' => ExpenseClaim::query()->whereKey($transfer)->orderBy('id')->get()->map(fn (ExpenseClaim $c) => self::claim($c))->values()]);
+    }
+
+    /**
+     * A payout in cash recorded by mistake (BK8): booked the other way round today, the claim is approved again (open). Only
+     * for a payout from a cash account (one from a bank account: POST /expense-claims/{id}/return). With the four-eyes
+     * principle on, not by the person the claim is for or who recorded the payout (422). reason (optional) goes into the audit
+     * log. As paying out, it needs approvals:decide in addition to finance:write.
+     */
+    public function cancelCashPayout(Request $request, int $claim): JsonResponse
+    {
+        $this->scope('finance:write');
+        ApiContext::requireMoneyRelease('cancelling a cash payout of an expense claim');
+        $model = ExpenseClaim::query()->findOrFail($claim);
+        $request->validate(['reason' => ['sometimes', 'nullable', 'string', 'max:250']]);
+
+        return $this->attempt(fn () => app(ExpenseClaims::class)->cancelCashPayout($model, $this->user(), $request->string('reason')->toString()));
     }
 
     /** Advances, newest first; settled true/false and person. In pages. */
@@ -177,10 +219,11 @@ class ExpensesController extends ApiController
         return response()->json(['data' => $page->getCollection()->map(fn (Advance $a) => self::advance($a))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
-    /** Hands out an advance from a bank or cash account (booked at once). */
+    /** Hands out an advance from a bank or cash account (booked at once). Money leaves: also needs approvals:decide (PA2). */
     public function storeAdvance(Request $request): JsonResponse
     {
         $this->scope('finance:write');
+        ApiContext::requireMoneyRelease('handing out an advance');
         $data = $request->validate([
             'person' => ['required', 'string', 'max:40'], 'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000'], 'account' => ['required'],
             'date' => ['required', 'date'], 'purpose' => ['nullable', 'string', 'max:250'],
@@ -221,7 +264,8 @@ class ExpensesController extends ApiController
      * Settles an advance once its receipts are decided (R37): returned is what comes back now (0 if nothing), account where
      * it goes. A rest after that is written off as an expense: write_off_reason (needed then), write_off_account (id or
      * exact name of an expense account; default other expenses) and write_off_cost_center (id or exact name; default the
-     * cost centre of the receipts). Receipts above the advance become an approved expense claim.
+     * cost centre of the receipts). Receipts above the advance become an approved expense claim. Writing off decides about
+     * money (PA2): with write_off_reason it also needs approvals:decide.
      */
     public function settleAdvance(Request $request, int $advance): JsonResponse
     {
@@ -231,6 +275,9 @@ class ExpensesController extends ApiController
             'returned' => ['required', 'numeric', Amount::rule(), 'min:0', 'max:100000'], 'account' => ['nullable'], 'date' => ['required', 'date'],
             'write_off_reason' => ['nullable', 'string', 'max:1000'], 'write_off_account' => ['nullable'], 'write_off_cost_center' => ['nullable'],
         ]);
+        if ($request->filled('write_off_reason')) {
+            ApiContext::requireMoneyRelease('writing off the rest of an advance');
+        }
         $into = isset($data['account']) ? $this->moneyAccount($data['account']) : null;
         $writeOff = filled($data['write_off_reason'] ?? null) ? ['reason' => (string) $data['write_off_reason'],
             'account_id' => $this->expenseAccountRef($data['write_off_account'] ?? null, 'write_off_account'),

@@ -15,7 +15,7 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 |---|---|
 | `people:read` / `people:write` | Personen, Kontaktdaten, die erziehungsberechtigte Person, Mitgliedschaften, Gruppen, Mitgliedsarten und die Werte von Stammdatenfeldern lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden; ob eine Person einen persönlichen Kalender-Link hat / ihn widerrufen; Adressetiketten als PDF (Etiketten der Briefe brauchen zusätzlich `mail:read` oder `finance:read`) |
 | `events:read` / `events:write` | Veranstaltungen, Teilnehmende, Runden, Dokumente, Vorlagen, Wiederholungen, die Adressen der Kalender-Feeds, Listen, Gruppen und Zimmer, Statistik und Dashboard lesen / Veranstaltungen (inkl. Preise und Ratenplan, Absagen), Reihen, Vorlagen, Wiederholungen, Runden und Dokumente anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Gruppen und Zimmer |
-| `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Pauschalen einer Veranstaltung, die Organisationen des Adressbuchs, die Briefe zu Rechnungen und an Organisationen (inkl. PDF) lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Budgets, Buchungen, Berichte, Anzahlungen, Eingangsrechnungen, Anlagen, Zahlungsausgänge des Kontoauszugs) / Einzelrechnungen schreiben (auch an eine Organisation), Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, eine Zahlung auf ein anderes Konto buchen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen, Organisationen des Adressbuchs anlegen, ändern und löschen, diese Briefe als gedruckt markieren; buchen und stornieren, Perioden abschließen und wiedereröffnen, Budgets planen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern, Anzahlungen anhalten und ins Ergebnis buchen, Eingangsrechnungen erfassen, bezahlen und stornieren, Anlagen erfassen, ausscheiden und löschen, Zahlungsausgänge des Kontoauszugs zuordnen und buchen. Geld freigeben (Auslagen freigeben und auszahlen, Eingangsrechnungen bezahlen, auch durch Buchen eines Zahlungsausgangs als ihre Zahlung) braucht zusätzlich `approvals:decide` (0.40), ebenso Anzahlungen ins Ergebnis buchen (0.42) |
+| `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Pauschalen einer Veranstaltung, die Organisationen des Adressbuchs, die Briefe zu Rechnungen und an Organisationen (inkl. PDF) lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Budgets, Buchungen, Berichte, Anzahlungen, Eingangsrechnungen, Anlagen, Zahlungsausgänge des Kontoauszugs) / Einzelrechnungen schreiben (auch an eine Organisation), Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, eine Zahlung auf ein anderes Konto buchen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen, Organisationen des Adressbuchs anlegen, ändern und löschen, diese Briefe als gedruckt markieren; buchen und stornieren, Perioden abschließen und wiedereröffnen, Budgets planen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern, Anzahlungen anhalten und ins Ergebnis buchen, Eingangsrechnungen erfassen, bezahlen und stornieren, Anlagen erfassen, ausscheiden und löschen, Zahlungsausgänge des Kontoauszugs zuordnen und buchen. Geld freigeben (Auslagen freigeben und auszahlen, Eingangsrechnungen bezahlen, auch durch Buchen eines Zahlungsausgangs als ihre Zahlung) braucht zusätzlich `approvals:decide` (0.40), ebenso Anzahlungen ins Ergebnis buchen (0.42), einen Vorschuss ausgeben, seinen Rest ausbuchen, eine Rückzahlung als erledigt markieren und zu viel Überwiesenes als Vorschuss buchen (Paket 08) |
 | `finance:sepa` | SEPA-Dateien (pain.001) für Auszahlungen von Auslagen und Zahlungen an Lieferant:innen, in `sepa_xml` (0.40). Ohne den Scope wird die Auszahlung nur erfasst. Geben Sie ihn nur Tokens, über die ein Mensch bestimmt |
 | `mail:read` / `mail:write` | Mailvorlagen und ihre Versionen, Aussendungen, das Mailprotokoll, unzustellbare Adressen, Absenderprofile und die Briefe zum Drucken (inkl. PDF) lesen / Vorlagen ändern und wiederherstellen, Aussendungen anlegen, vorbereiten und freigeben, Briefe als gedruckt markieren |
 | `automations:read` | Automatisierungen und Läufe lesen, Probeläufe |
@@ -354,7 +354,10 @@ Scopes `events:read` / `events:write`.
 - Veranstaltungsreihen: `GET|POST /event-series` (`name`, `cost_center` = ID oder genauer Name der Kostenstelle, auf die
   ihre Veranstaltungen gebucht werden), `PATCH /event-series/{number}`. Solange Buchhaltung und Kostenstellen verwendet werden,
   legt `POST` ohne `cost_center` eine Kostenstelle mit dem Namen der Reihe an (oder nimmt die mit diesem Namen); `null` wird
-  abgelehnt. Löschen (0.42): `GET /event-series/{number}/deletion` zeigt, was geschieht – `events`, `from` und `to` (die
+  abgelehnt. Bekommt eine Reihe ohne Kostenstelle mit `PATCH` eine (Paket 08), werden ihre Buchungszeilen mit Veranstaltung in offenen
+  Perioden von der Standard-Kostenstelle darauf umgebucht – mit umzubuchenden Zeilen nur mit `confirm` `true`, sonst `422` mit der
+  Vorschau `moved` (`lines`, `income`, `expense`, `deferred`); die Antwort nennt `moved` (`bookings`, `lines`)
+  ([Buchhaltung](accounting.md#eine-reihe-bekommt-später-eine-kostenstelle)). Löschen (0.42): `GET /event-series/{number}/deletion` zeigt, was geschieht – `events`, `from` und `to` (die
   Kostenstellen), `lines`, `income`, `expense`, `deferred` –, `DELETE /event-series/{number}` löscht; beide nehmen `into` = die ID einer
   anderen Reihe, in die ihre Veranstaltungen kommen (ohne: keine Reihe, sie buchen auf die Standard-Kostenstelle). Die Buchungszeilen
   ihrer Veranstaltungen in offenen Perioden werden auf diese Kostenstelle umgebucht (Buchungen der Art `cost_center_move`),
@@ -523,7 +526,8 @@ Scopes `finance:read` / `finance:write`.
   heute; `422`, wenn dieser Tag keine offene Periode hat). Protokolliert als `payment.ignored`. Ein neuer Import des Auszugs
   bringt sie zurück. Die Antwort enthält `id`, `amount`, `paid_on` und `ignored`. MCP: `ignore_payment`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` mit `date` (der Tag der
-  Überweisung, nicht in der Zukunft), `POST /refunds/{number}/keep`, wenn die zahlende Person das Guthaben behält.
+  Überweisung, nicht in der Zukunft; markiert Geld als ausbezahlt: braucht `approvals:decide`, Paket 08), `POST /refunds/{number}/keep`,
+  wenn die zahlende Person das Guthaben behält.
   `credit_of` ist die Person, der das Guthaben gehört, wie bei Zahlungen.
 - `GET /invoice-archive` (`search`, `status`) – die Rechnungen aus dem bisherigen System, nur zum Lesen.
 - Nur in der Verwaltung: der Bankimport aus einer Datei, das Aufteilen einer Zahlung auf mehrere Rechnungen, das Verwenden eines Guthabens für
@@ -583,11 +587,16 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   (ein geplanter Verlust mit Minus); mit `account` (ID, genauer Name oder Kontonummer eines Ertrags- oder Aufwandskontos) setzt es das
   Budget dieses Kontos, z. B. `{"cost_center": "Sommerlager", "account": "Verpflegung", "amount": 2000}`. `0` entfernt eines; was
   nicht angeführt ist, bleibt. Eine Kostenstelle mit Budgets je Konto hat deren Summe als geplantes Ergebnis: ein vorher eingetipptes
-  wird entfernt, ein anderes mit `422` abgelehnt. Auch abgeschlossene Perioden lassen sich planen. MCP: `get_budgets`, `save_budgets`.
+  wird entfernt, ein anderes mit `422` abgelehnt. Eine abgeschlossene Periode behält ihr Budget, wie sie abgeschlossen wurde: `422` (P30; zuerst
+  wiedereröffnen). MCP: `get_budgets`, `save_budgets`.
   `POST /accounting/periods/{id}/budgets/copy` übernimmt das Budget der Periode davor (für die in der Periode aktiven Kostenstellen):
-  sofort, solange die Periode keinen Budget-Wert hat; hat sie welche, nur mit `confirm_overwrite` `true` – ohne antwortet es mit `422`
-  und deren Zahl (`values`), und nichts ändert sich, z. B. `{"message": "The period 2028 already has budget values (2). …",
-  "values": 2}`. Dann wird das ganze Budget der Periode ersetzt; die Antwort ist das Budget mit `from`, `copied` und `replaced`.
+  es ersetzt das ganze Budget der Periode. Sofort, solange das keinen Wert überschreibt; ändern sich Werte der Periode oder fallen sie
+  weg (P31), nur mit `confirm_overwrite` `true` – ohne antwortet es mit `422`, deren Zahl (`values`) und Liste (`changes`:
+  `cost_center`, `account` – `null` für ein geplantes Ergebnis –, `old`, `new` wie im Dialog, `new` `null` für einen Wert, der
+  wegfällt), und nichts ändert sich, z. B. `{"message": "Das Übernehmen würde Budget-Werte der Periode 2028 überschreiben (2). …",
+  "values": 2, "changes": [{"cost_center": "Verwaltung", "account": null, "old": -400, "new": -300}, {"cost_center": "Jugendgruppe",
+  "account": null, "old": 100, "new": null}]}`. Die Antwort ist das Budget mit `from`, `copied`, `replaced` (die überschriebenen Werte)
+  und `changes`.
   Abgelehnt (`422`) bei einer abgeschlossenen Periode, ohne Periode davor oder wenn diese kein Budget für die aktiven Kostenstellen
   hat. MCP: `copy_budgets` (fragen Sie den Menschen, bevor Sie `confirm_overwrite` senden). Solange *Budgets verwenden* aus ist
   (`use_budgets`), antworten diese drei Endpunkte und `GET /accounting/reports/budget` mit **`409`** und dem Grund, und der Bericht
@@ -677,6 +686,10 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
 - `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` und `date` – der Tag der Buchung, ohne Angabe das Datum
   des Belegs bzw. heute, wenn dessen Periode abgeschlossen ist; braucht `approvals:decide`, 0.40), `POST /expense-claims/{id}/reject` mit
   `reason` (geht per Mail an die Person), `POST /expense-claims/{id}/donate` (die Person verzichtet auf die Erstattung).
+- `POST /expense-claims/{id}/cancel-approval` (Paket 08) mit optionalem `reason` (Protokoll): nimmt die Freigabe einer noch nicht
+  ausbezahlten Auslage zurück – der Aufwand wird heute in die Gegenrichtung gebucht, die Auslage ist wieder `submitted`. Es gilt die
+  Vier-Augen-Regel der Freigabe (`422`); nicht für den Rest eines Vorschusses (`422`). Wie das Freigeben braucht es `approvals:decide`.
+  MCP: `cancel_expense_claim_approval`.
 - `POST /expense-claims/pay` mit `claims` (IDs), `account` (ID oder `bank` / `cash`), `date`, `per_person` und `way`
   (0.41): `sepa` (von einem Bankkonto, die Antwort enthält die SEPA-Datei in `sepa_xml`; braucht `finance:sepa`, ohne den Scope
   `403`), `transferred` (von einem Bankkonto, bereits im Online-Banking überwiesen: keine Datei, `date` höchstens heute) oder
@@ -690,9 +703,15 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
   `payment` nötig: die ID des Eingangs, mit dem das Geld zurückkam (nicht zugeordnet, derselbe Betrag, das Bankkonto der
   Auszahlung); er wird von *Ungeklärte Zahlungen* genommen und bleibt mit `match` `returned` (ein neuer Import des Auszugs
   erkennt ihn; zuordnen lässt er sich nicht). Es genügt `finance:write`, wie beim Stornieren einer Zahlung an Lieferant:innen:
-  Damit wird kein Geld freigegeben, die neue Auszahlung braucht wieder `approvals:decide`. MCP: `return_expense_payout`.
+  Damit wird kein Geld freigegeben, die neue Auszahlung braucht wieder `approvals:decide`. Eine Überweisung für mehrere Auslagen
+  (Paket 08): Alle Auslagen der Zeile kommen gemeinsam zurück, `payment` ist ihre Summe; die Antwort nennt sie in `returned`, eine
+  Ablehnung in `claims`. MCP: `return_expense_payout`.
+- `POST /expense-claims/{id}/cancel-cash-payout` (Paket 08) mit optionalem `reason`: eine irrtümlich erfasste **Barauszahlung**
+  wird heute zurückgebucht, die Auslage ist wieder `approved`. Nur für eine Auszahlung von einem Kassakonto (sonst `422` – eine
+  Bankauszahlung ist `/return`); mit Vier-Augen-Prinzip nicht durch die Person, für die die Auslage ist, oder die, die die Auszahlung
+  erfasst hat (`422`). Wie das Auszahlen braucht es `approvals:decide`. MCP: `cancel_cash_payout`.
 - `GET /advances` (`settled`, `person`; jeweils mit `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
-  und `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
+  und `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`; Geld geht hinaus: braucht `approvals:decide`, Paket 08).
 - `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) bucht eine Rückzahlung in Teilen: Der
   Vorschuss bleibt mit dem Rest offen; nie mehr, als offen ist. `reference` (z. B. die Nummer des Kassabelegs) ist je Vorschuss
   eindeutig: Dieselbe Rückzahlung noch einmal gesendet wird einmal gebucht und mit dem Vorschuss beantwortet, wie er ist;
@@ -701,8 +720,8 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
 - `POST /advances/{id}/settle` (`returned` – was jetzt zurückkommt, auch weniger oder 0 –, `account`, `date`). Ein Rest danach
   wird als Aufwand ausgebucht und braucht `write_off_reason`; `write_off_account` und `write_off_cost_center` (ID oder genauer
   Name) sind ohne Angabe *Sonstige Ausgaben* und die Kostenstelle der Belege. Mit eingeschaltetem Vier-Augen-Prinzip darf die
-  Person, der das Token gehört, einen Vorschuss, den sie hat oder ausgegeben hat, nicht ausbuchen (`422`). Belege über dem
-  Vorschuss werden eine freigegebene Auslage.
+  Person, der das Token gehört, einen Vorschuss, den sie hat oder ausgegeben hat, nicht ausbuchen (`422`). Ausbuchen entscheidet über
+  Geld: Mit `write_off_reason` braucht es `approvals:decide` (Paket 08). Belege über dem Vorschuss werden eine freigegebene Auslage.
 - **Fehler korrigieren** (siehe [Fehler korrigieren](correcting-mistakes.md)): `POST /advances/{id}/returns/{entry}/cancel` storniert
   eine irrtümlich erfasste Rückzahlung (`entry`: die `id` in `returns`; MCP `cancel_advance_return`),
   `POST /advances/{id}/write-off/cancel` die Ausbuchung einer Abrechnung (Vier-Augen wie beim Ausbuchen; MCP
@@ -716,7 +735,7 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
   offen, der Vorschuss ist geschlossen (`cancelled_on`; protokolliert als `accounting.advance_cancelled`; sonst `422`). **Zu viel** an eine Person überwiesen:
   `POST /accounting/outgoing-payments/{id}/book` mit `kind` `overpaid`, `person` (öffentliche ID), `bookings` (IDs der Buchungen,
   die zur Zeile gehören, z. B. die Auszahlung; auch leer) und `text` – der Unterschied wird ein Vorschuss an die Person, die Zeile
-  ist zugeordnet.
+  ist zugeordnet; braucht `approvals:decide` (Paket 08).
 
 Beispiel: `POST /expense-claims/pay` mit `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
 
@@ -1051,7 +1070,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Buchhaltung: Kontenplan, Kostenstellen, Fonds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Buchhaltung: Perioden, Schlüssel, Budgets, Abschluss | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `download_receipt` (die Belegdatei), `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
-| Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |
+| Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `cancel_expense_claim_approval`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `cancel_cash_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |
 | Pauschalen einer Veranstaltung | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Adressbuch (Lieferant:innen und Kund:innen), Eingangsrechnungen | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |
 | Anlagen | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
@@ -1187,9 +1206,10 @@ KI-Assistenten ohne `approvals:decide` wird abgelehnt (403), wenn es versucht,
 Ein Token für KI-Assistenten legt außerdem keinen Webhook an, gibt keinem eine neue Adresse oder ein neues Geheimnis und sieht die
 Begründung einer Anmeldesperre nicht (Freitext einer Administratorin oder eines Administrators).
 
-**Geld wird nur mit `approvals:decide` freigegeben** – bei jedem Token (0.40, Q43): `approve_expense_claim`,
-`pay_expense_claims` und `pay_supplier_invoice(s)` werden nur mit `finance:write` **und** `approvals:decide` angeboten und
-erlaubt; `book_outgoing_payment` mit `kind` `supplier_invoice` oder `expense_claims` braucht den Scope ebenso; Anzahlungen ins Ergebnis
+**Geld wird nur mit `approvals:decide` freigegeben** – bei jedem Token (0.40, Q43): `approve_expense_claim` (und die Freigabe zurücknehmen, `cancel_expense_claim_approval`, Paket 08),
+`pay_expense_claims` (und eine Barauszahlung stornieren, `cancel_cash_payout`, Paket 08) und `pay_supplier_invoice(s)` werden nur mit `finance:write` **und** `approvals:decide` angeboten und
+erlaubt; `book_outgoing_payment` mit `kind` `supplier_invoice`, `expense_claims`, `refund` oder `overpaid` braucht den Scope ebenso,
+ebenso `create_advance`, `mark_refund_done` und `settle_advance` mit Ausbuchung (Paket 08, PA2); Anzahlungen ins Ergebnis
 zu buchen ist ebenfalls eine Entscheidung über Geld (0.42): `write_off_deferrals` wird nur damit angeboten, und `cancel_event` mit
 `deposits_into_result` braucht ihn; `assign_flat_rate` macht ohne den Scope eine Auslage, die auf die Freigabe wartet. **SEPA-Dateien brauchen
 `finance:sepa`**, den ein Mensch einem Token beim Erstellen gibt: Ohne den Scope erfasst `pay_expense_claims` von einem Bankkonto nur die
@@ -1284,10 +1304,12 @@ Was mehr braucht als den Scope des Bereichs:
 | Aktion | Scopes für jedes Token | Zusätzlich für ein Token für KI-Assistenten | Seit |
 |---|---|---|---|
 | Auslage freigeben, Auslagen auszahlen, Eingangsrechnungen bezahlen (auch durch Buchen eines Zahlungsausgangs des Kontoauszugs als ihre Zahlung) | `finance:write` **und** `approvals:decide` | – | 0.40 (Q43) |
+| Die Freigabe einer Auslage zurücknehmen (`cancel_expense_claim_approval`), eine Barauszahlung stornieren (`cancel_cash_payout`) – dieselbe Regel wie Freigeben und Auszahlen | `finance:write` **und** `approvals:decide` | – | Paket 08 (BH4, BK8) |
 | Pauschale zuweisen, sofort freigegeben | `finance:write` **und** `approvals:decide` (ohne: die Auslage wartet auf die Freigabe) | – | 0.40 (Q43) |
 | Auslagen als bereits überwiesen oder bar auszahlen (`way` `transferred` / `cash`; ohne `finance:sepa` und ohne `way` wird eine Auszahlung vom Bankkonto als bereits überwiesen erfasst) | `finance:write` **und** `approvals:decide` | – | 0.41 (Q34) |
 | SEPA-Datei (`sepa_xml`) einer Auszahlung oder Zahlung an Lieferant:innen (`way` `sepa`, `sepa` true) | `finance:write`, `approvals:decide` **und** `finance:sepa` (ohne den Scope `403`) | – | 0.40, `way` 0.41 |
-| Zurückgekommene Auszahlung zurückbuchen, Eingang ignorieren, Zahlungsausgang als `overpaid` buchen (die Differenz als Vorschuss) – geben kein Geld frei | `finance:write` | – | 0.41 (Q33, Q27), `overpaid` 0.39 |
+| Zurückgekommene Auszahlung zurückbuchen, Eingang ignorieren – geben kein Geld frei | `finance:write` | – | 0.41 (Q33, Q27) |
+| Vorschuss ausgeben (`POST /advances`, `create_advance`), den Rest eines Vorschusses ausbuchen (`POST /advances/{id}/settle` mit `write_off_reason`, `settle_advance`), eine Rückzahlung als erledigt markieren (`POST /refunds/{id}/done`, `mark_refund_done`, oder ein Zahlungsausgang als `refund` gebucht), zu viel Überwiesenes als Vorschuss buchen (ein Zahlungsausgang als `overpaid` gebucht) – Geld geht hinaus oder wird ausgebucht | `finance:write` **und** `approvals:decide` | – | Paket 08 (PA2) |
 | Anzahlungen ins Ergebnis buchen: beim Absagen einer Veranstaltung (`POST /events/{id}/cancel` mit `deposits_into_result`, MCP `cancel_event`) oder auf der Seite *Anzahlungen* (`POST /accounting/deferrals/{event}/write-off`, MCP `write_off_deferrals`) – eine Entscheidung über Geld, endgültig | `events:write` (Absagen), `finance:write` **und** `approvals:decide` (Absagen ohne Anzahlungen: `events:write`) | – | 0.42 (Q36, PA2) |
 | Kostenstellen nachträglich einschalten (`GET\|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`) – eine globale Einstellung; bucht Zeilen um, kein Geld | `settings:write` (nicht `finance:write`) | – | 0.42 (Q38) |
 | Reihe mit `into` löschen (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – bucht Zeilen auf die neue Kostenstelle um, kein Geld | `events:write` | – | 0.42 (Q45) |

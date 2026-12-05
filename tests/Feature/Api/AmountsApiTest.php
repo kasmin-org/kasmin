@@ -67,7 +67,7 @@ class AmountsApiTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->travelTo('2027-06-15 10:00');
         Settings::set('ai_processing', 'non_confidential');
-        $rest = ApiToken::issue($admin, 'rest', ['finance:read', 'finance:write', 'people:read'])['plain'];
+        $rest = ApiToken::issue($admin, 'rest', ['finance:read', 'finance:write', 'people:read', 'approvals:decide'])['plain']; // an advance needs approvals:decide (PA2)
         $mcp = ApiToken::issue($admin, 'assistant', ['finance:read', 'finance:write', 'people:read'], true)['plain'];
 
         $invoice = ['payer' => $kim->public_id, 'lines' => [['description' => 'Camp', 'amount' => 120.005]]];

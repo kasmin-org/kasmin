@@ -209,8 +209,10 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/expense-claims/pay', [ExpensesController::class, 'pay']);
         Route::post('/expense-claims/{claim}/approve', [ExpensesController::class, 'approve'])->whereNumber('claim');
         Route::post('/expense-claims/{claim}/reject', [ExpensesController::class, 'reject'])->whereNumber('claim');
+        Route::post('/expense-claims/{claim}/cancel-approval', [ExpensesController::class, 'cancelApproval'])->whereNumber('claim'); // BH4
         Route::post('/expense-claims/{claim}/donate', [ExpensesController::class, 'donate'])->whereNumber('claim');
         Route::post('/expense-claims/{claim}/return', [ExpensesController::class, 'returnPayout'])->whereNumber('claim'); // Q33
+        Route::post('/expense-claims/{claim}/cancel-cash-payout', [ExpensesController::class, 'cancelCashPayout'])->whereNumber('claim'); // BK8
         Route::get('/advances', [ExpensesController::class, 'advances']);
         Route::post('/advances', [ExpensesController::class, 'storeAdvance']);
         Route::post('/advances/{advance}/returns', [ExpensesController::class, 'giveBack'])->whereNumber('advance');

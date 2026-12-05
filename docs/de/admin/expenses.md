@@ -234,10 +234,44 @@ Auszahlung bekommt die Person eine Mail.
 Eröffnung: *Offene Auslagen* der Person gegen den Allgemeinen Fonds (siehe
 [Buchhaltung → Start der Buchhaltung](accounting.md#start-der-buchhaltung-die-eröffnung)). Ihr Aufwand gehört zur Zeit davor, darum bucht
 die Freigabe nichts – das Formular sagt das, statt nach *Gebucht am* zu fragen –, die Auszahlung nur die Zahlung, der Verzicht nur die
-Spende, und eine Ablehnung nimmt sie wieder aus der Eröffnung (*Offene Auslagen* an *Allgemeiner Fonds*). Das Auszahlen nimmt für sie
+Spende, und eine Ablehnung nimmt sie wieder aus der Eröffnung (*Offene Auslagen* an *Allgemeiner Fonds*). In der Einnahmen-Ausgaben-Rechnung
+ist so eine Auslage, die nach dem Start ausbezahlt wird, eine Ausgabe ihres Aufwandskontos im Jahr der Auszahlung (Zufluss-Prinzip, Paket 08;
+siehe [Buchhaltung](accounting.md#einnahmen-ausgaben-rechnung-geld-herein-geld-hinaus)). Das Auszahlen nimmt für sie
 auch einen Tag vor dem Start: So eine Auszahlung gehört zur Zeit davor und wird nicht gebucht (führt die Eröffnung die Auslage schon als
 offen, nimmt Kasmin sie wieder heraus). Ein Beleg von vor dem Start,
 der erst nach der Eröffnung eingereicht wird, wird wie üblich gebucht, am Tag der Freigabe.
+
+### Eine Freigabe stornieren
+
+Eine freigegebene Auslage, die **noch nicht ausbezahlt** ist – irrtümlich freigegeben, auf das falsche Konto oder die falsche
+Kostenstelle, oder zweimal für denselben Beleg –, korrigiert **Freigabe stornieren** in ihrer Zeile (Paket 08, BH4):
+
+- der Aufwand wird **heute** in die Gegenrichtung gebucht (*Offene Auslagen* der Person an das Aufwandskonto, in der Kostenstelle der
+  Freigabe; heute braucht eine offene Periode);
+- die Auslage ist wieder **eingereicht**: neu freigeben – auch auf ein anderes Konto, eine andere Kostenstelle oder einen anderen Tag –
+  oder ablehnen;
+- ein Grund ist optional und kommt ins Protokoll (`expense_claim.approval_cancelled` mit der Nummer der Buchung).
+
+Es gilt die Regel der Freigabe: Mit eingeschaltetem [Vier-Augen-Prinzip](#freigabe-durch-eine-zweite-person-vier-augen-prinzip) nicht
+die Person, die die Auslage eingetragen hat, und nicht die, für die sie ist – ihnen zeigt Kasmin den Knopf nicht. Eine Auslage der
+Eröffnung (ein Beleg von vor dem Start) hat bei der Freigabe nichts gebucht, darum wird nichts zurückgebucht; sie ist nur wieder
+eingereicht. Nicht angeboten bei einer ausbezahlten Auslage (siehe [Eine Auszahlung kam zurück](#eine-auszahlung-kam-zurück-rückläufer)
+und [Eine Barauszahlung irrtümlich erfasst](#eine-barauszahlung-irrtümlich-erfasst)), bei einer gespendeten und beim Rest eines
+Vorschusses (er kommt aus der Abrechnung). Ein Doppelklick oder zwei Personen gleichzeitig stornieren einmal: Die Auslage wird gesperrt
+und neu geprüft.
+
+```text
+ 2. Juli  Beleg Kim, Bastelmaterial 61,70
+14. Juli  Freigeben auf „Material“      Material 61,70 / Offene Auslagen (Kim) 61,70     freigegeben
+15. Juli  Freigabe stornieren („falsches Konto“)
+          heute gebucht                 Offene Auslagen (Kim) 61,70 / Material 61,70     eingereicht
+15. Juli  Freigeben auf „Verpflegung“   Verpflegung 61,70 / Offene Auslagen (Kim) 61,70  freigegeben
+          ─────────────────────────────────────────────────────────────────────────────
+          Material 0,00, Verpflegung 61,70, Kim bekommt 61,70
+```
+
+Über REST `POST /expense-claims/{id}/cancel-approval` mit optionalem `reason`, über MCP `cancel_expense_claim_approval`. Wie das
+Freigeben braucht es für jeden Token `approvals:decide` zusätzlich zu `finance:write`.
 
 ## 6. Auszahlen
 
@@ -308,11 +342,62 @@ mit dem Auszug:
 12. Juli  neu ausbezahlt (neue IBAN)  −61,70       0,00        → der nächste Auszug bestätigt sie
 ```
 
-Über REST `POST /expense-claims/{id}/return` mit `reason` und `payment`, über MCP `return_expense_payout`. Eine Auszahlung
+**Eine Überweisung für mehrere Auslagen** (Paket 08, BK6) – *Eine Überweisung je Person* in der SEPA-Datei, oder eine Zeile des
+Kontoauszugs, die für mehrere Auslagen gebucht oder zugeordnet ist: Die Bank schickt die ganze Überweisung zurück, darum bucht der
+*Rückläufer* bei einer dieser Auslagen **alle** gemeinsam zurück, und das zurückgekommene Geld ist **ihre Summe**. Der Dialog nennt die
+Auslagen der Überweisung und die Summe und bietet nur Eingänge über die Summe an; jede Auslage ist wieder freigegeben, jede Person bekommt
+die Mail, und das Protokoll nennt die Auslagen, die gemeinsam zurückkamen. Eine Zeile des Kontoauszugs, die auch andere Buchungen
+bestätigt (z. B. eine Auszahlung und Bankspesen), ist keine Überweisung nur von Auslagen: Der *Rückläufer* wird abgelehnt, bis die Zeile
+zurückgesetzt ist (*Buchhaltung → Zahlungsausgänge*).
+
+```text
+                                    Bank      Offene Auslagen (Kim)   Ungeklärte Zahlungen
+ 1. Juli  Klebstoff 10,00 + Klebeband 5,00, eine Überweisung je Person
+          Auszahlungen (SEPA-Datei)  −15,00       0,00
+ 2. Juli  Auszug −15,00 beiden Auszahlungen zugeordnet
+ 6. Juli  Auszug +15,00 importiert   +15,00                              15,00 wartet
+ 7. Juli  Rückläufer (bei „Klebeband“, Konto aufgelöst):
+          beide Auszahlungen zurück  +15,00      15,00 wieder offen (10,00 + 5,00)
+          Eingang herausgenommen     −15,00                               0,00
+          ──────────────────────────────────────────────────────────────────────────
+          Stand                      −15,00 = Auszug (−15,00 + 15,00)     0,00
+```
+
+Über REST `POST /expense-claims/{id}/return` mit `reason` und `payment` (die Antwort nennt die zurückgekommenen Auslagen in
+`returned`), über MCP `return_expense_payout`. Eine Auszahlung
 von vor dem Start der Buchhaltung ist nicht gebucht: Es gibt nichts zurückzubuchen. Eine **Barauszahlung** (von einem
 Kassakonto) kann nicht von der Bank zurückkommen: Der *Rückläufer* wird nicht angeboten und abgelehnt (REST/MCP `422`); eine
-irrtümlich erfasste Barauszahlung wird mit einer Gegenbuchung korrigiert, siehe [Fehler korrigieren](correcting-mistakes.md). Eine Auslage, die versehentlich
+irrtümlich erfasste Barauszahlung wird storniert, siehe [unten](#eine-barauszahlung-irrtümlich-erfasst). Eine Auslage, die versehentlich
 zweimal ausbezahlt wurde, ist kein Rückläufer: siehe [Fehler korrigieren](correcting-mistakes.md).
+
+### Eine Barauszahlung irrtümlich erfasst
+
+Eine Auslage wurde als **bar ausbezahlt** markiert, das Geld aber nie übergeben – die falsche Auslage angehakt, oder die Person war
+nicht da. **Barauszahlung stornieren** in der Zeile der ausbezahlten Auslage (Paket 08, BK8):
+
+- die Auszahlung wird **heute** in die Gegenrichtung gebucht (*Kassa* an *Offene Auslagen* der Person; heute braucht eine offene
+  Periode) – die Kassa in Kasmin hat das Geld wieder, wie die echte;
+- die Auslage ist wieder **freigegeben**: offen, zum neuen Auszahlen (bar oder per Bank) oder als Spende;
+- ein Grund ist optional und kommt ins Protokoll (`expense_claim.cash_payout_cancelled` mit der Nummer der Buchung).
+
+Nur für eine Auszahlung von einem **Kassakonto**: Eine von einem Bankkonto, die nicht stattgefunden hat, ist ein
+[Rückläufer](#eine-auszahlung-kam-zurück-rückläufer). Wie das Auszahlen gibt es Geld frei: Mit eingeschaltetem
+[Vier-Augen-Prinzip](#freigabe-durch-eine-zweite-person-vier-augen-prinzip) storniert eine **zweite Person** – nicht die Person, für
+die die Auslage ist, und nicht die, die die Auszahlung erfasst hat (niemand macht die eigene Auszahlung rückgängig und zahlt sie sich
+noch einmal aus); ihnen zeigt Kasmin den Knopf nicht. Ein Doppelklick oder zwei Personen gleichzeitig stornieren einmal: Die Auslage
+wird gesperrt und neu geprüft. Eine Auszahlung von vor dem Start der Buchhaltung ist nicht gebucht: abgelehnt.
+
+```text
+14. Juli  Auszahlen, bar (Toni)        Offene Auslagen (Kim) 40,00 / Kassa 40,00     ausbezahlt
+15. Juli  Barauszahlung stornieren (Bo, „Kim war nicht da“)
+          heute gebucht                Kassa 40,00 / Offene Auslagen (Kim) 40,00     freigegeben
+20. Juli  Auszahlen, bar (Toni)        Offene Auslagen (Kim) 40,00 / Kassa 40,00     ausbezahlt
+          ──────────────────────────────────────────────────────────────────────────
+          die Kassa zählt −40,00 einmal, Kim bekommt 0,00
+```
+
+Über REST `POST /expense-claims/{id}/cancel-cash-payout` mit optionalem `reason`, über MCP `cancel_cash_payout`. Wie das Auszahlen
+braucht es für jeden Token `approvals:decide` zusätzlich zu `finance:write`.
 
 ## 7. Verzicht als Spende
 
@@ -443,6 +528,12 @@ Seit 0.40 entscheidet dasselbe Token auf beiden Wegen gleich:
 - **Freigeben und Auszahlen gibt Geld frei** und braucht bei jedem Token zusätzlich zu `finance:write` den Scope
   `approvals:decide` (Q43). Eine Pauschale, die ein Token ohne ihn zuweist, wird eine Auslage, die auf die Freigabe in der
   Verwaltung wartet.
+- **Einen Vorschuss ausgeben und seinen Rest ausbuchen** braucht ebenso `approvals:decide` (Paket 08, PA2): Geld geht hinaus oder wird
+  als Aufwand ausgebucht. Ebenso eine Zeile des Kontoauszugs als zu viel überwiesen (ein Vorschuss) oder als Rückzahlung buchen und eine
+  Rückzahlung als erledigt markieren. Eine Rückzahlung erfassen und ohne Ausbuchung abrechnen braucht nur `finance:write`. Beispiel: Ein
+  Token nur mit `finance:write` bekommt für `POST /advances` `403` (*Releasing money needs the scope approvals:decide in addition to
+  finance:write: handing out an advance.*); `settle_advance` mit `returned` 20,00 und ohne Rest geht, mit Rest und `write_off_reason`
+  wird es abgelehnt.
 - **Die SEPA-Datei** einer Auszahlung von einem Bankkonto kommt nur in `sepa_xml` zurück, wenn das Token `finance:sepa` hat,
   den ein Mensch beim Erstellen vergibt (`way` `sepa`, 0.41: ohne ihn `403`). Ohne ihn und ohne `way` wird eine Auszahlung von
   einem Bankkonto als *bereits überwiesen* erfasst (ein Mensch hat sie im Online-Banking bezahlt; ein Tag bis heute, 0.41) – eine

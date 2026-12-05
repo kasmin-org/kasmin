@@ -505,15 +505,39 @@ Soll und Haben bleiben auf jedem Konto gleich: Bank, offene Posten und das Gesam
 Beginnt die Periode des Lagers 2028, geht die Anzahlung auf *Sommerlager* ins Ergebnis.
 
 **Grenzen:** Zeilen, deren Kostenstelle nicht die Standard-Kostenstelle ist, bleiben unberührt. Eine nicht angehakte Reihe bekommt
-keine Kostenstelle: Ihre Veranstaltungen buchen auf die Standard-Kostenstelle, bis Sie beim Bearbeiten eine wählen – die bis dahin
-gebuchten Zeilen werden später **nicht** umgebucht (bei Bedarf von Hand korrigieren). Ohne offene Periode (z. B. das Jahr ist
+keine Kostenstelle: Ihre Veranstaltungen buchen auf die Standard-Kostenstelle, bis Sie beim Bearbeiten eine wählen – dann werden ihre
+Zeilen in offenen Perioden nach einer Vorschau darauf umgebucht ([unten](#eine-reihe-bekommt-später-eine-kostenstelle)). Ohne offene Periode (z. B. das Jahr ist
 abgeschlossen und das nächste noch nicht angelegt) wird nichts umgebucht: Noch abgegrenzte Anzahlungen bleiben dann auf der
-Standard-Kostenstelle und gehen dort ins Ergebnis. Die **Einnahmen-Ausgaben-Rechnung je Kostenstelle** folgt dem Geld, nicht diesen
-Umbuchungen: Was vor dem Einschalten bezahlt oder eingenommen wurde, bleibt auf der Kostenstelle, auf der es damals gebucht wurde
-(die Erfolgsrechnung und die Statistik zeigen die neue). REST: `GET /accounting/cost-centers/switch-on`
+Standard-Kostenstelle und gehen dort ins Ergebnis. Die **Einnahmen-Ausgaben-Rechnung je Kostenstelle** folgt diesen Umbuchungen
+(Paket 08, PR5): Geld mit Veranstaltung folgt der Kostenstelle ihrer Reihe – was in der Periode der Umbuchung bezahlt oder eingenommen
+wurde und was noch offen ist und später bezahlt wird ([unten](#einnahmen-ausgaben-je-kostenstelle-folgt-den-umbuchungen)). REST: `GET /accounting/cost-centers/switch-on`
 (Vorschau, `create` = IDs der Reihen) und `POST /accounting/cost-centers/switch-on`, Scope `settings:write`; MCP
 `cost_centers_switch_on_preview`, `switch_on_cost_centers`. `PATCH /settings` mit `use_cost_centers` `true` geht nur, solange nichts
 anzulegen oder umzubuchen ist (sonst `422`).
+
+### Eine Reihe bekommt später eine Kostenstelle
+
+Eine Reihe ohne Kostenstelle – angelegt, als Kostenstellen aus waren, und beim Einschalten nicht angehakt – bucht ihre Veranstaltungen auf
+die Standard-Kostenstelle. Bekommt sie später eine (*Veranstaltungsreihen → Bearbeiten → Kostenstelle*, Paket 08, PR2), bucht Kasmin die
+Buchungszeilen **mit einer Veranstaltung der Reihe** in **offenen** Perioden von der Standard-Kostenstelle darauf um, wie beim Einschalten:
+eine Buchung je offener Periode (Art *Auf andere Kostenstelle umgebucht*), noch abgegrenzte Anzahlungen eingeschlossen; Zeilen ohne
+Veranstaltung und abgeschlossene Perioden bleiben. Das Formular zeigt die Vorschau unter dem Feld und verlangt vor dem Speichern ein
+Häkchen:
+
+```text
+Veranstaltungsreihe „Ehemaligentreffen“ → Bearbeiten → Kostenstelle: „Ehemaligentreffen“
+  Diese Reihe bucht bisher auf die Standard-Kostenstelle „Allgemein“. Mit der Kostenstelle „Ehemaligentreffen“ werden 1 Buchungszeilen
+  ihrer 1 Veranstaltungen in offenen Perioden darauf umgebucht (Erträge 50,00, Aufwände 0,00, noch abgegrenzte Anzahlungen 0,00).
+  [x] Ja, 1 Buchungszeilen auf „Ehemaligentreffen“ umbuchen     ── Speichern ──►  Einnahmen aus Veranst. / Allgemein          +50,00
+                                                                                  Einnahmen aus Veranst. / Ehemaligentreffen  −50,00
+```
+
+Nichts umzubuchen (keine Zeile in einer offenen Periode): sofort gespeichert, ohne Häkchen. Die Reihe wird beim Speichern gesperrt und neu
+gelesen – ein Doppelklick oder zwei Personen gleichzeitig buchen die Zeilen einmal um; das Protokoll hat
+`event.series_cost_center_assigned` mit den Buchungen. Eine Reihe, die **schon** eine Kostenstelle hat und eine andere bekommt, bucht nichts
+um (ihre Zeilen bleiben, wo sie gebucht wurden). REST: `PATCH /event-series/{id}` mit `cost_center` antwortet mit `422` und der Vorschau
+(`moved`: `lines`, `income`, `expense`, `deferred`), bis `confirm` `true` ist; MCP `update_event_series` mit `confirm`. Scope
+`events:write`, wie beim Löschen einer Reihe.
 
 ### Eine Reihe löschen
 
@@ -531,8 +555,8 @@ werden 3 Buchungszeilen von „Sommerlager“ auf „Ehemaligentreffen“ umgebu
 Anzahlungen 200,00). Abgeschlossene Perioden bleiben unverändert.* Das Löschen bucht wie das Einschalten eine Buchung je offene Periode
 (Art *Auf andere Kostenstelle umgebucht*) und schreibt das Änderungsprotokoll. Die Kostenstelle der Reihe bleibt – mit ihren Buchungen
 abgeschlossener Jahre und ihrem Fonds; löschen oder deaktivieren Sie sie eigens, wenn sie nicht mehr gebraucht wird. Die Grenzen des
-Einschaltens gelten auch hier: Ohne offene Periode wird nichts umgebucht, und die Einnahmen-Ausgaben-Rechnung je Kostenstelle lässt
-vorher bezahltes Geld auf der Kostenstelle, auf der es gebucht wurde. Die Kostenstelle der Reihe, in die die Veranstaltungen wechseln,
+Einschaltens gelten auch hier: Ohne offene Periode wird nichts umgebucht; die Einnahmen-Ausgaben-Rechnung je Kostenstelle folgt den
+Umbuchungen (PR5). Die Kostenstelle der Reihe, in die die Veranstaltungen wechseln,
 gilt so, wie sie beim Löschen ist (nicht beim Öffnen des Dialogs); wurde diese Reihe inzwischen gelöscht, geschieht nichts und Kasmin
 fragt neu.
 
@@ -588,8 +612,8 @@ Tests von Kasmin.
 
 ## Budget
 
-Ein Budget ist der Plan einer Periode: was jede Kostenstelle einnehmen und ausgeben soll. Es bucht nichts, darum lässt es sich jederzeit
-ändern, auch in einer abgeschlossenen Periode. Budgets sind optional: Es gibt sie nur, solange *Budgets verwenden* eingeschaltet ist
+Ein Budget ist der Plan einer Periode: was jede Kostenstelle einnehmen und ausgeben soll. Es bucht nichts und lässt sich jederzeit
+ändern, solange die Periode offen ist. Budgets sind optional: Es gibt sie nur, solange *Budgets verwenden* eingeschaltet ist
 ([unten](#budgets-verwenden)). *Buchungsperioden → Budget* plant jede Kostenstelle, die in der Periode aktiv ist, auf
 **eine von zwei Arten**:
 
@@ -628,6 +652,19 @@ Regeln:
   wo beide gleich geplant sind, als ein geplantes Ergebnis – die Summe beider –, wo eine je Konto und die andere mit einem geplanten
   Ergebnis geplant ist. Das geplante Ergebnis beider zusammen bleibt gleich.
 - Ein Konto ohne Buchungen kann seine Art noch ändern; als Vermögens- oder Schuldenkonto zählt sein Budget nicht mehr.
+- **Eine abgeschlossene Periode behält ihr Budget so, wie sie abgeschlossen wurde** (P30, Paket 08): *Budget* zeigt es nur zum Lesen,
+  mit dem Hinweis *Die Periode 2027 ist abgeschlossen: Ihr Budget bleibt so, wie es abgeschlossen wurde*, und ohne *Speichern*; REST
+  und MCP (`save_budgets`, `copy_budgets`) antworten mit `422` (*Die Periode 2027 ist abgeschlossen. …*). Eine Kostenstelle mit einem
+  Budget in einer abgeschlossenen Periode lässt sich nicht löschen (ihr Budget würde mitwandern). Zum Korrigieren die Periode
+  wiedereröffnen, das Budget ändern und sie wieder abschließen – das Wiedereröffnen steht mit Grund im Protokoll.
+
+```text
+2027 abgeschlossen mit „Sommerlager: geplantes Ergebnis 1.500,00“
+   │
+   ├── Budget → auf 1.200,00 ändern ──────────────────► nur lesbar, nichts gespeichert (REST/MCP 422)
+   │
+   └── 2027 wiedereröffnen (Grund „Budget korrigiert“) ──► Budget 1.200,00 ──► 2027 wieder abschließen
+```
 
 ### Budget der vorigen Periode übernehmen
 
@@ -635,9 +672,12 @@ Eine neue Periode beginnt **ohne Budget** – Kasmin übernimmt keines von selbs
 ist. Wenn er als Ausgangspunkt passt, übernehmen Sie ihn und ändern, was anders ist:
 
 - **Beim Anlegen der Periode:** *Budgets der vorigen Periode übernehmen* ankreuzen (Standard: aus) unter *Buchungsperioden → Neue Periode*.
-- **Später:** *Buchungsperioden → Budget aus voriger Periode* in der Zeile der Periode. Solange die Periode **keinen Budget-Wert** hat, wird
-  sofort übernommen. **Hat sie schon Werte,** nennt ein Dialog deren Anzahl und verlangt das Häkchen *Ja, ich will X Werte überschreiben*;
-  ohne es ändert sich nichts.
+- **Später:** *Buchungsperioden → Budget aus voriger Periode* in der Zeile der Periode. Solange das Übernehmen **keinen Wert
+  überschreibt** – die Periode hat keinen, bekommt nur Werte, wo sie keine hat, oder hat schon dieselben –, wird sofort übernommen.
+  **Ändern sich Werte der Periode oder fallen sie weg,** listet ein Dialog sie auf und verlangt das Häkchen *Ja, ich will N Werte
+  überschreiben*; ohne es ändert sich nichts (P31, Paket 08). Es zählen nur die Werte, die sich wirklich ändern: bis zu fünf stehen direkt
+  als *Kostenstelle / Konto: alt → neu* da (*entfällt* für einen Wert, den die vorige Periode nicht geplant hat); bei mehr die ersten fünf
+  und eine Zeile *… und N weitere*, die die übrigen mit einem Tippen aufklappt (kein Darüberfahren – das geht auch am Handy).
 
 Übernommen werden die geplanten Ergebnisse und die Budgets je Konto jeder Kostenstelle, die **in der neuen Periode aktiv ist**, so wie
 sie geplant waren – je Konto bleibt je Konto. Das Übernehmen **ersetzt das ganze Budget** der Periode: Auch Werte, die die vorige Periode
@@ -653,16 +693,20 @@ Beispiel (das Budget 2027 von oben, erfundene Zahlen):
                Verpflegung                   2.000,00   Jugendgruppe 100,00                 Verpflegung            2.000,00
                Fahrtkosten                   1.800,00                                       Fahrtkosten            1.800,00
   Verwaltung   geplantes Ergebnis             −300,00                          Verwaltung   geplantes Ergebnis      −300,00
-                                                        = 2 Werte ──► Dialog: „Die Periode 2028 hat schon Budget-Werte (2).
-                                                                       Ja, ich will 2 Werte überschreiben“ ──► 4 Werte übernommen
+                                                        = 2 Werte ändern sich ──► Dialog: „Diese 2 Werte ändern sich:
+                                                                   • Verwaltung / Geplantes Ergebnis: −400,00 → −300,00
+                                                                   • Jugendgruppe / Geplantes Ergebnis: 100,00 → entfällt
+                                                                   [ ] Ja, ich will 2 Werte überschreiben“ ──► 4 Werte übernommen
 ```
 
-Die Jugendgruppe hatte 2028 100,00 und 2027 nichts: Nach dem Übernehmen hat sie kein Budget. Wäre 2028 leer gewesen, wären die vier
-Werte ohne Dialog übernommen worden.
+Die Jugendgruppe hatte 2028 100,00 und 2027 nichts: Nach dem Übernehmen hat sie kein Budget. Wäre 2028 leer gewesen – oder hätte es nur
+*Verwaltung −300,00* gehabt, denselben Wert wie 2027 –, wären die vier Werte ohne Dialog übernommen worden: Nichts wird überschrieben.
+Hätte 2028 acht Konten des Sommerlagers anders geplant, zeigte der Dialog fünf davon und *… und 3 weitere*; das Häkchen lautet dann
+*Ja, ich will 8 Werte überschreiben*.
 
 Über REST und MCP gilt dieselbe Regel: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`) antwortet **422 mit der Zahl der
-Werte** (`values`), solange die Periode welche hat und `confirm_overwrite` nicht `true` ist; mit ihm nennt die Antwort `from`, `copied`
-und `replaced`. `POST /accounting/periods` nimmt `copy_budgets: true` (`create_period`).
+Werte, die sich ändern** (`values`), und ihrer Liste (`changes`, siehe [API](api.md)), solange `confirm_overwrite` nicht `true` ist; mit ihm nennt
+die Antwort `from`, `copied`, `replaced` (die überschriebenen Werte) und `changes`. `POST /accounting/periods` nimmt `copy_budgets: true` (`create_period`).
 
 ### Plan und Ist
 
@@ -1012,6 +1056,25 @@ Die letzte Zeile, *Kontrolle (muss 0 sein)*, zeigt genau das. Eröffnungsbuchung
 Anfang. Mit einer gewählten **Kostenstelle** zeigt der Bericht nur die Einnahmen und Ausgaben dieser Kostenstelle (Geld wird nicht je
 Kostenstelle geführt, darum fehlen Geldbestand und sonstige Ein- und Auszahlungen).
 
+#### Einnahmen-Ausgaben je Kostenstelle folgt den Umbuchungen
+
+Seit Paket 08 (PR5) **folgt Geld mit Veranstaltung der Kostenstelle ihrer Reihe**: Werden Buchungszeilen von Veranstaltungen auf eine andere
+Kostenstelle umgebucht – Kostenstellen nachträglich eingeschaltet, eine Reihe bekommt später eine Kostenstelle, eine Reihe gelöscht –,
+wandert das Geld dieser Veranstaltungen in der Einnahmen-Ausgaben-Rechnung je Kostenstelle mit: was in der Periode der Umbuchung bezahlt
+oder eingenommen wurde, und was noch offen ist (eine Rechnung, die nach der Umbuchung bezahlt wird, zählt auf der neuen Kostenstelle).
+Geld ohne Veranstaltung (eine eingegebene Buchung des Vereins) bleibt. So zeigt die Einnahmen-Ausgaben-Rechnung je Kostenstelle dieselbe
+Kostenstelle wie die Erfolgsrechnung. Die Summe aller Kostenstellen ändert sich nicht; abgeschlossene Perioden bleiben, wie sie
+abgeschlossen wurden (Umbuchungen gibt es nur in offenen Perioden).
+
+```text
+ 1. März 2027  Rechnung Lager 2027: 400,00 (Kostenstellen aus: „Allgemein“)
+ 4. März       300,00 bezahlt; Verpflegung 100,00 bar bezahlt
+ 4. März       Kostenstellen eingeschaltet, „Sommerlager“ für die Reihe ── die Zeilen wandern: Erträge 400,00, Verpflegung 100,00
+ 1. April      100,00 bezahlt
+ Einnahmen-Ausgaben 2027, Kostenstelle „Sommerlager“:  Einnahmen aus Veranstaltungen 400,00 (300,00 + 100,00), Verpflegung 100,00
+ Einnahmen-Ausgaben 2027, Kostenstelle „Allgemein“:    nur, was keine Veranstaltung hat (z. B. Versicherung 50,00)
+```
+
 ### Beispiel: ein Jahr, zwei Sichten
 
 Ein kleiner Verein, Periode 1. Jänner bis 31. Dezember 2027:
@@ -1087,8 +1150,9 @@ dazu 200,00 Verpflegung für 2029, am 1. April 2027 bar bezahlt, und die Rechnun
 ```
 
 Über die Jahre ergeben beide Sichten dieselbe Summe (−800,00); sie legen sie nur in verschiedene Jahre. Mit einer Kostenstelle gewählt,
-zeigt die Einnahmen-Ausgaben-Rechnung die Anzahlungen auf der Kostenstelle, auf der sie bezahlt wurden (damals die ihrer Reihe; eine
-spätere Umbuchung auf eine andere Kostenstelle ist kein Geld und ändert das nicht). Eine Rückzahlung einer Anzahlung (z. B. zahlt das
+zeigt die Einnahmen-Ausgaben-Rechnung die Anzahlungen auf der Kostenstelle ihrer Reihe: Eine Umbuchung in der Periode, in der sie bezahlt
+wurden, nimmt sie mit (PR5, [oben](#einnahmen-ausgaben-je-kostenstelle-folgt-den-umbuchungen)); in einer früheren Periode bezahlt, bleiben
+sie dort. Eine Rückzahlung einer Anzahlung (z. B. zahlt das
 Lagerhaus sie nach einer Absage zurück) ist Geld, das zurückkommt: Sie vermindert die Ausgaben des Jahres, in dem sie eingeht.
 
 **Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn sie den Export prüft (siehe
@@ -1160,8 +1224,21 @@ Organisation braucht (siehe Tabelle oben).
   ein alter Kontoauszug, nach dem Start importiert): Sie kommen in die Eröffnung und gleichen die Lagerrechnung aus, nicht die anderen
   offenen Posten der Person. **Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn
   sie den Export prüft (sie folgt dem Zufluss-Prinzip: Einnahme im Jahr des Zuflusses).
-- **Andere offene Posten aus der Zeit vor dem Start** (Guthaben, ungeklärte Zahlungen, Auslagen) erscheinen beim Ausgleich als *… aus
-  der Zeit vor dem Start*.
+- **Auslagen aus der Zeit vor dem Start (Zufluss-Prinzip, Paket 08, BH3):** Eine Auslage mit einem Beleg von vor dem Start, die am
+  Starttag noch offen ist und danach ausbezahlt wird, ist eine **Ausgabe in dem Jahr, in dem sie ausbezahlt wird** – auf dem
+  Aufwandskonto und der Kostenstelle der Auslage, wie bei Rechnungen. Die Erfolgsrechnung ändert sich nicht (der Aufwand gehört in die
+  Zeit davor; die Eröffnung bucht das Geschuldete gegen den Allgemeinen Fonds). Eine nach dem Start abgelehnte Auslage bewegt kein Geld
+  und erscheint nirgends.
+
+  ```text
+  10.09.2026  Beleg Kim: Bastelmaterial 61,70 (Konto Material)                (vor dem Start: nicht gebucht)
+  19.10.2026  Start der Buchhaltung – Eröffnung: Offene Auslagen Kim 61,70 gegen den Allgemeinen Fonds
+  05.11.2026  freigegeben (bucht nichts), ausbezahlt 61,70
+  Einnahmen-Ausgaben-Rechnung 2026/27:  Material 61,70 Ausgabe   (nicht „Offene Auslagen aus der Zeit vor dem Start“)
+  ```
+
+- **Andere offene Posten aus der Zeit vor dem Start** (Guthaben, ungeklärte Zahlungen) erscheinen beim Ausgleich als *… aus der Zeit vor
+  dem Start*.
 - **Offene Perioden** sind vorläufig: Der Titel sagt es, und es können noch Buchungen dazukommen.
 - Die **Umsatzsteuer** ist nicht Teil der Buchhaltung von Kasmin.
 

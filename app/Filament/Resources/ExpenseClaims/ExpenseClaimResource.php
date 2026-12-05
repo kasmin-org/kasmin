@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\Accounting\Money;
 use App\Support\Finance\Iban;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -123,6 +124,8 @@ class ExpenseClaimResource extends Resource
                     ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'paid' && $record->paidFrom?->money !== 'cash')
                     ->modalDescription(__('accounting.expenses.admin.payout_return_hint'))
                     ->schema([
+                        // BK6: one transfer for several claims comes back as a whole – all of them, the incoming payment is the sum.
+                        Text::make(fn (ExpenseClaim $record) => self::transferText($record))->visible(fn (ExpenseClaim $record) => count(app(ExpenseClaims::class)->transfer($record)) > 1),
                         TextInput::make('reason')->label(__('accounting.expenses.admin.payout_return_reason'))->required()->maxLength(250),
                         Select::make('payment_id')->label(__('accounting.expenses.admin.payout_return_payment'))->helperText(__('accounting.expenses.admin.payout_return_payment_hint'))
                             ->options(fn (ExpenseClaim $record) => self::returnedPayments($record)),
@@ -132,6 +135,31 @@ class ExpenseClaimResource extends Resource
                             filled($data['payment_id'] ?? null) ? (int) $data['payment_id'] : null));
                         if ($done !== null) {
                             Notification::make()->title(__('accounting.expenses.admin.payout_returned'))->success()->send();
+                        }
+                    }),
+                // BK8: a payout in cash recorded by mistake – booked back today, the claim open (approved) again.
+                Action::make('cancel_cash_payout')->label(__('accounting.expenses.admin.cancel_cash_payout'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
+                    ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'paid' && $record->paidFrom?->money === 'cash'
+                        && ExpenseClaims::mayCancelPayout($record, ExpenseClaims::payoutOf($record), self::user()))
+                    ->modalDescription(fn (ExpenseClaim $record) => __('accounting.expenses.admin.cancel_cash_payout_hint', ['amount' => $record->amount(), 'name' => $record->person->fullName(),
+                        'account' => (string) $record->paidFrom?->name, 'date' => (string) $record->paid_on?->isoFormat('L')]))
+                    ->modalSubmitActionLabel(__('accounting.expenses.admin.cancel_cash_payout'))
+                    ->schema([TextInput::make('reason')->label(__('accounting.expenses.admin.cancel_approval_reason'))->maxLength(250)])
+                    ->action(function (ExpenseClaim $record, array $data) {
+                        if (CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->cancelCashPayout($record, self::user(), is_string($data['reason'] ?? null) ? $data['reason'] : null)) !== null) {
+                            Notification::make()->title(__('accounting.expenses.admin.cash_payout_cancelled'))->success()->send();
+                        }
+                    }),
+                // BH4: an approval taken back while the claim is not paid out: the expense booked back today, submitted again.
+                Action::make('cancel_approval')->label(__('accounting.expenses.admin.cancel_approval'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
+                    ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved' && ! $record->advance_rest && app(ExpenseClaims::class)->mayApprove($record, self::user()))
+                    ->modalDescription(fn (ExpenseClaim $record) => __(app(ExpenseClaims::class)->fromBeforeStart($record) ? 'accounting.expenses.admin.cancel_approval_opening' : 'accounting.expenses.admin.cancel_approval_hint',
+                        ['amount' => $record->amount(), 'name' => $record->person->fullName()]))
+                    ->modalSubmitActionLabel(__('accounting.expenses.admin.cancel_approval'))
+                    ->schema([TextInput::make('reason')->label(__('accounting.expenses.admin.cancel_approval_reason'))->maxLength(250)])
+                    ->action(function (ExpenseClaim $record, array $data) {
+                        if (CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->cancelApproval($record, self::user(), is_string($data['reason'] ?? null) ? $data['reason'] : null)) !== null) {
+                            Notification::make()->title(__('accounting.expenses.admin.approval_cancelled'))->success()->send();
                         }
                     }),
                 Action::make('donate')->label(__('accounting.expenses.admin.donate'))->icon('heroicon-o-heart')->color('gray')->requiresConfirmation()
@@ -242,9 +270,22 @@ class ExpenseClaimResource extends Resource
      */
     private static function returnedPayments(ExpenseClaim $record): array
     {
-        return Payment::query()->whereNull('invoice_id')->whereNull('parent_id')->whereIn('match', Payment::UNCLEAR)->where('amount_cents', $record->amount_cents)
+        // BK6: for one transfer of several claims, the money that came back is their sum.
+        $cents = array_sum(array_map(fn (ExpenseClaim $c) => $c->amount_cents, app(ExpenseClaims::class)->transfer($record)));
+
+        return Payment::query()->whereNull('invoice_id')->whereNull('parent_id')->whereIn('match', Payment::UNCLEAR)->where('amount_cents', $cents)
             ->when($record->paid_on, fn ($query, $day) => $query->whereDate('paid_on', '>=', $day->toDateString()))->oldest('paid_on')->limit(50)->get()
-            ->mapWithKeys(fn (Payment $p) => [$p->id => $p->paid_on->isoFormat('L').' · '.$record->amount().' · '.trim(($p->payer_name ?? '').' '.($p->reference ?? ''))])->all();
+            ->mapWithKeys(fn (Payment $p) => [$p->id => $p->paid_on->isoFormat('L').' · '.Money::format($cents).' · '.trim(($p->payer_name ?? '').' '.($p->reference ?? ''))])->all();
+    }
+
+    /** BK6: the claims of one transfer that come back together, with the sum. */
+    private static function transferText(ExpenseClaim $record): HtmlString
+    {
+        $claims = app(ExpenseClaims::class)->transfer($record);
+        $items = implode('', array_map(fn (ExpenseClaim $c) => '<li>'.e($c->person->fullName().' · '.$c->purpose.' · '.$c->amount()).'</li>', $claims));
+
+        return new HtmlString(e(__('accounting.expenses.admin.payout_return_transfer', ['count' => count($claims), 'amount' => Money::format(array_sum(array_map(fn (ExpenseClaim $c) => $c->amount_cents, $claims)))]))
+            .'<ul class="list-disc ps-5">'.$items.'</ul>');
     }
 
     private static function qr(ExpenseClaim $record): HtmlString

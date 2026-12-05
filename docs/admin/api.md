@@ -15,7 +15,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 |---|---|
 | `people:read` / `people:write` | read / create and change people, contact data, the legal guardian, memberships, groups, membership types and the values of custom fields; read roles; list / merge duplicates; read / decide public submissions; whether a person has a personal calendar link / revoke it; address labels as PDF (labels of the letters also need `mail:read` or `finance:read`) |
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, recurring dates, the addresses of the calendar feeds, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan, cancelling), series, templates, recurring dates, rounds and documents, register, change participations, offer places, groups and rooms |
-| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement. Releasing money (approving and paying out expense claims, paying supplier invoices, also by booking an outgoing line as their payment) also needs `approvals:decide` (0.40), as does booking deposits into the result (0.42) |
+| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement. Releasing money (approving and paying out expense claims, paying supplier invoices, also by booking an outgoing line as their payment) also needs `approvals:decide` (0.40), as does booking deposits into the result (0.42), handing out an advance, writing off its rest, marking a refund as done and booking money paid too much as an advance (package 08) |
 | `finance:sepa` | SEPA files (pain.001) of payouts of expense claims and of supplier payments, in `sepa_xml` (0.40). Without it the payout is only recorded. Give it only to tokens a person controls |
 | `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses, sender profiles and the letters to print (incl. PDF) / change and restore templates, create, prepare and release mailings, mark letters as printed |
 | `automations:read` | read automations and runs, dry runs |
@@ -340,7 +340,10 @@ Scopes `events:read` / `events:write`.
   *From a template* and *Copy* do; people, invoices and bookings are not copied.
 - Event series: `GET|POST /event-series` (`name`, `cost_center` = id or exact name of the cost centre its events are
   booked on), `PATCH /event-series/{number}`. While the accounting and cost centres are used, `POST` without `cost_center`
-  creates a cost centre with the name of the series (or takes the one with that name); `null` is refused.
+  creates a cost centre with the name of the series (or takes the one with that name); `null` is refused. A series without a cost
+  centre that gets one with `PATCH` (package 08): its booking lines with an event in open periods move from the standard cost centre
+  onto it – with lines to move only with `confirm` `true`, otherwise `422` with the preview `moved` (`lines`, `income`, `expense`,
+  `deferred`); the answer names `moved` (`bookings`, `lines`) ([Accounting](accounting.md#a-series-that-gets-a-cost-centre-later)).
   Deleting (0.42): `GET /event-series/{number}/deletion` shows what happens – `events`, `from` and `to` (the cost centres), `lines`,
   `income`, `expense`, `deferred` – and `DELETE /event-series/{number}` deletes; both take `into` = the id of another series its
   events go into (default none: they book on the standard cost centre). The booking lines of its events in open periods are moved
@@ -504,7 +507,8 @@ Scopes `finance:read` / `finance:write`.
   period). Logged as `payment.ignored`. Importing the statement again brings it back. The answer has `id`, `amount`,
   `paid_on` and `ignored`. MCP: `ignore_payment`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` with `date` (the day of
-  the bank transfer, not in the future), `POST /refunds/{number}/keep` when the payer keeps the credit.
+  the bank transfer, not in the future; marks money as paid out: needs `approvals:decide`, package 08), `POST /refunds/{number}/keep`
+  when the payer keeps the credit.
   `credit_of` is the person the credit belongs to, as for payments.
 - `GET /invoice-archive` (`search`, `status`) – the invoices of the system used before, read-only.
 - Interface only: the bank import from a file, splitting one payment over several invoices, using a credit for
@@ -561,11 +565,15 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   (negative for a planned loss); with `account` (id, exact name or account number of an income or expense account) it sets the
   budget of that account, e.g. `{"cost_center": "Summer camp", "account": "Food", "amount": 2000}`. `0` removes one; what is not
   listed stays. A cost centre with account budgets has their sum as its planned result: one typed in before is removed, a different
-  one is refused with `422`. Closed periods can be planned too. MCP: `get_budgets`, `save_budgets`.
+  one is refused with `422`. A closed period keeps its budget as it was closed: `422` (P30; reopen it first). MCP: `get_budgets`, `save_budgets`.
   `POST /accounting/periods/{id}/budgets/copy` takes over the budget of the period before (the cost centres active in the period):
-  at once while the period has no budget value; when it has some, only with `confirm_overwrite` `true` – without it the answer is
-  `422` with their number (`values`) and nothing changes, e.g. `{"message": "The period 2028 already has budget values (2). …",
-  "values": 2}`. Then the whole budget of the period is replaced; the answer is the budget with `from`, `copied` and `replaced`.
+  it replaces the whole budget of the period. At once while that overwrites no value; when values of the period change or go (P31),
+  only with `confirm_overwrite` `true` – without it the answer is `422` with their number (`values`) and their list (`changes`:
+  `cost_center`, `account` – `null` for a planned result –, `old`, `new` as the dialog shows them, `new` `null` for a value that goes),
+  and nothing changes, e.g. `{"message": "Taking over the budget would overwrite values of the period 2028 (2). …", "values": 2,
+  "changes": [{"cost_center": "Administration", "account": null, "old": -400, "new": -300}, {"cost_center": "Youth group",
+  "account": null, "old": 100, "new": null}]}`. The answer is the budget with `from`, `copied`, `replaced` (the values overwritten)
+  and `changes`.
   Refused (`422`) for a closed period, without a period before, or when that has no budget for the active cost centres. MCP:
   `copy_budgets` (ask the human before sending `confirm_overwrite`). While *Use budgets* is off (`use_budgets`), these three
   endpoints and `GET /accounting/reports/budget` answer **`409`** with the reason, and the report `cost_centers` has no columns
@@ -648,6 +656,10 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
 - `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` and `date` – the day of the booking, by default the date
   of the receipt or today when its period is closed; needs `approvals:decide`, 0.40), `POST /expense-claims/{id}/reject` with
   `reason` (mailed to the person), `POST /expense-claims/{id}/donate` (the person waives the refund).
+- `POST /expense-claims/{id}/cancel-approval` (package 08) with an optional `reason` (audit log): takes back the approval of a
+  claim that is not paid out yet – the expense is booked the other way round today, the claim is `submitted` again. The four-eyes
+  rule of the approval applies (`422`); not for the rest of an advance (`422`). As approving, it needs `approvals:decide`. MCP:
+  `cancel_expense_claim_approval`.
 - `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date`, `per_person` and `way`
   (0.41): `sepa` (from a bank account, the answer has the SEPA file in `sepa_xml`; needs `finance:sepa`, `403` without it),
   `transferred` (from a bank account, already transferred in online banking: no file, `date` up to today) or `cash` (from a
@@ -661,9 +673,14 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   money came back (not assigned, the same amount, the bank account of the payout); it is taken off *Unclear payments* and
   kept with `match` `returned` (a new import of the statement recognises it; it cannot be assigned). `finance:write` is
   enough, as for reversing a supplier payment: it releases no money, paying the claim out anew needs `approvals:decide`
-  again. MCP: `return_expense_payout`.
+  again. One transfer for several claims (package 08): all claims of the line come back together, `payment` is their sum; the
+  answer lists them in `returned`, a refusal names them in `claims`. MCP: `return_expense_payout`.
+- `POST /expense-claims/{id}/cancel-cash-payout` (package 08) with an optional `reason`: a payout **in cash** recorded by mistake
+  is booked back today, the claim is `approved` again. Only for a payout from a cash account (`422` otherwise – a bank payout is
+  `/return`); with the four-eyes principle on, not by the person the claim is for or who recorded the payout (`422`). As paying
+  out, it needs `approvals:decide`. MCP: `cancel_cash_payout`.
 - `GET /advances` (`settled`, `person`; each with `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
-  and `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
+  and `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`; money leaves: needs `approvals:decide`, package 08).
 - `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) books a return in parts: the advance stays
   open with the rest; never more than is open. `reference` (e.g. the number of the cash receipt) is unique per advance: the
   same return sent again is booked once and answered with the advance as it is; the same reference with another amount is
@@ -671,7 +688,8 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
 - `POST /advances/{id}/settle` (`returned` – what comes back now, also less or 0 –, `account`, `date`). A rest after that is
   written off as an expense and needs `write_off_reason`; `write_off_account` and `write_off_cost_center` (id or exact name)
   default to *Other expenses* and the cost centre of the receipts. With the four-eyes principle on, the owner of the token may
-  not write off an advance they have or handed out (`422`). Receipts above the advance become an approved claim.
+  not write off an advance they have or handed out (`422`). Writing off decides about money: with `write_off_reason` it needs
+  `approvals:decide` (package 08). Receipts above the advance become an approved claim.
 - **Correcting mistakes** (see [Correcting mistakes](correcting-mistakes.md)): `POST /advances/{id}/returns/{entry}/cancel` cancels a
   return recorded by mistake (`entry`: the `id` in `returns`; MCP `cancel_advance_return`), `POST /advances/{id}/write-off/cancel`
   the write-off of a settlement (four-eyes as for the write-off; MCP `cancel_advance_write_off`). Both book the other way round
@@ -684,7 +702,7 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   (`cancelled_on`; logged as `accounting.advance_cancelled`; `422` otherwise).
   Money paid **too much** to a person: `POST /accounting/outgoing-payments/{id}/book` with `kind` `overpaid`, `person` (public id),
   `bookings` (ids of the bookings that are part of the line, e.g. the payout; may be empty) and `text` – the difference becomes an
-  advance to the person and the line is matched.
+  advance to the person and the line is matched; it needs `approvals:decide` (package 08).
 
 Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
 
@@ -1011,7 +1029,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Accounting: periods, keys, budgets, closing | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `download_receipt` (the receipt file), `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
-| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
+| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `cancel_expense_claim_approval`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `cancel_cash_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
 | Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Address book (suppliers and customers), supplier invoices | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
@@ -1146,9 +1164,9 @@ change the name, trigger and settings of an automation and to switch it on or of
 A token for AI assistants also creates no webhook, gives none a new address or signing secret, and does not see the reason
 of a login lock (free text of an administrator).
 
-**Money is released only with `approvals:decide`** – for every token (0.40, Q43): `approve_expense_claim`,
-`pay_expense_claims`, `pay_supplier_invoice(s)` are offered and allowed only with `finance:write` **and** `approvals:decide`;
-`book_outgoing_payment` with `kind` `supplier_invoice` or `expense_claims` needs it as well; booking deposits into the result is a
+**Money is released only with `approvals:decide`** – for every token (0.40, Q43): `approve_expense_claim` (and taking the approval back, `cancel_expense_claim_approval`, package 08),
+`pay_expense_claims` (and cancelling a cash payout, `cancel_cash_payout`, package 08), `pay_supplier_invoice(s)` are offered and allowed only with `finance:write` **and** `approvals:decide`;
+`book_outgoing_payment` with `kind` `supplier_invoice`, `expense_claims`, `refund` or `overpaid` needs it as well; so do `create_advance`, `mark_refund_done` and `settle_advance` with a write-off (package 08, PA2); booking deposits into the result is a
 decision about money too (0.42): `write_off_deferrals` is offered only with it, and `cancel_event` with `deposits_into_result` needs it;
 `assign_flat_rate` without it makes a claim that waits for an approval. **SEPA files need `finance:sepa`**, which a human
 gives a token when creating it: without it `pay_expense_claims` from a bank account only records the payout as *already
@@ -1241,10 +1259,12 @@ What needs more than the scope of the area:
 | Action | Scopes for every token | In addition for a token for AI assistants | Since |
 |---|---|---|---|
 | Approve an expense claim, pay out expense claims, pay supplier invoices (also by booking an outgoing line of the bank statement as their payment) | `finance:write` **and** `approvals:decide` | – | 0.40 (Q43) |
+| Take back the approval of an expense claim (`cancel_expense_claim_approval`), cancel a cash payout (`cancel_cash_payout`) – the same rule as approving and paying out | `finance:write` **and** `approvals:decide` | – | package 08 (BH4, BK8) |
 | Assign a flat rate approved at once | `finance:write` **and** `approvals:decide` (without: the claim waits for an approval) | – | 0.40 (Q43) |
 | Pay out expense claims already transferred or in cash (`way` `transferred` / `cash`; without `finance:sepa` and without `way` a payout from a bank account is recorded as already transferred) | `finance:write` **and** `approvals:decide` | – | 0.41 (Q34) |
 | SEPA file (`sepa_xml`) of a payout or supplier payment (`way` `sepa`, `sepa` true) | `finance:write`, `approvals:decide` **and** `finance:sepa` (`403` without it) | – | 0.40, `way` 0.41 |
-| Book back a payout that came back, ignore an incoming payment, book an outgoing line as `overpaid` (an advance of the difference) – they release no money | `finance:write` | – | 0.41 (Q33, Q27), `overpaid` 0.39 |
+| Book back a payout that came back, ignore an incoming payment – they release no money | `finance:write` | – | 0.41 (Q33, Q27) |
+| Hand out an advance (`POST /advances`, `create_advance`), write off the rest of an advance (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), mark a refund as done (`POST /refunds/{id}/done`, `mark_refund_done`, or an outgoing line booked as `refund`), book money paid too much as an advance (an outgoing line booked as `overpaid`) – money leaves or is written off | `finance:write` **and** `approvals:decide` | – | package 08 (PA2) |
 | Book deposits into the result: when cancelling an event (`POST /events/{id}/cancel` with `deposits_into_result`, MCP `cancel_event`) or on the page *Deposits* (`POST /accounting/deferrals/{event}/write-off`, MCP `write_off_deferrals`) – a decision about money, final | `events:write` (cancelling), `finance:write` **and** `approvals:decide` (cancelling without deposits: `events:write`) | – | 0.42 (Q36, PA2) |
 | Switch cost centres on later (`GET\|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`) – a global setting; moves booking lines, no money | `settings:write` (not `finance:write`) | – | 0.42 (Q38) |
 | Delete an event series with `into` (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – moves booking lines onto the new cost centre, no money | `events:write` | – | 0.42 (Q45) |

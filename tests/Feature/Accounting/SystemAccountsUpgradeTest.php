@@ -4,6 +4,7 @@ namespace Tests\Feature\Accounting;
 
 use App\Models\Account;
 use App\Support\Install\Defaults;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,5 +48,38 @@ class SystemAccountsUpgradeTest extends TestCase
             $this->assertNotNull(Account::query()->where('system_key', $key)->first(), $key);
         }
         $this->assertSame(['Deferred income 2'], Account::query()->where('name', 'like', '% 2')->pluck('name')->all(), 'no second account otherwise');
+    }
+
+    public function test_the_update_adds_other_receivables_or_takes_over_an_own_account(): void
+    {
+        // BH5 (package 08): "Other receivables" is a system account of every installation, also of an existing one.
+        app(Defaults::class)->install('de');
+        app()->setLocale('de');
+        $this->assertSame(['Sonstige Forderungen', 'asset'], [Account::system('other_receivables')->name, Account::system('other_receivables')->type]);
+        $file = base_path('database/migrations/2028_01_25_000100_add_other_receivables.php');
+        $migration = function () use ($file): void {
+            $instance = require $file;
+            $this->assertInstanceOf(Migration::class, $instance);
+            $this->assertTrue(method_exists($instance, 'up'));
+            $instance->up();
+        };
+
+        // An installation before package 08 with an own account of that name and type: it becomes the system account.
+        Account::system('other_receivables')->delete();
+        $own = Account::query()->create(['name' => 'Sonstige Forderungen', 'type' => 'asset', 'sort' => 45]);
+        $migration();
+        $this->assertSame($own->id, Account::system('other_receivables')->id);
+
+        // Without one: created; a second run changes nothing.
+        $own->delete();
+        $migration();
+        $migration();
+        $this->assertSame(1, Account::query()->where('system_key', 'other_receivables')->count());
+        $this->assertSame('Sonstige Forderungen', Account::system('other_receivables')->name);
+
+        // An installation without a chart of accounts yet: nothing (the chart comes with the accounting).
+        Account::query()->where('id', '>', 0)->delete();
+        $migration();
+        $this->assertFalse(Account::query()->exists());
     }
 }

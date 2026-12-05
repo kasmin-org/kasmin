@@ -218,9 +218,40 @@ are part of the opening: *Expenses to pay back* of the person against the genera
 [Accounting → Start of the accounting](accounting.md#start-of-the-accounting-the-opening)). Their expense belongs to the time
 before, so approving them books nothing – the form says so instead of asking for *Booked on* –, paying them out books only the
 payment, waiving only the donation, and rejecting them takes them out of the opening again (*Expenses to pay back* to *General
-fund*). The payout form also takes a day before the start for them: such a payout belongs to the time before and is not booked
+fund*). In the income and expenditure account, such a claim paid out after the start is expenditure of its expense account in the
+year it is paid (cash basis, package 08; see [Accounting](accounting.md#income-and-expenditure-account-money-in-money-out)). The payout form also takes a day before the start for them: such a payout belongs to the time before and is not booked
 (if the opening already lists the claim as owed, Kasmin takes it out again). A receipt from before the start that is submitted only after the opening was made is booked as usual, on the day of the
 approval.
+
+### Taking back an approval
+
+An approved claim that is **not paid out yet** – approved by mistake, on the wrong account or cost centre, or twice for the same
+receipt – is corrected with **Cancel approval** in its row (package 08, BH4):
+
+- the expense is booked the other way round **today** (*Expenses to pay back* of the person / the expense account, in the cost
+  centre of the approval; today needs an open period);
+- the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it;
+- a reason is optional and goes into the audit log (`expense_claim.approval_cancelled` with the number of the booking).
+
+The rule of the approval applies: with the [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) on, not
+the person who entered the claim and not the person it is for – the button is not shown to them. A claim of the opening (a receipt
+from before the start) booked nothing at its approval, so nothing is booked back; it is only submitted again. Not offered for a
+paid claim (see [A payout that came back](#a-payout-that-came-back) and [A cash payout recorded by mistake](#a-cash-payout-recorded-by-mistake)),
+for a donated one, or for the rest of an advance (it comes from the settlement). A double click or two people at once cancel it
+once: the claim is locked and checked again.
+
+```text
+ 2 Jul  receipt Kim, craft material 61.70
+14 Jul  Approve on "Material"          Material 61.70 / Expenses to pay back (Kim) 61.70     approved
+15 Jul  Cancel approval ("wrong account")
+        booked today                   Expenses to pay back (Kim) 61.70 / Material 61.70     submitted
+15 Jul  Approve on "Food"              Food 61.70 / Expenses to pay back (Kim) 61.70         approved
+        ───────────────────────────────────────────────────────────────────────────────
+        Material 0.00, Food 61.70, Kim is owed 61.70
+```
+
+Via REST `POST /expense-claims/{id}/cancel-approval` with an optional `reason`, via MCP `cancel_expense_claim_approval`. As
+approving, it needs `approvals:decide` in addition to `finance:write` for every token.
 
 ## 6. Paying out
 
@@ -284,11 +315,61 @@ confirming the first payout. Both lines of the statement are then in the books a
 12 Jul  paid out anew (new IBAN)   −61.70       0.00          → confirmed by the next statement
 ```
 
-Via REST `POST /expense-claims/{id}/return` with `reason` and `payment`, via MCP `return_expense_payout`. A payout from
+**One transfer for several claims** (package 08, BK6) – *One transfer per person* in the SEPA file, or a line of the statement
+booked or matched for several claims: the bank sends the whole transfer back, so *Payout came back* on any of these claims books
+**all of them** back together, and the money that came back is **their sum**. The dialog lists the claims of the transfer and the
+sum and offers only incoming payments of the sum; each claim is approved again, each person gets the mail, and the audit log names
+the claims that came back together. A line of the statement that confirms other bookings as well (e.g. a payout and bank fees)
+is no transfer of claims alone: *Payout came back* is refused until the line is reset (*Accounting → Outgoing payments*).
+
+```text
+                                   Bank      Expenses to pay back (Kim)   Unclear payments
+ 1 Jul  glue 10.00 + tape 5.00, one transfer per person
+        payouts (SEPA file)        −15.00       0.00
+ 2 Jul  statement −15.00 matched with both payouts
+ 6 Jul  statement +15.00 imported  +15.00                                   15.00 waiting
+ 7 Jul  Payout came back (on "tape", account closed):
+        both payouts booked back    +15.00      15.00 owed again (10.00 + 5.00)
+        incoming payment taken off  −15.00                                   0.00
+        ────────────────────────────────────────────────────────────────────────────
+        balance                     −15.00 = statement (−15.00 + 15.00)     0.00
+```
+
+Via REST `POST /expense-claims/{id}/return` with `reason` and `payment` (the answer lists the claims that came back in
+`returned`), via MCP `return_expense_payout`. A payout from
 before the start of the accounting is not in the books: nothing to book back. A payout **in cash** (from a cash account)
 cannot come back from the bank: *Payout came back* is not offered and is refused (REST/MCP `422`); a cash payout recorded by
-mistake is corrected with a counter-booking, see [Correcting mistakes](correcting-mistakes.md). A claim paid out twice by mistake is not a
+mistake is cancelled, see [below](#a-cash-payout-recorded-by-mistake). A claim paid out twice by mistake is not a
 payout that came back: see [Correcting mistakes](correcting-mistakes.md).
+
+### A cash payout recorded by mistake
+
+A claim was marked as **paid in cash** but the money was never handed over – the wrong claim ticked, or the person was not
+there. **Cancel cash payout** in the row of the paid claim (package 08, BK8):
+
+- the payout is booked the other way round **today** (*Cash* / *Expenses to pay back* of the person; today needs an open
+  period) – the cash box in Kasmin has the money again, as the real one;
+- the claim is **approved** again: open, to be paid out anew (in cash or by bank) or waived;
+- a reason is optional and goes into the audit log (`expense_claim.cash_payout_cancelled` with the number of the booking).
+
+Only for a payout from a **cash account**: one from a bank account that did not happen is a [payout that came
+back](#a-payout-that-came-back). Like paying out, it releases money: with the
+[four-eyes principle](#approval-by-a-second-person-four-eyes-principle) on, a **second person** cancels – not the person the
+claim is for and not the one who recorded the payout (nobody undoes their own payout and pays it out again to themselves); the
+button is not shown to them. A double click or two people at once cancel it once: the claim is locked and checked again. A payout
+from before the start of the accounting is not in the books: refused.
+
+```text
+14 Jul  Pay out, in cash (Toni)       Expenses to pay back (Kim) 40.00 / Cash 40.00     paid
+15 Jul  Cancel cash payout (Bo, "Kim was not there")
+        booked today                  Cash 40.00 / Expenses to pay back (Kim) 40.00     approved
+20 Jul  Pay out, in cash (Toni)       Expenses to pay back (Kim) 40.00 / Cash 40.00     paid
+        ──────────────────────────────────────────────────────────────────────────
+        the cash box counts −40.00 once, Kim owed 0.00
+```
+
+Via REST `POST /expense-claims/{id}/cancel-cash-payout` with an optional `reason`, via MCP `cancel_cash_payout`. As paying out,
+it needs `approvals:decide` in addition to `finance:write` for every token.
 
 ## 7. Waiving as a donation
 
@@ -414,6 +495,12 @@ masked. Since 0.40 the same token decides alike on both ways:
 
 - **Approving and paying out releases money** and needs `approvals:decide` in addition to `finance:write`, for every token
   (Q43). Assigning a flat rate with a token without it makes a claim that waits for the approval in the admin interface.
+- **Handing out an advance and writing off its rest** need `approvals:decide` as well (package 08, PA2): money leaves or is
+  written off as an expense. So does booking a line of the statement as money paid too much (an advance) or as a refund, and
+  marking a refund as done. Recording a return and settling without a write-off need `finance:write` only. Example: a token with
+  `finance:write` alone gets `403` for `POST /advances` (*Releasing money needs the scope approvals:decide in addition to
+  finance:write: handing out an advance.*); `settle_advance` with `returned` 20.00 and nothing left works, with a rest and
+  `write_off_reason` it is refused.
 - **The SEPA file** of a payout from a bank account comes back in `sepa_xml` only when the token has `finance:sepa`, which a
   human gives it when creating it (`way` `sepa`, 0.41: `403` without it). Without it and without `way`, a payout from a bank
   account is recorded as *already transferred* (a human has paid it in online banking; a day up to today, 0.41) – a file

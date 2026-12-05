@@ -266,7 +266,8 @@ paar Tage später +61,70.
   +61,70 (0.41, siehe [Auslagen → Eine Auszahlung kam zurück](expenses.md#eine-auszahlung-kam-zurück-rückläufer)). Kasmin
   bucht die Auszahlung an dem Tag zurück, an dem das Geld zurückkam, nimmt den Eingang von *Ungeklärte Zahlungen*, und die
   Auslage ist wieder offen – zahlen Sie sie neu an die richtige IBAN aus. Der Ausgang bestätigt weiter die erste
-  Auszahlung: Das Geld hat das Konto ja verlassen.
+  Auszahlung: Das Geld hat das Konto ja verlassen. Eine Überweisung für mehrere Auslagen (z. B. eine je Person) kommt als Ganzes
+  zurück: Alle ihre Auslagen werden gemeinsam zurückgebucht, der Eingang ist ihre Summe (Paket 08).
 - **Alles andere** (eine Rückzahlung, ein Vorschuss): Setzen Sie den Ausgang zurück, wenn er zugeordnet war, ignorieren
   Sie ihn mit dem Grund *von der Bank zurückgeschickt*, und ignorieren Sie den Eingang unter *Zahlungen* (*Ignorieren*
   bucht ihn von *Ungeklärte Zahlungen* zurück; diese Buchung ist keine Auszahlung und bestätigt nie eine Zeile).
@@ -356,7 +357,8 @@ Datei); alles danach geht auch über REST und MCP. IBANs werden nur maskiert gez
   Vorschlag.
 - `POST /accounting/outgoing-payments/{id}/match` (`bookings` = IDs; ohne sie wird der Vorschlag bestätigt),
   `POST /accounting/outgoing-payments/{id}/book` (`kind` = `account` mit `account`, `cost_center`, `text`;
-  `supplier_invoice`; `expense_claims`; `refund`), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) und
+  `supplier_invoice`; `expense_claims`; `refund`; `overpaid` – alle außer `account` markieren Geld als ausbezahlt und brauchen
+  zusätzlich `approvals:decide`, Paket 08), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) und
   `POST /accounting/outgoing-payments/{id}/reset`.
 - `POST /accounting/outgoing-payments/match` ordnet jede offene Zeile neu zu; `GET /accounting/outgoing-payments/not-on-statement`
   zeigt die Auszahlungen, die keine Zeile bestätigt.

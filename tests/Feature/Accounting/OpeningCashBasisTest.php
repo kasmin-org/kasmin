@@ -6,7 +6,9 @@ use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\Period;
 use App\Models\Person;
+use App\Models\Role;
 use App\Support\Accounting\AnnualReports;
+use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Periods;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
@@ -113,6 +115,33 @@ class OpeningCashBasisTest extends TestCase
         $cash = $this->cash();
         $this->assertSame([20000, 5000, 25000], [$cash['Income from events'] ?? null, $cash['Membership fees'] ?? null, $cash['Total income'] ?? null]);
         $this->assertArrayNotHasKey('Receivables', $cash);
+        $this->assertSame(0, $cash['Check (must be 0)']);
+    }
+
+    public function test_an_expense_claim_from_before_the_start_paid_afterwards_is_expenditure_of_its_account(): void
+    {
+        // BH3 (package 08): Kim bought craft material for 61.70 on 10 September 2026 and food for 40.00 on 20 September;
+        // both are still owed when the accounting starts on 19 October. Paid out in November (the food is rejected after all),
+        // the 61.70 is expenditure on "Material" in the year of the payout – not "Expenses to pay back from before the start".
+        $claims = app(ExpenseClaims::class);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $treasurer = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
+        $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
+        $this->travelTo(Carbon::parse('2026-09-25 10:00'));
+        $craft = $claims->submit($kim, ['date' => '2026-09-10', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'account_id' => Account::query()->where('name', 'Material')->firstOrFail()->id], $treasurer);
+        $food = $claims->submit($kim, ['date' => '2026-09-20', 'amount_cents' => 4000, 'purpose' => 'Food', 'account_id' => Account::query()->where('name', 'Food')->firstOrFail()->id], $treasurer);
+        $this->travelTo(Carbon::parse('2026-10-19 10:00'));
+        app(Periods::class)->create('2026/27', '2026-10-19', '2027-10-18');
+
+        $this->travelTo(Carbon::parse('2026-11-05 10:00'));
+        $claims->approve($craft, $treasurer);
+        $claims->reject($food, $treasurer, 'No receipt');
+        $claims->payOut([$craft->refresh()], Account::system('bank'), '2026-11-05', 'transferred', false, $treasurer);
+
+        $cash = $this->cash();
+        $this->assertSame([6170, 6170], [$cash['Material'] ?? null, $cash['Total expenditure'] ?? null]);
+        $this->assertArrayNotHasKey('Expenses to pay back from before the start', $cash);
+        $this->assertArrayNotHasKey('Food', $cash, 'the rejected claim moves no money');
         $this->assertSame(0, $cash['Check (must be 0)']);
     }
 }

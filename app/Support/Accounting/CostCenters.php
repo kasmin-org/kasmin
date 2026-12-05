@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  * - "carries its result" (into a fund) or "is allocated" (no fund, must be allocated, at 0 after the closing);
  *   allocations only go to cost centres that carry their result (no chains);
  * - deleting: never the standard one, never while it receives an allocation in an open period, never with bookings in
- *   closed periods (reopen first); bookings are moved to another cost centre, or – only manual bookings in open
+ *   closed periods or a budget in a closed period (reopen first, P30); bookings are moved to another cost centre, or – only manual bookings in open
  *   periods – deleted after typing the confirmation sentence; a backup is made before.
  */
 class CostCenters
@@ -67,6 +67,12 @@ class CostCenters
         }
         if (Accounting::hasClosedLines($center)) {
             $reasons[] = (string) __('accounting.cost_centers.closed_lines');
+        }
+        // The budget of a closed period stays as it was closed (P30): it would move with the cost centre.
+        $budgets = Period::query()->where('status', 'closed')->whereHas('budgets', fn ($q) => $q->where('cost_center_id', $center->id)->where('amount_cents', '!=', 0))
+            ->oldest('starts_on')->get(['name'])->map(fn (Period $period) => $period->name)->all();
+        if ($budgets !== []) {
+            $reasons[] = (string) __('accounting.cost_centers.closed_budgets', ['periods' => implode(', ', $budgets)]);
         }
 
         return $reasons;

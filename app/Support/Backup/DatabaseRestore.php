@@ -18,15 +18,12 @@ use Throwable;
  * CONNECT engine that reads files, or anything else the database user may do.
  *
  * 96A: only the tables of Kasmin are replaced (Tables::own()). The tables of other applications in a shared database stay
- * as they are, and the statements of a backup for any other table are left out (a backup of a version before 0.66 holds
- * every table of the database) – the names of those tables are in $skipped afterwards. A backup without the table of the
- * migrations with the prefix of this installation is refused: it was made with another prefix, or is no backup of Kasmin.
+ * as they are. A backup without the table of the migrations with the prefix of this installation is refused: it was made with
+ * another prefix, or is no backup of Kasmin. 107B: a backup with any other table – a backup of a version before 0.66 in a
+ * shared database holds every table of the database – is refused as a whole, never restored in part.
  */
 class DatabaseRestore
 {
-    /** @var list<string> the tables of the backup that were left out by the last restore (not of this installation) */
-    public array $skipped = [];
-
     /** @var array<string, list<string>> the tables the foreign keys of each table of the last check() refer to */
     private array $references = [];
 
@@ -40,7 +37,7 @@ class DatabaseRestore
     /**
      * Checks a backup file without changing anything. Returns what it is, or throws with the reason it cannot be used.
      *
-     * @return array{driver: string, made_at: string, statements: int, tables: list<string>, skipped: list<string>}
+     * @return array{driver: string, made_at: string, statements: int, tables: list<string>}
      */
     public function inspect(string $gzFile): array
     {
@@ -92,7 +89,16 @@ class DatabaseRestore
             }
         }
 
-        return ['driver' => $m[1], 'made_at' => $m[2], 'statements' => $count, 'tables' => $own, 'skipped' => array_values(array_diff($tables, $own))];
+        // 107B: tables that are not Kasmin's (a backup of a version before 0.66 held every table of the database): the backup is
+        // refused as a whole – restoring only a part would leave the other application at another point in time without a word.
+        $foreign = array_values(array_diff($tables, $own));
+        if ($foreign !== []) {
+            throw new RuntimeException((string) __('system.restore.foreign_tables', [
+                'count' => count($foreign), 'tables' => implode(', ', array_slice($foreign, 0, 20)).(count($foreign) > 20 ? ', …' : ''),
+            ]));
+        }
+
+        return ['driver' => $m[1], 'made_at' => $m[2], 'statements' => $count, 'tables' => $own];
     }
 
     /**
@@ -128,7 +134,6 @@ class DatabaseRestore
             throw new RuntimeException((string) __('system.restore.only_mysql'));
         }
         $info = $this->inspect($gzFile);
-        $this->skipped = $info['skipped'];
         $before = basename($this->backup->create('before-restore'));
         @set_time_limit(0);
         rescue(fn () => Cache::flush(), report: false); // the cache may live in the database
@@ -141,7 +146,7 @@ class DatabaseRestore
             foreach ($this->statements($gzFile) as $statement) {
                 $table = self::tableOf($statement);
                 if ($table !== null && ! in_array($table, $info['tables'], true)) {
-                    continue; // 96A: a table of another application (or prefix) – never created, replaced or filled
+                    continue; // never reached (inspect() refuses such a backup, 107B) – a table of another application is never touched
                 }
                 $pdo->exec($statement);
             }

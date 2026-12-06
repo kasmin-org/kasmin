@@ -33,10 +33,12 @@ Prefix of the tables and databases shared with other applications (package 14).
 - **Backups and restores only touch the tables of Kasmin (96A).** A backup asked the database for every table (`SHOW TABLES`):
   in a shared database it also took the tables of the other applications (with their user accounts), and a restore dropped
   every table of the database. Now a backup holds only the tables of the installation (with its prefix; without a prefix those
-  its migrations create) and starts with `-- Table prefix: …`; a restore drops and creates only those, leaves out the tables
-  of other applications in a backup made before 0.66 (and names them afterwards), and refuses a backup of an installation
-  with another prefix. The system status, the conversion to InnoDB, the merge of duplicates, the reset of the demos and the
-  change to UTC of package 11 look only at the tables of Kasmin as well
+  its migrations create) and starts with `-- Table prefix: …`; a restore drops and creates only those and refuses a backup of an
+  installation with another prefix. **A backup made before 0.66 that also contains tables of other applications is refused
+  as a whole (107B)** – before anything changes, with the tables named and the way out (clean it by hand or import it into
+  a database of its own); old backups with only Kasmin's tables are restored as before. The system status, the conversion
+  to InnoDB, the merge of duplicates, the reset of the demos and the change to UTC of package 11 look only at the tables of
+  Kasmin as well
   ([database.md](docs/admin/database.md#backups-and-restores-in-a-shared-database),
   [upgrading.md](docs/admin/upgrading.md#restore-a-backup)).
 

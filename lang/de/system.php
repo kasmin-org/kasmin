@@ -90,8 +90,8 @@ return [
         'foreign_reference' => 'Die Tabelle :table dieser Sicherung verweist auf die Tabelle :other, die keine Tabelle von Kasmin in dieser Installation ist (Fremdschlüssel). So eine Sicherung schreibt Kasmin nie – sie würde die Tabellen einer anderen Anwendung an die von Kasmin binden. Es wurde nichts geändert.',
         'other_prefix' => 'Diese Sicherung gehört zu einer Installation mit einem anderen Präfix der Tabellen (:backup) als diese (:here), oder sie ist keine Sicherung von Kasmin. Kasmin stellt eine Sicherung nur in einer Installation mit demselben Präfix wieder her. Es wurde nichts geändert.',
         'no_prefix' => 'kein Präfix',
-        'skipped' => 'Die Sicherung enthielt auch Tabellen anderer Anwendungen in derselben Datenbank; sie wurden ausgelassen und nicht verändert: :tables.',
-        'warning_shared' => 'Ersetzt werden nur die Tabellen von Kasmin: Tabellen anderer Anwendungen in derselben Datenbank bleiben, wie sie sind.',
+        'foreign_tables' => 'Diese Sicherung enthält auch :count Tabellen, die nicht zu Kasmin in dieser Installation gehören: :tables. Eine Sicherung einer Version vor 0.66 enthält alle Tabellen einer mit anderen Anwendungen geteilten Datenbank; Kasmin stellt sie nicht teilweise wieder her. Entfernen Sie diese Tabellen von Hand aus der Sicherung (entpacken, ihre Zeilen DROP TABLE, CREATE TABLE und INSERT INTO löschen, wieder packen) oder spielen Sie sie mit den Werkzeugen der Datenbank in eine eigene Datenbank ein. Es wurde nichts geändert.',
+        'warning_shared' => 'Ersetzt werden nur die Tabellen von Kasmin: Tabellen anderer Anwendungen in derselben Datenbank bleiben, wie sie sind. Eine Sicherung, die auch Tabellen anderer Anwendungen enthält (von einer Version vor 0.66), wird abgelehnt.',
     ],
     'requirements' => [
         'show' => 'Jeden Punkt anzeigen', 'recommended' => 'empfohlen', 'all' => 'alle :count Punkte sind vorhanden', 'some' => 'fehlt: :names',

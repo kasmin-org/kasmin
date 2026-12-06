@@ -34,6 +34,9 @@
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="DB_URL" value=""/>
+        <!-- 96A: no prefix of the tables unless the environment sets one (the CI job with DB_PREFIX=kasmin_). Unset, the
+             web installer would treat the test database as "nobody chose a prefix" and write kasmin_ to a .env of a test. -->
+        <env name="DB_PREFIX" value=""/>
         <!-- forced (also in $_SERVER, which Laravel reads first): compose.dev.yaml sets MAIL_MAILER=smtp, and tests never send real mails -->
         <env name="MAIL_MAILER" value="array" force="true"/>
         <server name="MAIL_MAILER" value="array" force="true"/>

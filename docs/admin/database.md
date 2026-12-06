@@ -117,10 +117,18 @@ passwords. A backup now starts with the line `-- Table prefix: kasmin_` (or `(no
    installation (a foreign key) … Nothing was changed.*
 3. It saves the current state as a backup (`before-restore`), drops **its own** tables – also those the backup does not
    know – and runs the statements of the backup.
-4. Statements for **foreign tables** are left out. That matters for backups made before 0.66 in a shared database: they
-   contain the tables of the other application too. Kasmin does not bring them back – the other application keeps its
-   current state –, and the message after the restore names them: *The backup also contained tables of other
-   applications in the same database; they were left out and not changed: wp_posts, wp_users.*
+4. A backup with **foreign tables** is refused as a whole – checked with step 1, before anything changes (107B). That
+   concerns backups made before 0.66 in a shared database: they contain the tables of the other application too. Restoring
+   only Kasmin's part would leave the two applications at different points in time without a word, and bringing back the
+   other application's tables would turn it back as well – so Kasmin does neither: *This backup also contains 2 tables that
+   do not belong to Kasmin of this installation: wp_posts, wp_users. … Remove these tables from the backup by hand …, or
+   import it into a database of its own with the tools of the database. Nothing was changed.* A backup of before 0.66 with
+   only Kasmin's tables (a database of its own) is restored as before.
+
+**Cleaning an old backup by hand.** Unpack the file (`gunzip backup.sql.gz`, or 7-Zip on Windows), delete every line
+`DROP TABLE IF EXISTS`, `CREATE TABLE …` (up to its `;`) and `INSERT INTO` of the tables named in the message, pack it again
+(`gzip backup.sql`) and upload it under *Backups → Restore*. Or import the whole file into a new, empty database at the
+hoster (phpMyAdmin → *Import*) and take what is needed from there.
 
 **Example.** A camp association uses the only database of its web hosting package `web123_db1` for its website (WordPress,
 prefix `wp_`) and for Kasmin (prefix `kasmin_`). On Monday night Kasmin writes its daily backup: 105 tables `kasmin_…`, no

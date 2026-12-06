@@ -96,7 +96,7 @@ class BackupController extends Controller
             }
             $person = $request->user();
             $before = $restore->restore($file);
-            Audit::record('backup.restored', null, null, ['before' => $before, 'by' => $person instanceof Person ? $person->loginEmail() : null, 'skipped' => $restore->skipped], 'system');
+            Audit::record('backup.restored', null, null, ['before' => $before, 'by' => $person instanceof Person ? $person->loginEmail() : null], 'system');
         } catch (\RuntimeException $e) {
             Notification::make()->title(__('system.restore.refused'))->body($e->getMessage())->danger()->persistent()->send();
 
@@ -110,10 +110,7 @@ class BackupController extends Controller
         auth()->guard()->logout();
         $request->session()->invalidate();
 
-        // 96A: tables of other applications in a backup of a version before 0.66 were left alone – said, so nobody misses them.
-        $skipped = $restore->skipped === [] ? '' : ' '.__('system.restore.skipped', ['tables' => implode(', ', array_slice($restore->skipped, 0, 20)).(count($restore->skipped) > 20 ? ', …' : '')]);
-
-        return to_route('login')->with('status', __('system.restore.done', ['backup' => $before]).$skipped);
+        return to_route('login')->with('status', __('system.restore.done', ['backup' => $before]));
     }
 
     /**

@@ -286,8 +286,9 @@ einem anderen Server braucht denselben Schlüssel, sonst können verschlüsselte
 
 **Nur die Tabellen von Kasmin (seit 0.66).** Eine Sicherung enthält nur die Tabellen der Installation, und das
 Wiederherstellen löscht und erstellt nur diese: In einer mit anderen Anwendungen geteilten Datenbank bleiben deren Tabellen,
-wie sie sind. Eine Sicherung einer Installation mit anderem [Präfix der Tabellen](database.md) wird abgelehnt; Tabellen
-anderer Anwendungen in einer Sicherung von vor 0.66 werden ausgelassen und nach dem Wiederherstellen genannt. Siehe
+wie sie sind. Eine Sicherung einer Installation mit anderem [Präfix der Tabellen](database.md) wird abgelehnt, ebenso eine
+Sicherung von vor 0.66, die auch Tabellen anderer Anwendungen enthält (107B: nie teilweise wiederhergestellt; von Hand
+bereinigen oder in eine eigene Datenbank einspielen). Siehe
 [Datenbank → Sicherungen und Wiederherstellen in einer geteilten Datenbank](database.md#sicherungen-und-wiederherstellen-in-einer-geteilten-datenbank).
 
 **Nur, was eine Sicherung von Kasmin enthält (seit 0.46.2).** Bevor irgendetwas geändert wird, liest Kasmin die ganze Datei

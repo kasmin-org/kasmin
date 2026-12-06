@@ -90,8 +90,8 @@ return [
         'foreign_reference' => 'The table :table of this backup refers to the table :other, which is not one of Kasmin in this installation (a foreign key). Kasmin never writes such a backup – it would tie the tables of another application to those of Kasmin. Nothing was changed.',
         'other_prefix' => 'This backup belongs to an installation with another prefix of the tables (:backup) than this one (:here), or it is no backup of Kasmin. Kasmin restores a backup only into an installation with the same prefix. Nothing was changed.',
         'no_prefix' => 'no prefix',
-        'skipped' => 'The backup also contained tables of other applications in the same database; they were left out and not changed: :tables.',
-        'warning_shared' => 'Only the tables of Kasmin are replaced: tables of other applications in the same database stay as they are.',
+        'foreign_tables' => 'This backup also contains :count tables that do not belong to Kasmin of this installation: :tables. A backup of a version before 0.66 holds every table of a database shared with other applications; Kasmin does not restore it in part. Remove these tables from the backup by hand (unpack it, delete their DROP TABLE, CREATE TABLE and INSERT INTO lines, pack it again), or import it into a database of its own with the tools of the database. Nothing was changed.',
+        'warning_shared' => 'Only the tables of Kasmin are replaced: tables of other applications in the same database stay as they are. A backup that also contains tables of other applications (from a version before 0.66) is refused.',
     ],
     'requirements' => [
         'show' => 'Show every item', 'recommended' => 'recommended', 'all' => 'all :count items are there', 'some' => 'missing: :names',

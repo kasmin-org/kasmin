@@ -117,10 +117,19 @@ Passwörtern. Eine Sicherung beginnt jetzt mit der Zeile `-- Table prefix: kasmi
    (Fremdschlüssel) … Es wurde nichts geändert.*
 3. Es speichert den aktuellen Stand als Sicherung (`before-restore`), löscht **seine eigenen** Tabellen – auch die, die die
    Sicherung nicht kennt – und führt die Anweisungen der Sicherung aus.
-4. Anweisungen für **fremde Tabellen** werden ausgelassen. Das betrifft Sicherungen von vor 0.66 in einer geteilten
-   Datenbank: Sie enthalten auch die Tabellen der anderen Anwendung. Kasmin holt diese nicht zurück – die andere Anwendung
-   behält ihren aktuellen Stand –, und die Meldung nach dem Wiederherstellen nennt sie: *Die Sicherung enthielt auch Tabellen
-   anderer Anwendungen in derselben Datenbank; sie wurden ausgelassen und nicht verändert: wp_posts, wp_users.*
+4. Eine Sicherung mit **fremden Tabellen** wird als Ganzes abgelehnt – geprüft mit Schritt 1, bevor sich etwas ändert
+   (107B). Das betrifft Sicherungen von vor 0.66 in einer geteilten Datenbank: Sie enthalten auch die Tabellen der anderen
+   Anwendung. Nur den Teil von Kasmin wiederherzustellen, ließe die beiden Anwendungen ohne ein Wort auf verschiedenen
+   Ständen; die Tabellen der anderen Anwendung zurückzuholen, setzte auch sie zurück – Kasmin tut daher keines von beiden:
+   *Diese Sicherung enthält auch 2 Tabellen, die nicht zu Kasmin in dieser Installation gehören: wp_posts, wp_users. …
+   Entfernen Sie diese Tabellen von Hand aus der Sicherung … oder spielen Sie sie mit den Werkzeugen der Datenbank in eine
+   eigene Datenbank ein. Es wurde nichts geändert.* Eine Sicherung von vor 0.66 nur mit den Tabellen von Kasmin (eigene
+   Datenbank) wird wie bisher wiederhergestellt.
+
+**Eine alte Sicherung von Hand bereinigen.** Datei entpacken (`gunzip sicherung.sql.gz`, unter Windows 7-Zip), jede Zeile
+`DROP TABLE IF EXISTS`, `CREATE TABLE …` (bis zu ihrem `;`) und `INSERT INTO` der in der Meldung genannten Tabellen löschen,
+wieder packen (`gzip sicherung.sql`) und unter *Sicherungen → Wiederherstellen* hochladen. Oder die ganze Datei beim Hoster
+in eine neue, leere Datenbank einspielen (phpMyAdmin → *Importieren*) und dort entnehmen, was gebraucht wird.
 
 **Beispiel.** Ein Lagerverein nutzt die einzige Datenbank seines Webhosting-Pakets `web123_db1` für seine Website
 (WordPress, Präfix `wp_`) und für Kasmin (Präfix `kasmin_`). In der Nacht auf Dienstag schreibt Kasmin seine tägliche

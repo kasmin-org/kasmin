@@ -347,14 +347,15 @@ but puts it into the queue of outgoing mails (*Communication → Mail log*, kind
 its next run – usually within **1 to 5 minutes**, depending on how often the cron job runs. Why: sending a mail through the
 mail server takes some hundred milliseconds (and ends with an error when the server cannot be reached). Before 0.65 the page
 therefore answered measurably more slowly for a known address than for an unknown one – whoever measured the time could find
-out which addresses Kasmin knows. Now the page does the same small amount of work for both.
+out which addresses Kasmin knows. Now the difference is one row in the queue and one in the audit log – a few milliseconds
+instead of hundreds, within the usual scatter of the answer times on the internet.
 
 ```text
 login page, address entered
    │
    ├── unknown address ──────────────────────────► "If we know this address, we have sent …"
    │
-   └── known, but no login ──► queue (1 row) ────► "If we know this address, we have sent …"   (same text, same time)
+   └── known, but no login ──► queue (1 row) ────► "If we know this address, we have sent …"   (same text, about the same time)
                                   │
                                   ▼  next run of the cron job (e.g. every 5 minutes)
                                mail "Login not possible with this address"
@@ -362,7 +363,10 @@ login page, address entered
 
 Limits: the notice needs a working cron job (like reminders and newsletters); if the cron job does not run, the notice waits
 in the queue. The mail with the login link itself (a real login address) is still sent at once – the person waits for the
-code, and the login page cannot tell a login address from an unknown one by its text anyway.
+code. Its text does not tell a login address from an unknown one, but the **time** of the answer does: sending through the mail
+server takes some hundred milliseconds, so whoever measures can still find out which addresses log in (and an unreachable mail
+server shows an error page only for them). The limit of the login page (5 requests a minute per visitor address) slows such a
+search down; it does not prevent it.
 
 ```
 login with old@example.org (only "Information", e.g. taken over from a duplicate)

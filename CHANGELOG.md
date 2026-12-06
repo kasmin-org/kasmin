@@ -98,6 +98,10 @@ Security, installation, audit log and documentation (package 13).
 
 ### Documentation
 
+- **Login: what 79B does not cover (review before 0.65).** [login.md](docs/admin/login.md#confirmed-addresses) no longer says
+  that the answer takes the same time for every address: the notice of 79B differs by one row in the queue (milliseconds), and
+  the login mail of a real login address is still sent during the request – its time still shows that the address logs in.
+
 - **New section "Data migration and import" / "Datenmigration / Import" (Felix, 06.12.2026).** `docs/data-migration/` (de/en)
   bundles every way of taking data over: an overview with a table and a decision diagram (import wizard, Webling, invoices of
   the system used before, AI assistant, REST API, command line), **Import with an AI assistant** – step by step with local files

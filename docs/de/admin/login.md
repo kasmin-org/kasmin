@@ -366,15 +366,16 @@ antwortet, sondern legt ihn in die Warteschlange der ausgehenden Mails (*Kommuni
 **Cron-Job** sendet ihn bei seinem nächsten Lauf – meist innerhalb von **1 bis 5 Minuten**, je nachdem, wie oft der Cron-Job
 läuft. Warum: Das Senden über den Mailserver dauert einige hundert Millisekunden (und endet mit einem Fehler, wenn der Server
 nicht erreichbar ist). Vor 0.65 antwortete die Seite deshalb bei einer bekannten Adresse messbar langsamer als bei einer
-unbekannten – wer die Zeit maß, konnte herausfinden, welche Adressen Kasmin kennt. Jetzt macht die Seite in beiden Fällen
-gleich wenig Arbeit.
+unbekannten – wer die Zeit maß, konnte herausfinden, welche Adressen Kasmin kennt. Jetzt ist der Unterschied eine Zeile in der
+Warteschlange und eine im Audit-Protokoll – einige Millisekunden statt hunderte, innerhalb der üblichen Streuung der
+Antwortzeiten im Internet.
 
 ```text
 Anmeldeseite, Adresse eingegeben
    │
    ├── unbekannte Adresse ───────────────────────► „Wenn diese Adresse bei uns bekannt ist, haben wir …“
    │
-   └── bekannt, aber keine Anmeldung ──► Warteschlange (1 Zeile) ──► gleicher Text, gleiche Zeit
+   └── bekannt, aber keine Anmeldung ──► Warteschlange (1 Zeile) ──► gleicher Text, etwa gleiche Zeit
                                             │
                                             ▼  nächster Lauf des Cron-Jobs (z. B. alle 5 Minuten)
                                          Mail „Anmeldung mit dieser Adresse nicht möglich“
@@ -382,7 +383,10 @@ Anmeldeseite, Adresse eingegeben
 
 Grenzen: Der Hinweis braucht einen laufenden Cron-Job (wie Erinnerungen und Newsletter); läuft er nicht, wartet der Hinweis in
 der Warteschlange. Die Mail mit dem Anmeldelink selbst (echte Anmelde-Adresse) geht weiterhin sofort hinaus – die Person wartet
-auf den Code, und am Text unterscheidet die Anmeldeseite eine Anmelde-Adresse ohnehin nicht von einer unbekannten.
+auf den Code. Am Text unterscheidet die Anmeldeseite eine Anmelde-Adresse nicht von einer unbekannten, wohl aber an der **Zeit**
+der Antwort: Das Senden über den Mailserver dauert einige hundert Millisekunden, wer misst, kann also weiterhin herausfinden,
+mit welchen Adressen man sich anmeldet (und ein nicht erreichbarer Mailserver zeigt nur bei ihnen eine Fehlerseite). Die
+Grenze der Anmeldeseite (5 Anfragen pro Minute je Besuchsadresse) bremst eine solche Suche, verhindert sie aber nicht.
 
 ```
 Anmeldung mit alt@example.org (nur „Informationen“, z. B. von einem doppelten Eintrag übernommen)

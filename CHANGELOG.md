@@ -87,6 +87,9 @@ zone of the settings, which can now be changed at any time.
 - **The age at the start of an event counts the local day.** The start of an event was compared with the birthday as a
   moment in UTC: an event at 20:00 in New York made a child one year older on the day before its birthday, one at 00:30 in
   Vienna one year younger on its birthday (age limits of the roles, prices by age, divisions, bus list, statistics).
+- **A copy of an event starts on the day asked for.** `POST /events` with `copy_of` or `template` and a day without a time
+  (`"starts_at": "2028-07-22"`) moved the copy one day too early east of UTC (local midnight is the day before in UTC); time
+  zones 12 or more hours ahead of UTC were a day off in the admin interface and the season wizard as well.
 - **While an upgrade waits, the cron job runs only the release check and the automatic update.** Files of a new version
   uploaded by hand (or an update that broke off) let mails, reminders, automations and the other tasks write with the new code
   into the database of the old version: times in UTC into existing rows that the UTC conversion then moved by the offset once

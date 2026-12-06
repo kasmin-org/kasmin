@@ -16,6 +16,7 @@ use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
+use App\Support\Events\EventCopier;
 use App\Support\Finance\Billing;
 use App\Support\Install\Defaults;
 use App\Support\LocalTime;
@@ -282,5 +283,24 @@ class UtcTimesTest extends TestCase
         // The portal names the local day of a request for deletion as well.
         Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_request', 'granted' => true]);
         $this->assertSame('2027-03-02', app(Privacy::class)->requestedOn($person)?->toDateString());
+    }
+
+    public function test_a_copy_of_an_event_starts_on_the_day_asked_for(): void
+    {
+        $this->zone('Europe/Vienna');
+        app(Defaults::class)->install('en');
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $token = ApiToken::issue(self::loginAddress($person->id, 'owner@example.org'), 'test', ['events:read', 'events:write'])['plain'];
+        $camp = $this->event('2027-07-24 10:00', '2027-07-31 12:00');
+
+        // A day without a time is local midnight, 22:00 UTC the day before: the copy still starts on 22 July.
+        $this->withToken($token)->postJson('/api/v1/events', ['copy_of' => $camp->public_id, 'title' => 'Camp 2028', 'starts_at' => '2028-07-22'])
+            ->assertCreated()->assertJsonPath('data.starts_at', '2028-07-22T10:00:00+02:00')->assertJsonPath('data.ends_at', '2028-07-29T12:00:00+02:00');
+
+        // 12 or 13 hours ahead of UTC (the admin interface hands over the day as a date).
+        $this->zone('Pacific/Auckland');
+        $copy = app(EventCopier::class)->copy(Event::query()->findOrFail($camp->id), 'Camp NZ', Carbon::parse('2028-07-22'));
+        $this->assertSame('2028-07-22', $copy->starts_at->toDateString());
     }
 }

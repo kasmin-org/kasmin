@@ -82,7 +82,7 @@ class EventsController extends ApiController
                 'title' => ['required', 'string', 'max:200'], 'starts_at' => ['required', 'date'],
             ]);
             $source = isset($copy['template']) ? EventTemplate::query()->where('public_id', $copy['template'])->firstOrFail() : $this->event((string) $copy['copy_of']);
-            $event = app(EventCopier::class)->copy($source, $copy['title'], LocalTime::parse((string) $copy['starts_at']) ?? now());
+            $event = app(EventCopier::class)->copy($source, $copy['title'], LocalTime::local(LocalTime::parse((string) $copy['starts_at'])) ?? LocalTime::now()); // its local day
 
             return response()->json(['data' => Presenter::event($this->event($event->public_id)->load('series', 'roles', 'installments', 'prices'), true)], 201);
         }

@@ -270,7 +270,7 @@ class Privacy
         }
         $at = Consent::query()->where('person_id', $person->id)->where('kind', 'deletion_request')->where('granted', true)->latest('id')->value('created_at');
 
-        return $at !== null ? Carbon::parse($at) : null;
+        return LocalTime::fromDatabase($at); // package 11: the UTC time of the query builder, shown on its local day
     }
 
     /**

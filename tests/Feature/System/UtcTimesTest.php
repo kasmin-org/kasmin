@@ -4,6 +4,7 @@ namespace Tests\Feature\System;
 
 use App\Models\Account;
 use App\Models\ApiToken;
+use App\Models\Consent;
 use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\LoginToken;
@@ -19,6 +20,7 @@ use App\Support\Finance\Billing;
 use App\Support\Install\Defaults;
 use App\Support\LocalTime;
 use App\Support\Mail\Newsletter;
+use App\Support\Privacy\Privacy;
 use App\Support\RuntimeSettings;
 use App\Support\Settings;
 use App\Support\System\DueOnce;
@@ -276,5 +278,9 @@ class UtcTimesTest extends TestCase
         Newsletter::set($person, true, 'admin');
 
         $this->withToken($token)->getJson('/api/v1/newsletter/subscribers')->assertOk()->assertJsonPath('data.0.since', '2027-03-02');
+
+        // The portal names the local day of a request for deletion as well.
+        Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_request', 'granted' => true]);
+        $this->assertSame('2027-03-02', app(Privacy::class)->requestedOn($person)?->toDateString());
     }
 }

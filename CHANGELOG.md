@@ -13,6 +13,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   of the cron job and overrode the status chosen – an event taking place after all as *Announced* had its registration opened
   a few minutes later. Since 0.65.1 the action (admin interface, `POST /events/{id}/reinstate`, MCP `reinstate_event`) counts as
   the check of the dates; later dates act as always ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+- **CI: a branch can no longer overwrite a release image (review after 0.65).** The pull request of a branch of the repository
+  publishes its image as `:<branch>`; a branch named `latest`, `main`, `develop`, `0.65.0`, `0.65`, `1`, `1.0.0-rc.1` or
+  `sha-…` overwrote that image with code no review had accepted (unsigned, but pulled by `docker pull` without cosign). Since
+  0.65.1 such a branch gets `branch-` in front ([ci.md](docs/development/ci.md)).
 
 ## [0.65.0] - 2026-12-06
 

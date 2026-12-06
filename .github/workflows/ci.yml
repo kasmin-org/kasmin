@@ -501,6 +501,9 @@ jobs:
       # Every branch has its image (ghcr.io/...:<branch>): main and develop from the push, a feature branch from its pull
       # request (since branches are no longer built on push). Pull requests from forks and from Dependabot (its token
       # may not write packages) build without publishing.
+      # Review after 0.65: a branch named like a tag of the images of main, develop and the releases (latest, main, develop,
+      # 1.2.0, 1.2, 1, 1.3.0-rc.1, sha-…) gets "branch-" in front – its pull request would otherwise overwrite that image with
+      # code no review accepted (unsigned, but pulled by whoever uses :latest without cosign).
       - name: Publish the image?
         id: publish
         env:
@@ -508,7 +511,9 @@ jobs:
           OWN_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ] || [ "$OWN_PR" = true ]; then echo "push=true" >> "$GITHUB_OUTPUT"; else echo "push=false" >> "$GITHUB_OUTPUT"; fi
-          echo "branch=$(printf '%s' "$HEAD_REF" | tr '/' '-' | tr -cd 'A-Za-z0-9._-')" >> "$GITHUB_OUTPUT"
+          branch=$(printf '%s' "$HEAD_REF" | tr '/' '-' | tr -cd 'A-Za-z0-9._-')
+          if [[ "${branch,,}" =~ ^(latest|main|develop|sha-.*|v?[0-9]+(\.[0-9]+){0,2}|v?[0-9]+\.[0-9]+\.[0-9]+[-+].*)$ ]]; then branch="branch-${branch}"; fi
+          echo "branch=${branch}" >> "$GITHUB_OUTPUT"
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:

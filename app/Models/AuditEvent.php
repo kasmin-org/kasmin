@@ -7,6 +7,7 @@ use LogicException;
 /**
  * Append-only: entries can be created and read, never changed or deleted by the application.
  *
+ * @property \Illuminate\Support\Carbon $occurred_at
  * @property array<string, mixed>|null $changes
  * @property array<string, mixed>|null $meta
  */

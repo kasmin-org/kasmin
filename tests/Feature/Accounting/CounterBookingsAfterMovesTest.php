@@ -114,7 +114,7 @@ class CounterBookingsAfterMovesTest extends TestCase
         return array_map(function (CostCenter $center) use ($account, $from, $to, $result): int {
             $lines = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
                 ->whereNotIn('journal_entries.kind', ['closing', 'allocation'])->where('journal_lines.cost_center_id', $center->id)
-                ->where(fn (Builder $q) => $q->where('journal_lines.account_id', $account->id)->when(! $result, fn (Builder $q) => $q->orWhere('journal_lines.deferred_account_id', $account->id)))
+                ->where(fn (Builder $q) => $q->where('journal_lines.account_id', $account->id)->unless($result, fn (Builder $q) => $q->orWhere('journal_lines.deferred_account_id', $account->id)))
                 ->when($from !== null, fn ($q) => $q->whereDate('journal_entries.date', '>=', $from))->when($to !== null, fn ($q) => $q->whereDate('journal_entries.date', '<=', $to));
 
             return (int) (clone $lines)->sum('journal_lines.debit_cents') - (int) (clone $lines)->sum('journal_lines.credit_cents');

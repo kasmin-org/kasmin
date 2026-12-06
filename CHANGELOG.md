@@ -101,7 +101,8 @@ zone of the settings, which can now be changed at any time.
 - `App\Support\LocalTime` (time zone, `now()`, `today()` as a date, `parse()` of input, `iso()` for answers); every model
   extends `App\Models\BaseModel` (date-time attributes read in local time, written in UTC); the connections bind points in time
   in UTC. New migrations use `datetimes()`, `dateTime()` and `softDeletesDatetime()` – a test refuses `timestamps()` and
-  `timestamp()` after `2028_02_10_000100`.
+  `timestamp()` after `2028_02_10_000100`, and also in a new migration dated before it (it would run after the conversion on
+  installations that have it).
 
 ## [0.62.1] - 2026-12-06
 

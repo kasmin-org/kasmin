@@ -123,17 +123,24 @@ class TimestampColumnsTest extends TestCase
     public function test_new_migrations_use_date_time_columns(): void
     {
         $offending = [];
+        $older = 0;
         $files = glob(database_path('migrations/*.php'));
         foreach ($files === false ? [] : $files as $file) {
-            if (strcmp(basename($file, '.php'), self::UTC_MIGRATION) <= 0) {
-                continue; // older migrations made TIMESTAMP columns, which this one changed
-            }
             $code = (string) file_get_contents($file);
-            if (preg_match('/->(timestamps|nullableTimestamps|timestampsTz|timestamp|timestampTz|softDeletes|softDeletesTz)\(/', $code) === 1) {
-                $offending[] = basename($file);
+            if (preg_match('/->(timestamps|nullableTimestamps|timestampsTz|timestamp|timestampTz|softDeletes|softDeletesTz)\(/', $code) !== 1) {
+                continue;
             }
+            if (strcmp(basename($file, '.php'), self::UTC_MIGRATION) <= 0) {
+                $older++; // older migrations made TIMESTAMP columns, which this one changed
+
+                continue;
+            }
+            $offending[] = basename($file);
         }
         $this->assertSame([], $offending, 'use ->datetimes(), ->dateTime() and ->softDeletesDatetime() (no TIMESTAMP: it ends in 2038)');
+        // A new migration dated before the conversion (a package that took an earlier date) runs after it on installations
+        // that have it already: its TIMESTAMP columns would stay. The 47 older ones are those of before package 11.
+        $this->assertSame(47, $older, 'a migration dated before '.self::UTC_MIGRATION.' was added with timestamp columns: use DATETIME there too');
     }
 
     private function column(string $table, string $column): ?\stdClass

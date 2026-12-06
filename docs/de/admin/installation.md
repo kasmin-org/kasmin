@@ -223,6 +223,27 @@ abgeschickt, Datenbank antwortet →  geprüft, in der Sitzung      →   einmal
 später ein Fehler (z. B. Mail)  →   weiter geprüft               →   Liste der Sitzung (ganze Liste)
 ```
 
+**Höchstens 10 Tests der Datenbank in 5 Minuten (86B, ab 0.65).** Ohne Code testet die Seite die Datenbank, die jemand
+eingibt – nur eine lokale, aber eine fremde Person, die die Seite in diesen 60 Minuten findet, könnte darüber sonst Passwörter
+des lokalen Datenbankservers durchprobieren, so schnell der Server antwortet. Deshalb hat jede Adresse (IP-Adresse des
+Besuchs; hinter Cloudflare die Adresse, die Cloudflare nennt) **10 Tests innerhalb von 5 Minuten**; der 11. wird abgelehnt,
+**bevor** die Datenbank gefragt wird, mit einer Meldung, wann es wieder geht:
+
+> Zu viele Tests der Datenbank: höchstens 10 innerhalb von 5 Minuten ohne Zugangscode. Bitte prüfen Sie die Daten und versuchen
+> Sie es ab 14:37 Uhr wieder (in 3 Min.) – oder geben Sie den Zugangscode ein (Datei kasmin-setup-code.php neben diesem Skript,
+> per FTP); damit gibt es keine Grenze.
+
+Das Fenster gleitet: Der nächste Test ist 5 Minuten nach dem ältesten der letzten 10 möglich, nicht erst nach 5 Minuten Pause.
+Ein Beispiel: Tests um 14:30:00, :10, :20 … 14:31:30 (10 Tests) – der 11. um 14:32 wird bis 14:35:00 abgelehnt, dann ist
+wieder einer möglich, der nächste um 14:35:10. Wer zehnmal hintereinander ein falsches Passwort tippt, wartet also höchstens ein
+paar Minuten; ein Programm, das Passwörter durchprobiert, schafft 120 pro Stunde statt tausender pro Minute.
+
+Wie gezählt wird: in der Datei `kasmin-setup-dbtests.php` neben dem Skript, wie die falschen Zugangscodes – eine PHP-Datei, die
+im Browser nichts zeigt, mit einem kurzen Hash der Adresse (mit dem Zugangscode gesalzen; keine IP-Adresse im Klartext) und den
+Zeiten der letzten 5 Minuten. Das Skript löscht sie nach der Installation mit sich selbst. Grenzen: Mit dem **Zugangscode** gibt
+es keine Grenze (wer ihn hat, darf ohnehin installieren); Besuche hinter einer Adresse (ein Büro, eine Schule) teilen sich die
+10 Tests; wer die Datei per FTP löscht, setzt die Zählung zurück.
+
 Warum: Der Code ist der einzige Schutz des Skripts. Mit ihm könnte eine fremde Person Kasmin in einen Ordner Ihres
 Webspace entpacken, mit **ihrer eigenen** Datenbank – eine Installation, die sie steuert, unter der Adresse Ihrer
 Organisation.

@@ -10,6 +10,14 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 Security, installation, audit log and documentation (package 13).
 
+### Added
+
+- **Set-up script: at most 10 tests of the database in 5 minutes without the access code (86B).** In the 60 minutes after the
+  upload the page tests a local database without the code; a stranger could try passwords of the local database server through
+  it. Each address now gets 10 tests within 5 minutes (sliding window, counted in `kasmin-setup-dbtests.php` next to the script
+  with a hash of the address); the 11th is refused before the database is asked, with a message that says from when it works
+  again. The access code lifts the limit ([installation.md](docs/admin/installation.md#the-access-code-of-the-set-up-script)).
+
 ### Changed
 
 - **"Database currently not reachable": the reason in the error log (85B).** The page names no reason (26B); the error log

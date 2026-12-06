@@ -211,6 +211,27 @@ submitted, database answers     →   checked, kept in session   →   asked onc
 error later (e.g. mail server)  →   still checked              →   the list of the session (full list)
 ```
 
+**At most 10 tests of the database in 5 minutes (86B, since 0.65).** Without the code the page tests the database somebody
+types in – only a local one, but a stranger who found the page in these 60 minutes could otherwise try passwords of the local
+database server through it, as fast as the server answers. So each address (IP address of the visitor; behind Cloudflare the
+address Cloudflare names) gets **10 tests within 5 minutes**; the 11th is refused **before** the database is asked, with a
+message that says when it works again:
+
+> Too many tests of the database: at most 10 within 5 minutes without the access code. Please check the data and try again
+> from 14:37 (in 3 min.) – or enter the access code (file kasmin-setup-code.php next to this script, via FTP); with it there
+> is no limit.
+
+The window slides: the next test is possible 5 minutes after the oldest of the last 10, not only after a pause of 5 minutes.
+An example: tests at 14:30:00, :10, :20 … 14:31:30 (10 tests) – the 11th at 14:32 is refused until 14:35:00, then one more is
+possible, the next at 14:35:10. Somebody who types a wrong password ten times in a row thus waits a few minutes at most; a
+script that tries passwords manages 120 an hour instead of thousands a minute.
+
+How it is counted: in the file `kasmin-setup-dbtests.php` next to the script, like the wrong access codes – a PHP file that
+shows nothing in the browser, with a short hash of the address (salted with the access code; no IP address in plain text) and
+the times of the last 5 minutes. The script deletes it with itself after the installation. Limits: with the **access code**
+there is no limit (whoever has it may install anyway); visitors behind one address (an office, a school) share the 10 tests;
+deleting the file via FTP resets the count.
+
 Why: the code is the only protection of the script. With it, a stranger could unpack Kasmin into a folder of your web
 space with **their own** database – an installation they control under the address of your organisation.
 

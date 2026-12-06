@@ -350,6 +350,8 @@ class SimpleInstallTest extends TestCase
         $this->assertGreaterThan(0, $locality);
         // 5B: without the code the database answers before the list of GitHub is loaded and used.
         $tested = (int) strpos($web, 'ks_test_database($db, $address);');
+        // 86B: counted (and refused when used up) before the database is asked.
+        $this->assertLessThan($tested, (int) strpos($web, '$until = ks_database_test_allowed(__DIR__, ks_client_address($_SERVER, __DIR__), $accessCode);'));
         $loaded = (int) strpos($web, '[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode, null, null, true);');
         $this->assertGreaterThan($locality, $tested);
         $this->assertGreaterThan($tested, $loaded);
@@ -470,9 +472,55 @@ class SimpleInstallTest extends TestCase
             $this->assertStringNotContainsString('GitHub', (string) preg_replace('/<small data-releases-after-database>.*?<\/small>/s', '', $answer), 'GitHub was not asked');
             $this->assertStringContainsString('data-newest', $answer, 'still no list');
             $this->assertFileDoesNotExist($site.'/.env');
+
+            // 86B: 10 tests of the database in 5 minutes per address – the 11th is refused before the database is asked.
+            $send = fn (): string => (string) @file_get_contents($url, false, stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
+                'header' => "Content-Type: application/x-www-form-urlencoded\r\nCookie: {$cookie}\r\n", 'content' => $post]]));
+            for ($i = 2; $i <= 10; $i++) {
+                $this->assertStringNotContainsString('Too many tests of the database', $send(), "test {$i}");
+            }
+            $refused = $send();
+            $this->assertStringContainsString('Too many tests of the database: at most 10 within 5 minutes without the access code', $refused);
+            $this->assertMatchesRegularExpression('/try again from \d\d:\d\d \(in [1-5] min\.\)/', $refused);
+            $this->assertFileExists($site.'/kasmin-setup-dbtests.php');
+            $this->assertStringStartsWith('<?php exit;', (string) file_get_contents($site.'/kasmin-setup-dbtests.php'));
         } finally {
             $server->stop();
         }
+    }
+
+    /**
+     * 86B: tests of the database without the access code – at most 10 within 5 minutes per address, counted in a PHP file that
+     * shows nothing over HTTP, with a hash of the address instead of the address.
+     */
+    public function test_the_tests_of_the_database_are_limited_per_address(): void
+    {
+        $now = 1_800_000_000;
+        for ($i = 0; $i < 10; $i++) {
+            $this->assertNull(\ks_database_test_allowed($this->dir, '198.51.100.7', 'CODE', $now + $i * 10), "test {$i}");
+        }
+        // The 11th: refused until the first of the window is 5 minutes old.
+        $this->assertSame($now + 300, \ks_database_test_allowed($this->dir, '198.51.100.7', 'CODE', $now + 100));
+        $this->assertSame($now + 300, \ks_database_test_allowed($this->dir, '198.51.100.7', 'CODE', $now + 299), 'a refused one is not counted');
+        // Another address is not affected.
+        $this->assertNull(\ks_database_test_allowed($this->dir, '203.0.113.9', 'CODE', $now + 100));
+        // Sliding window: at 300 s the first one has gone, one more may run; the next at 310 s.
+        $this->assertNull(\ks_database_test_allowed($this->dir, '198.51.100.7', 'CODE', $now + 300));
+        $this->assertSame($now + 310, \ks_database_test_allowed($this->dir, '198.51.100.7', 'CODE', $now + 301));
+
+        $file = (string) file_get_contents($this->dir.'/kasmin-setup-dbtests.php');
+        $this->assertStringStartsWith('<?php exit;', $file);
+        $this->assertStringNotContainsString('198.51.100.7', $file, 'no address in plain text');
+        $this->assertStringNotContainsString('CODE', $file);
+
+        $this->assertStringContainsString('try again from '.date('H:i', $now + 300).' (in 4 min.)', \ks_database_tests_message($now + 300, 'en', $now + 100));
+        $this->assertStringContainsString('versuchen Sie es ab '.date('H:i', $now + 300).' Uhr wieder (in 4 Min.)', \ks_database_tests_message($now + 300, 'de', $now + 100));
+
+        // The file goes with the clean-up and never keeps the folder from being installed into.
+        $this->assertSame(['kasmin-setup-dbtests.php'], \ks_check_target($this->dir));
+        file_put_contents($this->dir.'/kasmin-setup.php', '<?php');
+        $this->assertSame([], \ks_cleanup($this->dir, $this->dir.'/kasmin-setup.php'));
+        $this->assertFileDoesNotExist($this->dir.'/kasmin-setup-dbtests.php');
     }
 
     /**

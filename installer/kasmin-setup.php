@@ -82,6 +82,11 @@ const KASMIN_SMTP_TIMEOUT = 10;
 // clock) counts as no upload time: the code is needed.
 const KASMIN_UPLOAD_WINDOW = 3600;
 const KASMIN_UPLOAD_CLOCK_SKEW = 300;
+// 86B: tests of the database without the access code (the 60 minutes after the upload): at most KASMIN_DB_TESTS within
+// KASMIN_DB_TESTS_WINDOW seconds per address, counted in a file next to the script like the wrong access codes.
+const KASMIN_DB_TESTS = 10;
+const KASMIN_DB_TESTS_WINDOW = 300;
+const KASMIN_DB_TESTS_FILE = 'kasmin-setup-dbtests.php';
 // 02f: what may already be in the folder Kasmin is unpacked into, besides this script and its code file: what hosters put into
 // a new folder (the folder for renewing the HTTPS certificate, a CGI folder, PHP settings, a placeholder page, an error log).
 // Anything else means the folder is not empty – Kasmin is never unpacked over another website.
@@ -510,7 +515,7 @@ function ks_check_target(string $target, array $keep = []): array
         return [];
     }
     $entries = array_values(array_diff((array) scandir($target), ['.', '..']));
-    $allowed = array_merge(KASMIN_TOLERATED, $keep, [KASMIN_CODE_FILE]);
+    $allowed = array_merge(KASMIN_TOLERATED, $keep, [KASMIN_CODE_FILE, KASMIN_CLOUDFLARE_FILE, KASMIN_DB_TESTS_FILE]); // files of this script
     $foreign = array_values(array_filter($entries, static fn ($e): bool => ! in_array($e, $allowed, true) && ! str_starts_with((string) $e, KASMIN_WORK_PREFIX)));
     if ($foreign !== []) {
         $list = implode(', ', array_slice($foreign, 0, 10)).(count($foreign) > 10 ? ', …' : '');
@@ -1073,6 +1078,71 @@ function ks_check_access_code(string $dir, string $input, string $client = '', ?
 }
 
 /**
+ * 86B: counts a test of the database without the access code for the address $client and says whether it may run. Without the
+ * code the page tests the database a visitor names (only a local one, 02f) – a stranger could otherwise try passwords of the
+ * local database server through it as fast as the server answers. At most KASMIN_DB_TESTS tests within KASMIN_DB_TESTS_WINDOW
+ * seconds per address (sliding: the oldest test of the window has to be KASMIN_DB_TESTS_WINDOW seconds old before the next one).
+ * The tests are kept in KASMIN_DB_TESTS_FILE next to the script – a PHP file that shows nothing in the browser, with a short
+ * hash of the address (salted with the access code, so no IP address in plain text) and the times; under a lock, so parallel
+ * requests all count. With the access code there is no limit (whoever has it may install anyway).
+ *
+ * Returns null when the test may run (it is counted), or the time (Unix seconds) from which the next one may run.
+ */
+function ks_database_test_allowed(string $dir, string $client, string $salt, ?int $now = null): ?int
+{
+    $file = $dir.'/'.KASMIN_DB_TESTS_FILE;
+    $handle = fopen($file, 'c+');
+    if ($handle === false || ! flock($handle, LOCK_EX)) {
+        throw new RuntimeException('The file '.KASMIN_DB_TESTS_FILE.' cannot be written next to the script.');
+    }
+    $now ??= time();
+    try {
+        preg_match_all('/^Test: ([0-9a-f]{16}) ([\d,]+)$/m', (string) stream_get_contents($handle), $lines, PREG_SET_ORDER);
+        $tests = [];
+        foreach ($lines as $line) {
+            $times = array_values(array_filter(array_map('intval', explode(',', $line[2])), static fn (int $t): bool => $t > $now - KASMIN_DB_TESTS_WINDOW && $t <= $now));
+            if ($times !== []) {
+                $tests[$line[1]] = $times;
+            }
+        }
+        $key = substr(hash('sha256', $salt.'|db|'.$client), 0, 16);
+        $mine = $tests[$key] ?? [];
+        if (count($mine) >= KASMIN_DB_TESTS) {
+            sort($mine);
+
+            return $mine[count($mine) - KASMIN_DB_TESTS] + KASMIN_DB_TESTS_WINDOW;
+        }
+        $mine[] = $now;
+        $tests[$key] = $mine;
+        $tests = array_slice($tests, -500, null, true); // many addresses: the file stays small
+        $content = "<?php exit; /* Kasmin set-up – tests of the database without the access code (at most ".KASMIN_DB_TESTS.' in '.(KASMIN_DB_TESTS_WINDOW / 60)." minutes per address).\n";
+        foreach ($tests as $client => $times) {
+            $content .= "Test: {$client} ".implode(',', $times)."\n";
+        }
+        ftruncate($handle, 0);
+        rewind($handle);
+        fwrite($handle, $content."*/\n");
+        fflush($handle);
+
+        return null;
+    } finally {
+        flock($handle, LOCK_UN);
+        fclose($handle);
+    }
+}
+
+/** 86B: the message when the tests of the database are used up – when the next one may run, in the time of the server. */
+function ks_database_tests_message(int $until, string $lang, ?int $now = null): string
+{
+    $minutes = max(1, (int) ceil(($until - ($now ?? time())) / 60));
+    $time = date('H:i', $until);
+
+    return $lang === 'en'
+        ? 'Too many tests of the database: at most '.KASMIN_DB_TESTS.' within '.(KASMIN_DB_TESTS_WINDOW / 60)." minutes without the access code. Please check the data and try again from {$time} (in {$minutes} min.) – or enter the access code (file ".KASMIN_CODE_FILE.' next to this script, via FTP); with it there is no limit.'
+        : 'Zu viele Tests der Datenbank: höchstens '.KASMIN_DB_TESTS.' innerhalb von '.(KASMIN_DB_TESTS_WINDOW / 60)." Minuten ohne Zugangscode. Bitte prüfen Sie die Daten und versuchen Sie es ab {$time} Uhr wieder (in {$minutes} Min.) – oder geben Sie den Zugangscode ein (Datei ".KASMIN_CODE_FILE.' neben diesem Skript, per FTP); damit gibt es keine Grenze.';
+}
+
+/**
  * Opens the session of the browser after the right access code (0.47.2, review 0.47.1 / 9B): for KASMIN_UNLOCK_TTL seconds,
  * and only for this code – a hash of it, not the code itself. A new code (kasmin-setup-code.php deleted via FTP) closes the
  * pages opened with the old one (review before 0.47.2).
@@ -1588,7 +1658,7 @@ function ks_handover_form(string $appUrl, string $token, string $lang): string
 function ks_cleanup(string $dir, string $script): array
 {
     $left = [];
-    foreach ([$dir.'/'.KASMIN_CODE_FILE, $dir.'/'.KASMIN_CLOUDFLARE_FILE, $script] as $file) {
+    foreach ([$dir.'/'.KASMIN_CODE_FILE, $dir.'/'.KASMIN_CLOUDFLARE_FILE, $dir.'/'.KASMIN_DB_TESTS_FILE, $script] as $file) {
         if (is_file($file) && ! @unlink($file)) {
             $left[] = basename($file);
         }
@@ -1755,6 +1825,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
             // 5B: without the code the database is checked before GitHub is asked for the releases – a wrong password or a
             // database that does not answer never leads to a request to GitHub.
             if (! $unlocked) {
+                $until = ks_database_test_allowed(__DIR__, ks_client_address($_SERVER, __DIR__), $accessCode);
+                if ($until !== null) {
+                    throw new RuntimeException(ks_database_tests_message($until, $lang));
+                }
                 ks_test_database($db, $address);
                 ks_mark_database_checked($_SESSION, $window);
                 if (! $databaseChecked) {

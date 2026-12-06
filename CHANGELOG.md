@@ -6,39 +6,6 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
-### Added
-
-- **Release packages are signed (minisign, Ed25519).** The release workflow signs every package and its checksum
-  (`<zip>.minisig`, `<zip>.sha256.minisig`) with the secret key `KASMIN_SIGNING_KEY` of the GitHub environment *release*; the
-  trusted comment names the file. `php artisan kasmin:release:verify` checks a package with the public keys of the installed
-  version. The package is built in a job without the secret and without write access; a second job in the environment, which
-  runs no dependency of Kasmin, signs it and checks the signature with the public key of the code before anything is
-  published, so a secret that does not belong to the public key stops the release ([signing.md](docs/development/signing.md)).
-- **The self-update checks the signature** with ext-sodium (both formats of minisign, `ED` and `Ed`) against the public keys in
-  `config/kasmin.php` (`release_keys`, a list for key rotation). A release without `.minisig` is not offered, a package whose
-  signature does not verify is deleted, nothing is changed, and the audit log has `system.update_signature_failed`
-  ([upgrading.md](docs/admin/upgrading.md#signature-of-the-packages)).
-- **The set-up script checks the signature as well** (`KASMIN_RELEASE_KEYS`, the same list): new options `--signature=` and
-  `--allow-unsigned`; a release older than `KASMIN_SIGNED_SINCE` (published before the signatures) only after a warning (box in
-  the form), a local package (`--source`) only with `--allow-unsigned`; sodium is listed as a requirement. A release offers only
-  the files named after its tag (`kasmin-<tag>.zip`, `.sha256`, `.minisig`), so the signed package of an older version cannot be
-  installed under a newer tag ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
-- **System status *Signature of updates*:** *not checked yet* while the code has no public key (the checksum alone decides, as
-  before), green with the key id, red when sodium is missing or the key in the code is broken.
-- **Docker images are signed with cosign** (keyless, GitHub OIDC, Sigstore): every image published from `main`, `develop` or a tag,
-  by its digest. How to verify: [docker.md](docs/admin/docker.md#verify-the-image).
-
-### Changed
-
-- The CI job *Installer* installs its own (unsigned) package with `--allow-unsigned`.
-
-### Documentation
-
-- **New page *Signing releases*** for the maintainers: the one-time set-up (key pair with minisign, the environment *release* with
-  `KASMIN_SIGNING_KEY` and `KASMIN_SIGNING_KEY_PASSWORD`, where the public key goes), key rotation, verifying by hand, cosign
-  ([signing.md](docs/development/signing.md)). Admin pages: signature of the packages and what each error means (upgrading,
-  installation), verifying the image (docker).
-
 <!-- package 11 utc -->
 
 Times in UTC (P07 of the review "PHP: The Right Way"): every point in time is stored in UTC and shown and entered in the time
@@ -103,6 +70,41 @@ zone of the settings, which can now be changed at any time.
   in UTC. New migrations use `datetimes()`, `dateTime()` and `softDeletesDatetime()` – a test refuses `timestamps()` and
   `timestamp()` after `2028_02_10_000100`, and also in a new migration dated before it (it would run after the conversion on
   installations that have it).
+
+## [0.63.0] - 2026-12-06
+
+### Added
+
+- **Release packages are signed (minisign, Ed25519).** The release workflow signs every package and its checksum
+  (`<zip>.minisig`, `<zip>.sha256.minisig`) with the secret key `KASMIN_SIGNING_KEY` of the GitHub environment *release*; the
+  trusted comment names the file. `php artisan kasmin:release:verify` checks a package with the public keys of the installed
+  version. The package is built in a job without the secret and without write access; a second job in the environment, which
+  runs no dependency of Kasmin, signs it and checks the signature with the public key of the code before anything is
+  published, so a secret that does not belong to the public key stops the release ([signing.md](docs/development/signing.md)).
+- **The self-update checks the signature** with ext-sodium (both formats of minisign, `ED` and `Ed`) against the public keys in
+  `config/kasmin.php` (`release_keys`, a list for key rotation). A release without `.minisig` is not offered, a package whose
+  signature does not verify is deleted, nothing is changed, and the audit log has `system.update_signature_failed`
+  ([upgrading.md](docs/admin/upgrading.md#signature-of-the-packages)).
+- **The set-up script checks the signature as well** (`KASMIN_RELEASE_KEYS`, the same list): new options `--signature=` and
+  `--allow-unsigned`; a release older than `KASMIN_SIGNED_SINCE` (published before the signatures) only after a warning (box in
+  the form), a local package (`--source`) only with `--allow-unsigned`; sodium is listed as a requirement. A release offers only
+  the files named after its tag (`kasmin-<tag>.zip`, `.sha256`, `.minisig`), so the signed package of an older version cannot be
+  installed under a newer tag ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+- **System status *Signature of updates*:** *not checked yet* while the code has no public key (the checksum alone decides, as
+  before), green with the key id, red when sodium is missing or the key in the code is broken.
+- **Docker images are signed with cosign** (keyless, GitHub OIDC, Sigstore): every image published from `main`, `develop` or a tag,
+  by its digest. How to verify: [docker.md](docs/admin/docker.md#verify-the-image).
+
+### Changed
+
+- The CI job *Installer* installs its own (unsigned) package with `--allow-unsigned`.
+
+### Documentation
+
+- **New page *Signing releases*** for the maintainers: the one-time set-up (key pair with minisign, the environment *release* with
+  `KASMIN_SIGNING_KEY` and `KASMIN_SIGNING_KEY_PASSWORD`, where the public key goes), key rotation, verifying by hand, cosign
+  ([signing.md](docs/development/signing.md)). Admin pages: signature of the packages and what each error means (upgrading,
+  installation), verifying the image (docker).
 
 ## [0.62.1] - 2026-12-06
 
@@ -3620,7 +3622,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.62.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.63.0...develop
+[0.63.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.63.0
 [0.62.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.1
 [0.62.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.0
 [0.61.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.61.1

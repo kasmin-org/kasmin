@@ -114,7 +114,9 @@ class SignedUpdateTest extends TestCase
             $this->assertStringStartsWith('Signature invalid – the package was not installed: ', $message, $reason);
             $this->assertStringContainsString((string) __('system.signature.failed.'.$reason, ['id' => $reason === 'unknown_key' ? $other['id'] : $this->key['id']]), $message);
             $audit = AuditEvent::query()->where('action', 'system.update_signature_failed')->latest('id')->firstOrFail();
-            $this->assertSame(['version' => '1.2.0', 'reason' => $reason], array_intersect_key((array) $audit->meta, ['version' => 1, 'reason' => 1]));
+            // compare field by field: MySQL keeps the keys of a JSON column in its own order
+            $this->assertSame('1.2.0', $audit->meta['version'] ?? null, $reason);
+            $this->assertSame($reason, $audit->meta['reason'] ?? null);
             $this->assertFileDoesNotExist(storage_path('app/updates/kasmin-v1.2.0.zip'), 'the refused package is deleted');
         }
     }

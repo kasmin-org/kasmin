@@ -12,6 +12,7 @@ use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\Cancellation;
+use App\Support\Events\EventStatus;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Database\Events\QueryExecuted;
@@ -267,5 +268,33 @@ class EventCancellationNoticeTest extends TestCase
         $this->assertSame('closed', $this->camp->refresh()->status);
         $this->assertSame(3, AuditEvent::query()->where('action', 'event.reinstated')->count());
         $this->assertSame('person', AuditEvent::query()->where('action', 'event.reinstated')->orderByDesc('id')->value('actor_type'));
+    }
+
+    /**
+     * Review after 0.65: the status chosen with *Take place after all* stays. The status by date (EventStatus) skips cancelled
+     * events, so their last check is from before the cancellation – the dates that passed while the event was cancelled
+     * (here: registration opens) acted at the next run and opened the registration of an event set to "Announced" by hand.
+     */
+    public function test_review_after_065_the_status_chosen_when_taking_place_after_all_stays(): void
+    {
+        $this->camp->forceFill(['status' => 'announced', 'registration_opens_at' => '2027-04-01 08:00', 'registration_closes_at' => '2027-06-30 20:00'])->save();
+        app(EventStatus::class)->tick(); // checked on 10 March: nothing due yet
+        $this->assertSame('announced', $this->camp->refresh()->status);
+        app(Cancellation::class)->cancel($this->camp);
+
+        // Cancelled on 10 March; on 15 April (the registration opened on 1 April meanwhile) it takes place after all, announced.
+        $this->travelTo(Carbon::parse('2027-04-15 09:00'));
+        app(EventStatus::class)->tick();
+        app(Cancellation::class)->reinstate($this->camp->refresh(), 'announced');
+        app(EventStatus::class)->tick();
+        $this->assertSame('announced', $this->camp->refresh()->status, 'a date before the reinstatement does not act afterwards');
+
+        // Dates after it act as always.
+        $this->travelTo(Carbon::parse('2027-07-01 09:00'));
+        app(EventStatus::class)->tick();
+        $this->assertSame('announced', $this->camp->refresh()->status, 'registration closes: only from open');
+        $this->travelTo(Carbon::parse('2027-07-17 11:00'));
+        app(EventStatus::class)->tick();
+        $this->assertSame('running', $this->camp->refresh()->status);
     }
 }

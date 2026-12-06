@@ -78,7 +78,18 @@ makes sure that the tagged commit is on `main` (so a pull request tested it), th
 and that `CHANGELOG.md` has its section; otherwise no package is built and neither the demos nor `develop` follow. The
 Docker image of a feature branch
 (`ghcr.io/kasmin-org/kasmin:<branch>`, `/` becomes `-`) comes from its pull request; pull requests from forks and from
-Dependabot build the image without publishing it.
+Dependabot build the image without publishing it. A branch named like a tag of the images of `main`, `develop` and the
+releases gets `branch-` in front (review after 0.65, since 0.65.1) – before, the pull request of a branch `latest` or `0.65.0`
+overwrote that image with code no review had accepted (unsigned, so `cosign verify` refused it, but `docker pull` did not):
+
+```text
+branch                       image of its pull request
+feature/0.66-package-14      :feature-0.66-package-14
+latest, Main, develop        :branch-latest, :branch-Main, :branch-develop
+0.65.0, 0.65, 1, 1.0.0-rc.1  :branch-0.65.0, :branch-0.65, :branch-1, :branch-1.0.0-rc.1
+v1.2.0, sha-1c8bdb2          :branch-v1.2.0, :branch-sha-1c8bdb2
+latest-fix, 1-fix            unchanged (no tag of a release image)
+```
 
 **`develop` after a release.** Until 1.0 `develop` carries the same `VERSION` as `main`. When *Release packages* has
 built a stable tag, *Update develop after a release* fast-forwards `develop` to the tag if `develop` has no commits of

@@ -301,6 +301,17 @@ wants letters, one adult registered itself, one legal guardian has no address:
             → audit log: event.reinstated {status: open}
   ```
 
+  **The status chosen stays** (review after 0.65, since 0.65.1). The status by date ([Event planning → Status by
+  date](event-planning.md#status-by-date)) leaves cancelled events alone; the dates that passed while the event was cancelled
+  do not act afterwards. Until 0.65.0 they did, at the next run of the cron job: an event cancelled on 10 March and taking place
+  after all on 15 April as *Announced* was *Registration open* a few minutes later, because *Registration opens* was 1 April.
+  Dates after the action act as always (here: the start makes it *Running*).
+
+  ```text
+  10 Mar cancelled │ 1 Apr "registration opens" │ 15 Apr take place after all: Announced │ 17 Jul start
+                   │ (cancelled: no effect)      │ stays Announced (until 0.65.0: Open)    │ → Running
+  ```
+
 Via the API: `POST /api/v1/events/{id}/cancel` with `confirm: true` (required since the feedback round 02e, **BREAKING**),
 `notify` (default `true`; `false` sends nothing) and the deposits (below); the answer names `mails_queued` and
 `letters_queued`. `dry_run: true` answers with the consequences and changes nothing, e.g.

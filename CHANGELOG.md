@@ -46,6 +46,20 @@ Prefix of the tables and databases shared with other applications (package 14).
   three released migrations (overlapping memberships, timestamps without ON UPDATE, the change to UTC) now work with a prefix
   of the tables; without one they do exactly what they did before.
 
+## [0.65.1] - 2026-12-06
+
+### Fixed
+
+- **"Take place after all" keeps the status chosen (review after 0.65).** The status by date skips cancelled events, so their
+  last check was from before the cancellation: the dates that passed meanwhile (e.g. *Registration opens*) acted at the next run
+  of the cron job and overrode the status chosen – an event taking place after all as *Announced* had its registration opened
+  a few minutes later. Since 0.65.1 the action (admin interface, `POST /events/{id}/reinstate`, MCP `reinstate_event`) counts as
+  the check of the dates; later dates act as always ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+- **CI: a branch can no longer overwrite a release image (review after 0.65).** The pull request of a branch of the repository
+  publishes its image as `:<branch>`; a branch named `latest`, `main`, `develop`, `0.65.0`, `0.65`, `1`, `1.0.0-rc.1` or
+  `sha-…` overwrote that image with code no review had accepted (unsigned, but pulled by `docker pull` without cosign). Since
+  0.65.1 such a branch gets `branch-` in front ([ci.md](docs/development/ci.md)).
+
 ## [0.65.0] - 2026-12-06
 
 <!-- package 13 -->
@@ -3809,7 +3823,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.1...develop
+[0.65.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.1
 [0.65.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.0
 [0.64.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.2
 [0.64.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.1

@@ -396,7 +396,8 @@ The image is based on Alpine Linux (currently 3.24) with Apache and PHP 8.5, as 
 installs all available security updates. `bash` and `vim` are included for maintenance (`docker exec -it <container> bash`).
 
 Images: `ghcr.io/kasmin-org/kasmin:<version>` (and `latest` for the newest release; `<branch>` (for
-feature branches from their pull request) and `sha-<commit>` (commits of `develop` and `main`) for test builds). Everything can be set with environment variables, including the certificate: see [Docker](docker.md).
+feature branches from their pull request; `branch-<branch>` when the name of the branch is also a tag of a release image, e.g.
+`latest`) and `sha-<commit>` (commits of `develop` and `main`) for test builds). Everything can be set with environment variables, including the certificate: see [Docker](docker.md).
 
 ## On the command line
 

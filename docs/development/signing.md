@@ -53,7 +53,7 @@ stable version, but they were still "signed by Kasmin"). Since 0.65:
 ref of the run                         job                 environment "release"   signed   set-up script installs it
 -------------------------------------  ------------------  ----------------------  -------  ----------------------------
 tag v1.2.0 (stable, must be on main)   publish             yes (no approval click)  yes      yes
-tag v1.3.0-rc.1 (pre-release)          publish-unsigned    no                       no       only with --allow-unsigned
+tag v1.3.0-rc.1 (pre-release)          publish-unsigned    no                       no       only --source + --allow-unsigned
 push to develop (dev-develop)          publish-unsigned    no                       no       only with --allow-unsigned
 ```
 
@@ -65,8 +65,10 @@ push to develop (dev-develop)          publish-unsigned    no                   
 - The job *publish-unsigned* has `contents: write` (it publishes and moves the tag `dev-develop`) but neither the environment nor
   a secret, runs no dependency and publishes no `.minisig` – one in the artifact is ignored. Its release notes say that the
   package is not signed.
-- The **set-up script** installs a development build or a pre-release only with `--allow-unsigned` (in the browser: the box
-  *Install a version without a signature anyway*), after a warning – `ks_unsigned_allowed()` / `ks_never_signed()`. A stable
+- The **set-up script** installs a development build only with `--allow-unsigned` (in the browser: the box *Install a version
+  without a signature anyway*), after a warning – `ks_unsigned_allowed()` / `ks_never_signed()`. Pre-releases are not in its
+  list (only tags `vX.Y.Z`, also when the pre-release flag of GitHub is missing – review before 0.65); a downloaded one is a
+  local package (`--source`, `--allow-unsigned`). A stable
   release from `KASMIN_SIGNED_SINCE` on without a signature is still never installed. The **self-update** never offers
   development builds or pre-releases, so nothing changes there.
 - **Environment rule:** *Deployment branches and tags* of *release* should allow only the tag pattern `v*` (since 0.65 no job

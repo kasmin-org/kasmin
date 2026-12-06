@@ -218,19 +218,35 @@ database server through it, as fast as the server answers. So each address (IP a
 address Cloudflare names) gets **10 tests within 5 minutes**; the 11th is refused **before** the database is asked, with a
 message that says when it works again:
 
-> Too many tests of the database: at most 10 within 5 minutes without the access code. Please check the data and try again
-> from 14:37 (in 3 min.) – or enter the access code (file kasmin-setup-code.php next to this script, via FTP); with it there
-> is no limit.
+> Too many tests of the database: at most 10 within 5 minutes without the access code (30 from all addresses together). Please
+> check the data and try again from 14:37 (in 3 min.) – or enter the access code (file kasmin-setup-code.php next to this
+> script, via FTP); with it there is no limit.
 
 The window slides: the next test is possible 5 minutes after the oldest of the last 10, not only after a pause of 5 minutes.
 An example: tests at 14:30:00, :10, :20 … 14:31:30 (10 tests) – the 11th at 14:32 is refused until 14:35:00, then one more is
 possible, the next at 14:35:10. Somebody who types a wrong password ten times in a row thus waits a few minutes at most; a
 script that tries passwords manages 120 an hour instead of thousands a minute.
 
+**One address, and all of them together** (review before 0.65). An IPv6 address counts by its network (`/64`, the part a
+provider gives one connection) – whoever has one can use 2^64 addresses and would otherwise get 10 tests with each of them.
+And all addresses together get at most **30 tests within 5 minutes**, so that many addresses (a botnet, a larger IPv6 network)
+do not add up either:
+
+```text
+from                                     counted as               limit within 5 minutes
+192.0.2.10                               192.0.2.10               10
+2001:db8:1:2::1, 2001:db8:1:2:ffff::9    2001:db8:1:2::/64        10 together
+all addresses                            –                        30 together
+```
+
+Somebody who triggers the limit of all addresses blocks the tests without the code for a few minutes – not the installation:
+with the access code there is no limit.
+
 How it is counted: in the file `kasmin-setup-dbtests.php` next to the script, like the wrong access codes – a PHP file that
 shows nothing in the browser, with a short hash of the address (salted with the access code; no IP address in plain text) and
 the times of the last 5 minutes. The script deletes it with itself after the installation. Limits: with the **access code**
-there is no limit (whoever has it may install anyway); visitors behind one address (an office, a school) share the 10 tests;
+there is no limit (whoever has it may install anyway); visitors behind one address or one IPv6 network (an office, a school)
+share the 10 tests;
 deleting the file via FTP resets the count.
 
 Why: the code is the only protection of the script. With it, a stranger could unpack Kasmin into a folder of your web
@@ -422,14 +438,17 @@ packages](upgrading.md#signature-of-the-packages).
   release without a signature is never installed – its signature may have been removed.
 - **Development builds and pre-releases are not signed** (97B, since 0.65): only stable releases (`v1.2.0`, from `main`) are.
   The development release of `develop` (*development mode*, `--branch=develop`) and pre-releases (`v1.3.0-rc.1`) are for tests;
-  the script installs them only with the same box or `--allow-unsigned`, after a warning – checked by the checksum only. Why:
-  they contain code that no pull request to `main` tested yet, and a signature would vouch for it as for a release. Never use
-  them for the data of your organisation.
+  the script installs the development release only with the same box or `--allow-unsigned`, after a warning – checked by the
+  checksum only. Pre-releases are not in its list at all (only tags `vX.Y.Z` are, also when a release on GitHub lacks the
+  pre-release flag); to test one, download its ZIP and `.sha256` and install it as a local package with
+  `--source=… --allow-unsigned`. Why: they contain code that no pull request to `main` tested yet, and a signature would vouch
+  for it as for a release. Never use them for the data of your organisation.
 
   ```text
   version chosen            signed   without the box / --allow-unsigned   with it
   v1.2.0 (stable)           yes      installed after checking the signature   the same (the signature is still checked)
-  v1.3.0-rc.1, dev-develop  no       refused: "The package has no signature"   installed, warning, checksum only
+  dev-develop               no       refused: "The package has no signature"   installed, warning, checksum only
+  v1.3.0-rc.1               no       not in the list ("Release not found")     only as a local package (--source)
   ```
 
 - **A local package** (`--source=file.zip`) needs its signature as well: the file `file.zip.minisig` next to it, or

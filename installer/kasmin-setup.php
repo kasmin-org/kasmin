@@ -20,8 +20,9 @@
  *   A package without a SHA-256 checksum is never installed (--source: the file <zip>.sha256 next to it, or --sha256).
  *   Package 10: once KASMIN_RELEASE_KEYS holds a public key, a package needs a valid signature as well (--source: the file
  *   <zip>.minisig next to it, or --signature). Without one, --allow-unsigned installs a local package (--source, e.g. the
- *   CI), a release older than KASMIN_SIGNED_SINCE, a development build or a pre-release (97B: only stable releases are
- *   signed) – with a warning; a stable release vX.Y.Z from KASMIN_SIGNED_SINCE on never.
+ *   CI), a release older than KASMIN_SIGNED_SINCE or a development build (97B: only stable releases are signed; pre-releases
+ *   are not in the list, a downloaded one is a local package) – with a warning; a stable release vX.Y.Z from KASMIN_SIGNED_SINCE
+ *   on never.
  *
  * 02f (simple install): upload the script into the EMPTY folder the domain points to and open it there; Kasmin is unpacked into
  * that same folder (its .htaccess passes every request to public/, so no address contains "/public"). Within 60 minutes after
@@ -87,6 +88,9 @@ const KASMIN_UPLOAD_CLOCK_SKEW = 300;
 // KASMIN_DB_TESTS_WINDOW seconds per address, counted in a file next to the script like the wrong access codes.
 const KASMIN_DB_TESTS = 10;
 const KASMIN_DB_TESTS_WINDOW = 300;
+// Review before 0.65: and at most KASMIN_DB_TESTS_TOTAL from all addresses together – an IPv6 network (/64, often more) or many
+// IPv4 addresses would otherwise each get their own 10. The access code lifts both limits.
+const KASMIN_DB_TESTS_TOTAL = 30;
 const KASMIN_DB_TESTS_FILE = 'kasmin-setup-dbtests.php';
 // 02f: what may already be in the folder Kasmin is unpacked into, besides this script and its code file: what hosters put into
 // a new folder (the folder for renewing the HTTPS certificate, a CGI folder, PHP settings, a placeholder page, an error log).
@@ -298,6 +302,12 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
         $tag = (string) ($release['tag_name'] ?? '');
         $isDev = str_starts_with($tag, 'dev-');
         if (($release['draft'] ?? false) || $isDev !== $development || (! $development && ($release['prerelease'] ?? false))) {
+            continue;
+        }
+        // Review before 0.65: outside the development mode only a stable tag vX.Y.Z (as the self-update, Releases) – a tag with a
+        // suffix is a pre-release even without the flag of GitHub, and pre-releases are not signed (97B): one published without
+        // the flag must not be offered, unsigned, as the newest version.
+        if (! $development && preg_match('/^v\d+\.\d+\.\d+$/', $tag) !== 1) {
             continue;
         }
         // Package 10: only the files named after the tag (kasmin-<tag>.zip, as the release workflow names them). The signature
@@ -1089,7 +1099,8 @@ function ks_check_access_code(string $dir, string $input, string $client = '', ?
  * 86B: counts a test of the database without the access code for the address $client and says whether it may run. Without the
  * code the page tests the database a visitor names (only a local one, 02f) – a stranger could otherwise try passwords of the
  * local database server through it as fast as the server answers. At most KASMIN_DB_TESTS tests within KASMIN_DB_TESTS_WINDOW
- * seconds per address (sliding: the oldest test of the window has to be KASMIN_DB_TESTS_WINDOW seconds old before the next one).
+ * seconds per address (sliding: the oldest test of the window has to be KASMIN_DB_TESTS_WINDOW seconds old before the next one),
+ * an IPv6 address counted by its /64 network (ks_rate_limit_client()), and at most KASMIN_DB_TESTS_TOTAL from all addresses together.
  * The tests are kept in KASMIN_DB_TESTS_FILE next to the script – a PHP file that shows nothing in the browser, with a short
  * hash of the address (salted with the access code, so no IP address in plain text) and the times; under a lock, so parallel
  * requests all count. With the access code there is no limit (whoever has it may install anyway).
@@ -1113,12 +1124,18 @@ function ks_database_test_allowed(string $dir, string $client, string $salt, ?in
                 $tests[$line[1]] = $times;
             }
         }
-        $key = substr(hash('sha256', $salt.'|db|'.$client), 0, 16);
+        $key = substr(hash('sha256', $salt.'|db|'.ks_rate_limit_client($client)), 0, 16);
         $mine = $tests[$key] ?? [];
-        if (count($mine) >= KASMIN_DB_TESTS) {
-            sort($mine);
-
-            return $mine[count($mine) - KASMIN_DB_TESTS] + KASMIN_DB_TESTS_WINDOW;
+        // Review before 0.65: the limit of the address and the one of all addresses together – the later end counts.
+        $until = null;
+        foreach ([[$mine, KASMIN_DB_TESTS], [$tests === [] ? [] : array_merge(...array_values($tests)), KASMIN_DB_TESTS_TOTAL]] as [$times, $limit]) {
+            if (count($times) >= $limit) {
+                sort($times);
+                $until = max($until ?? 0, $times[count($times) - $limit] + KASMIN_DB_TESTS_WINDOW);
+            }
+        }
+        if ($until !== null) {
+            return $until;
         }
         $mine[] = $now;
         $tests[$key] = $mine;
@@ -1139,6 +1156,24 @@ function ks_database_test_allowed(string $dir, string $client, string $salt, ?in
     }
 }
 
+/**
+ * Review before 0.65: the part of an address that one visitor has – an IPv4 address, of an IPv6 address its network (/64: the
+ * part a provider gives one connection; whoever has one can use 2^64 addresses). An IPv4 address written as IPv6
+ * (::ffff:192.0.2.1) is the IPv4 address. Anything else stays as it is.
+ */
+function ks_rate_limit_client(string $client): string
+{
+    $binary = @inet_pton(trim($client, '[] '));
+    if (! is_string($binary) || strlen($binary) !== 16) {
+        return $binary === false ? $client : (string) inet_ntop($binary);
+    }
+    if (str_starts_with($binary, str_repeat("\0", 10)."\xff\xff")) {
+        return (string) inet_ntop(substr($binary, 12));
+    }
+
+    return inet_ntop(substr($binary, 0, 8).str_repeat("\0", 8)).'/64';
+}
+
 /** 86B: the message when the tests of the database are used up – when the next one may run, in the time of the server. */
 function ks_database_tests_message(int $until, string $lang, ?int $now = null): string
 {
@@ -1146,8 +1181,8 @@ function ks_database_tests_message(int $until, string $lang, ?int $now = null): 
     $time = date('H:i', $until);
 
     return $lang === 'en'
-        ? 'Too many tests of the database: at most '.KASMIN_DB_TESTS.' within '.(KASMIN_DB_TESTS_WINDOW / 60)." minutes without the access code. Please check the data and try again from {$time} (in {$minutes} min.) – or enter the access code (file ".KASMIN_CODE_FILE.' next to this script, via FTP); with it there is no limit.'
-        : 'Zu viele Tests der Datenbank: höchstens '.KASMIN_DB_TESTS.' innerhalb von '.(KASMIN_DB_TESTS_WINDOW / 60)." Minuten ohne Zugangscode. Bitte prüfen Sie die Daten und versuchen Sie es ab {$time} Uhr wieder (in {$minutes} Min.) – oder geben Sie den Zugangscode ein (Datei ".KASMIN_CODE_FILE.' neben diesem Skript, per FTP); damit gibt es keine Grenze.';
+        ? 'Too many tests of the database: at most '.KASMIN_DB_TESTS.' within '.(KASMIN_DB_TESTS_WINDOW / 60).' minutes without the access code ('.KASMIN_DB_TESTS_TOTAL." from all addresses together). Please check the data and try again from {$time} (in {$minutes} min.) – or enter the access code (file ".KASMIN_CODE_FILE.' next to this script, via FTP); with it there is no limit.'
+        : 'Zu viele Tests der Datenbank: höchstens '.KASMIN_DB_TESTS.' innerhalb von '.(KASMIN_DB_TESTS_WINDOW / 60).' Minuten ohne Zugangscode ('.KASMIN_DB_TESTS_TOTAL." von allen Adressen zusammen). Bitte prüfen Sie die Daten und versuchen Sie es ab {$time} Uhr wieder (in {$minutes} Min.) – oder geben Sie den Zugangscode ein (Datei ".KASMIN_CODE_FILE.' neben diesem Skript, per FTP); damit gibt es keine Grenze.';
 }
 
 /**

@@ -67,6 +67,17 @@ Security, installation, audit log and documentation (package 13).
   put into the mail queue and sent by the cron job with its next run (usually within 1–5 minutes)
   ([login.md](docs/admin/login.md#confirmed-addresses)).
 
+### Fixed (review before 0.65)
+
+- **Set-up script: the limit of the tests of the database could be bypassed with many addresses (86B).** Each IPv6 address
+  counted on its own – whoever has a `/64` network has 2^64 of them. An IPv6 address now counts by its `/64` network, and all
+  addresses together get at most 30 tests within 5 minutes; the access code still lifts the limits
+  ([installation.md](docs/admin/installation.md#the-access-code-of-the-set-up-script)).
+- **Set-up script: a release with a suffix without the pre-release flag of GitHub was offered (97B).** Outside the development
+  mode the list now takes only stable tags `vX.Y.Z` (as the self-update): a pre-release is not signed and could otherwise be
+  installed, unsigned, as the newest version after the warning. To test a pre-release, install its ZIP as a local package
+  ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+
 ### Documentation
 
 - **New section "Data migration and import" / "Datenmigration / Import" (Felix, 06.12.2026).** `docs/data-migration/` (de/en)

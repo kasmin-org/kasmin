@@ -230,20 +230,35 @@ des lokalen Datenbankservers durchprobieren, so schnell der Server antwortet. De
 Besuchs; hinter Cloudflare die Adresse, die Cloudflare nennt) **10 Tests innerhalb von 5 Minuten**; der 11. wird abgelehnt,
 **bevor** die Datenbank gefragt wird, mit einer Meldung, wann es wieder geht:
 
-> Zu viele Tests der Datenbank: höchstens 10 innerhalb von 5 Minuten ohne Zugangscode. Bitte prüfen Sie die Daten und versuchen
-> Sie es ab 14:37 Uhr wieder (in 3 Min.) – oder geben Sie den Zugangscode ein (Datei kasmin-setup-code.php neben diesem Skript,
-> per FTP); damit gibt es keine Grenze.
+> Zu viele Tests der Datenbank: höchstens 10 innerhalb von 5 Minuten ohne Zugangscode (30 von allen Adressen zusammen). Bitte
+> prüfen Sie die Daten und versuchen Sie es ab 14:37 Uhr wieder (in 3 Min.) – oder geben Sie den Zugangscode ein (Datei
+> kasmin-setup-code.php neben diesem Skript, per FTP); damit gibt es keine Grenze.
 
 Das Fenster gleitet: Der nächste Test ist 5 Minuten nach dem ältesten der letzten 10 möglich, nicht erst nach 5 Minuten Pause.
 Ein Beispiel: Tests um 14:30:00, :10, :20 … 14:31:30 (10 Tests) – der 11. um 14:32 wird bis 14:35:00 abgelehnt, dann ist
 wieder einer möglich, der nächste um 14:35:10. Wer zehnmal hintereinander ein falsches Passwort tippt, wartet also höchstens ein
 paar Minuten; ein Programm, das Passwörter durchprobiert, schafft 120 pro Stunde statt tausender pro Minute.
 
+**Eine Adresse, und alle zusammen** (Prüfung vor 0.65). Eine IPv6-Adresse zählt nach ihrem Netz (`/64`, der Teil, den ein
+Anbieter einem Anschluss gibt) – wer eines hat, kann 2^64 Adressen verwenden und bekäme sonst mit jeder 10 Tests. Und alle
+Adressen zusammen haben höchstens **30 Tests innerhalb von 5 Minuten**, damit sich auch viele Adressen (ein Botnetz, ein
+größeres IPv6-Netz) nicht aufsummieren:
+
+```text
+von                                      gezählt als              Grenze innerhalb von 5 Minuten
+192.0.2.10                               192.0.2.10               10
+2001:db8:1:2::1, 2001:db8:1:2:ffff::9    2001:db8:1:2::/64        10 zusammen
+alle Adressen                            –                        30 zusammen
+```
+
+Wer die Grenze aller Adressen auslöst, sperrt die Tests ohne Code für ein paar Minuten – nicht die Installation: Mit dem
+Zugangscode gibt es keine Grenze.
+
 Wie gezählt wird: in der Datei `kasmin-setup-dbtests.php` neben dem Skript, wie die falschen Zugangscodes – eine PHP-Datei, die
 im Browser nichts zeigt, mit einem kurzen Hash der Adresse (mit dem Zugangscode gesalzen; keine IP-Adresse im Klartext) und den
 Zeiten der letzten 5 Minuten. Das Skript löscht sie nach der Installation mit sich selbst. Grenzen: Mit dem **Zugangscode** gibt
-es keine Grenze (wer ihn hat, darf ohnehin installieren); Besuche hinter einer Adresse (ein Büro, eine Schule) teilen sich die
-10 Tests; wer die Datei per FTP löscht, setzt die Zählung zurück.
+es keine Grenze (wer ihn hat, darf ohnehin installieren); Besuche hinter einer Adresse oder einem IPv6-Netz (ein Büro, eine
+Schule) teilen sich die 10 Tests; wer die Datei per FTP löscht, setzt die Zählung zurück.
 
 Warum: Der Code ist der einzige Schutz des Skripts. Mit ihm könnte eine fremde Person Kasmin in einen Ordner Ihres
 Webspace entpacken, mit **ihrer eigenen** Datenbank – eine Installation, die sie steuert, unter der Adresse Ihrer
@@ -442,14 +457,17 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](up
   entfernt worden sein.
 - **Entwicklungs-Builds und Vorabversionen sind nicht signiert** (97B, ab 0.65): Nur stabile Releases (`v1.2.0`, von `main`)
   sind es. Das Entwicklungs-Release von `develop` (*Entwicklungsmodus*, `--branch=develop`) und Vorabversionen (`v1.3.0-rc.1`)
-  sind für Tests; das Skript installiert sie nur mit demselben Kästchen oder `--allow-unsigned`, nach einer Warnung – nur mit
-  der Prüfsumme geprüft. Warum: Sie enthalten Code, den noch kein Pull Request auf `main` getestet hat, und eine Signatur würde
+  sind für Tests; das Skript installiert das Entwicklungs-Release nur mit demselben Kästchen oder `--allow-unsigned`, nach einer
+  Warnung – nur mit der Prüfsumme geprüft. Vorabversionen stehen gar nicht in seiner Liste (nur Tags `vX.Y.Z`, auch wenn einem
+  Release auf GitHub die Markierung als Vorabversion fehlt); zum Testen laden Sie ZIP und `.sha256` herunter und installieren
+  sie als lokales Paket mit `--source=… --allow-unsigned`. Warum: Sie enthalten Code, den noch kein Pull Request auf `main` getestet hat, und eine Signatur würde
   für ihn bürgen wie für ein Release. Verwenden Sie sie nie für die Daten Ihrer Organisation.
 
   ```text
   gewählte Version          signiert  ohne Kästchen / --allow-unsigned          mit
   v1.2.0 (stabil)           ja        nach Prüfung der Signatur installiert     ebenso (die Signatur wird weiter geprüft)
-  v1.3.0-rc.1, dev-develop  nein      abgelehnt: „Das Paket hat keine Signatur“ installiert, Warnung, nur Prüfsumme
+  dev-develop               nein      abgelehnt: „Das Paket hat keine Signatur“ installiert, Warnung, nur Prüfsumme
+  v1.3.0-rc.1               nein      nicht in der Liste („Release not found“)  nur als lokales Paket (--source)
   ```
 
 - **Ein lokales Paket** (`--source=file.zip`) braucht ebenfalls seine Signatur: die Datei `file.zip.minisig` daneben oder

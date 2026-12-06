@@ -670,6 +670,19 @@ class SetupScriptTest extends TestCase
         $this->assertSame('kasmin-dev-develop.zip', \ks_package_name('dev-develop'));
     }
 
+    /**
+     * Review before 0.65 (97B): pre-releases are not signed and may be installed without a signature after the warning – so the
+     * list outside the development mode takes only stable tags vX.Y.Z, also when a release with a suffix lacks the pre-release
+     * flag of GitHub (otherwise it would be offered, unsigned, as the newest version).
+     */
+    public function test_review_065_the_release_list_offers_only_stable_tags_outside_the_development_mode(): void
+    {
+        $release = fn (string $tag, bool $pre = false) => ['tag_name' => $tag, 'prerelease' => $pre, 'html_url' => '', 'published_at' => '2027-01-01T00:00:00Z', 'assets' => []];
+        $releases = [$release('v9.0.0-rc.1'), $release('v1.3.0-rc.1', true), $release('v1.2.0'), $release('dev-develop', true), $release('v1.1.0')];
+        $this->assertSame(['v1.2.0', 'v1.1.0'], array_column(\ks_release_list(false, null, $releases), 'tag'));
+        $this->assertSame(['dev-develop'], array_column(\ks_release_list(true, null, $releases), 'tag'));
+    }
+
     public function test_package_10_without_a_public_key_the_checksum_decides_as_before(): void
     {
         $this->assertSame([], \KASMIN_RELEASE_KEYS, 'the coordinator sets the first key (docs/development/signing.md)');

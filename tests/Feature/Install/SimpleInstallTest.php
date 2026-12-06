@@ -524,6 +524,35 @@ class SimpleInstallTest extends TestCase
     }
 
     /**
+     * Review before 0.65 (86B): an IPv6 network counts as one address (/64 – whoever has one can use 2^64 addresses), and all
+     * addresses together get at most 30 tests within 5 minutes; the access code lifts both limits.
+     */
+    public function test_review_065_the_tests_of_the_database_count_an_ipv6_network_and_all_addresses_together(): void
+    {
+        $this->assertSame('2001:db8:1:2::/64', \ks_rate_limit_client('2001:db8:1:2:aaaa:bbbb:cccc:dddd'));
+        $this->assertSame('2001:db8:1:2::/64', \ks_rate_limit_client('[2001:DB8:1:2::1]'));
+        $this->assertSame('192.0.2.1', \ks_rate_limit_client('::ffff:192.0.2.1'));
+        $this->assertSame('192.0.2.1', \ks_rate_limit_client('192.0.2.1'));
+        $this->assertSame('unknown', \ks_rate_limit_client('unknown'));
+
+        $now = 1_800_000_000;
+        for ($i = 0; $i < 10; $i++) {
+            $this->assertNull(\ks_database_test_allowed($this->dir, '2001:db8:1:2::'.dechex($i + 1), 'CODE', $now + $i), "test {$i}");
+        }
+        $this->assertSame($now + 300, \ks_database_test_allowed($this->dir, '2001:db8:1:2:ffff::99', 'CODE', $now + 20), 'another address of the same /64');
+        $this->assertNull(\ks_database_test_allowed($this->dir, '2001:db8:1:3::1', 'CODE', $now + 20), 'another /64');
+
+        // 30 from all addresses together: 10 + 1 above, 19 more from other IPv4 addresses, then the next is refused.
+        for ($i = 0; $i < 19; $i++) {
+            $this->assertNull(\ks_database_test_allowed($this->dir, '198.51.100.'.($i + 1), 'CODE', $now + 30 + $i), "address {$i}");
+        }
+        $this->assertSame($now + 300, \ks_database_test_allowed($this->dir, '203.0.113.50', 'CODE', $now + 60), 'the 31st from a new address');
+        $this->assertNull(\ks_database_test_allowed($this->dir, '203.0.113.50', 'CODE', $now + 300), 'once the oldest is 5 minutes old');
+        $this->assertStringContainsString('(30 from all addresses together)', \ks_database_tests_message($now + 300, 'en', $now + 60));
+        $this->assertStringContainsString('(30 von allen Adressen zusammen)', \ks_database_tests_message($now + 300, 'de', $now + 60));
+    }
+
+    /**
      * The page itself, served by the development server of PHP: after the 60 minutes it asks for the access code and says why;
      * GitHub is not asked.
      */

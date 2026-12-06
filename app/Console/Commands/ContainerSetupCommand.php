@@ -67,8 +67,9 @@ class ContainerSetupCommand extends Command
                 $this->warn('[kasmin] '.$note);
             }
             if ($notes !== [] && $email !== null && $organisation !== null) {
+                $url = EnvConfig::value('KASMIN_PUBLIC_URL') ?? config('app.url');
                 $this->warn('[kasmin] Not installed by itself because of the note above (DB_PREFIX: '.($tables['prefix'] === '' ? $none : $tables['prefix']).'): correct DB_PREFIX, or install in the browser: '
-                    .rtrim((string) (EnvConfig::value('KASMIN_PUBLIC_URL') ?: config('app.url')), '/').'/install?token='.app(InstallToken::class)->expected());
+                    .rtrim(is_string($url) ? $url : '', '/').'/install?token='.app(InstallToken::class)->expected());
 
                 return self::SUCCESS;
             }

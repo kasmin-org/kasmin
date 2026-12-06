@@ -67,7 +67,6 @@ class DatabaseRestore
         if (in_array($m[1], ['mysql', 'mariadb'], true) !== in_array($driver, ['mysql', 'mariadb'], true)) {
             throw new RuntimeException((string) __('system.restore.other_database', ['backup' => $m[1], 'here' => $driver]));
         }
-        $this->references = [];
         $tables = $this->check($gzFile);
         $own = array_values(array_filter($tables, fn (string $table): bool => Tables::isOwn($table)));
         // 96A: without the table of the migrations of this installation the backup holds no Kasmin of this prefix – restoring
@@ -192,6 +191,7 @@ class DatabaseRestore
     {
         $number = 0;
         $tables = [];
+        $this->references = [];
         foreach ($this->statements($gzFile) as $statement) {
             $number++;
             if (! self::allowed($statement)) {
@@ -220,7 +220,7 @@ class DatabaseRestore
         $sql = self::bare($statement, keepNames: true) ?? '';
         preg_match_all('/\bREFERENCES\s+(`(?:[^`]|``)*`(?:\s*\.\s*`(?:[^`]|``)*`)?|[^\s(]+)/i', $sql, $m);
 
-        return array_values(array_map(fn (string $name): string => (string) preg_replace('/\s+/', '', $name), $m[1]));
+        return array_map(fn (string $name): string => (string) preg_replace('/\s+/', '', $name), $m[1]);
     }
 
     /**

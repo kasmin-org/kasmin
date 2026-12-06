@@ -22,10 +22,10 @@ use Throwable;
 final class Tables
 {
     /** The longest prefix the installers accept: the longest table name of Kasmin plus the prefix stays within 64 characters. */
-    public const MAX_PREFIX = 20;
+    public const int MAX_PREFIX = 20;
 
     /** The prefix the installers propose for a new installation. */
-    public const PROPOSED_PREFIX = 'kasmin_';
+    public const string PROPOSED_PREFIX = 'kasmin_';
 
     /** @var list<string>|null */
     private static ?array $known = null;
@@ -60,7 +60,8 @@ final class Tables
         // The table of the migrations is made by Laravel itself, not by a migration.
         $migrations = config('database.migrations.table');
         $names = [is_string($migrations) && $migrations !== '' ? $migrations : 'migrations'];
-        foreach (glob(database_path('migrations/*.php')) ?: [] as $file) {
+        $files = glob(database_path('migrations/*.php'));
+        foreach ($files === false ? [] : $files as $file) {
             $code = (string) file_get_contents($file);
             preg_match_all("/Schema::create\(\s*'([A-Za-z0-9_]+)'/", $code, $created);
             preg_match_all("/Schema::rename\(\s*'([A-Za-z0-9_]+)'\s*,\s*'([A-Za-z0-9_]+)'/", $code, $renamed);
@@ -81,7 +82,7 @@ final class Tables
     public static function inDatabase(): array
     {
         $names = array_column(Schema::getTables(Schema::getCurrentSchemaName()), 'name');
-        $names = array_values(array_filter(array_map('strval', $names), fn (string $name): bool => ! str_starts_with($name, 'sqlite_')));
+        $names = array_values(array_filter(array_map(strval(...), $names), fn (string $name): bool => ! str_starts_with($name, 'sqlite_')));
         sort($names);
 
         return $names;
@@ -187,6 +188,23 @@ final class Tables
                 Schema::drop($table);
             }
         });
+    }
+
+    /**
+     * Raw SQL with the names of tables and columns in braces – {journal_lines.debit_cents} – quoted by the grammar, which
+     * puts the prefix of the tables in front of the table (and of an alias, as the query builder does with "people as a").
+     * Only for names written in the code, never for input.
+     *
+     * @param  literal-string  $sql
+     * @return literal-string
+     */
+    public static function sql(string $sql): string
+    {
+        $grammar = DB::getQueryGrammar();
+        /** @var literal-string $result names of the code, quoted by the grammar */
+        $result = (string) preg_replace_callback('/\{([a-z_]+(?:\.[a-z_]+)?)\}/', fn (array $m): string => $grammar->wrap($m[1]), $sql);
+
+        return $result;
     }
 
     /** Tests: forget the list read from the migration files. */

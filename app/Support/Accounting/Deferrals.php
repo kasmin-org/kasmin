@@ -9,6 +9,7 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\LocalTime;
+use App\Support\Schema\Tables;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -109,19 +110,18 @@ final class Deferrals
         if ($ids === []) {
             return collect();
         }
-        $c = DB::getQueryGrammar()->wrap(...); // 96A: names in raw SQL with the prefix of the tables
         $rows = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
             ->whereIn('journal_lines.account_id', $ids)->whereNotNull('journal_lines.event_id')->whereNotNull('journal_lines.deferred_account_id')
             ->when($events !== null, fn ($q) => $q->whereIn('journal_lines.event_id', $events))
             ->when($upTo !== null, fn ($q) => $q->whereDate('journal_entries.date', '<=', $upTo?->toDateString()))
             ->groupBy('journal_lines.event_id', 'journal_lines.account_id', 'journal_lines.deferred_account_id', 'journal_lines.cost_center_id')
             // Sums before the difference: the columns are unsigned (MariaDB refuses a negative difference of two of them).
-            ->selectRaw("{$c('journal_lines.event_id')}, {$c('journal_lines.account_id')}, {$c('journal_lines.deferred_account_id')}, {$c('journal_lines.cost_center_id')},
-                SUM({$c('journal_lines.debit_cents')}) - SUM({$c('journal_lines.credit_cents')}) AS balance,
-                SUM(CASE WHEN {$c('journal_entries.kind')} = 'deferral' THEN {$c('journal_lines.credit_cents')} ELSE 0 END) - SUM(CASE WHEN {$c('journal_entries.kind')} = 'deferral' THEN {$c('journal_lines.debit_cents')} ELSE 0 END) AS moved,
-                MAX({$c('journal_entries.date')}) AS last")
+            ->selectRaw(Tables::sql("{journal_lines.event_id}, {journal_lines.account_id}, {journal_lines.deferred_account_id}, {journal_lines.cost_center_id},
+                SUM({journal_lines.debit_cents}) - SUM({journal_lines.credit_cents}) AS balance,
+                SUM(CASE WHEN {journal_entries.kind} = 'deferral' THEN {journal_lines.credit_cents} ELSE 0 END) - SUM(CASE WHEN {journal_entries.kind} = 'deferral' THEN {journal_lines.debit_cents} ELSE 0 END) AS moved,
+                MAX({journal_entries.date}) AS last"))
             // In the order they were booked, on every database (MariaDB returns groups in no fixed order).
-            ->orderBy('journal_lines.event_id')->orderByRaw("MIN({$c('journal_lines.id')})")->get();
+            ->orderBy('journal_lines.event_id')->orderByRaw(Tables::sql('MIN({journal_lines.id})'))->get();
         /** @var array<int, list<Key>> $result */
         $result = [];
         foreach ($rows as $row) {
@@ -205,7 +205,6 @@ final class Deferrals
         if ($open->isEmpty()) {
             return [];
         }
-        $c = DB::getQueryGrammar()->wrap(...); // 96A: names in raw SQL with the prefix of the tables
         $rows = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
             ->join('accounts', 'accounts.id', '=', 'journal_lines.account_id')->join('events', 'events.id', '=', 'journal_lines.event_id')
             ->whereIn('accounts.type', array_keys(self::ACCOUNTS))->whereNotIn('journal_entries.kind', self::NOT_POSTPONED)
@@ -213,10 +212,10 @@ final class Deferrals
             ->when($events !== null, fn ($q) => $q->whereIn('journal_lines.event_id', $events))
             ->whereDate('journal_entries.date', '>=', $open->first()->starts_on->toDateString())
             ->whereDate('journal_entries.date', '<=', $open->last()->ends_on->toDateString())
-            ->whereRaw("{$c('journal_entries.date')} < {$c('events.starts_at')}") // only what lies before the event can be in an earlier period
+            ->whereRaw(Tables::sql('{journal_entries.date} < {events.starts_at}')) // only what lies before the event can be in an earlier period
             ->groupBy('journal_lines.event_id', 'journal_entries.date', 'journal_lines.account_id', 'journal_lines.cost_center_id')
-            ->selectRaw("{$c('journal_lines.event_id')}, {$c('journal_entries.date')}, {$c('journal_lines.account_id')}, {$c('journal_lines.cost_center_id')},
-                SUM({$c('journal_lines.debit_cents')}) - SUM({$c('journal_lines.credit_cents')}) AS balance")
+            ->selectRaw(Tables::sql('{journal_lines.event_id}, {journal_entries.date}, {journal_lines.account_id}, {journal_lines.cost_center_id},
+                SUM({journal_lines.debit_cents}) - SUM({journal_lines.credit_cents}) AS balance'))
             ->get();
         /** @var array<string, array{event: int, period: Period, last: string, keys: array<string, array{account_id: int, cost_center_id: int|null, cents: int}>}> $groups */
         $groups = [];

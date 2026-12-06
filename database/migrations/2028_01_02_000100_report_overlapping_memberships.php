@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Schema\Tables;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -18,11 +19,9 @@ return new class extends Migration
         if (! Schema::hasTable('memberships') || ! Schema::hasTable('system_meta')) {
             return;
         }
-        // 96A: through the grammar, which adds the prefix of the tables to the aliases as well (kasmin_a).
-        $c = DB::getQueryGrammar()->wrap(...);
         $people = DB::table('memberships as a')
             ->join('memberships as b', fn ($join) => $join->on('a.person_id', '=', 'b.person_id')->on('a.id', '<', 'b.id'))
-            ->whereRaw("DATE({$c('a.starts_on')}) <= COALESCE(DATE({$c('b.ends_on')}), '9999-12-31') AND DATE({$c('b.starts_on')}) <= COALESCE(DATE({$c('a.ends_on')}), '9999-12-31')")
+            ->whereRaw(Tables::sql("DATE({a.starts_on}) <= COALESCE(DATE({b.ends_on}), '9999-12-31') AND DATE({b.starts_on}) <= COALESCE(DATE({a.ends_on}), '9999-12-31')"))
             ->distinct()->count('a.person_id');
         if ($people === 0 || DB::table('system_meta')->where('key', 'membership_overlaps_at_upgrade')->exists()) {
             return; // nothing to report, or reported by an earlier run

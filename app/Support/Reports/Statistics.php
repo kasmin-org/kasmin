@@ -16,9 +16,9 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Deferrals;
 use App\Support\Lists\ListTable;
 use App\Support\LocalTime;
+use App\Support\Schema\Tables;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Statistics (AD60–AD65). Only aggregated figures; the age groups list names because they are meant as group lists
@@ -211,10 +211,9 @@ class Statistics
      */
     private function costsByAccount(Event $event): array
     {
-        $c = DB::getQueryGrammar()->wrap(...); // 96A: names in raw SQL with the prefix of the tables
         $rows = JournalLine::query()->where('event_id', $event->id)->join('accounts', 'accounts.id', '=', 'journal_lines.account_id')->where('accounts.type', 'expense')
             ->groupBy('accounts.id', 'accounts.name', 'accounts.number', 'accounts.sort')->orderBy('accounts.sort')->orderBy('accounts.name')
-            ->selectRaw("{$c('accounts.name')}, {$c('accounts.number')}, SUM({$c('journal_lines.debit_cents')}) - SUM({$c('journal_lines.credit_cents')}) AS cents")->get();
+            ->selectRaw(Tables::sql('{accounts.name}, {accounts.number}, SUM({journal_lines.debit_cents}) - SUM({journal_lines.credit_cents}) AS cents'))->get();
         $result = [];
         foreach ($rows as $row) {
             $cents = (int) $row->getAttribute('cents');

@@ -14,6 +14,7 @@ use App\Support\Events\Registrations;
 use App\Support\Events\ReservePlaces;
 use App\Support\Events\Waitlist;
 use App\Support\LocalTime;
+use App\Support\Schema\Tables;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
@@ -91,7 +92,7 @@ class WaitlistRelationManager extends RelationManager
                     $bindings[] = $i + 1;
                 }
                 if ($bindings !== []) { // offers first, then the order of the rules
-                    $query->orderByRaw('CASE'.str_repeat(' WHEN '.$query->getQuery()->getGrammar()->wrap('participations.id').' = ? THEN ?', count($this->places())).' ELSE 0 END', $bindings);
+                    $query->orderByRaw(Tables::sql('CASE'.str_repeat(' WHEN {participations.id} = ? THEN ?', count($this->places())).' ELSE 0 END'), $bindings);
                 }
 
                 return $query;

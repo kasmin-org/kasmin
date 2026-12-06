@@ -32,6 +32,15 @@ class TablePrefixTest extends TestCase
         parent::tearDown();
     }
 
+    /** The value of a column of the first row of a raw query, as text ('' without one). */
+    private static function cell(string $sql, string $column): string
+    {
+        $row = (array) (DB::selectOne($sql) ?? []);
+        $value = $row[$column] ?? null;
+
+        return is_scalar($value) ? (string) $value : '';
+    }
+
     private static function mysql(): bool
     {
         return in_array(DB::getDriverName(), ['mysql', 'mariadb'], true);
@@ -59,7 +68,7 @@ class TablePrefixTest extends TestCase
     public function test_the_prefix_is_read_for_mariadb_and_mysql_only(): void
     {
         foreach (['mysql', 'mariadb'] as $connection) {
-            $this->assertSame(env('DB_PREFIX', ''), config('database.connections.'.$connection.'.prefix'));
+            $this->assertSame((string) getenv('DB_PREFIX'), config('database.connections.'.$connection.'.prefix'));
         }
         $this->assertSame('', config('database.connections.sqlite.prefix'), 'SQLite never: its file belongs to Kasmin alone');
         if (! self::mysql()) {
@@ -111,7 +120,7 @@ class TablePrefixTest extends TestCase
         Tables::dropOwn();
         $this->assertSame([], Tables::own());
         $this->assertSame(['kasmin_two_people', 'wp_posts'], Tables::inDatabase());
-        $this->assertSame('Hello world', DB::selectOne('SELECT title FROM '.DB::getQueryGrammar()->wrap('wp_posts'))->title);
+        $this->assertSame('Hello world', self::cell('SELECT title FROM '.DB::getQueryGrammar()->wrap('wp_posts'), 'title'));
         $this->artisan('migrate', ['--force' => true]);
     }
 
@@ -123,8 +132,8 @@ class TablePrefixTest extends TestCase
         DB::statement('CREATE TABLE `shared_notes` (id INT PRIMARY KEY) ENGINE=MyISAM');
         $this->assertArrayNotHasKey('shared_notes', app(DatabaseEngine::class)->tablesNotInnoDb() ?? []);
         $this->assertNotContains('shared_notes', app(DatabaseEngine::class)->convert());
-        $engine = DB::selectOne("SELECT ENGINE AS e FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'shared_notes'");
-        $this->assertSame('MyISAM', $engine->e, 'a table of another application keeps its engine');
+        $engine = self::cell("SELECT ENGINE AS e FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'shared_notes'", 'e');
+        $this->assertSame('MyISAM', $engine, 'a table of another application keeps its engine');
     }
 
     public function test_long_index_names_are_shortened_and_short_ones_stay(): void
@@ -144,7 +153,8 @@ class TablePrefixTest extends TestCase
             // Every name of an index or foreign key in the database fits into 64 characters, with or without prefix.
             $names = DB::select('SELECT DISTINCT INDEX_NAME AS n FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE()');
             foreach ($names as $name) {
-                $this->assertLessThanOrEqual(64, strlen((string) $name->n));
+                $value = ((array) $name)['n'] ?? '';
+                $this->assertLessThanOrEqual(64, strlen(is_string($value) ? $value : ''));
             }
         }
     }

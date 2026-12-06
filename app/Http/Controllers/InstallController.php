@@ -92,7 +92,7 @@ class InstallController extends Controller
             }],
             // 96A: the prefix of the tables, where the installer may choose it (TablePrefix::choosable()).
             'db_prefix' => ['nullable', 'string', 'max:'.Tables::MAX_PREFIX, function (string $attribute, mixed $value, \Closure $fail) {
-                if (! Tables::validPrefix((string) $value)) {
+                if (! is_string($value) || ! Tables::validPrefix($value)) {
                     $fail(__('install.prefix.invalid', ['max' => Tables::MAX_PREFIX]));
                 }
             }],
@@ -117,7 +117,7 @@ class InstallController extends Controller
         // 96A/83A: tables of other applications are left alone; a table that Kasmin is about to create stops the installation
         // half way – said before anything happens, with the way out.
         // An empty field is no prefix; a form without the field (older) gets the proposal.
-        $prefix = ! TablePrefix::choosable() ? Tables::prefix() : ($request->exists('db_prefix') ? (string) ($data['db_prefix'] ?? '') : Tables::PROPOSED_PREFIX);
+        $prefix = ! TablePrefix::choosable() ? Tables::prefix() : ($request->exists('db_prefix') ? $request->string('db_prefix')->trim()->toString() : Tables::PROPOSED_PREFIX);
         if (($conflicting = Tables::conflicting($prefix)) !== []) {
             return back()->withInput($request->except('smtp_password'))->withErrors(['database' => __('install.tables.conflicting', [
                 'count' => count($conflicting), 'tables' => self::names($conflicting), 'prefix' => $prefix === '' ? __('install.prefix.none') : $prefix,

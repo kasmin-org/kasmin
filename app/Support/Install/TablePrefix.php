@@ -67,7 +67,8 @@ final class TablePrefix
         if (! $env->set('DB_PREFIX', $prefix)) {
             throw new RuntimeException((string) __('install.prefix.not_written'));
         }
-        $connection = (string) config('database.default');
+        $connection = config('database.default');
+        $connection = is_string($connection) ? $connection : 'mariadb';
         config(['database.connections.'.$connection.'.prefix' => $prefix]);
         app('db')->purge($connection);
     }
@@ -75,6 +76,8 @@ final class TablePrefix
     /** Whether the database of the installation takes a prefix at all (SQLite does not: its file belongs to Kasmin alone). */
     public static function usesPrefix(): bool
     {
-        return in_array(config('database.connections.'.config('database.default').'.driver'), ['mysql', 'mariadb'], true);
+        $connection = config('database.default');
+
+        return is_string($connection) && in_array(config('database.connections.'.$connection.'.driver'), ['mysql', 'mariadb'], true);
     }
 }

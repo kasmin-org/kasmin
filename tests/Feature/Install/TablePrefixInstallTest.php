@@ -7,6 +7,7 @@ use App\Support\Schema\Tables;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\PendingCommand;
 use Tests\TestCase;
 
 /**
@@ -24,7 +25,8 @@ class TablePrefixInstallTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        $this->connection = (string) config('database.default');
+        $connection = config('database.default');
+        $this->connection = is_string($connection) ? $connection : '';
         $this->prefix = Tables::prefix();
         Schema::dropAllTables();
     }
@@ -43,11 +45,23 @@ class TablePrefixInstallTest extends TestCase
         parent::tearDown();
     }
 
-    /** @return array<string, string> */
+    /**
+     * @param  array<string, string>  $more
+     * @return array<string, string>
+     */
     private function form(array $more = []): array
     {
         return ['token' => self::INSTALL_TOKEN, 'organisation' => 'Example Camp Association', 'locale' => 'en', 'defaults' => 'en',
             'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'disclaimer' => '1'] + $more;
+    }
+
+    private function install(): PendingCommand
+    {
+        $command = $this->artisan('kasmin:install', ['--organisation' => 'Example', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org',
+            '--template' => 'camp', '--locale' => 'en', '--defaults' => 'en', '--no-mail' => true, '--accept-disclaimer' => true, '--no-interaction' => true]);
+        $this->assertInstanceOf(PendingCommand::class, $command);
+
+        return $command;
     }
 
     private function foreignTable(string $name): void
@@ -87,9 +101,7 @@ class TablePrefixInstallTest extends TestCase
         $this->assertFalse(Schema::hasTable('migrations'), 'nothing was installed');
         $this->assertSame([$this->prefix.'people'], Tables::inDatabase());
 
-        $this->artisan('kasmin:install', ['--organisation' => 'Example', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--template' => 'camp',
-            '--locale' => 'en', '--defaults' => 'en', '--no-mail' => true, '--accept-disclaimer' => true, '--no-interaction' => true])
-            ->expectsOutputToContain('The installation would stop at the first of them')
+        $this->install()->expectsOutputToContain('The installation would stop at the first of them')
             ->assertFailed();
         $this->assertFalse(Schema::hasTable('migrations'));
     }
@@ -97,9 +109,7 @@ class TablePrefixInstallTest extends TestCase
     public function test_kasmin_install_names_the_tables_of_other_applications(): void
     {
         $this->foreignTable('wp_posts');
-        $this->artisan('kasmin:install', ['--organisation' => 'Example', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--template' => 'camp',
-            '--locale' => 'en', '--defaults' => 'en', '--no-mail' => true, '--accept-disclaimer' => true, '--no-interaction' => true])
-            ->expectsOutputToContain('The database already contains 1 tables of other applications: wp_posts.')
+        $this->install()->expectsOutputToContain('The database already contains 1 tables of other applications: wp_posts.')
             ->assertSuccessful();
         $this->assertContains('wp_posts', Tables::foreign());
     }

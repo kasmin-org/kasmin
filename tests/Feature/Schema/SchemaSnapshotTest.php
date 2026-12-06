@@ -3,7 +3,6 @@
 namespace Tests\Feature\Schema;
 
 use Illuminate\Database\Console\Migrations\FreshCommand;
-use Illuminate\Database\Query\Expression;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -89,7 +88,10 @@ class SchemaSnapshotTest extends TestCase
             $names[] = 'sqlite_sequence';
         } else {
             // 96A: the names in the database, with the prefix of the tables – read raw and quoted without adding it again.
-            $names = array_map(fn (object $row): string => (string) $row->name, $connection->select('SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME'));
+            $names = [];
+            foreach ($connection->select('SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME') as $row) {
+                $names[] = (string) (((array) $row)['name'] ?? '');
+            }
             foreach ($names as $name) {
                 $row = array_values((array) $connection->selectOne('SHOW CREATE TABLE '.$connection->getQueryGrammar()->wrap($name)));
                 // MySQL writes "COLLATE x" for a column created without a character set and "CHARACTER SET utf8mb4 COLLATE x"
@@ -98,8 +100,9 @@ class SchemaSnapshotTest extends TestCase
             }
         }
         $rows = [];
+        $prefix = $connection->getTablePrefix(); // 96A: the builder adds it itself
         foreach ($names as $name) {
-            $rows[$name] = array_map(fn (object $row) => (array) $row, $connection->table(new Expression($connection->getQueryGrammar()->wrap($name)))->get()->sortBy(fn (object $row) => json_encode($row))->values()->all());
+            $rows[$name] = array_map(fn (object $row) => (array) $row, $connection->table($prefix !== '' && str_starts_with($name, $prefix) ? substr($name, strlen($prefix)) : $name)->get()->sortBy(fn (object $row) => json_encode($row))->values()->all());
         }
 
         return ['tables' => $tables, 'rows' => $rows];

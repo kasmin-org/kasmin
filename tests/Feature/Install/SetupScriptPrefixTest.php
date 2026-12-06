@@ -34,7 +34,10 @@ class SetupScriptPrefixTest extends TestCase
         parent::tearDown();
     }
 
-    /** @return array<string, string> */
+    /**
+     * @param  array<string, string>  $more
+     * @return array<string, string>
+     */
     private static function db(array $more = []): array
     {
         return $more + ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'web123_db1', 'user' => 'web123', 'password' => 'pw'];
@@ -125,9 +128,9 @@ class SetupScriptPrefixTest extends TestCase
         if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             return;
         }
-        $config = DB::connection()->getConfig();
-        $db = ['driver' => 'mariadb', 'host' => (string) $config['host'], 'port' => (string) $config['port'], 'name' => (string) $config['database'],
-            'user' => (string) $config['username'], 'password' => (string) $config['password']];
+        $config = (array) DB::connection()->getConfig();
+        $value = fn (string $key): string => is_scalar($config[$key] ?? null) ? (string) $config[$key] : '';
+        $db = ['driver' => 'mariadb', 'host' => $value('host'), 'port' => $value('port'), 'name' => $value('database'), 'user' => $value('username'), 'password' => $value('password')];
         DB::statement('CREATE TABLE IF NOT EXISTS `wp_setup_test` (id INT PRIMARY KEY)');
         try {
             $tables = \ks_database_tables($db);

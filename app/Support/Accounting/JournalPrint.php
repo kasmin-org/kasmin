@@ -5,6 +5,7 @@ namespace App\Support\Accounting;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Support\Install\Requirements;
+use App\Support\Schema\Tables;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as Document;
 use Illuminate\Support\Carbon;
@@ -36,11 +37,10 @@ class JournalPrint
      */
     public function parts(Carbon $from, Carbon $to): array
     {
-        $c = DB::getQueryGrammar()->wrap(...); // 96A: names in raw SQL with the prefix of the tables
         $days = DB::table('journal_entries')->join('journal_lines', 'journal_lines.journal_entry_id', '=', 'journal_entries.id')
             ->whereDate('journal_entries.date', '>=', $from->toDateString())->whereDate('journal_entries.date', '<=', $to->toDateString())
             ->groupBy('journal_entries.date')->orderBy('journal_entries.date')
-            ->selectRaw("{$c('journal_entries.date')} as day, count(*) as line_count, count(distinct {$c('journal_entries.id')}) as entry_count")->get();
+            ->selectRaw(Tables::sql('{journal_entries.date} as day, count(*) as line_count, count(distinct {journal_entries.id}) as entry_count'))->get();
         $parts = [];
         $start = $from->copy()->startOfDay();
         $lines = 0;
@@ -139,10 +139,9 @@ class JournalPrint
         if ($to->lt($from)) {
             return [0, 0];
         }
-        $c = DB::getQueryGrammar()->wrap(...); // 96A: names in raw SQL with the prefix of the tables
         $sums = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
             ->whereDate('journal_entries.date', '>=', $from->toDateString())->whereDate('journal_entries.date', '<=', $to->toDateString())
-            ->selectRaw("coalesce(sum({$c('journal_lines.debit_cents')}), 0) as debit, coalesce(sum({$c('journal_lines.credit_cents')}), 0) as credit")->first();
+            ->selectRaw(Tables::sql('coalesce(sum({journal_lines.debit_cents}), 0) as debit, coalesce(sum({journal_lines.credit_cents}), 0) as credit'))->first();
 
         return [(int) ($sums->debit ?? 0), (int) ($sums->credit ?? 0)];
     }

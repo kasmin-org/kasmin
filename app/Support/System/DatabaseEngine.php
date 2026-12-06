@@ -66,9 +66,10 @@ class DatabaseEngine
         $tables = [];
         $prefix = Tables::prefix();
         foreach ($rows as $row) {
+            $name = (string) $row->name;
             // 96A: only the tables of Kasmin – those of other applications in the same database are none of its business.
-            if (Tables::isOwn((string) $row->name, $prefix)) {
-                $tables[(string) $row->name] = (string) ($row->engine ?? '?');
+            if (Tables::isOwn($name, $prefix)) {
+                $tables[$name] = (string) ($row->engine ?? '?');
             }
         }
 

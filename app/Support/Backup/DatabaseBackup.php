@@ -96,7 +96,8 @@ class DatabaseBackup
     {
         $rows = DB::select("SELECT DISTINCT TABLE_NAME AS name FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = database() AND DATA_TYPE = 'timestamp'");
         foreach ($rows as $row) {
-            if (Tables::isOwn((string) $row->name)) {
+            $name = ((array) $row)['name'] ?? null;
+            if (is_string($name) && Tables::isOwn($name)) {
                 return true;
             }
         }

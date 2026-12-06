@@ -9903,7 +9903,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
+			count: 3
 			path: app/Support/Backup/DatabaseBackup.php
 
 		-
@@ -12697,20 +12697,8 @@ parameters:
 			path: app/Support/System/SystemStatus.php
 
 		-
-			message: '#^Cannot access property \$n on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Support/System/SystemStatus.php
-
-		-
 			message: '#^Cannot access property \$v on mixed\.$#'
 			identifier: property.nonObject
-			count: 1
-			path: app/Support/System/SystemStatus.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
 			count: 1
 			path: app/Support/System/SystemStatus.php
 
@@ -13117,7 +13105,7 @@ parameters:
 			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
 
 		-
-			message: '#^Method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2027_05_10_100000_merge_logins_into_people\.php\:23\:\:progress\(\) should return array\<string, string\> but returns array\<string\>\.$#'
+			message: '#^Method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2027_05_10_100000_merge_logins_into_people\.php\:24\:\:progress\(\) should return array\<string, string\> but returns array\<string\>\.$#'
 			identifier: return.type
 			count: 1
 			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
@@ -13135,13 +13123,13 @@ parameters:
 			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
 
 		-
-			message: '#^Parameter \#1 \$login of method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2027_05_10_100000_merge_logins_into_people\.php\:23\:\:keepLogin\(\) expects object, mixed given\.$#'
+			message: '#^Parameter \#1 \$login of method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2027_05_10_100000_merge_logins_into_people\.php\:24\:\:keepLogin\(\) expects object, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
 
 		-
-			message: '#^Parameter \#1 \$logins of method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2027_05_10_100000_merge_logins_into_people\.php\:23\:\:oneLoginPerAddress\(\) expects list\<object\>, list given\.$#'
+			message: '#^Parameter \#1 \$logins of method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2027_05_10_100000_merge_logins_into_people\.php\:24\:\:oneLoginPerAddress\(\) expects list\<object\>, list given\.$#'
 			identifier: argument.type
 			count: 1
 			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php

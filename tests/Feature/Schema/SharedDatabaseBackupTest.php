@@ -53,11 +53,20 @@ class SharedDatabaseBackupTest extends TestCase
         parent::tearDown();
     }
 
+    /** The value of a column of the first row of a raw query, as text ('' without one). */
+    private static function cell(string $sql, string $column): string
+    {
+        $row = (array) (DB::selectOne($sql) ?? []);
+        $value = $row[$column] ?? null;
+
+        return is_scalar($value) ? (string) $value : '';
+    }
+
     private function foreignTitle(): ?string
     {
-        $row = DB::selectOne('SELECT title FROM `wp_posts` WHERE id = 1');
+        $title = self::cell('SELECT title FROM `wp_posts` WHERE id = 1', 'title');
 
-        return $row === null ? null : (string) $row->title;
+        return $title === '' ? null : $title;
     }
 
     public function test_a_backup_holds_only_the_tables_of_kasmin(): void
@@ -92,7 +101,7 @@ class SharedDatabaseBackupTest extends TestCase
         $this->assertContains('wp_comments', Tables::foreign(), 'a table of the other application the backup does not know stays');
         $this->assertContains('wp_users', Tables::foreign());
         $this->assertSame([], $restore->skipped);
-        $this->assertSame(1, (int) DB::selectOne('SELECT @@FOREIGN_KEY_CHECKS AS c')->c);
+        $this->assertSame(1, (int) self::cell('SELECT @@FOREIGN_KEY_CHECKS AS c', 'c'));
     }
 
     public function test_tables_of_other_applications_in_an_old_backup_are_left_out_and_named(): void
@@ -130,12 +139,14 @@ class SharedDatabaseBackupTest extends TestCase
         $lines = explode("\n", (string) gzdecode((string) file_get_contents($file)));
         array_splice($lines, 6, 0, ['DROP TABLE IF EXISTS `wp_users`;', 'CREATE TABLE `wp_users` (`id` int(11) NOT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB;']);
         file_put_contents($file, gzencode(implode("\n", $lines)));
-        $name = collect(app(Backups::class)->all())->first(fn (array $b) => str_contains($b['name'], 'daily'))['name'];
+        $backup = collect(app(Backups::class)->all())->first(fn (array $b) => str_contains($b['name'], 'daily'));
+        $this->assertNotNull($backup);
+        $name = $backup['name'];
 
         $this->actingAs($admin)->withSession($session)->post(route('admin.backups.restore'), ['name' => $name, 'confirm' => 'restore'])
             ->assertRedirect(route('login'))
             ->assertSessionHas('status', fn (string $status) => str_contains($status, 'they were left out and not changed: wp_users.'));
-        $this->assertSame('secret-hash-of-the-website', DB::selectOne('SELECT user_pass FROM `wp_users`')->user_pass);
+        $this->assertSame('secret-hash-of-the-website', self::cell('SELECT user_pass FROM `wp_users`', 'user_pass'));
     }
 
     public function test_a_backup_with_another_prefix_is_refused_and_changes_nothing(): void
@@ -166,10 +177,10 @@ class SharedDatabaseBackupTest extends TestCase
     public function test_the_system_status_counts_only_the_tables_of_kasmin(): void
     {
         $engine = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'engine');
-        if ($engine === null) {
+        if (! is_array($engine) || ! is_string($engine['detail'] ?? null)) {
             $this->markTestSkipped('No check of the storage engine on this database.');
         }
         $this->assertSame(count(Tables::own()) + 2, count(Tables::inDatabase()));
-        $this->assertStringContainsString('all '.count(Tables::own()).' tables use InnoDB', (string) $engine['detail']);
+        $this->assertStringContainsString('all '.count(Tables::own()).' tables use InnoDB', $engine['detail']);
     }
 }

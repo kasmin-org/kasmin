@@ -11,6 +11,7 @@ use App\Support\Events\RegistrationException;
 use App\Support\Events\Waitlist;
 use App\Support\LocalTime;
 use App\Support\People\GroupWaitlist;
+use App\Support\Schema\Tables;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
@@ -85,7 +86,7 @@ class WaitlistRelationManager extends RelationManager
                     $bindings[] = $i + 1;
                 }
                 if ($bindings !== []) { // offers first, then the order of the rules
-                    $query->orderByRaw('CASE'.str_repeat(' WHEN '.$query->getQuery()->getGrammar()->wrap('group_waitlist_entries.id').' = ? THEN ?', count($this->places())).' ELSE 0 END', $bindings);
+                    $query->orderByRaw(Tables::sql('CASE'.str_repeat(' WHEN {group_waitlist_entries.id} = ? THEN ?', count($this->places())).' ELSE 0 END'), $bindings);
                 }
 
                 return $query;

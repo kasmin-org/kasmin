@@ -3,7 +3,6 @@
 namespace Tests\Support;
 
 use Illuminate\Database\Connection;
-use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -80,7 +79,7 @@ final class SchemaSnapshot
         $rows = [];
         foreach ($statements['tables'] as $table) {
             // 96A: the names of the database, with the prefix of the tables – the query builder must not add it again.
-            $rows[$table] = array_map(fn (object $row): array => (array) $row, $connection->table(self::physical($connection, $table))->get()->all());
+            $rows[$table] = array_map(fn (object $row): array => (array) $row, $connection->table(self::builderName($connection, $table))->get()->all());
         }
         self::$snapshots[$key] = ['statements' => $statements['statements'], 'rows' => $rows];
     }
@@ -101,21 +100,23 @@ final class SchemaSnapshot
             foreach ($snapshot['rows'] as $table => $rows) {
                 if ($table === 'sqlite_sequence') {
                     // the inserts above have just written their own counters: the ones of the real build replace them
-                    $connection->table(self::physical($connection, $table))->delete();
+                    $connection->table(self::builderName($connection, $table))->delete();
                 }
                 // 100 rows per statement stay far below the limit of placeholders of every database.
                 foreach (array_chunk($rows, 100) as $chunk) {
-                    $connection->table(self::physical($connection, $table))->insert($chunk);
+                    $connection->table(self::builderName($connection, $table))->insert($chunk);
                 }
             }
         });
         self::$restored++;
     }
 
-    /** A table by the name it has in the database (96A: with the prefix of the tables), which the builder takes as it is. */
-    private static function physical(Connection $connection, string $table): Expression
+    /** 96A: the name the query builder takes for a table of the database – without the prefix, which the builder adds. */
+    private static function builderName(Connection $connection, string $table): string
     {
-        return new Expression($connection->getQueryGrammar()->wrap($table));
+        $prefix = $connection->getTablePrefix();
+
+        return $prefix !== '' && str_starts_with($table, $prefix) ? substr($table, strlen($prefix)) : $table;
     }
 
     /**
@@ -135,9 +136,11 @@ final class SchemaSnapshot
             return null;
         }
         /** @var list<string> $tables */
-        $tables = array_map(fn (object $row): string => (string) $row->name, $connection->select( // 96A: raw – the builder would prefix information_schema.TABLES
-            "SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME"
-        ));
+        $tables = [];
+        // 96A: raw – the builder would put the prefix of the tables in front of information_schema.TABLES
+        foreach ($connection->select("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME") as $row) {
+            $tables[] = (string) (((array) $row)['name'] ?? '');
+        }
         $statements = [];
         foreach ($tables as $table) {
             $row = (array) $connection->selectOne('SHOW CREATE TABLE '.$connection->getQueryGrammar()->wrap($table));

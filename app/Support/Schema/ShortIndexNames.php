@@ -20,7 +20,7 @@ class ShortIndexNames extends Blueprint
 
     /**
      * @param  string  $type
-     * @param  array<int, string>  $columns
+     * @param  array<mixed>  $columns
      */
     protected function createIndexName($type, array $columns): string
     {

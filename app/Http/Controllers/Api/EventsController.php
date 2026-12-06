@@ -210,8 +210,8 @@ class EventsController extends ApiController
     {
         $this->scope('events:write');
         $model = $this->event($event);
-        $data = $request->validate(['status' => ['sometimes', 'string', 'max:30']]);
-        app(Cancellation::class)->reinstate($model, (string) ($data['status'] ?? 'announced'));
+        $request->validate(['status' => ['sometimes', 'string', 'max:30']]);
+        app(Cancellation::class)->reinstate($model, $request->string('status', 'announced')->toString());
 
         return response()->json(['data' => Presenter::event($model->load('series', 'roles', 'installments', 'prices'), true)]);
     }

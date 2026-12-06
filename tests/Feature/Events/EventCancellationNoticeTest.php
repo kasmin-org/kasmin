@@ -257,7 +257,8 @@ class EventCancellationNoticeTest extends TestCase
         // MCP passes the call on.
         $this->withToken($token)->postJson($url.'/cancel', ['confirm' => true, 'notify' => false])->assertOk();
         $text = $call('reinstate_event', ['event' => $this->camp->public_id, 'status' => 'open'])->assertJsonPath('result.isError', false)->json('result.content.0.text');
-        $this->assertStringContainsString('"status":"open"', (string) $text);
+        $this->assertIsString($text);
+        $this->assertStringContainsString('"status":"open"', $text);
 
         // The admin interface: the action, with an audit entry of the person.
         $this->withToken($token)->postJson($url.'/cancel', ['confirm' => true, 'notify' => false])->assertOk();

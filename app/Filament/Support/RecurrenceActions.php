@@ -305,7 +305,7 @@ final class RecurrenceActions
                 try {
                     app(Cancellation::class)->reinstate($event(), (string) $data['status']); // 88B: with an audit entry
                 } catch (ValidationException $e) {
-                    Notification::make()->title(collect($e->errors())->flatten()->first())->danger()->send();
+                    Notification::make()->title($e->validator->errors()->first())->danger()->send();
 
                     return;
                 }

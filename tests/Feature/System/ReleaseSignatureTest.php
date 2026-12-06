@@ -349,7 +349,7 @@ class ReleaseSignatureTest extends TestCase
         $this->assertStringContainsString("needs.docker.outputs.published == 'true'", is_string($sign['if'] ?? null) ? $sign['if'] : '');
         $steps = is_array($sign['steps'] ?? null) ? $sign['steps'] : [];
         $this->assertNotContains('actions/checkout@v7', array_map(fn ($step) => is_array($step) ? ($step['uses'] ?? null) : null, $steps), 'no code of the repository');
-        $run = (string) collect($steps)->map(fn ($step) => is_array($step) && is_string($step['run'] ?? null) ? $step['run'] : '')->implode("\n");
+        $run = collect($steps)->map(fn ($step) => is_array($step) && is_string($step['run'] ?? null) ? $step['run'] : '')->implode("\n");
         $this->assertStringNotContainsString('${{', $run);
         $script = 'cosign() { echo "signed $*"; }; '.$run;
         $sign = fn (string $digest): Process => tap(new Process(['bash', '-e', '-c', $script], null, ['DIGEST' => $digest, 'GITHUB_REPOSITORY' => 'kasmin-org/kasmin', 'PATH' => (string) getenv('PATH')]))->run();

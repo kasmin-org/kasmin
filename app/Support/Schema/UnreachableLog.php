@@ -52,7 +52,7 @@ class UnreachableLog
         // On connecting PDO leaves errorInfo empty; the message begins with "SQLSTATE[HY000] [2002] …" – only these two are taken.
         if (preg_match('/SQLSTATE\[([0-9A-Z]{5})\](?:\s*\[(\d+)\])?/', $error->getMessage(), $m) === 1) {
             $sqlstate ??= $m[1];
-            $code ??= isset($m[2]) && $m[2] !== '' ? (int) $m[2] : null;
+            $code ??= isset($m[2]) ? (int) $m[2] : null;
         }
         if ($sqlstate === null && $pdo !== null && preg_match('/^[0-9A-Z]{5}$/', (string) $pdo->getCode()) === 1) {
             $sqlstate = (string) $pdo->getCode();

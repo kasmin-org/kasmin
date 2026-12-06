@@ -256,9 +256,9 @@ class PeopleImporterTest extends TestCase
         $this->assertSame([], Person::query()->where('first_name', 'Ann')->sole()->groups()->pluck('name')->all());
 
         Storage::fake('local');
-        Storage::disk('local')->put('imports/list.csv', "first_name;last_name;groups
+        Storage::disk('local')->put('imports/list.csv', 'first_name;last_name;groups
 Ula;Vogt;Juniors
-");
+');
         Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'webling', 'file' => ['imports/list.csv']])->call('read')
             ->assertSet('webling', false)->call('preview')->assertSet('plan.summary.error', 1);
     }

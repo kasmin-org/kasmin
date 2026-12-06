@@ -77,8 +77,8 @@ class LoginTest extends TestCase
         $this->assertSame('queued', $notice->status);
         $this->assertSame('transactional', $notice->kind);
         $this->assertNull($notice->to_name, 'the mail names nobody');
-        $this->assertStringContainsString('not possible with this address', (string) $notice->html);
-        $this->assertStringNotContainsString('guardian@example.org', (string) $notice->html);
+        $this->assertStringContainsString('not possible with this address', $notice->html);
+        $this->assertStringNotContainsString('guardian@example.org', $notice->html);
         $this->assertStringNotContainsString('Robin', $notice->html.$notice->subject);
         $this->assertSame(0, OutgoingMail::query()->where('to_address', 'nobody@example.org')->count());
         Mail::assertNotSent(LoginLinkMail::class);
@@ -98,7 +98,7 @@ class LoginTest extends TestCase
         $this->post('/login', ['email' => 'old@example.org'])->assertRedirect('/login/code');
         $this->assertSame('queued', OutgoingMail::query()->where('to_address', 'old@example.org')->value('status'));
 
-        $this->artisan('kasmin:mail:send')->assertSuccessful();
+        $this->artisan('kasmin:mail:send')->assertSuccessful(); // @phpstan-ignore method.nonObject
         $this->assertSame('sent', OutgoingMail::query()->where('to_address', 'old@example.org')->value('status'));
     }
 

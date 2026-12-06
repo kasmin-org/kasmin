@@ -279,10 +279,13 @@ class UtcTimesTest extends TestCase
         // MCP passes the call on: the same answer.
         Settings::set('ai_processing', 'all');
         $mcp = ApiToken::issue($owner, 'assistant', ['audit:read'], true)['plain'];
-        $text = (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+        $text = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'read_audit_log', 'arguments' => ['action' => 'test.', 'to' => '2027-08-01']]])
             ->assertOk()->json('result.content.0.text');
-        $this->assertSame(['test.early', 'test.late'], collect((array) (json_decode($text, true)['data'] ?? []))->pluck('action')->sort()->values()->all());
+        $this->assertIsString($text);
+        $answer = json_decode($text, true);
+        $this->assertIsArray($answer);
+        $this->assertSame(['test.early', 'test.late'], collect((array) ($answer['data'] ?? []))->pluck('action')->sort()->values()->all());
     }
 
     public function test_the_age_at_the_start_of_an_event_counts_the_local_day(): void

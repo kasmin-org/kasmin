@@ -6,6 +6,7 @@ use App\Support\Install\Installer;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use App\Support\Schema\UnreachableLog;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -30,6 +31,7 @@ class DatabaseUnreachableTest extends TestCase
         @unlink(UnreachableLog::file());
         parent::tearDown();
     }
+
     /**
      * Uses the connection $name as the default one, with a fresh guard.
      *
@@ -97,8 +99,9 @@ class DatabaseUnreachableTest extends TestCase
      */
     public function test_the_reason_is_logged_without_the_access_data_at_most_every_ten_minutes(): void
     {
+        /** @var list<MessageLogged> $lines */
         $lines = [];
-        Log::listen(function ($message) use (&$lines): void {
+        Log::listen(function (MessageLogged $message) use (&$lines): void {
             $lines[] = $message;
         });
         $this->refused()->status(fresh: true);

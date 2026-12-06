@@ -709,7 +709,7 @@ class PeopleImporter
             $group = Group::query()->firstOrCreate(['name' => $name], ['kind' => 'manual']);
             if ($group->kind !== 'manual') {
                 // 93B: only rows from Webling get here (validate() refuses the others): skipped, with the note in the row.
-                $this->rowMessages[] = self::calculatedGroupNote($name, (string) $group->kind);
+                $this->rowMessages[] = self::calculatedGroupNote($name, $group->kind);
 
                 continue;
             }

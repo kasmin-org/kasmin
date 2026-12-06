@@ -68,6 +68,14 @@ class SignedUpdateTest extends TestCase
         $this->assertTrue(app(Releases::class)->check(Releases::BY_HOOK)); // asks every time
     }
 
+    /** @return list<string> the paths below storage/ that match $pattern */
+    private static function files(string $pattern): array
+    {
+        $files = glob(storage_path($pattern));
+
+        return $files === false ? [] : $files;
+    }
+
     private function failure(): string
     {
         try {
@@ -117,7 +125,7 @@ class SignedUpdateTest extends TestCase
             // compare field by field: MySQL keeps the keys of a JSON column in its own order
             $this->assertSame('1.2.0', $audit->meta['version'] ?? null, $reason);
             $this->assertSame($reason, $audit->meta['reason'] ?? null);
-            $this->assertFileDoesNotExist(storage_path('app/updates/kasmin-v1.2.0.zip'), 'the refused package is deleted');
+            $this->assertSame([], self::files('app/updates/run-*'), 'the refused package is deleted, with the folder of its run');
         }
     }
 
@@ -128,5 +136,37 @@ class SignedUpdateTest extends TestCase
         $this->assertSame([], array_values(array_filter(app(Updater::class)->precheck('1.2.0')['checks'], fn (array $c) => ! $c['ok'])));
         $this->assertSame('package accepted', $this->failure());
         $this->assertSame(0, AuditEvent::query()->where('action', 'system.update_signature_failed')->count());
+    }
+
+    /**
+     * Review after 0.63: two runs at the same time used the same file for the package – the download of the second one
+     * overwrote the package the first one had verified, before the first one unpacked it. One update at a time now, and each
+     * run keeps its package in a folder of its own.
+     */
+    public function test_only_one_update_runs_at_a_time_and_each_run_keeps_its_own_package(): void
+    {
+        config(['kasmin.release_keys' => [$this->key['id'] => $this->key['public']]]);
+        $this->release(Minisign::sign($this->key, self::PACKAGE, 'file:kasmin-v1.2.0.zip'));
+        $backup = Mockery::mock(DatabaseBackup::class);
+        // Right after the checks (checksum and signature) and before the package is unpacked: a second run starts.
+        $backup->shouldReceive('create')->andReturnUsing(function () {
+            $packages = self::files('app/updates/run-*/kasmin-v1.2.0.zip');
+            $this->assertCount(1, $packages, 'the package lies in the folder of this run');
+            $this->assertNotSame(storage_path('app/updates/kasmin-v1.2.0.zip'), $packages[0]);
+            try {
+                app(Updater::class)->run('1.2.0');
+                $this->fail('a second update ran at the same time');
+            } catch (RuntimeException $e) {
+                $this->assertSame((string) __('system.update.running'), $e->getMessage());
+            }
+            $this->assertSame(self::PACKAGE, file_get_contents($packages[0]), 'the verified package is unchanged');
+            throw new RuntimeException('package accepted');
+        });
+        $this->app->instance(DatabaseBackup::class, $backup);
+
+        $this->assertSame('package accepted', $this->failure());
+        Http::assertSentCount(4); // the list of releases, then package, checksum and signature once: the second run downloaded nothing
+        $this->assertSame([], self::files('app/updates/run-*'), 'the folder of the run is removed');
+        $this->assertTrue(Cache::lock(Updater::LOCK, 10)->get(), 'the lock is released after the run');
     }
 }

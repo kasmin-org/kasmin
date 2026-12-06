@@ -83,9 +83,14 @@ jobs:
               echo "prerelease=true"
             } >> "$GITHUB_OUTPUT"
           fi
+      # The outputs go into run blocks only through the environment, never as ${{ }} (review after 0.63: no expression is
+      # pasted into a script).
       - name: Build package
+        env:
+          PKG_VERSION: ${{ steps.v.outputs.version }}
+          RELEASE: ${{ steps.v.outputs.release }}
         run: |
-          echo "${{ steps.v.outputs.version }}" > VERSION
+          printf '%s\n' "$PKG_VERSION" > VERSION
           composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --no-scripts
           npm ci --ignore-scripts --no-audit --no-fund && npm run build
           rm -rf node_modules
@@ -97,7 +102,7 @@ jobs:
           touch /tmp/spec.sqlite
           DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite php artisan migrate --force -q
           DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite php artisan scramble:export
-          name="kasmin-${{ steps.v.outputs.release }}"
+          name="kasmin-${RELEASE}"
           mkdir -p /tmp/pkg
           zip -qr "/tmp/pkg/${name}.zip" . \
             -x ".git/*" ".github/*" "tests/*" "docker/dev/*" "compose.dev.yaml" "playwright.config.ts" \
@@ -123,7 +128,21 @@ jobs:
       contents: write
     env:
       TAG: ${{ needs.package.outputs.release }}
+      PKG_VERSION: ${{ needs.package.outputs.version }}
+      PRERELEASE: ${{ needs.package.outputs.prerelease }}
     steps:
+      # Review after 0.63: this job trusts nothing of the job "package" that it can check itself – the name of the release
+      # must be the one of the ref this run is for, the version and the pre-release flag must look like one.
+      - name: Check what the job package handed over
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) expected="$GITHUB_REF_NAME" ;;
+            refs/heads/develop) expected="dev-develop" ;;
+            *) echo "::error::No release for ${GITHUB_REF}."; exit 1 ;;
+          esac
+          [[ "$TAG" == "$expected" && "$TAG" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?|dev-develop)$ ]] || { echo "::error::Unexpected release name."; exit 1; }
+          [[ "$PKG_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]] || { echo "::error::Unexpected version."; exit 1; }
+          [[ "$PRERELEASE" == true || "$PRERELEASE" == false ]] || { echo "::error::Unexpected pre-release flag."; exit 1; }
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with: { name: package, path: /tmp/pkg }
@@ -163,7 +182,7 @@ jobs:
       - name: Release notes
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            awk -v v="${{ needs.package.outputs.version }}" '
+            awk -v v="$PKG_VERSION" '
               $0 ~ "^## \\[" v "\\]" {p=1; next} p && /^## \[/ {exit} p {print}' CHANGELOG.md > /tmp/notes.md
           else
             # shellcheck disable=SC2016 # the backticks are Markdown
@@ -178,5 +197,10 @@ jobs:
             gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
             git tag -f "$TAG" "$GITHUB_SHA" && git push -f origin "refs/tags/$TAG"
           fi
-          flags=""; [ "${{ needs.package.outputs.prerelease }}" = "true" ] && flags="--prerelease"
-          gh release create "$TAG" /tmp/pkg/* --title "$TAG" --notes-file /tmp/notes.md --verify-tag $flags
+          flags=""; [ "$PRERELEASE" = "true" ] && flags="--prerelease"
+          # Only the files of a release (review after 0.63): nothing else the job package may have put into the artifact.
+          files=()
+          for f in "kasmin-${TAG}.zip" "kasmin-${TAG}.zip.sha256" "kasmin-${TAG}.zip.minisig" "kasmin-${TAG}.zip.sha256.minisig" requirements.json openapi.json; do
+            [ -f "/tmp/pkg/$f" ] && files+=("/tmp/pkg/$f")
+          done
+          gh release create "$TAG" "${files[@]}" --title "$TAG" --notes-file /tmp/notes.md --verify-tag $flags

@@ -167,7 +167,9 @@ class ReleaseSignatureTest extends TestCase
     {
         $key = Minisign::keyPair();
         $file = $this->package();
-        $this->assertSame(0, Artisan::call('kasmin:release:verify', ['package' => $file]), 'no key yet: nothing to verify');
+        // Review after 0.63: without a key nothing is verified – code 1, so that a script never takes it for a valid signature.
+        $this->assertSame(1, Artisan::call('kasmin:release:verify', ['package' => $file]), 'no key yet: nothing verified');
+        $this->assertStringContainsString('the package was not verified', Artisan::output());
         config(['kasmin.release_keys' => [$key['id'] => $key['public']]]);
         $this->assertSame(1, Artisan::call('kasmin:release:verify', ['package' => $file]), 'no signature');
         file_put_contents($file.'.minisig', Minisign::sign($key, 'the package', "timestamp:1\tfile:kasmin-v1.2.0.zip"));
@@ -230,5 +232,44 @@ class ReleaseSignatureTest extends TestCase
         $this->assertStringContainsString('Signature valid (key '.$key['id'].')', $ok->getOutput());
         file_put_contents($this->dir.'/kasmin-v1.2.0.zip.minisig', Minisign::sign(Minisign::keyPair(), 'the package', 'file:kasmin-v1.2.0.zip'));
         $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'another key');
+    }
+
+    /**
+     * Review after 0.63: the job publish (environment release, contents: write) pastes no expression into a script, checks the
+     * names the job package (third-party code, no secret) hands over against the ref of the run, and publishes only the files
+     * of a release.
+     */
+    public function test_the_publish_job_checks_what_the_package_job_hands_over(): void
+    {
+        $workflow = Yaml::parseFile(base_path('.github/workflows/release.yml'));
+        $this->assertIsArray($workflow);
+        $jobs = is_array($workflow['jobs'] ?? null) ? $workflow['jobs'] : [];
+        foreach ($jobs as $name => $job) {
+            foreach ((is_array($job) && is_array($job['steps'] ?? null) ? $job['steps'] : []) as $step) {
+                $run = is_array($step) && is_string($step['run'] ?? null) ? $step['run'] : '';
+                $this->assertStringNotContainsString('${{', $run, "job {$name}: an expression in a script – pass it through env");
+            }
+        }
+        $steps = is_array($jobs['publish'] ?? null) && is_array($jobs['publish']['steps'] ?? null) ? $jobs['publish']['steps'] : [];
+        $check = is_array($steps[0] ?? null) ? $steps[0] : [];
+        $this->assertSame('Check what the job package handed over', $check['name'] ?? null, 'the first step of the job publish');
+        $script = is_string($check['run'] ?? null) ? $check['run'] : '';
+        $run = fn (array $env): bool => (new Process(['bash', '-e', '-c', $script], $this->dir, $env + ['PATH' => (string) getenv('PATH')]))->run() === 0;
+        $tag = ['GITHUB_REF' => 'refs/tags/v1.2.0', 'GITHUB_REF_NAME' => 'v1.2.0', 'TAG' => 'v1.2.0', 'PKG_VERSION' => '1.2.0', 'PRERELEASE' => 'false'];
+        $develop = ['GITHUB_REF' => 'refs/heads/develop', 'GITHUB_REF_NAME' => 'develop', 'TAG' => 'dev-develop', 'PKG_VERSION' => '1.2.0+develop.abc1234', 'PRERELEASE' => 'true'];
+        $this->assertTrue($run($tag), 'a release tag');
+        $this->assertTrue($run(['GITHUB_REF' => 'refs/tags/v1.3.0-rc.1', 'GITHUB_REF_NAME' => 'v1.3.0-rc.1', 'TAG' => 'v1.3.0-rc.1', 'PKG_VERSION' => '1.3.0-rc.1', 'PRERELEASE' => 'true']), 'a pre-release');
+        $this->assertTrue($run($develop), 'the development release');
+        $this->assertFalse($run(['TAG' => 'v1.1.0'] + $tag), 'the name of another release');
+        $this->assertFalse($run(['TAG' => 'dev-develop'] + $tag), 'the development release for a tag');
+        $this->assertFalse($run(['GITHUB_REF' => 'refs/heads/feature', 'GITHUB_REF_NAME' => 'feature', 'TAG' => 'dev-feature'] + $develop), 'another branch');
+        $this->assertFalse($run(['PKG_VERSION' => '1.2.0"; touch pwned; "'] + $tag), 'a version that is none');
+        $this->assertFalse($run(['PRERELEASE' => 'false; touch pwned'] + $tag), 'a flag that is none');
+        $this->assertFileDoesNotExist($this->dir.'/pwned');
+
+        $publish = collect($steps)->first(fn ($step) => is_array($step) && ($step['name'] ?? null) === 'Publish');
+        $publishRun = is_array($publish) && is_string($publish['run'] ?? null) ? $publish['run'] : '';
+        $this->assertStringNotContainsString('/tmp/pkg/*', $publishRun, 'only the files of a release are published');
+        $this->assertStringContainsString('"kasmin-${TAG}.zip" "kasmin-${TAG}.zip.sha256" "kasmin-${TAG}.zip.minisig"', $publishRun);
     }
 }

@@ -96,6 +96,12 @@ kasmin-v1.2.0.zip laden
 sichern, Dateien ersetzen ...
 ```
 
+**Immer nur ein Update** (ab 0.64.1): Das automatische Update, der Update-Hook und die Update-Seite laufen nie gleichzeitig.
+Ein Update, das startet, während ein anderes läuft, bricht sofort mit *Gerade läuft schon ein Update – bitte in ein paar
+Minuten noch einmal versuchen.* ab und ändert nichts. Jeder Lauf legt sein Paket in einen eigenen Ordner
+(`storage/app/updates/run-…`, am Ende gelöscht) – so wird genau das Paket entpackt, das geprüft wurde. Vorher lud ein zweiter
+Lauf in dieselbe Datei und konnte das geprüfte Paket austauschen, bevor der erste es entpackte.
+
 Der öffentliche Schlüssel kommt mit dem Code von Kasmin, nicht von GitHub: Wer ein Paket auf GitHub austauscht, kann den
 Schlüssel in Ihrer Installation nicht austauschen. Die Signatur nennt außerdem die Datei, für die sie gilt – auch das Paket
 einer anderen Version wird abgelehnt.
@@ -126,7 +132,9 @@ Grund, Schlüssel-ID); das automatische Update schickt die Meldung per Mail an d
 
 Ein Paket lässt sich auch von Hand prüfen: `php artisan kasmin:release:verify kasmin-v1.2.0.zip` (die Datei
 `kasmin-v1.2.0.zip.minisig` daneben) oder mit minisign selbst – siehe
-[Signing releases](../../development/signing.md#verify-a-package-by-hand) (englisch). Das Docker-Image ist anders signiert
+[Signing releases](../../development/signing.md#verify-a-package-by-hand) (englisch). Der Befehl endet nur bei gültiger
+Signatur mit Code 0; eine Version ohne öffentlichen Schlüssel meldet *the package was not verified* und endet mit Code 1 (vor
+0.64.1: Code 0 mit Warnung). Das Docker-Image ist anders signiert
 (cosign): [Docker → Das Image prüfen](docker.md#das-image-prüfen).
 
 ## Automatische Updates

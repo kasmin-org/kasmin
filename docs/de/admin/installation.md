@@ -419,8 +419,10 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](up
   der Kommandozeile `--allow-unsigned`. Ein neueres Release oder ein Entwicklungs-Build ohne Signatur wird nie installiert –
   seine Signatur könnte entfernt worden sein.
 - **Ein lokales Paket** (`--source=file.zip`) braucht ebenfalls seine Signatur: die Datei `file.zip.minisig` daneben oder
-  `--signature=` mit einer Datei oder einer `https://`-Adresse. Ein selbst gebautes Paket hat keine: `--allow-unsigned`
-  installiert es mit einer Warnung (das macht die CI).
+  `--signature=` mit einer Datei oder einer `https://`-Adresse. Die Signatur muss das Paket mit dem Namen nennen, den es hat:
+  Behalten Sie den Namen des Downloads (`kasmin-v1.2.0.zip`) – ab 0.64.1 wird ein umbenanntes Paket mit *the signature belongs
+  to another package* abgelehnt, damit das signierte Paket einer älteren Version nicht als neuere durchgeht. Ein selbst
+  gebautes Paket hat keine: `--allow-unsigned` installiert es mit einer Warnung (das macht die CI).
 - Ein Setup-Skript von vor dem ersten signierten Release hat keinen Schlüssel und prüft nur die Prüfsumme. Laden Sie das
   aktuelle Skript herunter (Schritt 3), um die Prüfung zu haben.
 

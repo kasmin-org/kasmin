@@ -27,6 +27,7 @@ return [
         'check' => 'Check for updates', 'start' => 'Update to :version now', 'confirm' => 'Update Kasmin now? Database and program files are backed up first.',
         'how' => 'Steps: check requirements, download and verify the package, back up database and files, replace the files (rolled back on error), then update the database.',
         'precheck_failed' => 'The server does not meet the requirements of the new version – see the list.', 'up_to_date' => 'Kasmin is up to date.',
+        'running' => 'Another update is running right now – try again in a few minutes.',
         'checksum' => 'Checksum mismatch – the package was not installed.', 'rolled_back' => 'Error while replacing the files, previous state restored: :error',
         'signature' => 'Signature invalid – the package was not installed: :reason.',
         'docker' => 'This installation runs in Docker. Please update the container image (e.g. ghcr.io/kasmin-org/kasmin:latest) instead of updating inside the running container.',

@@ -27,6 +27,7 @@ return [
         'check' => 'Auf Aktualisierung prüfen', 'start' => 'Jetzt auf :version aktualisieren', 'confirm' => 'Kasmin jetzt aktualisieren? Vorher werden Datenbank und Programmdateien gesichert.',
         'how' => 'Ablauf: Voraussetzungen prüfen, Paket laden und Prüfsumme prüfen, Datenbank und Dateien sichern, Dateien ersetzen (bei Fehler zurück), danach Datenbank aktualisieren.',
         'precheck_failed' => 'Der Server erfüllt die Voraussetzungen der neuen Version nicht – siehe Liste.', 'up_to_date' => 'Kasmin ist aktuell.',
+        'running' => 'Gerade läuft schon ein Update – bitte in ein paar Minuten noch einmal versuchen.',
         'checksum' => 'Prüfsumme falsch – das Paket wurde nicht installiert.', 'rolled_back' => 'Fehler beim Ersetzen der Dateien, alter Stand wiederhergestellt: :error',
         'signature' => 'Signatur ungültig – das Paket wurde nicht installiert: :reason.',
         'docker' => 'Diese Installation läuft in Docker. Bitte aktualisieren Sie das Container-Image (z. B. ghcr.io/kasmin-org/kasmin:latest) statt einer Aktualisierung im laufenden Container.',

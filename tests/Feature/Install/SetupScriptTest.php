@@ -720,6 +720,19 @@ class SetupScriptTest extends TestCase
                 'unsigned, allowed' => $try(null, 'kasmin-v1.2.0.zip', true),
                 'allowed' => array_map('ks_unsigned_allowed', ['old' => 'v0.47.2', 'first signed' => 'v0.48.0', 'newer' => 'v1.2.0', 'development' => 'dev-develop']),
                 'requirements' => array_column(ks_requirements($dir), 'label'),
+                // Review after 0.63: a local package (--source) must have the name its signature gives – the package of 1.2.0,
+                // renamed to kasmin-v1.3.0.zip, is no package of 1.3.0.
+                'local' => ks_download_and_verify($dir.'/kasmin-v1.2.0.zip', hash('sha256', 'package'), $dir.'/tmp', $dir.'/good.minisig', ks_source_name($dir.'/kasmin-v1.2.0.zip')) !== '' ? 'installed' : '',
+                'local, renamed' => (function () use ($dir): string {
+                    copy($dir.'/kasmin-v1.2.0.zip', $dir.'/kasmin-v1.3.0.zip');
+                    try {
+                        ks_download_and_verify($dir.'/kasmin-v1.3.0.zip', hash('sha256', 'package'), $dir.'/tmp', $dir.'/good.minisig', ks_source_name($dir.'/kasmin-v1.3.0.zip'));
+                        return 'installed';
+                    } catch (Throwable $e) {
+                        return $e->getMessage();
+                    }
+                })(),
+                'names' => array_map('ks_source_name', [$dir.'/kasmin-v1.2.0.zip', 'https://example.org/files/kasmin-v1.3.0.zip?download=1', 'C:\\Downloads\\kasmin-v1.4.0.zip']),
             ]);
             PHP);
         $run = new Process([PHP_BINARY, $this->dir.'/run.php']);
@@ -736,5 +749,10 @@ class SetupScriptTest extends TestCase
         $this->assertSame('installed', $result['unsigned, allowed'], 'after the warning (the caller asks ks_unsigned_allowed())');
         $this->assertSame(['old' => true, 'first signed' => false, 'newer' => false, 'development' => false], $result['allowed']);
         $this->assertContains('PHP extension sodium (signature of the package)', (array) $result['requirements']);
+        $this->assertSame('installed', $result['local']);
+        $this->assertStringStartsWith('Signature invalid – the signature belongs to another package', $text('local, renamed'));
+        $this->assertSame(['kasmin-v1.2.0.zip', 'kasmin-v1.3.0.zip', 'kasmin-v1.4.0.zip'], $result['names']);
+        // The command line passes that name for --source (before: null, no check of the name).
+        $this->assertStringContainsString('$name = ks_source_name($source);', (string) file_get_contents(base_path('installer/kasmin-setup.php')));
     }
 }

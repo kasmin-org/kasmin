@@ -2,11 +2,18 @@
 
 namespace Tests\Feature\System;
 
+use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\Event;
+use App\Models\EventInstallment;
 use App\Models\LoginToken;
+use App\Models\Participation;
+use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\Journal;
+use App\Support\Accounting\Periods;
+use App\Support\Finance\Billing;
 use App\Support\Install\Defaults;
 use App\Support\LocalTime;
 use App\Support\RuntimeSettings;
@@ -172,5 +179,32 @@ class UtcTimesTest extends TestCase
         $this->assertTrue(LoginToken::query()->whereKey($token->id)->where('expires_at', '>', LocalTime::now())->exists());
         $this->travelTo(Carbon::parse('2027-01-10 12:31:00', 'UTC'));
         $this->assertFalse(LoginToken::query()->whereKey($token->id)->where('expires_at', '>', now())->exists());
+    }
+
+    public function test_bookings_and_refund_deadlines_after_local_midnight_take_the_local_day(): void
+    {
+        $this->zone('Europe/Vienna');
+        app(Defaults::class)->install('en');
+        $periods = app(Periods::class);
+        $journal = app(Journal::class);
+        $old = $periods->create('2027', '2027-01-01', '2027-12-31');
+        $periods->create('2028', '2028-01-01', '2028-12-31');
+        $entry = $journal->post(['date' => '2027-06-01', 'text' => 'Donation'], [
+            ['account' => Account::system('bank'), 'debit' => 500], ['account' => Account::system('donations'), 'credit' => 500],
+        ]);
+        $old->forceFill(['status' => 'closed'])->save();
+
+        // 00:30 on 1 January in Vienna is still 31 December in UTC: the reversal belongs to the new year.
+        $this->travelTo(Carbon::parse('2027-12-31 23:30:00', 'UTC'));
+        $this->assertSame('2028-01-01', $journal->reverse($entry)->date->toDateString());
+        $this->assertSame('2028', Period::of(LocalTime::today())?->name);
+
+        // Refund up to 30 days before the start (1 July for a camp on 31 July): at 00:30 on 2 July it is too late.
+        $event = $this->event('2027-07-31 10:00', '2027-08-07 12:00');
+        $installment = new EventInstallment(['refundable' => true, 'refund_until_days' => 30]);
+        $this->travelTo(Carbon::parse('2027-07-01 21:30:00', 'UTC'));
+        $this->assertTrue(app(Billing::class)->refunded($event, $installment, new Participation));
+        $this->travelTo(Carbon::parse('2027-07-01 22:30:00', 'UTC'));
+        $this->assertFalse(app(Billing::class)->refunded($event, $installment, new Participation));
     }
 }

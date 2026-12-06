@@ -106,7 +106,7 @@ class JournalEntryResource extends Resource
                 MoneyInput::input('debit', __('accounting.debit')),
                 MoneyInput::input('credit', __('accounting.credit')),
                 Select::make('cost_center')->searchable()->label(__('accounting.cost_center'))->visible(fn ($get) => Accounting::costCenters() && $isResult($get))
-                    ->options(fn ($get) => CostCenter::query()->whereHas('periods', fn ($q) => $q->whereKey(Period::of($get('../../date') ?? now())->id ?? 0))->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn ($get) => CostCenter::query()->whereHas('periods', fn ($q) => $q->whereKey(Period::of($get('../../date') ?? LocalTime::today())->id ?? 0))->orderBy('name')->pluck('name', 'id')->all())
                     ->placeholder(__('accounting.cost_centers.default_placeholder'))->live(),
                 // The event of the line (0.33): only events of the cost centre chosen; empty cost centre: the one of the event.
                 Select::make('event')->label(__('accounting.event'))->visible($isResult)->searchable()

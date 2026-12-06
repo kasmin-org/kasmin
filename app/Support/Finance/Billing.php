@@ -242,7 +242,7 @@ class Billing
         if ($installment->refund_until_days === null) {
             return true;
         }
-        $cancelled = $participation->cancelled_at ?? now();
+        $cancelled = $participation->cancelled_at ?? LocalTime::now();
 
         return $cancelled->toDateString() <= $event->starts_at->copy()->subDays($installment->refund_until_days)->toDateString();
     }

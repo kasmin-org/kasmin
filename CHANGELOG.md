@@ -70,6 +70,10 @@ zone of the settings, which can now be changed at any time.
   before: the list showed every entry.
 - **The UTC conversion does not move rows written after its first run** – a broken-off update (time limit of the hoster)
   waits while cron jobs and logins of the new version already write times in UTC.
+- **Bookings and balances after local midnight take the local day.** A reversal of a booking in a closed period was dated
+  with the day in UTC (from 00:00 to 01:00/02:00 in Vienna still the day before – on 1 January in the closed old year, so it
+  was refused), the refund deadline of an instalment counted the day in UTC, and the balances "today" (money accounts, funds,
+  accounts), the current period of the reports and the latest day of a payout did the same.
 - **While an upgrade waits, the cron job runs only the release check and the automatic update.** Files of a new version
   uploaded by hand (or an update that broke off) let mails, reminders, automations and the other tasks write with the new code
   into the database of the old version: times in UTC into existing rows that the UTC conversion then moved by the offset once

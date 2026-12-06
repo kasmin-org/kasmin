@@ -90,7 +90,7 @@ class FundResource extends Resource
 
         return $table->defaultSort('sort')->columns([
             TextColumn::make('name')->label(__('admin.form.name'))->description(fn (Fund $record) => $record->is_default ? __('accounting.funds.default') : null),
-            TextColumn::make('balance')->label(__('accounting.balance_today'))->alignEnd()->state(fn (Fund $record) => Money::format($balances->fund($record, now()))),
+            TextColumn::make('balance')->label(__('accounting.balance_today'))->alignEnd()->state(fn (Fund $record) => Money::format($balances->fund($record, LocalTime::today()))),
             TextColumn::make('account.name')->label(__('accounting.funds.account'))->placeholder('–')
                 ->description(fn (Fund $record) => self::difference($record)),
         ])->recordActions([
@@ -118,8 +118,8 @@ class FundResource extends Resource
             return null;
         }
         $balances = app(Balances::class);
-        $funds = (int) Fund::query()->where('account_id', $account->id)->get()->sum(fn (Fund $f) => $balances->fund($f, now()));
-        $difference = $balances->account($account, now()) - $funds;
+        $funds = (int) Fund::query()->where('account_id', $account->id)->get()->sum(fn (Fund $f) => $balances->fund($f, LocalTime::today()));
+        $difference = $balances->account($account, LocalTime::today()) - $funds;
 
         return $difference === 0 ? __('accounting.funds.matches') : __('accounting.funds.difference', ['amount' => Money::format($difference)]);
     }

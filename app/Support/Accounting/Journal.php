@@ -175,7 +175,7 @@ class Journal
         }
         $original = Period::of($entry->date);
         // On the day of the booking while its period is open, else today; that day needs an open period as well.
-        $date ??= $original !== null && ! $original->isClosed() ? $entry->date : now();
+        $date ??= $original !== null && ! $original->isClosed() ? $entry->date : LocalTime::today();
         $this->periods->open($date);
         $lines = [];
         foreach ($entry->lines as $l) {

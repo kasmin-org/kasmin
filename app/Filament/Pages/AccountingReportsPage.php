@@ -88,7 +88,7 @@ class AccountingReportsPage extends Page
             $this->report = 'balance'; // a link to the budget while "Use budgets" is off (0.39)
         }
         $this->account = request()->integer('account') ?: null;
-        $current = Period::of(now()) ?? Period::query()->latest('ends_on')->first();
+        $current = Period::of(LocalTime::today()) ?? Period::query()->latest('ends_on')->first();
         $this->period = $current?->id;
         $this->day = LocalTime::today()->toDateString();
         $this->from = $current?->starts_on->toDateString() ?? LocalTime::today()->startOfYear()->toDateString();

@@ -14,6 +14,7 @@ use App\Support\Accounting\Balances;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\Money;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -57,8 +58,8 @@ class MoneyAccountsPage extends Page
         $balances = app(Balances::class);
         $rows = [];
         foreach (Account::query()->whereNotNull('money')->where('active', true)->orderBy('sort')->get() as $account) {
-            $balance = $balances->account($account, now());
-            $funds = Accounting::funds() ? Fund::query()->where('account_id', $account->id)->get()->map(fn (Fund $f) => ['name' => $f->name, 'balance' => $balances->fund($f, now())])->all() : [];
+            $balance = $balances->account($account, LocalTime::today());
+            $funds = Accounting::funds() ? Fund::query()->where('account_id', $account->id)->get()->map(fn (Fund $f) => ['name' => $f->name, 'balance' => $balances->fund($f, LocalTime::today())])->all() : [];
             $typed = $this->statement[$account->id] ?? null;
             $statement = $typed !== null && $typed !== '' ? (int) round(((float) str_replace(',', '.', $typed)) * 100) : null;
             $rows[] = ['account' => $account, 'balance' => Money::format($balance), 'difference' => $statement !== null ? Money::format($statement - $balance) : null, 'matches' => $statement === $balance,
@@ -81,7 +82,7 @@ class MoneyAccountsPage extends Page
         if ($account === null || ! Accounting::started()) {
             return null;
         }
-        $balance = -app(Balances::class)->account($account, now());
+        $balance = -app(Balances::class)->account($account, LocalTime::today());
         $count = Payment::query()->whereNull('invoice_id')->whereIn('match', Payment::UNCLEAR)->count();
         // Only the lines that are on "Unclear payments": not those of a closed period or from before the start (never booked).
         $outgoing = OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->whereExists(fn ($query) => $query->selectRaw('1')->from('journal_entries')

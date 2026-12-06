@@ -41,7 +41,7 @@ return new class extends Migration
             }
             $info = DB::selectOne(
                 'select DATA_TYPE as type, IS_NULLABLE as nullable, COLUMN_DEFAULT as preset, EXTRA as extra from information_schema.COLUMNS where TABLE_SCHEMA = database() and TABLE_NAME = ? and COLUMN_NAME = ?',
-                [$table, $column],
+                [DB::getTablePrefix().$table, $column], // 96A: the name in the database, with the prefix of the tables
             );
             if ($info === null || strtolower((string) $info->type) !== 'timestamp') {
                 continue;
@@ -53,7 +53,7 @@ return new class extends Migration
             if ($default === null && ! $onUpdate) {
                 continue; // as the migration defined it
             }
-            DB::statement('alter table `'.$table.'` modify `'.$column.'` timestamp '.($nullable ? 'null' : 'not null'));
+            DB::statement('alter table '.DB::getQueryGrammar()->wrapTable($table).' modify `'.$column.'` timestamp '.($nullable ? 'null' : 'not null'));
         }
     }
 };

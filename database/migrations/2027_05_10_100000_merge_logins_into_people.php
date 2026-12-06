@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Person;
+use App\Support\Schema\Tables;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -329,9 +330,10 @@ return new class extends Migration
      */
     private function moveRemaining(array $map): void
     {
-        foreach (Schema::getTableListing(Schema::getCurrentSchemaListing(), schemaQualified: false) as $table) {
+        // 96A: only the tables of Kasmin, by their names without the prefix; the database names the referenced table with it.
+        foreach (Tables::own() as $table) {
             foreach (Schema::getForeignKeys($table) as $key) {
-                if ($key['foreign_table'] !== 'users' || count($key['columns']) !== 1) {
+                if ($key['foreign_table'] !== Tables::prefix().'users' || count($key['columns']) !== 1) {
                     continue;
                 }
                 $column = $key['columns'][0];
@@ -341,14 +343,15 @@ return new class extends Migration
         }
     }
 
-    /** The table a foreign key of the column points to, or null. */
+    /** The table a foreign key of the column points to (its name without the prefix of the tables, 96A), or null. */
     private function foreignKeyTo(string $table, string $column): ?string
     {
         foreach (Schema::getForeignKeys($table) as $key) {
             if ($key['columns'] === [$column]) {
                 $to = (string) $key['foreign_table'];
+                $to = str_contains($to, '.') ? substr($to, (int) strrpos($to, '.') + 1) : $to;
 
-                return str_contains($to, '.') ? substr($to, (int) strrpos($to, '.') + 1) : $to;
+                return Tables::prefix() !== '' && str_starts_with($to, Tables::prefix()) ? substr($to, strlen(Tables::prefix())) : $to;
             }
         }
 

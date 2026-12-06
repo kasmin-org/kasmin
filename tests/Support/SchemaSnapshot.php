@@ -3,6 +3,7 @@
 namespace Tests\Support;
 
 use Illuminate\Database\Connection;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -78,7 +79,8 @@ final class SchemaSnapshot
         }
         $rows = [];
         foreach ($statements['tables'] as $table) {
-            $rows[$table] = array_map(fn (object $row): array => (array) $row, $connection->table($table)->get()->all());
+            // 96A: the names of the database, with the prefix of the tables – the query builder must not add it again.
+            $rows[$table] = array_map(fn (object $row): array => (array) $row, $connection->table(self::physical($connection, $table))->get()->all());
         }
         self::$snapshots[$key] = ['statements' => $statements['statements'], 'rows' => $rows];
     }
@@ -99,15 +101,21 @@ final class SchemaSnapshot
             foreach ($snapshot['rows'] as $table => $rows) {
                 if ($table === 'sqlite_sequence') {
                     // the inserts above have just written their own counters: the ones of the real build replace them
-                    $connection->table($table)->delete();
+                    $connection->table(self::physical($connection, $table))->delete();
                 }
                 // 100 rows per statement stay far below the limit of placeholders of every database.
                 foreach (array_chunk($rows, 100) as $chunk) {
-                    $connection->table($table)->insert($chunk);
+                    $connection->table(self::physical($connection, $table))->insert($chunk);
                 }
             }
         });
         self::$restored++;
+    }
+
+    /** A table by the name it has in the database (96A: with the prefix of the tables), which the builder takes as it is. */
+    private static function physical(Connection $connection, string $table): Expression
+    {
+        return new Expression($connection->getQueryGrammar()->wrap($table));
     }
 
     /**
@@ -127,11 +135,12 @@ final class SchemaSnapshot
             return null;
         }
         /** @var list<string> $tables */
-        $tables = $connection->table('information_schema.TABLES')->whereRaw('TABLE_SCHEMA = DATABASE()')->where('TABLE_TYPE', 'BASE TABLE')
-            ->orderBy('TABLE_NAME')->pluck('TABLE_NAME')->map(fn (mixed $name): string => (string) $name)->values()->all();
+        $tables = array_map(fn (object $row): string => (string) $row->name, $connection->select( // 96A: raw – the builder would prefix information_schema.TABLES
+            "SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME"
+        ));
         $statements = [];
         foreach ($tables as $table) {
-            $row = (array) $connection->selectOne('SHOW CREATE TABLE '.$connection->getQueryGrammar()->wrapTable($table));
+            $row = (array) $connection->selectOne('SHOW CREATE TABLE '.$connection->getQueryGrammar()->wrap($table));
             $statements[] = (string) ($row['Create Table'] ?? array_values($row)[1]);
         }
 

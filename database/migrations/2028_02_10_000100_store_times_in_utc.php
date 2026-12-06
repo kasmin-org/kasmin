@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Schema\Tables;
 use App\Support\System\UpgradeReport;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Query\Expression;
@@ -121,12 +122,17 @@ return new class extends Migration
                 'select TABLE_NAME as t, COLUMN_NAME as c, DATA_TYPE as type, COLUMN_TYPE as full_type, IS_NULLABLE as nullable, COLUMN_DEFAULT as preset, EXTRA as extra '
                 ."from information_schema.COLUMNS where TABLE_SCHEMA = database() and DATA_TYPE in ('timestamp', 'datetime') order by TABLE_NAME, ORDINAL_POSITION",
             );
+            // 96A: only the tables of Kasmin (a database may be shared with other applications), by their names without
+            // the prefix of the tables – the query builder adds it.
+            $prefix = Tables::prefix();
             foreach ($rows as $row) {
                 /** @var stdClass $row */
-                $columns[self::text($row->t)][self::text($row->c)] = $row;
+                if (Tables::isOwn(self::text($row->t), $prefix)) {
+                    $columns[substr(self::text($row->t), strlen($prefix))][self::text($row->c)] = $row;
+                }
             }
         } else {
-            foreach (Schema::getTableListing(schemaQualified: false) as $table) {
+            foreach (Tables::own() as $table) {
                 foreach (Schema::getColumns($table) as $column) {
                     if (in_array(strtolower($column['type_name']), ['datetime', 'timestamp'], true)) {
                         $columns[$table][$column['name']] = null;

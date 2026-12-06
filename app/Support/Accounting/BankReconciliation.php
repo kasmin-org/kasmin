@@ -536,10 +536,11 @@ class BankReconciliation
             ->where('journal_entries.source_type', $type)->whereColumn('journal_entries.source_id', 'outgoing_payments.id');
         // What is on "Unclear payments" per line, read once: a line whose balance is what it should be is left alone (the
         // nightly run would otherwise lock and read every line ever imported). settle() decides again under the lock.
+        $c = DB::getQueryGrammar()->wrap(...); // 96A: names in raw SQL with the prefix of the tables
         $have = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
             ->where('journal_entries.kind', self::UNCLEAR)->where('journal_entries.source_type', $type)
             ->where('journal_lines.account_id', Account::system('suspense')->id)->groupBy('journal_entries.source_id')
-            ->selectRaw('journal_entries.source_id AS line, SUM(journal_lines.debit_cents) AS debit, SUM(journal_lines.credit_cents) AS credit')->get()
+            ->selectRaw("{$c('journal_entries.source_id')} AS line, SUM({$c('journal_lines.debit_cents')}) AS debit, SUM({$c('journal_lines.credit_cents')}) AS credit")->get()
             ->mapWithKeys(fn ($row) => [(int) $row->line => (int) $row->debit - (int) $row->credit])->all();
         $periods = Period::query()->get(['starts_on', 'ends_on', 'status']);
         $wanted = function (OutgoingPayment $line) use ($have, $periods): int {

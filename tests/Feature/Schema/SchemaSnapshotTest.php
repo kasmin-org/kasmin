@@ -3,6 +3,7 @@
 namespace Tests\Feature\Schema;
 
 use Illuminate\Database\Console\Migrations\FreshCommand;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -87,10 +88,10 @@ class SchemaSnapshotTest extends TestCase
             $names = array_keys(array_filter($tables, fn (string $sql) => str_starts_with($sql, 'CREATE TABLE')));
             $names[] = 'sqlite_sequence';
         } else {
-            $names = $connection->table('information_schema.TABLES')->whereRaw('TABLE_SCHEMA = DATABASE()')->orderBy('TABLE_NAME')
-                ->pluck('TABLE_NAME')->map(fn (mixed $name): string => (string) $name)->all();
+            // 96A: the names in the database, with the prefix of the tables – read raw and quoted without adding it again.
+            $names = array_map(fn (object $row): string => (string) $row->name, $connection->select('SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME'));
             foreach ($names as $name) {
-                $row = array_values((array) $connection->selectOne('SHOW CREATE TABLE '.$connection->getQueryGrammar()->wrapTable($name)));
+                $row = array_values((array) $connection->selectOne('SHOW CREATE TABLE '.$connection->getQueryGrammar()->wrap($name)));
                 // MySQL writes "COLLATE x" for a column created without a character set and "CHARACTER SET utf8mb4 COLLATE x"
                 // when the statement it wrote itself is run again: the same column, only the text differs.
                 $tables[$name] = (string) preg_replace('/ CHARACTER SET \w+ (?=COLLATE )/', ' ', (string) $row[1]);
@@ -98,7 +99,7 @@ class SchemaSnapshotTest extends TestCase
         }
         $rows = [];
         foreach ($names as $name) {
-            $rows[$name] = array_map(fn (object $row) => (array) $row, $connection->table($name)->get()->sortBy(fn (object $row) => json_encode($row))->values()->all());
+            $rows[$name] = array_map(fn (object $row) => (array) $row, $connection->table(new Expression($connection->getQueryGrammar()->wrap($name)))->get()->sortBy(fn (object $row) => json_encode($row))->values()->all());
         }
 
         return ['tables' => $tables, 'rows' => $rows];

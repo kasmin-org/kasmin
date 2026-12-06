@@ -91,7 +91,7 @@ class WaitlistRelationManager extends RelationManager
                     $bindings[] = $i + 1;
                 }
                 if ($bindings !== []) { // offers first, then the order of the rules
-                    $query->orderByRaw('CASE'.str_repeat(' WHEN participations.id = ? THEN ?', count($this->places())).' ELSE 0 END', $bindings);
+                    $query->orderByRaw('CASE'.str_repeat(' WHEN '.$query->getQuery()->getGrammar()->wrap('participations.id').' = ? THEN ?', count($this->places())).' ELSE 0 END', $bindings);
                 }
 
                 return $query;

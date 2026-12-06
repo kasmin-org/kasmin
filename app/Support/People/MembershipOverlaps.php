@@ -33,10 +33,13 @@ class MembershipOverlaps
      */
     public static function personIds(): array
     {
+        // 96A: through the grammar, which adds the prefix of the tables to the aliases as well (kasmin_a).
+        $c = DB::getQueryGrammar()->wrap(...);
+
         return array_values(DB::table('memberships as a')
             ->join('memberships as b', fn ($join) => $join->on('a.person_id', '=', 'b.person_id')->on('a.id', '<', 'b.id'))
             // DATE(): SQLite keeps "2020-01-01" and "2020-01-01 00:00:00" side by side; MariaDB/MySQL have real dates.
-            ->whereRaw("DATE(a.starts_on) <= COALESCE(DATE(b.ends_on), '9999-12-31') AND DATE(b.starts_on) <= COALESCE(DATE(a.ends_on), '9999-12-31')")
+            ->whereRaw("DATE({$c('a.starts_on')}) <= COALESCE(DATE({$c('b.ends_on')}), '9999-12-31') AND DATE({$c('b.starts_on')}) <= COALESCE(DATE({$c('a.ends_on')}), '9999-12-31')")
             ->distinct()->orderBy('a.person_id')->pluck('a.person_id')->map(fn ($id) => (int) $id)->unique()->all());
     }
 

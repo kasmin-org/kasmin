@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
@@ -17,7 +16,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $until_date
  * @property int $price_cents
  */
-class EventPrice extends Model
+class EventPrice extends BaseModel
 {
     use Auditable;
 

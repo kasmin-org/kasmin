@@ -2,6 +2,7 @@
 
 namespace App\Support\System;
 
+use App\Support\LocalTime;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -12,12 +13,12 @@ class DueOnce
 {
     public static function day(string $job, string $time): bool
     {
-        return now()->format('H:i') >= $time && self::claim($job, now()->toDateString());
+        return LocalTime::now()->format('H:i') >= $time && self::claim($job, LocalTime::today()->toDateString());
     }
 
     public static function hour(string $job): bool
     {
-        return self::claim($job, now()->format('Y-m-d H'));
+        return self::claim($job, LocalTime::now()->format('Y-m-d H'));
     }
 
     public static function minutes(string $job, int $minutes): bool

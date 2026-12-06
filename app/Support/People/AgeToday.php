@@ -2,6 +2,7 @@
 
 namespace App\Support\People;
 
+use App\Support\LocalTime;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Throwable;
@@ -24,7 +25,7 @@ final class AgeToday
         if ($born === null) {
             return null;
         }
-        $today = Carbon::today();
+        $today = LocalTime::today();
         if ($born->greaterThan($today)) {
             return (string) __('admin.person.birth_date_future');
         }

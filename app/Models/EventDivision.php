@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -16,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property array<string, mixed>|null $options
  * @property int $sort
  */
-class EventDivision extends Model
+class EventDivision extends BaseModel
 {
     public const KINDS = ['groups', 'rooms', 'duty'];
 

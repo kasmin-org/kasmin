@@ -346,8 +346,8 @@ portal), and for the personal feed what the person has to do with it (*Your regi
 Kit: Confirmed*, *You organise this event.*, *Your role: Camp leader*). A registration that is only requested, offered or on
 the waitlist is *tentative*. Events that ended more than 90 days ago drop out; at most 500 events per feed.
 
-**Time zone:** Kasmin stores times in the time zone of the settings (*Administration → Global settings*). The feed writes
-them in UTC and names the time zone (`X-WR-TIMEZONE`), so every calendar program shows them right in its own time zone:
+**Time zone:** Kasmin stores times in UTC and shows them in the time zone of the settings (*Administration → Global
+settings*). The feed writes them in UTC and names the time zone (`X-WR-TIMEZONE`), so every calendar program shows them right in its own time zone:
 
 ```
  event 5 Jan 2027 19:00 (Europe/Vienna, winter: UTC+1)   →  DTSTART:20270105T180000Z

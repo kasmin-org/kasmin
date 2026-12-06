@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
@@ -17,7 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $ref what it belongs to while that is open (package 05: an incomplete bank import), removed with it
  * @property Carbon $created_at
  */
-class NotificationEvent extends Model
+class NotificationEvent extends BaseModel
 {
     public $timestamps = false;
 

@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\EventRole;
 use App\Models\RegistrationRound;
+use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 
 /**
@@ -94,11 +95,11 @@ class Schedule
         [$h, $m] = array_map(intval(...), explode(':', (string) $automation->triggerSetting('time', '08:00')) + [1 => '0']);
         if ($automation->trigger === 'once') {
             $date = $automation->triggerSetting('date');
-            $at = filled($date) ? Carbon::parse((string) $date)->setTime($h, $m) : null;
+            $at = filled($date) ? Carbon::parse((string) $date, LocalTime::timezone())->setTime($h, $m) : null;
 
             return $at !== null && $at->isFuture() ? $at : null;
         }
-        $at = now()->setTime($h, $m);
+        $at = LocalTime::now()->setTime($h, $m);
         for ($i = 0; $i < 62; $i++, $at->addDay()) {
             if ($at->isFuture() && $this->onDay($automation, $at)) {
                 return $at;

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -22,7 +21,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $last_used_at
  * @property Carbon|null $revoked_at
  */
-class ApiToken extends Model
+class ApiToken extends BaseModel
 {
     /**
      * Scopes; health data, deciding approvals, settings, roles, anonymising, locking logins and SEPA files are separate and

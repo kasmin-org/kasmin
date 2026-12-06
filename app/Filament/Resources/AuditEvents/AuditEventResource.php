@@ -8,6 +8,7 @@ use App\Filament\Support\InArea;
 use App\Models\AuditEvent;
 use App\Models\Person;
 use App\Support\Audit\AuditCategories;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -22,6 +23,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * Audit log viewer (AD70, AU05): read only, filters by category, action, actor, object and date. A role whose permission
@@ -93,10 +95,13 @@ class AuditEventResource extends Resource
         ])->filters([
             SelectFilter::make('category')->label(__('privacy.category'))->multiple()->options(fn () => self::categories()),
             Filter::make('action')->schema([TextInput::make('prefix')->label(__('privacy.action_prefix'))->placeholder('login.')])
-                ->query(fn (Builder $q, array $data) => $q->when($data['prefix'] ?? null, fn ($q, $p) => $q->where('action', 'like', $p.'%'))),
+                ->query(fn (Builder $query, array $data) => $query->when($data['prefix'] ?? null, fn ($q, $p) => $q->where('action', 'like', $p.'%'))),
             SelectFilter::make('actor_type')->label(__('privacy.actor'))->options(['person' => 'person', 'system' => 'system', 'api' => 'api', 'mcp' => 'mcp', 'automation' => 'automation']),
             Filter::make('date')->schema([DatePicker::make('from')->label(__('privacy.from')), DatePicker::make('to')->label(__('privacy.to'))])
-                ->query(fn (Builder $q, array $data) => $q->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('occurred_at', '>=', $d))->when($data['to'] ?? null, fn ($q, $d) => $q->whereDate('occurred_at', '<=', $d))),
+                // Package 11: the local days of the settings (the connection compares them in UTC, as the times are stored). The
+                // parameter must be called $query: Filament hands a closure its arguments by name.
+                ->query(fn (Builder $query, array $data) => $query->when($data['from'] ?? null, fn ($q, $d) => $q->where('occurred_at', '>=', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())))
+                    ->when($data['to'] ?? null, fn ($q, $d) => $q->where('occurred_at', '<', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())->addDay()))),
         ])->recordActions([ViewAction::make()]);
     }
 

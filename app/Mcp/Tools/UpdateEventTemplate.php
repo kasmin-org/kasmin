@@ -30,8 +30,8 @@ class UpdateEventTemplate extends ApiTool
         return [
             'id' => $schema->string()->description('template id from list_event_templates')->required(),
             'title' => $schema->string()->description('title of the template'),
-            'starts_at' => $schema->string()->description('start, date and time (ISO 8601)'),
-            'ends_at' => $schema->string()->description('end, date and time (ISO 8601)'),
+            'starts_at' => $schema->string()->description('start, date and time (ISO 8601; without an offset local time of the installation)'),
+            'ends_at' => $schema->string()->description('end, date and time (ISO 8601; without an offset local time of the installation)'),
             ...EventSchema::basic($schema),
             ...EventSchema::money($schema),
             'clear' => $schema->array()->items($schema->string())->description('names of optional fields to empty, e.g. ["location", "registration_closes_at"]'),

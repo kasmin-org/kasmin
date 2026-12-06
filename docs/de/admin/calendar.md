@@ -371,8 +371,8 @@ Bestätigt*, *Sie veranstalten diese Veranstaltung.*, *Ihre Rolle: Lagerleitung*
 oder auf der Warteliste ist, ist *vorläufig*. Veranstaltungen, die vor mehr als 90 Tagen endeten, fallen heraus; höchstens 500
 Veranstaltungen je Feed.
 
-**Zeitzone:** Kasmin speichert Zeiten in der Zeitzone der Einstellungen (*Administration → Globale Einstellungen*). Der Feed
-schreibt sie in UTC und nennt die Zeitzone (`X-WR-TIMEZONE`), damit jedes Kalenderprogramm sie in seiner eigenen Zeitzone
+**Zeitzone:** Kasmin speichert Zeiten in UTC und zeigt sie in der Zeitzone der Einstellungen (*Administration → Globale
+Einstellungen*). Der Feed schreibt sie in UTC und nennt die Zeitzone (`X-WR-TIMEZONE`), damit jedes Kalenderprogramm sie in seiner eigenen Zeitzone
 richtig zeigt:
 
 ```

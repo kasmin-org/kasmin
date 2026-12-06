@@ -2,6 +2,7 @@
 
 namespace App\Support\System;
 
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
@@ -188,7 +189,7 @@ class Releases
     public function nightlySlot(int $now, bool $after = false): int
     {
         [$hour, $minute] = AutoUpdate::timeOfDay();
-        $zone = (string) config('app.timezone');
+        $zone = LocalTime::timezone();
         $offset = self::LEAD_MINUTES - self::offsetMinutes();
         $day = Carbon::createFromTimestamp($now, $zone)->startOfDay();
         $last = null;
@@ -222,10 +223,10 @@ class Releases
         $limited = (int) ($state['limited_until'] ?? 0) > $now ? (int) $state['limited_until'] : null;
 
         return [
-            'at' => $at === null ? null : Carbon::createFromTimestamp($at), 'ok' => (bool) ($state['ok'] ?? false), 'error' => isset($state['error']) ? (string) $state['error'] : null,
-            'limited_until' => $limited === null ? null : Carbon::createFromTimestamp($limited), 'remaining' => isset($state['remaining']) ? (int) $state['remaining'] : null,
+            'at' => $at === null ? null : Carbon::createFromTimestamp($at, LocalTime::timezone()), 'ok' => (bool) ($state['ok'] ?? false), 'error' => isset($state['error']) ? (string) $state['error'] : null,
+            'limited_until' => $limited === null ? null : Carbon::createFromTimestamp($limited, LocalTime::timezone()), 'remaining' => isset($state['remaining']) ? (int) $state['remaining'] : null,
             'requests' => count(array_filter(array_map(intval(...), (array) ($state['requests'] ?? [])), fn (int $t) => $t > $now - 86400)),
-            'next' => Carbon::createFromTimestamp($this->nextCheck($state, $now)),
+            'next' => Carbon::createFromTimestamp($this->nextCheck($state, $now), LocalTime::timezone()),
         ];
     }
 

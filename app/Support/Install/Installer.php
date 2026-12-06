@@ -4,6 +4,7 @@ namespace App\Support\Install;
 
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\LocalTime;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Illuminate\Support\Facades\Artisan;
@@ -82,7 +83,7 @@ class Installer
         [$first, $last] = array_pad(explode(' ', trim($adminName), 2), 2, '');
         $person = Person::query()->create(['first_name' => $first, 'last_name' => $last, 'locale' => $locale]);
         $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login', 'information'], 'is_primary' => true]);
-        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id'), 'starts_on' => now()->toDateString()]);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id'), 'starts_on' => LocalTime::today()->toDateString()]);
 
         // 02b: the mail server, so that the mail with the login link reaches the first administrator.
         if ($mail !== null) {

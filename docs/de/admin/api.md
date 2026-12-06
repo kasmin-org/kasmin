@@ -161,6 +161,29 @@ Basisadresse `https://your-kasmin.example/api/v1`, Header `Authorization: Bearer
 - `GET /me` zeigt das verwendete Token: Name, Scopes, Ablauf und die Person, für die es handelt (`person` mit `id` und `name`;
   BREAKING 0.34: bis 0.33 `user`).
 
+### Datum und Uhrzeit
+
+Seit Paket 11 speichert Kasmin jeden Zeitpunkt in UTC; die API spricht in der Zeitzone der Einstellungen
+(*Administration → Globale Einstellungen → Zeitzone*, lesbar als `timezone` über `GET /settings`).
+
+- **Antworten:** Zeitpunkte sind ISO 8601 mit dem **Versatz der Zeitzone** an diesem Tag – derselbe Zeitpunkt wie gespeichert,
+  so wie ihn die Verwaltung zeigt: `"starts_at": "2027-07-06T19:00:00+02:00"` (Sommer), `"2027-01-05T19:00:00+01:00"` (Winter).
+  Das ist das Format der Versionen davor; nur die Nutzdaten der Webhooks (`occurred_at`) und der Datenauskunft (`exported_at`)
+  tragen jetzt auch den Versatz der Zeitzone statt `+00:00`. Programme vergleichen den Zeitpunkt, nicht den Text.
+- **Anfragen:** Eine Zeit **mit Versatz** oder `Z` gilt so, wie sie ist (`2027-07-06T17:00:00Z` = `2027-07-06T19:00:00+02:00`);
+  eine Zeit **ohne Versatz** (`2027-07-06 19:00`, `2027-07-06T19:00`) ist Ortszeit in der Zeitzone der Einstellungen. So lasen
+  sie auch die Versionen davor.
+- **Daten** (`birth_date`, `due_on`, `date` einer Buchung …) sind `JJJJ-MM-TT` ohne Zeitzone.
+- Sommerzeit: Eine Ortszeit in der Stunde, die im Frühling übersprungen wird, gilt als die Zeit danach (02:30 → 03:30+02:00), eine
+  in der Stunde, die es im Herbst doppelt gibt, als die zweite (+01:00). Mit Versatz senden, um eindeutig zu sein.
+
+```
+ timezone Europe/Vienna    Anfrage                         gespeichert (UTC)     Antwort
+                           "2027-07-06 19:00"         →    2027-07-06 17:00  →   "2027-07-06T19:00:00+02:00"
+                           "2027-07-06T17:00:00Z"     →    2027-07-06 17:00  →   "2027-07-06T19:00:00+02:00"
+ timezone auf Europe/London geändert                       2027-07-06 17:00  →   "2027-07-06T18:00:00+01:00"
+```
+
 ### IDs und Namen
 
 Mitgliedsarten, Rollen, Formulare, Mailvorlagen, Automatisierungen und die Raten eines Ratenplans haben einen **Namen**,
@@ -1008,7 +1031,7 @@ und speichert nichts von der Anfrage:
 | `organisation_iban`, `organisation_bic`, `organisation_bank` | Rechnungseinstellungen | Zahlungen gingen anderswohin | nein |
 | `public_url` | Globale Einstellungen | Anmeldungen und Links gingen anderswohin | nein |
 | `mail_test_address` | E-Mail-Versand (Testmodus) | jede Mail ginge dorthin | nein |
-| `timezone` | Globale Einstellungen (bei der Einrichtung gewählt) | alle gespeicherten Zeiten | nein |
+| `timezone` | Globale Einstellungen | die Zeitzone aller angezeigten und eingegebenen Zeiten (gespeicherte bleiben, Paket 11) | nein |
 | `ai_processing` | Globale Einstellungen → KI-Assistenten | die Grenze für KI-Assistenten selbst | nein |
 
 Beispiel: Ein Token mit `settings:write` schickt `{"organisation_name": "Lager Birke", "retention_receipt_years": 2}` – die

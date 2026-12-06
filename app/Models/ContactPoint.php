@@ -7,7 +7,6 @@ use App\Support\Accounting\FourEyes;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  * @property Carbon|null $bounced_at
  * @property string|null $bounce_reason
  */
-class ContactPoint extends Model
+class ContactPoint extends BaseModel
 {
     use Auditable;
 

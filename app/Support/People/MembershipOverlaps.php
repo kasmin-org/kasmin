@@ -5,9 +5,9 @@ namespace App\Support\People;
 use App\Filament\Resources\People\PersonResource;
 use App\Models\Membership;
 use App\Models\Person;
+use App\Support\LocalTime;
 use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -92,7 +92,7 @@ class MembershipOverlaps
         $upgrade = json_decode((string) DB::table('system_meta')->where('key', 'membership_overlaps_at_upgrade')->value('value'), true);
         $detail = trans_choice('memberships.overlaps.detail', count($ids), ['count' => count($ids)]);
         if (is_array($upgrade) && isset($upgrade['people'], $upgrade['at']) && (int) $upgrade['people'] > 0) {
-            $detail .= ' '.__('memberships.overlaps.at_upgrade', ['count' => (int) $upgrade['people'], 'date' => Carbon::parse((string) $upgrade['at'])->isoFormat('L')]);
+            $detail .= ' '.__('memberships.overlaps.at_upgrade', ['count' => (int) $upgrade['people'], 'date' => LocalTime::fromDatabase((string) $upgrade['at'])?->isoFormat('L')]);
         }
         if (count($ids) > self::LISTED) {
             $detail .= ' '.__('memberships.overlaps.first', ['count' => self::LISTED]);

@@ -8,7 +8,6 @@ use App\Models\Concerns\HasInternalKey;
 use App\Support\Forms\ChoiceLists;
 use App\Support\Forms\SensitivityGuard;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -24,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $carry_over
  * @property list<string>|null $list_use
  */
-class FormField extends Model
+class FormField extends BaseModel
 {
     use Auditable;
     use HasInternalKey;

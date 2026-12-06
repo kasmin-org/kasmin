@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Support\Language;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -13,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $html
  * @property string|null $text
  */
-class MailTemplateContent extends Model
+class MailTemplateContent extends BaseModel
 {
     protected $guarded = ['id'];
 

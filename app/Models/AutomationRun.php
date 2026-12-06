@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -28,7 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $comment
  * @property Carbon|null $executed_at
  */
-class AutomationRun extends Model
+class AutomationRun extends BaseModel
 {
     public const STATUSES = ['pending_approval', 'approved', 'denied', 'expired', 'done', 'failed'];
 

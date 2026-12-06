@@ -11,6 +11,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\EventLists;
+use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
@@ -215,7 +216,7 @@ class FlatRates
     {
         $end = $event->ends_at->copy()->startOfDay();
 
-        return $end->isAfter(today()) ? today() : $end;
+        return $end->isAfter(LocalTime::today()) ? LocalTime::today() : $end;
     }
 
     /**
@@ -261,7 +262,7 @@ class FlatRates
             throw AccountingException::because('flat_rate_quantity');
         }
         $day = $date !== null && $date !== '' ? Carbon::parse($date)->startOfDay() : self::defaultDate($event);
-        if ($day->isAfter(today())) {
+        if ($day->isAfter(LocalTime::today())) {
             throw AccountingException::because('expense_date');
         }
         // An account of the rate that is no longer active is refused, not replaced silently by the standard one.

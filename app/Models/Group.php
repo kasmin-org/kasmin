@@ -4,8 +4,8 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Auth\GroupRoles;
+use App\Support\LocalTime;
 use App\Support\People\GroupDeletion;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $capacity
  * @property list<string>|null $waitlist_order
  */
-class Group extends Model
+class Group extends BaseModel
 {
     use Auditable;
 
@@ -85,6 +85,6 @@ class Group extends Model
     public function people(): BelongsToMany
     {
         return $this->belongsToMany(Person::class, 'group_memberships')->withPivot(['starts_on', 'ends_on', 'source'])->withTimestamps()
-            ->where(fn ($q) => $q->whereNull('group_memberships.ends_on')->orWhereDate('group_memberships.ends_on', '>=', now()->toDateString()));
+            ->where(fn ($q) => $q->whereNull('group_memberships.ends_on')->orWhereDate('group_memberships.ends_on', '>=', LocalTime::today()->toDateString()));
     }
 }

@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -21,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $sort
  * @property int|null $from_person_id the person it was made from (review 0.44, 8B: e.g. the other legal guardian)
  */
-class EmergencyContact extends Model
+class EmergencyContact extends BaseModel
 {
     use Auditable;
 

@@ -9,6 +9,7 @@ use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -171,7 +172,7 @@ class EventMemberships
             Person::query()->whereKey($participation->person_id)->lockForUpdate()->first();
             $membership = self::of($participation);
             $type = self::typeOf($participation);
-            $started = today()->gte($event->starts_at->copy()->startOfDay());
+            $started = LocalTime::today()->gte(LocalTime::date($event->starts_at));
             if (in_array($participation->status, self::ACCEPTED, true) && $type !== null && ! self::isMember($participation->person_id, $event->starts_at)) {
                 $days = self::days($participation->person_id, $event, $membership?->id);
                 if ($membership === null) {
@@ -207,7 +208,7 @@ class EventMemberships
             if (! $started) {
                 $membership->delete(); // before the first day it never applied
             } elseif (in_array($participation->status, ['cancelled', 'declined'], true)) {
-                $day = ($participation->cancelled_at ?? now())->toDateString();
+                $day = ($participation->cancelled_at ?? LocalTime::today())->toDateString();
                 $ends = $membership->getAttribute('ends_on')?->toDateString();
                 if ($ends === null || $day < $ends) {
                     $membership->update(['ends_on' => max($day, (string) $membership->getAttribute('starts_on')?->toDateString())]);

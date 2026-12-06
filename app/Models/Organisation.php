@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use App\Support\Finance\Iban;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -29,7 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $is_customer
  * @property bool $postal_mail invoices and reminders go by letter (V10), also when it has an e-mail address
  */
-class Organisation extends Model
+class Organisation extends BaseModel
 {
     use Auditable;
 

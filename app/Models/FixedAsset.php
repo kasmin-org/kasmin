@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -31,7 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $note
  * @property int|null $created_by_id
  */
-class FixedAsset extends Model
+class FixedAsset extends BaseModel
 {
     use Auditable;
 

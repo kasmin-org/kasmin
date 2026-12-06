@@ -60,6 +60,8 @@ return [
             'strict' => true,
             // Always InnoDB (R26): transactions and row locks (numbers, payments, bookings) and foreign keys need it.
             'engine' => 'InnoDB',
+            // Package 11: the session works in UTC, like PHP – times are stored in UTC, whatever zone the server has.
+            'timezone' => '+00:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
                 // 0.46.2: TIMESTAMP columns as the migrations define them on every server. Before MariaDB 10.10 (and where
@@ -85,6 +87,8 @@ return [
             'strict' => true,
             // Always InnoDB (R26): transactions and row locks (numbers, payments, bookings) and foreign keys need it.
             'engine' => 'InnoDB',
+            // Package 11: the session works in UTC, like PHP – times are stored in UTC, whatever zone the server has.
+            'timezone' => '+00:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
                 // 0.46.2: TIMESTAMP columns as the migrations define them on every server. Before MariaDB 10.10 (and where

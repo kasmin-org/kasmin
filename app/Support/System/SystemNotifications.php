@@ -6,6 +6,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
 use App\Support\Auth\Logins;
+use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Sender;
 use Illuminate\Support\Collection;
@@ -44,7 +45,7 @@ class SystemNotifications
     public function administrators(): Collection
     {
         $roleId = Role::query()->where('key', 'administrator')->value('id');
-        $today = now()->toDateString();
+        $today = LocalTime::today()->toDateString();
 
         return Logins::scope(Person::query())->whereHas('roleAssignments', fn ($q) => $q->where('role_id', $roleId)
             ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))

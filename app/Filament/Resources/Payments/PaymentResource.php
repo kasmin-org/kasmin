@@ -15,6 +15,7 @@ use App\Models\Period;
 use App\Support\Accounting\Accounting;
 use App\Support\Finance\Credits;
 use App\Support\Finance\Payments;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -191,7 +192,7 @@ class PaymentResource extends Resource
             ->modalDescription(__('admin.finance.elsewhere_hint'))
             ->fillForm(fn (Payment $record) => ['account_id' => $record->booked_account_id, 'cost_center_id' => $record->booked_cost_center_id,
                 'text' => $record->booked_text ?? trim(($record->payer_name ?? '').' '.($record->reference ?? '')),
-                'date' => ($record->booked_on ?? (Period::of($record->paid_on)?->isClosed() === false ? $record->paid_on : today()))->toDateString()])
+                'date' => ($record->booked_on ?? (Period::of($record->paid_on)?->isClosed() === false ? $record->paid_on : LocalTime::today()))->toDateString()])
             ->schema([
                 Select::make('account_id')->label(__('accounting.account'))->required()->searchable()->live()
                     ->options(fn (Payment $record) => Payments::elsewhereAccounts($record)->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),

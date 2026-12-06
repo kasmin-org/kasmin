@@ -3,6 +3,7 @@
 namespace App\Support\Calendar;
 
 use App\Support\Events\Organisers;
+use App\Support\LocalTime;
 use App\Support\Mail\Placeholders;
 use Carbon\CarbonInterface;
 
@@ -21,7 +22,7 @@ final class ICal
     {
         $lines = [
             'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kasmin//Kasmin '.self::version().'//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-            'X-WR-CALNAME:'.self::text($name), 'X-WR-TIMEZONE:'.config('app.timezone'),
+            'X-WR-CALNAME:'.self::text($name), 'X-WR-TIMEZONE:'.LocalTime::timezone(),
             // How often a program should look for changes.
             'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H',
         ];

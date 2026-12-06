@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -15,7 +14,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $pending rows still to import and the state between the blocks (0.45), encrypted
  * @property Carbon|null $rolled_back_at
  */
-class ImportBatch extends Model
+class ImportBatch extends BaseModel
 {
     protected $guarded = ['id'];
 

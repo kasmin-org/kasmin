@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -15,7 +14,7 @@ use Illuminate\Support\Carbon;
  * @property string $email
  * @property Carbon $expires_at
  */
-class EmailChange extends Model
+class EmailChange extends BaseModel
 {
     protected $guarded = ['id'];
 

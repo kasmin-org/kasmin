@@ -17,6 +17,7 @@ use App\Support\Accounting\Periods;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
 use App\Support\Input\TrimInput;
+use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\People\GroupMembers;
 use App\Support\Settings;
@@ -149,7 +150,7 @@ class Payments
             if (self::elsewhereAccounts($fresh)->doesntContain('id', $account->id)) {
                 throw new RuntimeException(__('finance.elsewhere_account'));
             }
-            $day = $on !== null && $on !== '' ? Carbon::parse($on)->startOfDay() : (Period::of($fresh->paid_on)?->isClosed() === false ? $fresh->paid_on->copy() : today());
+            $day = $on !== null && $on !== '' ? Carbon::parse($on)->startOfDay() : (Period::of($fresh->paid_on)?->isClosed() === false ? $fresh->paid_on->copy() : LocalTime::today());
             if ($day->lt($fresh->paid_on)) {
                 throw new RuntimeException(__('finance.elsewhere_before_paid', ['date' => $fresh->paid_on->isoFormat('L')]));
             }
@@ -342,7 +343,7 @@ class Payments
             }
             if ($amount < 0) {
                 // with the texts as before package 07: they make the key of the line; record() trims what it stores
-                $line = $reconciliation->record($import, $date ?? now(), -$amount, trim($rawReference), trim($rawName), $iban, $occurrence);
+                $line = $reconciliation->record($import, $date ?? LocalTime::today(), -$amount, trim($rawReference), trim($rawName), $iban, $occurrence);
                 $line === null ? $result['duplicates']++ : $result['outgoing']++;
                 $result['outgoing_matched'] += $line?->status === 'matched' ? 1 : 0;
 
@@ -356,7 +357,7 @@ class Payments
                 continue;
             }
             $payment = Payment::query()->create([
-                'amount_cents' => $amount, 'paid_on' => ($date ?? now())->toDateString(), 'method' => 'bank', 'reference' => Str::limit($reference, 250),
+                'amount_cents' => $amount, 'paid_on' => ($date ?? LocalTime::today())->toDateString(), 'method' => 'bank', 'reference' => Str::limit($reference, 250),
                 'payer_name' => Str::limit($name, 250), 'iban' => $iban ?: null, 'bank_import_id' => $import->id, 'hash' => $hash, 'match' => 'unmatched',
             ]);
             $result['imported']++;

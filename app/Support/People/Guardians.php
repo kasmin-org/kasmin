@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
+use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
 use App\Support\Settings;
@@ -57,12 +58,12 @@ class Guardians
         if (! Children::used()) {
             return 0;
         }
-        $limit = now()->subYears(Settings::int('guardian_until_age'))->toDateString();
+        $limit = LocalTime::today()->subYears(Settings::int('guardian_until_age'))->toDateString();
         $ended = 0;
         foreach (Person::query()->whereNull('anonymised_at')->whereDate('birth_date', '<=', $limit)->whereHas('guardians')->with('guardians')->get() as $person) {
             $guardians = $person->guardians;
             DB::transaction(function () use ($person) {
-                DB::table('guardianships')->where('child_id', $person->id)->whereNull('ends_on')->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
+                DB::table('guardianships')->where('child_id', $person->id)->whereNull('ends_on')->update(['ends_on' => LocalTime::today()->subDay()->toDateString(), 'updated_at' => now()]);
                 Audit::record('guardianship.ended', $person, null, ['reason' => 'age'], 'system');
             });
             foreach ([$person, ...$guardians->all()] as $recipient) {

@@ -27,6 +27,7 @@ use App\Support\Events\Registrations;
 use App\Support\Events\ReservePlaces;
 use App\Support\Events\Waitlist;
 use App\Support\Finance\Corrections;
+use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\Records\Records;
@@ -81,7 +82,7 @@ class EventsController extends ApiController
                 'title' => ['required', 'string', 'max:200'], 'starts_at' => ['required', 'date'],
             ]);
             $source = isset($copy['template']) ? EventTemplate::query()->where('public_id', $copy['template'])->firstOrFail() : $this->event((string) $copy['copy_of']);
-            $event = app(EventCopier::class)->copy($source, $copy['title'], Carbon::parse((string) $copy['starts_at']));
+            $event = app(EventCopier::class)->copy($source, $copy['title'], LocalTime::local(LocalTime::parse((string) $copy['starts_at'])) ?? LocalTime::now()); // its local day
 
             return response()->json(['data' => Presenter::event($this->event($event->public_id)->load('series', 'roles', 'installments', 'prices'), true)], 201);
         }
@@ -356,9 +357,9 @@ class EventsController extends ApiController
         $model = $this->event($event);
         $data = $request->validate([
             'person' => ['required', 'string'], 'role' => ['required', 'max:100'],
-            'until' => ['required', 'date', 'after_or_equal:today'], 'reason' => ['required', 'string', 'max:250'],
+            'until' => ['required', 'date', 'after_or_equal:'.LocalTime::today()->toDateString()], 'reason' => ['required', 'string', 'max:250'],
         ]);
-        $offered = app(Offers::class)->offer($model, $this->person($data['person']), EventRole::requireIn($model, $data['role'])->role_key, Carbon::parse((string) $data['until'])->endOfDay(), $data['reason']);
+        $offered = app(Offers::class)->offer($model, $this->person($data['person']), EventRole::requireIn($model, $data['role'])->role_key, Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), $data['reason']);
         if ($offered === null) {
             return response()->json(['message' => (string) __('events.errors.no_place')], 422);
         }
@@ -414,6 +415,8 @@ class EventsController extends ApiController
         $need = $event === null ? 'required' : 'sometimes';
         $text = fn (int $max) => ['sometimes', 'nullable', 'string', 'max:'.$max];
         $request->merge(OneText::collapse($request->only('cancellation_text', 'installments'), ['cancellation_text', 'installments.*.label']));
+        // Package 11: a time without an offset is local time (the time zone of the settings); stored in UTC.
+        LocalTime::requestInputs($request, ['starts_at', 'ends_at', 'announce_at', 'registration_opens_at', 'registration_closes_at']);
         $data = $request->validate([
             'title' => [$need, 'string', 'max:200'],
             'series_id' => ['sometimes', 'nullable', 'integer', 'exists:event_series,id'],

@@ -7,6 +7,8 @@ use App\Models\PrintJob;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Requirements;
 use App\Support\Mail\PrintJobs;
+use App\Support\Schema\SchemaGuard;
+use App\Support\Schema\SchemaStatus;
 use Closure;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Carbon;
@@ -264,7 +266,15 @@ class Cron
         $reserve = min(self::RESERVE, $budget['seconds'] / 5);
         $stop = false;
         $worked = false; // a task after the first ones ran in this call
+        $pending = null; // whether an upgrade of the database is pending (asked once, after the first tasks)
         foreach ($this->ordered() as $task) {
+            // Package 11: while the files of a new version wait for their upgrade, only the release check and the automatic
+            // update run. The other tasks would write with the new code into the database of the old version (times in UTC
+            // into rows the UTC migration then moves once more; and on columns the migrations have not made yet).
+            if (! $task->first && ! $stop) {
+                $pending ??= app(SchemaGuard::class)->status(fresh: true) === SchemaStatus::UpgradeRequired;
+                $stop = $pending;
+            }
             if ($stop || $deadline - self::clock() < $reserve || ($worked && ! $task->first && $mode === 'in_process' && self::memoryLow())) {
                 $result['deferred'][] = $task->name;
 

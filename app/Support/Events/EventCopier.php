@@ -24,7 +24,10 @@ class EventCopier
 
     public function copy(Event $source, string $title, Carbon $startsOn, bool $asTemplate = false): Event
     {
-        $days = (int) round($source->starts_at->copy()->startOfDay()->diffInDays($startsOn->copy()->startOfDay(), false));
+        // Package 11: calendar days – the local day of the start of the source and the day of $startsOn as written (a date,
+        // or a time in the local time zone). Mixing a local midnight with one in UTC was a day off east of UTC+12, and for a
+        // time in UTC (REST) after local midnight.
+        $days = (int) Carbon::parse($source->starts_at->toDateString(), 'UTC')->diffInDays(Carbon::parse($startsOn->toDateString(), 'UTC'), false);
 
         return DB::transaction(function () use ($source, $title, $days, $asTemplate) {
             $event = new Event;

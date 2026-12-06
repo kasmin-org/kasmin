@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -26,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $period_closing_id
  * @property int|null $created_by_id
  */
-class JournalEntry extends Model
+class JournalEntry extends BaseModel
 {
     public const KINDS = ['manual', 'invoice', 'credit_note', 'payment', 'refund', 'credit', 'expense', 'expense_payout', 'donation', 'advance', 'advance_return', 'write_off', 'allocation', 'closing', 'fund_transfer', 'opening',
         'supplier_invoice', 'supplier_payment', 'supplier_cancel', 'depreciation', 'asset_disposal', 'deferral', 'deferral_manual', 'deferral_postponed', 'cost_center_move', 'bank_line'];

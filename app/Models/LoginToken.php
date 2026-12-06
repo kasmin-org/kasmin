@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Support\Auth\LegacyLogins;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -22,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $event_id
  * @property Carbon $created_at
  */
-class LoginToken extends Model
+class LoginToken extends BaseModel
 {
     protected $guarded = ['id'];
 

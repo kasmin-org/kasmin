@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\LocalTime;
 use App\Support\People\Children;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
@@ -55,7 +56,7 @@ class PeopleTable
                     TextInput::make('max')->label(__('admin.event.max_age'))->numeric()->minValue(0)->maxValue(120),
                     DatePicker::make('at')->label(__('lists.age_at')),
                 ])->query(function (Builder $query, array $data) {
-                    $at = filled($data['at'] ?? null) ? Carbon::parse((string) $data['at']) : now();
+                    $at = filled($data['at'] ?? null) ? Carbon::parse((string) $data['at']) : LocalTime::today();
                     if (filled($data['min'] ?? null)) {
                         $query->whereDate('birth_date', '<=', $at->copy()->subYears((int) $data['min'])->toDateString());
                     }

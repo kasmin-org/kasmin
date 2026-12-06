@@ -38,7 +38,7 @@
 
     <x-filament::section :heading="__('privacy.retention')" :description="__('privacy.retention_hint', ['years' => $years])">
         @forelse ($retention as $entry)
-            <div class="border-t border-gray-200 py-1 text-sm dark:border-white/10">{{ $entry['person']->fullName() }} – {{ trans_choice('privacy.answers', $entry['responses'], ['count' => $entry['responses']]) }} ({{ __('privacy.since') }} {{ \Illuminate\Support\Carbon::parse($entry['since'])->isoFormat('LL') }})</div>
+            <div class="border-t border-gray-200 py-1 text-sm dark:border-white/10">{{ $entry['person']->fullName() }} – {{ trans_choice('privacy.answers', $entry['responses'], ['count' => $entry['responses']]) }} ({{ __('privacy.since') }} {{ \App\Support\LocalTime::fromDatabase($entry['since'])?->isoFormat('LL') }})</div>
         @empty
             <p class="text-sm">{{ __('privacy.retention_none') }}</p>
         @endforelse

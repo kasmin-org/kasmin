@@ -10,6 +10,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Support\Lists\EventLists;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
@@ -87,7 +88,7 @@ class Permissions
         // Asked again and again while a page is drawn – once per date of a recurrence, per field of the event form, per row of
         // a table: worked out once per request (or job), and again after a change of what it depends on (forget()).
         $cache = app(self::CACHE);
-        $key = implode('|', [$person->id, $area, $level, $admin ? 1 : 0, now()->toDateString(), self::ownEventDays()]);
+        $key = implode('|', [$person->id, $area, $level, $admin ? 1 : 0, LocalTime::today()->toDateString(), self::ownEventDays()]);
         $cache[$key] ??= self::workOutOwnEvents($person, $area, $level, $admin);
 
         return $cache[$key];
@@ -101,7 +102,7 @@ class Permissions
     private static function rolesOf(Person $person): array
     {
         $cache = app(self::CACHE);
-        $key = 'roles|'.$person->id.'|'.now()->toDateString();
+        $key = 'roles|'.$person->id.'|'.LocalTime::today()->toDateString();
         $cache[$key] ??= array_values(Role::query()->whereIn('key', $person->activeRoleKeys())->get()->all());
 
         return $cache[$key];
@@ -121,7 +122,7 @@ class Permissions
     /** @return list<int> */
     private static function workOutOwnEvents(Person $person, string $area, string $level, bool $admin): array
     {
-        $today = now()->toDateString();
+        $today = LocalTime::today()->toDateString();
         $ids = collect();
         $byRole = false;
         // Roles of the person and of the groups it is a member of today (V17), both with an optional event.
@@ -270,7 +271,7 @@ class Permissions
         if (self::administrative($person)) {
             return true;
         }
-        $today = now()->toDateString();
+        $today = LocalTime::today()->toDateString();
         $admin = Role::query()->where('is_admin', true)->select('id');
         $running = fn (string $table) => fn ($q) => $q->whereNull($table.'.ends_on')->orWhereDate($table.'.ends_on', '>=', $today);
         if (DB::table('role_assignments')->where('person_id', $person->id)->whereIn('role_id', $admin)->where($running('role_assignments'))->exists()) {
@@ -285,7 +286,7 @@ class Permissions
     /** @return list<int> people who are administrators today and may log in (not locked, with a login address) */
     public static function administrators(?int $exceptAssignment = null): array
     {
-        $today = now()->toDateString();
+        $today = LocalTime::today()->toDateString();
 
         return array_values(RoleAssignment::query()->whereHas('role', fn ($q) => $q->where('key', 'administrator'))
             ->whereHas('person', fn ($q) => Logins::scope($q))
@@ -304,7 +305,7 @@ class Permissions
         $ends = $assignment->getAttribute('ends_on');
         $starts = $assignment->getAttribute('starts_on');
         $stays = ! $removing && (int) $assignment->getAttribute('role_id') === $role->id && (int) $assignment->getAttribute('person_id') === (int) $assignment->getOriginal('person_id')
-            && ($ends === null || $ends->gte(today())) && ($starts === null || $starts->lte(now()));
+            && ($ends === null || $ends->gte(LocalTime::today())) && ($starts === null || $starts->lte(LocalTime::today()));
         if (! $stays) {
             throw new AuthorizationException(__('roles.last_administrator'));
         }

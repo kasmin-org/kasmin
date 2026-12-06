@@ -10,6 +10,7 @@ use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\FlatRates;
 use App\Support\Api\Amount;
 use App\Support\Api\ApiContext;
+use App\Support\LocalTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -87,7 +88,7 @@ class FlatRatesController extends ApiController
         $model = EventFlatRate::query()->findOrFail($rate);
         $data = $request->validate([
             'person' => ['required', 'string', 'max:40'], 'quantity' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
-            'note' => ['nullable', 'string', 'max:150'], 'date' => ['nullable', 'date', 'before_or_equal:today'],
+            'note' => ['nullable', 'string', 'max:150'], 'date' => ['nullable', 'date', 'before_or_equal:'.LocalTime::today()->toDateString()],
         ]);
         $person = $this->person((string) $data['person']);
         $user = auth()->user();

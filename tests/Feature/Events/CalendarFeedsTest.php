@@ -18,6 +18,7 @@ use App\Support\Calendar\CalendarLinks;
 use App\Support\Calendar\ICal;
 use App\Support\Calendar\Recurrences;
 use App\Support\Install\Defaults;
+use App\Support\LocalTime;
 use App\Support\Privacy\Privacy;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -35,8 +36,6 @@ class CalendarFeedsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private string $zone;
-
     private EventSeries $evenings;
 
     protected function setUp(): void
@@ -45,25 +44,16 @@ class CalendarFeedsTest extends TestCase
         app()->setLocale('en');
         app(Defaults::class)->install('en');
         $this->withoutMiddleware(AuthenticateSession::class);
-        // Stored times are in the time zone of the settings.
-        $this->zone = date_default_timezone_get();
-        config(['app.timezone' => 'Europe/Vienna']);
-        date_default_timezone_set('Europe/Vienna');
+        // Package 11: times are stored in UTC and shown in the time zone of the settings.
+        config(['kasmin.timezone' => 'Europe/Vienna']);
         $this->travelTo(Carbon::parse('2026-12-01 10:00'));
         $this->evenings = EventSeries::query()->create(['name' => 'Open evenings']);
-    }
-
-    protected function tearDown(): void
-    {
-        date_default_timezone_set($this->zone);
-        config(['app.timezone' => $this->zone]);
-        parent::tearDown();
     }
 
     /** @param  array<string, mixed>  $more */
     private function event(string $title, string $start, array $more = []): Event
     {
-        return Event::query()->create($more + ['title' => $title, 'status' => 'announced', 'public_page' => true, 'starts_at' => $start, 'ends_at' => Carbon::parse($start)->addHours(2)]);
+        return Event::query()->create($more + ['title' => $title, 'status' => 'announced', 'public_page' => true, 'starts_at' => LocalTime::parse($start), 'ends_at' => LocalTime::parse($start)?->addHours(2)]);
     }
 
     private function person(string $first): Person

@@ -9,6 +9,7 @@ use App\Models\MembershipType;
 use App\Models\Person;
 use App\Support\Install\Defaults;
 use App\Support\Language;
+use App\Support\LocalTime;
 use App\Support\RuntimeSettings;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -127,9 +128,17 @@ class LocaleAndTimezoneTest extends TestCase
     {
         Settings::set('timezone', 'Europe/Vienna');
         RuntimeSettings::apply();
-        $this->assertSame('Europe/Vienna', now()->getTimezone()->getName());
+        // Package 11: PHP and the database stay in UTC; the setting is the zone in which times are shown and entered.
+        $this->assertSame('UTC', now()->getTimezone()->getName());
+        $this->assertSame('UTC', date_default_timezone_get());
+        $this->assertSame('Europe/Vienna', LocalTime::timezone());
+        $this->assertSame('Europe/Vienna', LocalTime::now()->getTimezone()->getName());
+        $this->assertSame('Europe/Vienna', config('app.schedule_timezone'), 'daily times of the scheduler are local');
         Settings::set('timezone', 'Nowhere/Invalid');
         RuntimeSettings::apply();
-        $this->assertSame('Europe/Vienna', date_default_timezone_get());
+        $this->assertSame('Europe/Vienna', LocalTime::timezone(), 'an invalid value changes nothing');
+        Settings::set('timezone', null);
+        RuntimeSettings::apply();
+        $this->assertSame('UTC', LocalTime::timezone());
     }
 }

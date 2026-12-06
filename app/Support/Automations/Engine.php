@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Person;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -239,12 +240,12 @@ class Engine
         foreach (Automation::query()->where('active', true)->whereIn('trigger', ['daily', 'weekly', 'monthly', 'once', 'before_event', 'after_event'])->get() as $automation) {
             foreach ($this->due($automation) as [$event, $dedupe]) {
                 // Looked at once per day: an automation with nothing to do would otherwise work out its plan again every hour.
-                $checked = 'kasmin.automation-checked.'.$automation->id.'.'.$dedupe.'.'.now()->toDateString().'.'.$automation->updated_at?->timestamp;
+                $checked = 'kasmin.automation-checked.'.$automation->id.'.'.$dedupe.'.'.LocalTime::today()->toDateString().'.'.$automation->updated_at?->timestamp;
                 if (Cache::has($checked)) {
                     continue;
                 }
                 $started += $this->trigger($automation, $automation->trigger, $event, $dedupe) !== null ? 1 : 0;
-                Cache::put($checked, true, now()->endOfDay());
+                Cache::put($checked, true, LocalTime::now()->endOfDay());
             }
         }
         $this->approvals->housekeeping();
@@ -259,14 +260,14 @@ class Engine
         if (in_array($automation->trigger, ['daily', 'weekly', 'monthly', 'once'], true)) {
             $time = (string) ($automation->triggerSetting('time') ?: '08:00');
 
-            return $this->schedule->onDay($automation, now()) && now()->format('H:i') >= $time ? [[null, 'day:'.now()->toDateString()]] : [];
+            return $this->schedule->onDay($automation, LocalTime::now()) && LocalTime::now()->format('H:i') >= $time ? [[null, 'day:'.LocalTime::today()->toDateString()]] : [];
         }
         $events = Event::query()->whereNotIn('status', ['draft', 'cancelled'])
             ->when($automation->triggerSetting('series'), fn ($q, $series) => $q->where('event_series_id', (int) $series));
         $due = [];
         if ($automation->trigger === 'before_event') {
             // From "days before the start" until the start; once per event.
-            foreach ($events->where('starts_at', '>', now())->where('starts_at', '<=', now()->addDays($days)->endOfDay())->get() as $event) {
+            foreach ($events->where('starts_at', '>', now())->where('starts_at', '<=', LocalTime::now()->addDays($days)->endOfDay())->get() as $event) {
                 $due[] = [$event, 'event:'.$event->id];
             }
         } else {

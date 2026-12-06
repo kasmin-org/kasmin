@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Support\Accounting\FixedAssets;
 use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Amount;
+use App\Support\LocalTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -179,7 +180,7 @@ class FixedAssetsController extends AccountingController
             'depreciation_account' => AccountingPresenter::ref($a->depreciationAccount), 'cost_center' => AccountingPresenter::ref($a->costCenter),
             'acquisition' => $a->acquisition, 'supplier_invoice' => $a->supplier_invoice_id !== null ? ['id' => $a->supplier_invoice_id, 'number' => $a->supplierInvoice?->number] : null,
             'acquisition_booking' => $a->acquisition_entry_id, 'opening_value' => $a->opening_value_cents !== null ? $a->opening_value_cents / 100 : null,
-            'start_value' => $start !== null ? $start / 100 : null, 'book_value' => $plan->bookValue($a, today()) / 100,
+            'start_value' => $start !== null ? $start / 100 : null, 'book_value' => $plan->bookValue($a, LocalTime::today()) / 100,
             'disposed_on' => $a->disposed_on?->toDateString(), 'disposal_proceeds' => $a->disposal_proceeds_cents !== null ? $a->disposal_proceeds_cents / 100 : null,
             'disposal_account' => AccountingPresenter::ref($a->disposalAccount), 'disposal_note' => $a->disposal_note, 'note' => $a->note, 'has_bookings' => $plan->hasBookings($a),
         ];

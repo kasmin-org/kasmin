@@ -21,6 +21,7 @@ use App\Support\Forms\Audience;
 use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\People\Duplicates;
 use App\Support\People\EventMemberships;
@@ -56,7 +57,7 @@ class PortalChildController extends Controller
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
-            'birth_date' => ['required', 'date', 'before:today', 'after:'.now()->subYears(25)->toDateString()],
+            'birth_date' => ['required', 'date', 'before:'.LocalTime::today()->toDateString(), 'after:'.LocalTime::today()->subYears(25)->toDateString()],
             'gender' => ['required', 'in:female,male,diverse'], // rooms are planned by gender, so "not specified" is no choice here
         ]);
         $guardian = $this->guardian($request);

@@ -6,7 +6,6 @@ use App\Models\Concerns\Auditable;
 use App\Support\Events\Waitlist;
 use App\Support\People\EventMemberships;
 use App\Support\Settings;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -36,7 +35,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $membership_consent_text the consent as it was shown
  * @property int|null $membership_consent_by_id who gave it (the person or a legal guardian)
  */
-class Participation extends Model
+class Participation extends BaseModel
 {
     use Auditable;
 

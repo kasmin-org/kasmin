@@ -19,7 +19,7 @@
 </style>
 </head>
 <body>
-<div class="footer">@if ($list->confidential){{ __('lists.confidential') }} · @endif{{ now()->isoFormat('LLL') }}</div>
+<div class="footer">@if ($list->confidential){{ __('lists.confidential') }} · @endif{{ \App\Support\LocalTime::now()->isoFormat('LLL') }}</div>
 <h1>{{ $list->title }}</h1>
 <div class="sub">{{ $subtitle }}@if ($list->confidential) <span class="secret">· {{ __('lists.confidential') }}</span>@endif</div>
 {{-- One table per 30 rows, each with its header, as in the attendance list: one long table needs DomPDF's memory and

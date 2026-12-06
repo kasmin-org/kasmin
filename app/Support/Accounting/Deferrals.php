@@ -8,6 +8,7 @@ use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -158,7 +159,7 @@ final class Deferrals
      */
     private function moves(?array $events): array
     {
-        $today = today();
+        $today = LocalTime::today();
         $moves = [];
         foreach ($this->balances($events) as $eventId => $keys) {
             $event = Event::query()->find($eventId);
@@ -217,7 +218,7 @@ final class Deferrals
             ->get();
         /** @var array<string, array{event: int, period: Period, last: string, keys: array<string, array{account_id: int, cost_center_id: int|null, cents: int}>}> $groups */
         $groups = [];
-        $today = today();
+        $today = LocalTime::today();
         foreach ($rows as $row) {
             $day = substr((string) $row->date, 0, 10);
             $period = $open->first(fn (Period $p) => $p->starts_on->toDateString() <= $day && $p->ends_on->toDateString() >= $day);
@@ -343,7 +344,7 @@ final class Deferrals
         if ($reason === '') {
             throw AccountingException::because('reason');
         }
-        $day = Carbon::parse($date ?? today())->startOfDay();
+        $day = Carbon::parse($date ?? LocalTime::today())->startOfDay();
 
         $entry = DB::transaction(function () use ($event, $day, $reason, $by, $only) {
             Event::query()->whereKey($event->id)->lockForUpdate()->first();

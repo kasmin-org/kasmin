@@ -6,13 +6,12 @@ use App\Models\Concerns\Auditable;
 use App\Support\Accounting\FourEyes;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int|null $event_id
  */
-class RoleAssignment extends Model
+class RoleAssignment extends BaseModel
 {
     use Auditable;
 

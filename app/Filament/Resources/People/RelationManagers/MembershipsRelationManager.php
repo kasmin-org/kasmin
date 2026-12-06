@@ -8,6 +8,7 @@ use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use App\Support\People\Memberships;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -69,7 +70,7 @@ class MembershipsRelationManager extends RelationManager
                     $set('joining_fee_cents', $type !== null && (bool) $type->getAttribute('pays_fee') ? number_format($type->joining_fee_cents / 100, 2, '.', '') : '0.00');
                     $set('joining_fee_installments', $type->joining_fee_installments ?? 1);
                 }),
-            DatePicker::make('starts_on')->label(__('memberships.starts_on'))->required()->default(now())->helperText(fn (?Membership $record) => $record === null ? __('memberships.one_at_a_time_hint') : null),
+            DatePicker::make('starts_on')->label(__('memberships.starts_on'))->required()->default(LocalTime::today())->helperText(fn (?Membership $record) => $record === null ? __('memberships.one_at_a_time_hint') : null),
             DatePicker::make('ends_on')->label(__('memberships.ends_on'))->afterOrEqual('starts_on')->helperText(__('memberships.end_hint')),
             Money::input('joining_fee_cents', __('memberships.joining_fee'))->hiddenOn('edit')->helperText(__('memberships.joining_fee_membership_hint')),
             TextInput::make('joining_fee_installments')->label(__('memberships.joining_fee_installments'))->hiddenOn('edit')->numeric()->integer()->minValue(1)->maxValue(20)->default(1),
@@ -111,7 +112,7 @@ class MembershipsRelationManager extends RelationManager
         ])->recordActions([
             Action::make('end')->label(__('memberships.end'))->icon('heroicon-o-stop-circle')->color('warning')
                 ->visible(fn (Membership $record) => Permissions::current('people', 'edit') && Memberships::status($record) !== 'ended' && ($record->getAttribute('ends_on') === null || $record->getAttribute('ends_on')->isFuture()))
-                ->schema([DatePicker::make('ends_on')->label(__('memberships.ends_on'))->required()->default(now())->helperText(__('memberships.end_hint'))])
+                ->schema([DatePicker::make('ends_on')->label(__('memberships.ends_on'))->required()->default(LocalTime::today())->helperText(__('memberships.end_hint'))])
                 ->action(function (Membership $record, array $data): void {
                     $this->guarded(fn () => Memberships::end($record, (string) $data['ends_on']));
                     Notification::make()->title(__('memberships.ended'))->success()->send();

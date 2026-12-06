@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -41,7 +40,7 @@ use Illuminate\Support\Carbon;
  * @property bool $advance_rest what the organisation still owes after an advance was settled
  * @property Carbon $created_at
  */
-class ExpenseClaim extends Model
+class ExpenseClaim extends BaseModel
 {
     use Auditable;
 

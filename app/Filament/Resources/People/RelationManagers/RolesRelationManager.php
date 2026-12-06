@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -50,7 +51,7 @@ class RolesRelationManager extends RelationManager
             Select::make('role_id')->label(__('roles.role'))->required()->options(fn () => Role::query()->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->label()])->all())->live(),
             Select::make('event_id')->searchable()->label(__('admin.event.singular'))->options(fn () => Event::query()->latest('starts_at')->limit(50)->pluck('title', 'id')->all())->helperText(__('roles.event_hint'))
                 ->visible(fn ($get) => Role::query()->find((int) $get('role_id'))?->ownEventsOnly() === true),
-            DatePicker::make('starts_on')->label(__('roles.from'))->default(now()),
+            DatePicker::make('starts_on')->label(__('roles.from'))->default(LocalTime::today()),
             DatePicker::make('ends_on')->label(__('roles.until'))->afterOrEqual('starts_on'),
         ]);
     }

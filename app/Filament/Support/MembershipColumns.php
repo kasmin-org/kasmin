@@ -6,6 +6,7 @@ use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use App\Support\People\Memberships;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\DatePicker;
@@ -102,7 +103,7 @@ final class MembershipColumns
         if (! is_string($state) || $state === '') {
             return $query;
         }
-        $day = filled($data['on'] ?? null) ? Carbon::parse((string) $data['on'])->toDateString() : now()->toDateString();
+        $day = filled($data['on'] ?? null) ? Carbon::parse((string) $data['on'])->toDateString() : LocalTime::today()->toDateString();
         $type = filled($data['type'] ?? null) ? (int) $data['type'] : null;
         $validity = in_array($data['validity'] ?? null, MembershipType::VALIDITIES, true) ? $data['validity'] : null;
         $ofType = fn ($q) => ($type !== null ? $q->where('membership_type_id', $type) : $q)->when($validity !== null, fn ($q) => $q->whereHas('type', fn ($t) => $t->where('validity', $validity)));
@@ -124,7 +125,7 @@ final class MembershipColumns
         return BulkAction::make('end_membership')->label(__('memberships.bulk_end'))->icon('heroicon-o-stop-circle')->color('warning')
             ->visible(fn () => Permissions::current('people', 'edit'))->requiresConfirmation()->modalDescription(__('memberships.bulk_end_hint'))
             ->schema([
-                DatePicker::make('ends_on')->label(__('memberships.ends_on'))->required()->default(now()),
+                DatePicker::make('ends_on')->label(__('memberships.ends_on'))->required()->default(LocalTime::today()),
                 Select::make('type')->searchable()->label(__('memberships.type'))->placeholder(__('memberships.all_types'))
                     ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()),
             ])

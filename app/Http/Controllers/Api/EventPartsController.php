@@ -8,6 +8,7 @@ use App\Models\EventRole;
 use App\Models\RegistrationRound;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -51,7 +52,8 @@ class EventPartsController extends ApiController
             'rounds.*.min_events' => ['sometimes', 'nullable', 'integer', 'between:0,20'],
             'rounds.*.group' => ['sometimes', 'nullable', 'integer', 'exists:groups,id'],
         ]);
-        $rounds = array_values($data['rounds']);
+        // Package 11: times without an offset are local time.
+        $rounds = array_map(fn (mixed $round) => LocalTime::inputs((array) $round, ['opens_at', 'closes_at']), array_values((array) $data['rounds']));
         $errors = [];
         $known = $model->rounds()->pluck('id')->all();
         foreach ($rounds as $i => $round) {
@@ -63,7 +65,7 @@ class EventPartsController extends ApiController
             if ($offers && ! isset($round['closes_at'])) {
                 $errors["rounds.{$i}.closes_at"][] = 'A round that offers places needs the day it closes.';
             }
-            if (isset($round['closes_at']) && Carbon::parse((string) $round['closes_at'])->lte(Carbon::parse((string) $round['opens_at']))) {
+            if (isset($round['closes_at']) && ($opens = LocalTime::parse($round['opens_at'])) !== null && LocalTime::parse($round['closes_at'])?->lte($opens) === true) {
                 $errors["rounds.{$i}.closes_at"][] = 'The round must close after it opens.';
             }
         }

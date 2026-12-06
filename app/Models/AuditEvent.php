@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
  * Append-only: entries can be created and read, never changed or deleted by the application.
  *
+ * @property Carbon $occurred_at
  * @property array<string, mixed>|null $changes
  * @property array<string, mixed>|null $meta
  */
-class AuditEvent extends Model
+class AuditEvent extends BaseModel
 {
     public $timestamps = false;
 

@@ -9,6 +9,7 @@ use App\Support\Auth\LegacyLogins;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
+use App\Support\LocalTime;
 use App\Support\People\Guardianships;
 use Database\Factories\PersonFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -20,7 +21,6 @@ use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\Access\Authorizable;
@@ -55,7 +55,7 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon|null $logins_valid_from sessions that began before (a lock) are no longer logged in (PersonGuard)
  * @property bool $postal_mail letters instead of mails: what Kasmin would mail goes to the print queue (V10)
  */
-class Person extends Model implements AuthenticatableContract, AuthorizableContract, FilamentUser, HasName
+class Person extends BaseModel implements AuthenticatableContract, AuthorizableContract, FilamentUser, HasName
 {
     /** @use HasFactory<PersonFactory> */
     use Auditable, Authenticatable, Authorizable, HasFactory, HasUlids;
@@ -168,7 +168,7 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
      */
     public function isAdministrator(): bool
     {
-        $today = now()->toDateString();
+        $today = LocalTime::today()->toDateString();
 
         return $this->exists && DB::table('role_assignments')->join('roles', 'roles.id', '=', 'role_assignments.role_id')
             ->where('role_assignments.person_id', $this->id)->where('roles.key', 'administrator')
@@ -215,7 +215,11 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
      */
     public function ageAt(?Carbon $date = null): ?int
     {
-        return $this->birth_date !== null ? date_diff($this->birth_date, $date ?? now())->y : null;
+        // Package 11: a point in time of a model (in the local time zone) counts by its local calendar day – the start of an
+        // event at 00:30 in Vienna is the day before in UTC, at 20:00 in New York the day after. A date (UTC) stays.
+        $day = $date === null ? LocalTime::today() : (LocalTime::zoneOf($date) !== null ? LocalTime::date($date) : $date);
+
+        return $this->birth_date !== null ? date_diff($this->birth_date, $day)->y : null;
     }
 
     /** @return HasMany<ContactPoint, $this> */
@@ -233,7 +237,7 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
     public function guardians(): BelongsToMany
     {
         return $this->belongsToMany(Person::class, 'guardianships', 'child_id', 'guardian_id')->withPivot(['starts_on', 'ends_on'])->withTimestamps()
-            ->where(fn ($q) => $q->whereNull('guardianships.ends_on')->orWhereDate('guardianships.ends_on', '>=', now()->toDateString()));
+            ->where(fn ($q) => $q->whereNull('guardianships.ends_on')->orWhereDate('guardianships.ends_on', '>=', LocalTime::today()->toDateString()));
     }
 
     /**
@@ -244,7 +248,7 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
     public function wards(): BelongsToMany
     {
         return $this->belongsToMany(Person::class, 'guardianships', 'guardian_id', 'child_id')->withPivot(['starts_on', 'ends_on'])->withTimestamps()
-            ->where(fn ($q) => $q->whereNull('guardianships.ends_on')->orWhereDate('guardianships.ends_on', '>=', now()->toDateString()));
+            ->where(fn ($q) => $q->whereNull('guardianships.ends_on')->orWhereDate('guardianships.ends_on', '>=', LocalTime::today()->toDateString()));
     }
 
     /** The legal guardian of this person, or null (it then pays for itself): see Guardianships::guardianOf(). */
@@ -293,7 +297,7 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
     public function groups(): BelongsToMany
     {
         return $this->belongsToMany(Group::class, 'group_memberships')->withPivot(['starts_on', 'ends_on', 'source'])->withTimestamps()
-            ->where(fn ($q) => $q->whereNull('group_memberships.ends_on')->orWhereDate('group_memberships.ends_on', '>=', now()->toDateString()));
+            ->where(fn ($q) => $q->whereNull('group_memberships.ends_on')->orWhereDate('group_memberships.ends_on', '>=', LocalTime::today()->toDateString()));
     }
 
     /** @return HasMany<Membership, $this> */
@@ -311,7 +315,7 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
     /** @return list<string> keys of the roles active today: given to the person or to a group it is a member of today (V17), one query */
     public function activeRoleKeys(): array
     {
-        $today = now()->toDateString();
+        $today = LocalTime::today()->toDateString();
         $direct = DB::table('role_assignments')->join('roles', 'roles.id', '=', 'role_assignments.role_id')->where('role_assignments.person_id', $this->id)
             ->where(fn ($q) => $q->whereNull('role_assignments.starts_on')->orWhereDate('role_assignments.starts_on', '<=', $today))
             ->where(fn ($q) => $q->whereNull('role_assignments.ends_on')->orWhereDate('role_assignments.ends_on', '>=', $today))

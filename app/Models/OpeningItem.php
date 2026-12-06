@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -20,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $cents debit positive, credit negative
  * @property string|null $text
  */
-class OpeningItem extends Model
+class OpeningItem extends BaseModel
 {
     public const UPDATED_AT = null;
 

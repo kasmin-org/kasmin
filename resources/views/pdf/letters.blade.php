@@ -48,7 +48,7 @@
             <div class="l-recipient">{{ $letter['address']['name'] }}
 {{ implode("\n", $letter['address']['lines']) }}</div>
         </div>
-        <table class="l-info"><tr><td>{{ __('letters.date') }}</td><td>{{ $dateText($letter['mail']->created_at ?? now()) }}</td></tr></table>
+        <table class="l-info"><tr><td>{{ __('letters.date') }}</td><td>{{ $dateText($letter['mail']->created_at ?? \App\Support\LocalTime::now()) }}</td></tr></table>
         <div class="l-spacer"></div>
         <p class="l-subject">{{ $letter['mail']->subject }}</p>
         <div class="l-body">{!! $letter['body'] !!}</div>

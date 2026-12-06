@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -12,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $person_id
  * @property list<string>|null $excluded
  */
-class AutomationApproval extends Model
+class AutomationApproval extends BaseModel
 {
     protected $guarded = ['id'];
 

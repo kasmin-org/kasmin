@@ -7,7 +7,6 @@ use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Language;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Schema;
@@ -25,7 +24,7 @@ use Illuminate\Support\Facades\Schema;
  * @property int $version
  * @property array<array-key, string>|null $attachments
  */
-class MailTemplate extends Model
+class MailTemplate extends BaseModel
 {
     use Auditable;
     use HasInternalKey;

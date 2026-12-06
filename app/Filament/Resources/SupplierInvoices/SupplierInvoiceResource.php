@@ -17,6 +17,7 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
 use App\Support\Accounting\SupplierInvoices;
 use App\Support\Finance\Iban;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -74,7 +75,7 @@ class SupplierInvoiceResource extends Resource
     /** Open invoices that are overdue or due within a week. */
     public static function getNavigationBadge(): ?string
     {
-        $due = SupplierInvoice::query()->whereIn('status', SupplierInvoice::OPEN)->whereDate('due_on', '<=', today()->addWeek()->toDateString())->count();
+        $due = SupplierInvoice::query()->whereIn('status', SupplierInvoice::OPEN)->whereDate('due_on', '<=', LocalTime::today()->addWeek()->toDateString())->count();
 
         return $due > 0 ? (string) $due : null;
     }
@@ -134,7 +135,7 @@ class SupplierInvoiceResource extends Resource
                     ->visible(fn (SupplierInvoice $record) => self::canCreate() && $record->openCents() > 0)
                     ->modalDescription(fn (SupplierInvoice $record) => __('accounting.suppliers.cancel_hint', ['amount' => Money::format($record->openCents())]))
                     ->schema([
-                        BookingDate::make('date', __('accounting.suppliers.cancel_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.cancel_before_start')->required()->default(now()),
+                        BookingDate::make('date', __('accounting.suppliers.cancel_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.cancel_before_start')->required()->default(LocalTime::today()),
                         Textarea::make('reason')->label(__('accounting.suppliers.reason'))->required()->maxLength(1000),
                     ])
                     ->action(function (SupplierInvoice $record, array $data) {
@@ -175,7 +176,7 @@ class SupplierInvoiceResource extends Resource
         return Action::make('pay')->label(__('accounting.suppliers.pay'))->icon('heroicon-o-banknotes')->color('primary')
             ->visible(fn (SupplierInvoice $record) => self::canCreate() && in_array($record->status, SupplierInvoice::OPEN, true))
             ->modalDescription(fn (SupplierInvoice $record) => __('accounting.suppliers.pay_one_hint').' '.self::payees([$record]))
-            ->fillForm(fn (SupplierInvoice $record) => ['amount_cents' => $record->openCents(), 'account_id' => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id, 'paid_on' => now()->toDateString(), 'sepa' => true])
+            ->fillForm(fn (SupplierInvoice $record) => ['amount_cents' => $record->openCents(), 'account_id' => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id, 'paid_on' => LocalTime::today()->toDateString(), 'sepa' => true])
             ->schema([MoneyInput::input('amount_cents', __('accounting.suppliers.amount'))->required(), ...self::paySchema(false)])
             ->action(fn (SupplierInvoice $record, array $data) => self::pay([$record], $data, (int) $data['amount_cents']));
     }
@@ -215,7 +216,7 @@ class SupplierInvoiceResource extends Resource
             Select::make('account_id')->label(__('accounting.suppliers.from'))->required()->live()
                 ->options(fn () => ExpenseClaims::moneyAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                 ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id),
-            BookingDate::make('paid_on', __('accounting.suppliers.paid_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.payment_before_start')->required()->default(now())->maxDate(now()->addMonth()),
+            BookingDate::make('paid_on', __('accounting.suppliers.paid_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.payment_before_start')->required()->default(LocalTime::today())->maxDate(LocalTime::today()->addMonth()),
             Toggle::make('sepa')->label(__('accounting.suppliers.sepa'))->helperText(__('accounting.suppliers.sepa_hint'))->default(true)->live()->visible($isBank),
             Toggle::make('per_supplier')->label(__('accounting.suppliers.per_supplier'))->visible(fn (Get $get) => $many && $isBank($get) && (bool) $get('sepa')),
         ];
@@ -242,7 +243,7 @@ class SupplierInvoiceResource extends Resource
 
         return response()->streamDownload(function () use ($sepa) {
             echo $sepa;
-        }, 'sepa-'.now()->format('Y-m-d-His').'.xml', ['Content-Type' => 'application/xml', 'Cache-Control' => 'private, no-store']);
+        }, 'sepa-'.LocalTime::now()->format('Y-m-d-His').'.xml', ['Content-Type' => 'application/xml', 'Cache-Control' => 'private, no-store']);
     }
 
     public static function receiptUpload(): FileUpload
@@ -259,7 +260,7 @@ class SupplierInvoiceResource extends Resource
         if ($record->isOverdue()) {
             return (string) __('accounting.suppliers.overdue');
         }
-        $days = (int) today()->diffInDays($record->due_on, true);
+        $days = (int) LocalTime::today()->diffInDays($record->due_on, true);
 
         return $days <= 14 ? (string) __('accounting.suppliers.due_in', ['days' => $days]) : null;
     }

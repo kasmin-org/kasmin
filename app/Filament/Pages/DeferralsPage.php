@@ -10,6 +10,7 @@ use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Deferrals;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -82,7 +83,7 @@ class DeferralsPage extends Page
         return Action::make('writeOff')->label(__('accounting.deferrals.write_off'))->color('danger')->size('sm')->visible(fn () => self::canEdit())
             ->modalDescription(__('accounting.deferrals.write_off_hint'))
             ->schema([
-                BookingDate::make('date', __('accounting.deferrals.date'))->required()->default(now()),
+                BookingDate::make('date', __('accounting.deferrals.date'))->required()->default(LocalTime::today()),
                 TextInput::make('reason')->label(__('accounting.deferrals.reason'))->required()->maxLength(200),
             ])
             ->action(function (array $arguments, array $data) {

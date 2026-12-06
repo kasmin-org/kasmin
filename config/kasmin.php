@@ -56,6 +56,12 @@ return [
     'cron_mode' => env('KASMIN_CRON_MODE', 'auto'),
 
     /*
+     * Time zone in which times are shown and entered (package 11): the setting of the global settings wins
+     * (RuntimeSettings). PHP and the database always work in UTC (config/app.php), stored times are in UTC.
+     */
+    'timezone' => 'UTC',
+
+    /*
      * Time of the daily notification digest (weekly digests go out on Mondays at the same time), NT04.
      */
     'digest_time' => env('KASMIN_DIGEST_TIME', '07:00'),

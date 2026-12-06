@@ -56,7 +56,7 @@ return [
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
          */
-        'description' => 'REST API v1 of Kasmin. Authenticate with an API token as Bearer token; every endpoint needs a scope (e.g. people:read). Health and safety data, deciding approvals and settings have their own scopes. Runs of automations started via the API wait for a human decision unless the token has approvals:decide. The MCP endpoint for AI assistants is /mcp (same tokens, marked for MCP).',
+        'description' => 'REST API v1 of Kasmin. Authenticate with an API token as Bearer token; every endpoint needs a scope (e.g. people:read). Health and safety data, deciding approvals and settings have their own scopes. Runs of automations started via the API wait for a human decision unless the token has approvals:decide. The MCP endpoint for AI assistants is /mcp (same tokens, marked for MCP). Dates and times: points in time are ISO 8601 with the offset of the time zone of the installation (e.g. 2027-07-06T19:00:00+02:00); a time sent without an offset is local time in that time zone, one with an offset or Z is taken as sent; dates are YYYY-MM-DD.',
     ],
 
     'ui' => [

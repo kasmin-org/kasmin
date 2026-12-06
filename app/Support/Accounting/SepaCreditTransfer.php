@@ -5,6 +5,7 @@ namespace App\Support\Accounting;
 use App\Models\Account;
 use App\Support\Finance\Iban;
 use App\Support\Finance\InvoicePdf;
+use App\Support\LocalTime;
 use DOMDocument;
 use DOMElement;
 use Illuminate\Support\Carbon;
@@ -40,7 +41,7 @@ class SepaCreditTransfer
 
         $header = $this->add($init, 'GrpHdr');
         $this->add($header, 'MsgId', self::id($messageId));
-        $this->add($header, 'CreDtTm', now()->format('Y-m-d\TH:i:s'));
+        $this->add($header, 'CreDtTm', LocalTime::now()->format('Y-m-d\TH:i:s'));
         $this->add($header, 'NbOfTxs', (string) count($payments));
         $this->add($header, 'CtrlSum', self::amount($total));
         $this->add($this->add($header, 'InitgPty'), 'Nm', self::text($debtor['name'], 70));
@@ -83,7 +84,7 @@ class SepaCreditTransfer
     /** A new identifier of a file, e.g. KASMIN-20270720101530-K3X9QZ; the bank shows it for the whole file. */
     public static function messageId(): string
     {
-        return 'KASMIN-'.now()->format('YmdHis').'-'.Str::upper(Str::random(6));
+        return 'KASMIN-'.LocalTime::now()->format('YmdHis').'-'.Str::upper(Str::random(6));
     }
 
     /**

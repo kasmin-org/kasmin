@@ -3,6 +3,7 @@
 namespace App\Support\System;
 
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -54,6 +55,6 @@ class Disclaimer
             return null;
         }
 
-        return ['at' => Carbon::parse($value['at']), 'name' => (string) ($value['name'] ?? ''), 'via' => (string) ($value['via'] ?? 'admin')];
+        return ['at' => LocalTime::fromDatabase($value['at']) ?? now(), 'name' => (string) ($value['name'] ?? ''), 'via' => (string) ($value['via'] ?? 'admin')];
     }
 }

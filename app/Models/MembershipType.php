@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property string $key
@@ -21,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $validity year (a calendar year, the yearly run of the fees) or event (the duration of an event, V3)
  * @property string|null $consent_text what people consent to when they become members for the duration of an event; null = the standard text
  */
-class MembershipType extends Model
+class MembershipType extends BaseModel
 {
     use Auditable;
     use HasInternalKey;

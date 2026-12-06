@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -22,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $event_id the event the line is for (0.33)
  * @property int|null $deferred_account_id for a line on prepaid expenses or deferred income: the real account it is moved to (0.33)
  */
-class JournalLine extends Model
+class JournalLine extends BaseModel
 {
     public $timestamps = false;
 

@@ -2,6 +2,7 @@
 
 namespace App\Support\Backup;
 
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -36,7 +37,7 @@ class Backups
         $files = [];
         foreach ($disk->files(trim((string) config('kasmin.backup_path'), '/')) as $path) {
             if (str_ends_with($path, '.sql.gz')) {
-                $files[] = ['path' => $path, 'name' => basename($path), 'size' => $disk->size($path), 'at' => Carbon::createFromTimestamp($disk->lastModified($path), (string) config('app.timezone'))];
+                $files[] = ['path' => $path, 'name' => basename($path), 'size' => $disk->size($path), 'at' => Carbon::createFromTimestamp($disk->lastModified($path), LocalTime::timezone())];
             }
         }
         usort($files, fn (array $a, array $b) => [$b['at']->timestamp, $b['name']] <=> [$a['at']->timestamp, $a['name']]);

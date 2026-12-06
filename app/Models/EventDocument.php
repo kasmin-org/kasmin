@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
@@ -16,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $path
  * @property string $visibility
  */
-class EventDocument extends Model
+class EventDocument extends BaseModel
 {
     use Auditable;
 

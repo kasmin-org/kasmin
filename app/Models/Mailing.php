@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -21,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property array<array-key, string>|null $attachments
  * @property array<array-key, int|string>|null $document_ids
  */
-class Mailing extends Model
+class Mailing extends BaseModel
 {
     use Auditable;
 

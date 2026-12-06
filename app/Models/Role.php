@@ -7,7 +7,6 @@ use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Accounting\FourEyes;
 use App\Support\Audit\AuditCategories;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property string $key
@@ -19,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $requires_second_factor
  * @property bool $create_own_events may enter events with itself as organiser and edit the ones it organises (V14)
  */
-class Role extends Model
+class Role extends BaseModel
 {
     use Auditable;
     use HasInternalKey;

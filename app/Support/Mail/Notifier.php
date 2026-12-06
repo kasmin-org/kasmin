@@ -6,6 +6,7 @@ use App\Models\NotificationEvent;
 use App\Models\NotificationSubscription;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
@@ -64,7 +65,7 @@ class Notifier
             }
             $events = [];
             foreach ($personSubs as $sub) {
-                if (! $sub->mayReceive() || ($sub->frequency === 'weekly' && ! now()->isMonday())) {
+                if (! $sub->mayReceive() || ($sub->frequency === 'weekly' && ! LocalTime::now()->isMonday())) {
                     continue;
                 }
                 $since = $sub->last_sent_at ?? now()->subDays($sub->frequency === 'weekly' ? 7 : 1);

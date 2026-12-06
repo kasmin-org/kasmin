@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -11,7 +10,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed> $snapshot
  * @property Carbon $created_at
  */
-class MailTemplateVersion extends Model
+class MailTemplateVersion extends BaseModel
 {
     public $timestamps = false;
 

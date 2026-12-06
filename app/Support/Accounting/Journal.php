@@ -10,6 +10,7 @@ use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -153,7 +154,7 @@ class Journal
             if (! in_array($kind, Deferrals::KINDS, true)) {
                 foreach (array_unique(array_filter(array_map(fn (array $r) => $r['deferred_account_id'] !== null ? $r['event_id'] : null, $rows))) as $eventId) {
                     $event = Event::query()->find($eventId);
-                    if ($event !== null && Deferrals::dueDay($event)?->lte(today()) === true) {
+                    if ($event !== null && Deferrals::dueDay($event)?->lte(LocalTime::today()) === true) {
                         DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
                     }
                 }
@@ -174,7 +175,7 @@ class Journal
         }
         $original = Period::of($entry->date);
         // On the day of the booking while its period is open, else today; that day needs an open period as well.
-        $date ??= $original !== null && ! $original->isClosed() ? $entry->date : now();
+        $date ??= $original !== null && ! $original->isClosed() ? $entry->date : LocalTime::today();
         $this->periods->open($date);
         $lines = [];
         foreach ($entry->lines as $l) {

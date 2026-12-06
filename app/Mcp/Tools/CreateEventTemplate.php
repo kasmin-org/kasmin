@@ -30,8 +30,8 @@ class CreateEventTemplate extends ApiTool
         return [
             'title' => $schema->string()->description('title of the template')->required(),
             'event' => $schema->string()->description('id of the event to copy; the other fields are then not used'),
-            'starts_at' => $schema->string()->description('start, date and time (ISO 8601); the dates of a template only give the distances between its dates'),
-            'ends_at' => $schema->string()->description('end, date and time (ISO 8601)'),
+            'starts_at' => $schema->string()->description('start, date and time (ISO 8601; without an offset local time of the installation); the dates of a template only give the distances between its dates'),
+            'ends_at' => $schema->string()->description('end, date and time (ISO 8601; without an offset local time of the installation)'),
             ...EventSchema::basic($schema),
             ...EventSchema::money($schema),
         ];

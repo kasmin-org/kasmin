@@ -15,6 +15,7 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\FlatRates;
 use App\Support\Accounting\Money;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
@@ -161,7 +162,7 @@ class FlatRatesRelationManager extends RelationManager
                     ->helperText(fn () => $this->mayChooseAnybody() ? __('accounting.flat_rates.person_hint') : __('accounting.flat_rates.person_team_hint')),
                 TextInput::make('quantity')->label(__('accounting.flat_rates.quantity', ['unit' => EventFlatRate::unitLabel($record->unit, 2)]))
                     ->numeric()->minValue(0.01)->maxValue(100000)->required()->visible(! $record->fixed()),
-                DatePicker::make('date')->label(__('accounting.expenses.admin.date'))->required()->maxDate(now()),
+                DatePicker::make('date')->label(__('accounting.expenses.admin.date'))->required()->maxDate(LocalTime::today()),
                 TextInput::make('note')->label(__('accounting.flat_rates.note'))->maxLength(150),
             ])
             ->action(function (EventFlatRate $record, array $data) {

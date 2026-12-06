@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -21,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $note
  * @property string|null $pdf_path
  */
-class ArchivedInvoice extends Model
+class ArchivedInvoice extends BaseModel
 {
     public const STATUSES = ['paid', 'open', 'cancelled'];
 

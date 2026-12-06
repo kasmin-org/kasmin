@@ -19,7 +19,7 @@
 </style>
 </head>
 <body>
-<div class="footer">{{ __('lists.confidential') }} · {{ $event->title }} · {{ ($at ?? now())->isoFormat('LLL') }}</div>
+<div class="footer">{{ __('lists.confidential') }} · {{ $event->title }} · {{ \App\Support\LocalTime::local($at ?? now())?->isoFormat('LLL') }}</div>
 @foreach ($sheets as $sheet)
 <div class="page">
     <h1>{{ $sheet['person']->fullName() }}</h1>

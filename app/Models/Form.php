@@ -6,7 +6,6 @@ use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Forms\SensitivityGuard;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -24,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $confirm_every_days
  * @property bool $family_emergency_contacts
  */
-class Form extends Model
+class Form extends BaseModel
 {
     use Auditable;
     use HasInternalKey;

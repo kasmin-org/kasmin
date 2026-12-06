@@ -5,6 +5,7 @@ namespace App\Support\Accounting;
 use App\Models\Account;
 use App\Models\JournalEntry;
 use App\Models\Period;
+use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -52,7 +53,7 @@ final readonly class CostCenterMoves
         $result = Account::query()->whereIn('type', ['income', 'expense'])->pluck('id')->map(fn ($id) => (int) $id)->all();
         /** @var array<string, array{period: Period, last: string, keys: array<string, MoveLine>}> $groups */
         $groups = [];
-        $today = Carbon::today();
+        $today = LocalTime::today();
         foreach (array_chunk(array_keys($events), 500) as $chunk) {
             $rows = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
                 ->whereIn('journal_lines.event_id', $chunk)->whereNotNull('journal_lines.cost_center_id')

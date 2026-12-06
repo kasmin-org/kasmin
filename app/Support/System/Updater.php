@@ -5,6 +5,7 @@ namespace App\Support\System;
 use App\Support\Audit\Audit;
 use App\Support\Backup\DatabaseBackup;
 use App\Support\Install\Requirements;
+use App\Support\LocalTime;
 use FilesystemIterator;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -131,7 +132,7 @@ class Updater
         }
 
         app(DatabaseBackup::class)->create('before-update-'.$release['version']);
-        $backup = $this->backupCode($dir.'/code-before-'.$release['version'].'-'.now()->format('YmdHis').'.zip');
+        $backup = $this->backupCode($dir.'/code-before-'.$release['version'].'-'.LocalTime::now()->format('YmdHis').'.zip');
 
         $staging = $dir.'/new-'.Str::random(8);
         $archive = new ZipArchive;

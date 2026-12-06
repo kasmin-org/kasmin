@@ -15,6 +15,7 @@ use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Deferrals;
 use App\Support\Lists\ListTable;
+use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -255,7 +256,7 @@ class Statistics
      */
     public function members(?Carbon $on = null, bool $withEventMembers = false): array
     {
-        $day = ($on ?? now())->toDateString();
+        $day = ($on ?? LocalTime::today())->toDateString();
         $rows = Membership::query()->whereDate('starts_on', '<=', $day)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day))
             ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))
             ->when(! $withEventMembers, fn ($q) => $q->whereHas('type', fn ($t) => $t->where('validity', 'year')))->with('type')->get();

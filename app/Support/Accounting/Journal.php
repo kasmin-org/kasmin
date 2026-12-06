@@ -167,7 +167,11 @@ class Journal
         });
     }
 
-    /** A counter-entry with the opposite sides; dated on the original date while its period is open, else today. */
+    /**
+     * A counter-entry with the opposite sides; dated on the original date while its period is open, else today. Every line on
+     * the cost centre it is on now (94A, package 15: CostCenterMoves::mirror) – a series of its event that changed its cost
+     * centre since moved it (73B) –, with the series locked first (95A).
+     */
     public function reverse(JournalEntry $entry, ?string $text = null, \DateTimeInterface|string|null $date = null): JournalEntry
     {
         if (! in_array($entry->kind, self::REVERSIBLE, true) || $entry->source_type !== null) {
@@ -177,14 +181,9 @@ class Journal
         // On the day of the booking while its period is open, else today; that day needs an open period as well.
         $date ??= $original !== null && ! $original->isClosed() ? $entry->date : LocalTime::today();
         $this->periods->open($date);
-        $lines = [];
-        foreach ($entry->lines as $l) {
-            // A deferred line goes back to its real account: the rule of the deferral applies again on the day of the reversal.
-            $lines[] = ['account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id,
-                'fund' => $l->fund_id, 'person_id' => $l->person_id, 'supplier_id' => $l->supplier_id, 'organisation_id' => $l->organisation_id, 'text' => $l->text, 'event' => $l->event_id];
-        }
-        $reversal = DB::transaction(function () use ($entry, $text, $date, $lines) {
-            // Locked and checked again inside the transaction: two clicks at once give one reversal.
+        $reversal = DB::transaction(function () use ($entry, $text, $date) {
+            // The series of the events first (95A), then the booking – locked and checked again: two clicks at once give one reversal.
+            CostCenterMoves::lockSeries($entry->lines()->whereNotNull('cost_center_id')->pluck('event_id')->map(fn (mixed $id) => is_numeric($id) ? (int) $id : null));
             $locked = JournalEntry::query()->whereKey($entry->id)->lockForUpdate()->firstOrFail();
             if ($locked->reverses_id !== null || $locked->reversal()->exists()) {
                 throw AccountingException::because('reversed');
@@ -192,6 +191,8 @@ class Journal
             if (($asset = self::assetOf($locked)) !== null) {
                 throw AccountingException::because('asset_acquisition_reverse', ['name' => $asset->name]);
             }
+            // A deferred line goes back to its real account: the rule of the deferral applies again on the day of the reversal.
+            $lines = CostCenterMoves::mirror($locked);
             $reversal = $this->post(['date' => $date, 'text' => $text ?? __('accounting.reversal_of', ['number' => $entry->number, 'text' => $entry->text]),
                 'kind' => $entry->kind, 'reversal' => true], $lines);
             $reversal->forceFill(['reverses_id' => $entry->id])->save();

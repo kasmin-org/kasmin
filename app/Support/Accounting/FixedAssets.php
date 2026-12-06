@@ -240,8 +240,7 @@ class FixedAssets
                 ->whereIn('kind', ['depreciation', 'asset_disposal'])->whereNull('period_closing_id')->whereNull('reverses_id')->whereDoesntHave('reversal')
                 ->whereDate('date', $asset->disposed_on->toDateString())->get();
             foreach ($entries as $entry) {
-                $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
-                    'cost_center' => $l->cost_center_id, 'text' => $l->text])->all());
+                $lines = CostCenterMoves::mirror($entry); // no event: the cost centres stay
                 $reversal = $this->journal->post(['date' => $entry->date, 'text' => self::text('entry.disposal_undone', ['name' => $asset->name]), 'kind' => $entry->kind,
                     'source' => $asset, 'once' => false, 'reversal' => true, 'created_by_id' => $by->id ?? null], $lines);
                 $reversal->forceFill(['reverses_id' => $entry->id])->save();

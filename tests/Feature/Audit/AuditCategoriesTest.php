@@ -342,7 +342,7 @@ class AuditCategoriesTest extends TestCase
         RuntimeSettings::apply();
         DB::table('audit_events')->delete();
         $insert = fn (string $action, string $utc) => DB::table('audit_events')->insertGetId(['occurred_at' => $utc, 'actor_type' => 'system', 'action' => $action, 'category' => 'system']);
-        $before = $insert('system.before', '2027-07-31 21:30:00'); // 23:30 on 31 July in Vienna
+        $insert('system.before', '2027-07-31 21:30:00'); // 23:30 on 31 July in Vienna (filtered out below)
         $early = $insert('system.early', '2027-07-31 22:30:00');   // 00:30 on 1 August
         $late = $insert('system.late', '2027-08-01 21:30:00');     // 23:30 on 1 August
         $token = ApiToken::issue($this->admin, 'test', ['audit:read', 'people:read'])['plain'];

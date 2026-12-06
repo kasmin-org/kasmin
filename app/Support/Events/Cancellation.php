@@ -17,6 +17,7 @@ use App\Support\Finance\Reminders;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Routing;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Cancelling an event (V14) and its deposits (0.42, Q36). The event gets the status "cancelled"; Kasmin holds what is
@@ -45,7 +46,38 @@ final readonly class Cancellation
      */
     public static function statusRefused(?Event $event, mixed $status): bool
     {
-        return $status === 'cancelled' && $event?->status !== 'cancelled';
+        if ($status === null || $status === '') {
+            return false; // the status is not changed
+        }
+
+        return ($status === 'cancelled') !== ($event?->status === 'cancelled');
+    }
+
+    /**
+     * 88B: back from "cancelled" only with the action *Take place after all* (POST /events/{id}/reinstate, MCP reinstate_event),
+     * like cancelling (45B) – never by setting another status in the form of the event or with PATCH. The event gets $status
+     * (any status but "cancelled"), its deposits are no longer held (Event::booted) and the reminders of its open invoices go on;
+     * registrations and invoices cancelled with the event stay cancelled, and nobody gets a mail – the people are told by the
+     * organisation (e.g. a mailing). Recorded in the audit log as event.reinstated.
+     */
+    public function reinstate(Event $event, string $status): Event
+    {
+        $statuses = array_keys((array) __('events.event_status'));
+        if ($status === 'cancelled' || ! in_array($status, $statuses, true)) {
+            throw ValidationException::withMessages(['status' => [(string) __('events.reinstate_status')]]);
+        }
+
+        return DB::transaction(function () use ($event, $status) {
+            $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== 'cancelled') {
+                throw ValidationException::withMessages(['event' => [(string) __('events.reinstate_not_cancelled', ['event' => $locked->title])]]);
+            }
+            $locked->update(['status' => $status]); // takes the hold of the deposits back (Event::booted)
+            Audit::record('event.reinstated', $locked, null, ['status' => $status]);
+            $event->setRawAttributes($locked->refresh()->getAttributes(), true);
+
+            return $event;
+        });
     }
 
     /**

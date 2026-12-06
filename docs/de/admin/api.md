@@ -403,6 +403,14 @@ Scopes `events:read` / `events:write`.
   `letters_queued`. Paket 09 (K2): `cancel_registrations: true` storniert auch die Anmeldungen, die noch in der Veranstaltung sind,
   und die offenen Rechnungen mit einer Gutschrift (mit offenen Rechnungen zusätzlich `finance:write`, sonst 403); die Antwort nennt
   `registrations_cancelled` und `invoices_cancelled`. MCP `cancel_event`. Siehe [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
+- `POST /events/{id}/reinstate` (88B, ab 0.65): Eine abgesagte Veranstaltung **findet doch statt** – die Aktion *Findet doch
+  statt* der Verwaltung. `status` = der Status, den sie bekommt (`draft`, `announced`, `open`, `closed`, `running`, `finished`,
+  `archived`; Standard `announced`; `cancelled` oder ein unbekannter Status: 422). Ihre Anzahlungen werden nicht mehr
+  festgehalten, die Erinnerungen ihrer offenen Rechnungen und die Warteliste laufen weiter; mit der Veranstaltung stornierte
+  Anmeldungen und Rechnungen bleiben storniert, und es geht **keine Mail** hinaus. Die Antwort ist die Veranstaltung; das
+  Protokoll hält *event.reinstated* fest. 422, wenn die Veranstaltung nicht abgesagt ist. Ab 0.65 (**BREAKING**) lehnt
+  `PATCH /events/{id}` einen anderen Status für eine abgesagte Veranstaltung ab (422) – vorher setzte ein PATCH mit `status`
+  `open` sie ohne eigenen Protokolleintrag wieder ein. MCP `reinstate_event`.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` ändert `status` oder `travel` (`bus`, `car`) oder trägt eine später gegebene Zustimmung zur Mitgliedschaft für die Dauer ein (`membership_consent: true`, RL8; 422 ohne solche Mitgliedschaft oder mit Zustimmung). Mit `status` `cancelled` wird ein
   optionaler `reason` gespeichert; die Familie wird informiert, der Platz geht an die Warteliste, und Rechnungsentwürfe werden
@@ -1442,7 +1450,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Wiederkehrende Termine: wiederholen, für mehrere Termine ändern, neue Regel, einzelne Veranstaltungen | ja | ja | ja | – |
 | Kalender-Feeds, Terminliste für Websites | ja | ja (Adressen; der persönliche Link: Stand und beenden) | ja (wie REST) | n/a: die persönliche Adresse erstellt nur die Person im Portal |
 | Veranstaltungen: Grunddaten, Rollen | ja | ja | ja | – |
-| Veranstaltungen: absagen, findet doch statt | ja | ja (`POST /events/{id}/cancel` mit den Anzahlungen; `PATCH /events/{id}` mit einem anderen Status – `cancelled` wird abgelehnt, 45B) | ja (`cancel_event`, `update_event`) | – |
+| Veranstaltungen: absagen, findet doch statt | ja | ja (`POST /events/{id}/cancel` mit den Anzahlungen; `POST /events/{id}/reinstate`; ein `PATCH /events/{id}` des Status nach oder von `cancelled` wird abgelehnt, 45B/88B) | ja (`cancel_event`, `reinstate_event`) | – |
 | Veranstaltungen: Bus gebucht, Sitzplätze | ja | ja | ja | – |
 | Veranstaltungen: Preise, Raten, Runden, Dokumente | ja | ja (Bild in der Verwaltung) | teils (Dokumente: anführen, herunterladen und löschen) | MCP: Dokumente hochladen |
 | Anmeldung, Teilnehmende, Anreise | ja | ja | ja | – |

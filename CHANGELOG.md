@@ -20,6 +20,11 @@ Security, installation, audit log and documentation (package 13).
 
 ### Changed
 
+- **BREAKING: back from "Cancelled" only with the action *Take place after all* (88B).** Like cancelling (45B), taking place
+  again is now an action of its own – in the admin interface, `POST /api/v1/events/{id}/reinstate` (new) and MCP
+  `reinstate_event` (new) – with the audit entry *event.reinstated*. The form of a cancelled event offers only *Cancelled*, and
+  `PATCH /api/v1/events/{id}` (MCP `update_event`) with another status for it answers 422
+  ([calendar.md](docs/admin/calendar.md#cancelling-an-event), [api.md](docs/admin/api.md#events-and-participants)).
 - **"Database currently not reachable": the reason in the error log (85B).** The page names no reason (26B); the error log
   now gets one line with the class of the error, the SQLSTATE and the error number of the driver (e.g. 2002, 1045) – never host,
   port, user or password – at most every 10 minutes, throttled with a file because the cache may be in the database

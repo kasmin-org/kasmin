@@ -97,7 +97,8 @@ class EventsController extends ApiController
      * be removed. "prices" replaces all prices by age or date. "installments" works like roles: an instalment is
      * found by its id (or, without an id, by its exact name); the ones that are not listed are removed, but not once
      * they have invoices. "status" "cancelled" is refused (422, 45B): cancel with POST /events/{id}/cancel, which tells the
-     * people registered; an event cancelled already keeps it.
+     * people registered; an event cancelled already keeps it – another status for it is refused as well (422, 88B): POST
+     * /events/{id}/reinstate.
      */
     public function update(Request $request, string $event): JsonResponse
     {
@@ -196,6 +197,23 @@ class EventsController extends ApiController
             'registrations_cancelled' => $done['registrations_cancelled'], 'invoices_cancelled' => $done['invoices_cancelled'],
             'booking' => $done['booking'] !== null ? AccountingPresenter::booking($done['booking']->load(AccountingPresenter::BOOKING_WITH), true) : null,
         ]]);
+    }
+
+    /**
+     * 88B: a cancelled event takes place after all – the action *Take place after all* of the admin interface. "status" is the
+     * status it gets (any but cancelled; default announced). Its deposits are no longer held and the reminders of its open
+     * invoices go on; registrations and invoices cancelled with it stay cancelled, and no mail goes out. Audit log:
+     * event.reinstated. 422 when the event is not cancelled.
+     */
+    #[BodyParameter('status', 'the status the event gets: draft, announced, open, closed, … – any but cancelled (default announced)', type: 'string')]
+    public function reinstate(Request $request, string $event): JsonResponse
+    {
+        $this->scope('events:write');
+        $model = $this->event($event);
+        $data = $request->validate(['status' => ['sometimes', 'string', 'max:30']]);
+        app(Cancellation::class)->reinstate($model, (string) ($data['status'] ?? 'announced'));
+
+        return response()->json(['data' => Presenter::event($model->load('series', 'roles', 'installments', 'prices'), true)]);
     }
 
     /** Event templates: events that are never shown or registered for, only the source of new events. */
@@ -481,7 +499,9 @@ class EventsController extends ApiController
             'installments.*.revenue_account' => ['sometimes', 'nullable'], 'installments.*.cost_center' => ['sometimes', 'nullable'],
         ]);
         if (Cancellation::statusRefused($event, $request->input('status'))) {
-            throw ValidationException::withMessages(['status' => ['An event is cancelled with POST /api/v1/events/{id}/cancel (MCP cancel_event), which tells the people registered – not with the status.']]);
+            throw ValidationException::withMessages(['status' => [$event?->status === 'cancelled'
+                ? 'The event is cancelled: it takes place again only with POST /api/v1/events/{id}/reinstate (MCP reinstate_event), which records it in the audit log – not with the status (88B).'
+                : 'An event is cancelled with POST /api/v1/events/{id}/cancel (MCP cancel_event), which tells the people registered – not with the status.']]);
         }
         // The validated lists keep the order they were sent in, also when a rule fills a later entry first.
         $list = function (string $key) use ($data): ?array {

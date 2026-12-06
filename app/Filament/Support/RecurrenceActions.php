@@ -299,9 +299,16 @@ final class RecurrenceActions
         return Action::make('reinstate_event')->label(__('calendar.recurrence.reinstate'))->icon('heroicon-o-arrow-uturn-left')->color('gray')
             ->visible(fn () => $event()->status === 'cancelled' && self::mayEdit($event()))
             ->schema([Select::make('status')->label(__('admin.event.status'))->options(collect(__('events.event_status'))->except('cancelled')->all())->default('announced')->required()])
+            ->modalDescription(__('calendar.recurrence.reinstate_hint'))
             ->action(function (array $data) use ($event) {
                 abort_unless(self::mayEdit($event()), 403);
-                $event()->update(['status' => (string) $data['status']]);
+                try {
+                    app(Cancellation::class)->reinstate($event(), (string) $data['status']); // 88B: with an audit entry
+                } catch (ValidationException $e) {
+                    Notification::make()->title(collect($e->errors())->flatten()->first())->danger()->send();
+
+                    return;
+                }
                 Notification::make()->title(__('calendar.recurrence.reinstated', ['status' => __('events.event_status.'.$data['status'])]))->success()->send();
             });
     }

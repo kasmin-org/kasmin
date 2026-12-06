@@ -386,6 +386,13 @@ Scopes `events:read` / `events:write`.
   `deposits_held`, `booking`, `mails_queued` and `letters_queued`. Package 09 (K2): `cancel_registrations: true` also cancels
   the registrations still in the event and the open invoices with a credit note (with open invoices `finance:write` as well, 403
   without); the answer names `registrations_cancelled` and `invoices_cancelled`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
+- `POST /events/{id}/reinstate` (88B, since 0.65): a cancelled event **takes place after all** – the action *Take place after
+  all* of the admin interface. `status` = the status it gets (`draft`, `announced`, `open`, `closed`, `running`, `finished`,
+  `archived`; default `announced`; `cancelled` or an unknown status: 422). Its deposits are no longer held, the reminders of its
+  open invoices and the waitlist go on; registrations and invoices cancelled with the event stay cancelled, and **no mail** goes
+  out. The answer is the event; the audit log records *event.reinstated*. 422 when the event is not cancelled. Since 0.65
+  (**BREAKING**) `PATCH /events/{id}` refuses another status for a cancelled event (422) – before, a PATCH with `status`
+  `open` reinstated it without an entry of its own in the audit log. MCP `reinstate_event`.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
@@ -1396,7 +1403,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Recurring dates: repeat, change for several dates, new rule, single events | yes | yes | yes | – |
 | Calendar feeds, list of dates for websites | yes | yes (addresses; the personal link: status and revoke) | yes (as REST) | n/a: the personal address is made only by the person in the portal |
 | Events: basic data, roles | yes | yes | yes | – |
-| Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `PATCH /events/{id}` with another status – `cancelled` is refused, 45B) | yes (`cancel_event`, `update_event`) | – |
+| Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `POST /events/{id}/reinstate`; a `PATCH /events/{id}` of the status to or from `cancelled` is refused, 45B/88B) | yes (`cancel_event`, `reinstate_event`) | – |
 | Events: bus booked, seats | yes | yes | yes | – |
 | Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list, download and delete) | MCP: uploading documents |
 | Registration, participants, travel | yes | yes | yes | – |

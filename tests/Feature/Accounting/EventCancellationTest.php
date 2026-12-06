@@ -213,7 +213,7 @@ class EventCancellationTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/events/{$this->camp->public_id}/cancel", ['deposits_into_result' => [$line], 'date' => '2027-03-20', 'reason' => 'Lost', 'confirm' => true])
             ->assertOk()->assertJsonPath('data.booking.kind', 'deferral_manual');
         $this->assertSame([0, -40000], [$this->balance('prepaid_expenses'), $this->balance('deferred_income')], 'only the deposit of the line');
-        $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertOk();
+        $this->withToken($token)->postJson("/api/v1/events/{$this->camp->public_id}/reinstate", ['status' => 'open'])->assertOk();
 
         Settings::set('ai_processing', 'non_confidential');
         $mcp = ApiToken::issue($this->admin, 'assistant', ['events:write', 'finance:write', 'approvals:decide'], true)['plain'];
@@ -248,8 +248,11 @@ class EventCancellationTest extends TestCase
         $done->assertJsonPath('data.event.status', 'cancelled')->assertJsonPath('data.deposits_held', true)->assertJsonPath('data.booking.kind', 'deferral_manual')->assertJsonPath('data.booking.date', '2027-03-20');
         $this->withToken($both)->postJson($url, ['confirm' => true])->assertStatus(422);
 
-        // Taking place again (PATCH status) takes the hold back; cancelling is never a PATCH of the status (45B).
-        $this->withToken($events)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertOk();
+        // Taking place again (POST reinstate, 88B – never a PATCH of the status) takes the hold back; cancelling is never a PATCH
+        // of the status (45B).
+        $this->withToken($events)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertStatus(422);
+        $this->assertTrue($this->camp->refresh()->deferrals_held);
+        $this->withToken($events)->postJson("/api/v1/events/{$this->camp->public_id}/reinstate", ['status' => 'open'])->assertOk()->assertJsonPath('data.status', 'open');
         $this->assertFalse($this->camp->refresh()->deferrals_held);
         $this->withToken($events)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'cancelled'])->assertStatus(422);
         $this->assertFalse($this->camp->refresh()->deferrals_held);

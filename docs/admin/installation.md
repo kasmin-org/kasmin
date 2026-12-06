@@ -399,8 +399,10 @@ packages](upgrading.md#signature-of-the-packages).
   when you tick *Install an older version without a signature anyway*; on the command line `--allow-unsigned`. A newer release
   or a development build without a signature is never installed – its signature may have been removed.
 - **A local package** (`--source=file.zip`) needs its signature as well: the file `file.zip.minisig` next to it, or
-  `--signature=` with a file or an `https://` address. A package you built yourself has none: `--allow-unsigned` installs it
-  with a warning (the CI does that).
+  `--signature=` with a file or an `https://` address. The signature must name the package by the name it has: keep the name
+  of the download (`kasmin-v1.2.0.zip`) – since 0.63.1 a renamed package is refused with *the signature belongs to another
+  package*, so the signed package of an older version cannot pass as a newer one. A package you built yourself has none:
+  `--allow-unsigned` installs it with a warning (the CI does that).
 - A set-up script from before the first signed release has no key and checks the checksum only. Download the current script
   (step 3) to have the check.
 

@@ -6,6 +6,27 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **Self-update: one run at a time, each with its own package (security review after 0.63.0).** Two updates at the same time
+  (the automatic update, the update hook of a pipeline that retries after a timeout, the update page) downloaded the package
+  into the same file `storage/app/updates/kasmin-<tag>.zip`: the second download could replace the package the first run had
+  already verified (checksum and signature) before the first run unpacked it, and both replaced the files at once. An update
+  now holds a lock – a second one stops with *Another update is running right now* and changes nothing – and keeps its
+  package in a folder of its own that is removed at the end ([upgrading.md](docs/admin/upgrading.md#signature-of-the-packages)).
+- **Set-up script: a local package must have the name its signature gives.** With `--source=` the name in the signature
+  (`file:kasmin-v1.2.0.zip`) was not checked, so the signed package of an older version, renamed to `kasmin-v1.3.0.zip` (for
+  example in a release on GitHub that somebody changed), was installed as 1.3.0. The script now requires the file name of the
+  package, as `kasmin:release:verify` does ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+- **Release workflow: the job *publish* checks what the job *package* hands over.** The name of the release, the version and
+  the pre-release flag came from the job that runs third-party code and were pasted into scripts of the job with write access
+  as `${{ … }}`. They now reach every script through `env:` only, the job *publish* compares the name with the ref of the run
+  and checks the version before it downloads the artifact, and the release gets only the files of a release
+  ([signing.md](docs/development/signing.md#two-jobs)).
+- **`php artisan kasmin:release:verify` ends with code 1 when it verified nothing.** In a version without a public key it
+  ended with code 0 and a warning, so a script that checks the code took an unverified package for a signed one
+  ([upgrading.md](docs/admin/upgrading.md#signature-of-the-packages)).
+
 ## [0.63.0] - 2026-12-06
 
 ### Added

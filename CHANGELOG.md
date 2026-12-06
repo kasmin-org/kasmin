@@ -12,6 +12,12 @@ Security, installation, audit log and documentation (package 13).
 
 ### Changed
 
+- **A membership for the duration of an event follows also while the event is running (84B).** Another membership that
+  begins during the event ends the one for the duration on the day before (4B). When that other membership went away or began
+  later, only an event that had not begun followed; a running event kept the cut, and the person took part without a membership
+  for the rest of it. Now the cut is taken back also while the event is running – only a cut: an end set by hand, a cancellation
+  and events that are over stay as they are (audit log *membership.cut_taken_back*,
+  [event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
 - **The notice "no login with this address" goes through the mail queue (79B).** A login asked for with an address Kasmin
   knows but that opens no login (P27) was answered by sending the notice during the request – the page answered measurably more
   slowly for such an address than for an unknown one, so the time showed whether Kasmin knows an address. The notice is now

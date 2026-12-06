@@ -35,7 +35,7 @@ accepted              first instalment        of the event              of the e
 | **Cancelled before** the first day | is **deleted** (it never applied) |
 | **Cancelled on or after** the first day | **ends on the day of the cancellation** |
 | The event is **moved** | moves with it (first and last day); if the person is a member on the new first day and the event has not begun, it is deleted; if another membership begins during the new days, it ends the day before |
-| Another membership of the person **begins during the event** (also one that already existed when the registration was accepted) | ends the day before – see below |
+| Another membership of the person **begins during the event** (also one that already existed when the registration was accepted) | ends the day before; when the other one goes again, it runs on to the last day – also while the event is running (84B), see below |
 | The person becomes a member of a yearly type **before** the event (on or before its first day) | is deleted: a member needs none |
 | The person becomes a member of a yearly type **during** the event (it has begun) | ends the day before the yearly membership begins – a [change of the type](memberships.md#a-change-of-the-type) |
 | The role gets another type, or none | follows for every registration of the role |
@@ -54,9 +54,9 @@ membership, also for the duration of an event*, see [Custom fields](person-field
 another membership covers the first day** – of a yearly type or for another event, also of another type: somebody at two events
 on the same days gets one membership (and pays the fee of each event). **Another membership that begins during the event ends it
 on the day before** – when it is made, when the event is moved and when the other membership is added; when the other one goes
-again, it runs to the last day of the event again (for an event that has not begun – also when the other one is the
-membership of another event that is cancelled or moved away). The audit log records *membership.ended_before_other* with the last day, the
-other membership and the event. Example with numbers:
+again, it runs to the last day of the event again – also when the other one is the membership of another event that is
+cancelled or moved away, and (since 0.65, 84B) also when the event **is running already**. The audit log records
+*membership.ended_before_other* with the last day, the other membership and the event. Example with numbers:
 
 ```text
 Robin, no member; two events with a membership for their duration
@@ -75,6 +75,33 @@ The camp is moved to 2027-08-25 – 2027-09-05           → membership for the 
                                                          (audit log: membership.ended_before_other)
 The camp is moved back to July                         → 2027-07-10 – 2027-07-20 again
 ```
+
+**While the event is running (84B, since 0.65).** Until 0.64 only an event that had not begun followed when the other
+membership went away: once the event was running, the membership stayed cut, and the person took part for the rest of the
+event without a membership (no insurance cover of the members, for example). Now the cut is taken back as well – the
+membership runs to the last day of the event again, or to the day before a membership that still begins during the event.
+The audit log records *membership.cut_taken_back* with the new and the old last day and the event.
+
+```text
+Kim, no member; camp 2027-07-10 – 2027-07-20 with a membership for its duration
+  2027-07-12  (camp running) an administrator adds "Member" from 2027-07-12
+                → camp membership 2027-07-10 – 2027-07-11 (change of the type)
+  2027-07-13  the yearly membership was a mistake and is deleted
+                → camp membership 2027-07-10 – 2027-07-20 again (membership.cut_taken_back)
+
+Lou, "Member" from 2027-07-15; camp 2027-07-10 – 2027-07-20
+  registered      → camp membership 2027-07-10 – 2027-07-14 (membership.ended_before_other)
+  2027-07-12      the yearly membership is moved to begin on 2027-07-18
+                  → camp membership 2027-07-10 – 2027-07-17
+```
+
+Limits – only a **cut** is taken back. Kasmin takes back an end only when the membership ends exactly where the last cut by
+another membership left it (audit log *membership.ended_before_other* or *membership.type_changed*):
+
+- A membership an administrator **ended by hand** during the event stays ended.
+- A registration **cancelled** during the event keeps its end on the day of the cancellation.
+- An event that **is over** is not changed afterwards: the history of the memberships stays as it was on the last day.
+- Nothing is made, deleted or moved to other days while the event is running; other overlaps appear on the system status page.
 
 Older versions kept such overlaps; the update that brings this rule ends each of them the same way and names the number in the report
 of the update (*Memberships for the duration of an event that overlapped a membership beginning during the event: 3 now end on

@@ -22,7 +22,8 @@ use Tests\TestCase;
 /**
  * Decision 4B: a membership for the duration of an event ends on the day before another membership of the person begins
  * during the event – when it is made, when the event is moved (with an audit entry), and once for older data by the update,
- * which reports the number. Other overlaps stay for the system status.
+ * which reports the number. Other overlaps stay for the system status. 84B: when the other membership goes or begins later,
+ * the cut is taken back, also while the event is running.
  */
 class EventMembershipEndsBeforeNextTest extends TestCase
 {
@@ -152,6 +153,83 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         $course2->update(['starts_at' => '2027-08-01 10:00', 'ends_at' => '2027-08-03 16:00']);
         $this->assertSame(['2027-07-10', '2027-07-20'], $this->days(EventMemberships::of($danInCamp)));
         $this->assertSame([], MembershipOverlaps::personIds());
+    }
+
+    /**
+     * 84B: the event is running already when the other membership goes or begins later – the membership for the duration runs
+     * on to the last day of the event (or to the day before the membership that begins next), with an audit entry.
+     */
+    public function test_a_running_event_takes_back_the_cut_when_the_other_membership_goes_or_moves(): void
+    {
+        $ann = $this->person('Ann');
+        $yearly = Memberships::add($ann, $this->member, '2027-07-15');
+        $p = $this->register($this->event('2027-07-10', '2027-07-20'), $ann);
+        $membership = EventMemberships::of($p) ?? $this->fail('no membership');
+        $this->assertSame(['2027-07-10', '2027-07-14'], $this->days($membership));
+
+        // During the event (day 3) the yearly membership begins later, on the 18th: the cut moves with it.
+        $this->travelTo(Carbon::parse('2027-07-12 09:00'));
+        $yearly->update(['starts_on' => '2027-07-18']);
+        $this->assertSame(['2027-07-10', '2027-07-17'], $this->days($membership));
+        $this->assertSame(2, $this->cuts($membership), 'the new cut has its own entry');
+
+        // Then it goes altogether: to the last day of the event.
+        $yearly->delete();
+        $this->assertSame(['2027-07-10', '2027-07-20'], $this->days($membership));
+        $back = AuditEvent::query()->where('action', 'membership.cut_taken_back')->where('subject_id', $membership->id)->orderBy('id')->get();
+        $this->assertCount(2, $back);
+        $this->assertEquals(['ends_on' => '2027-07-20', 'was' => '2027-07-17', 'event' => $p->event_id], $back->last()?->meta);
+    }
+
+    /** 84B: a yearly membership added while the event runs ends it (change of the type); when it goes again, the cut goes too. */
+    public function test_a_yearly_membership_added_and_removed_during_the_running_event(): void
+    {
+        $eli = $this->person('Eli');
+        $p = $this->register($this->event('2027-07-10', '2027-07-20'), $eli);
+        $membership = EventMemberships::of($p) ?? $this->fail('no membership');
+        $this->travelTo(Carbon::parse('2027-07-12 09:00'));
+        $yearly = Memberships::add($eli, $this->member, '2027-07-12');
+        $this->assertSame(['2027-07-10', '2027-07-11'], $this->days($membership));
+
+        $yearly->delete(); // e.g. entered by mistake
+        $this->assertSame(['2027-07-10', '2027-07-20'], $this->days($membership));
+        $this->assertSame(1, AuditEvent::query()->where('action', 'membership.cut_taken_back')->where('subject_id', $membership->id)->count());
+    }
+
+    /** 84B: only a cut is taken back – not an end set by hand, not a cancellation, not an event that is over. */
+    public function test_a_running_event_keeps_an_end_that_was_no_cut(): void
+    {
+        // Ended by hand by an administrator during the event, then the other membership goes: stays.
+        $ben = $this->person('Ben');
+        $yearly = Memberships::add($ben, $this->member, '2027-07-15');
+        $p = $this->register($this->event('2027-07-10', '2027-07-20'), $ben);
+        $membership = EventMemberships::of($p) ?? $this->fail('no membership');
+        $this->travelTo(Carbon::parse('2027-07-12 09:00'));
+        $membership->update(['ends_on' => '2027-07-12']);
+        $yearly->delete();
+        $this->assertSame(['2027-07-10', '2027-07-12'], $this->days($membership));
+
+        // Cancelled during the event: the membership ended that day and stays so.
+        $cleo = $this->person('Cleo');
+        $this->travelTo(Carbon::parse('2027-03-15 10:00'));
+        $other = Memberships::add($cleo, $this->member, '2027-07-15');
+        $q = $this->register($this->event('2027-07-10', '2027-07-20'), $cleo);
+        $this->travelTo(Carbon::parse('2027-07-12 09:00'));
+        $q->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+        $cancelled = EventMemberships::of($q) ?? $this->fail('no membership');
+        $this->assertSame(['2027-07-10', '2027-07-12'], $this->days($cancelled));
+        $other->delete();
+        $this->assertSame(['2027-07-10', '2027-07-12'], $this->days($cancelled));
+
+        // An event that is over keeps its cut (the membership history is not changed afterwards).
+        $dan = $this->person('Dan');
+        $this->travelTo(Carbon::parse('2027-03-15 10:00'));
+        $later = Memberships::add($dan, $this->member, '2027-07-15');
+        $r = $this->register($this->event('2027-07-10', '2027-07-20'), $dan);
+        $this->travelTo(Carbon::parse('2027-07-25 09:00'));
+        $later->delete();
+        $this->assertSame(['2027-07-10', '2027-07-14'], $this->days(EventMemberships::of($r)));
+        $this->assertSame(0, AuditEvent::query()->where('action', 'membership.cut_taken_back')->count());
     }
 
     public function test_the_update_ends_older_overlaps_of_this_kind_and_reports_them(): void

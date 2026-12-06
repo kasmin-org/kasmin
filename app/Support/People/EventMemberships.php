@@ -2,6 +2,7 @@
 
 namespace App\Support\People;
 
+use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\Membership;
@@ -25,13 +26,17 @@ use Illuminate\Support\Facades\DB;
  * - Every event makes its own membership: who comes twice is a member twice and pays twice. Never two at the same time (02b):
  *   when another membership covers the first day (of any type, e.g. a second event at the same time) none is made; the fee
  *   is charged all the same (RL3). Another membership that begins during the event cuts it: it ends the day before (4B), also
- *   when the event is moved, with an audit entry (membership.ended_before_other).
+ *   when the event is moved, with an audit entry (membership.ended_before_other). When that other membership goes away or
+ *   begins later, the cut is taken back – also while the event is running (84B, audit entry membership.cut_taken_back).
  * - The fee is a line of its own on the invoice of the first instalment (Billing); none for members and for a place of 0.
  */
 class EventMemberships
 {
     /** Registrations that are accepted. */
     public const ACCEPTED = ['registered', 'confirmed', 'attended', 'no_show'];
+
+    /** Audit entries of another membership cutting one for the duration; extendCut() takes back only these (84B). */
+    private const array CUTS = ['membership.ended_before_other', 'membership.type_changed'];
 
     /** @var array<string, mixed>|null what typeOf() and isMember() found during a run of the invoices (remembering()) */
     private static ?array $memo = null;
@@ -272,9 +277,51 @@ class EventMemberships
      */
     public function memberChanged(Membership $membership): void
     {
-        Participation::query()->where('person_id', $membership->person_id)->whereIn('status', self::ACCEPTED)
-            ->when($membership->participation_id !== null, fn ($q) => $q->whereKeyNot($membership->participation_id))
-            ->whereHas('event', fn ($q) => $q->where('starts_at', '>', now()))->get()->each(fn (Participation $p) => $this->sync($p));
+        $registrations = fn () => Participation::query()->where('person_id', $membership->person_id)->whereIn('status', self::ACCEPTED)
+            ->when($membership->participation_id !== null, fn ($q) => $q->whereKeyNot($membership->participation_id));
+        $registrations()->whereHas('event', fn ($q) => $q->where('starts_at', '>', now()))->get()->each(fn (Participation $p) => $this->sync($p));
+        // 84B: an event that is running already – only the cut is taken back (extendCut()), nothing else changes.
+        $registrations()->whereHas('event', fn ($q) => $q->where('starts_at', '<=', now())->where('ends_at', '>=', LocalTime::today()->toDateTimeString()))
+            ->get()->each(fn (Participation $p) => $this->extendCut($p));
+    }
+
+    /**
+     * 84B: an event that has begun and not ended yet. Its membership for the duration had been cut by another membership that
+     * began during the event (4B: it ended the day before). When that other membership goes away or begins later, the
+     * membership runs on to the last day of the event again (or to the day before the next membership) – otherwise the person
+     * would take part without a membership for the rest of the event.
+     *
+     * Only a cut is taken back: the membership must end exactly where the last cut left it – an audit entry
+     * membership.ended_before_other (4B) or membership.type_changed (a yearly membership added during the event). A membership that an administrator ended by hand, or that ended with a cancellation, stays as it is; nothing is
+     * made, deleted or moved to other days once the event is running (MembershipOverlaps lists conflicts in the system status).
+     */
+    public function extendCut(Participation $participation): void
+    {
+        $participation = Participation::query()->with('event')->find($participation->id);
+        $event = $participation?->event;
+        if ($participation === null || $event === null || $event->is_template || ! in_array($participation->status, self::ACCEPTED, true)) {
+            return;
+        }
+        DB::transaction(function () use ($participation, $event) {
+            Person::query()->whereKey($participation->person_id)->lockForUpdate()->first();
+            $membership = self::of($participation);
+            $ends = self::day($membership?->getAttribute('ends_on'));
+            if ($membership === null || $ends === null || $ends >= $event->ends_at->toDateString()) {
+                return;
+            }
+            $days = self::days($participation->person_id, $event, $membership->id);
+            if ($days === null || $days['dates']['ends_on'] <= $ends) {
+                return;
+            }
+            $lastCut = AuditEvent::query()->whereIn('action', self::CUTS)->where('subject_type', $membership->getMorphClass())
+                ->where('subject_id', $membership->id)->orderByDesc('id')->value('meta');
+            if (! is_array($lastCut) || ($lastCut['ends_on'] ?? null) !== $ends) {
+                return; // ended by hand, not by another membership
+            }
+            $membership->update(['ends_on' => $days['dates']['ends_on']]);
+            Audit::record('membership.cut_taken_back', $membership, null, ['ends_on' => $days['dates']['ends_on'], 'was' => $ends, 'event' => $event->id], 'system');
+            self::recordCut($membership, $days, $event);
+        });
     }
 
     /**

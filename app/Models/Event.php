@@ -7,6 +7,7 @@ use App\Models\Concerns\Auditable;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
+use App\Support\Events\EventStatus;
 use App\Support\Events\Organisers;
 use App\Support\Lists\CampFolderJobs;
 use App\Support\People\EventMemberships;
@@ -77,6 +78,13 @@ class Event extends BaseModel
         static::updating(function (Event $event) {
             if ($event->isDirty('reserve_reminder_on')) {
                 $event->reserve_reminded_at = null;
+            }
+            // 105A (package 15): an event set back by hand from a status the status by date skips (finished, archived,
+            // cancelled) to an active one counts as checked now – otherwise every date that passed meanwhile would act at the
+            // next run of the cron job and override the status chosen (as Cancellation::reinstate() since 0.65.1).
+            if ($event->isDirty('status') && ! $event->isDirty('status_checked_at')
+                && in_array($event->getOriginal('status'), EventStatus::STOPPED, true) && ! in_array($event->status, EventStatus::STOPPED, true)) {
+                $event->status_checked_at = now();
             }
         });
         // A deposit follows the event (0.33): moved to a period that has begun, it is moved into it; moved back into a later

@@ -61,6 +61,12 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
 
 ### Fixed (package 15)
 
+- **An event set back from "Finished" or "Archived" keeps the status chosen (105A).** The status by date leaves finished and
+  archived events alone, so their last check was from before: set back to an active status by hand (form, `PATCH
+  /api/v1/events/{id}`, MCP `update_event`), every date that passed meanwhile acted at the next run of the cron job and overrode
+  the status chosen – e.g. *Announced* became *Registration open* a few minutes later. Such a change now counts as the check of
+  the dates, as *Take place after all* since 0.65.1; later dates act as always
+  ([event-planning.md](docs/admin/event-planning.md#status-by-date)).
 - **Counter-bookings follow the moves of the series (94A).** A reversal of a typed booking (also REST
   `POST /accounting/bookings/{id}/reverse`, MCP `reverse_booking`), the credit note of an invoice, *Cancel the rest* of a supplier
   invoice and a donation after the approval took the amount back on the cost centre written in the booking, even when the series

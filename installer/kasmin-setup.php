@@ -749,8 +749,9 @@ function ks_tables_notice(array $tables, string $prefix, string $lang): ?string
     $otherInstallations = array_values(array_filter($installations, static fn (string $p): bool => $p !== $prefix));
     if ($otherInstallations !== []) {
         $names = implode(', ', array_map(static fn (string $p): string => $p === '' ? ($en ? 'no prefix' : 'kein Präfix') : $p, $otherInstallations));
-        $parts[] = $en ? 'The database also holds another installation of Kasmin (prefix: '.$names.'). It is not touched.'
-            : 'Die Datenbank enthält auch eine andere Installation von Kasmin (Präfix: '.$names.'). Sie bleibt unberührt.';
+        // Review before 0.66: the way back when it is the installation that is meant (a prefix entered by mistake).
+        $parts[] = $en ? 'The database also holds another installation of Kasmin (prefix: '.$names.'). It is not touched. If you want to use that installation, enter its prefix instead (empty for none).'
+            : 'Die Datenbank enthält auch eine andere Installation von Kasmin (Präfix: '.$names.'). Sie bleibt unberührt. Wenn Sie diese Installation verwenden wollen, tragen Sie stattdessen ihren Präfix ein (leer für keinen).';
     }
     if ($others !== []) {
         $parts[] = $prefix === ''

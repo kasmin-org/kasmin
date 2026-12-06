@@ -61,6 +61,7 @@ Prefix of the tables and databases shared with other applications (package 14).
   new, empty installation next to its data. Now the container names the other installation (and tables in the way) in the
   log and leaves the installation to `/install`; the note there says to correct `DB_PREFIX` instead
   ([database.md](docs/admin/database.md#before-the-installation-tables-that-are-there-already), [docker.md](docs/admin/docker.md)).
+  The note of the set-up script on another installation of Kasmin now says how to use that one (enter its prefix).
 - **Documentation:** reinstalling after a failed mail test said to drop *all* tables of the database – in a shared database
   that would delete the other applications. Now: only the tables with Kasmin's prefix ([installation.md](docs/admin/installation.md)).
 

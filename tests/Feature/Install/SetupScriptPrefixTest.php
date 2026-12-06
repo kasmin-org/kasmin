@@ -112,6 +112,8 @@ class SetupScriptPrefixTest extends TestCase
         $this->assertStringContainsString('There is an installation of Kasmin without a prefix in this database already', $note);
         $note = (string) \ks_tables_notice(['migrations', 'people', 'system_meta'], 'kasmin_', 'de');
         $this->assertStringContainsString('Die Datenbank enthält auch eine andere Installation von Kasmin (Präfix: kein Präfix). Sie bleibt unberührt.', $note);
+        // Review before 0.66: the way back when that installation is the one meant.
+        $this->assertStringContainsString('Wenn Sie diese Installation verwenden wollen, tragen Sie stattdessen ihren Präfix ein (leer für keinen).', $note);
 
         $many = array_map(fn (int $i) => 'wp_t'.str_pad((string) $i, 2, '0', STR_PAD_LEFT), range(1, 20));
         $this->assertStringContainsString('wp_t15, …', (string) \ks_tables_notice($many, 'kasmin_', 'en'), 'at most 15 names');

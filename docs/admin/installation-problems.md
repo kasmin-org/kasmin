@@ -339,4 +339,5 @@ out; a log shared with somebody for help shows nothing about the access). What t
 Why only one line every 10 minutes: while the database is down, every request would write a line – thousands an hour on a busy
 site, and the log would fill the web space. The time of the last line is kept in the file
 `storage/framework/kasmin-db-unreachable` (not in the database, which does not answer); deleting it lets the next request write a
-line at once.
+line at once. Requests at the same moment do not each write a line either: only the one that holds the lock of this file checks
+and writes (since 0.65), the others skip.

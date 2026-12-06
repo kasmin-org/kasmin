@@ -23,19 +23,40 @@ class UnreachableLog
 {
     public const int SECONDS = 600;
 
-    /** Writes the line unless one was written in the last 10 minutes; returns whether it did. */
+    /**
+     * Writes the line unless one was written in the last 10 minutes; returns whether it did. Under a lock of the file (review
+     * before 0.65): of many requests at the same moment only one checks and writes, the others skip – without it each of them
+     * saw the old time and wrote its own line. The file holds the time of the last line (an empty file: none yet).
+     */
     public static function report(Throwable $error): bool
     {
         $file = self::file();
-        $last = is_file($file) ? (int) @filemtime($file) : 0;
-        if ($last > 0 && time() - $last < self::SECONDS) {
-            return false;
-        }
         File::ensureDirectoryExists(dirname($file));
-        @touch($file);
-        Log::error('Database not reachable', self::describe($error));
+        $handle = @fopen($file, 'c');
+        if ($handle === false) {
+            Log::error('Database not reachable', self::describe($error)); // storage not writable: unthrottled, as the cause matters more
 
-        return true;
+            return true;
+        }
+        try {
+            if (! flock($handle, LOCK_EX | LOCK_NB)) {
+                return false; // another request is checking or writing right now
+            }
+            clearstatcache(true, $file);
+            if ((int) @filesize($file) > 0 && time() - (int) @filemtime($file) < self::SECONDS) {
+                return false;
+            }
+            ftruncate($handle, 0);
+            fwrite($handle, (string) time());
+            fflush($handle);
+            @touch($file);
+            Log::error('Database not reachable', self::describe($error));
+
+            return true;
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
     }
 
     /**

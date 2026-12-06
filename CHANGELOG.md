@@ -92,6 +92,10 @@ Security, installation, audit log and documentation (package 13).
   still running compared its end with midnight UTC of the local day – east of UTC an event ending at 00:30 in Vienna on its
   last day was "over" from the local midnight on, and the cut was kept. It now compares with the local midnight.
 
+- **"Database not reachable": requests at the same moment each wrote a line (85B).** The 10 minutes were checked by the time
+  of the file without a lock – many requests at once all saw the old time. Now only the request that holds the lock of the file
+  checks and writes ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
+
 ### Documentation
 
 - **New section "Data migration and import" / "Datenmigration / Import" (Felix, 06.12.2026).** `docs/data-migration/` (de/en)

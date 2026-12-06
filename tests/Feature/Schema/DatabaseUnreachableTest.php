@@ -128,6 +128,26 @@ class DatabaseUnreachableTest extends TestCase
         $this->assertCount(2, $lines);
     }
 
+    /** Review before 0.65 (85B): requests at the same moment – only the one that holds the lock checks and writes. */
+    public function test_review_065_only_one_request_at_a_time_writes_the_line(): void
+    {
+        $count = 0;
+        Log::listen(function (MessageLogged $message) use (&$count): void {
+            $count += $message->message === 'Database not reachable' ? 1 : 0;
+        });
+        $other = fopen(UnreachableLog::file(), 'c');
+        $this->assertNotFalse($other);
+        $this->assertTrue(flock($other, LOCK_EX), 'another request holds the file');
+        $this->assertFalse(UnreachableLog::report(new RuntimeException('down')));
+        $this->assertSame(0, $count);
+        flock($other, LOCK_UN);
+        fclose($other);
+
+        $this->assertTrue(UnreachableLog::report(new RuntimeException('down')), 'an empty file: no line yet');
+        $this->assertFalse(UnreachableLog::report(new RuntimeException('down')));
+        $this->assertSame(1, $count);
+    }
+
     public function test_the_description_takes_only_the_codes_of_the_message(): void
     {
         $error = new \PDOException('SQLSTATE[HY000] [1045] Access denied for user \'camp\'@\'db.example.org\' (using password: YES)');

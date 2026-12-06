@@ -350,4 +350,5 @@ bleibt sie weg; ein Protokoll, das man jemandem zur Hilfe schickt, verrät nicht
 Warum nur eine Zeile alle 10 Minuten: Solange die Datenbank nicht antwortet, würde jede Anfrage eine Zeile schreiben –
 tausende pro Stunde auf einer belebten Seite, und das Protokoll füllte den Webspace. Die Zeit der letzten Zeile steht in der Datei
 `storage/framework/kasmin-db-unreachable` (nicht in der Datenbank, die ja nicht antwortet); wer sie löscht, lässt die nächste
-Anfrage sofort wieder eine Zeile schreiben.
+Anfrage sofort wieder eine Zeile schreiben. Auch Anfragen im selben Augenblick schreiben nicht jede eine Zeile: Nur die, die die
+Sperre dieser Datei hält, prüft und schreibt (ab 0.65), die anderen lassen es aus.

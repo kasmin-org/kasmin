@@ -91,8 +91,8 @@ class TimestampColumnsTest extends TestCase
             return;
         }
         // As a server with explicit_defaults_for_timestamp off created them (MariaDB 10.6: "on update current_timestamp()").
-        DB::statement('alter table `participations` modify `registered_at` timestamp not null default current_timestamp on update current_timestamp');
-        DB::statement('alter table `login_tokens` modify `expires_at` timestamp not null default current_timestamp');
+        DB::statement('alter table '.DB::getQueryGrammar()->wrapTable('participations').' modify `registered_at` timestamp not null default current_timestamp on update current_timestamp');
+        DB::statement('alter table '.DB::getQueryGrammar()->wrapTable('login_tokens').' modify `expires_at` timestamp not null default current_timestamp');
         $this->assertStringContainsStringIgnoringCase('on update', (string) $this->column('participations', 'registered_at')?->extra);
         $untouched = $this->column('sign_ups', 'expires_at');
 
@@ -148,7 +148,7 @@ class TimestampColumnsTest extends TestCase
         /** @var \stdClass|null */
         return DB::selectOne(
             'select IS_NULLABLE as nullable, COLUMN_DEFAULT as preset, EXTRA as extra from information_schema.COLUMNS where TABLE_SCHEMA = database() and TABLE_NAME = ? and COLUMN_NAME = ?',
-            [$table, $column],
+            [DB::getTablePrefix().$table, $column],
         );
     }
 

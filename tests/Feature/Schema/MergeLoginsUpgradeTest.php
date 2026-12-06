@@ -242,7 +242,7 @@ class MergeLoginsUpgradeTest extends TestCase
         // References point to people now: deleting a person empties them (a login had them before).
         foreach (['invoices' => 'created_by_id', 'periods' => 'closed_by_id', 'api_tokens' => 'person_id', 'login_tokens' => 'person_id', 'notification_subscriptions' => 'person_id', 'saved_views' => 'person_id', 'system_notification_person' => 'person_id'] as $table => $column) {
             $keys = collect(Schema::getForeignKeys($table))->filter(fn (array $k) => $k['columns'] === [$column])->pluck('foreign_table')->all();
-            $this->assertSame(['people'], $keys, "{$table}.{$column}");
+            $this->assertSame([DB::getTablePrefix().'people'], $keys, "{$table}.{$column}");
         }
         $this->assertTrue(Schema::hasColumn('login_tokens', 'sent_to'));
 

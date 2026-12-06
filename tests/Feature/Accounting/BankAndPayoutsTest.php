@@ -620,8 +620,8 @@ class BankAndPayoutsTest extends TestCase
         });
         $this->claims->returnPayout($kim, 'IBAN wrong', $this->treasurer);
         $queries = array_slice($queries, (int) $start);
-        $claim = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "expense_claims"') || str_contains($sql, 'from `expense_claims`')));
-        $entry = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "journal_entries"') || str_contains($sql, 'from `journal_entries`')));
+        $claim = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "expense_claims"') || str_contains($sql, 'from `'.DB::getTablePrefix().'expense_claims`')));
+        $entry = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "journal_entries"') || str_contains($sql, 'from `'.DB::getTablePrefix().'journal_entries`')));
         $statement = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'outgoing_payment_entries')));
         $this->assertNotNull($claim);
         $this->assertNotNull($entry);
@@ -725,13 +725,13 @@ class BankAndPayoutsTest extends TestCase
         });
         $this->import(['02.07.2027;-12,50;Fees;Bank;']);
         $this->assertSame(1, $this->unclear($this->line(1250)));
-        $insert = array_key_first(array_filter($queries, fn (string $sql) => str_starts_with($sql, 'insert into "journal_entries"') || str_starts_with($sql, 'insert into `journal_entries`')));
+        $insert = array_key_first(array_filter($queries, fn (string $sql) => str_starts_with($sql, 'insert into "journal_entries"') || str_starts_with($sql, 'insert into `'.DB::getTablePrefix().'journal_entries`')));
         $this->assertNotNull($insert);
         $before = array_slice($queries, 0, (int) $insert);
         $balance = array_key_last(array_filter($before, fn (string $sql) => str_contains($sql, 'as balance')
-            || (preg_match('/from [`"]journal_entries[`"]/', $sql) === 1 && str_contains($sql, 'source_id'))));
+            || (preg_match('/from [`"]\w*journal_entries[`"]/', $sql) === 1 && str_contains($sql, 'source_id'))));
         $this->assertNotNull($balance, 'what is on Unclear payments is read first');
-        $locked = array_filter(array_slice($before, 0, (int) $balance), fn (string $sql) => preg_match('/^select .* from [`"]outgoing_payments[`"] where [`"]outgoing_payments[`"].[`"]id[`"] = \\?/', $sql) === 1);
+        $locked = array_filter(array_slice($before, 0, (int) $balance), fn (string $sql) => preg_match('/^select .* from [`"]\w*outgoing_payments[`"] where [`"]\w*outgoing_payments[`"].[`"]id[`"] = \\?/', $sql) === 1);
         $last = array_key_last(array_filter(array_slice($before, 0, (int) $balance), fn (string $sql) => str_contains($sql, 'outgoing_payments')));
         $this->assertNotSame([], $locked, 'the line is read again (with a lock) before');
         $this->assertSame($last, array_key_last($locked), 'and nothing else of the line in between');

@@ -168,7 +168,7 @@ class PersonFieldGroupsReviewTest extends TestCase
 
         $reads = 0;
         DB::listen(function ($query) use (&$reads): void {
-            $reads += str_contains($query->sql, '"form_groups"') || str_contains($query->sql, '`form_groups`') ? 1 : 0;
+            $reads += str_contains($query->sql, '"form_groups"') || str_contains($query->sql, '`'.DB::getTablePrefix().'form_groups`') ? 1 : 0;
         });
         $statuses = $people->map(fn (Person $p) => app(Forms::class)->status($form, $p))->all();
 

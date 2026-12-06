@@ -80,7 +80,7 @@ class LargeStatementsTest extends TestCase
         $rows[] = '02.07.2027;100,01;'.$invoices[0]->number.';Pat Payer;'; // pays the first invoice
         $rows[] = '03.07.2027;100,01;'.$invoices[0]->number.';Pat Payer;'; // paid already: only a suggestion no more
         $queries = $this->queries(fn () => $this->import($rows));
-        $reads = array_filter($queries, fn (string $sql) => preg_match('/^select \* from [`"]invoices[`"] where [`"]type[`"] = \?/', $sql) === 1);
+        $reads = array_filter($queries, fn (string $sql) => preg_match('/^select \* from [`"]\w*invoices[`"] where [`"]type[`"] = \?/', $sql) === 1);
         $this->assertLessThanOrEqual(3, count($reads), 'the open invoices read once (and the one paid read again), not per row: '.count($reads));
         $this->assertSame('paid', $invoices[0]->refresh()->status);
         $this->assertSame(['issued', 'issued'], [$invoices[1]->refresh()->status, $invoices[4]->refresh()->status]);
@@ -92,7 +92,7 @@ class LargeStatementsTest extends TestCase
         $this->assertSame(30, OutgoingPayment::query()->count());
         $this->assertSame(0, app(BankReconciliation::class)->backfill(), 'all booked at the import');
         $queries = $this->queries(fn () => app(DocumentBookings::class)->backfill());
-        $locks = array_filter($queries, fn (string $sql) => preg_match('/from [`"]outgoing_payments[`"] where [`"]outgoing_payments[`"].[`"]id[`"] = \?/', $sql) === 1);
+        $locks = array_filter($queries, fn (string $sql) => preg_match('/from [`"]\w*outgoing_payments[`"] where [`"]\w*outgoing_payments[`"].[`"]id[`"] = \?/', $sql) === 1);
         $this->assertSame([], array_values($locks), 'no line read again one by one');
 
         // A line whose booking is missing (e.g. from before 0.41) is still booked.

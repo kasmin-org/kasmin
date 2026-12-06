@@ -44,7 +44,7 @@ class SchemaSnapshotTest extends TestCase
         $this->assertSame($restored + 1, SchemaSnapshot::$restored, 'the second build replays the snapshot');
         $this->assertEquals($real, $this->schema());
         $this->assertGreaterThan(50, count($real['tables']));
-        $this->assertNotEmpty($real['rows']['migrations']);
+        $this->assertNotEmpty($real['rows'][DB::getTablePrefix().'migrations']);
     }
 
     /** Other migrations or other options build anew: a new, changed or removed migration file changes the key. */

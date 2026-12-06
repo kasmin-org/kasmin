@@ -56,7 +56,7 @@ class InvoiceRunsAtScaleTest extends TestCase
     {
         $loads = 0;
         DB::listen(function ($query) use (&$loads) {
-            if (preg_match('/^select \* from [`"]participations[`"] where [`"]event_id[`"] = \?/', $query->sql) === 1) {
+            if (preg_match('/^select \* from [`"]\w*participations[`"] where [`"]event_id[`"] = \?/', $query->sql) === 1) {
                 $loads++;
             }
         });

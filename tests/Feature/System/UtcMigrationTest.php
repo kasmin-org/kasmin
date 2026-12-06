@@ -57,8 +57,8 @@ class UtcMigrationTest extends TestCase
         Settings::set('timezone', $zone);
         RuntimeSettings::apply();
         if ($this->onMariaDbOrMySql()) {
-            DB::statement('alter table `login_tokens` modify `expires_at` timestamp not null');
-            DB::statement('alter table `events` modify `announce_at` timestamp null, modify `created_at` timestamp null, modify `updated_at` timestamp null');
+            DB::statement('alter table '.DB::getQueryGrammar()->wrapTable('login_tokens').' modify `expires_at` timestamp not null');
+            DB::statement('alter table '.DB::getQueryGrammar()->wrapTable('events').' modify `announce_at` timestamp null, modify `created_at` timestamp null, modify `updated_at` timestamp null');
             DB::statement("set time_zone = '".self::LEGACY_SESSION."'");
         }
         $person = DB::table('people')->insertGetId(['public_id' => (string) Str::ulid(), 'first_name' => 'Ann', 'last_name' => 'Example', 'birth_date' => '2010-03-28', 'created_at' => '2027-03-28 02:30:00', 'updated_at' => '2027-10-31 02:30:00']);
@@ -90,7 +90,7 @@ class UtcMigrationTest extends TestCase
     {
         $row = (array) DB::selectOne(
             'select DATA_TYPE as type, IS_NULLABLE as nullable, EXTRA as extra from information_schema.COLUMNS where TABLE_SCHEMA = database() and TABLE_NAME = ? and COLUMN_NAME = ?',
-            [$table, $column],
+            [DB::getTablePrefix().$table, $column],
         );
 
         return ['type' => strtolower(self::text($row['type'] ?? null)), 'nullable' => self::text($row['nullable'] ?? null), 'extra' => self::text($row['extra'] ?? null)];

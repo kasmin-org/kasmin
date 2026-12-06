@@ -258,8 +258,8 @@ class AttendanceListTest extends TestCase
         });
         $list = app(AttendanceList::class)->build($this->meeting, null, ['columns' => $columns]);
         $this->assertSame(['1', 'Example Ash', 'Bo Birch', 'soup', 'M-1', ''], $list->rows[0]);
-        $answers = count(array_filter($queries, fn (string $sql) => preg_match('/from\W+registration_answers\W.*participation_id\W+= \?/', $sql) === 1));
-        $fields = array_values(array_filter($queries, fn (string $sql) => preg_match('/from\W+person_field_values\W/', $sql) === 1));
+        $answers = count(array_filter($queries, fn (string $sql) => preg_match('/from\W+\w*registration_answers\W.*participation_id\W+= \?/', $sql) === 1));
+        $fields = array_values(array_filter($queries, fn (string $sql) => preg_match('/from\W+\w*person_field_values\W/', $sql) === 1));
         $this->assertSame(4, $answers, 'one query per registration, not one per question column');
         $this->assertCount(1, $fields, 'the custom fields of all four at once: '.implode(' | ', $fields));
     }

@@ -326,8 +326,8 @@ class BankReconciliationTest extends TestCase
             $queries[] = strtolower($query->sql);
         });
         app(SupplierInvoices::class)->reversePayment($payment, 'Did not happen');
-        $entry = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "journal_entries"') || str_contains($sql, 'from `journal_entries`')));
-        $period = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "periods"') || str_contains($sql, 'from `periods`')));
+        $entry = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "journal_entries"') || str_contains($sql, 'from `'.DB::getTablePrefix().'journal_entries`')));
+        $period = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "periods"') || str_contains($sql, 'from `'.DB::getTablePrefix().'periods`')));
         $statement = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'outgoing_payment_entries')));
         $this->assertNotNull($entry);
         $this->assertNotNull($period);

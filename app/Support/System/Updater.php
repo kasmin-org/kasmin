@@ -7,6 +7,7 @@ use App\Support\Backup\DatabaseBackup;
 use App\Support\Install\Requirements;
 use FilesystemIterator;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -32,6 +33,11 @@ class Updater
     private const array REPLACE = ['app', 'bootstrap/app.php', 'bootstrap/providers.php', 'config', 'database', 'installer', 'lang', 'public', 'resources', 'routes', 'vendor', 'artisan', 'composer.json', 'composer.lock', 'VERSION', 'CHANGELOG.md', 'LICENSE', 'README.md'];
 
     public const MIN_FREE_BYTES = 400 * 1024 * 1024;
+
+    /** The lock that lets only one update run at a time (review after 0.63), and how long it holds at most (seconds). */
+    public const LOCK = 'kasmin.update';
+
+    private const int LOCK_SECONDS = 900;
 
     /** @var list<string> what finish() changed (0.47.1: .env; package 07: the data, by the migrations), for the page that ends the update */
     public array $report = [];
@@ -105,9 +111,35 @@ class Updater
         if (! version_compare((string) $release['version'], (string) preg_replace('/[-+].*$/', '', (string) config('kasmin.version')), '>')) {
             throw new RuntimeException((string) __('system.update.up_to_date')); // Kasmin only goes forward
         }
+        // Review after 0.63: one update at a time. Two runs (the automatic update, the hook of a pipeline that retries after a
+        // timeout, a click on the update page) would replace the files at the same time – and, while both used the same file
+        // for the package, the second download overwrote the package the first run had already verified (checksum and
+        // signature), before the first one unpacked it. Each run now has a folder of its own as well.
+        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+        if (! $lock->get()) {
+            throw new RuntimeException((string) __('system.update.running'));
+        }
         $dir = storage_path('app/updates');
-        File::ensureDirectoryExists($dir, 0700);
+        $run = $dir.'/run-'.Str::random(16);
+        try {
+            File::ensureDirectoryExists($dir, 0700);
+            File::ensureDirectoryExists($run, 0700);
 
+            return $this->install($release, $dir, $run);
+        } finally {
+            File::deleteDirectory($run);
+            $lock->release();
+        }
+    }
+
+    /**
+     * Downloads, verifies and installs the files of $release (run()): the package goes to the folder $run of this run only, so
+     * that the file that was verified is the file that is unpacked.
+     *
+     * @param  array<string, mixed>  $release
+     */
+    private function install(array $release, string $dir, string $run): string
+    {
         // Only from the releases of the Kasmin repository, over HTTPS (also every redirect) – as the set-up script (after 0.46.2).
         $signed = ReleaseSignature::required();
         $minisig = is_string($release['minisig'] ?? null) ? $release['minisig'] : '';
@@ -116,7 +148,8 @@ class Updater
                 throw new RuntimeException((string) __('system.update.precheck_failed'));
             }
         }
-        $zip = $dir.'/kasmin-'.$release['tag'].'.zip';
+        // The name of the release workflow (kasmin-<tag>.zip): the signature must name it.
+        $zip = $run.'/kasmin-'.$release['tag'].'.zip';
         // Written to the file while it arrives: the package is larger than the memory PHP may use on many servers.
         Http::timeout(300)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->sink($zip)->get((string) $release['zip'])->throw();
         $expected = strtolower((string) strtok(trim(Http::timeout(30)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->get((string) $release['sha256'])->throw()->body()), " \t"));
@@ -133,7 +166,7 @@ class Updater
         app(DatabaseBackup::class)->create('before-update-'.$release['version']);
         $backup = $this->backupCode($dir.'/code-before-'.$release['version'].'-'.now()->format('YmdHis').'.zip');
 
-        $staging = $dir.'/new-'.Str::random(8);
+        $staging = $run.'/new';
         $archive = new ZipArchive;
         if ($archive->open($zip) !== true) {
             throw new RuntimeException('The package cannot be opened.');

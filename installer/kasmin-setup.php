@@ -323,6 +323,17 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
     return $development ? $list : array_slice($list, 0, KASMIN_MAX_RELEASES);
 }
 
+/**
+ * Review after 0.63: the name a local package (--source: a file or an HTTPS address) must have in its signature – its own file
+ * name, as kasmin:release:verify checks it. A package downloaded by hand keeps the name of the release (kasmin-v1.2.0.zip).
+ */
+function ks_source_name(string $source): string
+{
+    $path = str_starts_with($source, 'https://') ? (string) parse_url($source, PHP_URL_PATH) : $source;
+
+    return basename(str_replace('\\', '/', $path));
+}
+
 /** Package 10: the file name of the package of the release $tag – the name its signature must give ("file:<name>"). */
 function ks_package_name(string $tag): string
 {
@@ -351,7 +362,7 @@ function ks_requirements(string $target): array
  * nothing is installed (0.46.2): a package that cannot be checked could have been changed on its way.
  *
  * Package 10: once KASMIN_RELEASE_KEYS holds a public key, $signature (a .minisig file or its HTTPS address) must verify with one
- * of them, and its trusted comment must name $name (the file name of the package; null: not checked, a local --source). A
+ * of them, and its trusted comment must name $name (the file name of the package: of the release, or of the local --source, ks_source_name(); null: not checked). A
  * package without a signature is only installed with $allowUnsigned (the caller decides with ks_unsigned_allowed()).
  */
 function ks_download_and_verify(string $zipUrlOrFile, ?string $sha, string $tmpDir, ?string $signature = null, ?string $name = null, bool $allowUnsigned = false): string
@@ -1617,12 +1628,14 @@ if (PHP_SAPI === 'cli') {
         }
         $sha = isset($o['sha256']) ? (string) $o['sha256'] : null; // a file, an HTTPS address or the checksum itself
         $signature = isset($o['signature']) ? (string) $o['signature'] : null; // package 10: a .minisig file or its HTTPS address
-        $name = null; // the file name the signature must name; not checked for a local package
         $allowUnsigned = false;
         if (isset($o['source'])) {
             $source = (string) $o['source'];
             $sha ??= is_file($source.'.sha256') ? $source.'.sha256' : null;
             $signature ??= is_file($source.'.minisig') ? $source.'.minisig' : null;
+            // Review after 0.63: the signature must name the file as it is called (kasmin-v1.3.0.zip) – before, a local package
+            // was not checked by name, so the package of an older version, renamed, passed with its own signature.
+            $name = ks_source_name($source);
             $allowUnsigned = isset($o['allow-unsigned']); // a package of your own (the CI builds one)
         } else {
             $wanted = isset($o['branch']) ? 'dev-'.preg_replace('/[^A-Za-z0-9._-]/', '-', (string) $o['branch']) : (string) ($o['release'] ?? '');

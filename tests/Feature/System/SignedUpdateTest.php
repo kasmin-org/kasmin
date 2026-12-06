@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\System;
+
+use App\Models\AuditEvent;
+use App\Support\Backup\DatabaseBackup;
+use App\Support\Install\Defaults;
+use App\Support\System\Releases;
+use App\Support\System\Updater;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Mockery;
+use RuntimeException;
+use Tests\Support\Minisign;
+use Tests\TestCase;
+
+/**
+ * Package 10: once Kasmin has a public key, the self-update installs a package only with a valid signature. Before (no key
+ * configured) the checksum alone decides, as since 0.46.2.
+ */
+class SignedUpdateTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const string BASE = 'https://github.com/kasmin-org/kasmin/releases/download/v1.2.0/';
+
+    private const string PACKAGE = 'the files of Kasmin 1.2.0';
+
+    /** @var array{secret: non-empty-string, public: string, id: string, id_bytes: string} */
+    private array $key;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app()->setLocale('en');
+        app(Defaults::class)->install('en');
+        Cache::flush();
+        config(['kasmin.version' => '1.0.0', 'kasmin.runtime' => null]);
+        $this->key = Minisign::keyPair();
+        // The database backup is the step right after the checks: reaching it means the package was accepted.
+        $backup = Mockery::mock(DatabaseBackup::class);
+        $backup->shouldReceive('create')->andThrow(new RuntimeException('package accepted'));
+        $this->app->instance(DatabaseBackup::class, $backup);
+        // The tests run in a container: the self-update is allowed here all the same.
+        $updater = Mockery::mock(Updater::class, [app(Releases::class)])->makePartial();
+        $updater->shouldReceive('available')->andReturn(true);
+        $this->app->instance(Updater::class, $updater);
+    }
+
+    /** The release v1.2.0 with its package, checksum and – when given – signature. */
+    private function release(?string $minisig): void
+    {
+        $assets = [['name' => 'kasmin-v1.2.0.zip', 'browser_download_url' => self::BASE.'kasmin-v1.2.0.zip'], ['name' => 'kasmin-v1.2.0.zip.sha256', 'browser_download_url' => self::BASE.'kasmin-v1.2.0.zip.sha256']];
+        if ($minisig !== null) {
+            $assets[] = ['name' => 'kasmin-v1.2.0.zip.minisig', 'browser_download_url' => self::BASE.'kasmin-v1.2.0.zip.minisig'];
+        }
+        Http::fake([
+            'api.github.com/repos/kasmin-org/kasmin/releases?*' => Http::response([['tag_name' => 'v1.2.0', 'html_url' => 'https://example.org/1.2.0', 'published_at' => '2027-02-01T10:00:00Z', 'assets' => $assets]]),
+            self::BASE.'kasmin-v1.2.0.zip' => Http::response(self::PACKAGE),
+            self::BASE.'kasmin-v1.2.0.zip.sha256' => Http::response(hash('sha256', self::PACKAGE).'  kasmin-v1.2.0.zip'),
+            self::BASE.'kasmin-v1.2.0.zip.minisig' => Http::response((string) $minisig),
+        ]);
+        $this->assertTrue(app(Releases::class)->check(Releases::BY_HOOK)); // asks every time
+    }
+
+    private function failure(): string
+    {
+        try {
+            app(Updater::class)->run('1.2.0');
+        } catch (RuntimeException $e) {
+            return $e->getMessage();
+        }
+        $this->fail('the update went on');
+    }
+
+    public function test_without_a_public_key_the_checksum_decides_as_before(): void
+    {
+        $this->release(null);
+        $this->assertSame(['release package available'], array_values(array_filter(array_column(app(Updater::class)->precheck('1.2.0')['checks'], 'label'), fn (string $l) => str_starts_with($l, 'release '))));
+        $this->assertSame('package accepted', $this->failure());
+    }
+
+    public function test_with_a_public_key_a_release_without_a_signature_is_not_installed(): void
+    {
+        config(['kasmin.release_keys' => [$this->key['id'] => $this->key['public']]]);
+        $this->release(null);
+        $checks = app(Updater::class)->precheck('1.2.0');
+        $this->assertContains(['label' => 'release signature available', 'ok' => false], $checks['checks']);
+        $this->assertContains(['label' => 'PHP extension sodium (release signature)', 'ok' => true], $checks['checks']);
+        $this->assertFalse($checks['passes']);
+        $this->assertSame((string) __('system.update.precheck_failed'), $this->failure());
+        Http::assertNotSent(fn (Request $request) => str_ends_with($request->url(), '.zip'));
+    }
+
+    public function test_with_a_public_key_a_package_with_a_wrong_signature_is_refused_and_recorded(): void
+    {
+        config(['kasmin.release_keys' => [$this->key['id'] => $this->key['public']]]);
+        $other = Minisign::keyPair();
+        foreach ([
+            'invalid' => Minisign::sign($this->key, 'another package', 'file:kasmin-v1.2.0.zip'),
+            'unknown_key' => Minisign::sign($other, self::PACKAGE, 'file:kasmin-v1.2.0.zip'),
+            'file' => Minisign::sign($this->key, self::PACKAGE, 'file:kasmin-v1.1.0.zip'),
+            'comment' => Minisign::withComment(Minisign::sign($this->key, self::PACKAGE, 'file:kasmin-v1.1.0.zip'), 'file:kasmin-v1.2.0.zip'),
+            'format' => 'not a signature',
+        ] as $reason => $minisig) {
+            Http::swap(new Factory);
+            $this->release($minisig);
+            $message = $this->failure();
+            $this->assertStringStartsWith('Signature invalid – the package was not installed: ', $message, $reason);
+            $this->assertStringContainsString((string) __('system.signature.failed.'.$reason, ['id' => $reason === 'unknown_key' ? $other['id'] : $this->key['id']]), $message);
+            $audit = AuditEvent::query()->where('action', 'system.update_signature_failed')->latest('id')->firstOrFail();
+            // compare field by field: MySQL keeps the keys of a JSON column in its own order
+            $this->assertSame('1.2.0', $audit->meta['version'] ?? null, $reason);
+            $this->assertSame($reason, $audit->meta['reason'] ?? null);
+            $this->assertFileDoesNotExist(storage_path('app/updates/kasmin-v1.2.0.zip'), 'the refused package is deleted');
+        }
+    }
+
+    public function test_with_a_public_key_a_correctly_signed_package_is_installed(): void
+    {
+        config(['kasmin.release_keys' => [$this->key['id'] => $this->key['public']]]);
+        $this->release(Minisign::sign($this->key, self::PACKAGE, "timestamp:1767711627\tfile:kasmin-v1.2.0.zip\thashed"));
+        $this->assertSame([], array_values(array_filter(app(Updater::class)->precheck('1.2.0')['checks'], fn (array $c) => ! $c['ok'])));
+        $this->assertSame('package accepted', $this->failure());
+        $this->assertSame(0, AuditEvent::query()->where('action', 'system.update_signature_failed')->count());
+    }
+}

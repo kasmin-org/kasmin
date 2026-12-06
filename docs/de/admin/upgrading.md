@@ -81,6 +81,54 @@ einmal vor dem Upgrade der Datenbank. Der Systemstatus zeigt OPcache: *an, geän
 Update leert ihn.* Hat das Hosting `opcache_reset()` abgeschaltet, sagt der Status das; bitten Sie das Hosting dann, PHP nach
 einem Update neu zu starten, falls Fehler auftreten.
 
+### Signatur der Pakete
+
+Jedes Release-Paket von Kasmin ist vom Release-Ablauf des Projekts **signiert** (minisign, Ed25519). Das Update prüft zwei
+Dinge, bevor es etwas sichert oder eine Datei ersetzt:
+
+```text
+kasmin-v1.2.0.zip laden
+  1. SHA-256-Prüfsumme (kasmin-v1.2.0.zip.sha256)  -> findet einen beschädigten Download
+  2. Signatur          (kasmin-v1.2.0.zip.minisig) -> muss zum öffentlichen Schlüssel passen, der
+                                                      in Ihrer installierten Version steckt: nur
+                                                      das Projekt kann signieren, ein ausgetauschtes
+                                                      Paket wird abgelehnt
+sichern, Dateien ersetzen ...
+```
+
+Der öffentliche Schlüssel kommt mit dem Code von Kasmin, nicht von GitHub: Wer ein Paket auf GitHub austauscht, kann den
+Schlüssel in Ihrer Installation nicht austauschen. Die Signatur nennt außerdem die Datei, für die sie gilt – auch das Paket
+einer anderen Version wird abgelehnt.
+
+**Der Systemstatus** zeigt die Zeile *Signatur der Updates*:
+
+- *noch nicht geprüft* (Info): Ihre Version hat noch keinen öffentlichen Schlüssel – die Versionen vor dem ersten signierten
+  Release. Das Update prüft wie bisher nur die Prüfsumme. Nichts zu tun; mit der ersten Version, die den Schlüssel hat, wird
+  die Zeile grün.
+- *an* (grün), mit der ID des Schlüssels: Jedes Update wird geprüft.
+- rot, *Die PHP-Erweiterung sodium fehlt*: Kasmin kann keine Signaturen prüfen, daher **lässt sich kein Update
+  installieren**. sodium gehört seit PHP 7.2 zu jedem PHP, manche Hostings schalten es aber ab – bitten Sie Ihres, es
+  einzuschalten (oft ein Häkchen in den PHP-Einstellungen des Kundenmenüs).
+- rot, *Der öffentliche Schlüssel … ist kein gültiger*: Die Dateien von Kasmin wurden verändert. Spielen Sie die Dateien
+  Ihrer Version neu ein.
+
+**Lehnt das Update ein Paket ab**, bricht es mit *Signatur ungültig – das Paket wurde nicht installiert:* und dem Grund ab.
+Ihre Installation bleibt, wie sie war, und das Audit-Protokoll hat den Eintrag `system.update_signature_failed` (Version,
+Grund, Schlüssel-ID); das automatische Update schickt die Meldung per Mail an die Administratorinnen und Administratoren.
+
+| Grund | Was er bedeutet | Was tun |
+| --- | --- | --- |
+| die Signatur passt nicht zum Paket | das Paket wurde nach dem Signieren verändert (oder der Download ist so kaputt, dass die Prüfsumme es nicht bemerkt hat) | später erneut versuchen; bleibt es so, nicht installieren und dem Projekt melden (Sicherheitsmeldung auf GitHub) |
+| mit einem Schlüssel signiert, den Kasmin nicht kennt | das Paket wurde mit einem anderen Schlüssel signiert – nach einem Schlüsselwechsel oder von jemand anderem | zuerst auf die Version dazwischen aktualisieren (die Update-Seite bietet jede neuere Version an); sonst dem Projekt melden |
+| die Signatur gehört zu einem anderen Paket | neben dieses Paket wurde die Signatur einer anderen Version gelegt | wie oben: nicht installieren, dem Projekt melden |
+| der vertrauenswürdige Kommentar wurde verändert | die Signaturdatei wurde bearbeitet | wie oben |
+| die Signatur konnte nicht geladen werden | GitHub hat nicht geantwortet, oder das Release hat keine `.minisig` | später erneut versuchen; ein neues Release ohne Signatur wird gar nicht angeboten |
+
+Ein Paket lässt sich auch von Hand prüfen: `php artisan kasmin:release:verify kasmin-v1.2.0.zip` (die Datei
+`kasmin-v1.2.0.zip.minisig` daneben) oder mit minisign selbst – siehe
+[Signing releases](../../development/signing.md#verify-a-package-by-hand) (englisch). Das Docker-Image ist anders signiert
+(cosign): [Docker → Das Image prüfen](docker.md#das-image-prüfen).
+
 ## Automatische Updates
 
 *Administration → Globale Einstellungen → Automatische Updates* (Administratorinnen und Administratoren, nicht in Docker; **standardmäßig ein**, kann abgeschaltet werden): Eine neue Version wird vom

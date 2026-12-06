@@ -356,7 +356,8 @@ class SimpleInstallTest extends TestCase
         $this->assertLessThan((int) strpos($web, 'ks_pick_release(ks_release_list($development, null, $githubReleases), $tag)'), $loaded);
         $this->assertLessThan((int) strpos($web, 'ks_install('), $locality);
         $this->assertStringContainsString('$locality = $unlocked ? null :', $web);
-        $this->assertStringContainsString("ks_install(\$release['zip'], \$release['sha'], \$target, \$db, \$appUrl, \$mail, \$mailTest === 'passed', [basename(__FILE__)], \$address);", $web);
+        // Package 10: the signature of the release follows the address.
+        $this->assertStringContainsString("ks_install(\$release['zip'], \$release['sha'], \$target, \$db, \$appUrl, \$mail, \$mailTest === 'passed', [basename(__FILE__)], \$address,\n                \$release['sig'], ", $web);
         $this->assertStringContainsString("\$address = \$locality !== null && \$locality['kind'] === 'name' ? (string) array_key_first(\$locality['addresses']) : null;", $web);
         $this->assertMatchesRegularExpression('/ks_install\(.*?\$left = ks_cleanup\(__DIR__, __FILE__\);\s*\$handover = ks_handover_form\(\$appUrl, \$token, \$lang\);\s*\$_SESSION = \[\];\s*session_destroy\(\);/s', $web);
     }
@@ -411,8 +412,8 @@ class SimpleInstallTest extends TestCase
 
         // "Newest version": the first release with a package; a chosen tag must have one.
         $releases = [
-            ['tag' => 'v2.0.0', 'name' => 'v2.0.0', 'date' => '', 'url' => '', 'zip' => null, 'sha' => null],
-            ['tag' => 'v1.9.0', 'name' => 'v1.9.0', 'date' => '', 'url' => '', 'zip' => 'https://example.org/a.zip', 'sha' => 'https://example.org/a.zip.sha256'],
+            ['tag' => 'v2.0.0', 'name' => 'v2.0.0', 'date' => '', 'url' => '', 'zip' => null, 'sha' => null, 'sig' => null],
+            ['tag' => 'v1.9.0', 'name' => 'v1.9.0', 'date' => '', 'url' => '', 'zip' => 'https://example.org/a.zip', 'sha' => 'https://example.org/a.zip.sha256', 'sig' => null],
         ];
         $this->assertSame('v1.9.0', \ks_pick_release($releases, '')['tag'] ?? null);
         $this->assertSame('v1.9.0', \ks_pick_release($releases, 'v1.9.0')['tag'] ?? null);

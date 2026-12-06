@@ -176,3 +176,23 @@ sendet, nicht kennen – tragen Sie das Gateway **nicht** als Proxy ein: Es wür
 
 Zertifikate einer internen Zertifizierungsstelle (z. B. für Ihren Mailserver): Binden Sie `*.crt`-Dateien unter
 `/usr/local/share/ca-certificates` ein.
+
+## Das Image prüfen
+
+Jedes Image, das aus einem Release-Tag, `main` oder `develop` veröffentlicht wird, ist mit
+[cosign](https://docs.sigstore.dev/cosign/) signiert (ohne Schlüssel, „keyless“): Die Signatur ist an den Workflow des
+Kasmin-Repositorys gebunden, der das Image gebaut hat, und steht im öffentlichen Transparenzprotokoll von Sigstore. Es gibt
+keinen Schlüssel zum Herunterladen – die Prüfung fragt stattdessen nach der Identität des Workflows. Mit installiertem cosign:
+
+```sh
+cosign verify ghcr.io/kasmin-org/kasmin:latest \
+  --certificate-identity-regexp '^https://github.com/kasmin-org/kasmin/\.github/workflows/ci\.yml@refs/(heads/(main|develop)|tags/v[0-9]+\.[0-9]+\.[0-9]+.*)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Für ein bestimmtes Release prüfen Sie genau dessen Tag: `--certificate-identity
+https://github.com/kasmin-org/kasmin/.github/workflows/ci.yml@refs/tags/v1.2.0`. cosign gibt die geprüften Signaturen als
+JSON aus und endet mit Code 0; ein Image, das jemand anderes gebaut oder verändert hat, scheitert mit `no matching signatures`.
+Wenn der Container genau dieses Image ausführen soll, tragen Sie den geprüften Digest (`ghcr.io/kasmin-org/kasmin@sha256:…`)
+in die `compose.yaml` ein. Images, die für Pull Requests gebaut werden, sind nicht signiert. Richtlinien-Werkzeuge von
+Kubernetes (z. B. der Sigstore Policy Controller, Kyverno) nehmen dieselbe Identität und denselben Aussteller.

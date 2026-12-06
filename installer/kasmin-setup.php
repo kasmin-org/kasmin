@@ -5,10 +5,12 @@
  *
  * Upload this file to your web space and open it in the browser, or run it on the command line.
  * It lists the current releases of Kasmin live from GitHub, downloads the chosen package, verifies its SHA-256
- * checksum, unpacks it, writes the configuration (.env) and then hands over to the Kasmin web installer.
+ * checksum and – once KASMIN_RELEASE_KEYS holds a public key (package 10) – its minisign signature, unpacks it, writes the
+ * configuration (.env) and then hands over to the Kasmin web installer.
  *
  * CLI (also used by CI):
- *   php kasmin-setup.php --target=/path/to/kasmin [--release=v0.1.0 | --branch=develop | --source=file.zip [--sha256=file|hash]]
+ *   php kasmin-setup.php --target=/path/to/kasmin [--release=v0.1.0 | --branch=develop | --source=file.zip [--sha256=file|hash]
+ *       [--signature=file.zip.minisig]] [--allow-unsigned]
  *       --db-host=127.0.0.1 --db-port=3306 --db-name=kasmin --db-user=kasmin --db-password=secret
  *       [--db-driver=mariadb|mysql] [--app-url=https://example.org]
  *       [--smtp-host=smtp.example.org --smtp-encryption=ssl|tls [--smtp-port=465] [--smtp-username=…] [--smtp-password=…]
@@ -16,6 +18,9 @@
  *   The mail server is optional here: given, it is tested (login and a test mail to --admin-email) and written to .env for
  *   /install, which asks for it otherwise (02b).
  *   A package without a SHA-256 checksum is never installed (--source: the file <zip>.sha256 next to it, or --sha256).
+ *   Package 10: once KASMIN_RELEASE_KEYS holds a public key, a package needs a valid signature as well (--source: the file
+ *   <zip>.minisig next to it, or --signature). Without one, --allow-unsigned installs a local package (--source, e.g. the
+ *   CI) or a release older than KASMIN_SIGNED_SINCE – with a warning; a newer release or a development build never.
  *
  * 02f (simple install): upload the script into the EMPTY folder the domain points to and open it there; Kasmin is unpacked into
  * that same folder (its .htaccess passes every request to public/, so no address contains "/public"). Within 60 minutes after
@@ -42,6 +47,15 @@ const KASMIN_MAX_RELEASES = 10;
 // Packages and checksums are only taken from the releases of the Kasmin repository (0.46.2).
 const KASMIN_DOWNLOAD_PREFIX = 'https://github.com/'.KASMIN_REPO.'/releases/download/';
 const KASMIN_CODE_FILE = 'kasmin-setup-code.php';
+// Package 10: the public keys of the release signatures (minisign, Ed25519) – the same list as release_keys in
+// config/kasmin.php (key id as minisign prints it => the second line of minisign.pub; docs/development/signing.md). Empty: the
+// checksum only, as before. Once a key is here, a package needs a valid signature.
+const KASMIN_RELEASE_KEYS = [
+    // 'ABCDEF0123456789' => 'RW…',
+];
+// The first version whose release is signed (set together with the first key): an older release has no signature and is only
+// installed with --allow-unsigned or the box in the form, after a warning. Empty: no release may be unsigned.
+const KASMIN_SIGNED_SINCE = '';
 // A wrong access code is answered after this delay (seconds), one second more for every further wrong code from the same
 // address within KASMIN_CODE_WINDOW seconds, at most KASMIN_CODE_MAX_DELAY (0.47.1; before, 5 wrong codes locked the script).
 const KASMIN_CODE_DELAY = 2;
@@ -269,7 +283,7 @@ function ks_rate_limit_message(KasminRateLimited $e, string $lang, ?int $now = n
  *
  * @param  (callable(string): string)|null  $get  for tests
  * @param  list<array<string, mixed>>|null  $releases  the list of ks_github_releases(), when it was fetched already
- * @return list<array{tag: string, name: string, date: string, url: string, zip: ?string, sha: ?string}>
+ * @return list<array{tag: string, name: string, date: string, url: string, zip: ?string, sha: ?string, sig: ?string}>
  */
 function ks_release_list(bool $development, ?callable $get = null, ?array $releases = null): array
 {
@@ -280,16 +294,19 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
         if (($release['draft'] ?? false) || $isDev !== $development || (! $development && ($release['prerelease'] ?? false))) {
             continue;
         }
-        $zip = $sha = null;
+        // Package 10: only the files named after the tag (kasmin-<tag>.zip, as the release workflow names them). The signature
+        // must name this file, so a package of another (older) version is never accepted under a newer tag – not even when
+        // somebody uploaded it, with its valid signature, to the newer release.
+        $zip = $sha = $sig = null;
+        $package = KASMIN_DOWNLOAD_PREFIX.$tag.'/'.ks_package_name($tag);
         foreach ((array) ($release['assets'] ?? []) as $asset) {
-            $name = (string) ($asset['name'] ?? '');
-            if (! str_starts_with((string) ($asset['browser_download_url'] ?? ''), KASMIN_DOWNLOAD_PREFIX.$tag.'/')) {
-                continue;
-            }
-            if (str_ends_with($name, '.zip')) {
-                $zip = (string) $asset['browser_download_url'];
-            } elseif (str_ends_with($name, '.zip.sha256')) {
-                $sha = (string) $asset['browser_download_url'];
+            $url = (string) ($asset['browser_download_url'] ?? '');
+            if ($url === $package) {
+                $zip = $url;
+            } elseif ($url === $package.'.sha256') {
+                $sha = $url;
+            } elseif ($url === $package.'.minisig') {
+                $sig = $url;
             }
         }
         $list[] = [
@@ -299,10 +316,17 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
             'url' => (string) ($release['html_url'] ?? ''),
             'zip' => $zip,
             'sha' => $sha,
+            'sig' => $sig,
         ];
     }
 
     return $development ? $list : array_slice($list, 0, KASMIN_MAX_RELEASES);
+}
+
+/** Package 10: the file name of the package of the release $tag – the name its signature must give ("file:<name>"). */
+function ks_package_name(string $tag): string
+{
+    return 'kasmin-'.$tag.'.zip';
 }
 
 /** @return list<array{label: string, ok: bool}> */
@@ -311,6 +335,9 @@ function ks_requirements(string $target): array
     $checks = [['label' => 'PHP >= '.KASMIN_MIN_PHP.' ('.PHP_VERSION.')', 'ok' => version_compare(PHP_VERSION, KASMIN_MIN_PHP, '>=')]];
     foreach (['pdo_mysql', 'intl', 'mbstring', 'openssl', 'zip', 'gd', 'bcmath', 'fileinfo', 'tokenizer', 'xml', 'dom', 'xmlreader', 'ctype', 'json', 'iconv', 'zlib'] as $ext) {
         $checks[] = ['label' => 'PHP extension '.$ext, 'ok' => extension_loaded($ext)];
+    }
+    if (KASMIN_RELEASE_KEYS !== []) {
+        $checks[] = ['label' => 'PHP extension sodium (signature of the package)', 'ok' => ks_sodium_available()]; // package 10
     }
     $checks[] = ['label' => 'HTTPS downloads (curl or allow_url_fopen)', 'ok' => function_exists('curl_init') || (bool) ini_get('allow_url_fopen')];
     $parent = is_dir($target) ? $target : dirname($target);
@@ -322,11 +349,22 @@ function ks_requirements(string $target): array
 /**
  * $sha: the checksum itself (64 hexadecimal characters), a file or an HTTPS address of a .sha256 file. Without a checksum
  * nothing is installed (0.46.2): a package that cannot be checked could have been changed on its way.
+ *
+ * Package 10: once KASMIN_RELEASE_KEYS holds a public key, $signature (a .minisig file or its HTTPS address) must verify with one
+ * of them, and its trusted comment must name $name (the file name of the package; null: not checked, a local --source). A
+ * package without a signature is only installed with $allowUnsigned (the caller decides with ks_unsigned_allowed()).
  */
-function ks_download_and_verify(string $zipUrlOrFile, ?string $sha, string $tmpDir): string
+function ks_download_and_verify(string $zipUrlOrFile, ?string $sha, string $tmpDir, ?string $signature = null, ?string $name = null, bool $allowUnsigned = false): string
 {
     if ($sha === null || trim($sha) === '') {
         throw new RuntimeException('The package has no SHA-256 checksum, so it cannot be checked. Nothing was installed. / Das Paket hat keine SHA-256-Prüfsumme und kann nicht geprüft werden. Es wurde nichts installiert.');
+    }
+    $signed = KASMIN_RELEASE_KEYS !== [] && $signature !== null && trim($signature) !== '';
+    if (KASMIN_RELEASE_KEYS !== [] && ! $signed && ! $allowUnsigned) {
+        throw new RuntimeException('The package has no signature, so nobody can tell whether it comes from the Kasmin project. Nothing was installed. / Das Paket hat keine Signatur, daher lässt sich nicht prüfen, ob es vom Kasmin-Projekt stammt. Es wurde nichts installiert.');
+    }
+    if ($signed && ! ks_sodium_available()) {
+        throw new RuntimeException('The PHP extension sodium is missing, so the signature of the package cannot be checked. Ask your hoster to switch it on. Nothing was installed. / Die PHP-Erweiterung sodium fehlt, daher lässt sich die Signatur des Pakets nicht prüfen. Bitten Sie Ihren Hoster, sie einzuschalten. Es wurde nichts installiert.');
     }
     $file = $tmpDir.'/kasmin.zip';
     if (is_file($zipUrlOrFile)) {
@@ -341,8 +379,110 @@ function ks_download_and_verify(string $zipUrlOrFile, ?string $sha, string $tmpD
         @unlink($file);
         throw new RuntimeException('Checksum mismatch – the download is damaged or was manipulated. Nothing was installed.');
     }
+    if ($signed) {
+        try {
+            ks_minisign_verify($file, is_file((string) $signature) ? (string) file_get_contents((string) $signature) : ks_http_get((string) $signature, 30), $name);
+        } catch (Throwable $e) {
+            @unlink($file);
+            throw new RuntimeException('Signature invalid – '.$e->getMessage().'. The package does not come unchanged from the Kasmin project. Nothing was installed. / Signatur ungültig – das Paket stammt nicht unverändert vom Kasmin-Projekt. Es wurde nichts installiert.');
+        }
+    }
 
     return $file;
+}
+
+/** Package 10: whether the signatures can be checked (ext-sodium, part of PHP since 7.2, but some hosters switch it off). */
+function ks_sodium_available(): bool
+{
+    return function_exists('sodium_crypto_sign_verify_detached') && function_exists('sodium_crypto_generichash_init');
+}
+
+/**
+ * Package 10: whether the release $tag may be installed without a signature after the warning (--allow-unsigned, the box in the
+ * form): only a release older than KASMIN_SIGNED_SINCE – it was published before the releases were signed. A newer release
+ * without a signature, or a development build, is never installed: its signature may have been removed.
+ */
+function ks_unsigned_allowed(string $tag): bool
+{
+    if (KASMIN_RELEASE_KEYS === []) {
+        return true;
+    }
+
+    return KASMIN_SIGNED_SINCE !== '' && preg_match('/^v(\d+\.\d+\.\d+)$/', $tag, $m) === 1 && version_compare($m[1], KASMIN_SIGNED_SINCE, '<');
+}
+
+/**
+ * A minisign public key (the second line of minisign.pub): key id (as minisign prints it) and the Ed25519 key; null when it is none.
+ *
+ * @return array{id: string, key: string}|null
+ */
+function ks_minisign_key(string $encoded): ?array
+{
+    $raw = base64_decode(trim($encoded), true);
+    if ($raw === false || strlen($raw) !== 42 || substr($raw, 0, 2) !== 'Ed') {
+        return null;
+    }
+
+    return ['id' => strtoupper(bin2hex(strrev(substr($raw, 2, 8)))), 'key' => substr($raw, 10, 32)];
+}
+
+/**
+ * Package 10: verifies the minisign signature $text of $file (https://jedisct1.github.io/minisign/) with one of $keys (default
+ * KASMIN_RELEASE_KEYS) – the same check as App\Support\System\ReleaseSignature in Kasmin. "Ed" signs the file, "ED" its
+ * BLAKE2b-512 hash; the global signature covers the signature and the trusted comment, which must name "file:$name" when $name
+ * is given. Returns the key id; throws with the reason otherwise.
+ *
+ * @param  array<string, string>|null  $keys  key id => public key (base64, as in minisign.pub)
+ */
+function ks_minisign_verify(string $file, string $text, ?string $name = null, ?array $keys = null): string
+{
+    if (! ks_sodium_available()) {
+        throw new RuntimeException('the PHP extension sodium is missing');
+    }
+    $lines = preg_split('/\r?\n/', trim($text)) ?: [];
+    $signature = base64_decode(trim((string) ($lines[1] ?? '')), true);
+    $global = base64_decode(trim((string) ($lines[3] ?? '')), true);
+    if (count($lines) !== 4 || ! str_starts_with($lines[0], 'untrusted comment:') || ! str_starts_with($lines[2], 'trusted comment: ')
+        || $signature === false || strlen($signature) !== 74 || ! in_array(substr($signature, 0, 2), ['Ed', 'ED'], true) || $global === false || strlen($global) !== 64) {
+        throw new RuntimeException('the signature file is not a minisign signature');
+    }
+    $id = strtoupper(bin2hex(strrev(substr($signature, 2, 8))));
+    $key = null;
+    foreach ($keys ?? KASMIN_RELEASE_KEYS as $keyId => $encoded) {
+        $parsed = ks_minisign_key((string) $encoded);
+        if ($parsed !== null && $parsed['id'] === strtoupper((string) $keyId) && $parsed['id'] === $id) {
+            $key = $parsed['key'];
+        }
+    }
+    if ($key === null) {
+        throw new RuntimeException("the package was signed with an unknown key ({$id})");
+    }
+    if (substr($signature, 0, 2) === 'ED') {
+        $handle = @fopen($file, 'rb');
+        if ($handle === false) {
+            throw new RuntimeException('the package cannot be read');
+        }
+        $state = sodium_crypto_generichash_init('', SODIUM_CRYPTO_GENERICHASH_BYTES_MAX);
+        while (! feof($handle) && ($chunk = fread($handle, 1048576)) !== false) {
+            sodium_crypto_generichash_update($state, $chunk);
+        }
+        fclose($handle);
+        $message = sodium_crypto_generichash_final($state, SODIUM_CRYPTO_GENERICHASH_BYTES_MAX);
+    } else {
+        $message = (string) @file_get_contents($file);
+    }
+    $comment = substr($lines[2], strlen('trusted comment: '));
+    if (! sodium_crypto_sign_verify_detached(substr($signature, 10, 64), $message, $key)) {
+        throw new RuntimeException("the signature does not match the package (key {$id})");
+    }
+    if (! sodium_crypto_sign_verify_detached($global, substr($signature, 10, 64).$comment, $key)) {
+        throw new RuntimeException("the trusted comment of the signature was changed (key {$id})");
+    }
+    if ($name !== null && ! in_array('file:'.$name, preg_split('/\s+/', $comment) ?: [], true)) {
+        throw new RuntimeException("the signature belongs to another package (key {$id})");
+    }
+
+    return $id;
 }
 
 /**
@@ -613,8 +753,10 @@ function ks_write_env(string $target, array $db, string $appUrl, ?array $mail = 
  * @param  array<string, string>|null  $mail
  * @param  list<string>  $keep
  * @param  ?string  $address  the database server is tested at this address (ks_test_database())
+ * @param  ?string  $signature  package 10: the .minisig of the package (ks_download_and_verify()); $name the file name it must name
  */
-function ks_install(string $source, ?string $sha, string $target, array $db, string $appUrl, ?array $mail = null, bool $testMail = true, array $keep = [], ?string $address = null): string
+function ks_install(string $source, ?string $sha, string $target, array $db, string $appUrl, ?array $mail = null, bool $testMail = true, array $keep = [], ?string $address = null,
+    ?string $signature = null, ?string $name = null, bool $allowUnsigned = false): string
 {
     // Before the database is asked or anything downloaded (ks_write_env() checks all values again).
     ks_check_env_values(array_combine(KASMIN_ENTERED_ENV, [$appUrl, $db['driver'], $db['host'], $db['port'], $db['name'], $db['user'], $db['password']]) + ($mail === null ? [] : ks_mail_env($mail)));
@@ -635,7 +777,7 @@ function ks_install(string $source, ?string $sha, string $target, array $db, str
         if ($mail !== null && $testMail) {
             ks_smtp_test($mail);
         }
-        $zip = ks_download_and_verify($source, $sha, $work);
+        $zip = ks_download_and_verify($source, $sha, $work, $signature, $name, $allowUnsigned);
         ks_extract($zip, $target, $work.'/unpack', $keep);
 
         return ks_write_env($target, $db, $appUrl, $mail);
@@ -1000,8 +1142,8 @@ function ks_mark_database_checked(array &$session, int $window, ?int $now = null
  * The release to install: the one with the tag $tag, or the newest one with a package when $tag is empty (5B: the form in the
  * 60 minutes after the upload offers "the newest version" until the database has been checked and the list is known).
  *
- * @param  list<array{tag: string, name: string, date: string, url: string, zip: ?string, sha: ?string}>  $list
- * @return array{tag: string, name: string, date: string, url: string, zip: string, sha: ?string}|null
+ * @param  list<array{tag: string, name: string, date: string, url: string, zip: ?string, sha: ?string, sig: ?string}>  $list
+ * @return array{tag: string, name: string, date: string, url: string, zip: string, sha: ?string, sig: ?string}|null
  */
 function ks_pick_release(array $list, string $tag): ?array
 {
@@ -1454,7 +1596,7 @@ if (defined('KASMIN_SETUP_FUNCTIONS_ONLY')) {
 // ---------------------------------------------------------------------------------------------------------------
 
 if (PHP_SAPI === 'cli') {
-    $o = getopt('', ['target:', 'release:', 'branch:', 'source:', 'sha256:', 'db-driver:', 'db-host:', 'db-port:', 'db-name:', 'db-user:', 'db-password:', 'app-url:', 'list', 'list-branches',
+    $o = getopt('', ['target:', 'release:', 'branch:', 'source:', 'sha256:', 'signature:', 'allow-unsigned', 'db-driver:', 'db-host:', 'db-port:', 'db-name:', 'db-user:', 'db-password:', 'app-url:', 'list', 'list-branches',
         'smtp-host:', 'smtp-port:', 'smtp-encryption:', 'smtp-username:', 'smtp-password:', 'mail-from:', 'mail-from-name:', 'admin-email:', 'skip-mail-test']);
     try {
         if (isset($o['list']) || isset($o['list-branches'])) {
@@ -1474,9 +1616,14 @@ if (PHP_SAPI === 'cli') {
             }
         }
         $sha = isset($o['sha256']) ? (string) $o['sha256'] : null; // a file, an HTTPS address or the checksum itself
+        $signature = isset($o['signature']) ? (string) $o['signature'] : null; // package 10: a .minisig file or its HTTPS address
+        $name = null; // the file name the signature must name; not checked for a local package
+        $allowUnsigned = false;
         if (isset($o['source'])) {
             $source = (string) $o['source'];
             $sha ??= is_file($source.'.sha256') ? $source.'.sha256' : null;
+            $signature ??= is_file($source.'.minisig') ? $source.'.minisig' : null;
+            $allowUnsigned = isset($o['allow-unsigned']); // a package of your own (the CI builds one)
         } else {
             $wanted = isset($o['branch']) ? 'dev-'.preg_replace('/[^A-Za-z0-9._-]/', '-', (string) $o['branch']) : (string) ($o['release'] ?? '');
             $list = ks_release_list(isset($o['branch']));
@@ -1484,7 +1631,13 @@ if (PHP_SAPI === 'cli') {
             if ($release === null || $release['zip'] === null) {
                 throw new RuntimeException('Release not found: '.($wanted ?: 'latest'));
             }
-            [$source, $sha] = [$release['zip'], $release['sha']];
+            [$source, $sha, $signature] = [$release['zip'], $release['sha'], $release['sig']];
+            $name = ks_package_name($release['tag']);
+            $allowUnsigned = isset($o['allow-unsigned']) && ks_unsigned_allowed($release['tag']);
+        }
+        if (KASMIN_RELEASE_KEYS !== [] && $signature === null) {
+            fwrite(STDERR, $allowUnsigned ? "Warning: the package has no signature – it is installed without proof that it comes unchanged from the Kasmin project.\n"
+                : 'The package has no signature. Only a local package (--source) or a release older than '.(KASMIN_SIGNED_SINCE ?: 'the first signed one')." can be installed without one, with --allow-unsigned.\n");
         }
         $db = [
             'driver' => (string) ($o['db-driver'] ?? 'mariadb'), 'host' => (string) ($o['db-host'] ?? '127.0.0.1'),
@@ -1495,7 +1648,7 @@ if (PHP_SAPI === 'cli') {
         // 02b: the mail server is optional here; /install asks for it otherwise.
         $mail = ks_mail_settings(['host' => $o['smtp-host'] ?? '', 'port' => $o['smtp-port'] ?? '', 'encryption' => $o['smtp-encryption'] ?? '', 'username' => $o['smtp-username'] ?? '',
             'password' => $o['smtp-password'] ?? '', 'from_address' => $o['mail-from'] ?? '', 'from_name' => $o['mail-from-name'] ?? '', 'admin_email' => $o['admin-email'] ?? '']);
-        $token = ks_install($source, $sha, $target, $db, $appUrl, $mail, ! isset($o['skip-mail-test']));
+        $token = ks_install($source, $sha, $target, $db, $appUrl, $mail, ! isset($o['skip-mail-test']), signature: $signature, name: $name, allowUnsigned: $allowUnsigned);
         if ($mail !== null) {
             echo isset($o['skip-mail-test']) ? "Mail server stored without the test.\n" : "Test mail sent to {$mail['admin_email']}.\n";
         }
@@ -1617,7 +1770,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
             $mail = ks_mail_settings(['host' => $_POST['smtp_host'] ?? '', 'port' => $_POST['smtp_port'] ?? '', 'encryption' => $_POST['smtp_encryption'] ?? '', 'username' => $_POST['smtp_username'] ?? '',
                 'password' => $_POST['smtp_password'] ?? '', 'from_address' => $_POST['mail_from_address'] ?? '', 'from_name' => $_POST['mail_from_name'] ?? '', 'admin_email' => $_POST['admin_email'] ?? '']);
             $mailTest = $mail === null ? null : (empty($_POST['mail_skip_test']) ? 'passed' : 'skipped');
-            $token = ks_install($release['zip'], $release['sha'], $target, $db, $appUrl, $mail, $mailTest === 'passed', [basename(__FILE__)], $address);
+            // Package 10: a release without a signature only after the warning in the form, and only one from before the signatures.
+            $token = ks_install($release['zip'], $release['sha'], $target, $db, $appUrl, $mail, $mailTest === 'passed', [basename(__FILE__)], $address,
+                $release['sig'], ks_package_name($release['tag']), ! empty($_POST['allow_unsigned']) && ks_unsigned_allowed($release['tag']));
             // 02f: the script and its code file go (the .htaccess of Kasmin no longer lets anybody call them anyway), and so does
             // the session of the script; the token goes to /install in a POST request, never in an address.
             $left = ks_cleanup(__DIR__, __FILE__);
@@ -1728,7 +1883,7 @@ $checks = ks_requirements($target);
                     <option value="" data-newest><?= $development ? $t('Neuester Branch', 'Newest branch') : $t('Neueste Version', 'Newest version') ?></option>
                 <?php } ?>
                 <?php foreach ($releases as $r) { ?>
-                    <option value="<?= $h($r['tag']) ?>" <?= ($_POST['release'] ?? '') === $r['tag'] ? 'selected' : '' ?>><?= $h($r['name']) ?> (<?= $h($r['date']) ?>)</option>
+                    <option value="<?= $h($r['tag']) ?>" <?= ($_POST['release'] ?? '') === $r['tag'] ? 'selected' : '' ?>><?= $h($r['name']) ?> (<?= $h($r['date']) ?>)<?= KASMIN_RELEASE_KEYS !== [] && $r['sig'] === null ? ' – '.$t('nicht signiert', 'not signed') : '' ?></option>
                 <?php } ?>
             </select>
             <?php if ($releases === [] && ! $unlocked) { ?>
@@ -1737,6 +1892,12 @@ $checks = ks_requirements($target);
             <small><?php foreach (array_slice($releases, 0, KASMIN_MAX_RELEASES) as $r) { ?><a href="<?= $h($r['url']) ?>" target="_blank" rel="noopener"><?= $h($r['name']) ?></a> · <?php } ?><?= $t('Änderungen ansehen', 'view changes') ?></small>
             <?php } ?>
 
+            <?php if (KASMIN_RELEASE_KEYS !== [] && array_filter($releases, fn ($r) => $r['sig'] === null && ks_unsigned_allowed($r['tag'])) !== []) { // package 10?>
+                <div class="row" style="margin-top:.5rem" data-allow-unsigned>
+                    <input type="checkbox" id="unsigned" name="allow_unsigned" value="1" <?= ! empty($_POST['allow_unsigned']) ? 'checked' : '' ?>>
+                    <label for="unsigned" style="margin:0;font-weight:400"><?= $t('Eine ältere Version ohne Signatur trotzdem installieren: Ihre Herkunft lässt sich nicht prüfen (nur die Prüfsumme). Neuere Versionen sind signiert.', 'Install an older version without a signature anyway: where it comes from cannot be checked (only the checksum). Newer versions are signed.') ?></label>
+                </div>
+            <?php } ?>
             <p><small><?= $t('Kasmin wird in diesen Ordner entpackt:', 'Kasmin is unpacked into this folder:') ?> <code><?= $h($target) ?></code>. <?= $t('Seine .htaccess leitet jede Anfrage an den Unterordner public/ weiter; in keiner Adresse steht „/public“.', 'Its .htaccess passes every request to the subfolder public/; no address contains "/public".') ?></small></p>
 
             <?php // After an error the form keeps what was entered (02b: the test of the mail server may fail) – never a password.

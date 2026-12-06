@@ -25,6 +25,10 @@ request to `main` → tag, see [versioning.md](versioning.md)) the workflows rea
 "Others" are *Deploy demo instances* (`deploy-demo.yml`) and *Update develop after a release*
 (`update-develop.yml`); both start when *Release packages* has finished a tag.
 
+Every published Docker image (not those of pull requests) is signed with cosign in the job *Docker image*, and every package of
+*Release packages* with minisign in the environment *release*; the job *Installer* installs its own unsigned package with
+`--allow-unsigned` ([Signing releases](signing.md)).
+
 ```
   feature/x ──push──► (no CI run of its own)
       │

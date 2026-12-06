@@ -28,6 +28,7 @@ return [
         'how' => 'Ablauf: Voraussetzungen prüfen, Paket laden und Prüfsumme prüfen, Datenbank und Dateien sichern, Dateien ersetzen (bei Fehler zurück), danach Datenbank aktualisieren.',
         'precheck_failed' => 'Der Server erfüllt die Voraussetzungen der neuen Version nicht – siehe Liste.', 'up_to_date' => 'Kasmin ist aktuell.',
         'checksum' => 'Prüfsumme falsch – das Paket wurde nicht installiert.', 'rolled_back' => 'Fehler beim Ersetzen der Dateien, alter Stand wiederhergestellt: :error',
+        'signature' => 'Signatur ungültig – das Paket wurde nicht installiert: :reason.',
         'docker' => 'Diese Installation läuft in Docker. Bitte aktualisieren Sie das Container-Image (z. B. ghcr.io/kasmin-org/kasmin:latest) statt einer Aktualisierung im laufenden Container.',
         'done' => 'Kasmin :version ist installiert.', 'back' => 'Zurück zum Systemstatus',
         'newest' => 'neueste', 'choose' => 'Eine neuere Version ist verfügbar|:count neuere Versionen sind verfügbar – aktualisieren auf', 'choose_hint' => 'Sie können direkt auf jede davon gehen; die Versionen dazwischen müssen nicht zuerst installiert werden. Kasmin geht nur vorwärts – eine ältere Version lässt sich nicht wieder installieren.',
@@ -104,6 +105,23 @@ return [
         'notification_title' => 'Dateien von Kasmin sind herunterladbar',
         // 02f: Die Domain zeigt normalerweise auf den Ordner von Kasmin; dann liefert nur ein Webserver, der .htaccess nicht beachtet, diese Dateien aus.
         'ignored' => 'Der Webserver liefert Dateien aus, die nie öffentlich sein dürfen: :files. Er beachtet die .htaccess-Dateien von Kasmin nicht (zum Beispiel nginx, oder Apache mit „AllowOverride None“), die jede Anfrage an den Ordner public/ weitergeben und alles andere abweisen. Jede Person kann den Schlüssel der Installation und das Passwort der Datenbank lesen. Tun Sie jetzt eines davon: Stellen Sie die Domain in der Verwaltung Ihres Hostings auf den Ordner public/ von Kasmin, oder übernehmen Sie – auf einem eigenen Server mit nginx – die Regeln aus der Dokumentation (Typische Probleme bei der Installation → Server, die .htaccess nicht beachten). Legen Sie danach bei Ihrem Hoster ein neues Passwort für die Datenbank an und tragen Sie es in die Datei .env ein.',
+    ],
+    // Paket 10: Signaturen der Release-Pakete (ReleaseSignature).
+    'signature' => [
+        'label' => 'Signatur der Updates',
+        'no_key' => 'noch nicht geprüft: Diese Version hat noch keinen öffentlichen Schlüssel für die Signaturen der Release-Pakete. Ein Update prüft nur die SHA-256-Prüfsumme des Pakets (sie findet beschädigte Downloads, aber kein ausgetauschtes Paket).',
+        'on' => 'an: Ein Update installiert ein Paket nur, wenn seine Signatur zum öffentlichen Schlüssel von Kasmin passt (Schlüssel :ids), zusätzlich zur SHA-256-Prüfsumme.',
+        'bad_key' => 'Der öffentliche Schlüssel :ids in config/kasmin.php ist kein gültiger minisign-Schlüssel oder passt nicht zu seiner Schlüssel-ID: Es lässt sich kein Update installieren. Spielen Sie die Dateien dieser Version neu ein.',
+        'no_sodium' => 'Die PHP-Erweiterung sodium fehlt: Kasmin kann die Signatur eines Release-Pakets nicht prüfen, daher lässt sich kein Update installieren. Bitten Sie Ihren Hoster, sodium einzuschalten (Teil jedes PHP seit 7.2).',
+        'failed' => [
+            'format' => 'die Signaturdatei ist keine minisign-Signatur',
+            'unknown_key' => 'das Paket wurde mit einem Schlüssel signiert, den Kasmin nicht kennt (Schlüssel :id)',
+            'invalid' => 'die Signatur passt nicht zum Paket (Schlüssel :id): das Paket wurde nach dem Signieren verändert',
+            'comment' => 'der vertrauenswürdige Kommentar der Signatur wurde verändert (Schlüssel :id)',
+            'file' => 'die Signatur gehört zu einem anderen Paket (Schlüssel :id)',
+            'no_sodium' => 'die PHP-Erweiterung sodium fehlt, daher lässt sich die Signatur nicht prüfen',
+            'download' => 'die Signatur konnte nicht geladen werden',
+        ],
     ],
     'opcache' => [
         'off' => 'aus: PHP übersetzt jede Datei bei jedem Aufruf. Bitten Sie Ihr Hosting, ihn einzuschalten – Seiten werden schneller.',

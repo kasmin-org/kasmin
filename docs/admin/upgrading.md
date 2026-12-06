@@ -79,6 +79,50 @@ and once more before the database is upgraded. The system status shows OPcache: 
 An update empties it.* If the hoster has switched `opcache_reset()` off, the status says so; then ask the hoster to
 restart PHP after an update if errors appear.
 
+### Signature of the packages
+
+Every release package of Kasmin is **signed** by the release workflow of the project (minisign, Ed25519). The update checks two
+things before it backs up anything or replaces a file:
+
+```text
+download kasmin-v1.2.0.zip
+  1. SHA-256 checksum (kasmin-v1.2.0.zip.sha256)  -> finds a damaged download
+  2. signature        (kasmin-v1.2.0.zip.minisig) -> must verify with the public key built into
+                                                     your installed version: only the project
+                                                     can sign, a replaced package is refused
+backup, replace the files ...
+```
+
+The public key comes with the code of Kasmin, not from GitHub: whoever replaced a package on GitHub cannot replace the key in
+your installation. The signature also names the file it is for, so the package of another version is refused as well.
+
+**The system status** shows the line *Signature of updates*:
+
+- *not checked yet* (info): your version has no public key yet – the versions before the first signed release. The update
+  checks the checksum only, as before. Nothing to do; the line turns green with the first version that has the key.
+- *on* (green), with the id of the key: every update is checked.
+- red, *the PHP extension sodium is missing*: Kasmin cannot check signatures, so **no update can be installed**. sodium is
+  part of every PHP since 7.2, but some hosters switch it off – ask yours to switch it on (often a checkbox in the PHP
+  settings of the control panel).
+- red, *the public key … is not valid*: the files of Kasmin were changed. Install the files of your version again.
+
+**When the update refuses a package**, it stops with *Signature invalid – the package was not installed:* and the reason. Your
+installation stays as it was, and the audit log has the entry `system.update_signature_failed` (version, reason, key id); the
+automatic update mails the message to the administrators.
+
+| Reason | What it means | What to do |
+| --- | --- | --- |
+| the signature does not match the package | the package was changed after it was signed (or the download broke in a way the checksum missed) | try again later; if it stays, do not install it and tell the project (security advisory on GitHub) |
+| signed with a key Kasmin does not know | the package was signed with another key – after a change of the key, or by somebody else | update to the version in between first (the update page offers every newer version); otherwise tell the project |
+| the signature belongs to another package | a signature of another version was put next to this package | as above: do not install it, tell the project |
+| the trusted comment was changed | the signature file was edited | as above |
+| the signature could not be downloaded | GitHub did not answer, or the release has no `.minisig` | try again later; a new release without a signature is not offered at all |
+
+You can check a package by hand as well: `php artisan kasmin:release:verify kasmin-v1.2.0.zip` (the file
+`kasmin-v1.2.0.zip.minisig` next to it), or with minisign itself – see
+[Signing releases](../development/signing.md#verify-a-package-by-hand). The Docker image is signed differently (cosign):
+[Docker → Verify the image](docker.md#verify-the-image).
+
 ## Automatic updates
 
 *Administration → Global settings → Automatic updates* (administrators, not in Docker; **on by default**, can be switched off): a new version is installed by

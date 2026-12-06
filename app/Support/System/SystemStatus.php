@@ -122,6 +122,12 @@ class SystemStatus
                 ? __('system.opcache.on', ['seconds' => $opcache['revalidate_freq']]) : __('system.opcache.no_check'))
                 .' '.__(Opcache::available() ? 'system.opcache.reset' : 'system.opcache.no_reset'),
         ];
+        // Package 10: whether the self-update checks the signature of a package (once this version has a public key). Not in
+        // Docker: the image is updated there, not the files (its signature: cosign, docs/admin/docker.md).
+        if (app(Updater::class)->available()) {
+            $signature = ReleaseSignature::status();
+            $checks[] = ['key' => 'release_signature', 'label' => __('system.signature.label'), 'status' => $signature['status'], 'detail' => $signature['text'], 'url' => self::docsUrl('admin/upgrading')];
+        }
         $last = $this->lastSchedulerRun();
         $checks[] = [
             'key' => 'cron', 'label' => __('system.status.cron'), 'status' => $this->cronMissing() ? 'error' : 'ok',

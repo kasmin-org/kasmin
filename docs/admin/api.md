@@ -1126,6 +1126,28 @@ Audit log  05.12.2027 10:14  MCP token "Assistant" (for Ada Admin)  invoice.pdf_
            details: number 2027-0042, channel mcp
 ```
 
+**Also in the admin interface (91B, since 0.65).** The same downloads in the admin interface are logged with the **same
+actions** and `channel` `admin`, the logged-in person as the actor – so the audit log answers "who had the invoice 2027-0042?"
+for every way, not only for tokens:
+
+| Download in the admin interface | Action | Details |
+|---|---|---|
+| *Invoices → PDF* | `invoice.pdf_downloaded` | number |
+| *Invoice archive → PDF* | `invoice_archive.downloaded` (as before) | number |
+| a document of an event, by somebody who has the event in the administration | `event.document_downloaded` | event, title |
+| *To print → Download PDF* (up to 40 letters at once) | `letters.pdf_downloaded` | number of letters, part 1 |
+| the PDF of letters or labels from the background | `letters.pdf_downloaded` / `labels.pdf_downloaded` | job, pages |
+| address labels at once (letters, a group, people) | `labels.printed` (as before) | number of addresses, layout |
+
+```text
+Audit log  05.12.2027 10:20  Ada Admin  invoice.pdf_downloaded  Invoice 2027-0042
+           details: number 2027-0042, channel admin
+```
+
+Not logged: a document of an event downloaded from the **public page** of the event (it is public) and documents and invoices
+that participants and legal guardians fetch in the **portal** – that is their own data (the portal logs the invoice as
+`invoice.downloaded` as before). No name, address or amount is written, as for REST and MCP.
+
 | File | Tool | REST | Scopes |
 |---|---|---|---|
 | Document of an event | `download_event_document` | `GET /event-documents/{id}/download` | `events:read` |

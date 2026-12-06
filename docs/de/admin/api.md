@@ -1171,6 +1171,29 @@ Audit-Protokoll  05.12.2027 10:14  MCP-Token „Assistent“ (für Ada Admin)  i
                  Details: Nummer 2027-0042, Kanal mcp
 ```
 
+**Auch in der Verwaltung (91B, ab 0.65).** Dieselben Downloads in der Verwaltung werden mit **denselben Aktionen** und `channel`
+`admin` protokolliert, mit der angemeldeten Person als Akteur – so beantwortet das Protokoll „Wer hatte die Rechnung 2027-0042?“
+für jeden Weg, nicht nur für Tokens:
+
+| Download in der Verwaltung | Aktion | Details |
+|---|---|---|
+| *Rechnungen → PDF* | `invoice.pdf_downloaded` | Nummer |
+| *Rechnungsarchiv → PDF* | `invoice_archive.downloaded` (wie bisher) | Nummer |
+| ein Dokument einer Veranstaltung, von jemandem, der die Veranstaltung in der Verwaltung hat | `event.document_downloaded` | Veranstaltung, Titel |
+| *Zu drucken → PDF herunterladen* (bis 40 Briefe sofort) | `letters.pdf_downloaded` | Zahl der Briefe, Teil 1 |
+| das PDF der Briefe oder Etiketten aus dem Hintergrund | `letters.pdf_downloaded` / `labels.pdf_downloaded` | Auftrag, Seiten |
+| Adressetiketten sofort (Briefe, eine Gruppe, Personen) | `labels.printed` (wie bisher) | Zahl der Adressen, Format |
+
+```text
+Audit-Protokoll  05.12.2027 10:20  Ada Admin  invoice.pdf_downloaded  Rechnung 2027-0042
+                 Details: Nummer 2027-0042, Kanal admin
+```
+
+Nicht protokolliert: ein Dokument einer Veranstaltung, das jemand von der **öffentlichen Seite** der Veranstaltung lädt (es ist
+öffentlich), und Dokumente und Rechnungen, die Teilnehmende und Erziehungsberechtigte im **Portal** holen – das sind ihre eigenen
+Daten (das Portal protokolliert die Rechnung wie bisher als `invoice.downloaded`). Namen, Adressen und Beträge werden nicht
+geschrieben, wie bei REST und MCP.
+
 | Datei | Tool | REST | Berechtigungen |
 |---|---|---|---|
 | Dokument einer Veranstaltung | `download_event_document` | `GET /event-documents/{id}/download` | `events:read` |

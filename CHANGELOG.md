@@ -12,6 +12,10 @@ Security, installation, audit log and documentation (package 13).
 
 ### Added
 
+- **Downloads in the admin interface are in the audit log, too (91B).** The PDF of an invoice, a document of an event and the
+  letters PDF (at once and from the background, also labels) were logged only over REST and MCP (15B). The admin interface now
+  writes the same actions with `channel` `admin` – without name, address or amount
+  ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
 - **Set-up script: at most 10 tests of the database in 5 minutes without the access code (86B).** In the 60 minutes after the
   upload the page tests a local database without the code; a stranger could try passwords of the local database server through
   it. Each address now gets 10 tests within 5 minutes (sliding window, counted in `kasmin-setup-dbtests.php` next to the script

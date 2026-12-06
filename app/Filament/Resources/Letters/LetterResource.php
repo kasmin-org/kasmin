@@ -10,6 +10,7 @@ use App\Models\Person;
 use App\Models\PrintJob;
 use App\Support\Auth\Permissions;
 use App\Support\LocalTime;
+use App\Support\Audit\Audit;
 use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
 use App\Support\Mail\PrintJobs;
@@ -135,6 +136,8 @@ class LetterResource extends Resource
             $person = auth()->user();
             app(Letters::class)->markPrinted($printable->pluck('id')->map(fn ($id) => (int) $id)->values()->all(), $person instanceof Person ? $person : null);
         }
+        // 91B: in the admin interface as over REST and MCP (15B) – the number of letters, no address.
+        Audit::record('letters.pdf_downloaded', null, null, ['letters' => $letters->count(), 'part' => 1, 'channel' => 'admin']);
         $skipped = $letters->count() - $printable->count();
         if ($skipped > 0) {
             Notification::make()->title(trans_choice('letters.without_address', $skipped, ['count' => $skipped]))->warning()->send();

@@ -21,6 +21,8 @@ class InvoicePdfController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof Person && $user->canViewFinance(), 403);
+        // 91B: in the admin interface as over REST and MCP (15B) – the number only, no name, address or amount.
+        Audit::record('invoice.pdf_downloaded', $invoice, null, ['number' => $invoice->number, 'channel' => 'admin']);
 
         return $this->pdf($invoice);
     }
@@ -41,7 +43,7 @@ class InvoicePdfController extends Controller
         $user = $request->user();
         abort_unless($user instanceof Person && $user->canViewFinance(), 403);
         abort_unless($archived->pdf_path !== null && Storage::disk('local')->exists($archived->pdf_path), 404);
-        Audit::record('invoice_archive.downloaded', null, null, ['number' => $archived->number]);
+        Audit::record('invoice_archive.downloaded', null, null, ['number' => $archived->number, 'channel' => 'admin']);
 
         return response((string) Storage::disk('local')->get($archived->pdf_path), 200, [
             'Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',

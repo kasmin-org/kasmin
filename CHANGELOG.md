@@ -69,6 +69,13 @@ Security, installation, audit log and documentation (package 13).
 
 ### Documentation
 
+- **New section "Data migration and import" / "Datenmigration / Import" (Felix, 06.12.2026).** `docs/data-migration/` (de/en)
+  bundles every way of taking data over: an overview with a table and a decision diagram (import wizard, Webling, invoices of
+  the system used before, AI assistant, REST API, command line), **Import with an AI assistant** – step by step with local files
+  and Excel tables, a complete example prompt, the token only linked ([api.md → API tokens](docs/admin/api.md#api-tokens)) – and
+  **Taking over from Webling** (read-only key, fields, groups, repeated imports over the Webling id, one direction, started by
+  hand). `docs/admin/migrate-with-ai.md` moved to `docs/data-migration/with-ai.md`; `import.md` stays the reference of the
+  wizard and points to the section ([overview](docs/data-migration/overview.md)).
 - **"Year since birth": the different ranges are marked clearly (89A).** Without a birth date the portal and the admin
   interface offer the last 100 years, the REST API and MCP accept every year from 1900 (old data of an import) – now a box with
   a table and an example in [forms.md](docs/admin/forms.md#year-since-birth).

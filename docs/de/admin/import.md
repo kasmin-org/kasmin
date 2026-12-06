@@ -13,6 +13,10 @@ aus **Webling**, über die REST-API oder durch einen KI-Assistenten (MCP). Jeder
 
 Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 
+> Alle Wege, Daten zu übernehmen – dieser Assistent, Webling, ein KI-Assistent mit Ihren eigenen Dateien, die REST-API und die
+> Rechnungen aus dem bisherigen System –, vergleicht die Rubrik [Datenmigration / Import](../data-migration/overview.md). Diese
+> Seite ist das Nachschlagewerk zum Import von Personen: der Assistent, die Felder und wie Familien erkannt werden.
+
 ## Import-Assistent
 
 *Personen → Personen importieren*:
@@ -192,19 +196,13 @@ Geschwisterrabatt), Sam wird Notfallkontakt beider. Ohne Familie oder in einer a
 
 ## Webling
 
-Der Assistent und die Kommandozeile lesen Mitglieder und ihre Mitgliedergruppen über die Webling-API. Die Gruppen werden zu
-Gruppen in Kasmin. Weil sich die Felder in Webling von Organisation zu Organisation unterscheiden, ordnen Sie eigene Felder (z. B. die Namen
-der Erziehungsberechtigten) in Schritt 2 zu.
+Der Assistent liest Mitglieder und ihre Mitgliedergruppen direkt über die Webling-API (Quelle *Webling* in Schritt 1, ein
+API-Schlüssel nur mit Leserecht, wird nicht gespeichert). Die Gruppen werden zu Gruppen in Kasmin; ein erneuter Import
+aktualisiert über die Webling-ID; in Webling wird nichts zurückgeschrieben. Alles dazu – der Schlüssel, die Felder, die Gruppen,
+wiederholte Importe, die Kommandozeile und die Grenzen – steht unter [Aus Webling übernehmen](../data-migration/webling.md).
 
-```
-KASMIN_WEBLING_KEY=… php artisan kasmin:import:people --webling=https://example.webling.eu [--mapping=fields.json] [--import]
-php artisan kasmin:import:people members.csv --source=old-list [--import]
-```
-
-Ohne `--import` zeigt der Befehl nur den Probelauf. `fields.json` ordnet Kasmin-Felder den Feldern in Webling zu, z. B.
-`{"first_name": "Vorname", "last_name": "Name", "guardian1_name": "Erziehungsberechtigte/r 1"}`.
-
-Siehe auch [Mit einem KI-Assistenten umsteigen](migrate-with-ai.md).
+Für eigene Dateien, die nicht zum Assistenten passen (mehrere Tabellen, Werte zum Übersetzen), siehe
+[Import mit einem KI-Assistenten](../data-migration/with-ai.md).
 
 ## Rechnungen aus dem bisherigen System
 

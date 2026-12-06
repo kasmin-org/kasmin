@@ -53,5 +53,5 @@ Kasmin runs on ordinary web hosting without a command line, or in Docker. It is 
 3. **Set up** the first membership type and group, a member, an event and a registration form ([First
    setup](first-setup.md)).
 
-Then continue with what you need: [importing people](../admin/import.md), [invoices](../admin/invoices.md),
+Then continue with what you need: [taking your data over](../data-migration/overview.md) (import of people, Webling, AI assistant), [invoices](../admin/invoices.md),
 [mail templates](../admin/mail.md), [roles for your team](../admin/roles.md).

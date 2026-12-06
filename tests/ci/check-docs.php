@@ -7,7 +7,7 @@
  *    of the repository; a link to a heading (#anchor) of a Markdown file points to a heading that exists there (the
  *    anchors GitHub gives headings) or to an HTML anchor (id="…", name="…"). Links with a scheme (https:, mailto: …)
  *    are not followed: no internet.
- * 2. Languages: every page of docs/admin, docs/getting-started and docs/portal has its German counterpart in docs/de/…
+ * 2. Languages: every page of docs/admin, docs/data-migration, docs/getting-started and docs/portal has its German counterpart in docs/de/…
  *    and the other way round; the German page starts with its title and has the same number of "## " sections (the rule
  *    of DocsGermanTest). Other pages under docs/ without a counterpart are only a warning: that is not a rule.
  * 3. Help pages: every page the admin interface and the portal link to (app/Support/System/Docs.php) exists in both
@@ -19,7 +19,7 @@
  */
 
 /** The sections of the documentation that must exist in English and German (rule 2, as DocsGermanTest). */
-const DOCS_BOTH_LANGUAGES = ['admin', 'getting-started', 'portal'];
+const DOCS_BOTH_LANGUAGES = ['admin', 'data-migration', 'getting-started', 'portal'];
 
 $root = rtrim(realpath($argv[1] ?? dirname(__DIR__, 2)) ?: '.', '/');
 $github = getenv('GITHUB_ACTIONS') === 'true';

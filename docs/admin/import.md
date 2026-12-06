@@ -13,6 +13,10 @@ file, from **Webling**, via the REST API or through an AI assistant (MCP). Every
 
 Health and safety data are not imported this way.
 
+> All ways of taking data over – this wizard, Webling, an AI assistant with your own files, the REST API and the invoices of
+> the system used before – are compared in the section [Data migration and import](../data-migration/overview.md). This page
+> is the reference of the import of people: the wizard, the fields and how families are recognised.
+
 ## Import wizard
 
 *People → Import people*:
@@ -181,19 +185,13 @@ of the row counts.
 
 ## Webling
 
-The wizard and the command line read members and their member groups through the Webling API. The groups become
-Kasmin groups. Because Webling fields differ between organisations, assign custom fields (e.g. the legal guardians'
-names) in step 2.
+The wizard reads members and their member groups directly through the Webling API (source *Webling* in step 1, an API key with
+read permission only, not stored). The groups become Kasmin groups; importing again updates over the Webling member id; nothing
+is written back to Webling. Everything about it – the key, the fields, the groups, repeated imports, the command line and the
+limits – is in [Taking over from Webling](../data-migration/webling.md).
 
-```
-KASMIN_WEBLING_KEY=… php artisan kasmin:import:people --webling=https://example.webling.eu [--mapping=fields.json] [--import]
-php artisan kasmin:import:people members.csv --source=old-list [--import]
-```
-
-Without `--import` the command only shows the dry run. `fields.json` assigns Kasmin fields to Webling fields, e.g.
-`{"first_name": "Vorname", "last_name": "Name", "guardian1_name": "Erziehungsberechtigte/r 1"}`.
-
-See also [Migrate with an AI assistant](migrate-with-ai.md).
+For files of your own that do not fit the wizard (several tables, values to translate) see
+[Import with an AI assistant](../data-migration/with-ai.md).
 
 ## Invoices from the system used before
 

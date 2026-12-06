@@ -56,5 +56,5 @@ Kasmin läuft auf gewöhnlichem Webhosting ohne Kommandozeile oder in Docker. Es
 3. **Einrichten**: erste Mitgliedsart und Gruppe, ein Mitglied, eine Veranstaltung und ein Anmeldeformular
    ([Ersteinrichtung](first-setup.md)).
 
-Danach weiter mit dem, was Sie brauchen: [Personen importieren](../admin/import.md), [Rechnungen](../admin/invoices.md),
+Danach weiter mit dem, was Sie brauchen: [Daten übernehmen](../data-migration/overview.md) (Import von Personen, Webling, KI-Assistent), [Rechnungen](../admin/invoices.md),
 [Mailvorlagen](../admin/mail.md), [Rollen für Ihr Team](../admin/roles.md).

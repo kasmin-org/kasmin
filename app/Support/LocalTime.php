@@ -143,6 +143,26 @@ final class LocalTime
         return self::local($time)?->toIso8601String();
     }
 
+    /**
+     * The same data with every point in time as iso() (answers of REST/MCP built from arrays: a Carbon would be written as
+     * UTC with "Z").
+     *
+     * @param  array<array-key, mixed>  $data
+     * @return array<array-key, mixed>
+     */
+    public static function isoAll(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if ($value instanceof DateTimeInterface) {
+                $data[$key] = self::iso($value);
+            } elseif (is_array($value)) {
+                $data[$key] = self::isoAll($value);
+            }
+        }
+
+        return $data;
+    }
+
     /** Whether a text of a point in time names its offset ("Z", "+02:00", "+0200", "UTC"). */
     public static function hasOffset(string $text): bool
     {

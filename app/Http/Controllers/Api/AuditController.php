@@ -42,6 +42,8 @@ class AuditController extends ApiController
             ->orderByDesc('id')->paginate($this->perPage(), ['id', 'occurred_at', 'actor_type', 'actor_id', 'action', 'category', 'subject_type', 'subject_id', 'meta']);
 
         $items = ApiContext::forAi() ? array_map(self::withoutLockReason(...), $page->items()) : $page->items();
+        // Package 11: the time with the offset of the time zone, as in every other answer (a model alone gives UTC with "Z").
+        $items = array_map(fn (AuditEvent $e) => [...$e->toArray(), 'occurred_at' => LocalTime::iso($e->occurred_at)], $items);
 
         return response()->json(['data' => $items, 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }

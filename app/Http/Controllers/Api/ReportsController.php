@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventRole;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\Reports\DashboardData;
 use App\Support\Reports\Statistics;
 use Illuminate\Http\JsonResponse;
@@ -102,7 +103,8 @@ class ReportsController extends ApiController
             $data['automations'] = $dashboard->automations();
         }
 
-        return response()->json(['data' => $data]);
+        // Package 11: points in time with the offset of the time zone, as in every other answer.
+        return response()->json(['data' => LocalTime::isoAll($data)]);
     }
 
     /** As on the page: the next event with participants, otherwise the next or the latest one. */

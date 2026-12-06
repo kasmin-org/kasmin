@@ -80,6 +80,8 @@ zone of the settings, which can now be changed at any time.
   retention of invoices used the day in UTC: east of UTC a receipt of today was refused after local midnight, west of UTC one
   of tomorrow was taken. Weekly digests go out on the local Monday; the mail about a new administrator login names the local
   time and time zone instead of UTC.
+- **REST/MCP: the audit log and the dashboard answer with the offset of the time zone** (`occurred_at`, `starts_at` and the
+  times of the to-dos were UTC with `Z`), as every other answer ([api.md](docs/admin/api.md#dates-and-times)).
 - **While an upgrade waits, the cron job runs only the release check and the automatic update.** Files of a new version
   uploaded by hand (or an update that broke off) let mails, reminders, automations and the other tasks write with the new code
   into the database of the old version: times in UTC into existing rows that the UTC conversion then moved by the offset once

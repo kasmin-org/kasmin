@@ -13,6 +13,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
+use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
 use App\Support\Finance\Billing;
 use App\Support\Install\Defaults;
@@ -228,5 +229,20 @@ class UtcTimesTest extends TestCase
         // Whoever turns 14 on the local day may log in from local midnight on.
         Settings::set('min_login_age', '14');
         $this->assertSame('2013-08-02', Logins::cutoff());
+    }
+
+    public function test_the_audit_log_and_the_dashboard_answer_with_the_offset_of_the_time_zone(): void
+    {
+        $this->zone('Europe/Vienna');
+        app(Defaults::class)->install('en');
+        $this->travelTo(Carbon::parse('2027-03-01 09:15:00', 'UTC'));
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $token = ApiToken::issue(self::loginAddress($person->id, 'owner@example.org'), 'test', ['audit:read', 'events:read'])['plain'];
+        Audit::record('test.done', null, null, null, 'system');
+        $this->event('2027-07-20 10:00', '2027-07-27 16:00');
+
+        $this->withToken($token)->getJson('/api/v1/audit?action=test.')->assertOk()->assertJsonPath('data.0.occurred_at', '2027-03-01T10:15:00+01:00');
+        $this->withToken($token)->getJson('/api/v1/dashboard')->assertOk()->assertJsonPath('data.events.0.starts_at', '2027-07-20T10:00:00+02:00');
     }
 }

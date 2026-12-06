@@ -43,8 +43,8 @@ Prefix of the tables and databases shared with other applications (package 14).
 ### Fixed
 
 - Raw SQL with table names (reports, journal print, deferrals, unclear payments, waiting lists, overlapping memberships) and
-  three released migrations (overlapping memberships, timestamps without ON UPDATE, the change to UTC) now work with a prefix
-  of the tables; without one they do exactly what they did before.
+  four released migrations (overlapping memberships, timestamps without ON UPDATE, the change to UTC, the merge of the logins)
+  now work with a prefix of the tables; without one they do exactly what they did before.
 
 ### Fixed (review before 0.66)
 

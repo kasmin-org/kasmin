@@ -88,7 +88,9 @@ class SchemaGuard
             if (! $this->migrator->repositoryExists()) {
                 return SchemaStatus::NotInstalled;
             }
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            UnreachableLog::report($e); // 85B: the reason in the error log, at most every 10 minutes, without host or user
+
             return SchemaStatus::Unreachable;
         }
 

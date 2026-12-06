@@ -322,3 +322,32 @@ Was tun: Meist ist es eine kurze Störung des Hostings – ein paar Minuten wart
 Hostings, ob der Datenbankserver läuft und die Datenbank noch besteht, und vergleichen Sie die Daten mit der Datei `.env` im
 Ordner von Kasmin (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`; per FTP lesen und ändern). Ein im
 Kundenmenü geändertes Passwort muss auch in `.env` geändert werden.
+
+**Der Grund im Fehlerprotokoll (85B, ab 0.65).** Die Seite nennt absichtlich keinen Grund – wer die Seite besucht, muss nicht
+wissen, ob das Passwort oder der Server falsch ist. Kasmin schreibt den Grund ins **Fehlerprotokoll**
+(`storage/logs/laravel-<Datum>.log`, per FTP im Ordner von Kasmin lesbar), **höchstens eine Zeile alle 10 Minuten**, egal wie
+viele Besucherinnen und Besucher inzwischen kommen:
+
+```text
+[2027-03-01 08:14:02] production.ERROR: Database not reachable {"class":"Illuminate\\Database\\QueryException",
+  "sqlstate":"HY000","driver_code":2002,"previous":"PDOException"}
+```
+
+Die Zeile enthält nur die **Klasse** des Fehlers, den **SQLSTATE** und die **Fehlernummer** des Datenbanktreibers – nie den
+Host, den Port, den Benutzer, den Namen der Datenbank oder das Passwort (die Meldung des Treibers nennt einiges davon, deshalb
+bleibt sie weg; ein Protokoll, das man jemandem zur Hilfe schickt, verrät nichts über den Zugang). Was die Nummern bedeuten
+(MariaDB/MySQL):
+
+| `driver_code` | Bedeutung | Was prüfen |
+|---|---|---|
+| 2002 | Verbindung abgelehnt / kein solcher Socket | ob der Datenbankserver läuft; `DB_HOST` und `DB_PORT` in `.env` |
+| 2005 | unbekannter Host | `DB_HOST` (Schreibweise, der Name, den das Hosting angibt) |
+| 2006, 2013 | Server weg / Verbindung verloren | meist eine kurze Störung des Hostings – warten |
+| 1045 | Zugriff verweigert | `DB_USERNAME` und `DB_PASSWORD` (im Kundenmenü geändert?) |
+| 1049 | unbekannte Datenbank | `DB_DATABASE`, und ob die Datenbank noch besteht |
+| 1040 | zu viele Verbindungen | die Grenze des Hostings; warten oder beim Hosting nachfragen |
+
+Warum nur eine Zeile alle 10 Minuten: Solange die Datenbank nicht antwortet, würde jede Anfrage eine Zeile schreiben –
+tausende pro Stunde auf einer belebten Seite, und das Protokoll füllte den Webspace. Die Zeit der letzten Zeile steht in der Datei
+`storage/framework/kasmin-db-unreachable` (nicht in der Datenbank, die ja nicht antwortet); wer sie löscht, lässt die nächste
+Anfrage sofort wieder eine Zeile schreiben.

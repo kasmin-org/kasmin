@@ -5,7 +5,9 @@ namespace Tests\Feature\Schema;
 use App\Support\Install\Installer;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
+use App\Support\Schema\UnreachableLog;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 use Tests\TestCase;
@@ -17,6 +19,17 @@ use Tests\TestCase;
  */
 class DatabaseUnreachableTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        @unlink(UnreachableLog::file());
+    }
+
+    protected function tearDown(): void
+    {
+        @unlink(UnreachableLog::file());
+        parent::tearDown();
+    }
     /**
      * Uses the connection $name as the default one, with a fresh guard.
      *
@@ -76,5 +89,46 @@ class DatabaseUnreachableTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage((string) __('system.schema.text.unreachable'));
         $installer->install('Camp', 'en', 'none', 'Ada Admin', 'ada@example.org');
+    }
+
+    /**
+     * 85B: the reason goes into the error log – class, SQLSTATE and error number of the driver, never host, port, user or
+     * password – at most one line every 10 minutes.
+     */
+    public function test_the_reason_is_logged_without_the_access_data_at_most_every_ten_minutes(): void
+    {
+        $lines = [];
+        Log::listen(function ($message) use (&$lines): void {
+            $lines[] = $message;
+        });
+        $this->refused()->status(fresh: true);
+        $this->assertCount(1, $lines);
+        $line = $lines[0];
+        $this->assertSame('error', $line->level);
+        $this->assertSame('Database not reachable', $line->message);
+        $this->assertSame('HY000', $line->context['sqlstate']);
+        $this->assertSame(2002, $line->context['driver_code']);
+        $this->assertIsString($line->context['class']);
+        $all = (string) json_encode($line->context);
+        foreach (['127.0.0.1', 'kasmin', 'wrong', 'refused', 'port'] as $secret) {
+            $this->assertStringNotContainsStringIgnoringCase($secret, $all, $secret);
+        }
+
+        // Many requests meanwhile: no further line.
+        $this->get('/')->assertStatus(503);
+        $this->app->make(SchemaGuard::class)->status(fresh: true);
+        $this->assertCount(1, $lines);
+
+        // After 10 minutes the next one.
+        touch(UnreachableLog::file(), time() - UnreachableLog::SECONDS - 1);
+        $this->app->make(SchemaGuard::class)->status(fresh: true);
+        $this->assertCount(2, $lines);
+    }
+
+    public function test_the_description_takes_only_the_codes_of_the_message(): void
+    {
+        $error = new \PDOException('SQLSTATE[HY000] [1045] Access denied for user \'camp\'@\'db.example.org\' (using password: YES)');
+        $this->assertSame(['class' => \PDOException::class, 'sqlstate' => 'HY000', 'driver_code' => 1045, 'previous' => null], UnreachableLog::describe($error));
+        $this->assertSame(['class' => RuntimeException::class, 'sqlstate' => null, 'driver_code' => null, 'previous' => null], UnreachableLog::describe(new RuntimeException('db.example.org down')));
     }
 }

@@ -12,6 +12,10 @@ Security, installation, audit log and documentation (package 13).
 
 ### Changed
 
+- **"Database currently not reachable": the reason in the error log (85B).** The page names no reason (26B); the error log
+  now gets one line with the class of the error, the SQLSTATE and the error number of the driver (e.g. 2002, 1045) – never host,
+  port, user or password – at most every 10 minutes, throttled with a file because the cache may be in the database
+  ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
 - **A membership for the duration of an event follows also while the event is running (84B).** Another membership that
   begins during the event ends the one for the duration on the day before (4B). When that other membership went away or began
   later, only an event that had not begun followed; a running event kept the cut, and the person took part without a membership

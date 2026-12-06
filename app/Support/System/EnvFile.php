@@ -77,7 +77,7 @@ class EnvFile
      */
     public function set(string $name, string $value): bool
     {
-        if (preg_match('/^[A-Za-z0-9_.-]*$/', $value) !== 1) {
+        if (preg_match('/^[A-Za-z0-9_.-]*$/D', $value) !== 1) { // D: a line break at the end is no plain value either
             return false;
         }
 

@@ -46,6 +46,16 @@ Prefix of the tables and databases shared with other applications (package 14).
   three released migrations (overlapping memberships, timestamps without ON UPDATE, the change to UTC) now work with a prefix
   of the tables; without one they do exactly what they did before.
 
+### Fixed (review before 0.66)
+
+- **A prefix with a line break at the end was accepted.** `Tables::validPrefix()`, the set-up script and `EnvFile::set()`
+  checked with `$`, which also matches before a final line break: `kasmin_` followed by a line break passed (on the command
+  line of the set-up script it was written to `.env` in quotes, with the line break). Now refused everywhere.
+- **Restore: a foreign key to a table that is not Kasmin's is refused.** A prepared backup could create a table of Kasmin with a
+  foreign key to a table of another application in the same database (or of another database) – the other application could
+  then no longer delete its own rows. Kasmin never writes such a backup; the restore now stops before anything changes
+  ([database.md](docs/admin/database.md#backups-and-restores-in-a-shared-database)).
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

@@ -48,9 +48,11 @@ class SetupScriptPrefixTest extends TestCase
         $this->assertSame('kasmin_', \KASMIN_DEFAULT_PREFIX);
         $this->assertSame(Tables::PROPOSED_PREFIX, \KASMIN_DEFAULT_PREFIX);
         $this->assertSame(Tables::MAX_PREFIX, \KASMIN_MAX_PREFIX);
-        foreach (['', 'kasmin_', 'k2_', '_k', str_repeat('a', 20), 'Kasmin_', '2k_', 'k-_', "k'", 'a b', str_repeat('a', 21), "k_\n"] as $prefix) {
+        foreach (['', 'kasmin_', 'k2_', '_k', str_repeat('a', 20), 'Kasmin_', '2k_', 'k-_', "k'", 'a b', str_repeat('a', 21), "k_\n", "kasmin_\r\n"] as $prefix) {
             $this->assertSame(Tables::validPrefix($prefix), \ks_valid_prefix($prefix), var_export($prefix, true));
         }
+        // Review before 0.66: a line break at the end passed both ("$" without D) and was written to .env in quotes.
+        $this->assertFalse(\ks_valid_prefix("kasmin_\n"));
     }
 
     public function test_the_prefix_is_written_to_env_also_when_it_is_empty(): void

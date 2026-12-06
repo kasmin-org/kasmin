@@ -699,7 +699,7 @@ function ks_test_database(array $db, ?string $address = null): void
 /** 96A: whether a prefix of the tables can be used ("" is no prefix); the same rule as App\Support\Schema\Tables::validPrefix(). */
 function ks_valid_prefix(string $prefix): bool
 {
-    return $prefix === '' || preg_match('/^[a-z_][a-z0-9_]{0,'.(KASMIN_MAX_PREFIX - 1).'}$/', $prefix) === 1;
+    return $prefix === '' || preg_match('/^[a-z_][a-z0-9_]{0,'.(KASMIN_MAX_PREFIX - 1).'}$/D', $prefix) === 1; // D: no line break before the end
 }
 
 /**

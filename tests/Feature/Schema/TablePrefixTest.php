@@ -86,6 +86,20 @@ class TablePrefixTest extends TestCase
         }
     }
 
+    /** Review before 0.66: "$" also matched before a line break at the end – "kasmin_\n" passed and went into .env. */
+    public function test_review_066_a_prefix_or_env_value_with_a_line_break_at_the_end_is_refused(): void
+    {
+        foreach (["kasmin_\n", "k_\r\n", "\n"] as $prefix) {
+            $this->assertFalse(Tables::validPrefix($prefix), var_export($prefix, true));
+        }
+        $file = (string) tempnam(sys_get_temp_dir(), 'kasmin-env');
+        file_put_contents($file, "APP_KEY=x\n");
+        $env = new EnvFile($file);
+        $this->assertFalse($env->set('DB_PREFIX', "kasmin_\n"));
+        $this->assertSame("APP_KEY=x\n", file_get_contents($file), 'nothing written');
+        @unlink($file);
+    }
+
     public function test_a_table_is_own_by_prefix_and_name(): void
     {
         $this->assertTrue(Tables::isOwn('kasmin_people', 'kasmin_'));

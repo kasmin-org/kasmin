@@ -43,7 +43,7 @@ final class Tables
      */
     public static function validPrefix(string $prefix): bool
     {
-        return $prefix === '' || preg_match('/^[a-z_][a-z0-9_]{0,'.(self::MAX_PREFIX - 1).'}$/', $prefix) === 1;
+        return $prefix === '' || preg_match('/^[a-z_][a-z0-9_]{0,'.(self::MAX_PREFIX - 1).'}$/D', $prefix) === 1; // D: no line break before the end
     }
 
     /**

@@ -79,7 +79,7 @@ zone of the settings, which can now be changed at any time.
   in the portal and via REST/MCP, refunds, flat rates), "after today" (offers, new season) and "before today" (birthdays) and
   the minimum age for logins, the end of guardianships at the configured age, the age filter of the people list and the
   retention of invoices used the day in UTC: east of UTC a receipt of today was refused after local midnight, west of UTC one
-  of tomorrow was taken. Weekly digests go out on the local Monday; the mail about a new administrator login names the local
+  of tomorrow was taken. `GET /newsletter/subscribers` gives `since` as the local day. Weekly digests go out on the local Monday; the mail about a new administrator login names the local
   time and time zone instead of UTC.
 - **REST/MCP: the audit log and the dashboard answer with the offset of the time zone** (`occurred_at`, `starts_at` and the
   times of the to-dos were UTC with `Z`), as every other answer ([api.md](docs/admin/api.md#dates-and-times)).

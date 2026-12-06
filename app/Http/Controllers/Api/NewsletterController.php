@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Consent;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\Mail\Newsletter;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
@@ -57,7 +58,7 @@ class NewsletterController extends ApiController
         $since = Consent::query()->whereIn('person_id', $ids)->where('kind', 'newsletter')->where('granted', true)->selectRaw('person_id, max(created_at) as since')->groupBy('person_id')->pluck('since', 'person_id');
 
         return response()->json(['data' => Person::query()->whereIn('id', $ids)->orderBy('last_name')->orderBy('first_name')->get()->map(fn (Person $p) => [
-            'id' => $p->public_id, 'name' => $p->fullName(), 'since' => isset($since[$p->id]) ? substr((string) $since[$p->id], 0, 10) : null,
+            'id' => $p->public_id, 'name' => $p->fullName(), 'since' => LocalTime::fromDatabase($since[$p->id] ?? null)?->toDateString(), // package 11: the local day of the UTC time
         ])->values()]);
     }
 

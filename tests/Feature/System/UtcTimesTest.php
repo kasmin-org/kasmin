@@ -18,6 +18,7 @@ use App\Support\Auth\Logins;
 use App\Support\Finance\Billing;
 use App\Support\Install\Defaults;
 use App\Support\LocalTime;
+use App\Support\Mail\Newsletter;
 use App\Support\RuntimeSettings;
 use App\Support\Settings;
 use App\Support\System\DueOnce;
@@ -261,5 +262,19 @@ class UtcTimesTest extends TestCase
         $night = $this->event('2027-07-21 00:30', '2027-07-27 12:00');
         $this->assertSame(14, $child->ageAt(Event::query()->findOrFail($night->id)->starts_at));
         $this->assertSame(14, $child->ageAt(Event::query()->findOrFail($night->id)->ageReferenceDate()));
+    }
+
+    public function test_the_day_of_a_newsletter_subscription_is_the_local_day(): void
+    {
+        $this->zone('Europe/Vienna');
+        app(Defaults::class)->install('en');
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $token = ApiToken::issue(self::loginAddress($person->id, 'owner@example.org'), 'test', ['people:read'])['plain'];
+        // 23:30 UTC on 1 March is 00:30 on 2 March in Vienna.
+        $this->travelTo(Carbon::parse('2027-03-01 23:30:00', 'UTC'));
+        Newsletter::set($person, true, 'admin');
+
+        $this->withToken($token)->getJson('/api/v1/newsletter/subscribers')->assertOk()->assertJsonPath('data.0.since', '2027-03-02');
     }
 }

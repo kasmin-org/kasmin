@@ -68,6 +68,14 @@ class SignedUpdateTest extends TestCase
         $this->assertTrue(app(Releases::class)->check(Releases::BY_HOOK)); // asks every time
     }
 
+    /** @return list<string> the paths below storage/ that match $pattern */
+    private static function files(string $pattern): array
+    {
+        $files = glob(storage_path($pattern));
+
+        return $files === false ? [] : $files;
+    }
+
     private function failure(): string
     {
         try {
@@ -117,7 +125,7 @@ class SignedUpdateTest extends TestCase
             // compare field by field: MySQL keeps the keys of a JSON column in its own order
             $this->assertSame('1.2.0', $audit->meta['version'] ?? null, $reason);
             $this->assertSame($reason, $audit->meta['reason'] ?? null);
-            $this->assertSame([], glob(storage_path('app/updates/run-*')) ?: [], 'the refused package is deleted, with the folder of its run');
+            $this->assertSame([], self::files('app/updates/run-*'), 'the refused package is deleted, with the folder of its run');
         }
     }
 
@@ -142,7 +150,7 @@ class SignedUpdateTest extends TestCase
         $backup = Mockery::mock(DatabaseBackup::class);
         // Right after the checks (checksum and signature) and before the package is unpacked: a second run starts.
         $backup->shouldReceive('create')->andReturnUsing(function () {
-            $packages = glob(storage_path('app/updates/run-*/kasmin-v1.2.0.zip')) ?: [];
+            $packages = self::files('app/updates/run-*/kasmin-v1.2.0.zip');
             $this->assertCount(1, $packages, 'the package lies in the folder of this run');
             $this->assertNotSame(storage_path('app/updates/kasmin-v1.2.0.zip'), $packages[0]);
             try {
@@ -158,7 +166,7 @@ class SignedUpdateTest extends TestCase
 
         $this->assertSame('package accepted', $this->failure());
         Http::assertSentCount(4); // the list of releases, then package, checksum and signature once: the second run downloaded nothing
-        $this->assertSame([], glob(storage_path('app/updates/run-*')) ?: [], 'the folder of the run is removed');
+        $this->assertSame([], self::files('app/updates/run-*'), 'the folder of the run is removed');
         $this->assertTrue(Cache::lock(Updater::LOCK, 10)->get(), 'the lock is released after the run');
     }
 }

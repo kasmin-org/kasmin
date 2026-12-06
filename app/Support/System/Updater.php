@@ -116,7 +116,7 @@ class Updater
         // for the package, the second download overwrote the package the first run had already verified (checksum and
         // signature), before the first one unpacked it. Each run now has a folder of its own as well.
         $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
-        if (! $lock->get()) {
+        if ($lock->get() !== true) {
             throw new RuntimeException((string) __('system.update.running'));
         }
         $dir = storage_path('app/updates');

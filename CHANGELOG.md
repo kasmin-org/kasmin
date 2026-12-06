@@ -80,6 +80,19 @@ Security, installation, audit log and documentation (package 13).
   interface offer the last 100 years, the REST API and MCP accept every year from 1900 (old data of an import) – now a box with
   a table and an example in [forms.md](docs/admin/forms.md#year-since-birth).
 
+## [0.64.2] - 2026-12-06
+
+### Fixed
+
+- **Restoring a backup from before 0.64 kept its times only on a database server in UTC (review after 0.64.0).** The old
+  versions read `TIMESTAMP` columns in the time zone of the server; the restore wrote them back in UTC, and the update to UTC
+  then read them in the zone of the server again – on a server not in UTC (e.g. `SYSTEM` = Europe/Berlin at a hoster, or a
+  database container with `TZ`) every login link, offer, registration date and time stamp ended up off by the offset of the
+  server. The restore now writes a backup of an older version (its first line shows the local time of the settings) in the
+  time zone of the server, and a backup that still has `TIMESTAMP` columns (the one `kasmin:upgrade` makes just before the
+  change) says `SET time_zone='+00:00'`, so that `mysql` and phpMyAdmin keep its times as well
+  ([system.md](docs/admin/system.md#the-change-to-utc-update-to-package-11)).
+
 ## [0.64.1] - 2026-12-06
 
 ### Fixed
@@ -3721,7 +3734,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.64.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.64.2...develop
+[0.64.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.2
 [0.64.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.1
 [0.64.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.0
 [0.63.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.63.0

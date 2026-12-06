@@ -16,6 +16,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
 use App\Support\Finance\Iban;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -232,8 +233,8 @@ class ExpenseClaimResource extends Resource
                             $set('way', $cash ? 'cash' : 'sepa');
                         }
                     }),
-                BookingDate::make('paid_on', __('accounting.expenses.admin.paid_on'), beforeStart: true)->required()->default(now())
-                    ->maxDate(fn (Get $get) => $get('way') === 'sepa' ? now()->addMonth() : now()),
+                BookingDate::make('paid_on', __('accounting.expenses.admin.paid_on'), beforeStart: true)->required()->default(LocalTime::today())
+                    ->maxDate(fn (Get $get) => $get('way') === 'sepa' ? LocalTime::now()->addMonth() : LocalTime::now()),
                 Toggle::make('per_person')->label(__('accounting.expenses.admin.per_person'))->visible(fn (Get $get) => $many && $get('way') === 'sepa'),
             ]);
     }
@@ -259,7 +260,7 @@ class ExpenseClaimResource extends Resource
 
         return response()->streamDownload(function () use ($sepa) {
             echo $sepa;
-        }, 'sepa-'.now()->format('Y-m-d-His').'.xml', ['Content-Type' => 'application/xml', 'Cache-Control' => 'private, no-store']);
+        }, 'sepa-'.LocalTime::now()->format('Y-m-d-His').'.xml', ['Content-Type' => 'application/xml', 'Cache-Control' => 'private, no-store']);
     }
 
     /**

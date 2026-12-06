@@ -6,7 +6,6 @@ use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -30,7 +29,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $revenue_account_id
  * @property int|null $cost_center_id
  */
-class EventInstallment extends Model
+class EventInstallment extends BaseModel
 {
     /** An instalment that was invoiced cannot be deleted: its invoices refer to it (B8). */
     protected static function booted(): void

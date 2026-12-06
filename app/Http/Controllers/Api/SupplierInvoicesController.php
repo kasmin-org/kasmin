@@ -14,6 +14,7 @@ use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Amount;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Iban;
+use App\Support\LocalTime;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class SupplierInvoicesController extends AccountingController
         $page = SupplierInvoice::query()->with('supplier', 'account', 'costCenter', 'payments.account')
             ->when($data['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($supplier, fn ($q, Organisation $s) => $q->where('supplier_id', $s->id))
-            ->when((bool) ($data['overdue'] ?? false), fn ($q) => $q->whereIn('status', SupplierInvoice::OPEN)->whereDate('due_on', '<', today()->toDateString()))
+            ->when((bool) ($data['overdue'] ?? false), fn ($q) => $q->whereIn('status', SupplierInvoice::OPEN)->whereDate('due_on', '<', LocalTime::today()->toDateString()))
             ->oldest('due_on')->orderBy('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (SupplierInvoice $i) => self::invoice($i))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
@@ -121,7 +122,7 @@ class SupplierInvoicesController extends AccountingController
         $this->scope('finance:write');
         $model = SupplierInvoice::query()->findOrFail($invoice);
         $data = $request->validate(['date' => ['sometimes', 'nullable', 'date'], 'reason' => ['required', 'string', 'max:1000']]);
-        app(SupplierInvoices::class)->cancel($model, (string) ($data['date'] ?? today()->toDateString()), (string) $data['reason'], $this->user());
+        app(SupplierInvoices::class)->cancel($model, (string) ($data['date'] ?? LocalTime::today()->toDateString()), (string) $data['reason'], $this->user());
 
         return response()->json(['data' => self::invoice($model->refresh())]);
     }

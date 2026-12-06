@@ -8,6 +8,7 @@ use App\Models\MailTemplate;
 use App\Models\Person;
 use App\Support\Api\ApiContext;
 use App\Support\Language;
+use App\Support\LocalTime;
 use App\Support\Mail\Mailings;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Placeholders;
@@ -126,7 +127,7 @@ class MailController extends ApiController
             throw ValidationException::withMessages(['newsletter' => [(string) __('newsletter.off')]]);
         }
         $mailing = Mailing::query()->create([
-            'name' => $data['name'], 'mail_template_id' => Records::require(MailTemplate::query(), $data['template'], 'template')->id, 'routing' => $data['routing'] ?? 'guardians', 'one_per_family' => $data['one_per_family'] ?? true, 'scheduled_at' => $data['scheduled_at'] ?? null,
+            'name' => $data['name'], 'mail_template_id' => Records::require(MailTemplate::query(), $data['template'], 'template')->id, 'routing' => $data['routing'] ?? 'guardians', 'one_per_family' => $data['one_per_family'] ?? true, 'scheduled_at' => LocalTime::parse($data['scheduled_at'] ?? null),
             'is_newsletter' => (bool) ($data['newsletter'] ?? false),
             'recipients' => [
                 'group_ids' => array_map(intval(...), $data['groups'] ?? []),

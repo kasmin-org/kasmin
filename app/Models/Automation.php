@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -26,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property bool $is_standard
  * @property Carbon|null $last_run_at
  */
-class Automation extends Model
+class Automation extends BaseModel
 {
     use Auditable;
     use HasInternalKey;

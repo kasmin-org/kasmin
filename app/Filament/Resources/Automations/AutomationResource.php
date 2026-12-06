@@ -26,6 +26,7 @@ use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
 use App\Support\Automations\InstallmentPosition;
 use App\Support\Finance\Invoices;
+use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\Records\UniqueName;
 use BackedEnum;
@@ -150,7 +151,7 @@ class AutomationResource extends Resource
                     ->options(fn (?Automation $record) => InstallmentPosition::options($record?->setting('installment')))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('automations.installment_position_hint')),
                 Toggle::make('config.send')->label(__('automations.send'))->inline(false)->visible($is('invoice_run', 'invoice_corrections', 'membership_invoices')),
                 TextInput::make('config.days')->label(__('automations.release_days'))->numeric()->minValue(0)->placeholder('14')->visible($is('payment_followup')),
-                TextInput::make('config.year')->label(__('automations.year'))->numeric()->minValue(2000)->maxValue(2100)->placeholder(now()->format('Y'))->visible($is('membership_invoices')),
+                TextInput::make('config.year')->label(__('automations.year'))->numeric()->minValue(2000)->maxValue(2100)->placeholder(LocalTime::now()->format('Y'))->visible($is('membership_invoices')),
                 TextInput::make('config.offer_days')->label(__('automations.offer_days'))->numeric()->minValue(1)->visible($is('waitlist_offer', 'group_waitlist_offer')),
                 Select::make('config.form')->searchable()->label(__('automations.form_name'))->visible($is('safety_sheet_reminder'))
                     ->options(fn () => Form::query()->where('kind', 'person')->orderBy('sort')->get()->mapWithKeys(fn (Form $f) => [$f->key => $f->label()])->all()),

@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Person;
 use App\Support\Automations\Action;
 use App\Support\Automations\Subjects;
+use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\People\Children;
 
@@ -25,8 +26,8 @@ class AgeNotice implements Action
         }
         $age = (int) $automation->setting('age', 14);
         $window = (int) $automation->setting('window_days', 30);
-        $from = now()->subYears($age)->subDays($window)->startOfDay();
-        $to = now()->subYears($age)->endOfDay();
+        $from = LocalTime::today()->subYears($age)->subDays($window);
+        $to = LocalTime::today()->subYears($age);
         $items = [];
         foreach (Person::query()->whereHas('guardians')->whereNull('anonymised_at')->whereBetween('birth_date', [$from->toDateString(), $to->toDateString()])->get() as $person) {
             $key = 'person:'.$person->id.':age:'.$age;

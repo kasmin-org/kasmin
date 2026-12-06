@@ -19,6 +19,7 @@ use App\Support\Audit\Audit;
 use App\Support\Finance\Credits;
 use App\Support\Finance\Iban;
 use App\Support\Input\TrimInput;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -485,7 +486,7 @@ class BankReconciliation
             return null;
         }
         $bank = Account::query()->findOrFail($line->account_id);
-        $day = Period::of($line->booked_on)?->isClosed() === false ? $line->booked_on->copy() : today();
+        $day = Period::of($line->booked_on)?->isClosed() === false ? $line->booked_on->copy() : LocalTime::today();
         $date = $line->booked_on->copy();
         $date->locale(self::locale());
         $text = self::text($delta > 0 ? 'entry.unclear' : ($line->status === 'ignored' ? 'entry.ignored' : 'entry.cleared')).': '.self::defaultText($line);
@@ -901,7 +902,7 @@ class BankReconciliation
      */
     private static function bookingDay(OutgoingPayment $line): Carbon
     {
-        return Period::of($line->booked_on)?->isClosed() === true ? today() : $line->booked_on->copy();
+        return Period::of($line->booked_on)?->isClosed() === true ? LocalTime::today() : $line->booked_on->copy();
     }
 
     /** The text of a booking made from a line: the payee and the reference of the statement. */

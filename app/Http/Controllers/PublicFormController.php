@@ -8,6 +8,7 @@ use App\Models\PublicForm;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Events\PublicForms;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\LocalTime;
 use App\Support\Mail\Newsletter;
 use App\Support\People\EventMemberships;
 use App\Support\People\SignUps;
@@ -143,7 +144,7 @@ class PublicFormController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
             'privacy' => ['accepted'],
         ] + ($email ? ['email' => ['required', 'email', 'max:254']] : [])
-          + ($birthDate ? ['birth_date' => ['required', 'date', 'before:today', 'after:1900-01-01']] : [])
+          + ($birthDate ? ['birth_date' => ['required', 'date', 'before:'.LocalTime::today()->toDateString(), 'after:1900-01-01']] : [])
           + ($confirmAge ? ['age_confirmed' => ['accepted']] : [])
           + ($address !== 'no' ? [
               'street' => [$need, 'required_with:postal_code,city', 'nullable', 'string', 'max:200'], 'postal_code' => [$need, 'required_with:street', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],

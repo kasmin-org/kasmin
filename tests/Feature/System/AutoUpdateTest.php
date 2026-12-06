@@ -90,7 +90,7 @@ class AutoUpdateTest extends TestCase
         $this->assertSame('2027-03-11 04:00', $auto->dueAt(['published_at' => '2027-03-01T03:00:00Z'])->format('Y-m-d H:i'));
         Settings::set('auto_update_days', '3');
         Settings::set('auto_update_time', '22:30');
-        config(['app.timezone' => 'Europe/Vienna']);
+        config(['kasmin.timezone' => 'Europe/Vienna']); // package 11: the time zone of the settings
         $this->assertSame('2027-03-04 22:30 CET', $auto->dueAt(['published_at' => '2027-03-01T10:00:00Z'])->format('Y-m-d H:i T'));
     }
 

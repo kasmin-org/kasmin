@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Events\SeasonWizard;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -73,7 +74,7 @@ class SeasonWizardPage extends Page
 
     public function check(): void
     {
-        $this->validate(['source' => ['required', 'integer', 'exists:events,id'], 'newTitle' => ['required', 'string', 'max:200'], 'startsOn' => ['required', 'date', 'after:today']]);
+        $this->validate(['source' => ['required', 'integer', 'exists:events,id'], 'newTitle' => ['required', 'string', 'max:200'], 'startsOn' => ['required', 'date', 'after:'.LocalTime::today()->toDateString()]]);
         $this->checked = true;
     }
 

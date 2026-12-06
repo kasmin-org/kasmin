@@ -3,6 +3,7 @@
 namespace App\Support\System;
 
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -392,11 +393,11 @@ final class CronBudget
         return $current + [
             'measured' => isset($state['measured']) ? (int) $state['measured'] : null,
             'reached' => isset($state['reached']) ? (int) $state['reached'] : null,
-            'measured_at' => isset($state['measured_at']) ? Carbon::parse((string) $state['measured_at']) : null,
+            'measured_at' => isset($state['measured_at']) ? LocalTime::fromDatabase((string) $state['measured_at']) : null,
             'interval' => self::interval(), 'cap' => self::cap(), 'php' => self::phpLimit($state),
             'max_execution_time' => isset($state['max_execution_time']) ? (int) $state['max_execution_time'] : null,
             'mode' => isset($state['mode']) ? (string) $state['mode'] : null,
-            'history' => array_values(array_map(fn ($m) => ['at' => Carbon::parse((string) ($m['at'] ?? 'now')), 'seconds' => (int) ($m['seconds'] ?? 0), 'stopped' => (bool) ($m['stopped'] ?? false), 'cap' => (int) ($m['cap'] ?? 0)],
+            'history' => array_values(array_map(fn ($m) => ['at' => LocalTime::fromDatabase((string) ($m['at'] ?? '')) ?? LocalTime::now(), 'seconds' => (int) ($m['seconds'] ?? 0), 'stopped' => (bool) ($m['stopped'] ?? false), 'cap' => (int) ($m['cap'] ?? 0)],
                 array_filter((array) ($state['history'] ?? []), is_array(...)))),
             'request' => isset($state['request']) ? (string) $state['request'] : null,
         ];

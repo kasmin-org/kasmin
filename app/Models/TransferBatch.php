@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
@@ -19,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $kind expense_claims, supplier_invoices
  * @property int|null $created_by_id
  */
-class TransferBatch extends Model
+class TransferBatch extends BaseModel
 {
     protected $guarded = ['id'];
 

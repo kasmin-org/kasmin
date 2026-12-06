@@ -24,6 +24,7 @@ use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
 use App\Support\Input\TrimInput;
 use App\Support\Lists\CampFolderJobs;
+use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\PrintJobs;
 use App\Support\People\Families;
@@ -64,7 +65,7 @@ class Privacy
             ],
             'keep' => [
                 'invoices' => [
-                    'count' => Invoice::query()->where('payer_id', $person->id)->where('issued_on', '>=', now()->subYears($invoiceYears)->toDateString())->count(),
+                    'count' => Invoice::query()->where('payer_id', $person->id)->where('issued_on', '>=', LocalTime::today()->subYears($invoiceYears)->toDateString())->count(),
                     'reason' => __('privacy.reason_invoices', ['years' => $invoiceYears]),
                 ],
                 'participations' => [
@@ -218,7 +219,7 @@ class Privacy
         IncomingMail::query()->where('person_id', $person->id)->delete();
 
         // Invoices after the retention period: no name, address or bank data any more.
-        $limit = now()->subYears((int) Settings::get('retention_invoice_years', '7'))->toDateString();
+        $limit = LocalTime::today()->subYears((int) Settings::get('retention_invoice_years', '7'))->toDateString();
         $old = Invoice::query()->where('issued_on', '<', $limit);
         $paid = (clone $old)->where('payer_id', $person->id)->pluck('id');
         Invoice::query()->whereIn('id', $paid)->update(['payer_name' => $anonymous, 'payer_address' => null]);
@@ -269,7 +270,7 @@ class Privacy
         }
         $at = Consent::query()->where('person_id', $person->id)->where('kind', 'deletion_request')->where('granted', true)->latest('id')->value('created_at');
 
-        return $at !== null ? Carbon::parse($at) : null;
+        return LocalTime::fromDatabase($at); // package 11: the UTC time of the query builder, shown on its local day
     }
 
     /**

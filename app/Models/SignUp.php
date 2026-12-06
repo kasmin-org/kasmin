@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
@@ -12,7 +11,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed> $data
  * @property Carbon $expires_at
  */
-class SignUp extends Model
+class SignUp extends BaseModel
 {
     protected $guarded = ['id'];
 

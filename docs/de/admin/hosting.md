@@ -205,7 +205,9 @@ Aufruf des Cronjobs (alle 5 Minuten)
 - **Abwechselnd:** Der nächste Aufruf beginnt mit der Aufgabe, die der vorige nicht mehr starten konnte, dann folgen die anderen;
   keine Aufgabe wartet für immer. Die Prüfung bei GitHub und das automatische Update kommen immer zuerst (ein Update, das noch
   fertigzustellen ist, darf nicht auf Aufgaben treffen, die die neue Datenbank brauchen); hat das automatische Update gerade die
-  Dateien ersetzt, laufen die anderen Aufgaben im nächsten Aufruf, mit dem neuen Code.
+  Dateien ersetzt, laufen die anderen Aufgaben im nächsten Aufruf, mit dem neuen Code. Solange ein Upgrade der Datenbank wartet
+  (Dateien einer neuen Version hochgeladen, Upgrade noch nicht ausgeführt), laufen nur diese beiden; die anderen warten, bis das
+  Upgrade fertig ist ([system.md](system.md#die-umstellung-auf-utc-update-auf-paket-11)).
 - **Im Budget:** Die Mail-Warteschlange, die Importe, die Nummern und die PDFs im Hintergrund (Briefe, Lagermappen) arbeiten, solange das Budget reicht, und
   hören nach der Mail bzw. dem Block auf, in dem es aufgebraucht wurde; ein begonnener Block wird fertig (ein Importblock dauert
   1–2 s, ein Block von 40 Briefen etwa 8 s). Dafür sind die 10 % der Messung da.
@@ -428,6 +430,7 @@ Alles andere – Anmelden mit Code, die Übersicht, Rechnungen, die anderen Form
 | **30 Sekunden** je Anfrage (`max_execution_time`) | lange Aufgaben arbeiten in Blöcken zu 20 Sekunden; der Cronjob misst, wie lange ein Aufruf laufen darf ([oben](#wie-kasmin-das-budget-misst)) |
 | ein Cronjob, jede Minute oder alle 5 Minuten (**Pflicht**) | Mail-Warteschlange, Erinnerungen, Automatisierungen, Datensicherungen, automatische Updates, lange Aufgaben in Blöcken ([oben](#der-cronjob-erforderlich)) |
 | JavaScript im Browser der Administrator:innen | die Verwaltung ([oben](#javascript)) |
+| beliebige Zeitzone von Server, PHP oder Datenbank | nichts: Kasmin arbeitet auf jeder Verbindung in UTC und speichert Zeiten in UTC (Paket 11); angezeigt werden sie in der Zeitzone der Einstellungen ([System → Zeitzone](system.md#zeitzone)) |
 
 Erforderliche PHP-Erweiterungen:
 

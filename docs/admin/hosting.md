@@ -200,7 +200,8 @@ call of the cron job (every 5 minutes)
 - **In turns:** the next call starts with the task the call before could not start any more, then the others follow; no task
   waits for ever. The check of GitHub and the automatic update always come first (an update that still has to be finished must
   not meet tasks that need the new database); when the automatic update has just replaced the files, the other tasks run in the
-  next call, with the new code.
+  next call, with the new code. While an upgrade of the database waits (files of a new version uploaded, upgrade not run yet),
+  only these two run; the others wait until the upgrade is done ([system.md](system.md#the-change-to-utc-update-to-package-11)).
 - **Within the budget:** the mail queue, the imports, the numbers and the PDFs in the background (letters, camp folders) work as long as the budget lasts and stop
   after the mail or the block in which it ran out; a block that has started is finished (an import block takes 1–2 s, a block
   of 40 letters about 8 s). That is what the 10 % of the measurement are for.
@@ -413,6 +414,7 @@ Everything else – logging in with a code, the overview, invoices, the other fo
 | **30 seconds** per request (`max_execution_time`) | long tasks work in blocks of 20 seconds; the cron job measures how long a call may run ([above](#how-kasmin-measures-the-budget)) |
 | a cron job, every minute or every 5 minutes (**mandatory**) | mail queue, reminders, automations, backups, automatic updates, long tasks in blocks ([above](#the-cron-job-required)) |
 | JavaScript in the browser of administrators | the administration ([above](#javascript)) |
+| any time zone of the server, PHP or database | nothing: Kasmin works in UTC on every connection and stores times in UTC (package 11); times are shown in the time zone of the settings ([System → Time zone](system.md#time-zone)) |
 
 Required PHP extensions:
 

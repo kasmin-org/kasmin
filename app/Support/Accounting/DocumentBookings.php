@@ -16,6 +16,7 @@ use App\Models\OpeningItem;
 use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Refund;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use App\Support\System\DatabaseErrors;
 use App\Support\System\SystemNotifications;
@@ -72,7 +73,7 @@ class DocumentBookings
             return;
         }
         // The day of the change (Q28): a move that has to wait for its period is booked with this day once the period exists.
-        $day = Carbon::today();
+        $day = LocalTime::today();
         DB::afterCommit(fn () => $this->safely($this->describe($payment), fn () => $this->bookPayment($payment, $day)));
     }
 
@@ -322,7 +323,7 @@ class DocumentBookings
         }
         $kept = $root->move_due_on?->copy()->startOfDay();
 
-        return $kept !== null && Period::of($kept)?->isClosed() !== true ? $kept : Carbon::today();
+        return $kept !== null && Period::of($kept)?->isClosed() !== true ? $kept : LocalTime::today();
     }
 
     /**
@@ -362,7 +363,7 @@ class DocumentBookings
                 'event' => $events->count() === 1 && ! in_array((int) $account, $results, true) ? (int) $events->first() : null];
         }
         $paidOn = $payment->paid_on->copy();
-        $day = Period::of($paidOn)?->isClosed() === false ? $paidOn : Carbon::today();
+        $day = Period::of($paidOn)?->isClosed() === false ? $paidOn : LocalTime::today();
         $paidOn->locale($this->locale());
         $this->journal->post(['date' => $day, 'text' => $this->text($why, ['date' => $paidOn->isoFormat('L'), 'payer' => $payment->payer_name ?? '–']),
             'kind' => 'payment', 'source' => $payment, 'once' => false], $rows);

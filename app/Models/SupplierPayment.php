@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -24,7 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $reversal_reason
  * @property int|null $created_by_id
  */
-class SupplierPayment extends Model
+class SupplierPayment extends BaseModel
 {
     use Auditable;
 

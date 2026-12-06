@@ -9,6 +9,7 @@ use App\Support\Accounting\FourEyes;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Language;
+use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -108,7 +109,7 @@ final class Logins
     /** Who was born on or before this day has reached the minimum age today. */
     public static function cutoff(): string
     {
-        return now()->subYears(self::minimumAge())->toDateString();
+        return LocalTime::today()->subYears(self::minimumAge())->toDateString();
     }
 
     /** The minimum age for an own login of a child (global setting, PE04). */

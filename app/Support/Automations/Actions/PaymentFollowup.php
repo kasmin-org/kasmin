@@ -9,6 +9,7 @@ use App\Models\InvoiceLine;
 use App\Support\Automations\Action;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Invoices;
+use App\Support\LocalTime;
 use App\Support\Settings;
 
 /**
@@ -22,7 +23,7 @@ class PaymentFollowup implements Action
         $days = max([0, ...Settings::intList('invoice_overdue_days')]) + (int) $automation->setting('days', 14);
         $items = [];
         $invoices = Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->whereNotNull('event_id')
-            ->whereDate('due_on', '<=', now()->subDays($days)->toDateString())->whereHas('event', fn ($q) => $q->where('starts_at', '>', now())->where('status', '!=', 'cancelled'))->with('lines.participation.person', 'event')->get();
+            ->whereDate('due_on', '<=', LocalTime::today()->subDays($days)->toDateString())->whereHas('event', fn ($q) => $q->where('starts_at', '>', now())->where('status', '!=', 'cancelled'))->with('lines.participation.person', 'event')->get();
         foreach ($invoices as $invoice) {
             foreach ($invoice->lines as $line) {
                 if ($line->participation !== null && in_array($line->participation->status, ['registered', 'offered', 'requested'], true)) {

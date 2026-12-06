@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -16,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $kind fixed, percent, share, rest
  * @property int $value cents (fixed) or basis points (percent)
  */
-class AllocationRule extends Model
+class AllocationRule extends BaseModel
 {
     use Auditable;
 

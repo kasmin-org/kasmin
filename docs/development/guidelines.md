@@ -106,6 +106,10 @@ sets in `rector.php` rise with it.
   for fast tests. Every query must work the same on all three.
 - **Migrations only go forward**; a released migration is never changed. Every migration runs without errors on
   existing installations (guard clauses, no assumptions about empty tables or IDs starting at 1).
+- **Times in UTC** (package 11): PHP, the connections and the columns work in UTC; new columns are `dateTime()` /
+  `datetimes()` / `softDeletesDatetime()`, never `timestamp()` (a test refuses it). Show and read times with
+  `App\Support\LocalTime` (time zone of the settings); "today" of business rules is `LocalTime::today()`, a date (midnight
+  UTC). Models extend `App\Models\BaseModel`.
 - **Known traps** that tests must cover:
   - Compare JSON columns in tests by content (`assertEquals`), not by the order of the keys.
   - No timestamps after 2038.

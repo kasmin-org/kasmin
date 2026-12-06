@@ -4,6 +4,7 @@ namespace App\Support\Finance;
 
 use App\Models\Event;
 use App\Models\Invoice;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 
@@ -111,7 +112,7 @@ class Reminders
     /** @return array{0: string, 1: int}|null the reminder that is due today (kind, days) */
     public function due(Invoice $invoice): ?array
     {
-        $today = today();
+        $today = LocalTime::today();
         $dueOn = $invoice->due_on?->copy()->startOfDay();
         if ($dueOn === null) {
             return null;

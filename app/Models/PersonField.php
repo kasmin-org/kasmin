@@ -4,8 +4,8 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
+use App\Support\LocalTime;
 use App\Support\People\PersonFields;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -38,7 +38,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $section_id the section (heading) it is shown under, null: "More details"
  * @property Carbon|null $created_at
  */
-class PersonField extends Model
+class PersonField extends BaseModel
 {
     use Auditable;
     use HasInternalKey;
@@ -148,7 +148,7 @@ class PersonField extends Model
 
         return (string) preg_replace_callback('/\{(number)(?::(\d{1,2}))?\}|\{year\}/', function (array $m) use ($number, $at): string {
             if ($m[0] === '{year}') {
-                return ($at ?? now())->format('Y');
+                return ($at ?? LocalTime::now())->format('Y');
             }
 
             return ($m[2] ?? '') !== '' ? str_pad((string) $number, (int) $m[2], '0', STR_PAD_LEFT) : (string) $number;

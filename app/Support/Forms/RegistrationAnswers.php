@@ -9,6 +9,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\RegistrationAnswer;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
 use Illuminate\Http\Request;
@@ -99,7 +100,7 @@ class RegistrationAnswers
     {
         $until = $event->answers_until ?? $event->starts_at;
 
-        return now()->toDateString() <= $until->toDateString();
+        return LocalTime::today()->toDateString() <= $until->toDateString();
     }
 
     /** @param  array<string, mixed>  $values */

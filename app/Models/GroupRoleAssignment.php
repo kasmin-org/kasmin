@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use App\Support\Accounting\FourEyes;
 use App\Support\Auth\GroupRoles;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -17,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $role_id
  * @property int|null $event_id
  */
-class GroupRoleAssignment extends Model
+class GroupRoleAssignment extends BaseModel
 {
     use Auditable;
 

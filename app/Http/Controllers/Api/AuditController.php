@@ -6,6 +6,7 @@ use App\Models\AuditEvent;
 use App\Models\Person;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\AuditCategories;
+use App\Support\LocalTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -35,11 +36,14 @@ class AuditController extends ApiController
             ->when($data['category'] ?? null, fn ($q, $c) => $q->whereIn('category', $c))
             ->when($data['action'] ?? null, fn ($q, $a) => $q->where('action', 'like', $a.'%'))
             ->when($data['actor_type'] ?? null, fn ($q, $t) => $q->where('actor_type', $t))
-            ->when($data['from'] ?? null, fn ($q, $f) => $q->where('occurred_at', '>=', $f))
-            ->when($data['to'] ?? null, fn ($q, $t) => $q->where('occurred_at', '<=', $t))
+            // Package 11: without an offset a local time of the settings, stored times are UTC.
+            ->when(LocalTime::parse($data['from'] ?? null), fn ($q, $f) => $q->where('occurred_at', '>=', $f))
+            ->when(LocalTime::parse($data['to'] ?? null), fn ($q, $t) => $q->where('occurred_at', '<=', $t))
             ->orderByDesc('id')->paginate($this->perPage(), ['id', 'occurred_at', 'actor_type', 'actor_id', 'action', 'category', 'subject_type', 'subject_id', 'meta']);
 
         $items = ApiContext::forAi() ? array_map(self::withoutLockReason(...), $page->items()) : $page->items();
+        // Package 11: the time with the offset of the time zone, as in every other answer (a model alone gives UTC with "Z").
+        $items = array_map(fn (AuditEvent $e) => [...$e->toArray(), 'occurred_at' => LocalTime::iso($e->occurred_at)], $items);
 
         return response()->json(['data' => $items, 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }

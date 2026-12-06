@@ -10,6 +10,7 @@ use App\Support\Accounting\Balances;
 use App\Support\Accounting\Journal;
 use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Amount;
+use App\Support\LocalTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -62,7 +63,7 @@ class FundsController extends AccountingController
         $to = $this->find(Fund::class, $data['to'], 'to');
         abort_if($to->is($from), 422, 'Choose another fund to move the money to.');
         $amount = $this->cents($data['amount']);
-        $entry = app(Journal::class)->post(['date' => $data['date'] ?? now()->toDateString(), 'text' => $data['text'], 'kind' => 'fund_transfer'],
+        $entry = app(Journal::class)->post(['date' => $data['date'] ?? LocalTime::today()->toDateString(), 'text' => $data['text'], 'kind' => 'fund_transfer'],
             [['account' => 'funds', 'debit' => $amount, 'fund' => $from], ['account' => 'funds', 'credit' => $amount, 'fund' => $to]]);
 
         return response()->json(['data' => AccountingPresenter::booking($entry->load(AccountingPresenter::BOOKING_WITH), true)], 201);

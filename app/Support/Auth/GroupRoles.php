@@ -10,6 +10,7 @@ use App\Models\RoleAssignment;
 use App\Support\Accounting\FourEyes;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Query\Builder;
@@ -34,7 +35,7 @@ final class GroupRoles
     /** The groups a person is a member of today (sub query of group ids). */
     public static function groupsOf(int $personId): Builder
     {
-        $today = now()->toDateString();
+        $today = LocalTime::today()->toDateString();
 
         return DB::table('group_memberships')->select('group_memberships.group_id')->where('group_memberships.person_id', $personId)
             ->where(fn ($q) => $q->whereNull('group_memberships.starts_on')->orWhereDate('group_memberships.starts_on', '<=', $today))
@@ -73,7 +74,7 @@ final class GroupRoles
         if ($ids === []) {
             return [];
         }
-        $today = now()->toDateString();
+        $today = LocalTime::today()->toDateString();
         $direct = RoleAssignment::query()->whereIn('role_id', $ids)
             ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))->pluck('person_id');
@@ -96,7 +97,7 @@ final class GroupRoles
      */
     public static function rolesByPerson(int|array|null $only = null): array
     {
-        $today = now()->toDateString();
+        $today = LocalTime::today()->toDateString();
         $rows = DB::table('group_memberships')->when($only !== null, fn ($q) => $q->whereIn('group_memberships.person_id', (array) $only))->join('group_role_assignments', 'group_role_assignments.group_id', '=', 'group_memberships.group_id')
             ->join('groups', 'groups.id', '=', 'group_memberships.group_id')->join('roles', 'roles.id', '=', 'group_role_assignments.role_id')
             ->where('groups.kind', 'manual')->where('roles.key', '!=', 'administrator')
@@ -249,7 +250,7 @@ final class GroupRoles
             return;
         }
         foreach (Person::query()->whereIn('id', DB::table('group_memberships')->select('person_id')->where('group_id', $assignment->group_id)
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString())))->whereNull('anonymised_at')->get() as $person) {
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString())))->whereNull('anonymised_at')->get() as $person) {
             Logins::ensureAddress($person);
         }
     }

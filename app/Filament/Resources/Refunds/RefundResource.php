@@ -9,6 +9,7 @@ use App\Filament\Support\Money;
 use App\Models\Invoice;
 use App\Models\Refund;
 use App\Support\Finance\Credits;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -78,7 +79,7 @@ class RefundResource extends Resource
             ActionGroup::make([
                 Action::make('done')->label(__('admin.finance.refund_done'))->icon('heroicon-o-check')->color('success')
                     ->visible(fn (Refund $record) => Money::canManage() && $record->status === 'proposed')
-                    ->schema([BookingDate::make('on', __('admin.finance.paid_on'), document: true)->default(now())->maxDate(now())->required()])
+                    ->schema([BookingDate::make('on', __('admin.finance.paid_on'), document: true)->default(LocalTime::today())->maxDate(LocalTime::today())->required()])
                     ->action(function (Refund $record, array $data) {
                         try {
                             app(Credits::class)->markRefunded($record, Carbon::parse((string) $data['on']));

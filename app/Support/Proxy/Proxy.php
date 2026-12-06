@@ -2,6 +2,7 @@
 
 namespace App\Support\Proxy;
 
+use App\Support\LocalTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -227,11 +228,11 @@ final class Proxy
         $stored = null;
         try {
             $value = DB::table('system_meta')->where('key', self::SEEN_AT)->value('value');
-            $stored = is_string($value) && $value !== '' ? Carbon::parse($value) : null;
+            $stored = LocalTime::fromDatabase($value);
         } catch (Throwable) {
             // not installed
         }
-        $fromFile = $file !== false ? Carbon::createFromTimestamp($file) : null;
+        $fromFile = $file !== false ? Carbon::createFromTimestamp($file, LocalTime::timezone()) : null;
         if ($stored === null || ($fromFile !== null && $fromFile->gt($stored))) {
             return $fromFile;
         }

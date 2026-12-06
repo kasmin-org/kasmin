@@ -15,7 +15,7 @@
             @csrf
             <div class="grid gap-3 sm:grid-cols-2">
                 <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.date') }}</span>
-                    <input type="date" name="date" required max="{{ now()->toDateString() }}" value="{{ old('date', now()->toDateString()) }}" class="{{ $input }}"></label>
+                    <input type="date" name="date" required max="{{ \App\Support\LocalTime::today()->toDateString() }}" value="{{ old('date', \App\Support\LocalTime::today()->toDateString()) }}" class="{{ $input }}"></label>
                 <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.amount') }}</span>
                     <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" value="{{ old('amount') }}" class="{{ $input }}" required></label>
             </div>

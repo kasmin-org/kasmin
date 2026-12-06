@@ -29,10 +29,12 @@ class RuntimeSettings
             if (app()->runningInConsole()) {
                 MailLinks::useInstallationAddress();
             }
+            // Package 11 (P07): PHP and the database work in UTC; the time zone of the settings is the one times are shown and
+            // entered in (LocalTime), and the one of the scheduler (daily times such as 05:00 are local).
             $zone = Settings::get('timezone');
-            if ($zone !== null && in_array($zone, timezone_identifiers_list(), true)) {
-                config(['app.timezone' => $zone]);
-                date_default_timezone_set($zone);
+            if ($zone === null || $zone === '' || LocalTime::valid($zone)) {
+                $zone = $zone === null || $zone === '' ? 'UTC' : $zone;
+                config(['kasmin.timezone' => $zone, 'app.schedule_timezone' => $zone]);
             }
             foreach (['digest_time' => 'kasmin.digest_time', 'approval_days' => 'kasmin.approval_days'] as $key => $config) {
                 $value = Settings::get($key);

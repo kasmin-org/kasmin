@@ -55,7 +55,7 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $recurrence_id the recurring dates the event is one of (V14)
  * @property Carbon|null $recurrence_date its day by the rule of the recurrence; stays when the date is moved
  */
-class Event extends Model
+class Event extends BaseModel
 {
     use Auditable, HasUlids;
 

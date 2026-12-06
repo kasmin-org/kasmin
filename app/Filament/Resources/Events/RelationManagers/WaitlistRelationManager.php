@@ -13,6 +13,7 @@ use App\Support\Events\RegistrationException;
 use App\Support\Events\Registrations;
 use App\Support\Events\ReservePlaces;
 use App\Support\Events\Waitlist;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
@@ -127,12 +128,12 @@ class WaitlistRelationManager extends RelationManager
                     Action::make('offer_now')->label(__('admin.event.offer_place'))->icon('heroicon-o-gift')
                         ->visible(fn (Participation $record) => $this->mayEdit() && $record->status === 'waitlist')
                         ->schema([
-                            DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(now())->default(now()->addDays(7)),
+                            DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(LocalTime::today())->default(LocalTime::today()->addDays(7)),
                             Textarea::make('reason')->label(__('admin.finance.reason'))->required(fn (Participation $record) => ($this->places()[$record->id]['position'] ?? 1) > 1)->maxLength(250),
                         ])
                         ->action(function (Participation $record, array $data) {
                             $person = Person::query()->find($record->person_id);
-                            $offered = $person !== null ? app(Offers::class)->offer($this->event(), $person, $record->role_key, Carbon::parse((string) $data['until'])->endOfDay(), (string) ($data['reason'] ?? '') ?: null, 'waitlist_offer') : null;
+                            $offered = $person !== null ? app(Offers::class)->offer($this->event(), $person, $record->role_key, Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), (string) ($data['reason'] ?? '') ?: null, 'waitlist_offer') : null;
                             if ($offered === null) {
                                 Notification::make()->title(__('events.errors.no_place'))->danger()->send();
 

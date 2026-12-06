@@ -9,6 +9,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonFieldValue;
 use App\Models\RoleAssignment;
+use App\Support\LocalTime;
 use App\Support\System\DueOnce;
 use App\Support\System\TimeBudget;
 use Illuminate\Database\Eloquent\Model;
@@ -244,7 +245,7 @@ class RuleGroupRefresh
     private static function membersOf(int $groupId): array
     {
         return array_values(DB::table('group_memberships')->where('group_id', $groupId)
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))
             ->pluck('person_id')->map(fn ($id) => (int) $id)->unique()->all());
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\RoleAssignment;
 use App\Support\Auth\GroupRoles;
+use App\Support\LocalTime;
 use App\Support\People\Children;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -84,7 +85,7 @@ final class Feeds
         foreach ($this->events()->where('organiser_id', $person->id)->get() as $event) {
             $add($event, (string) __('calendar.feed.organiser'));
         }
-        $today = now()->toDateString();
+        $today = LocalTime::today()->toDateString();
         $assignments = RoleAssignment::query()->with('role')->where('person_id', $person->id)->whereNotNull('event_id')
             ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))->get();
         $roles = [...$assignments->all(), ...GroupRoles::assignmentsOf($person)->filter(fn (GroupRoleAssignment $a) => $a->event_id !== null)->all()];

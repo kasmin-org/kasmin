@@ -17,6 +17,7 @@ use App\Support\Calendar\RecurrenceRule;
 use App\Support\Calendar\Recurrences;
 use App\Support\Events\Cancellation;
 use App\Support\Finance\Reminders;
+use App\Support\LocalTime;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\Contracts\HasActions;
@@ -264,7 +265,7 @@ final class RecurrenceActions
 
         return [
             CheckboxList::make('deposits')->label(__('calendar.recurrence.deposits'))->helperText(__('calendar.recurrence.deposits_hint'))->options($options)->live(),
-            BookingDate::make('date', __('accounting.deferrals.date'))->default(now())->visible($ticked)->required($ticked),
+            BookingDate::make('date', __('accounting.deferrals.date'))->default(LocalTime::today())->visible($ticked)->required($ticked),
             TextInput::make('reason')->label(__('accounting.deferrals.reason'))->maxLength(200)->default(__('calendar.recurrence.deposits_reason', ['event' => mb_substr($event->title, 0, 150)]))
                 ->visible($ticked)->required($ticked),
         ];

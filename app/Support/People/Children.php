@@ -3,6 +3,7 @@
 namespace App\Support\People;
 
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -25,7 +26,7 @@ final class Children
     /** Running links child ↔ legal guardian. */
     public static function links(): int
     {
-        return DB::table('guardianships')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))->count();
+        return DB::table('guardianships')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))->count();
     }
 
     /** Why the switch cannot be turned off now, or null. */

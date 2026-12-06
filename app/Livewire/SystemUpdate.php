@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\System\Releases;
 use App\Support\System\SystemNotifications;
 use App\Support\System\Updater;
@@ -44,7 +45,7 @@ class SystemUpdate extends Component
         $state = $releases->checks();
         $this->notice = $state['limited_until'] !== null ? (string) __('system.github.limited', ['time' => self::time($state['limited_until'])]) : null;
         foreach ($releases->newer() as $i => $release) {
-            $date = $release['published_at'] !== null ? ' – '.Carbon::parse($release['published_at'])->isoFormat('LL') : '';
+            $date = $release['published_at'] !== null ? ' – '.LocalTime::fromDatabase($release['published_at'])?->isoFormat('LL') : '';
             $this->versions[$release['version']] = $release['version'].$date.($i === 0 ? ' ('.__('system.update.newest').')' : '');
         }
         $this->target = array_key_first($this->versions);
@@ -88,9 +89,9 @@ class SystemUpdate extends Component
     /** A time of today as "14:37", another day with its date. */
     public static function time(Carbon $at): string
     {
-        $local = $at->copy()->setTimezone((string) config('app.timezone'));
+        $local = $at->copy()->setTimezone(LocalTime::timezone());
 
-        return $local->isSameDay(now()->setTimezone((string) config('app.timezone'))) ? $local->isoFormat('LT') : $local->isoFormat('L LT');
+        return $local->isSameDay(now()->setTimezone(LocalTime::timezone())) ? $local->isoFormat('LT') : $local->isoFormat('L LT');
     }
 
     private function authorizeAdmin(): void

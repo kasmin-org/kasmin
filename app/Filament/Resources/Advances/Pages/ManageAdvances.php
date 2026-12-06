@@ -11,6 +11,7 @@ use App\Models\Account;
 use App\Models\Person;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -33,7 +34,7 @@ class ManageAdvances extends ManageRecords
                     MoneyInput::input('amount_cents', __('accounting.expenses.admin.amount'))->required(),
                     Select::make('account_id')->label(__('accounting.expenses.admin.from'))->required()->options(fn () => AdvanceResource::moneyAccounts())
                         ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'cash')?->id),
-                    BookingDate::make('paid_on', __('accounting.date'))->required()->default(now()),
+                    BookingDate::make('paid_on', __('accounting.date'))->required()->default(LocalTime::today()),
                     TextInput::make('purpose')->label(__('accounting.expenses.admin.purpose'))->maxLength(250),
                 ])
                 ->action(function (array $data) {

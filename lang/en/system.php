@@ -165,6 +165,7 @@ return [
         'trimmed' => 'Spaces at the beginning and end removed from :total stored values: names and addresses :people, e-mail addresses and phone numbers :contacts, emergency contacts :emergency, own fields :fields, form answers :answers, bank lines :bank.',
         'trimmed_conflicts' => ':count values were not trimmed because they would then be the same as another e-mail address or unique field value (people: :people). Please check these people (duplicates) and correct the values by hand.',
         'trimmed_unreadable' => ':count encrypted values could not be read with the key of the installation and were left as they are.',
+        'utc_times' => 'Times are stored in UTC from now on: :values stored times (:rows rows, :columns date-time columns) were converted from the time zone :zone to UTC; :altered columns changed from TIMESTAMP to DATETIME. Times are still shown and entered in :zone; the time zone can now be changed at any time in the settings.',
         'event_memberships_ended_before_other' => 'Memberships for the duration of an event that overlapped a membership beginning during the event: :count now end on the day before it begins (audit log: membership.ended_before_other).',
     ],
     'database_version' => [

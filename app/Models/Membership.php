@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\People\EventMemberships;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -15,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $joining_fee_installments
  * @property int|null $participation_id the registration a membership for the duration of an event belongs to (V3)
  */
-class Membership extends Model
+class Membership extends BaseModel
 {
     use Auditable;
 

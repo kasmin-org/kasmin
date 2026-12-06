@@ -53,7 +53,7 @@ class Settings
         'mail_test_address' => '',       // MS08: all mails go here
         'mail_test_address_last' => '',  // 46B: the address of the test mode last used, offered when it is switched on again
         'mailing_approval_above' => '50', // MM07; 0 = never
-        'timezone' => null, // UTC; stored times are in this time zone, so it is chosen at the set-up
+        'timezone' => null, // UTC; times are shown and entered in this time zone and stored in UTC (package 11): it can be changed at any time
         'digest_time' => null,
         'approval_days' => null,
         'approval_summary_time' => '07:00', // AT06: one mail with all open approvals at this time; several times with commas; empty = each request at once

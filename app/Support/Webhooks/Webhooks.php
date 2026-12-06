@@ -4,6 +4,7 @@ namespace App\Support\Webhooks;
 
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
+use App\Support\LocalTime;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -41,7 +42,7 @@ class Webhooks
             }
             $hook->deliveries()->create([
                 'uuid' => (string) Str::uuid(), 'event' => $event, 'status' => 'pending', 'next_attempt_at' => now(),
-                'payload' => ['event' => $event, 'occurred_at' => now()->toIso8601String(), 'data' => $data],
+                'payload' => ['event' => $event, 'occurred_at' => LocalTime::iso(now()), 'data' => $data],
             ]);
             $count++;
         }

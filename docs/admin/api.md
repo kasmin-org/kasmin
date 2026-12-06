@@ -155,6 +155,29 @@ Base URL `https://your-kasmin.example/api/v1`, header `Authorization: Bearer kas
 - `GET /me` shows the token in use: name, scopes, expiry and the person it acts for (`person` with `id` and `name`; BREAKING
   0.34: up to 0.33 `user`).
 
+### Dates and times
+
+Since package 11 Kasmin stores every point in time in UTC; the API speaks in the time zone of the settings
+(*Administration → Global settings → Time zone*, readable as `timezone` via `GET /settings`).
+
+- **Answers:** points in time are ISO 8601 with the **offset of the time zone** on that day – the same moment as stored,
+  as people see it in the admin interface: `"starts_at": "2027-07-06T19:00:00+02:00"` (summer), `"2027-01-05T19:00:00+01:00"`
+  (winter). This is the format of the versions before; only the payload of webhooks (`occurred_at`) and the data export
+  (`exported_at`) now also carry the offset of the time zone instead of `+00:00`. Programs compare the moment, not the text.
+- **Requests:** a time **with an offset** or `Z` is taken as it is (`2027-07-06T17:00:00Z` = `2027-07-06T19:00:00+02:00`);
+  a time **without an offset** (`2027-07-06 19:00`, `2027-07-06T19:00`) is a local time in the time zone of the settings.
+  This is how the versions before read it, too.
+- **Dates** (`birth_date`, `due_on`, `date` of a booking …) are `YYYY-MM-DD` without a time zone.
+- Summer time: a local time in the hour skipped in spring counts as the time after it (02:30 → 03:30+02:00), one in the
+  hour that happens twice in autumn as the second one (+01:00). Send an offset to be exact.
+
+```
+ timezone Europe/Vienna    request                         stored (UTC)          answer
+                           "2027-07-06 19:00"         →    2027-07-06 17:00  →   "2027-07-06T19:00:00+02:00"
+                           "2027-07-06T17:00:00Z"     →    2027-07-06 17:00  →   "2027-07-06T19:00:00+02:00"
+ timezone changed to Europe/London                         2027-07-06 17:00  →   "2027-07-06T18:00:00+01:00"
+```
+
 ### Ids and names
 
 Membership types, roles, forms, mail templates, automations and the instalments of a payment plan have a **name**
@@ -965,7 +988,7 @@ and saves nothing of the request:
 | `organisation_iban`, `organisation_bic`, `organisation_bank` | Invoice settings | payments would go elsewhere | no |
 | `public_url` | Global settings | logins and links would go elsewhere | no |
 | `mail_test_address` | E-mail sending (test mode) | every mail would go there | no |
-| `timezone` | Global settings (chosen at the set-up) | all stored times | no |
+| `timezone` | Global settings | the time zone of all times shown and entered (stored times stay, package 11) | no |
 | `ai_processing` | Global settings → AI assistants | the limit of AI assistants itself | no |
 
 Example: a token with `settings:write` sends `{"organisation_name": "Camp Birch", "retention_receipt_years": 2}` – the

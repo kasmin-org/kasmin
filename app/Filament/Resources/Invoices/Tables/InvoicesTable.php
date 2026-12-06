@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\Organisation;
 use App\Support\Finance\Invoices;
+use App\Support\LocalTime;
 use Filament\Actions\BulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
@@ -42,7 +43,7 @@ class InvoicesTable
             ->filters([
                 SelectFilter::make('status')->label(__('admin.event.status'))->options(collect(Invoice::STATUSES)->mapWithKeys(fn ($s) => [$s => __('finance.status.'.$s)])->all()),
                 Filter::make('overdue')->label(__('finance.status.overdue'))
-                    ->query(fn (Builder $q) => $q->whereIn('status', ['issued', 'partially_paid'])->whereDate('due_on', '<', now()->toDateString())),
+                    ->query(fn (Builder $query) => $query->whereIn('status', ['issued', 'partially_paid'])->whereDate('due_on', '<', LocalTime::today()->toDateString())),
                 SelectFilter::make('event_id')->searchable()->label(__('finance.event'))->options(fn () => Event::query()->latest('starts_at')->pluck('title', 'id')->all()),
                 SelectFilter::make('type')->label(__('admin.finance.type'))->options(__('finance.type')),
                 // Invoices to an organisation of the address book (V11).

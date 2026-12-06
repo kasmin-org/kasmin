@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -29,7 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $booked_text what it was (e.g. "Donation of the parish")
  * @property Carbon|null $move_due_on the day of a move of its money that waits for its period (Q28): booked with that day once it exists
  */
-class Payment extends Model
+class Payment extends BaseModel
 {
     /** Not assigned yet: the money is on the account "Unclear payments" until it is assigned or booked elsewhere (R18). */
     public const UNCLEAR = ['unmatched', 'suggested'];

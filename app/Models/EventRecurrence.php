@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Calendar\RecurrenceRule;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -26,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $source_event_id
  * @property int|null $created_by_id
  */
-class EventRecurrence extends Model
+class EventRecurrence extends BaseModel
 {
     use Auditable;
 

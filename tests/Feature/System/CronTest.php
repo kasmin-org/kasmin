@@ -120,6 +120,25 @@ class CronTest extends TestCase
         $this->assertSame(['update', 'b', 'c', 'd', 'a'], $this->order, 'nobody waits for ever');
     }
 
+    public function test_package_11_while_an_upgrade_waits_only_the_release_check_and_the_update_run(): void
+    {
+        // The files of a new version are there, its migrations not yet (an update uploaded by hand, or one that broke off).
+        DB::table('migrations')->where('migration', '2028_02_10_000100_store_times_in_utc')->delete();
+        $cron = new Cron([$this->task('update', 1, true), $this->task('mails', 1), $this->task('backup', 1)]);
+
+        $result = $cron->run(probeNow: false);
+        $this->assertSame(['update'], $this->order, 'nothing writes with the new code into the database of the old version');
+        $this->assertSame(['mails', 'backup'], $result['deferred']);
+        $this->assertFalse($result['probe']);
+
+        // After the upgrade the others run again.
+        DB::table('migrations')->insert(['migration' => '2028_02_10_000100_store_times_in_utc', 'batch' => 99]);
+        $this->order = [];
+        $this->travel(5)->minutes();
+        $cron->run(probeNow: false);
+        $this->assertSame(['update', 'mails', 'backup'], $this->order);
+    }
+
     public function test_the_tasks_get_what_is_left_of_the_budget(): void
     {
         $this->travelBack(); // the budget of the tasks runs on the real clock

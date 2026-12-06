@@ -27,6 +27,73 @@ All notable changes to Kasmin are documented in this file. The format is based o
   ended with code 0 and a warning, so a script that checks the code took an unverified package for a signed one
   ([upgrading.md](docs/admin/upgrading.md#signature-of-the-packages)).
 
+## [0.64.0] - 2026-12-06
+
+<!-- package 11 utc -->
+
+Times in UTC (P07 of the review "PHP: The Right Way"): every point in time is stored in UTC and shown and entered in the time
+zone of the settings, which can now be changed at any time.
+
+### Changed (package 11)
+
+- **Times are stored in UTC; the time zone only decides how they are shown.** PHP, the database connections (MariaDB/MySQL:
+  `time_zone = '+00:00'`) and the stored values work in UTC; the admin interface, the portal, mails, PDFs, iCal and the API show
+  and take times in the time zone of *Global settings → Time zone*, and daily jobs (05:00 update, digest, daily automations,
+  "today" for due dates, ages and booking dates) follow it. Changing the time zone no longer moves stored times – before, open
+  login links and offers could expire up to two hours earlier or later ([system.md](docs/admin/system.md#time-zone)).
+- **The update converts what is stored once**: every `TIMESTAMP` column becomes `DATETIME` on MariaDB/MySQL (no limit in 2038;
+  read with the time zone the server gave the connections, NULL and defaults stay; big tables take about a minute per million
+  rows), then every date-time value moves from the time zone of the settings to UTC by the offset of its own day, in blocks, safe
+  to run again and resumed after a break; dates are not touched. The report of the update gives the numbers
+  ([system.md](docs/admin/system.md#the-change-to-utc-update-to-package-11)).
+- **REST/MCP: date and time format documented** – answers in ISO 8601 with the offset of the time zone
+  (`2027-07-06T19:00:00+02:00`, as before), requests with an offset or `Z` as sent, without an offset as local time (as before)
+  ([api.md](docs/admin/api.md#dates-and-times)).
+- **BREAKING: `occurred_at` of webhooks and `exported_at` of the data export carry the offset of the time zone** (e.g.
+  `+01:00`) instead of `+00:00` – the same moment; programs that compare the text instead of the moment need a change.
+
+### Fixed (package 11)
+
+- **Audit log and people: time filters in the time zone of the settings.** `GET /audit?from=…&to=…`, `read_audit_log` and
+  `GET /people?updated_since=…` read a time without an offset as local time (they compared it with the UTC values); the
+  date filter of the audit log page takes local days. That filter and the filter "Overdue" of the invoices did nothing
+  before: the list showed every entry.
+- **The UTC conversion does not move rows written after its first run** – a broken-off update (time limit of the hoster)
+  waits while cron jobs and logins of the new version already write times in UTC. On SQLite each block of the conversion is
+  now its own transaction as well: Laravel ran the whole migration in one, so a run that broke off forgot its progress.
+- **Bookings and balances after local midnight take the local day.** A reversal of a booking in a closed period was dated
+  with the day in UTC (from 00:00 to 01:00/02:00 in Vienna still the day before – on 1 January in the closed old year, so it
+  was refused), the refund deadline of an instalment counted the day in UTC, and the balances "today" (money accounts, funds,
+  accounts), the current period of the reports and the latest day of a payout did the same.
+- **"Today" in the checks of forms and the API is the local day.** The rules "not after today" (receipts of expense claims
+  in the portal and via REST/MCP, refunds, flat rates), "after today" (offers, new season) and "before today" (birthdays) and
+  the minimum age for logins, the end of guardianships at the configured age, the age filter of the people list and the
+  retention of invoices used the day in UTC: east of UTC a receipt of today was refused after local midnight, west of UTC one
+  of tomorrow was taken. `GET /newsletter/subscribers` gives `since` as the local day, the portal the local day of a request
+  for deletion. Weekly digests go out on the local Monday; the mail about a new administrator login names the local
+  time and time zone instead of UTC.
+- **REST/MCP: the audit log and the dashboard answer with the offset of the time zone** (`occurred_at`, `starts_at` and the
+  times of the to-dos were UTC with `Z`), as every other answer ([api.md](docs/admin/api.md#dates-and-times)).
+- **The age at the start of an event counts the local day.** The start of an event was compared with the birthday as a
+  moment in UTC: an event at 20:00 in New York made a child one year older on the day before its birthday, one at 00:30 in
+  Vienna one year younger on its birthday (age limits of the roles, prices by age, divisions, bus list, statistics).
+- **A copy of an event starts on the day asked for.** `POST /events` with `copy_of` or `template` and a day without a time
+  (`"starts_at": "2028-07-22"`) moved the copy one day too early east of UTC (local midnight is the day before in UTC); time
+  zones 12 or more hours ahead of UTC were a day off in the admin interface and the season wizard as well.
+- **While an upgrade waits, the cron job runs only the release check and the automatic update.** Files of a new version
+  uploaded by hand (or an update that broke off) let mails, reminders, automations and the other tasks write with the new code
+  into the database of the old version: times in UTC into existing rows that the UTC conversion then moved by the offset once
+  more, on MariaDB/MySQL also into `TIMESTAMP` columns read afterwards in the time zone of the server
+  ([hosting.md](docs/admin/hosting.md#one-call-one-time-budget-for-all-tasks-since-048), [system.md](docs/admin/system.md#the-change-to-utc-update-to-package-11)).
+
+### For developers (package 11)
+
+- `App\Support\LocalTime` (time zone, `now()`, `today()` as a date, `parse()` of input, `iso()` for answers); every model
+  extends `App\Models\BaseModel` (date-time attributes read in local time, written in UTC); the connections bind points in time
+  in UTC. New migrations use `datetimes()`, `dateTime()` and `softDeletesDatetime()` – a test refuses `timestamps()` and
+  `timestamp()` after `2028_02_10_000100`, and also in a new migration dated before it (it would run after the conversion on
+  installations that have it).
+
 ## [0.63.0] - 2026-12-06
 
 ### Added
@@ -3578,7 +3645,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.63.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.64.0...develop
+[0.64.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.0
 [0.63.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.63.0
 [0.62.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.1
 [0.62.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.0

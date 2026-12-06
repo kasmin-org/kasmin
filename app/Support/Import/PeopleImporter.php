@@ -18,6 +18,7 @@ use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
 use App\Support\Input\TrimInput;
+use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\GroupMembers;
@@ -710,7 +711,7 @@ class PeopleImporter
         }
         // The rules of every other way in (02b): at most one membership per person on any day; one of another type that runs on
         // the first day ends the day before (a change of the type) – its old days are kept for the rollback.
-        $startsOn = (string) ($row['membership_start'] ?? now()->toDateString());
+        $startsOn = (string) ($row['membership_start'] ?? LocalTime::today()->toDateString());
         $endsOn = isset($row['membership_end']) && $row['membership_end'] !== '' ? (string) $row['membership_end'] : null;
         try {
             foreach (Memberships::plan($person, $type, $startsOn, $endsOn) as $ending) {

@@ -14,6 +14,7 @@ use App\Models\Person;
 use App\Support\Auth\Logins;
 use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\LocalTime;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
 
@@ -28,7 +29,7 @@ class DataExport
         $invoices = Invoice::query()->where('status', '!=', 'draft')->where('payer_id', $person->id)->with('lines', 'payments')->get();
 
         return [
-            'exported_at' => now()->toIso8601String(),
+            'exported_at' => LocalTime::iso(now()),
             'person' => $this->person($person, $person),
             'children' => $person->wards()->get()->map(fn (Person $c) => $this->person($c, $person))->values()->all(),
             'legal_guardians' => $person->guardians()->get()->map(fn (Person $g) => $g->fullName())->values()->all(),

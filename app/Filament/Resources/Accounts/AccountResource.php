@@ -11,6 +11,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Money;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -87,7 +88,7 @@ class AccountResource extends Resource
             TextColumn::make('type')->label(__('accounting.type'))->badge()->formatStateUsing(fn (string $state) => __('accounting.types.'.$state)),
             TextColumn::make('balance')->label(__('accounting.balance_today'))->alignEnd()
                 ->state(fn (Account $record) => Money::format(in_array($record->type, ['asset', 'expense'], true)
-                    ? app(Balances::class)->account($record, now()) : -app(Balances::class)->account($record, now()))),
+                    ? app(Balances::class)->account($record, LocalTime::today()) : -app(Balances::class)->account($record, LocalTime::today()))),
             IconColumn::make('active')->label(__('admin.form.active'))->boolean(),
         ])->filters([
             SelectFilter::make('type')->label(__('accounting.type'))->options(__('accounting.types')),

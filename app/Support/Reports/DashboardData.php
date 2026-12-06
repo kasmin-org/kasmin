@@ -20,6 +20,7 @@ use App\Support\Automations\Schedule;
 use App\Support\Events\Bus;
 use App\Support\Forms\Forms;
 use App\Support\Lists\EventLists;
+use App\Support\LocalTime;
 use App\Support\People\Duplicates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -62,7 +63,7 @@ class DashboardData
         ])->values()->all();
         $block = [
             'id' => $event->id, 'series' => $series, 'title' => $event->title, 'starts_at' => $event->starts_at, 'status' => $event->status,
-            'days' => (int) today()->diffInDays($event->starts_at->copy()->startOfDay(), false),
+            'days' => (int) LocalTime::today()->diffInDays(LocalTime::date($event->starts_at), false),
             'registrations' => Participation::query()->where('event_id', $event->id)->whereIn('status', $occupying)->count(),
             'waitlist' => array_sum(array_column($roles, 'waitlist')),
             'open_places' => collect($roles)->contains(fn ($r) => $r['capacity'] !== null) ? (int) collect($roles)->sum(fn ($r) => $r['bookable_left'] ?? 0) : null, // roles without a limit do not count

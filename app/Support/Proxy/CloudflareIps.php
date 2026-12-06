@@ -2,6 +2,7 @@
 
 namespace App\Support\Proxy;
 
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -60,7 +61,7 @@ final class CloudflareIps
     {
         $at = Settings::get(self::AT);
 
-        return $at !== null && $at !== '' ? Carbon::parse($at) : null;
+        return LocalTime::fromDatabase($at);
     }
 
     public static function error(): ?string

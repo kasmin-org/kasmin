@@ -48,7 +48,7 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 | `KASMIN_INVOICE_NUMBER_FORMAT`, `KASMIN_INVOICE_DUE_DAYS`, `KASMIN_INVOICE_ATTACH_PAID`, `KASMIN_INVOICE_REMINDER_DAYS_BEFORE`, `KASMIN_INVOICE_OVERDUE_DAYS` | [Rechnungen](invoices.md) |
 | `KASMIN_RETENTION_SAFETY_YEARS`, `KASMIN_RETENTION_INVOICE_YEARS` | [Aufbewahrung](privacy.md) |
 | `KASMIN_AI_PROCESSING` (`none`/`non_confidential`/`all`) | [KI-Assistenten](api.md) |
-| `KASMIN_TIMEZONE` (z. B. `Europe/Vienna`) | Zeitzone aller Uhrzeiten und täglichen Läufe |
+| `KASMIN_TIMEZONE` (z. B. `Europe/Vienna`) | Zeitzone, in der Uhrzeiten angezeigt und eingegeben werden und tägliche Läufe laufen (gespeichert in UTC) |
 | `KASMIN_DIGEST_TIME` (`07:00`), `KASMIN_APPROVAL_DAYS` (`7`) | Zusammenfassung, Freigabe-Anfragen |
 
 ### Mail (Datenbank)

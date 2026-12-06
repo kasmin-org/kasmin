@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -32,7 +32,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $organisation_id an invoice or credit note to an organisation of the address book instead of a person (V11)
  * @property string|null $payer_vat_id the VAT number of the organisation when the invoice was made
  */
-class Invoice extends Model
+class Invoice extends BaseModel
 {
     use Auditable;
 
@@ -187,7 +187,7 @@ class Invoice extends Model
 
     public function isOverdue(): bool
     {
-        return in_array($this->status, ['issued', 'partially_paid'], true) && $this->due_on !== null && $this->due_on->isPast();
+        return in_array($this->status, ['issued', 'partially_paid'], true) && $this->due_on !== null && $this->due_on->lte(LocalTime::today());
     }
 
     public static function money(int $cents, string $currency = 'EUR'): string

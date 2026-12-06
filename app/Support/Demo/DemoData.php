@@ -21,6 +21,7 @@ use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Invoices;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Faker\Factory as Faker;
 use Faker\Generator;
@@ -153,8 +154,8 @@ class DemoData
             'allergies' => $faker->boolean(70) ? FormField::NONE : $faker->randomElement($de ? ['Nüsse', 'Wespenstiche', 'Pollen'] : ['Nuts', 'Wasp stings', 'Pollen']),
             'medication' => $faker->boolean(80) ? null : ($de ? 'Asthmaspray, 2 Hübe, morgens und abends, selbst' : 'Asthma spray, 2 puffs, mornings and evenings, self'),
             'medical_needs' => FormField::NONE,
-            'tetanus' => (string) $faker->numberBetween($born, (int) now()->year),
-            'tbe' => $faker->randomElement(['unknown', 'no', (string) $faker->numberBetween($born, (int) now()->year)]),
+            'tetanus' => (string) $faker->numberBetween($born, (int) LocalTime::now()->year),
+            'tbe' => $faker->randomElement(['unknown', 'no', (string) $faker->numberBetween($born, (int) LocalTime::now()->year)]),
             'swimmer' => $faker->randomElement(['yes', 'yes', 'no']), 'photos_internal' => 'yes', 'photos_public' => $faker->randomElement(['yes', 'no']),
             'notes' => $faker->boolean(75) ? null : ($de ? 'Schläft gern mit Nachtlicht.' : 'Likes to sleep with a night light.'),
         ];
@@ -170,13 +171,13 @@ class DemoData
     private function events(string $locale): void
     {
         $de = $locale !== 'en';
-        $year = (int) now()->addYear()->format('Y');
+        $year = (int) LocalTime::now()->addYear()->format('Y');
         $camp = EventSeries::query()->create(['name' => $de ? 'Sommerlager' : 'Summer camp']);
         $alumni = EventSeries::query()->create(['name' => $de ? 'Alumni-Wochenende' : 'Alumni weekend']);
 
         $next = Event::query()->create([
             'event_series_id' => $camp->id, 'title' => ($de ? 'Sommerlager ' : 'Summer camp ').$year,
-            'starts_at' => now()->addYear()->setDate($year, 8, 15)->setTime(9, 0), 'ends_at' => now()->addYear()->setDate($year, 8, 22)->setTime(16, 0),
+            'starts_at' => LocalTime::now()->addYear()->setDate($year, 8, 15)->setTime(9, 0), 'ends_at' => LocalTime::now()->addYear()->setDate($year, 8, 22)->setTime(16, 0),
             'location' => $this->faker->city(), 'meeting_point' => $this->faker->streetAddress(), 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2500, 'sibling_cap_position' => 3,
             'cancellation_fee_cents' => 2000, 'cancellation_text' => [
@@ -191,9 +192,9 @@ class DemoData
         ]);
         $next->installments()->createMany([
             ['key' => 'deposit', 'label' => ['de' => 'Anzahlung', 'en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'confirms_place' => true, 'sort' => 1],
-            ['key' => 'balance', 'label' => ['de' => 'Restbetrag', 'en' => 'Balance'], 'kind' => 'rest', 'due_date' => now()->addYear()->setDate($year, 6, 1)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'refund_until_days' => 30, 'sort' => 2],
+            ['key' => 'balance', 'label' => ['de' => 'Restbetrag', 'en' => 'Balance'], 'kind' => 'rest', 'due_date' => LocalTime::now()->addYear()->setDate($year, 6, 1)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'refund_until_days' => 30, 'sort' => 2],
         ]);
-        $next->prices()->create(['role_key' => 'child', 'until_date' => now()->subDay()->toDateString(), 'price_cents' => 39000, 'sort' => 1]);
+        $next->prices()->create(['role_key' => 'child', 'until_date' => LocalTime::today()->subDay()->toDateString(), 'price_cents' => 39000, 'sort' => 1]);
         // Flat rates of the camp (R39), on the accounts of the standard chart when they are there.
         $account = fn (string $key) => Account::query()->where('name', trans('accounting.defaults.accounts.'.$key, [], $de ? 'de' : 'en'))->value('id');
         $next->flatRates()->createMany([
@@ -202,7 +203,7 @@ class DemoData
         ]);
         Event::query()->create([
             'event_series_id' => $alumni->id, 'title' => ($de ? 'Alumni-Wochenende ' : 'Alumni weekend ').$year,
-            'starts_at' => now()->addYear()->setDate($year, 7, 4)->setTime(15, 0), 'ends_at' => now()->addYear()->setDate($year, 7, 6)->setTime(14, 0),
+            'starts_at' => LocalTime::now()->addYear()->setDate($year, 7, 4)->setTime(15, 0), 'ends_at' => LocalTime::now()->addYear()->setDate($year, 7, 6)->setTime(14, 0),
             'location' => $this->faker->city(), 'status' => 'announced',
         ])->roles()->create(['role_key' => 'guest', 'capacity' => 40, 'min_age' => 15, 'registered_by' => 'self']);
 
@@ -262,7 +263,7 @@ class DemoData
         // An overpaid deposit: the rest is a credit of the payer with a refund proposal (R22).
         $family = Invoice::query()->where('status', 'paid')->first();
         if ($family !== null) {
-            $credit = Payment::query()->create(['amount_cents' => 2000, 'paid_on' => now()->subDays(3)->toDateString(), 'method' => 'bank', 'match' => 'credit',
+            $credit = Payment::query()->create(['amount_cents' => 2000, 'paid_on' => LocalTime::today()->subDays(3)->toDateString(), 'method' => 'bank', 'match' => 'credit',
                 'payer_id' => $family->payer_id, 'reference' => $family->reference, 'payer_name' => $family->payer_name, 'iban' => 'AT611904300234573201']);
             Refund::query()->create(['payer_id' => $family->payer_id, 'payment_id' => $credit->id, 'amount_cents' => 2000,
                 'iban' => $credit->iban, 'payer_name' => $credit->payer_name, 'reason' => __('finance.overpaid', ['number' => $family->number], $locale)]);

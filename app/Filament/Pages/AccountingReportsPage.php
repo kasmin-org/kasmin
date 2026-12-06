@@ -16,6 +16,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
@@ -87,11 +88,11 @@ class AccountingReportsPage extends Page
             $this->report = 'balance'; // a link to the budget while "Use budgets" is off (0.39)
         }
         $this->account = request()->integer('account') ?: null;
-        $current = Period::of(now()) ?? Period::query()->latest('ends_on')->first();
+        $current = Period::of(LocalTime::today()) ?? Period::query()->latest('ends_on')->first();
         $this->period = $current?->id;
-        $this->day = now()->toDateString();
-        $this->from = $current?->starts_on->toDateString() ?? now()->startOfYear()->toDateString();
-        $this->to = now()->toDateString();
+        $this->day = LocalTime::today()->toDateString();
+        $this->from = $current?->starts_on->toDateString() ?? LocalTime::today()->startOfYear()->toDateString();
+        $this->to = LocalTime::today()->toDateString();
     }
 
     /** @return array<string, string> */
@@ -114,18 +115,18 @@ class AccountingReportsPage extends Page
         $period = Period::query()->find($this->period);
 
         return match ($this->report) {
-            'balance' => $reports->balanceSheet(Carbon::parse($this->day ?? now())),
+            'balance' => $reports->balanceSheet(Carbon::parse($this->day ?? LocalTime::today())),
             'income' => $period !== null ? $reports->incomeStatement($period, CostCenter::query()->find($this->costCenter)) : null,
             'cash' => $period !== null ? $annual->incomeAndExpenditure($period, CostCenter::query()->find($this->costCenter)) : null,
-            'assets' => $annual->assets(Carbon::parse($this->day ?? now()), filled($this->compare) ? Carbon::parse((string) $this->compare) : null),
+            'assets' => $annual->assets(Carbon::parse($this->day ?? LocalTime::today()), filled($this->compare) ? Carbon::parse((string) $this->compare) : null),
             'journal' => $period !== null ? $annual->journal($period->starts_on, $period->ends_on, (string) __('statements.journal.of_period', ['period' => $period->name])) : null,
             'cost_centers' => $period !== null ? $reports->costCenters($period) : null,
             'budget' => $period !== null && Accounting::budgets() ? $reports->budget($period, Accounting::costCenters() ? CostCenter::query()->find($this->costCenter) : null) : null,
             'funds' => $period !== null ? $reports->funds($period) : null,
-            'ledger' => ($account = Account::query()->find($this->account)) !== null ? $reports->ledger($account, Carbon::parse($this->from ?? now()), Carbon::parse($this->to ?? now())) : null,
-            'open_items' => $reports->openItems(Carbon::parse($this->day ?? now())),
-            'advances' => $reports->advances(Carbon::parse($this->day ?? now())),
-            'payables' => $reports->payables(Carbon::parse($this->day ?? now())),
+            'ledger' => ($account = Account::query()->find($this->account)) !== null ? $reports->ledger($account, Carbon::parse($this->from ?? LocalTime::today()), Carbon::parse($this->to ?? LocalTime::today())) : null,
+            'open_items' => $reports->openItems(Carbon::parse($this->day ?? LocalTime::today())),
+            'advances' => $reports->advances(Carbon::parse($this->day ?? LocalTime::today())),
+            'payables' => $reports->payables(Carbon::parse($this->day ?? LocalTime::today())),
             'fixed_assets' => $period !== null ? $reports->assets($period) : null,
             default => null,
         };

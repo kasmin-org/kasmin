@@ -13,6 +13,7 @@ use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
 use App\Support\Lists\EventLists;
+use App\Support\LocalTime;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
@@ -227,7 +228,7 @@ class GroupMembers
         }
         $should = $this->matching($group, $ids);
         $has = DB::table('group_memberships')->where('group_id', $group->id)->whereIn('person_id', $ids)
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))->pluck('person_id')->map(fn ($id) => (int) $id)->unique();
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))->pluck('person_id')->map(fn ($id) => (int) $id)->unique();
         $joined = 0;
         $left = 0;
         foreach ($should->diff($has) as $id) {
@@ -333,7 +334,7 @@ class GroupMembers
     /** Whether a period with these first and last days (null = open) includes today. */
     public static function today(mixed $startsOn, mixed $endsOn): bool
     {
-        $today = today();
+        $today = LocalTime::today();
 
         return ($startsOn === null || Carbon::parse($startsOn)->startOfDay()->lte($today)) && ($endsOn === null || Carbon::parse($endsOn)->startOfDay()->gte($today));
     }
@@ -411,7 +412,7 @@ class GroupMembers
                 return null;
             }
             if ($field->type === 'date') {
-                return preg_match('/^today([+-]\d{1,5})?$/', $text, $m) === 1 ? today()->addDays((int) ($m[1] ?? 0))->toDateString() : substr($text, 0, 10);
+                return preg_match('/^today([+-]\d{1,5})?$/', $text, $m) === 1 ? LocalTime::today()->addDays((int) ($m[1] ?? 0))->toDateString() : substr($text, 0, 10);
             }
 
             return is_numeric(str_replace(',', '.', $text)) ? (float) str_replace(',', '.', $text) : $text;
@@ -494,8 +495,8 @@ class GroupMembers
         }
         // A row whose end has passed without leave() (data from before 0.43) is no longer the running one.
         DB::table('group_memberships')->where('group_id', $group->id)->where('person_id', $personId)->where('ended_id', 0)
-            ->whereNotNull('ends_on')->where('ends_on', '<', now()->toDateString())->update(['ended_id' => DB::raw('id')]);
-        $added = DB::table('group_memberships')->insertOrIgnore(['group_id' => $group->id, 'person_id' => $personId, 'ended_id' => 0, 'starts_on' => now()->toDateString(), 'source' => $source, 'created_at' => now(), 'updated_at' => now()]);
+            ->whereNotNull('ends_on')->where('ends_on', '<', LocalTime::today()->toDateString())->update(['ended_id' => DB::raw('id')]);
+        $added = DB::table('group_memberships')->insertOrIgnore(['group_id' => $group->id, 'person_id' => $personId, 'ended_id' => 0, 'starts_on' => LocalTime::today()->toDateString(), 'source' => $source, 'created_at' => now(), 'updated_at' => now()]);
         if ($added === 0) {
             return false; // added at the same moment by another request
         }
@@ -519,8 +520,8 @@ class GroupMembers
             return false;
         }
         $ended = DB::table('group_memberships')->where('group_id', $group->id)->where('person_id', $personId)
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))
-            ->update(['ends_on' => now()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one (F8)
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', LocalTime::today()->toDateString()))
+            ->update(['ends_on' => LocalTime::today()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one (F8)
         if ($ended > 0) {
             Permissions::forget(); // roles through the group (V17)
             GroupRoles::membersChanged($group, $personId, false, $source);

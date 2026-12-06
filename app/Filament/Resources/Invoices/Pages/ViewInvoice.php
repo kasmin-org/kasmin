@@ -8,6 +8,7 @@ use App\Filament\Support\Money;
 use App\Models\Invoice;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -51,7 +52,7 @@ class ViewInvoice extends ViewRecord
                 ->schema([
                     TextInput::make('amount')->label(__('finance.amount'))->numeric()->required()->suffix('€')
                         ->default(fn () => number_format($this->invoice()->openCents() / 100, 2, '.', '')),
-                    BookingDate::make('paid_on', __('admin.finance.paid_on'), document: true)->default(now())->required(),
+                    BookingDate::make('paid_on', __('admin.finance.paid_on'), document: true)->default(LocalTime::today())->required(),
                     Select::make('method')->label(__('admin.finance.method'))->options(__('admin.finance.methods'))->default('bank')->required(),
                     TextInput::make('note')->label(__('admin.finance.note'))->maxLength(250),
                 ])

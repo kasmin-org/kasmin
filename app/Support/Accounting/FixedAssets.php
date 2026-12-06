@@ -10,6 +10,7 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\SupplierInvoice;
 use App\Support\Audit\Audit;
+use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -181,7 +182,7 @@ class FixedAssets
             if ($asset->isDisposed()) {
                 throw AccountingException::because('asset_disposed');
             }
-            if ($date->lt($asset->acquired_on) || $date->isAfter(today())) {
+            if ($date->lt($asset->acquired_on) || $date->isAfter(LocalTime::today())) {
                 throw AccountingException::because('asset_disposal_date');
             }
             if (! $this->covers($date)) {
@@ -415,8 +416,8 @@ class FixedAssets
         if ($name === '') {
             throw AccountingException::because('asset_name');
         }
-        $acquired = Carbon::parse($data['acquired_on'] ?? today())->startOfDay();
-        if ($acquired->isAfter(today())) {
+        $acquired = Carbon::parse($data['acquired_on'] ?? LocalTime::today())->startOfDay();
+        if ($acquired->isAfter(LocalTime::today())) {
             throw AccountingException::because('asset_date');
         }
         $cost = (int) ($data['cost_cents'] ?? 0);

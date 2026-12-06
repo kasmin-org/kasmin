@@ -5,6 +5,7 @@ namespace App\Filament\Resources\People\Schemas;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
+use App\Support\LocalTime;
 use App\Support\People\PersonFields;
 use Closure;
 use Filament\Actions\Action;
@@ -201,7 +202,7 @@ class PersonFieldsSchema
             return ['gray', null];
         }
         $date = Carbon::parse($value)->startOfDay();
-        $today = today();
+        $today = LocalTime::today();
         if ($date->lt($today)) {
             return ['danger', (string) __('person_fields.expired')];
         }

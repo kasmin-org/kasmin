@@ -3,6 +3,7 @@
 namespace App\Support\Forms;
 
 use App\Models\Person;
+use App\Support\LocalTime;
 use Closure;
 
 /**
@@ -81,7 +82,7 @@ class YearSinceBirth
             if (is_string($value) && in_array($value, self::WORDS, true)) {
                 return;
             }
-            [$from, $to] = $person?->birth_date !== null ? self::range($person) : [self::EARLIEST, (int) now()->year];
+            [$from, $to] = $person?->birth_date !== null ? self::range($person) : [self::EARLIEST, (int) LocalTime::now()->year];
             if (! is_string($value) || ! ctype_digit($value) || (int) $value < $from || (int) $value > $to) {
                 $fail(__('forms.year_since_birth_invalid', ['from' => $from, 'to' => $to]));
             }
@@ -91,7 +92,7 @@ class YearSinceBirth
     /** @return array{0: int, 1: int} first and last year of the choice */
     private static function range(?Person $person): array
     {
-        $now = (int) now()->year;
+        $now = (int) LocalTime::now()->year;
         $born = $person?->birth_date?->year;
 
         // A birth date in the future (a typing error) still offers this year.

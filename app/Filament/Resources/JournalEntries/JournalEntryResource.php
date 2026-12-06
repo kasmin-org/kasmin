@@ -21,6 +21,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -94,7 +95,7 @@ class JournalEntryResource extends Resource
         $isPerOrganisation = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('system_key'), Journal::PER_ORGANISATION, true);
 
         return [
-            BookingDate::make('date', __('accounting.date'))->required()->default(now()),
+            BookingDate::make('date', __('accounting.date'))->required()->default(LocalTime::today()),
             TextInput::make('text')->label(__('accounting.text'))->required()->maxLength(250),
             TextInput::make('receipt')->label(__('accounting.receipt'))->maxLength(120),
             // A new upload only: a path typed into the state of the form is refused (no other file of the installation).
@@ -105,7 +106,7 @@ class JournalEntryResource extends Resource
                 MoneyInput::input('debit', __('accounting.debit')),
                 MoneyInput::input('credit', __('accounting.credit')),
                 Select::make('cost_center')->searchable()->label(__('accounting.cost_center'))->visible(fn ($get) => Accounting::costCenters() && $isResult($get))
-                    ->options(fn ($get) => CostCenter::query()->whereHas('periods', fn ($q) => $q->whereKey(Period::of($get('../../date') ?? now())->id ?? 0))->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn ($get) => CostCenter::query()->whereHas('periods', fn ($q) => $q->whereKey(Period::of($get('../../date') ?? LocalTime::today())->id ?? 0))->orderBy('name')->pluck('name', 'id')->all())
                     ->placeholder(__('accounting.cost_centers.default_placeholder'))->live(),
                 // The event of the line (0.33): only events of the cost centre chosen; empty cost centre: the one of the event.
                 Select::make('event')->label(__('accounting.event'))->visible($isResult)->searchable()
@@ -156,7 +157,7 @@ class JournalEntryResource extends Resource
                 ->modalDescription(__('accounting.reverse_hint'))->modalSubmitActionLabel(__('accounting.reverse'))
                 ->visible(fn (JournalEntry $record) => self::canCreate() && Journal::reversible($record))
                 // The day of the booking while its period is open, else today.
-                ->fillForm(fn (JournalEntry $record) => ['date' => (Period::of($record->date)?->isClosed() === false ? $record->date : today())->toDateString()])
+                ->fillForm(fn (JournalEntry $record) => ['date' => (Period::of($record->date)?->isClosed() === false ? $record->date : LocalTime::today())->toDateString()])
                 ->schema([BookingDate::make('date', __('accounting.date'))->required()])
                 ->action(fn (JournalEntry $record, array $data) => CostCenterResource::attempt(fn () => app(Journal::class)->reverse($record, null, $data['date'] ?? null))),
         ]);

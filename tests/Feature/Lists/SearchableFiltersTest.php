@@ -110,4 +110,22 @@ class SearchableFiltersTest extends TestCase
         sort($plain);
         $this->assertSame([], $plain, 'selects with growing lists that are not searchable');
     }
+
+    /**
+     * Filament hands a closure its arguments by name: the query of a filter only as $query. A closure "fn (Builder $q)" gets
+     * a new, empty builder, so the filter changed nothing and the list showed all entries (audit log by date, overdue
+     * invoices).
+     */
+    public function test_filters_take_the_query_by_its_name(): void
+    {
+        $offending = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path('Filament')));
+        foreach ($files as $file) {
+            if ($file instanceof \SplFileInfo && $file->getExtension() === 'php'
+                && preg_match_all('/->(query|modifyQueryUsing|modifyBaseQueryUsing)\(\s*(static\s+)?(fn|function)\s*\(\s*(\??[\\\\\w]+\s+)?\$(?!query\b)\w+/', (string) file_get_contents($file->getPathname()), $found) > 0) {
+                $offending[] = $file->getFilename().': '.implode(', ', $found[0]);
+            }
+        }
+        $this->assertSame([], $offending, 'name the query parameter $query');
+    }
 }

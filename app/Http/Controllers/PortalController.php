@@ -10,6 +10,7 @@ use App\Models\Person;
 use App\Support\Auth\PortalPerson;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Forms\Forms;
+use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\People\Tasks;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class PortalController extends Controller
             'teamEvents' => $person !== null && $user->id === $person->id ? Event::query()->whereIn('id', PortalTeamController::events($user))->oldest('starts_at')->get() : collect(),
             'expenses' => $person !== null && $user->id === $person->id && PortalExpensesController::mayUse($person),
             // Members see their memberships (V17: what the portal shows depends on the links of the person).
-            'memberships' => $person?->memberships()->with('type')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->subYear()->toDateString()))->latest('starts_on')->get() ?? collect(),
+            'memberships' => $person?->memberships()->with('type')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->subYear()->toDateString()))->latest('starts_on')->get() ?? collect(),
             'limited' => $request->session()->get('login_scope') === 'limited',
         ]);
     }

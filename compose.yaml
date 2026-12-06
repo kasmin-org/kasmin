@@ -21,6 +21,7 @@ services:
       DB_DATABASE: kasmin
       DB_USERNAME: kasmin
       DB_PASSWORD_FILE: /run/secrets/db_password
+      DB_PREFIX: kasmin_                                     # prefix of the tables; never change it after the installation
     secrets: [mail_password, db_password]
     volumes:
       - storage:/var/www/html/storage

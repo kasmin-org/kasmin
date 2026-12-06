@@ -209,6 +209,8 @@ jobs:
       DB_DATABASE: kasmin
       DB_USERNAME: kasmin
       DB_PASSWORD: kasmin
+      # 96A: one entry of every matrix runs the whole suite with a prefix of the tables, the others without (docs/development/ci.md).
+      DB_PREFIX: ${{ matrix.php == '8.5' && matrix.db == 'mariadb:11' && 'kasmin_' || '' }}
       TEST_PROCESSES: "4"
     steps:
       - uses: actions/checkout@v7
@@ -340,6 +342,10 @@ jobs:
           # The package contains the assets of the admin interface.
           for f in js/filament/filament/app.js js/filament/support/support.js; do curl -sf -o /dev/null "http://127.0.0.1:8090/$f" || { echo "::error::$f is missing in the package"; exit 1; }; done
           php artisan kasmin:status
+          # 96A: the set-up script proposes the prefix kasmin_, and every table carries it.
+          grep -qx 'DB_PREFIX=kasmin_' .env
+          # shellcheck disable=SC2016 # PHP variables, not shell ones
+          php -r '$t = (new PDO("mysql:host=127.0.0.1;dbname=kasmin", "kasmin", "kasmin"))->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN); exit(in_array("kasmin_migrations", $t, true) && $t === array_values(array_filter($t, fn ($n) => str_starts_with($n, "kasmin_"))) ? 0 : 1);'
       - name: Show logs on failure
         if: ${{ failure() }}
         run: tail -n 60 /tmp/kasmin/storage/logs/*.log /tmp/server.log 2>/dev/null || true

@@ -101,6 +101,6 @@ return [
         'recommend' => 'Ohne Präfix bekommen seine eigenen Tabellen einfache Namen (people, settings …), und die beiden Anwendungen lassen sich schwer auseinanderhalten – empfohlen: der Präfix :prefix.',
         'left_alone' => 'Kasmin legt seine eigenen Tabellen mit dem Präfix :prefix an und lässt diese unverändert – auch beim Sichern und Wiederherstellen.',
         'conflicting' => 'Die Datenbank hat schon :count Tabellen, die Kasmin anlegen will (Präfix: :prefix): :tables. Die Installation würde bei der ersten davon abbrechen. Wählen Sie einen anderen Präfix oder löschen Sie diese Tabellen in der Datenbank-Verwaltung Ihres Hostings (z. B. phpMyAdmin) – vielleicht sind sie von einer abgebrochenen Installation übrig.',
-        'installations' => 'In dieser Datenbank gibt es auch eine andere Installation von Kasmin (Präfix: :prefixes). Sie bleibt unberührt; diese Installation bekommt eigene Tabellen.',
+        'installations' => 'In dieser Datenbank gibt es auch eine andere Installation von Kasmin (Präfix: :prefixes). Sie bleibt unberührt; diese Installation bekommt eigene Tabellen. Ist das die Installation, die Sie verwenden wollen – z. B. wurde DB_PREFIX bei einer Installation von vor 0.66 ergänzt, die keinen Präfix hat –, installieren Sie nicht: Setzen Sie stattdessen DB_PREFIX auf ihren Präfix (für keinen die Zeile entfernen).',
     ],
 ];

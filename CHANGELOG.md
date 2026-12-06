@@ -55,6 +55,14 @@ Prefix of the tables and databases shared with other applications (package 14).
   foreign key to a table of another application in the same database (or of another database) – the other application could
   then no longer delete its own rows. Kasmin never writes such a backup; the restore now stops before anything changes
   ([database.md](docs/admin/database.md#backups-and-restores-in-a-shared-database)).
+- **Docker: no installation by itself next to another installation of Kasmin.** With `KASMIN_ORGANISATION` and
+  `KASMIN_ADMIN_EMAIL` the container installed into every database without a table of the migrations *with its prefix*: an
+  installation from before 0.66 (no prefix) that got `DB_PREFIX: kasmin_` with a newer example `compose.yaml` started as a
+  new, empty installation next to its data. Now the container names the other installation (and tables in the way) in the
+  log and leaves the installation to `/install`; the note there says to correct `DB_PREFIX` instead
+  ([database.md](docs/admin/database.md#before-the-installation-tables-that-are-there-already), [docker.md](docs/admin/docker.md)).
+- **Documentation:** reinstalling after a failed mail test said to drop *all* tables of the database – in a shared database
+  that would delete the other applications. Now: only the tables with Kasmin's prefix ([installation.md](docs/admin/installation.md)).
 
 ## [0.65.1] - 2026-12-06
 

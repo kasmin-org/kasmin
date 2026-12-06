@@ -145,7 +145,11 @@ they found:
   that stopped half way, or `sessions` of another application without a prefix): the installation would stop at the first
   of them. `/install` and `php artisan kasmin:install` refuse to start and name them; choose another prefix or delete these
   tables in the database administration of your hoster. The set-up script names them in its note.
-- **Another installation of Kasmin** with another prefix: named; it is not touched.
+- **Another installation of Kasmin** with another prefix: named; it is not touched. If it is the installation you want to
+  use – most often an installation from before 0.66 (no prefix) that got `DB_PREFIX`, e.g. with a newer example
+  `compose.yaml` –, do not install: set `DB_PREFIX` to its prefix (remove the line for none). The Docker container does
+  not install by itself in this case (nor with a table in the way), even with `KASMIN_ORGANISATION` and
+  `KASMIN_ADMIN_EMAIL`: it writes the note and the address of `/install` to its log (since the review before 0.66).
 
 The set-up script shows its note once in the form: enter the password of the database again and click *Download, verify
 and unpack* a second time to go on (or change the prefix first). On the command line it prints the note and goes on.

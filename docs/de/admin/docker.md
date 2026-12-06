@@ -72,7 +72,7 @@ Browser (der Container installiert sich selbst) übernimmt die Variablen wie sie
 | Variable | Bedeutung |
 |---|---|
 | `DB_CONNECTION` (`mariadb`, `mysql`, `sqlite`), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Datenbank; ohne sie SQLite im Volume `storage` |
-| `DB_PREFIX` | Präfix der Tabellen (MariaDB/MySQL), etwa `kasmin_` wie in der Beispiel-`compose.yaml`; vor der Installation setzen und danach nie ändern. Ohne: kein Präfix (Installationen von vor 0.66). Siehe [Datenbank](database.md) |
+| `DB_PREFIX` | Präfix der Tabellen (MariaDB/MySQL), etwa `kasmin_` wie in der Beispiel-`compose.yaml`; vor der Installation setzen und danach nie ändern. Ohne: kein Präfix (Installationen von vor 0.66 – dort nicht ergänzen, wenn Sie eine neuere `compose.yaml` übernehmen; der Container installiert dann nicht von selbst neben der alten Installation, sondern nennt sie im Protokoll). Siehe [Datenbank](database.md) |
 | `APP_KEY` | Schlüssel für verschlüsselte Daten; wird im Volume `storage` angelegt, wenn er fehlt. **Ohne ihn können Sicherheitsblätter und Passwörter nicht gelesen werden** |
 | `KASMIN_TLS` | `auto` (Voreinstellung), `custom`, `letsencrypt`, `selfsigned`, `off` |
 | `KASMIN_TLS_CERT`, `KASMIN_TLS_KEY`, `KASMIN_TLS_WATCH_SECONDS` | eigenes Zertifikat, siehe unten |

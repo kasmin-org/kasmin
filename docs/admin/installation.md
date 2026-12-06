@@ -377,7 +377,9 @@ ways, from the smallest:
    lines from `.env`.
 3. **Install again with the set-up script** – only right after the installation, while nothing is stored yet: the script only
    unpacks into an **empty** folder, and `/install` only installs into an **empty** database. Delete all files of the folder of
-   Kasmin by FTP and all tables of its database (phpMyAdmin: select all tables → *Drop*), upload `kasmin-setup.php` again and enter
+   Kasmin by FTP and all tables of Kasmin in its database (phpMyAdmin: select the tables → *Drop*; in a database shared with other
+   applications **only those with Kasmin's prefix**, e.g. `kasmin_…` – never the tables of the others, see
+   [Database](database.md)), upload `kasmin-setup.php` again and enter
    the mail server there – the script checks it (login and a test mail) before it downloads anything.
 
 ```text

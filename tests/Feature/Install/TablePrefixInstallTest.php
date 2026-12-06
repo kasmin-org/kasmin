@@ -156,4 +156,37 @@ class TablePrefixInstallTest extends TestCase
         $this->assertContains('camp_migrations', Tables::inDatabase());
         $this->assertSame('camp_', Tables::prefix());
     }
+
+    /**
+     * Review before 0.66: the container installs by itself only into a database without another installation of Kasmin
+     * and without tables in the way – otherwise an installation from before 0.66 (no prefix) that got DB_PREFIX with a newer
+     * compose.yaml would start empty next to its data.
+     */
+    public function test_review_066_the_container_does_not_install_by_itself_next_to_another_installation(): void
+    {
+        putenv('KASMIN_ORGANISATION=Example Camp');
+        putenv('KASMIN_ADMIN_EMAIL=admin@example.org');
+        try {
+            // The installation of before: its table of the migrations and system_meta with another prefix in front.
+            $this->foreignTable('old_migrations');
+            $this->foreignTable('old_system_meta');
+            $command = $this->artisan('kasmin:container:setup');
+            $this->assertInstanceOf(PendingCommand::class, $command);
+            $command->expectsOutputToContain('This database also holds another installation of Kasmin (prefix: old_)')
+                ->expectsOutputToContain('Not installed by itself')->assertSuccessful()->run();
+            $this->assertFalse(Schema::hasTable('migrations'), 'nothing was installed');
+            $this->assertFalse(Schema::hasTable('people'));
+
+            // A table in the way: named, nothing installed (before, the installation stopped half way and the container with it).
+            Schema::dropAllTables();
+            $this->foreignTable($this->prefix.'people');
+            $command = $this->artisan('kasmin:container:setup');
+            $this->assertInstanceOf(PendingCommand::class, $command);
+            $command->expectsOutputToContain('The installation would stop at the first of them')->assertSuccessful()->run();
+            $this->assertFalse(Schema::hasTable('migrations'));
+        } finally {
+            putenv('KASMIN_ORGANISATION');
+            putenv('KASMIN_ADMIN_EMAIL');
+        }
+    }
 }

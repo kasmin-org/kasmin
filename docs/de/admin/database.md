@@ -149,7 +149,12 @@ Andere Tabellen halten es nicht auf: So eine Datenbank gilt als leer. Bevor etwa
   davon abbrechen. `/install` und `php artisan kasmin:install` starten dann nicht und nennen sie; wählen Sie einen anderen
   Präfix oder löschen Sie diese Tabellen in der Datenbank-Verwaltung Ihres Hostings. Das Setup-Skript nennt sie in seinem
   Hinweis.
-- **Eine andere Installation von Kasmin** mit anderem Präfix: wird genannt und bleibt unberührt.
+- **Eine andere Installation von Kasmin** mit anderem Präfix: wird genannt und bleibt unberührt. Ist das die Installation,
+  die Sie verwenden wollen – meist eine Installation von vor 0.66 (ohne Präfix), die `DB_PREFIX` bekommen hat, z. B. mit
+  einer neueren Beispiel-`compose.yaml` –, installieren Sie nicht: Setzen Sie `DB_PREFIX` auf ihren Präfix (für keinen die
+  Zeile entfernen). Der Docker-Container installiert in diesem Fall nicht von selbst (ebenso wenig mit einer Tabelle im
+  Weg), auch nicht mit `KASMIN_ORGANISATION` und `KASMIN_ADMIN_EMAIL`: Er schreibt den Hinweis und die Adresse von
+  `/install` in sein Protokoll (seit der Prüfung vor 0.66).
 
 Das Setup-Skript zeigt seinen Hinweis einmal im Formular: Geben Sie das Passwort der Datenbank erneut ein und klicken Sie
 ein zweites Mal auf *Herunterladen, prüfen und entpacken*, um fortzufahren (oder ändern Sie zuerst den Präfix). Auf der

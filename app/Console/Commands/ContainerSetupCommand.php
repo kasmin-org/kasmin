@@ -2,11 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\InstallController;
 use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
 use App\Support\Install\InstallToken;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
+use App\Support\Schema\Tables;
 use App\Support\Settings;
 use Illuminate\Console\Command;
 
@@ -49,6 +51,27 @@ class ContainerSetupCommand extends Command
             }
             $email = EnvConfig::value('KASMIN_ADMIN_EMAIL');
             $organisation = EnvConfig::value('KASMIN_ORGANISATION');
+            // Review before 0.66 (96A/83A): never install by itself next to another installation of Kasmin – above all the one
+            // of this container from before 0.66 (no prefix) after DB_PREFIX was added, e.g. with a newer compose.yaml: it
+            // would start empty, and the data would seem lost. Nor into tables that are in the way. /install says the same.
+            $tables = Tables::beforeInstallation();
+            $none = (string) __('install.prefix.none');
+            $notes = [];
+            if ($tables['conflicting'] !== []) {
+                $notes[] = __('install.tables.conflicting', ['count' => count($tables['conflicting']), 'tables' => InstallController::names($tables['conflicting']), 'prefix' => $tables['prefix'] === '' ? $none : $tables['prefix']]);
+            }
+            if ($tables['installations'] !== []) {
+                $notes[] = __('install.tables.installations', ['prefixes' => implode(', ', array_map(fn (string $p): string => $p === '' ? $none : $p, $tables['installations']))]);
+            }
+            foreach ($notes as $note) {
+                $this->warn('[kasmin] '.$note);
+            }
+            if ($notes !== [] && $email !== null && $organisation !== null) {
+                $this->warn('[kasmin] Not installed by itself because of the note above (DB_PREFIX: '.($tables['prefix'] === '' ? $none : $tables['prefix']).'): correct DB_PREFIX, or install in the browser: '
+                    .rtrim((string) (EnvConfig::value('KASMIN_PUBLIC_URL') ?: config('app.url')), '/').'/install?token='.app(InstallToken::class)->expected());
+
+                return self::SUCCESS;
+            }
             if ($email === null || $organisation === null) {
                 // 0.46.2: /install needs the one-time token; the log shows the address with it.
                 $this->line('[kasmin] Not installed yet: open '.rtrim((string) (EnvConfig::value('KASMIN_PUBLIC_URL') ?: config('app.url')), '/').'/install?token='.app(InstallToken::class)->expected().' in the browser, or set KASMIN_ORGANISATION and KASMIN_ADMIN_EMAIL.');

@@ -101,6 +101,6 @@ return [
         'recommend' => 'Without a prefix its own tables get plain names (people, settings …), and the two applications are hard to tell apart – recommended: the prefix :prefix.',
         'left_alone' => 'Kasmin creates its own tables with the prefix :prefix and leaves these alone – also when it makes or restores a backup.',
         'conflicting' => 'The database already has :count tables that Kasmin wants to create (prefix: :prefix): :tables. The installation would stop at the first of them. Choose another prefix, or delete these tables in the database administration of your hoster (e.g. phpMyAdmin) – perhaps they are left over from an installation that stopped half way.',
-        'installations' => 'This database also holds another installation of Kasmin (prefix: :prefixes). It is not touched; this installation gets tables of its own.',
+        'installations' => 'This database also holds another installation of Kasmin (prefix: :prefixes). It is not touched; this installation gets tables of its own. If that is the installation you want to use – e.g. DB_PREFIX was added to an installation from before 0.66, which has no prefix –, do not install: set DB_PREFIX to its prefix (remove the line for none) instead.',
     ],
 ];

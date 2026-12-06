@@ -391,7 +391,9 @@ anmelden, um ihn unter *E-Mail-Versand* zu korrigieren. Das gespeicherte Mailkon
    Anmeldung den Mailserver unter *E-Mail-Versand* ein (mit seiner Prüfung) und entfernen Sie die Zeilen aus `.env`.
 3. **Mit dem Setup-Skript neu installieren** – nur gleich nach der Installation, solange noch nichts gespeichert ist: Das Skript
    entpackt nur in einen **leeren** Ordner, und `/install` installiert nur in eine **leere** Datenbank. Löschen Sie per FTP alle
-   Dateien im Ordner von Kasmin und alle Tabellen seiner Datenbank (phpMyAdmin: alle Tabellen auswählen → *Löschen*), laden Sie
+   Dateien im Ordner von Kasmin und alle Tabellen von Kasmin in seiner Datenbank (phpMyAdmin: die Tabellen auswählen → *Löschen*;
+   in einer mit anderen Anwendungen geteilten Datenbank **nur die mit dem Präfix von Kasmin**, z. B. `kasmin_…` – nie die Tabellen
+   der anderen, siehe [Datenbank](database.md)), laden Sie
    `kasmin-setup.php` erneut hoch und tragen Sie dort den Mailserver ein – das Skript prüft ihn (Anmeldung und Testmail), bevor es
    etwas herunterlädt.
 

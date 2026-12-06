@@ -83,6 +83,9 @@ zone of the settings, which can now be changed at any time.
   time and time zone instead of UTC.
 - **REST/MCP: the audit log and the dashboard answer with the offset of the time zone** (`occurred_at`, `starts_at` and the
   times of the to-dos were UTC with `Z`), as every other answer ([api.md](docs/admin/api.md#dates-and-times)).
+- **The age at the start of an event counts the local day.** The start of an event was compared with the birthday as a
+  moment in UTC: an event at 20:00 in New York made a child one year older on the day before its birthday, one at 00:30 in
+  Vienna one year younger on its birthday (age limits of the roles, prices by age, divisions, bus list, statistics).
 - **While an upgrade waits, the cron job runs only the release check and the automatic update.** Files of a new version
   uploaded by hand (or an update that broke off) let mails, reminders, automations and the other tasks write with the new code
   into the database of the old version: times in UTC into existing rows that the UTC conversion then moved by the offset once

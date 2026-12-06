@@ -215,7 +215,11 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
      */
     public function ageAt(?Carbon $date = null): ?int
     {
-        return $this->birth_date !== null ? date_diff($this->birth_date, $date ?? LocalTime::today())->y : null;
+        // Package 11: a point in time of a model (in the local time zone) counts by its local calendar day – the start of an
+        // event at 00:30 in Vienna is the day before in UTC, at 20:00 in New York the day after. A date (UTC) stays.
+        $day = $date === null ? LocalTime::today() : (LocalTime::zoneOf($date) !== null ? LocalTime::date($date) : $date);
+
+        return $this->birth_date !== null ? date_diff($this->birth_date, $day)->y : null;
     }
 
     /** @return HasMany<ContactPoint, $this> */

@@ -245,4 +245,21 @@ class UtcTimesTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/audit?action=test.')->assertOk()->assertJsonPath('data.0.occurred_at', '2027-03-01T10:15:00+01:00');
         $this->withToken($token)->getJson('/api/v1/dashboard')->assertOk()->assertJsonPath('data.events.0.starts_at', '2027-07-20T10:00:00+02:00');
     }
+
+    public function test_the_age_at_the_start_of_an_event_counts_the_local_day(): void
+    {
+        $child = Person::factory()->create(['birth_date' => '2013-07-21']);
+
+        // 20:00 on 20 July in New York is already 21 July in UTC: the child is still 13.
+        $this->zone('America/New_York');
+        $evening = $this->event('2027-07-20 20:00', '2027-07-27 12:00');
+        $this->assertSame(13, $child->ageAt(Event::query()->findOrFail($evening->id)->starts_at));
+        $this->assertSame(14, $child->ageAt(Carbon::parse('2027-07-21')), 'a date stays the day it is');
+
+        // 00:30 on 21 July in Vienna is still 20 July in UTC: the child is 14.
+        $this->zone('Europe/Vienna');
+        $night = $this->event('2027-07-21 00:30', '2027-07-27 12:00');
+        $this->assertSame(14, $child->ageAt(Event::query()->findOrFail($night->id)->starts_at));
+        $this->assertSame(14, $child->ageAt(Event::query()->findOrFail($night->id)->ageReferenceDate()));
+    }
 }

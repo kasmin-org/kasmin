@@ -88,6 +88,10 @@ Security, installation, audit log and documentation (package 13).
   entry the later download of the job writes. It now writes `letters.pdf_downloaded` / `labels.pdf_downloaded` with `channel`
   `admin` as well ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
 
+- **Membership for the duration: an event ending shortly after local midnight counted as over (84B).** Whether an event is
+  still running compared its end with midnight UTC of the local day – east of UTC an event ending at 00:30 in Vienna on its
+  last day was "over" from the local midnight on, and the cut was kept. It now compares with the local midnight.
+
 ### Documentation
 
 - **New section "Data migration and import" / "Datenmigration / Import" (Felix, 06.12.2026).** `docs/data-migration/` (de/en)

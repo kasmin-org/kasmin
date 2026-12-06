@@ -281,7 +281,9 @@ class EventMemberships
             ->when($membership->participation_id !== null, fn ($q) => $q->whereKeyNot($membership->participation_id));
         $registrations()->whereHas('event', fn ($q) => $q->where('starts_at', '>', now()))->get()->each(fn (Participation $p) => $this->sync($p));
         // 84B: an event that is running already – only the cut is taken back (extendCut()), nothing else changes.
-        $registrations()->whereHas('event', fn ($q) => $q->where('starts_at', '<=', now())->where('ends_at', '>=', LocalTime::today()->toDateTimeString()))
+        // Ends today or later: from the local midnight (a point in time, bound in UTC) – LocalTime::today() is midnight UTC of the
+        // local day, east of UTC hours after the local midnight (review before 0.65).
+        $registrations()->whereHas('event', fn ($q) => $q->where('starts_at', '<=', now())->where('ends_at', '>=', LocalTime::now()->startOfDay()))
             ->get()->each(fn (Participation $p) => $this->extendCut($p));
     }
 

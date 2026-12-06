@@ -10,6 +10,9 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
+use App\Support\LocalTime;
+use App\Support\Settings;
+use App\Support\RuntimeSettings;
 use App\Support\People\EventMemberships;
 use App\Support\People\MembershipOverlaps;
 use App\Support\People\Memberships;
@@ -192,6 +195,28 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         $this->assertSame(['2027-07-10', '2027-07-11'], $this->days($membership));
 
         $yearly->delete(); // e.g. entered by mistake
+        $this->assertSame(['2027-07-10', '2027-07-20'], $this->days($membership));
+        $this->assertSame(1, AuditEvent::query()->where('action', 'membership.cut_taken_back')->where('subject_id', $membership->id)->count());
+    }
+
+    /**
+     * Review before 0.65 (84B): "running" means up to the end of the event in the local time zone – an event that ends at 00:30 in
+     * Vienna on its last day still runs at 00:10, although the end is on the day before in UTC.
+     */
+    public function test_review_065_an_event_ending_after_local_midnight_still_takes_back_the_cut(): void
+    {
+        Settings::set('timezone', 'Europe/Vienna');
+        RuntimeSettings::apply();
+        $fay = $this->person('Fay');
+        $yearly = Memberships::add($fay, $this->member, '2027-07-20');
+        $event = Event::query()->create(['title' => 'Night camp', 'starts_at' => LocalTime::parse('2027-07-10 10:00'), 'ends_at' => LocalTime::parse('2027-07-20 00:30'), 'status' => 'open']);
+        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id]);
+        $p = $this->register($event, $fay);
+        $membership = EventMemberships::of($p) ?? $this->fail('no membership');
+        $this->assertSame(['2027-07-10', '2027-07-19'], $this->days($membership), 'cut before the yearly membership');
+
+        $this->travelTo(Carbon::parse('2027-07-19 22:10', 'UTC')); // 00:10 in Vienna on the last day, 20 minutes before the end
+        $yearly->delete();
         $this->assertSame(['2027-07-10', '2027-07-20'], $this->days($membership));
         $this->assertSame(1, AuditEvent::query()->where('action', 'membership.cut_taken_back')->where('subject_id', $membership->id)->count());
     }

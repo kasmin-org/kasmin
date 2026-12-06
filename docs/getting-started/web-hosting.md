@@ -17,6 +17,11 @@ note the **host** (often `localhost`), the **name of the database**, the **user*
 manager that makes 20 or more random letters and digits is a good choice; avoid quotes and line breaks, and the words
 `true`, `false`, `empty` and `null` as password.
 
+**Only one database in your package?** Kasmin runs best in a database of its own – create one more if your hosting allows
+it. If not, Kasmin can share the database with your website or another application: the set-up script proposes the
+**prefix of the tables** `kasmin_` (keep it), Kasmin then only ever touches its own tables, also in backups and restores.
+Details, reasons and limits: [Database](../admin/database.md).
+
 ## 2. Upload the set-up script
 
 1. Download [`kasmin-setup.php`](https://raw.githubusercontent.com/kasmin-org/kasmin/main/installer/kasmin-setup.php)

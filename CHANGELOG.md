@@ -6,6 +6,46 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- package 14 -->
+
+Prefix of the tables and databases shared with other applications (package 14).
+
+### Added
+
+- **Prefix of the tables (96A).** Kasmin can share its database with other applications – many web hosting packages offer only
+  one. Every table gets a prefix (`DB_PREFIX` in `.env`, MariaDB and MySQL): new installations propose `kasmin_` in the set-up
+  script (field *Prefix of the tables*, `--db-prefix=` on the command line), in `/install` (only where nobody set
+  `DB_PREFIX`; written to `.env` before the first table) and in the example `compose.yaml`. Existing installations keep no
+  prefix. Generated index names longer than the 64 characters of MariaDB/MySQL are shortened with a checksum (names without a
+  prefix stay as they were). The prefix cannot be changed later. SQLite never uses one
+  ([database.md](docs/admin/database.md)).
+- **Note on tables that are in the database already (83A).** A database with tables of other applications but without
+  Kasmin's table of the migrations counts as empty, as before – but the set-up script (once, before it downloads anything),
+  `/install` and `kasmin:install` now list them and recommend a prefix (without one) or say that they are left alone (with
+  one). A table that Kasmin is about to create stops `/install` and `kasmin:install` before anything happens, with the way
+  out; another installation of Kasmin with another prefix is named
+  ([database.md](docs/admin/database.md#before-the-installation-tables-that-are-there-already)).
+- The CI runs the test suite of one matrix entry (PHP 8.5, MariaDB 11) with `DB_PREFIX=kasmin_`, and the job *Installer*
+  installs with the proposed prefix ([ci.md](docs/development/ci.md)).
+
+### Changed
+
+- **Backups and restores only touch the tables of Kasmin (96A).** A backup asked the database for every table (`SHOW TABLES`):
+  in a shared database it also took the tables of the other applications (with their user accounts), and a restore dropped
+  every table of the database. Now a backup holds only the tables of the installation (with its prefix; without a prefix those
+  its migrations create) and starts with `-- Table prefix: …`; a restore drops and creates only those, leaves out the tables
+  of other applications in a backup made before 0.66 (and names them afterwards), and refuses a backup of an installation
+  with another prefix. The system status, the conversion to InnoDB, the merge of duplicates, the reset of the demos and the
+  change to UTC of package 11 look only at the tables of Kasmin as well
+  ([database.md](docs/admin/database.md#backups-and-restores-in-a-shared-database),
+  [upgrading.md](docs/admin/upgrading.md#restore-a-backup)).
+
+### Fixed
+
+- Raw SQL with table names (reports, journal print, deferrals, unclear payments, waiting lists, overlapping memberships) and
+  three released migrations (overlapping memberships, timestamps without ON UPDATE, the change to UTC) now work with a prefix
+  of the tables; without one they do exactly what they did before.
+
 ## [0.65.0] - 2026-12-06
 
 <!-- package 13 -->

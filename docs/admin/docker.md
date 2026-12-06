@@ -72,6 +72,7 @@ installs itself) takes the variables as they are, untested.
 | Variable | Meaning |
 |---|---|
 | `DB_CONNECTION` (`mariadb`, `mysql`, `sqlite`), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | database; without them SQLite in the storage volume |
+| `DB_PREFIX` | prefix of the tables (MariaDB/MySQL), e.g. `kasmin_` as in the example `compose.yaml`; set it before the installation and never change it afterwards. Without it: no prefix (installations before 0.66). See [Database](database.md) |
 | `APP_KEY` | key for encrypted data; created in the storage volume if missing. **Without it, safety sheets and passwords cannot be read** |
 | `KASMIN_TLS` | `auto` (default), `custom`, `letsencrypt`, `selfsigned`, `off` |
 | `KASMIN_TLS_CERT`, `KASMIN_TLS_KEY`, `KASMIN_TLS_WATCH_SECONDS` | own certificate, see below |

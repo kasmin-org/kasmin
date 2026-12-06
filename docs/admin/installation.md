@@ -55,7 +55,8 @@ kasmin/        ← 3. Kasmin is in the same folder
 ```
 
 1. Create an empty MariaDB/MySQL database in the control panel of your hosting and note its host (on web hosting almost
-   always `localhost`), name, user and password.
+   always `localhost`), name, user and password. Best a database of its own; if your package has only one, Kasmin shares
+   it with the other applications thanks to the prefix of its tables ([Database](database.md)).
 2. Let the domain or subdomain for Kasmin (e.g. `kasmin.example.org`) point to a **new, empty folder** (e.g. `kasmin/`).
    Kasmin needs a domain or subdomain of its own; it does not run in a subfolder of another website.
 3. Download `installer/kasmin-setup.php` from the repository – or, since 0.65, `kasmin-setup.php` from the newest release on
@@ -87,6 +88,12 @@ kasmin/        ← 3. Kasmin is in the same folder
      and digits is a good choice.
    - **user name or name of the database:** create a database (or a user) with another name there, and run the setup again
      with it.
+
+   The field **Prefix of the tables** has `kasmin_` filled in (since 0.66): every table of Kasmin starts with it, so that
+   Kasmin can share the database with other applications (many hosting packages offer only one). Keep it; leave it empty
+   only for a database of its own, if you prefer plain names. It cannot be changed later. If the database has tables
+   already, the script lists them in a note before it unpacks anything – click once more to go on. See
+   [Database](database.md).
 
    Optionally enter the **mail server (SMTP)** here already: the script tests it (a login and a test mail to your address)
    before it downloads anything and writes it to `.env` for the next step – see [Mail server](#mail-server). Left empty,
@@ -401,7 +408,10 @@ cd /srv/kasmin && php artisan kasmin:install
 The target folder must be empty or not exist yet. Point the domain to it (its `.htaccess` passes every request to `public/`)
 or, on nginx, to its subfolder `public/` ([why](installation-problems.md#servers-that-ignore-htaccess-nginx)). On the command
 line no access code is needed: whoever can run it has the web space anyway. `--db-host` also takes a Unix socket as a path
-(`--db-host=/run/mysqld/mysqld.sock`; written to `.env` as `DB_SOCKET`).
+(`--db-host=/run/mysqld/mysqld.sock`; written to `.env` as `DB_SOCKET`). `--db-prefix` sets the
+[prefix of the tables](database.md) (`kasmin_` when left out, `--db-prefix=` for none); a database with tables in it is
+used all the same, with a note that lists them. `kasmin:install` lists them too and stops if a table it is about to create
+exists already.
 
 `kasmin:install` asks for the [template](#templates) (`--template=camp` or `--template=club` without the question; a
 script without a terminal gets the camp), for the [accounting](#accounting) (`--accounting`, `--budgets`, `--cost-centers`,

@@ -57,7 +57,8 @@ kasmin/        ← 3. Kasmin liegt im selben Ordner
 ```
 
 1. Legen Sie in der Verwaltungsoberfläche Ihres Hostings eine leere MariaDB-/MySQL-Datenbank an und notieren Sie Host (auf
-   Webhosting fast immer `localhost`), Name, Benutzer und Passwort.
+   Webhosting fast immer `localhost`), Name, Benutzer und Passwort. Am besten eine eigene Datenbank; hat Ihr Paket nur
+   eine, teilt Kasmin sie dank des Präfix seiner Tabellen mit den anderen Anwendungen ([Datenbank](database.md)).
 2. Lassen Sie die Domain oder Subdomain für Kasmin (z. B. `kasmin.example.org`) auf einen **neuen, leeren Ordner** zeigen
    (z. B. `kasmin/`). Kasmin braucht eine eigene Domain oder Subdomain; in einem Unterordner einer anderen Website läuft es
    nicht.
@@ -94,6 +95,12 @@ kasmin/        ← 3. Kasmin liegt im selben Ordner
      oder mehr zufällige Buchstaben und Ziffern aus einem Passwort-Manager.
    - **Benutzername oder Name der Datenbank:** Legen Sie dort eine Datenbank (oder einen Benutzer) mit einem anderen Namen an
      und starten Sie die Einrichtung damit erneut.
+
+   Im Feld **Präfix der Tabellen** steht `kasmin_` (seit 0.66): Jede Tabelle von Kasmin beginnt damit, damit Kasmin die
+   Datenbank mit anderen Anwendungen teilen kann (viele Hosting-Pakete bieten nur eine). Lassen Sie ihn so; leer nur für
+   eine eigene Datenbank, wenn Sie einfache Namen bevorzugen. Später lässt er sich nicht mehr ändern. Hat die Datenbank
+   schon Tabellen, listet das Skript sie in einem Hinweis auf, bevor es etwas entpackt – noch einmal klicken, um
+   fortzufahren. Siehe [Datenbank](database.md).
 
    Optional tragen Sie hier schon den **Mailserver (SMTP)** ein: Das Skript prüft ihn (Anmeldung und eine Testmail an Ihre
    Adresse), bevor es etwas herunterlädt, und schreibt ihn für den nächsten Schritt in `.env` – siehe
@@ -417,7 +424,10 @@ Der Zielordner muss leer sein oder darf noch nicht bestehen. Richten Sie die Dom
 Anfrage an `public/` weiter) oder, bei nginx, auf seinen Unterordner `public/`
 ([warum](installation-problems.md#server-die-htaccess-nicht-beachten-nginx)). Auf der Kommandozeile ist kein Zugangscode
 nötig: Wer sie ausführen kann, hat den Webspace ohnehin. `--db-host` nimmt auch einen Unix-Socket als Pfad
-(`--db-host=/run/mysqld/mysqld.sock`; in `.env` als `DB_SOCKET` geschrieben).
+(`--db-host=/run/mysqld/mysqld.sock`; in `.env` als `DB_SOCKET` geschrieben). `--db-prefix` legt den
+[Präfix der Tabellen](database.md) fest (`kasmin_`, wenn die Option fehlt, `--db-prefix=` für keinen); eine Datenbank mit
+Tabellen wird trotzdem verwendet, mit einem Hinweis, der sie auflistet. `kasmin:install` listet sie ebenfalls auf und
+bricht ab, wenn eine Tabelle, die es anlegen will, schon besteht.
 
 `kasmin:install` fragt nach der [Vorlage](#vorlagen) (`--template=camp` oder `--template=club` ohne Frage; ein Skript ohne
 Terminal bekommt das Lager), nach der [Buchhaltung](#buchhaltung) (`--accounting`, `--budgets`, `--cost-centers`, `--funds` mit

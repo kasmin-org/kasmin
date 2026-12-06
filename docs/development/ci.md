@@ -310,6 +310,13 @@ the Docker image (8.5); `develop`, the weekly and the manual run get every versi
   weekly  PHP 8.3     MariaDB 10.11                1 more job: the oldest supported database (0.46.2)
 ```
 
+**With a prefix of the tables (0.66, 96A).** The job *PHP 8.5, MariaDB 11* runs the whole suite with `DB_PREFIX=kasmin_`
+(in every matrix that has it), the other jobs without a prefix: every table name, raw SQL, index name, backup and restore
+is tested both ways without a job of its own. The job *Installer* installs with the prefix the set-up script proposes
+(`kasmin_`) and checks that the tables carry it. Locally: add `-e DB_PREFIX=kasmin_` to a MariaDB run (a database of its own
+for it, e.g. `-e DB_DATABASE=kasmin_prefix` – `migrate:fresh` only empties a database whose table of the migrations it
+sees). SQLite ignores the prefix ([Database](../admin/database.md)).
+
 **Why PHP 8.5 and not 8.6 in a pull request (0.47).** Until 1.0 the pull request to `main` is the test of a release,
 and the Docker image runs PHP 8.5: the release must pass the suite on the PHP it ships with, and on the oldest PHP a
 web hoster may still run. PHP 8.6 is not yet supported by Kasmin (experimental); it runs in the full matrix only, so

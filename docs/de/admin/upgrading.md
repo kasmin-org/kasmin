@@ -284,6 +284,12 @@ Administratorin oder ein Administrator startet das Upgrade wie gewohnt. Eine Sic
 in UTC läuft (ab 0.64.2, siehe [die Umstellung auf UTC](system.md#die-umstellung-auf-utc-update-auf-paket-11)). Hochgeladene Dateien und die Datei `.env` mit dem `APP_KEY` sind nicht Teil einer Sicherung: Das Wiederherstellen auf
 einem anderen Server braucht denselben Schlüssel, sonst können verschlüsselte Daten wie Sicherheitsblätter nicht gelesen werden.
 
+**Nur die Tabellen von Kasmin (seit 0.66).** Eine Sicherung enthält nur die Tabellen der Installation, und das
+Wiederherstellen löscht und erstellt nur diese: In einer mit anderen Anwendungen geteilten Datenbank bleiben deren Tabellen,
+wie sie sind. Eine Sicherung einer Installation mit anderem [Präfix der Tabellen](database.md) wird abgelehnt; Tabellen
+anderer Anwendungen in einer Sicherung von vor 0.66 werden ausgelassen und nach dem Wiederherstellen genannt. Siehe
+[Datenbank → Sicherungen und Wiederherstellen in einer geteilten Datenbank](database.md#sicherungen-und-wiederherstellen-in-einer-geteilten-datenbank).
+
 **Nur, was eine Sicherung von Kasmin enthält (seit 0.46.2).** Bevor irgendetwas geändert wird, liest Kasmin die ganze Datei
 und prüft jede Anweisung gegen die Liste dessen, woraus seine Sicherungen bestehen: `SET NAMES`, `SET FOREIGN_KEY_CHECKS`,
 `SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO'`, `SET time_zone='+00:00'` (ab 0.64.2), `DROP TABLE IF EXISTS`, `CREATE TABLE` (InnoDB, MyISAM oder Aria, einmal genannt – ohne `SELECT`, Ordner oder Verbindungen zu

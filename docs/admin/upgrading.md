@@ -271,6 +271,11 @@ administrator starts the upgrade as usual. A backup from before 0.64 keeps its t
 run in UTC (since 0.64.2, see [the change to UTC](system.md#the-change-to-utc-update-to-package-11)). Uploaded files and the `.env` file with the `APP_KEY` are not part of a backup: restoring on
 another server needs the same key, otherwise encrypted data such as safety sheets cannot be read.
 
+**Only the tables of Kasmin (since 0.66).** A backup holds only the tables of the installation, and a restore drops and
+creates only those: in a database shared with other applications their tables stay as they are. A backup of an installation
+with another [prefix of the tables](database.md) is refused; tables of other applications in a backup made before 0.66 are
+left out and named after the restore. See [Database → Backups and restores in a shared database](database.md#backups-and-restores-in-a-shared-database).
+
 **Only what a backup of Kasmin contains (since 0.46.2).** Before anything is changed, Kasmin reads the whole file and checks
 every statement against the list of what its backups consist of: `SET NAMES`, `SET FOREIGN_KEY_CHECKS`, `SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO'`, `SET time_zone='+00:00'` (since 0.64.2),
 `DROP TABLE IF EXISTS`, `CREATE TABLE` (InnoDB, MyISAM or Aria, named once – without `SELECT`, folders or connections to other servers) and

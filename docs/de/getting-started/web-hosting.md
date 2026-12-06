@@ -17,6 +17,11 @@ oder neuer) und notieren Sie **Host** (oft `localhost`), **Name der Datenbank**,
 Passwortmanager, der 20 oder mehr zufällige Buchstaben und Ziffern erzeugt, ist eine gute Wahl; vermeiden Sie
 Anführungszeichen, Zeilenumbrüche und die Wörter `true`, `false`, `empty` und `null` als Passwort.
 
+**Nur eine Datenbank im Paket?** Kasmin läuft am besten in einer eigenen Datenbank – legen Sie eine weitere an, wenn Ihr
+Hosting das zulässt. Wenn nicht, kann Kasmin die Datenbank mit Ihrer Website oder einer anderen Anwendung teilen: Das
+Setup-Skript schlägt den **Präfix der Tabellen** `kasmin_` vor (lassen Sie ihn so), Kasmin fasst dann nur seine eigenen
+Tabellen an, auch beim Sichern und Wiederherstellen. Einzelheiten, Gründe und Grenzen: [Datenbank](../admin/database.md).
+
 ## 2. Das Setup-Skript hochladen
 
 1. Laden Sie [`kasmin-setup.php`](https://raw.githubusercontent.com/kasmin-org/kasmin/main/installer/kasmin-setup.php)

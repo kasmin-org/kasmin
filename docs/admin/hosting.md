@@ -409,6 +409,7 @@ Everything else – logging in with a code, the overview, invoices, the other fo
 |---|---|
 | PHP 8.3 or newer (8.3–8.6) | see the README for the versions that are supported |
 | **MariaDB 10.11** or **MySQL 8.4** or newer ([why](#database-versions-since-0462)) | the data. The installers refuse an older server; an existing installation gets a red error and a notification in the system status |
+| one database – **best a database of its own**; a database shared with other applications works too (since 0.66) | the prefix of the tables (`kasmin_`, proposed by the installers) keeps Kasmin's tables apart; backups and restores touch only them – [Database](database.md) |
 | MariaDB or MySQL with the storage engine **InnoDB** | the data. InnoDB is the standard of both; Kasmin needs its transactions, row locks and foreign keys. The installers refuse a server without InnoDB, and the system status reports tables that are not InnoDB (see [System → InnoDB](system.md#innodb-the-storage-engine-of-the-tables)) |
 | **128 MB** memory for PHP (`memory_limit`), **256 MB recommended** | enough for every page and every heavy operation (see [above](#why-128-mb-and-30-seconds-are-enough)); since 0.49 without exception – the camp folder is made in blocks. The shipped `public/.user.ini` asks for 256 MB as room ([details](#256-mb-as-room-publicuserini)). |
 | **30 seconds** per request (`max_execution_time`) | long tasks work in blocks of 20 seconds; the cron job measures how long a call may run ([above](#how-kasmin-measures-the-budget)) |

@@ -85,11 +85,17 @@ services:
       DB_DATABASE: kasmin
       DB_USERNAME: kasmin
       DB_PASSWORD_FILE: /run/secrets/db_password
+      DB_PREFIX: kasmin_
     secrets: [mail_password, db_password]
 ```
 
 - Die **Datenbank**: MariaDB im Dienst `db` (unten), Datenbank und Benutzer `kasmin`, das Passwort aus dem Secret
   `db_password` – dieselbe Datei, die MariaDB verwendet, also stimmen beide immer überein.
+- `DB_PREFIX: kasmin_` – der Präfix der Tabellen (seit 0.66): Jede Tabelle von Kasmin beginnt mit `kasmin_`. Mit der
+  eigenen Datenbank im Dienst `db` ist er nicht nötig, schadet aber nicht und hält die Namen gleich wie beim Webhosting; für
+  eine Datenbank, die mit anderen Anwendungen geteilt wird, hält er sie auseinander ([Datenbank](../admin/database.md)).
+  Vor dem ersten Start setzen und **danach nie ändern** – Kasmin fände seine Tabellen nicht mehr. Eine Installation von
+  vor 0.66 hat keinen Präfix: Dort die Zeile weglassen.
 - `secrets` – welche Secrets der Container bekommt; sie erscheinen als Dateien unter `/run/secrets/`.
 
 ```yaml

@@ -205,8 +205,28 @@ PDF. **Approve** can still correct the expense account and the cost centre and b
 - the expense on its account and cost centre, against **Expenses to pay back** of the person;
 - for a receipt against an advance: against **Advances** of the person instead (status *settled with the advance*).
 
-The cost centre is the one of the series of the event, else the one chosen, else the standard cost centre of the
-account, else the standard cost centre. The booking gets the day in the field **Booked on**: it starts with the date of the
+**Which cost centre** (package 15, 95A): the form proposes the cost centre the approval books on –
+
+1. a claim **of an event** whose series has a cost centre: that cost centre **as it is at the moment of the booking** – also
+   when the claim was entered while the series still booked on another one (the claim remembers the cost centre of the
+   day it was entered; the series has changed since, and its other lines moved along, see
+   [Accounting → A series that gets a cost centre later](accounting.md#a-series-that-gets-a-cost-centre-later));
+2. a claim of a [flat rate](#4-flat-rates-of-an-event) with a cost centre of its own: that one;
+3. else the one the claim was entered on, else the standard cost centre of the account, else the standard cost centre.
+
+Left as proposed, Kasmin reads it **again when booking**, after locking the series of the event: if somebody changes the cost centre
+of the series while the form is open, the expense follows the change instead of landing on the old cost centre (where nothing would
+move it any more). Another cost centre chosen in the form is booked as chosen. Via REST and MCP the same: without `cost_center` the
+rule above, with `cost_center` that one.
+
+```text
+ 2 Jul   Kim enters 61.70 for "Camp 2027" – series Camp books on "Camp A": the claim remembers Camp A
+ 10 Jul  series Camp → "Camp B" (the lines of the camp move onto B; Kim's claim has no line yet)
+ 15 Jul  Approve, cost centre as proposed: Camp B     Material / Camp B 61.70     Camp A 0.00, Camp B 61.70
+         (before 0.67: booked on Camp A, which kept 61.70 that belongs to Camp B)
+```
+
+The booking gets the day in the field **Booked on**: it starts with the date of the
 receipt – or today, if that period is closed or before the first period – and can be changed. Next to it Kasmin shows the period
 of the day; a day without an open period is refused at once with the period in the way and its dates (see
 [Accounting → Which period a date belongs to](accounting.md#which-period-a-date-belongs-to)). Kasmin never creates the period by
@@ -232,7 +252,8 @@ receipt – is corrected with **Cancel approval** in its row (package 08, BH4):
   centre the line is on now – that of the approval, or the one its series moved it to since, PR2/73B; a line approved by hand on
   the cost centre the series moves to later was not moved and is taken back there; a deposit moved into the result since its
   event began is followed there, e.g. approved in 2027 on A, in the result of 2028 on A, moved by the series onto B: taken back on
-  B; today needs an open period);
+  B; today needs an open period). Since 0.67 every counter-booking follows the moves this way, see
+  [Accounting → Counter-bookings after a series changed its cost centre](accounting.md#counter-bookings-after-a-series-changed-its-cost-centre);
 - the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it. A claim **with an
   event** forgets the cost centre of the first approval (package 12c, 78B): the new approval follows the series of the event as it
   is now – e.g. the series got its own cost centre since ([A series that gets a cost centre later](accounting.md#a-series-that-gets-a-cost-centre-later)).
@@ -391,6 +412,14 @@ it needs `approvals:decide` in addition to `finance:write` for every token.
 *Waived (donation)* on an approved claim – or *Waive the refund* by the person in the portal – books the amount from
 *Expenses to pay back* to **Donations** in the cost centre of the expense. Expense and donation even out there; the
 donation stays visible with the person (for a donation confirmation later).
+
+The cost centre of the expense is the one it is on **now** (package 15, 94A): if the series of the event changed its cost centre
+after the approval and moved the expense, the donation goes onto the new one as well:
+
+```text
+ approved 61.70 on Camp A ─► series → Camp B: Material A → B ─► waived: Donations Camp B −61.70
+ Camp A: 0.00            Camp B: Material 61.70, Donations −61.70 = 0.00
+```
 
 ## 8. Advances
 

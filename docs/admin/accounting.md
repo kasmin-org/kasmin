@@ -330,7 +330,9 @@ Income and expenses always get a cost centre; without one, the standard cost cen
 centre is taken. Numbers run over all years. A booking is never changed or deleted: **Reverse** books the same amounts on the
 opposite sides, so everything stays traceable – on the day in the field *Date*, by default the day of the booking while its
 period is open, else today (it needs an open period, like every booking). Typed-in bookings, fund transfers and typed-in
-openings are reversed here; bookings of documents and the opening of the open items are corrected through the documents.
+openings are reversed here; bookings of documents and the opening of the open items are corrected through the documents. A reversal takes every line back on the cost centre it is
+on now: if the series of its event changed its cost centre since, on the new one ([Counter-bookings after a series changed its
+cost centre](#counter-bookings-after-a-series-changed-its-cost-centre)).
 
 **The receipt file** is always a file uploaded in the form: Kasmin keeps it in the folder of receipts and opens only files of
 the receipt folders (typed bookings, expense claims, supplier invoices) as the receipt of a booking – never another private file
@@ -565,6 +567,84 @@ read when deleting (not when the dialog was opened); if that series was deleted 
 
 REST: `GET /event-series/{id}/deletion` (preview) and `DELETE /event-series/{id}`, both with `into`; scope `events:write`; MCP
 `preview_event_series_deletion`, `delete_event_series`.
+
+### Counter-bookings after a series changed its cost centre
+
+A move (kind *Moved to another cost centre*) never changes the booking it moves: the invoice, the expense claim or the typed
+booking keeps the cost centre it was booked on, and the move books the amount from the old cost centre onto the new one. Every
+**counter-booking** of such a booking – a reversal, a credit note, *Cancel approval*, *Cancel the rest* of a supplier invoice, a
+donation – therefore takes the amount back on the cost centre the line is on **now**, not on the one written in the booking
+(package 15, 94A). Otherwise the old cost centre would end below zero and the new one would keep the cancelled amount:
+
+```text
+ 10 Jul  typed booking: Material 120.00 on "Camp A" (series Camp) / Cash
+ 15 Jul  the series changes to "Camp B": move  Material  Camp A −120.00 / Camp B +120.00
+ 20 Jul  Reverse the booking of 10 Jul
+                                   Camp A      Camp B
+   on the cost centre of the booking:  −120.00     +120.00    wrong: both off, the total is right
+   on the cost centre it is on now:       0.00        0.00    right (Kasmin since 0.67)
+```
+
+Kasmin follows the moves of the line from one to the next: the event and the account of the line, in the period of its booking,
+every move **away** from its cost centre after the booking. A chain is followed to its end (A → B → C: taken back on C), also back
+again (A → B → A: on A). A move **onto** the cost centre of the line (from another cost centre the series booked on) did not take the
+line along – it is taken back where it is.
+
+| Counter-booking | Where | What follows the moves |
+|---|---|---|
+| *Reverse* a typed booking, a fund transfer (REST `POST /accounting/bookings/{id}/reverse`, MCP `reverse_booking`) | [Bookings](#bookings) | every line with an event |
+| Credit note of an invoice (*Cancel*, *Correct*, cancelling an event with its registrations) | [Invoices → Credit notes](invoices.md#credit-notes) | the income and the discounts |
+| *Cancel approval* of an expense claim | [Expense claims](expenses.md#taking-back-an-approval) | the expense |
+| Waiving a claim as a donation after the approval | [Expense claims](expenses.md#7-waiving-as-a-donation) | the donation goes onto the cost centre of the expense |
+| *Cancel the rest* of a supplier invoice | [Supplier invoices](supplier-invoices.md#5-cancelling-the-rest) | the expense |
+| Payout came back, cash payout cancelled, payment of a supplier invoice reversed, advance cancelled, disposal undone | – | nothing to follow: money, open items, lines without an event |
+
+**Deposits** (lines for an event of a later period, on *Prepaid expenses* or *Deferred income*) are followed in the same way: a move of
+the deposit still deferred (in the open period of the move), then the step into the result when the event begins, then the moves in
+the period of the event. Example with an invoice of 200.00 for the camp of 2028, issued in 2027:
+
+```text
+ 2027  invoice 200.00          Deferred income (Income from events) Camp A   −200.00
+ 2027  series → Camp B         Deferred income  Camp A +200.00 / Camp B −200.00
+ 2028  the camp begins         Deferred income  Camp B +200.00 / Income from events Camp B −200.00
+ 2028  series → Camp C         Income from events  Camp B +200.00 / Camp C −200.00
+ 2028  credit note             Income from events  Camp C +200.00                → A, B and C all 0.00
+```
+
+**Closed periods keep their result.** A move only moves lines of open periods (see above), so:
+
+- a line moved **before** its period was closed is on the new cost centre; reversed in a later year (today, the old year is
+  closed), the reversal goes there;
+- a line of a closed period that was not moved – the series changed only after the closing – stays on its cost centre; its
+  reversal (today) goes onto that cost centre too, not onto the one the series has now.
+
+```text
+ 2027  typed 100.00 on A; series → B (moved); typed 50.00 on B; 2027 closed: Material B 150.00
+ 2028  series → C (nothing of 2027 moves)
+ 2028  both reversed (today)     Material B −150.00   → B 0.00 over both years, A and C untouched
+```
+
+**At the same moment as a change of the series (95A).** A booking that reads the cost centre of a series – approving an expense claim,
+taking an approval back, a reversal, a credit note, cancelling the rest of a supplier invoice, a donation – first locks the series of
+its event and reads the cost centre only then, inside its transaction. Changing the cost centre of a series (73B/76B) and deleting a
+series lock it in the same order (the series first), so the two never wait for each other in a circle:
+
+```text
+ approval (Bo)                       series change (Toni, A → B)
+ lock series "Camp" ───────────────► waits for the lock
+ read cost centre: A, book on A
+ save ─────────────────────────────► lock series, plan the moves: sees the expense on A, moves it onto B
+                    or, the other way round:
+ waits for the lock ◄──────────────── lock series, save B (nothing of the claim to move yet)
+ lock series, read cost centre: B, book on B
+```
+
+Either way the expense ends on B and A on zero. Before 0.67 the approval read the cost centre before its transaction: in the short
+moment between, the expense could land on A and stay there.
+
+Limits: invoices, supplier invoices and payments that are **booked for the first time** take the cost centre of the series when the
+document is made (as before); a change of the series at that very moment is not locked against. The cost centre an expense claim
+remembers when it is entered is not changed by a move – its approval reads the series again ([Expense claims](expenses.md#5-approving-and-rejecting)).
 
 ## Funds
 

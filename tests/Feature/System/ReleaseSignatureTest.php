@@ -319,6 +319,9 @@ class ReleaseSignatureTest extends TestCase
         $sign = collect($stepsOf('publish'))->first(fn ($step) => is_array($step) && ($step['name'] ?? null) === 'Sign the package');
         $signRun = is_array($sign) && is_string($sign['run'] ?? null) ? $sign['run'] : '';
         $this->assertStringContainsString('cp installer/kasmin-setup.php /tmp/pkg/kasmin-setup.php', $signRun);
+        // Review before 0.65: no signature of the artifact survives – removed before anything is signed.
+        $this->assertLessThan((int) strpos($signRun, 'cp installer/kasmin-setup.php'), (int) strpos($signRun, 'rm -f /tmp/pkg/*.minisig'));
+        $this->assertStringContainsString('rm -f /tmp/pkg/*.minisig', $signRun);
         $this->assertStringContainsString('for file in "${name}.zip" "${name}.zip.sha256" kasmin-setup.php; do', $signRun);
     }
 

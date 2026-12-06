@@ -161,12 +161,15 @@ jobs:
       # Package 10: minisign signs the package and its checksum; the trusted comment names the file, so the signature of one
       # file is never valid for another. 101B: the set-up script of this release as well – taken from the checkout of the tag,
       # never from the artifact. Only this step sees the secret key, written to a file of its own that is deleted at the end.
+      # Review before 0.65: a signature the artifact brings is removed first – only this step makes signatures (without the
+      # secret and without a public key in the code the release would otherwise publish one of the job package).
       - name: Sign the package
         env:
           KASMIN_SIGNING_KEY: ${{ secrets.KASMIN_SIGNING_KEY }}
           KASMIN_SIGNING_KEY_PASSWORD: ${{ secrets.KASMIN_SIGNING_KEY_PASSWORD }}
         run: |
           name="kasmin-${TAG}"
+          rm -f /tmp/pkg/*.minisig
           cp installer/kasmin-setup.php /tmp/pkg/kasmin-setup.php
           if [ -n "$KASMIN_SIGNING_KEY" ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq minisign > /dev/null

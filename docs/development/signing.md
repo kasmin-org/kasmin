@@ -59,6 +59,9 @@ push to develop (dev-develop)          publish-unsigned    no                   
 
 - Which job runs is decided by the **ref of the run** (`refs/tags/v…` without `-`), never by what the job *package* hands over.
   The job *publish* checks once more that the tag is on `main` (the job *package* checks it as well) before it touches the key.
+- The job *publish* first removes every `.minisig` the artifact brings (review before 0.65): signatures come only from its own
+  signing step. Before, a release without the secret and without a public key in the code would have published a signature
+  that the job *package* – the one that runs third-party code – put into the artifact.
 - **No approval click:** the environment *release* has no required reviewers; a stable tag is signed as soon as it is pushed.
   The protection is that only the merge commit of a pull request on `main` qualifies (`main` requires the pull request and its
   checks).

@@ -78,6 +78,11 @@ Security, installation, audit log and documentation (package 13).
   installed, unsigned, as the newest version after the warning. To test a pre-release, install its ZIP as a local package
   ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
 
+- **Release workflow: a signature from the artifact of the build could be published (97B, 101B).** The job *publish* took
+  the `.minisig` files from the artifact of the job *package* (which runs Composer, npm and Vite) when it signed nothing itself
+  – without the secret, while no public key is in the code. It now removes them before signing
+  ([signing.md](docs/development/signing.md#only-stable-releases-are-signed-97b-since-065)).
+
 ### Documentation
 
 - **New section "Data migration and import" / "Datenmigration / Import" (Felix, 06.12.2026).** `docs/data-migration/` (de/en)

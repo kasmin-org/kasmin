@@ -371,7 +371,9 @@ class ReleaseSignatureTest extends TestCase
     {
         $workflow = Yaml::parseFile(base_path('.github/workflows/ci.yml'));
         $this->assertIsArray($workflow);
-        $steps = is_array($workflow['jobs']['docker']['steps'] ?? null) ? $workflow['jobs']['docker']['steps'] : [];
+        $jobs = is_array($workflow['jobs'] ?? null) ? $workflow['jobs'] : [];
+        $docker = is_array($jobs['docker'] ?? null) ? $jobs['docker'] : [];
+        $steps = is_array($docker['steps'] ?? null) ? $docker['steps'] : [];
         $step = collect($steps)->first(fn ($s) => is_array($s) && ($s['id'] ?? null) === 'publish');
         $this->assertIsArray($step);
         $script = is_string($step['run'] ?? null) ? $step['run'] : '';

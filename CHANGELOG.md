@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-06
+
 <!-- package 11 utc -->
 
 Times in UTC (P07 of the review "PHP: The Right Way"): every point in time is stored in UTC and shown and entered in the time
@@ -3622,7 +3624,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.63.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.64.0...develop
+[0.64.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.0
 [0.63.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.63.0
 [0.62.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.1
 [0.62.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.0

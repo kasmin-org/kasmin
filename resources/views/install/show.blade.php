@@ -165,6 +165,33 @@
             <p class="mt-3 text-sm text-kasmin-700" data-mail-later>{{ __('install.mail.later_hint') }}</p>
             <p class="mt-2 text-sm text-kasmin-700" data-mail-direct>{{ __('install.mail.direct_hint') }}</p>
         </fieldset>
+        {{-- 96A: the prefix of the tables; 83A: what the database holds already. --}}
+        @if ($prefixUsed || $tables['foreign'] !== [] || $tables['conflicting'] !== [])
+            <fieldset class="rounded-lg border border-kasmin-200 p-3" data-database>
+                <legend class="px-1 text-sm font-semibold">{{ __('install.database') }}</legend>
+                @if ($prefixUsed && $prefixChoosable)
+                    <label class="block">
+                        <span class="mb-1 block text-sm font-medium">{{ __('install.prefix.label') }}</span>
+                        <input name="db_prefix" maxlength="{{ \App\Support\Schema\Tables::MAX_PREFIX }}" pattern="[a-z_][a-z0-9_]*" autocomplete="off" value="{{ old('db_prefix', $prefix) }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2" data-db-prefix>
+                        <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.prefix.hint') }}</span>
+                    </label>
+                @elseif ($prefixUsed)
+                    <p class="text-sm" data-db-prefix-given><span class="font-medium">{{ __('install.prefix.label') }}:</span> <code>{{ $prefix === '' ? __('install.prefix.none') : $prefix }}</code><br><span class="text-kasmin-700">{{ __('install.prefix.given') }}</span></p>
+                @endif
+                @if ($tables['conflicting'] !== [])
+                    <p class="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-tables-conflicting>{{ __('install.tables.conflicting', ['count' => count($tables['conflicting']), 'tables' => \App\Http\Controllers\InstallController::names($tables['conflicting']), 'prefix' => $prefix === '' ? __('install.prefix.none') : $prefix]) }}</p>
+                @endif
+                @if ($tables['installations'] !== [])
+                    <p class="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" data-tables-installations>{{ __('install.tables.installations', ['prefixes' => implode(', ', array_map(fn ($p) => $p === '' ? __('install.prefix.none') : $p, $tables['installations']))]) }}</p>
+                @endif
+                @if ($tables['foreign'] !== [])
+                    <p class="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status" data-tables-foreign>
+                        {{ __('install.tables.foreign', ['count' => count($tables['foreign']), 'tables' => \App\Http\Controllers\InstallController::names($tables['foreign'])]) }}
+                        @if ($prefixUsed){{ $prefix === '' ? __('install.tables.recommend', ['prefix' => \App\Support\Schema\Tables::PROPOSED_PREFIX]) : __('install.tables.left_alone', ['prefix' => $prefix]) }}@endif
+                    </p>
+                @endif
+            </fieldset>
+        @endif
         <fieldset class="rounded-lg border border-kasmin-200 p-3" data-disclaimer>
             <legend class="px-1 text-sm font-semibold">{{ __('system.disclaimer.title') }}</legend>
             <p class="mb-2 text-sm text-kasmin-700">{{ __('install.disclaimer_hint') }}</p>

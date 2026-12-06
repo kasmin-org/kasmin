@@ -2,12 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\InstallController;
 use App\Support\Install\Defaults;
 use App\Support\Install\Installer;
 use App\Support\Install\InstallMail;
 use App\Support\Install\InstallToken;
 use App\Support\Install\Requirements;
+use App\Support\Install\TablePrefix;
 use App\Support\Mail\SmtpCheckFailed;
+use App\Support\Schema\Tables;
 use App\Support\System\Disclaimer;
 use Illuminate\Console\Command;
 
@@ -56,6 +59,23 @@ class InstallCommand extends Command
             $this->error('Kasmin is already installed. Use kasmin:upgrade for upgrades.');
 
             return self::FAILURE;
+        }
+        // 96A/83A: the prefix comes from .env (DB_PREFIX); tables of other applications are left alone, a table Kasmin is about to
+        // create stops the installation before anything happens.
+        $tables = Tables::beforeInstallation();
+        $prefix = $tables['prefix'] === '' ? (string) __('install.prefix.none') : $tables['prefix'];
+        if ($tables['conflicting'] !== []) {
+            $this->error((string) __('install.tables.conflicting', ['count' => count($tables['conflicting']), 'tables' => InstallController::names($tables['conflicting']), 'prefix' => $prefix]));
+
+            return self::FAILURE;
+        }
+        if ($tables['foreign'] !== []) {
+            $advice = match (true) {
+                ! TablePrefix::usesPrefix() => '',
+                $tables['prefix'] === '' => ' '.__('install.tables.recommend', ['prefix' => Tables::PROPOSED_PREFIX]).' (DB_PREFIX in .env)',
+                default => ' '.__('install.tables.left_alone', ['prefix' => $tables['prefix']]),
+            };
+            $this->warn(__('install.tables.foreign', ['count' => count($tables['foreign']), 'tables' => InstallController::names($tables['foreign'])]).$advice);
         }
 
         $organisation = (string) ($this->option('organisation') ?: $this->ask('Name of the organisation'));

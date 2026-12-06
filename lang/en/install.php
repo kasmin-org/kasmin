@@ -86,4 +86,21 @@ return [
         'done_skipped' => 'The mail server was stored without the test. If the mail with your login link to :to does not arrive within a few minutes (look into the spam folder too), the documentation on installation shows how to correct the mail server without logging in.',
         'done_none' => 'No mail server is set up: on web hosting the mail with your login link to :to does not arrive. The documentation on installation shows how to enter the mail server in the file .env (via FTP); then log in.',
     ],
+    // 96A / 83A: the prefix of the tables and what the database holds already.
+    'database' => 'Database',
+    'prefix' => [
+        'label' => 'Prefix of the tables',
+        'hint' => 'Put in front of the name of every table of Kasmin (kasmin_people …), so that Kasmin can share the database with other applications – many hosters offer only one. Recommended: kasmin_. Empty: no prefix, for a database that belongs to Kasmin alone. It is written to the file .env and cannot be changed later.',
+        'given' => 'Set in the configuration (DB_PREFIX in .env or in the environment of the server); it cannot be changed here.',
+        'none' => 'no prefix',
+        'invalid' => 'The prefix of the tables may only contain the letters a–z, digits and "_" (at most :max characters, not starting with a digit).',
+        'not_written' => 'The prefix could not be written to the file .env. Enter it there yourself (DB_PREFIX=kasmin_, via FTP) and reload this page.',
+    ],
+    'tables' => [
+        'foreign' => 'The database already contains :count tables of other applications: :tables. Kasmin installs all the same and treats them as not there.',
+        'recommend' => 'Without a prefix its own tables get plain names (people, settings …), and the two applications are hard to tell apart – recommended: the prefix :prefix.',
+        'left_alone' => 'Kasmin creates its own tables with the prefix :prefix and leaves these alone – also when it makes or restores a backup.',
+        'conflicting' => 'The database already has :count tables that Kasmin wants to create (prefix: :prefix): :tables. The installation would stop at the first of them. Choose another prefix, or delete these tables in the database administration of your hoster (e.g. phpMyAdmin) – perhaps they are left over from an installation that stopped half way.',
+        'installations' => 'This database also holds another installation of Kasmin (prefix: :prefixes). It is not touched; this installation gets tables of its own.',
+    ],
 ];

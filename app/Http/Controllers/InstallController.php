@@ -8,7 +8,9 @@ use App\Support\Install\Installer;
 use App\Support\Install\InstallMail;
 use App\Support\Install\InstallToken;
 use App\Support\Install\Requirements;
+use App\Support\Install\TablePrefix;
 use App\Support\Mail\SmtpCheckFailed;
+use App\Support\Schema\Tables;
 use App\Support\System\DatabaseEngine;
 use App\Support\System\DatabaseServer;
 use App\Support\System\Disclaimer;
@@ -50,6 +52,11 @@ class InstallController extends Controller
             // 02e: the public address – the variable of a container, else the address this page was opened with.
             'publicUrl' => EnvConfig::value('KASMIN_PUBLIC_URL') ?? PublicUrl::fromRequest($request),
             'publicUrlGiven' => EnvConfig::value('KASMIN_PUBLIC_URL') !== null,
+            // 96A: the prefix of the tables – proposed (kasmin_) where nobody set it, else shown; 83A: what the database holds.
+            'prefixChoosable' => TablePrefix::choosable(),
+            'prefix' => $prefix = TablePrefix::proposed(),
+            'prefixUsed' => TablePrefix::usesPrefix(),
+            'tables' => Tables::beforeInstallation($prefix),
         ]);
     }
 
@@ -83,6 +90,12 @@ class InstallController extends Controller
                     $fail(__('install.funds_need_cost_centers'));
                 }
             }],
+            // 96A: the prefix of the tables, where the installer may choose it (TablePrefix::choosable()).
+            'db_prefix' => ['nullable', 'string', 'max:'.Tables::MAX_PREFIX, function (string $attribute, mixed $value, \Closure $fail) {
+                if (! Tables::validPrefix((string) $value)) {
+                    $fail(__('install.prefix.invalid', ['max' => Tables::MAX_PREFIX]));
+                }
+            }],
             // N4: the disclaimer is confirmed before anything is installed.
             'disclaimer' => ['accepted'],
             // 02b: the mail server for the mail with the login link (tested below).
@@ -101,6 +114,15 @@ class InstallController extends Controller
         if (! $this->requirements->passes()) {
             return back()->withErrors(['requirements' => __('install.requirements_failed')]);
         }
+        // 96A/83A: tables of other applications are left alone; a table that Kasmin is about to create stops the installation
+        // half way – said before anything happens, with the way out.
+        // An empty field is no prefix; a form without the field (older) gets the proposal.
+        $prefix = ! TablePrefix::choosable() ? Tables::prefix() : ($request->exists('db_prefix') ? (string) ($data['db_prefix'] ?? '') : Tables::PROPOSED_PREFIX);
+        if (($conflicting = Tables::conflicting($prefix)) !== []) {
+            return back()->withInput($request->except('smtp_password'))->withErrors(['database' => __('install.tables.conflicting', [
+                'count' => count($conflicting), 'tables' => self::names($conflicting), 'prefix' => $prefix === '' ? __('install.prefix.none') : $prefix,
+            ])]);
+        }
 
         // 02b: the mail server is tested last – a login at the server and a test mail to the first administrator. On failure the
         // form comes back with the answer of the server (without the password); the test can be skipped knowingly.
@@ -118,6 +140,13 @@ class InstallController extends Controller
             }
         }
 
+        if ($prefix !== Tables::prefix()) {
+            try {
+                TablePrefix::choose($prefix); // written to .env before the first table is created
+            } catch (\RuntimeException $e) {
+                return back()->withInput($request->except('smtp_password'))->withErrors(['database' => $e->getMessage()]);
+            }
+        }
         $accounting = ['accounting' => ($data['accounting'] ?? 'yes') === 'yes', 'budgets' => $request->boolean('budgets'), 'cost_centers' => $request->boolean('cost_centers'), 'funds' => $request->boolean('funds')];
         $this->installer->install($data['organisation'], $data['locale'], $data['defaults'] === 'none' ? 'none' : $data['locale'], $data['admin_name'], $data['admin_email'], $data['template'] ?? 'camp', $accounting, $mail);
         PublicUrl::confirm((string) ($data['public_url'] ?? PublicUrl::fromRequest($request)));
@@ -149,6 +178,16 @@ class InstallController extends Controller
         $request->session()->put(InstallToken::SESSION_KEY, $token);
 
         return redirect('/install?lang='.$lang, 303);
+    }
+
+    /**
+     * At most 15 names of tables, for a message.
+     *
+     * @param  list<string>  $tables
+     */
+    public static function names(array $tables): string
+    {
+        return implode(', ', array_slice($tables, 0, 15)).(count($tables) > 15 ? ', …' : '');
     }
 
     private function databaseTooOld(): string

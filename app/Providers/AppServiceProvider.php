@@ -27,6 +27,7 @@ use App\Support\Proxy\Proxy;
 use App\Support\RuntimeSettings;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
+use App\Support\Schema\ShortIndexNames;
 use App\Support\Webhooks\Webhooks;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
@@ -46,6 +47,7 @@ use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\MigrationStarted;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -69,6 +71,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SchemaGuard::class);
+        // 96A: with a prefix of the tables, generated names of indexes stay within the 64 characters of MariaDB and MySQL.
+        $this->app->bind(Blueprint::class, ShortIndexNames::class);
         // 02g: the compiled proxy settings, read once per request.
         $this->app->singleton(Proxy::class);
         // The own events of the people asked about in this request or job (Permissions::ownEvents).

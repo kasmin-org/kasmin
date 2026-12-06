@@ -3,6 +3,7 @@
 namespace App\Support\Backup;
 
 use App\Support\LocalTime;
+use App\Support\Schema\Tables;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -10,6 +11,10 @@ use RuntimeException;
 
 /**
  * Writes a gzip-compressed SQL dump of the database using PHP only (no mysqldump needed on shared hosting).
+ *
+ * 96A: only the tables of Kasmin (Tables::own()) – with a prefix of the tables those with it, without one those its
+ * migrations create. A database shared with other applications keeps their tables out of the backup, so a restore never
+ * brings back or replaces them either.
  */
 class DatabaseBackup
 {
@@ -40,6 +45,8 @@ class DatabaseBackup
         $mysql = $driver !== 'sqlite';
         // The time in UTC: DatabaseRestore::writtenInUtc() tells by it a backup of 0.64 or later from one of an older version.
         $write("-- Kasmin database backup ({$driver}), ".now()->utc()->toIso8601String()."\n");
+        // 96A: the prefix of the tables, for the message of a restore into an installation with another one.
+        $write('-- Table prefix: '.(Tables::prefix() === '' ? '(none)' : Tables::prefix())."\n");
         // Without this, restoring stops at the first table that refers to a later one.
         $write($mysql ? "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n" : "PRAGMA foreign_keys=OFF;\n");
         // 0.64.2: TIMESTAMP columns (before the change to UTC of package 11 has run) are read in UTC here; restored with
@@ -51,22 +58,23 @@ class DatabaseBackup
         try {
             // One transaction: all tables are read at the same point in time.
             $connection->transaction(function () use ($driver, $write, $connection) {
-                foreach ($this->tables($driver) as $table) {
-                    $write("\n".$this->createStatement($driver, $table).";\n");
+                foreach (Tables::own() as $table) {
+                    $physical = Tables::prefix().$table; // the builder below adds the prefix itself
+                    $write("\n".$this->createStatement($driver, $physical).";\n");
                     $query = DB::table($table);
                     $columns = Schema::getColumnListing($table);
                     // A complete order, otherwise rows could be missed or doubled between two chunks.
                     foreach (in_array('id', $columns, true) ? ['id'] : $columns as $column) {
                         $query->orderBy($column);
                     }
-                    $query->chunk(500, function ($rows) use ($write, $table, $connection) {
+                    $query->chunk(500, function ($rows) use ($write, $physical, $connection) {
                         foreach ($rows as $row) {
                             $values = array_map(
                                 fn ($v) => $v === null ? 'NULL' : $connection->getPdo()->quote((string) $v),
                                 (array) $row,
                             );
                             $columns = implode(',', array_map(fn ($c) => '`'.$c.'`', array_keys((array) $row)));
-                            $write("INSERT INTO `{$table}` ({$columns}) VALUES (".implode(',', $values).");\n");
+                            $write("INSERT INTO `{$physical}` ({$columns}) VALUES (".implode(',', $values).");\n");
                         }
                     });
                 }
@@ -83,21 +91,17 @@ class DatabaseBackup
         return $absolute;
     }
 
-    /** Whether a table of the database still has a TIMESTAMP column (MariaDB/MySQL, before the change to UTC). */
+    /** Whether a table of Kasmin still has a TIMESTAMP column (MariaDB/MySQL, before the change to UTC). */
     private function hasTimestampColumns(): bool
     {
-        return DB::selectOne("SELECT 1 AS found FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = database() AND DATA_TYPE = 'timestamp' LIMIT 1") !== null;
-    }
+        $rows = DB::select("SELECT DISTINCT TABLE_NAME AS name FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = database() AND DATA_TYPE = 'timestamp'");
+        foreach ($rows as $row) {
+            if (Tables::isOwn((string) $row->name)) {
+                return true;
+            }
+        }
 
-    /** @return list<string> */
-    private function tables(string $driver): array
-    {
-        $rows = match ($driver) {
-            'sqlite' => DB::select("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"),
-            default => DB::select('SHOW TABLES'),
-        };
-
-        return array_values(array_map(fn ($row) => (string) array_values((array) $row)[0], $rows));
+        return false;
     }
 
     protected function createStatement(string $driver, string $table): string

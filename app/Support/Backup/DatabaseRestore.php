@@ -2,9 +2,9 @@
 
 namespace App\Support\Backup;
 
+use App\Support\Schema\Tables;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Throwable;
 
@@ -16,9 +16,17 @@ use Throwable;
  * P10 (0.46.2): only the statements a backup of Kasmin consists of are run (allowed()), and the whole file is checked
  * before anything is changed. A prepared file cannot run GRANT, CREATE TRIGGER, SELECT … INTO OUTFILE, a table of the
  * CONNECT engine that reads files, or anything else the database user may do.
+ *
+ * 96A: only the tables of Kasmin are replaced (Tables::own()). The tables of other applications in a shared database stay
+ * as they are, and the statements of a backup for any other table are left out (a backup of a version before 0.66 holds
+ * every table of the database) – the names of those tables are in $skipped afterwards. A backup without the table of the
+ * migrations with the prefix of this installation is refused: it was made with another prefix, or is no backup of Kasmin.
  */
 class DatabaseRestore
 {
+    /** @var list<string> the tables of the backup that were left out by the last restore (not of this installation) */
+    public array $skipped = [];
+
     public function __construct(private readonly DatabaseBackup $backup) {}
 
     public static function available(): bool
@@ -29,19 +37,23 @@ class DatabaseRestore
     /**
      * Checks a backup file without changing anything. Returns what it is, or throws with the reason it cannot be used.
      *
-     * @return array{driver: string, made_at: string, statements: int}
+     * @return array{driver: string, made_at: string, statements: int, tables: list<string>, skipped: list<string>}
      */
     public function inspect(string $gzFile): array
     {
         $first = '';
         $last = '';
         $count = 0;
+        $prefix = null;
         foreach ($this->lines($gzFile) as $line) {
             if ($first === '') {
                 $first = $line;
             }
             if (trim($line) !== '') {
                 $last = trim($line);
+            }
+            if ($prefix === null && preg_match('/^-- Table prefix: (\S+)/', $line, $p) === 1) {
+                $prefix = $p[1] === '(none)' ? '' : $p[1]; // 96A: written since 0.66
             }
             $count += str_starts_with($line, 'INSERT INTO') || str_starts_with($line, 'CREATE TABLE') ? 1 : 0;
         }
@@ -55,9 +67,41 @@ class DatabaseRestore
         if (in_array($m[1], ['mysql', 'mariadb'], true) !== in_array($driver, ['mysql', 'mariadb'], true)) {
             throw new RuntimeException((string) __('system.restore.other_database', ['backup' => $m[1], 'here' => $driver]));
         }
-        $this->check($gzFile);
+        $tables = $this->check($gzFile);
+        $own = array_values(array_filter($tables, fn (string $table): bool => Tables::isOwn($table)));
+        // 96A: without the table of the migrations of this installation the backup holds no Kasmin of this prefix – restoring
+        // it would leave an empty database (another prefix: Kasmin cannot change the prefix of a backup, docs/admin/database.md).
+        if (! in_array(Tables::prefix().'migrations', $own, true)) {
+            throw new RuntimeException((string) __('system.restore.other_prefix', [
+                'backup' => $prefix ?? self::guessPrefix($tables), 'here' => Tables::prefix() === '' ? __('system.restore.no_prefix') : Tables::prefix(),
+            ]));
+        }
 
-        return ['driver' => $m[1], 'made_at' => $m[2], 'statements' => $count];
+        return ['driver' => $m[1], 'made_at' => $m[2], 'statements' => $count, 'tables' => $own, 'skipped' => array_values(array_diff($tables, $own))];
+    }
+
+    /**
+     * The prefix of an older backup (without the line "-- Table prefix"): what is in front of its table of the migrations.
+     *
+     * @param  list<string>  $tables
+     */
+    private static function guessPrefix(array $tables): string
+    {
+        foreach ($tables as $table) {
+            if (str_ends_with($table, 'migrations')) {
+                $prefix = substr($table, 0, -strlen('migrations'));
+
+                return $prefix === '' ? (string) __('system.restore.no_prefix') : $prefix;
+            }
+        }
+
+        return '?';
+    }
+
+    /** The table a statement of a backup is about (DROP TABLE, CREATE TABLE, INSERT INTO); null for SET. */
+    public static function tableOf(string $statement): ?string
+    {
+        return preg_match('/^(?:DROP TABLE IF EXISTS|CREATE TABLE|INSERT INTO) `([A-Za-z0-9_]{1,64})`/', ltrim($statement), $m) === 1 ? $m[1] : null;
     }
 
     /**
@@ -69,15 +113,21 @@ class DatabaseRestore
             throw new RuntimeException((string) __('system.restore.only_mysql'));
         }
         $info = $this->inspect($gzFile);
+        $this->skipped = $info['skipped'];
         $before = basename($this->backup->create('before-restore'));
         @set_time_limit(0);
         rescue(fn () => Cache::flush(), report: false); // the cache may live in the database
-        Schema::dropAllTables(); // also tables the backup does not know
+        // 96A: every table of Kasmin goes (also those the backup does not know), the tables of other applications stay.
+        Tables::dropOwn();
         $pdo = DB::connection()->getPdo();
         try {
             // 0.64.2: the times of TIMESTAMP columns go back in the time zone they were read in (writtenInUtc()).
             $pdo->exec('SET time_zone = '.$pdo->quote(self::writtenInUtc($info['made_at']) ? '+00:00' : $this->serverTimeZone()));
             foreach ($this->statements($gzFile) as $statement) {
+                $table = self::tableOf($statement);
+                if ($table !== null && ! in_array($table, $info['tables'], true)) {
+                    continue; // 96A: a table of another application (or prefix) – never created, replaced or filled
+                }
                 $pdo->exec($statement);
             }
         } catch (Throwable $e) {
@@ -113,17 +163,26 @@ class DatabaseRestore
     }
 
     /**
-     * Throws if a statement of the backup is not one Kasmin writes (allowed()), with its number and beginning.
+     * Throws if a statement of the backup is not one Kasmin writes (allowed()), with its number and beginning. Returns the
+     * tables of the backup (96A).
+     *
+     * @return list<string>
      */
-    public function check(string $gzFile): void
+    public function check(string $gzFile): array
     {
         $number = 0;
+        $tables = [];
         foreach ($this->statements($gzFile) as $statement) {
             $number++;
             if (! self::allowed($statement)) {
                 throw new RuntimeException((string) __('system.restore.not_allowed', ['number' => $number, 'start' => mb_substr((string) preg_replace('/\s+/', ' ', $statement), 0, 60)]));
             }
+            if (($table = self::tableOf($statement)) !== null) {
+                $tables[$table] = true;
+            }
         }
+
+        return array_map(strval(...), array_keys($tables));
     }
 
     /**

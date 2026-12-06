@@ -23,7 +23,7 @@
             @if ($restore)
                 <details class="mt-4" data-restore>
                     <summary class="cursor-pointer font-semibold">{{ __('system.restore.title') }}</summary>
-                    <p class="my-2 rounded-lg p-3" style="background:#fde2e2;color:#7f1d1d">{{ __('system.restore.warning') }}</p>
+                    <p class="my-2 rounded-lg p-3" style="background:#fde2e2;color:#7f1d1d">{{ __('system.restore.warning') }} {{ __('system.restore.warning_shared') }}</p>
                     <form method="post" action="{{ route('admin.backups.restore') }}" enctype="multipart/form-data" style="display:grid;gap:.5rem;max-width:28rem">@csrf
                         <label>{{ __('system.restore.from_list') }}
                             <select name="name" style="display:block;width:100%;border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.5rem .75rem;background:transparent">

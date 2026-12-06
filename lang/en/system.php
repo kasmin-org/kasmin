@@ -86,6 +86,11 @@ return [
         'not_a_backup' => 'This file is not a database backup made by Kasmin.', 'incomplete' => 'This backup is not complete (its last line is missing). Nothing was changed.',
         'other_database' => 'This backup comes from another kind of database (:backup) than this installation uses (:here).', 'only_mysql' => 'Restoring in the browser works with MySQL and MariaDB.',
         'failed' => 'The restore stopped with an error: :error. The state before is saved as :backup – restore that one.',
+        // 96A: the prefix of the tables and the tables of other applications in a shared database.
+        'other_prefix' => 'This backup belongs to an installation with another prefix of the tables (:backup) than this one (:here), or it is no backup of Kasmin. Kasmin restores a backup only into an installation with the same prefix. Nothing was changed.',
+        'no_prefix' => 'no prefix',
+        'skipped' => 'The backup also contained tables of other applications in the same database; they were left out and not changed: :tables.',
+        'warning_shared' => 'Only the tables of Kasmin are replaced: tables of other applications in the same database stay as they are.',
     ],
     'requirements' => [
         'show' => 'Show every item', 'recommended' => 'recommended', 'all' => 'all :count items are there', 'some' => 'missing: :names',

@@ -9,6 +9,7 @@ use App\Support\Backup\Backups;
 use App\Support\Backup\DatabaseBackup;
 use App\Support\Backup\DatabaseRestore;
 use App\Support\Install\Defaults;
+use App\Support\Schema\Tables;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Artisan;
@@ -64,14 +65,16 @@ class DatabaseRestoreTest extends TestCase
         $restore = app(DatabaseRestore::class);
         $info = $restore->inspect($file);
         $this->assertGreaterThan(50, $info['statements']);
-        $inserts = array_filter(iterator_to_array($restore->statements($file), false), fn (string $s) => str_starts_with($s, 'INSERT INTO `people`'));
+        $inserts = array_filter(iterator_to_array($restore->statements($file), false), fn (string $s) => str_starts_with($s, 'INSERT INTO `'.Tables::prefix().'people`'));
         $this->assertCount(Person::query()->count(), $inserts);
 
         Person::query()->whereKey($person->id)->update(['first_name' => 'changed']);
         Schema::create('left_over', fn ($table) => $table->id());
         $before = $restore->restore($file);
         $this->assertSame($name, Person::query()->findOrFail($person->id)->first_name);
-        $this->assertFalse(Schema::hasTable('left_over'), 'tables the backup does not know are gone');
+        // 96A: a table that is not one of Kasmin's stays (it belongs to another application of a shared database).
+        $this->assertTrue(Schema::hasTable('left_over'), 'a table that is not one of Kasmin\'s is never dropped');
+        Schema::drop('left_over');
         $this->assertStringContainsString('before-restore', $before);
         $this->assertSame(1, (int) DB::selectOne('SELECT @@FOREIGN_KEY_CHECKS AS c')->c);
     }
@@ -162,7 +165,7 @@ class DatabaseRestoreTest extends TestCase
     /** A login link in a TIMESTAMP column, as before package 11, written by a session in $zone; returns its id. */
     private function legacyToken(string $zone, string $expires): int
     {
-        DB::statement('alter table `login_tokens` modify `expires_at` timestamp not null');
+        DB::statement('alter table '.DB::getQueryGrammar()->wrapTable('login_tokens').' modify `expires_at` timestamp not null');
         DB::statement('set time_zone = '.DB::getPdo()->quote($zone));
         try {
             return DB::table('login_tokens')->insertGetId(['person_id' => Person::factory()->create()->id, 'token_hash' => hash('sha256', $expires), 'purpose' => 'login', 'expires_at' => $expires]);
@@ -251,7 +254,7 @@ class DatabaseRestoreTest extends TestCase
         $this->assertSame('2027-08-01 10:00:00', $this->readIn('+00:00', $id));
 
         // After the change to UTC there is no TIMESTAMP column, and nothing to say.
-        DB::statement('alter table `login_tokens` modify `expires_at` datetime not null');
+        DB::statement('alter table '.DB::getQueryGrammar()->wrapTable('login_tokens').' modify `expires_at` datetime not null');
         $this->assertNotContains("SET time_zone='+00:00';", iterator_to_array($restore->statements(app(DatabaseBackup::class)->create('after')), false));
     }
 }

@@ -86,6 +86,11 @@ return [
         'not_a_backup' => 'Diese Datei ist keine Datenbanksicherung von Kasmin.', 'incomplete' => 'Diese Sicherung ist nicht vollständig (die letzte Zeile fehlt). Es wurde nichts geändert.',
         'other_database' => 'Diese Sicherung stammt aus einer anderen Art von Datenbank (:backup) als diese Installation nutzt (:here).', 'only_mysql' => 'Das Wiederherstellen im Browser geht mit MySQL und MariaDB.',
         'failed' => 'Das Wiederherstellen wurde mit einem Fehler abgebrochen: :error. Der Stand davor ist als :backup gespeichert – stellen Sie diese Sicherung wieder her.',
+        // 96A: der Präfix der Tabellen und die Tabellen anderer Anwendungen in einer geteilten Datenbank.
+        'other_prefix' => 'Diese Sicherung gehört zu einer Installation mit einem anderen Präfix der Tabellen (:backup) als diese (:here), oder sie ist keine Sicherung von Kasmin. Kasmin stellt eine Sicherung nur in einer Installation mit demselben Präfix wieder her. Es wurde nichts geändert.',
+        'no_prefix' => 'kein Präfix',
+        'skipped' => 'Die Sicherung enthielt auch Tabellen anderer Anwendungen in derselben Datenbank; sie wurden ausgelassen und nicht verändert: :tables.',
+        'warning_shared' => 'Ersetzt werden nur die Tabellen von Kasmin: Tabellen anderer Anwendungen in derselben Datenbank bleiben, wie sie sind.',
     ],
     'requirements' => [
         'show' => 'Jeden Punkt anzeigen', 'recommended' => 'empfohlen', 'all' => 'alle :count Punkte sind vorhanden', 'some' => 'fehlt: :names',

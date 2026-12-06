@@ -26,9 +26,11 @@ class ReleaseVerifyCommand extends Command
         $signature = $signature === null || $signature === '' ? $package.'.minisig' : $signature;
         $name = $this->option('name');
         if (! ReleaseSignature::required()) {
-            $this->components->warn('This version has no public key for release signatures (config/kasmin.php, release_keys): nothing to verify.');
+            // Review after 0.63: code 1, not 0 – a script that relies on the code must not take "nothing was checked" for a
+            // valid signature.
+            $this->components->error('This version has no public key for release signatures (config/kasmin.php, release_keys): the package was not verified.');
 
-            return self::SUCCESS;
+            return self::FAILURE;
         }
         if (! is_file($package) || ! is_file($signature)) {
             $this->components->error('Missing file: '.(is_file($package) ? $signature : $package));

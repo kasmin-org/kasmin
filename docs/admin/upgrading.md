@@ -93,6 +93,12 @@ download kasmin-v1.2.0.zip
 backup, replace the files ...
 ```
 
+**One update at a time** (since 0.64.1): the automatic update, the update hook and the update page never run at the same time.
+An update started while another one runs stops at once with *Another update is running right now – try again in a few
+minutes.* and changes nothing. Each run keeps its package in a folder of its own (`storage/app/updates/run-…`, removed at the
+end), so the package that was checked is exactly the one that is unpacked – before, a second run downloaded into the same
+file and could replace the checked package before the first run unpacked it.
+
 The public key comes with the code of Kasmin, not from GitHub: whoever replaced a package on GitHub cannot replace the key in
 your installation. The signature also names the file it is for, so the package of another version is refused as well.
 
@@ -120,7 +126,9 @@ automatic update mails the message to the administrators.
 
 You can check a package by hand as well: `php artisan kasmin:release:verify kasmin-v1.2.0.zip` (the file
 `kasmin-v1.2.0.zip.minisig` next to it), or with minisign itself – see
-[Signing releases](../development/signing.md#verify-a-package-by-hand). The Docker image is signed differently (cosign):
+[Signing releases](../development/signing.md#verify-a-package-by-hand). The command ends with code 0 only for a valid
+signature; a version without a public key yet says *the package was not verified* and ends with code 1 (before 0.64.1: code 0
+with a warning). The Docker image is signed differently (cosign):
 [Docker → Verify the image](docker.md#verify-the-image).
 
 ## Automatic updates

@@ -34,6 +34,13 @@ something for a later step (`$GITHUB_ENV`, `$GITHUB_PATH`). It hands the files o
 which alone has the environment and `contents: write`, runs no dependency of Kasmin, signs, verifies with the public key of
 the code (`ks_minisign_verify()` of the set-up script, without the secret) and publishes.
 
+The job *publish* trusts nothing from *package* that it can check itself. Its first step compares the name of the release that
+*package* hands over with the ref of the run (`v1.2.0` for the tag `v1.2.0`, `dev-develop` for `develop`, nothing else) and
+checks that the version and the pre-release flag look like one; only then the artifact is downloaded. The outputs reach the
+scripts of both jobs through `env:` only – no `${{ … }}` is pasted into a `run:` block, so no value can become a command. The
+release gets only the files of a release (`kasmin-<tag>.zip`, its `.sha256`, both `.minisig`, `requirements.json`,
+`openapi.json`), not whatever else the artifact holds. `ReleaseSignatureTest` runs that first step with good and bad values.
+
 ## The format
 
 minisign writes two lines of comments and two of base64. Kasmin verifies them with ext-sodium only – no library, no
@@ -138,6 +145,9 @@ minisign -Vm kasmin-v1.2.0.zip -P RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTa
 php artisan kasmin:release:verify kasmin-v1.2.0.zip [--signature=other.minisig] [--name=kasmin-v1.2.0.zip]
 ```
 
+`kasmin:release:verify` ends with code 0 only for a valid signature – also code 1 in a version without a public key, where
+nothing can be verified.
+
 (The key above is an example – the key of the libsodium releases, not the one of Kasmin.)
 
 ## Docker images: cosign
@@ -164,9 +174,10 @@ https://github.com/kasmin-org/kasmin/.github/workflows/ci.yml@refs/tags/v1.2.0`.
 - `tests/Feature/System/ReleaseSignatureTest.php` – both formats (`ED`, `Ed`), a changed package, a changed trusted comment,
   the signature of another file, an unknown key, another key behind a known key id, broken keys, rotation, the command, and
   that Kasmin and the set-up script know the same keys.
-- `tests/Feature/System/SignedUpdateTest.php` – the self-update with and without a public key.
-- `tests/Feature/Install/SetupScriptTest.php` – the same checks in the set-up script, and the script with a public key (a copy
-  with the constants set, run in a process of its own).
+- `tests/Feature/System/SignedUpdateTest.php` – the self-update with and without a public key, and that only one update runs
+  at a time, each with its package in a folder of its own (the file that was verified is the file that is unpacked).
+- `tests/Feature/Install/SetupScriptTest.php` – the same checks in the set-up script (also the name of a local package), and
+  the script with a public key (a copy with the constants set, run in a process of its own).
 
 All key pairs of the tests are created at run time with ext-sodium (`Tests\Support\Minisign`) and exist only in memory. No
 secret key is ever part of the repository.

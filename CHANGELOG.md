@@ -12,6 +12,11 @@ Security, installation, audit log and documentation (package 13).
 
 ### Added
 
+- **The set-up script is attached to every stable release with its own signature (101B).** `kasmin-setup.php` and
+  `kasmin-setup.php.minisig` (trusted comment `file:kasmin-setup.php` and the tag), taken from the tag, signed and verified in
+  the job *publish*. The installation guide shows how to check it with minisign before uploading it – optional without a command
+  line ([installation.md](docs/admin/installation.md#check-the-set-up-script-optional),
+  [signing.md](docs/development/signing.md#the-set-up-script-is-signed-too-101b-since-065)).
 - **Downloads in the admin interface are in the audit log, too (91B).** The PDF of an invoice, a document of an event and the
   letters PDF (at once and from the background, also labels) were logged only over REST and MCP (15B). The admin interface now
   writes the same actions with `channel` `admin` – without name, address or amount
@@ -24,6 +29,15 @@ Security, installation, audit log and documentation (package 13).
 
 ### Changed
 
+- **BREAKING: only stable releases are signed (97B).** The development release `dev-develop` and pre-releases (`vX.Y.Z-suffix`)
+  are published by a job without the environment *release* and without a signature; the set-up script installs them only with
+  `--allow-unsigned` (or the box in the form). A stable tag `vX.Y.Z` on `main` is signed without an approval click; the job with
+  the key checks once more that the tag is on `main`. The environment *release* now only needs the tag pattern `v*`
+  ([signing.md](docs/development/signing.md#only-stable-releases-are-signed-97b-since-065),
+  [installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+- **Docker: the image is signed in a job of its own (98B).** `id-token: write` only in the new job *Sign the Docker image*,
+  which runs after the build, only for published images and never for a pull request; the job *Docker image* no longer has it
+  ([signing.md](docs/development/signing.md#docker-images-cosign)).
 - **BREAKING: `GET /api/v1/audit?to=<date>` includes that local day (100B).** A date without a time in `to` meant 00:00 of the
   day, so the day itself was missing, while the page *Audit log* includes it. It now means the end of that day in the time zone of
   the settings; with a time or an offset `to` is the moment as before. MCP `read_audit_log` the same

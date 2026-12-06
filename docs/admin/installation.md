@@ -58,8 +58,9 @@ kasmin/        ← 3. Kasmin is in the same folder
    always `localhost`), name, user and password.
 2. Let the domain or subdomain for Kasmin (e.g. `kasmin.example.org`) point to a **new, empty folder** (e.g. `kasmin/`).
    Kasmin needs a domain or subdomain of its own; it does not run in a subfolder of another website.
-3. Download `installer/kasmin-setup.php` from the repository and upload it into this folder (FTP, FTPS or the file manager
-   of your hoster).
+3. Download `installer/kasmin-setup.php` from the repository – or, since 0.65, `kasmin-setup.php` from the newest release on
+   GitHub, where it comes with its signature ([check it](#check-the-set-up-script-optional), optional) – and upload it into
+   this folder (FTP, FTPS or the file manager of your hoster).
 4. Open `https://kasmin.example.org/kasmin-setup.php` in the browser **within 60 minutes after the upload**. With a
    database on the web server itself or in the internal network of your hoster (`localhost` and the like) no access code is
    needed. Later, or with a database somewhere else, the script asks for an access code from a file on your web space and
@@ -417,8 +418,20 @@ packages](upgrading.md#signature-of-the-packages).
 - The check needs the PHP extension **sodium** (part of every PHP since 7.2; some hosters switch it off). The list of
   requirements of the script names it; without it nothing is installed – ask your hoster to switch it on.
 - **Older versions** were published before the releases were signed. The form marks them *not signed* and installs one only
-  when you tick *Install an older version without a signature anyway*; on the command line `--allow-unsigned`. A newer release
-  or a development build without a signature is never installed – its signature may have been removed.
+  when you tick *Install a version without a signature anyway*; on the command line `--allow-unsigned`. A newer stable
+  release without a signature is never installed – its signature may have been removed.
+- **Development builds and pre-releases are not signed** (97B, since 0.65): only stable releases (`v1.2.0`, from `main`) are.
+  The development release of `develop` (*development mode*, `--branch=develop`) and pre-releases (`v1.3.0-rc.1`) are for tests;
+  the script installs them only with the same box or `--allow-unsigned`, after a warning – checked by the checksum only. Why:
+  they contain code that no pull request to `main` tested yet, and a signature would vouch for it as for a release. Never use
+  them for the data of your organisation.
+
+  ```text
+  version chosen            signed   without the box / --allow-unsigned   with it
+  v1.2.0 (stable)           yes      installed after checking the signature   the same (the signature is still checked)
+  v1.3.0-rc.1, dev-develop  no       refused: "The package has no signature"   installed, warning, checksum only
+  ```
+
 - **A local package** (`--source=file.zip`) needs its signature as well: the file `file.zip.minisig` next to it, or
   `--signature=` with a file or an `https://` address. The signature must name the package by the name it has: keep the name
   of the download (`kasmin-v1.2.0.zip`) – since 0.64.1 a renamed package is refused with *the signature belongs to another
@@ -426,6 +439,29 @@ packages](upgrading.md#signature-of-the-packages).
   `--allow-unsigned` installs it with a warning (the CI does that).
 - A set-up script from before the first signed release has no key and checks the checksum only. Download the current script
   (step 3) to have the check.
+
+### Check the set-up script (optional)
+
+The set-up script holds the public key it checks the package with – it is the anchor of trust of the installation. Since 0.65
+every stable release on GitHub has the script of that version attached, **signed** like the package: `kasmin-setup.php` and
+`kasmin-setup.php.minisig` (101B). Whoever has a command line can check it **before uploading it**, with
+[minisign](https://jedisct1.github.io/minisign/) and the public key of the project from
+[Signing releases](../development/signing.md#the-set-up-script-is-signed-too-101b-since-065):
+
+```sh
+# both files from the same release, e.g. v1.2.0, in one folder
+minisign -Vm kasmin-setup.php -P <public key of the project>
+# Signature and comment signature verified
+# Trusted comment: timestamp:1767711627 file:kasmin-setup.php tag:v1.2.0
+```
+
+Upload it only when minisign says *verified* and the trusted comment names `file:kasmin-setup.php` and the release you
+downloaded. What it protects against: a script changed on its way to you or on a website that hands it out – such a script
+could carry a key of somebody else and then accept their package.
+
+**The check is optional.** Without a command line (most web hosting customers) skip it: download the script over HTTPS from
+the release on GitHub (or from the repository) – it then checks the **package** with its built-in key in any case. The page
+of the script shows nothing about its own signature; a script cannot check itself.
 
 Upgrades: see [upgrading.md](upgrading.md).
 

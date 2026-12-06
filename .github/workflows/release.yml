@@ -9,12 +9,17 @@ name: Release packages
 #   development mode of the installer). Other branches get no package: their pull request tests them.
 # - manual run on develop: the same development release, e.g. after "Update develop after a release" moved develop
 #   (a push with the GITHUB_TOKEN starts no workflow by itself).
-# Package 10: every package and its checksum are signed with minisign (Ed25519) – <zip>.minisig and <zip>.sha256.minisig
+# Package 10: the package and its checksum are signed with minisign (Ed25519) – <zip>.minisig and <zip>.sha256.minisig
 # next to them. The secret key is the secret KASMIN_SIGNING_KEY of the environment "release"; the public key is in
 # config/kasmin.php and installer/kasmin-setup.php. docs/development/signing.md.
-# Two jobs: "package" builds with third-party code (Composer, npm, Vite, artisan) and has neither the environment nor
-# write access; "publish" signs and publishes in a fresh runner that runs no dependency of Kasmin – code of the build could
-# otherwise read the secret key (e.g. through $GITHUB_ENV or a program put on the PATH for the following steps).
+# 97B: only a stable release (a tag vX.Y.Z, which "Check the release tag" requires to be on main) is signed, without a
+# click to approve it. The development release and pre-releases (vX.Y.Z-suffix) are published unsigned by a job without the
+# environment: code that no pull request to main tested never gets a valid signature. 101B: the set-up script of the stable
+# release is attached with its own signature (kasmin-setup.php, kasmin-setup.php.minisig).
+# Jobs: "package" builds with third-party code (Composer, npm, Vite, artisan) and has neither the environment nor write
+# access; "publish" (stable releases) signs and publishes in a fresh runner that runs no dependency of Kasmin – code of the
+# build could otherwise read the secret key (e.g. through $GITHUB_ENV or a program put on the PATH for the following
+# steps); "publish-unsigned" (develop, pre-releases) publishes without the environment and without a signature.
 
 on:
   push:
@@ -120,9 +125,11 @@ jobs:
 
   publish:
     needs: package
+    # 97B: only a stable release tag vX.Y.Z – decided from the ref of the run, never from what the job package hands over.
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
     runs-on: ubuntu-latest
-    # Package 10: the secrets of the release signatures belong to this environment; its deployment rules allow only develop
-    # and the release tags v* (docs/development/signing.md). Only this job has them, and only this job may write releases.
+    # Package 10: the secrets of the release signatures belong to this environment; its deployment rules allow only the
+    # release tags v* (docs/development/signing.md), without required reviewers. Only this job has them.
     environment: release
     permissions:
       contents: write
@@ -132,53 +139,103 @@ jobs:
       PRERELEASE: ${{ needs.package.outputs.prerelease }}
     steps:
       # Review after 0.63: this job trusts nothing of the job "package" that it can check itself – the name of the release
-      # must be the one of the ref this run is for, the version and the pre-release flag must look like one.
+      # must be the one of the ref this run is for, the version and the pre-release flag must look like one. 97B: only a
+      # stable release comes here.
       - name: Check what the job package handed over
         run: |
-          case "$GITHUB_REF" in
-            refs/tags/v*) expected="$GITHUB_REF_NAME" ;;
-            refs/heads/develop) expected="dev-develop" ;;
-            *) echo "::error::No release for ${GITHUB_REF}."; exit 1 ;;
-          esac
-          [[ "$TAG" == "$expected" && "$TAG" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?|dev-develop)$ ]] || { echo "::error::Unexpected release name."; exit 1; }
-          [[ "$PKG_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]] || { echo "::error::Unexpected version."; exit 1; }
-          [[ "$PRERELEASE" == true || "$PRERELEASE" == false ]] || { echo "::error::Unexpected pre-release flag."; exit 1; }
+          [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != *-* ]] || { echo "::error::Only a stable release is signed: ${GITHUB_REF}."; exit 1; }
+          [[ "$TAG" == "$GITHUB_REF_NAME" && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unexpected release name."; exit 1; }
+          [[ "$PKG_VERSION" == "${TAG#v}" ]] || { echo "::error::Unexpected version."; exit 1; }
+          [[ "$PRERELEASE" == false ]] || { echo "::error::Unexpected pre-release flag."; exit 1; }
+      # 97B: the signature vouches for code a pull request to main tested – checked here once more, in the job with the key
+      # (the job package checks it as well, but this job does not rely on another one for it).
+      - name: Check that the tag is on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${GITHUB_SHA}" --jq .status)
+          case "$status" in identical|behind) ;; *) echo "::error::${TAG} (${GITHUB_SHA::7}) is not on main (${status})."; exit 1;; esac
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with: { name: package, path: /tmp/pkg }
       # Package 10: minisign signs the package and its checksum; the trusted comment names the file, so the signature of one
-      # package is never valid for another. Only this step sees the secret key, written to a file of its own that is
-      # deleted at the end.
+      # file is never valid for another. 101B: the set-up script of this release as well – taken from the checkout of the tag,
+      # never from the artifact. Only this step sees the secret key, written to a file of its own that is deleted at the end.
       - name: Sign the package
         env:
           KASMIN_SIGNING_KEY: ${{ secrets.KASMIN_SIGNING_KEY }}
           KASMIN_SIGNING_KEY_PASSWORD: ${{ secrets.KASMIN_SIGNING_KEY_PASSWORD }}
         run: |
           name="kasmin-${TAG}"
+          cp installer/kasmin-setup.php /tmp/pkg/kasmin-setup.php
           if [ -n "$KASMIN_SIGNING_KEY" ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq minisign > /dev/null
             key=$(umask 077 && mktemp)
             trap 'rm -f "$key"' EXIT
             printf '%s\n' "$KASMIN_SIGNING_KEY" > "$key"
-            for file in "${name}.zip" "${name}.zip.sha256"; do
+            for file in "${name}.zip" "${name}.zip.sha256" kasmin-setup.php; do
               # minisign reads the password from standard input; a key without a password does not ask for one.
               printf '%s\n' "$KASMIN_SIGNING_KEY_PASSWORD" | minisign -S -s "$key" -m "/tmp/pkg/${file}" -t "timestamp:$(date +%s) file:${file} tag:${TAG}"
             done
           else
             echo "::warning::The secret KASMIN_SIGNING_KEY is missing: the package is not signed."
           fi
-      # The package must verify with the public key of this version – the check of the set-up script (ks_minisign_verify(),
-      # the same keys as config/kasmin.php), run without the secret and without any dependency. A secret key that does not
-      # belong to the public key, or a missing signature once a public key is there, stops the release here.
+      # The package and the set-up script must verify with the public key of this version – the check of the set-up script
+      # (ks_minisign_verify(), the same keys as config/kasmin.php), run without the secret and without any dependency. A secret
+      # key that does not belong to the public key, or a missing signature once a public key is there, stops the release here.
       - name: Verify the signature
         run: |
           php -r '
             define("KASMIN_SETUP_FUNCTIONS_ONLY", true);
             require "installer/kasmin-setup.php";
             if (KASMIN_RELEASE_KEYS === []) { echo "No public key in the code yet: nothing to verify.\n"; exit(0); }
-            $zip = "/tmp/pkg/".ks_package_name($argv[1]);
-            echo "Signature valid (key ", ks_minisign_verify($zip, (string) @file_get_contents($zip.".minisig"), ks_package_name($argv[1])), ").\n";
+            foreach ([ks_package_name($argv[1]), "kasmin-setup.php"] as $name) {
+              $file = "/tmp/pkg/".$name;
+              echo $name, ": signature valid (key ", ks_minisign_verify($file, (string) @file_get_contents($file.".minisig"), $name), ").\n";
+            }
           ' "$TAG"
+      - name: Release notes
+        run: |
+          awk -v v="$PKG_VERSION" '
+            $0 ~ "^## \\[" v "\\]" {p=1; next} p && /^## \[/ {exit} p {print}' CHANGELOG.md > /tmp/notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Only the files of a release (review after 0.63): nothing else the job package may have put into the artifact.
+          files=()
+          for f in "kasmin-${TAG}.zip" "kasmin-${TAG}.zip.sha256" "kasmin-${TAG}.zip.minisig" "kasmin-${TAG}.zip.sha256.minisig" \
+                   kasmin-setup.php kasmin-setup.php.minisig requirements.json openapi.json; do
+            [ -f "/tmp/pkg/$f" ] && files+=("/tmp/pkg/$f")
+          done
+          gh release create "$TAG" "${files[@]}" --title "$TAG" --notes-file /tmp/notes.md --verify-tag
+
+  # 97B: the development release and pre-releases – published without the environment "release" and without a signature.
+  # The set-up script installs them only with --allow-unsigned (or the box in the form); the self-update never offers them.
+  publish-unsigned:
+    needs: package
+    if: ${{ !(startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.package.outputs.release }}
+      PKG_VERSION: ${{ needs.package.outputs.version }}
+      PRERELEASE: ${{ needs.package.outputs.prerelease }}
+    steps:
+      - name: Check what the job package handed over
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*-*) expected="$GITHUB_REF_NAME" ;;
+            refs/heads/develop) expected="dev-develop" ;;
+            *) echo "::error::No unsigned release for ${GITHUB_REF}."; exit 1 ;;
+          esac
+          [[ "$TAG" == "$expected" && "$TAG" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+|dev-develop)$ ]] || { echo "::error::Unexpected release name."; exit 1; }
+          [[ "$PKG_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+[-+][0-9A-Za-z.+-]+$ ]] || { echo "::error::Unexpected version."; exit 1; }
+          [[ "$PRERELEASE" == true ]] || { echo "::error::Unexpected pre-release flag."; exit 1; }
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with: { name: package, path: /tmp/pkg }
       - name: Release notes
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
@@ -189,6 +246,7 @@ jobs:
             printf 'Rolling development build of branch `%s` (commit %s). Not for production. Replaced on every push.\n' \
               "$GITHUB_REF_NAME" "${GITHUB_SHA::7}" > /tmp/notes.md
           fi
+          printf '\nNot signed (only stable releases are): the set-up script installs it only with --allow-unsigned.\n' >> /tmp/notes.md
       - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -197,10 +255,9 @@ jobs:
             gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
             git tag -f "$TAG" "$GITHUB_SHA" && git push -f origin "refs/tags/$TAG"
           fi
-          flags=""; [ "$PRERELEASE" = "true" ] && flags="--prerelease"
-          # Only the files of a release (review after 0.63): nothing else the job package may have put into the artifact.
+          # Only the files of a release, no signature (an artifact that brings one is not believed).
           files=()
-          for f in "kasmin-${TAG}.zip" "kasmin-${TAG}.zip.sha256" "kasmin-${TAG}.zip.minisig" "kasmin-${TAG}.zip.sha256.minisig" requirements.json openapi.json; do
+          for f in "kasmin-${TAG}.zip" "kasmin-${TAG}.zip.sha256" requirements.json openapi.json; do
             [ -f "/tmp/pkg/$f" ] && files+=("/tmp/pkg/$f")
           done
-          gh release create "$TAG" "${files[@]}" --title "$TAG" --notes-file /tmp/notes.md --verify-tag $flags
+          gh release create "$TAG" "${files[@]}" --title "$TAG" --notes-file /tmp/notes.md --verify-tag --prerelease

@@ -20,7 +20,8 @@
  *   A package without a SHA-256 checksum is never installed (--source: the file <zip>.sha256 next to it, or --sha256).
  *   Package 10: once KASMIN_RELEASE_KEYS holds a public key, a package needs a valid signature as well (--source: the file
  *   <zip>.minisig next to it, or --signature). Without one, --allow-unsigned installs a local package (--source, e.g. the
- *   CI) or a release older than KASMIN_SIGNED_SINCE – with a warning; a newer release or a development build never.
+ *   CI), a release older than KASMIN_SIGNED_SINCE, a development build or a pre-release (97B: only stable releases are
+ *   signed) – with a warning; a stable release vX.Y.Z from KASMIN_SIGNED_SINCE on never.
  *
  * 02f (simple install): upload the script into the EMPTY folder the domain points to and open it there; Kasmin is unpacked into
  * that same folder (its .htaccess passes every request to public/, so no address contains "/public"). Within 60 minutes after
@@ -415,16 +416,23 @@ function ks_sodium_available(): bool
 
 /**
  * Package 10: whether the release $tag may be installed without a signature after the warning (--allow-unsigned, the box in the
- * form): only a release older than KASMIN_SIGNED_SINCE – it was published before the releases were signed. A newer release
- * without a signature, or a development build, is never installed: its signature may have been removed.
+ * form): a release older than KASMIN_SIGNED_SINCE – it was published before the releases were signed – and (97B) a
+ * development build (dev-develop) or a pre-release (v1.3.0-rc.1): only stable releases are signed, the others are for tests.
+ * A stable release from KASMIN_SIGNED_SINCE on without a signature is never installed: its signature may have been removed.
  */
 function ks_unsigned_allowed(string $tag): bool
 {
-    if (KASMIN_RELEASE_KEYS === []) {
+    if (KASMIN_RELEASE_KEYS === [] || ks_never_signed($tag)) {
         return true;
     }
 
     return KASMIN_SIGNED_SINCE !== '' && preg_match('/^v(\d+\.\d+\.\d+)$/', $tag, $m) === 1 && version_compare($m[1], KASMIN_SIGNED_SINCE, '<');
+}
+
+/** 97B: a development build (dev-<branch>) or a pre-release (vX.Y.Z-suffix) – never signed, only stable releases are. */
+function ks_never_signed(string $tag): bool
+{
+    return preg_match('/^(dev-[0-9A-Za-z._-]+|v\d+\.\d+\.\d+-[0-9A-Za-z.-]+)$/', $tag) === 1;
 }
 
 /**
@@ -1720,7 +1728,7 @@ if (PHP_SAPI === 'cli') {
         }
         if (KASMIN_RELEASE_KEYS !== [] && $signature === null) {
             fwrite(STDERR, $allowUnsigned ? "Warning: the package has no signature – it is installed without proof that it comes unchanged from the Kasmin project.\n"
-                : 'The package has no signature. Only a local package (--source) or a release older than '.(KASMIN_SIGNED_SINCE ?: 'the first signed one')." can be installed without one, with --allow-unsigned.\n");
+                : 'The package has no signature. Only a local package (--source), a development build, a pre-release or a release older than '.(KASMIN_SIGNED_SINCE ?: 'the first signed one')." can be installed without one, with --allow-unsigned.\n");
         }
         $db = [
             'driver' => (string) ($o['db-driver'] ?? 'mariadb'), 'host' => (string) ($o['db-host'] ?? '127.0.0.1'),
@@ -1982,7 +1990,7 @@ $checks = ks_requirements($target);
             <?php if (KASMIN_RELEASE_KEYS !== [] && array_filter($releases, fn ($r) => $r['sig'] === null && ks_unsigned_allowed($r['tag'])) !== []) { // package 10?>
                 <div class="row" style="margin-top:.5rem" data-allow-unsigned>
                     <input type="checkbox" id="unsigned" name="allow_unsigned" value="1" <?= ! empty($_POST['allow_unsigned']) ? 'checked' : '' ?>>
-                    <label for="unsigned" style="margin:0;font-weight:400"><?= $t('Eine ältere Version ohne Signatur trotzdem installieren: Ihre Herkunft lässt sich nicht prüfen (nur die Prüfsumme). Neuere Versionen sind signiert.', 'Install an older version without a signature anyway: where it comes from cannot be checked (only the checksum). Newer versions are signed.') ?></label>
+                    <label for="unsigned" style="margin:0;font-weight:400"><?= $t('Eine Version ohne Signatur trotzdem installieren (eine ältere Version, eine Entwicklungs- oder Vorabversion): Ihre Herkunft lässt sich nicht prüfen (nur die Prüfsumme). Nur stabile Versionen sind signiert.', 'Install a version without a signature anyway (an older version, a development build or a pre-release): where it comes from cannot be checked (only the checksum). Only stable versions are signed.') ?></label>
                 </div>
             <?php } ?>
             <p><small><?= $t('Kasmin wird in diesen Ordner entpackt:', 'Kasmin is unpacked into this folder:') ?> <code><?= $h($target) ?></code>. <?= $t('Seine .htaccess leitet jede Anfrage an den Unterordner public/ weiter; in keiner Adresse steht „/public“.', 'Its .htaccess passes every request to the subfolder public/; no address contains "/public".') ?></small></p>

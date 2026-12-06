@@ -61,8 +61,9 @@ kasmin/        ← 3. Kasmin liegt im selben Ordner
 2. Lassen Sie die Domain oder Subdomain für Kasmin (z. B. `kasmin.example.org`) auf einen **neuen, leeren Ordner** zeigen
    (z. B. `kasmin/`). Kasmin braucht eine eigene Domain oder Subdomain; in einem Unterordner einer anderen Website läuft es
    nicht.
-3. Laden Sie `installer/kasmin-setup.php` aus dem Repository herunter und laden Sie die Datei in diesen Ordner hoch (FTP, FTPS
-   oder der Dateimanager Ihres Hostings).
+3. Laden Sie `installer/kasmin-setup.php` aus dem Repository herunter – oder, ab 0.65, `kasmin-setup.php` aus dem neuesten
+   Release auf GitHub, wo es mit seiner Signatur liegt ([prüfen](#das-setup-skript-prüfen-optional), optional) – und laden Sie
+   die Datei in diesen Ordner hoch (FTP, FTPS oder der Dateimanager Ihres Hostings).
 4. Öffnen Sie `https://kasmin.example.org/kasmin-setup.php` im Browser **innerhalb von 60 Minuten nach dem Hochladen**. Mit
    einer Datenbank auf dem Webserver selbst oder im internen Netz Ihres Hostings (`localhost` und Ähnliches) ist kein
    Zugangscode nötig. Später, oder mit einer Datenbank anderswo, fragt das Skript nach einem Zugangscode aus einer Datei auf
@@ -436,9 +437,21 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](up
   Liste der Voraussetzungen des Skripts nennt sie; ohne sie wird nichts installiert – bitten Sie Ihr Hosting, sie
   einzuschalten.
 - **Ältere Versionen** wurden veröffentlicht, bevor die Releases signiert wurden. Das Formular markiert sie mit *nicht
-  signiert* und installiert eine davon nur, wenn Sie *Eine ältere Version ohne Signatur trotzdem installieren* ankreuzen; auf
-  der Kommandozeile `--allow-unsigned`. Ein neueres Release oder ein Entwicklungs-Build ohne Signatur wird nie installiert –
-  seine Signatur könnte entfernt worden sein.
+  signiert* und installiert eine davon nur, wenn Sie *Eine Version ohne Signatur trotzdem installieren* ankreuzen; auf der
+  Kommandozeile `--allow-unsigned`. Ein neueres stabiles Release ohne Signatur wird nie installiert – seine Signatur könnte
+  entfernt worden sein.
+- **Entwicklungs-Builds und Vorabversionen sind nicht signiert** (97B, ab 0.65): Nur stabile Releases (`v1.2.0`, von `main`)
+  sind es. Das Entwicklungs-Release von `develop` (*Entwicklungsmodus*, `--branch=develop`) und Vorabversionen (`v1.3.0-rc.1`)
+  sind für Tests; das Skript installiert sie nur mit demselben Kästchen oder `--allow-unsigned`, nach einer Warnung – nur mit
+  der Prüfsumme geprüft. Warum: Sie enthalten Code, den noch kein Pull Request auf `main` getestet hat, und eine Signatur würde
+  für ihn bürgen wie für ein Release. Verwenden Sie sie nie für die Daten Ihrer Organisation.
+
+  ```text
+  gewählte Version          signiert  ohne Kästchen / --allow-unsigned          mit
+  v1.2.0 (stabil)           ja        nach Prüfung der Signatur installiert     ebenso (die Signatur wird weiter geprüft)
+  v1.3.0-rc.1, dev-develop  nein      abgelehnt: „Das Paket hat keine Signatur“ installiert, Warnung, nur Prüfsumme
+  ```
+
 - **Ein lokales Paket** (`--source=file.zip`) braucht ebenfalls seine Signatur: die Datei `file.zip.minisig` daneben oder
   `--signature=` mit einer Datei oder einer `https://`-Adresse. Die Signatur muss das Paket mit dem Namen nennen, den es hat:
   Behalten Sie den Namen des Downloads (`kasmin-v1.2.0.zip`) – ab 0.64.1 wird ein umbenanntes Paket mit *the signature belongs
@@ -446,6 +459,29 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](up
   gebautes Paket hat keine: `--allow-unsigned` installiert es mit einer Warnung (das macht die CI).
 - Ein Setup-Skript von vor dem ersten signierten Release hat keinen Schlüssel und prüft nur die Prüfsumme. Laden Sie das
   aktuelle Skript herunter (Schritt 3), um die Prüfung zu haben.
+
+### Das Setup-Skript prüfen (optional)
+
+Im Setup-Skript steckt der öffentliche Schlüssel, mit dem es das Paket prüft – es ist der Vertrauensanker der Installation. Ab
+0.65 hängt an jedem stabilen Release auf GitHub das Skript dieser Version, **signiert** wie das Paket: `kasmin-setup.php` und
+`kasmin-setup.php.minisig` (101B). Wer eine Kommandozeile hat, kann es **vor dem Hochladen** prüfen, mit
+[minisign](https://jedisct1.github.io/minisign/) und dem öffentlichen Schlüssel des Projekts aus
+[Signing releases](../../development/signing.md#the-set-up-script-is-signed-too-101b-since-065):
+
+```sh
+# beide Dateien aus demselben Release, z. B. v1.2.0, in einem Ordner
+minisign -Vm kasmin-setup.php -P <öffentlicher Schlüssel des Projekts>
+# Signature and comment signature verified
+# Trusted comment: timestamp:1767711627 file:kasmin-setup.php tag:v1.2.0
+```
+
+Laden Sie es nur hoch, wenn minisign *verified* meldet und der Trusted Comment `file:kasmin-setup.php` und das Release nennt,
+das Sie heruntergeladen haben. Wogegen das schützt: ein Skript, das auf dem Weg zu Ihnen oder auf einer Website, die es
+anbietet, verändert wurde – ein solches Skript könnte einen fremden Schlüssel enthalten und dann dessen Paket annehmen.
+
+**Die Prüfung ist optional.** Ohne Kommandozeile (die meisten Kundinnen und Kunden eines Webhostings) lassen Sie sie weg: Laden
+Sie das Skript über HTTPS aus dem Release auf GitHub (oder aus dem Repository) – es prüft das **Paket** in jedem Fall mit seinem
+eingebauten Schlüssel. Die Seite des Skripts zeigt nichts über seine eigene Signatur; ein Skript kann sich nicht selbst prüfen.
 
 Upgrades: siehe [upgrading.md](upgrading.md).
 

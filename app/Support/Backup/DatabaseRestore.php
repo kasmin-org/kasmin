@@ -68,21 +68,48 @@ class DatabaseRestore
         if (! self::available()) {
             throw new RuntimeException((string) __('system.restore.only_mysql'));
         }
-        $this->inspect($gzFile);
+        $info = $this->inspect($gzFile);
         $before = basename($this->backup->create('before-restore'));
         @set_time_limit(0);
         rescue(fn () => Cache::flush(), report: false); // the cache may live in the database
         Schema::dropAllTables(); // also tables the backup does not know
+        $pdo = DB::connection()->getPdo();
         try {
+            // 0.64.2: the times of TIMESTAMP columns go back in the time zone they were read in (writtenInUtc()).
+            $pdo->exec('SET time_zone = '.$pdo->quote(self::writtenInUtc($info['made_at']) ? '+00:00' : $this->serverTimeZone()));
             foreach ($this->statements($gzFile) as $statement) {
-                DB::connection()->getPdo()->exec($statement);
+                $pdo->exec($statement);
             }
         } catch (Throwable $e) {
             throw new RuntimeException((string) __('system.restore.failed', ['backup' => $before, 'error' => mb_substr($e->getMessage(), 0, 200)]), 0, $e);
+        } finally {
+            $pdo->exec("SET time_zone = '+00:00'"); // package 11: the connection works in UTC
         }
         DB::statement('SET FOREIGN_KEY_CHECKS=1');
 
         return $before;
+    }
+
+    /**
+     * Package 11 (0.64.2): whether the values of a backup were read in UTC – the time of the backup in its first line is in
+     * UTC (+00:00). Since 0.64 every connection works in UTC, and a backup that still has TIMESTAMP columns (made before the
+     * change to UTC ran) also says so with SET time_zone = '+00:00'. A backup of an older version was read in the time zone
+     * the server gave the connection (@@global.time_zone) and has the local time of the settings in its first line: its
+     * TIMESTAMP columns have to be written back in that time zone, as the update to UTC reads them in it again – written in
+     * UTC, every time would move by the offset of the server (2 hours on a server in Central European summer time).
+     */
+    public static function writtenInUtc(string $madeAt): bool
+    {
+        return preg_match('/(Z|[+-]00:?00)$/i', trim($madeAt)) === 1;
+    }
+
+    /** The time zone the database server gives a connection that sets none (as the versions before 0.64 had it). */
+    protected function serverTimeZone(): string
+    {
+        $row = DB::selectOne('SELECT @@global.time_zone AS z');
+        $zone = $row instanceof \stdClass && is_string($row->z) ? $row->z : '';
+
+        return $zone !== '' ? $zone : 'SYSTEM';
     }
 
     /**
@@ -101,7 +128,7 @@ class DatabaseRestore
 
     /**
      * Whether a statement is one of those a backup of Kasmin (DatabaseBackup) consists of: SET NAMES, SET
-     * FOREIGN_KEY_CHECKS, SET SQL_MODE, DROP TABLE IF EXISTS, CREATE TABLE (InnoDB, MyISAM or Aria, without SELECT,
+     * FOREIGN_KEY_CHECKS, SET SQL_MODE, SET time_zone='+00:00' (0.64.2), DROP TABLE IF EXISTS, CREATE TABLE (InnoDB, MyISAM or Aria, without SELECT,
      * folders or connections) and INSERT INTO with quoted values or NULL. Table names are plain names in the database of
      * the installation (no "other_database.table").
      *
@@ -115,7 +142,7 @@ class DatabaseRestore
     {
         $statement = trim($statement);
         $name = '`[A-Za-z0-9_]{1,64}`';
-        if (preg_match('/^SET (NAMES utf8mb4|FOREIGN_KEY_CHECKS=[01]|SQL_MODE=\'NO_AUTO_VALUE_ON_ZERO\');$/', $statement) === 1
+        if (preg_match('/^SET (NAMES utf8mb4|FOREIGN_KEY_CHECKS=[01]|SQL_MODE=\'NO_AUTO_VALUE_ON_ZERO\'|time_zone=\'\+00:00\');$/', $statement) === 1
             || preg_match('/^DROP TABLE IF EXISTS '.$name.';$/', $statement) === 1) {
             return true;
         }

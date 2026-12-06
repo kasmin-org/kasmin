@@ -101,6 +101,23 @@ Europe/Vienna to UTC*).
 - Not converted: dates, and times in texts or JSON (they carry their offset or stay local times). Times written by earlier
   migrations of the same update may be off by the offset (a few rows of settings).
 - Without a time zone in the settings (UTC) nothing moves.
+- **Backups from before the change** (since 0.64.2): a backup of an older version can be restored as usual (*Restore a
+  backup*); the upgrade that follows converts it. Its `TIMESTAMP` columns are written back in the time zone of the server, in
+  which the old version read them and in which the update reads them again – 0.64.0 and 0.64.1 wrote them in UTC, so that on
+  a server not in UTC every time ended up off by the offset of the server (2 hours in Central European summer time). Kasmin
+  tells such a backup by its first line, which shows the local time of the settings (`… 2027-08-01T12:00:00+02:00`); a
+  backup of 0.64 or later shows UTC (`+00:00`). Taken with a time zone of the settings that is UTC at the time of the backup
+  (e.g. `Europe/London` in winter), an old backup counts as one of 0.64 – on a database server in UTC (e.g. Docker) that
+  makes no difference.
+
+  ```
+  backup of 0.63 (server +02:00)    restored by 0.64.0          restored since 0.64.2
+  expires_at 12:00 (local)          12:00 read as UTC          12:00 in the zone of the server
+  after the update                  12:00 UTC = 14:00 local    10:00 UTC = 12:00 local
+  ```
+
+- A backup that still has `TIMESTAMP` columns (made by `kasmin:upgrade` just before the change) starts with
+  `SET time_zone='+00:00';` since 0.64.2, so that restoring it with `mysql` or phpMyAdmin keeps its times, too.
 
 ## System status
 

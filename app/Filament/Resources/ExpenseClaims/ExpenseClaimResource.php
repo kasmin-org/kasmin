@@ -21,6 +21,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -188,9 +189,18 @@ class ExpenseClaimResource extends Resource
         return Action::make('approve')->label(__('accounting.expenses.admin.approve'))->icon('heroicon-o-check')->color('success')
             ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'submitted')
             ->modalDescription(__('accounting.expenses.admin.approve_hint'))
-            ->fillForm(fn (ExpenseClaim $record) => ['account_id' => $record->account_id ?? ExpenseClaims::defaultAccount()?->id, 'cost_center_id' => $record->cost_center_id,
-                'date' => app(ExpenseClaims::class)->bookingDay($record)->toDateString()])
+            // 95A (package 15): the form proposes the cost centre the approval books on (that of the series of the event as it is
+            // now); left as proposed, none is passed, so the approval reads it again under the lock of the series – a change of
+            // the series while the form is open is followed. Another one chosen is booked as chosen.
+            ->fillForm(function (ExpenseClaim $record): array {
+                $account = $record->account ?? ExpenseClaims::defaultAccount();
+                $center = app(ExpenseClaims::class)->approvalCostCenter($record, $account, read: true);
+
+                return ['account_id' => $account?->id, 'cost_center_id' => $center, 'cost_center_proposed' => $center,
+                    'date' => app(ExpenseClaims::class)->bookingDay($record)->toDateString()];
+            })
             ->schema([
+                Hidden::make('cost_center_proposed'),
                 Select::make('account_id')->label(__('accounting.expenses.admin.account'))->required()
                     ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
                 Select::make('cost_center_id')->searchable()->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
@@ -201,7 +211,21 @@ class ExpenseClaimResource extends Resource
                 // A receipt from before the start: part of the opening, nothing is booked now (R36).
                 Text::make(__('accounting.opening.approve_hint'))->visible(fn (ExpenseClaim $record) => app(ExpenseClaims::class)->fromBeforeStart($record)),
             ])
-            ->action(fn (ExpenseClaim $record, array $data) => CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->approve($record, self::user(), $data['account_id'] ?? null, $data['cost_center_id'] ?? null, $data['date'] ?? null)));
+            ->action(fn (ExpenseClaim $record, array $data) => CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->approve($record, self::user(), $data['account_id'] ?? null,
+                self::chosenCostCenter($data), $data['date'] ?? null)));
+    }
+
+    /**
+     * The cost centre chosen in the form of the approval: none while it is the one proposed (95A).
+     *
+     * @param  array<mixed>  $data
+     */
+    public static function chosenCostCenter(array $data): mixed
+    {
+        $chosen = $data['cost_center_id'] ?? null;
+        $proposed = $data['cost_center_proposed'] ?? null;
+
+        return is_scalar($chosen) && is_scalar($proposed) && (string) $chosen === (string) $proposed ? null : $chosen;
     }
 
     /**

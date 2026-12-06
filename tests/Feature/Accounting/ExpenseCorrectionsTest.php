@@ -215,9 +215,9 @@ class ExpenseCorrectionsTest extends TestCase
         $this->assertSame([null, $general->id], [$claim->refresh()->cost_center_id, $plain->refresh()->cost_center_id]);
         $this->assertSame(Account::query()->where('name', 'Material')->value('id'), $claim->account_id, 'the account stays');
 
-        // The form of the approval proposes no cost centre; approved without one, the claim follows the series.
+        // The form of the approval proposes the cost centre of the series (95A, package 15); approved without one, the claim follows it.
         $this->actingAs($this->bo)->withSession(['two_factor_passed' => true]);
-        Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->mountTableAction('approve', $claim)->assertTableActionDataSet(['cost_center_id' => null]);
+        Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->mountTableAction('approve', $claim)->assertTableActionDataSet(['cost_center_id' => $alumni->id]);
         $this->claims->approve($claim->refresh(), $this->bo);
         $this->claims->approve($plain->refresh(), $this->bo);
         $this->assertSame([$alumni->id, $general->id], [$claim->refresh()->cost_center_id, $plain->refresh()->cost_center_id]);

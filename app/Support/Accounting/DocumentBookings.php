@@ -174,15 +174,20 @@ class DocumentBookings
         if (($booked = $this->booked($invoice, $kind)) !== null) {
             return $booked;
         }
-        $lines = $kind === 'credit_note' ? $this->creditNoteLines($invoice) : $this->invoiceLines($invoice);
-        if (! $this->hasAmounts($lines)) {
-            return null; // only lines of 0, e.g. a free place
-        }
         $text = $kind === 'credit_note'
             ? $this->text('credit_note', ['number' => $invoice->number, 'invoice' => Invoice::query()->whereKey((int) $invoice->corrects_id)->value('number') ?? '–', 'payer' => $invoice->payer_name ?? '–'])
             : $this->text('invoice', ['number' => $invoice->number, 'payer' => $invoice->payer_name ?? '–']);
 
-        return $this->journal->post(['date' => $invoice->issued_on, 'text' => $text, 'receipt' => $invoice->number, 'kind' => $kind, 'source' => $invoice], $lines);
+        // A credit note mirrors the booking of its invoice on the cost centres the lines are on now (94A): worked out and booked
+        // in one transaction, after the series of the event is locked (95A) – a move of the series waits, or is seen.
+        return DB::transaction(function () use ($invoice, $kind, $text) {
+            $lines = $kind === 'credit_note' ? $this->creditNoteLines($invoice) : $this->invoiceLines($invoice);
+            if (! $this->hasAmounts($lines)) {
+                return null; // only lines of 0, e.g. a free place
+            }
+
+            return $this->journal->post(['date' => $invoice->issued_on, 'text' => $text, 'receipt' => $invoice->number, 'kind' => $kind, 'source' => $invoice], $lines);
+        });
     }
 
     /**
@@ -495,7 +500,9 @@ class DocumentBookings
 
     /**
      * The mirror of the cancelled invoice: of its booking, if it has one (so the accounts return exactly to where they
-     * were), else of its lines.
+     * were), else of its lines. Every line of the booking on the cost centre it is on now (94A, package 15): a series of the
+     * event that changed its cost centre since the invoice moved its income (73B) – the credit note takes it back there, so
+     * the old cost centre is not left below zero and the new one keeps nothing of the cancelled invoice.
      *
      * @return list<Line>
      */
@@ -506,10 +513,8 @@ class DocumentBookings
         if ($entry !== null) {
             // A deferred line (an invoice for a later event) is mirrored on its real account: the credit note is deferred
             // again if the event is still in a later period, else it takes the income back where it is now.
-            return array_values($entry->lines->map(fn (JournalLine $l) => [
-                'account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'organisation_id' => $l->organisation_id, 'text' => $l->text,
-                'event' => $l->event_id,
-            ])->all());
+            return array_map(fn (array $l) => ['account' => $l['account'], 'debit' => $l['debit'], 'credit' => $l['credit'], 'cost_center' => $l['cost_center'],
+                'person_id' => $l['person_id'], 'organisation_id' => $l['organisation_id'], 'text' => $l['text'], 'event' => $l['event']], CostCenterMoves::mirror($entry));
         }
         if ($original === null) {
             return $this->invoiceLines($credit); // its lines are negative: already the mirror

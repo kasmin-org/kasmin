@@ -6,7 +6,6 @@ use App\Models\Account;
 use App\Models\Event;
 use App\Models\FixedAsset;
 use App\Models\JournalEntry;
-use App\Models\JournalLine;
 use App\Models\Organisation;
 use App\Models\Period;
 use App\Models\Person;
@@ -280,8 +279,7 @@ class SupplierInvoices
             $original = Period::of($payment->paid_on);
             $date = $original !== null && ! $original->isClosed() ? $payment->paid_on->copy() : LocalTime::today();
             if ($entry !== null) {
-                $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
-                    'supplier_id' => $l->supplier_id, 'text' => $l->text, 'event' => $l->event_id])->all());
+                $lines = CostCenterMoves::mirror($entry); // payables and money only: no cost centre to follow
                 $reversal = $this->journal->post([
                     'date' => $date, 'text' => self::text('entry.reversal', ['supplier' => $invoice->supplier->name, 'number' => $invoice->number, 'reason' => $reason]),
                     'receipt' => mb_substr($invoice->number, 0, 120), 'kind' => 'supplier_payment', 'source' => $payment, 'once' => false, 'reversal' => true,
@@ -301,7 +299,9 @@ class SupplierInvoices
 
     /**
      * Cancels what is still open of an invoice – a credit note or a cash discount of the supplier: payables of the
-     * supplier back to the account of the invoice, on its cost centre. Final: the invoice is settled afterwards.
+     * supplier back to the account of the invoice, on the cost centre its expense is on now (94A, package 15: a series of the
+     * event that changed its cost centre since moved the expense, 73B; the series is locked first, 95A). Final: the invoice is
+     * settled afterwards.
      */
     public function cancel(SupplierInvoice $invoice, \DateTimeInterface|string $on, string $reason, ?Person $by = null): SupplierInvoice
     {
@@ -311,6 +311,7 @@ class SupplierInvoices
         }
         $date = Carbon::parse($on)->startOfDay();
         DB::transaction(function () use ($invoice, $date, $reason, $by) {
+            CostCenterMoves::lockSeries([$invoice->event_id]); // the series first (95A), then the invoice
             $this->lock($invoice);
             $open = $invoice->openCents();
             if ($open <= 0) {
@@ -417,8 +418,17 @@ class SupplierInvoices
             'receipt' => mb_substr($invoice->number, 0, 120), 'kind' => 'supplier_cancel', 'source' => $invoice, 'created_by_id' => $this->userId($by),
         ], [
             ['account' => 'supplier_payables', 'debit' => $invoice->cancelled_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name, 'event' => $invoice->event_id],
-            ['account' => $invoice->account_id, 'credit' => $invoice->cancelled_cents, 'cost_center' => $invoice->cost_center_id, 'text' => $invoice->text, 'event' => $invoice->event_id],
+            ['account' => $invoice->account_id, 'credit' => $invoice->cancelled_cents, 'cost_center' => $this->costCenterNow($invoice), 'text' => $invoice->text, 'event' => $invoice->event_id],
         ]);
+    }
+
+    /** The cost centre the expense of the invoice is on now (94A): its booking followed through the moves, else the invoice's. */
+    private function costCenterNow(SupplierInvoice $invoice): ?int
+    {
+        $entry = $this->booking($invoice);
+        $line = $entry?->lines()->where('debit_cents', '>', 0)->whereNotNull('cost_center_id')->orderBy('id')->first();
+
+        return $entry !== null && $line !== null ? CostCenterMoves::now($line, $entry) : $invoice->cost_center_id;
     }
 
     /**

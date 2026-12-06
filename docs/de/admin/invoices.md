@@ -345,6 +345,22 @@ Gut zu wissen:
 - **Buchung:** Die Gutschrift bucht die Konten ihrer Rechnung umgekehrt – den Ertrag mit dem Betrag vor der Ermäßigung, *Gewährte
   Ermäßigungen* mit der Ermäßigung. Ihre eigenen Zeilen tragen dieselben Beträge und dieselben Konten; Beleg und Buchung stimmen darum
   immer überein, auch bei einer Rechnung, die vor dem Start der Buchhaltung ausgestellt wurde.
+- **Kostenstelle nach einem Wechsel der Reihe** (Paket 15, 94A): Die Gutschrift nimmt den Ertrag auf der Kostenstelle zurück, auf
+  der er **jetzt** steht. Hat die Reihe der Veranstaltung nach der Rechnung die Kostenstelle gewechselt (die Umbuchung hat den Ertrag
+  mitgenommen), bucht die Gutschrift auf die neue – beide Kostenstellen enden bei null:
+
+  ```text
+   01.07.  Rechnung 300,00, Lager der Reihe „Lager“ auf „Lager A“    Einnahmen aus Veranstaltungen  Lager A −300,00
+   05.07.  Reihe → „Lager B“    Umbuchung                           Lager A +300,00 / Lager B −300,00
+   09.07.  Reihe → „Lager C“    Umbuchung                           Lager B +300,00 / Lager C −300,00
+   12.07.  Stornieren („doppelt angemeldet“) → Gutschrift            Einnahmen aus Veranstaltungen  Lager C +300,00
+           Lager A 0,00, Lager B 0,00, Lager C 0,00   (vor 0.67: Gutschrift auf Lager A: A +300,00, C −300,00)
+  ```
+
+  Eine Rechnung für eine spätere Veranstaltung (Anzahlung auf *Erhaltene Anzahlungen*) wird genauso verfolgt, auch nachdem
+  sie mit Beginn der Veranstaltung ins Ergebnis gegangen ist; eine Rechnung eines abgeschlossenen Jahres, die vor dem Abschluss nicht
+  umgebucht wurde, wird auf ihrer eigenen Kostenstelle zurückgenommen
+  ([Buchhaltung → Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat](accounting.md#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat)).
 - **Statistik:** *Kosten und Einnahmen* einer Veranstaltung zählen nur die gültigen Rechnungen: eine stornierte oder korrigierte Rechnung
   nicht mehr und ihre Gutschrift nicht ein zweites Mal (bis 0.32 zog die Gutschrift den Betrag noch einmal ab). Auch Ermäßigungen werden
   an den gültigen Rechnungen gezählt.

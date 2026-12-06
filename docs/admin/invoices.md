@@ -342,6 +342,21 @@ Good to know:
 - **Booking:** the credit note books the accounts of its invoice the other way round – income with the amount before the
   discount, *Discounts given* with the discount. Its own lines carry the same amounts and the same accounts, so the
   document and its booking always agree, also for an invoice that was issued before the accounting started.
+- **Cost centre after a change of the series** (package 15, 94A): the credit note takes the income back on the cost centre it is
+  on **now**. If the series of the event changed its cost centre after the invoice (the move took the income along), the credit
+  note books on the new one – both cost centres end at zero:
+
+  ```text
+   1 Jul  invoice 300.00, camp of series "Camp" on "Camp A"      Income from events  Camp A −300.00
+   5 Jul  series → "Camp B"     move                              Camp A +300.00 / Camp B −300.00
+   9 Jul  series → "Camp C"     move                              Camp B +300.00 / Camp C −300.00
+  12 Jul  Cancel ("Registered twice") → credit note               Income from events  Camp C +300.00
+          Camp A 0.00, Camp B 0.00, Camp C 0.00   (before 0.67: credit note on Camp A: A +300.00, C −300.00)
+  ```
+
+  An invoice for a later event (a deposit on *Deferred income*) is followed the same way, also after it went into the result when
+  the event began; an invoice of a closed year that was not moved before the closing is taken back on its own cost centre
+  ([Accounting → Counter-bookings after a series changed its cost centre](accounting.md#counter-bookings-after-a-series-changed-its-cost-centre)).
 - **Statistics:** *Costs and income* of an event count the valid invoices only: a cancelled or corrected invoice no longer,
   and its credit note not a second time (up to 0.32 the credit note took the amount off once more). Discounts are counted on
   the valid invoices as well.

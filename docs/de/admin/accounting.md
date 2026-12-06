@@ -337,7 +337,9 @@ Standard-Kostenstelle. Die Nummern laufen über alle Jahre. Eine Buchung wird ni
 Beträge auf den Gegenseiten, so bleibt alles nachvollziehbar – am Tag im Feld *Datum*, ohne Änderung der Tag der Buchung, solange ihre
 Periode offen ist, sonst heute (er braucht wie jede Buchung eine offene Periode). Hier storniert werden eingegebene Buchungen,
 Umbuchungen zwischen Fonds und eingegebene Eröffnungen; Buchungen aus Belegen und die Eröffnung der offenen Posten werden über die Belege
-korrigiert.
+korrigiert. Ein Storno nimmt jede Zeile auf der Kostenstelle zurück, auf der sie jetzt steht: Hat die Reihe ihrer Veranstaltung
+inzwischen die Kostenstelle gewechselt, auf der neuen ([Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt
+hat](#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat)).
 
 **Die Belegdatei** ist immer eine im Formular hochgeladene Datei: Kasmin legt sie im Ordner der Belege ab und öffnet als Beleg einer
 Buchung nur Dateien der Belegordner (eingegebene Buchungen, Auslagen, Eingangsrechnungen) – nie eine andere private Datei der
@@ -591,6 +593,86 @@ fragt neu.
 
 REST: `GET /event-series/{id}/deletion` (Vorschau) und `DELETE /event-series/{id}`, beide mit `into`; Scope `events:write`; MCP
 `preview_event_series_deletion`, `delete_event_series`.
+
+### Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat
+
+Eine Umbuchung (Art *Auf andere Kostenstelle umgebucht*) ändert die umgebuchte Buchung nie: Die Rechnung, die Auslage oder die
+eingegebene Buchung behält die Kostenstelle, auf die sie gebucht wurde, und die Umbuchung bucht den Betrag von der alten auf die neue
+Kostenstelle. Jede **Gegenbuchung** einer solchen Buchung – ein Storno, eine Gutschrift, *Freigabe stornieren*, *Rest stornieren* bei
+einer Lieferantenrechnung, eine Spende – nimmt den Betrag darum auf der Kostenstelle zurück, auf der die Zeile **jetzt** steht, nicht
+auf der, die in der Buchung steht (Paket 15, 94A). Sonst stünde die alte Kostenstelle unter null und die neue behielte den stornierten
+Betrag:
+
+```text
+ 10.07.  eingegebene Buchung: Material 120,00 auf „Lager A“ (Reihe Lager) / Kassa
+ 15.07.  die Reihe wechselt auf „Lager B“: Umbuchung  Material  Lager A −120,00 / Lager B +120,00
+ 20.07.  die Buchung vom 10.07. stornieren
+                                          Lager A     Lager B
+   auf der Kostenstelle der Buchung:      −120,00     +120,00    falsch: beide daneben, die Summe stimmt
+   auf der Kostenstelle von jetzt:           0,00        0,00    richtig (Kasmin seit 0.67)
+```
+
+Kasmin verfolgt die Umbuchungen der Zeile von einer zur nächsten: Veranstaltung und Konto der Zeile, in der Periode ihrer Buchung,
+jede Umbuchung **weg** von ihrer Kostenstelle nach der Buchung. Eine Kette wird bis zum Ende verfolgt (A → B → C: auf C storniert),
+auch wieder zurück (A → B → A: auf A). Eine Umbuchung **auf** die Kostenstelle der Zeile (von einer anderen Kostenstelle, auf die die
+Reihe gebucht hat) hat die Zeile nicht mitgenommen – sie wird dort storniert, wo sie steht.
+
+| Gegenbuchung | Wo | Was den Umbuchungen folgt |
+|---|---|---|
+| *Stornieren* einer eingegebenen Buchung, einer Fondsumbuchung (REST `POST /accounting/bookings/{id}/reverse`, MCP `reverse_booking`) | [Buchungen](#buchungen) | jede Zeile mit Veranstaltung |
+| Gutschrift einer Rechnung (*Stornieren*, *Korrigieren*, Absage einer Veranstaltung mit ihren Anmeldungen) | [Rechnungen → Gutschriften](invoices.md#gutschriften) | Ertrag und Ermäßigungen |
+| *Freigabe stornieren* bei einer Auslage | [Auslagen](expenses.md#eine-freigabe-stornieren) | der Aufwand |
+| Verzicht als Spende nach der Freigabe | [Auslagen](expenses.md#7-verzicht-als-spende) | die Spende geht auf die Kostenstelle des Aufwands |
+| *Rest stornieren* bei einer Lieferantenrechnung | [Lieferantenrechnungen](supplier-invoices.md#5-rest-stornieren) | der Aufwand |
+| Rückläufer, Barauszahlung storniert, Zahlung einer Lieferantenrechnung storniert, Vorschuss storniert, Abgang rückgängig | – | nichts zu verfolgen: Geld, offene Posten, Zeilen ohne Veranstaltung |
+
+**Anzahlungen** (Zeilen für eine Veranstaltung einer späteren Periode, auf *Geleistete Anzahlungen* oder *Erhaltene Anzahlungen*) werden genauso
+verfolgt: eine Umbuchung der noch abgegrenzten Anzahlung (in der offenen Periode der Umbuchung), dann der Schritt ins Ergebnis, wenn die
+Veranstaltung beginnt, dann die Umbuchungen in der Periode der Veranstaltung. Beispiel mit einer Rechnung über 200,00 für das Lager
+2028, ausgestellt 2027:
+
+```text
+ 2027  Rechnung 200,00         Erhaltene Anzahlungen (Einnahmen aus Veranstaltungen) Lager A   −200,00
+ 2027  Reihe → Lager B         Erhaltene Anz.  Lager A +200,00 / Lager B −200,00
+ 2028  das Lager beginnt       Erhaltene Anz.  Lager B +200,00 / Einnahmen aus Veranstaltungen Lager B −200,00
+ 2028  Reihe → Lager C         Einnahmen aus Veranstaltungen  Lager B +200,00 / Lager C −200,00
+ 2028  Gutschrift              Einnahmen aus Veranstaltungen  Lager C +200,00          → A, B und C alle 0,00
+```
+
+**Abgeschlossene Perioden behalten ihr Ergebnis.** Eine Umbuchung bucht nur Zeilen offener Perioden um (siehe oben), darum:
+
+- eine Zeile, die **vor** dem Abschluss ihrer Periode umgebucht wurde, steht auf der neuen Kostenstelle; in einem späteren Jahr
+  storniert (heute, das alte Jahr ist abgeschlossen), geht das Storno dorthin;
+- eine Zeile einer abgeschlossenen Periode, die nicht umgebucht wurde – die Reihe wechselte erst nach dem Abschluss –, bleibt auf ihrer
+  Kostenstelle; auch ihr Storno (heute) geht auf diese Kostenstelle, nicht auf die, die die Reihe jetzt hat.
+
+```text
+ 2027  100,00 auf A eingegeben; Reihe → B (umgebucht); 50,00 auf B eingegeben; 2027 abgeschlossen: Material B 150,00
+ 2028  Reihe → C (von 2027 wird nichts umgebucht)
+ 2028  beide storniert (heute)   Material B −150,00   → B über beide Jahre 0,00, A und C unberührt
+```
+
+**Gleichzeitig mit einem Wechsel der Reihe (95A).** Eine Buchung, die die Kostenstelle einer Reihe liest – Auslage freigeben, Freigabe
+stornieren, Storno, Gutschrift, Rest einer Lieferantenrechnung stornieren, Spende –, sperrt zuerst die Reihe ihrer Veranstaltung und
+liest die Kostenstelle erst dann, in ihrer Transaktion. Der Wechsel der Kostenstelle einer Reihe (73B/76B) und das Löschen einer Reihe
+sperren in derselben Reihenfolge (zuerst die Reihe); die beiden warten darum nie im Kreis aufeinander:
+
+```text
+ Freigabe (Bo)                         Wechsel der Reihe (Toni, A → B)
+ Reihe „Lager“ sperren ──────────────► wartet auf die Sperre
+ Kostenstelle lesen: A, auf A buchen
+ speichern ──────────────────────────► Reihe sperren, Umbuchungen planen: sieht den Aufwand auf A, bucht ihn auf B um
+                     oder umgekehrt:
+ wartet auf die Sperre ◄─────────────── Reihe sperren, B speichern (von der Auslage noch nichts umzubuchen)
+ Reihe sperren, Kostenstelle lesen: B, auf B buchen
+```
+
+So oder so steht der Aufwand am Ende auf B und A auf null. Vor 0.67 las die Freigabe die Kostenstelle vor ihrer Transaktion: Im kurzen
+Moment dazwischen konnte der Aufwand auf A landen und dort bleiben.
+
+Grenzen: Rechnungen, Lieferantenrechnungen und Zahlungen, die **zum ersten Mal** gebucht werden, nehmen die Kostenstelle der Reihe wie
+bisher, wenn der Beleg entsteht; ein Wechsel der Reihe genau in diesem Moment ist nicht abgesperrt. Die Kostenstelle, die sich eine
+Auslage beim Einreichen merkt, ändert eine Umbuchung nicht – ihre Freigabe liest die Reihe neu ([Auslagen](expenses.md#5-freigeben-und-ablehnen)).
 
 ## Fonds
 

@@ -78,7 +78,9 @@ class ExpensesController extends ApiController
     }
 
     /**
-     * Approves a submitted claim; account and cost centre (ids) can be corrected. With the four-eyes setting not by the one
+     * Approves a submitted claim; account and cost centre (ids) can be corrected. Without cost_center the claim of an event
+     * books on the cost centre of its series as it is at the moment of the booking (read under a lock of the series, 95A), a
+     * flat rate with its own cost centre on that one, else on the one it was entered on. With the four-eyes setting not by the one
      * who entered it. date: the day of the booking, by default the date of the receipt (today when its period is closed);
      * it must lie in an open period (else 422 with the period and its dates). Releases money: also needs approvals:decide (Q43).
      */

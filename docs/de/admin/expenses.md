@@ -222,8 +222,28 @@ das Foto oder PDF. **Freigeben** kann das Aufwandskonto und die Kostenstelle noc
 - bei einem Beleg zu einem Vorschuss: stattdessen gegen **Vorschüsse** der Person (Status *mit dem Vorschuss
   abgerechnet*).
 
-Die Kostenstelle ist die der Reihe der Veranstaltung, sonst die gewählte, sonst die Standard-Kostenstelle des
-Kontos, sonst die Standard-Kostenstelle. Die Buchung bekommt den Tag im Feld **Gebucht am**: Es beginnt mit dem Datum des
+**Welche Kostenstelle** (Paket 15, 95A): Das Formular schlägt die Kostenstelle vor, auf die die Freigabe bucht –
+
+1. eine Auslage **einer Veranstaltung**, deren Reihe eine Kostenstelle hat: diese Kostenstelle, **wie sie im Moment der Buchung
+   ist** – auch wenn die Auslage eingereicht wurde, als die Reihe noch auf eine andere buchte (die Auslage merkt sich die Kostenstelle
+   des Tages, an dem sie eingereicht wurde; die Reihe hat seither gewechselt, ihre übrigen Zeilen wurden mit umgebucht, siehe
+   [Buchhaltung → Eine Reihe bekommt später eine Kostenstelle](accounting.md#eine-reihe-bekommt-später-eine-kostenstelle));
+2. eine Auslage einer [Pauschale](#4-pauschalen-einer-veranstaltung) mit eigener Kostenstelle: diese;
+3. sonst die, mit der die Auslage eingereicht wurde, sonst die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle.
+
+Bleibt der Vorschlag stehen, liest Kasmin sie **beim Buchen neu**, nachdem die Reihe der Veranstaltung gesperrt ist: Ändert jemand die
+Kostenstelle der Reihe, während das Formular offen ist, folgt der Aufwand dem Wechsel, statt auf der alten Kostenstelle zu landen (wo
+ihn nichts mehr umbuchen würde). Eine andere im Formular gewählte Kostenstelle wird so gebucht, wie gewählt. Über REST und MCP genauso:
+ohne `cost_center` die Regel oben, mit `cost_center` diese.
+
+```text
+ 02.07.  Kim reicht 61,70 für „Lager 2027“ ein – Reihe Lager bucht auf „Lager A“: die Auslage merkt sich Lager A
+ 10.07.  Reihe Lager → „Lager B“ (die Zeilen des Lagers werden auf B umgebucht; Kims Auslage hat noch keine Zeile)
+ 15.07.  Freigeben, Kostenstelle wie vorgeschlagen: Lager B     Material / Lager B 61,70     Lager A 0,00, Lager B 61,70
+         (vor 0.67: auf Lager A gebucht, das 61,70 behielt, die zu Lager B gehören)
+```
+
+Die Buchung bekommt den Tag im Feld **Gebucht am**: Es beginnt mit dem Datum des
 Belegs – oder heute, wenn dessen Periode abgeschlossen ist oder vor der ersten Periode liegt – und lässt sich ändern. Daneben
 zeigt Kasmin die Periode des Tages; ein Tag ohne offene Periode wird sofort abgelehnt, mit der betroffenen Periode und ihren
 Daten (siehe [Buchhaltung → Zu welcher Periode ein Datum gehört](accounting.md#zu-welcher-periode-ein-datum-gehört)). Kasmin legt
@@ -250,7 +270,8 @@ Kostenstelle, oder zweimal für denselben Beleg –, korrigiert **Freigabe storn
   der die Zeile jetzt steht – der der Freigabe oder der, auf die ihre Reihe sie inzwischen umgebucht hat, PR2/73B; eine Zeile, die von
   Hand auf die Kostenstelle freigegeben wurde, auf die die Reihe später umbucht, wurde nicht umgebucht und wird dort storniert; eine
   Anzahlung, die seit Beginn ihrer Veranstaltung im Ergebnis steht, wird dorthin verfolgt, z. B. 2027 auf A freigegeben, im Ergebnis
-  2028 auf A, von der Reihe auf B umgebucht: auf B storniert; heute braucht eine offene Periode);
+  2028 auf A, von der Reihe auf B umgebucht: auf B storniert; heute braucht eine offene Periode). Seit 0.67 folgt jede Gegenbuchung
+  den Umbuchungen so, siehe [Buchhaltung → Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat](accounting.md#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat);
 - die Auslage ist wieder **eingereicht**: neu freigeben – auch auf ein anderes Konto, eine andere Kostenstelle oder einen anderen Tag –
   oder ablehnen. Eine Auslage **mit Veranstaltung** vergisst die Kostenstelle der ersten Freigabe (Paket 12c, 78B): Die neue Freigabe
   folgt der Reihe der Veranstaltung, wie sie jetzt ist – z. B. hat die Reihe inzwischen eine eigene Kostenstelle bekommen
@@ -419,6 +440,14 @@ braucht es für jeden Token `approvals:decide` zusätzlich zu `finance:write`.
 *Verzicht (Spende)* bei einer freigegebenen Auslage – oder *Auf Erstattung verzichten* durch die Person im Portal –
 bucht den Betrag von *Offene Auslagen* an **Spenden** in der Kostenstelle des Aufwands. Aufwand und Spende gleichen sich
 dort aus; die Spende bleibt bei der Person sichtbar (für eine spätere Spendenbestätigung).
+
+Die Kostenstelle des Aufwands ist die, auf der er **jetzt** steht (Paket 15, 94A): Hat die Reihe der Veranstaltung nach der Freigabe
+die Kostenstelle gewechselt und den Aufwand umgebucht, geht auch die Spende auf die neue:
+
+```text
+ auf Lager A 61,70 freigegeben ─► Reihe → Lager B: Material A → B ─► Verzicht: Spenden Lager B −61,70
+ Lager A: 0,00            Lager B: Material 61,70, Spenden −61,70 = 0,00
+```
 
 ## 8. Vorschüsse
 

@@ -237,8 +237,7 @@ class Advances
     /** The counter-booking of a return or write-off: its lines the other way round, today. */
     private function counter(Advance $advance, JournalEntry $entry, string $text, ?Person $by): JournalEntry
     {
-        $lines = array_values($entry->lines->map(fn ($l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
-            'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
+        $lines = CostCenterMoves::mirror($entry); // a write-off has no event: its cost centre stays
         $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
             'text' => ExpenseClaims::text('entry.'.$text, ['name' => $advance->person->fullName(), 'number' => (string) $entry->number])]
             + $this->entry($advance, $entry->kind, LocalTime::today(), $text, $by), $lines);

@@ -16,6 +16,18 @@
 Abgesagte Veranstaltungen bleiben unberührt; ein Termin, der während der Absage vergangen ist, wirkt nach *Findet doch statt*
 nicht mehr (ab 0.65.1, [Kalender](calendar.md#eine-veranstaltung-absagen)).
 
+**Auch beendete und archivierte Veranstaltungen bleiben unberührt.** Setzen Sie eine von Hand auf einen aktiven Status zurück – im
+Formular, mit `PATCH /api/v1/events/{id}` oder MCP `update_event` –, gilt sie in diesem Moment als geprüft (ab 0.67, 105A): Die
+Termine, die vergangen sind, während sie beendet oder archiviert war, wirken danach nicht mehr und überschreiben den gewählten Status
+nicht; spätere Termine wirken wie immer. Vor 0.67 wirkten sie alle beim nächsten Lauf des Cron-Jobs:
+
+```text
+ 20. März irrtümlich „Beendet“ │ 1. April „Anmeldung öffnet“ │ 15. April von Hand zurück: Angekündigt │ 30. Juni schließt │ 17. Juli Beginn
+                               │ (beendet: keine Wirkung)    │ bleibt Angekündigt (vor 0.67: Offen)   │ (nur ab Offen)    │ → Läuft
+```
+
+Ein Wechsel zwischen zwei aktiven Status (z. B. *Offen* → *Angekündigt*) ist keine Prüfung: Die noch fälligen Termine wirken wie bisher.
+
 ## Dokumente und Bild
 
 Dokumente (PDF, JPG, PNG, bis 10 MB) sind für Teilnehmende und ihre Erziehungsberechtigten im Portal sichtbar oder für alle auf

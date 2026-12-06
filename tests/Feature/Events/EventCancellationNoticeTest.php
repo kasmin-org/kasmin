@@ -297,4 +297,40 @@ class EventCancellationNoticeTest extends TestCase
         app(EventStatus::class)->tick();
         $this->assertSame('running', $this->camp->refresh()->status);
     }
+
+    /**
+     * 105A (package 15): an event set back by hand from "Finished" (or "Archived") to an active status counts as checked then –
+     * the dates that passed while it was finished do not override the status chosen at the next run; later dates act as always.
+     * Through the form, PATCH and MCP update_event alike (the model sets it).
+     */
+    public function test_an_event_set_back_from_finished_by_hand_keeps_the_status_chosen(): void
+    {
+        $this->camp->forceFill(['status' => 'finished', 'registration_opens_at' => '2027-04-01 08:00', 'registration_closes_at' => '2027-06-30 20:00'])->save();
+        $this->travelTo(Carbon::parse('2027-04-15 09:00')); // registration opened on 1 April meanwhile
+        app(EventStatus::class)->tick();
+        $this->assertSame('finished', $this->camp->refresh()->status, 'a finished event is left alone');
+
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->fillForm(['status' => 'announced'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('2027-04-15 09:00', $this->camp->refresh()->status_checked_at?->format('Y-m-d H:i'));
+        app(EventStatus::class)->tick();
+        $this->assertSame('announced', $this->camp->refresh()->status, 'the opening of the registration before does not act');
+
+        // Over REST the same: archived, then announced again a day later.
+        $this->camp->forceFill(['status' => 'archived'])->save();
+        $this->travelTo(Carbon::parse('2027-04-16 09:00'));
+        $token = ApiToken::issue($this->admin, 'test', ['events:read', 'events:write'])['plain'];
+        $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'announced'])->assertOk();
+        app(EventStatus::class)->tick();
+        $this->assertSame('announced', $this->camp->refresh()->status);
+        $this->assertSame('2027-04-16 09:00', $this->camp->status_checked_at?->format('Y-m-d H:i'));
+
+        // A change between active statuses does not count as a check; later dates act as always.
+        $this->travelTo(Carbon::parse('2027-07-01 09:00'));
+        app(EventStatus::class)->tick();
+        $this->assertSame('announced', $this->camp->refresh()->status, 'registration closes: only from open');
+        $this->travelTo(Carbon::parse('2027-07-17 11:00'));
+        app(EventStatus::class)->tick();
+        $this->assertSame('running', $this->camp->refresh()->status);
+    }
 }

@@ -46,6 +46,39 @@ Prefix of the tables and databases shared with other applications (package 14).
   three released migrations (overlapping memberships, timestamps without ON UPDATE, the change to UTC) now work with a prefix
   of the tables; without one they do exactly what they did before.
 
+<!-- package 15 -->
+
+Counter-bookings after a series changed its cost centre, and bookings locked against such a change (package 15).
+
+### Changed (package 15)
+
+- **The approval of an expense claim reads the cost centre of the series when it books (95A).** A claim of an event books on the
+  cost centre of its series as it is at the moment of the booking – also when it was entered while the series still booked on
+  another one (before, it kept the cost centre of the day it was entered, which nothing moved afterwards). A flat rate with a cost
+  centre of its own keeps it; a cost centre chosen in the form, or `cost_center` over REST/MCP, is booked as chosen. The form
+  proposes the cost centre; left as proposed, it is read again under the lock below
+  ([expenses.md](docs/admin/expenses.md#5-approving-and-rejecting)).
+
+### Fixed (package 15)
+
+- **Counter-bookings follow the moves of the series (94A).** A reversal of a typed booking (also REST
+  `POST /accounting/bookings/{id}/reverse`, MCP `reverse_booking`), the credit note of an invoice, *Cancel the rest* of a supplier
+  invoice and a donation after the approval took the amount back on the cost centre written in the booking, even when the series
+  of its event had moved the line onto another cost centre since (73B, PR2, switching cost centres on, deleting a series): the
+  old cost centre ended below zero, the new one kept the cancelled amount – e.g. a credit note of 300.00 after A → B → C left
+  A at +300.00 and C at −300.00. Every counter-booking now uses the cost centre the line is on now, as *Cancel approval* did
+  since 0.62.1: the logic is one place (`CostCenterMoves::now()`, `CostCenterMoves::mirror()`), through chains of moves, deposits
+  still deferred and deposits moved into the result; closed periods keep their result (a line not moved before the closing is
+  taken back on its own cost centre)
+  ([accounting.md](docs/admin/accounting.md#counter-bookings-after-a-series-changed-its-cost-centre),
+  [invoices.md](docs/admin/invoices.md#credit-notes), [supplier-invoices.md](docs/admin/supplier-invoices.md#5-cancelling-the-rest)).
+- **Approving at the same moment as a change of the series (95A).** The approval of an expense claim read the cost centre of the
+  series before its transaction and without a lock: changed in between (73B), the expense landed on the old cost centre and stayed
+  there. Approving, *Cancel approval*, a donation, a reversal, a credit note and *Cancel the rest* now lock the series of the
+  event first and read the cost centre inside the transaction – in the order a change or deletion of a series locks (series
+  first), so the two never deadlock: either the move waits and takes the new line along, or the booking waits and books on the
+  new cost centre ([accounting.md](docs/admin/accounting.md#counter-bookings-after-a-series-changed-its-cost-centre)).
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

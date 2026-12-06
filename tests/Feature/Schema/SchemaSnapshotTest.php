@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Schema;
 
+use App\Support\Schema\Tables;
 use Illuminate\Database\Console\Migrations\FreshCommand;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
@@ -44,6 +45,22 @@ class SchemaSnapshotTest extends TestCase
         $this->assertEquals($real, $this->schema());
         $this->assertGreaterThan(50, count($real['tables']));
         $this->assertNotEmpty($real['rows'][DB::getTablePrefix().'migrations']);
+    }
+
+    /** Review before 0.66: the snapshot holds only Kasmin's tables – never those of another prefix or application. */
+    public function test_review_066_the_snapshot_leaves_out_tables_that_are_not_kasmins(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('The test database of SQLite is a file of Kasmin alone.');
+        }
+        $this->assertSame(0, Artisan::call('migrate:fresh', ['--force' => true, '--step' => true]));
+        $foreign = DB::getTablePrefix() === '' ? 'kasmin_people' : 'people'; // the tables of a run with the other prefix
+        DB::statement('CREATE TABLE '.DB::getQueryGrammar()->wrap($foreign).' (id INT PRIMARY KEY) ENGINE=InnoDB');
+        DB::statement('INSERT INTO '.DB::getQueryGrammar()->wrap($foreign).' VALUES (1)');
+        SchemaSnapshot::capture(DB::connection(), 'review-066');
+        SchemaSnapshot::restore(DB::connection(), 'review-066', false);
+        $this->assertFalse(in_array($foreign, array_column(Schema::getTables(Schema::getCurrentSchemaName()), 'name'), true));
+        $this->assertTrue(Schema::hasTable('people'));
     }
 
     /** Other migrations or other options build anew: a new, changed or removed migration file changes the key. */
@@ -90,7 +107,10 @@ class SchemaSnapshotTest extends TestCase
             // 96A: the names in the database, with the prefix of the tables – read raw and quoted without adding it again.
             $names = [];
             foreach ($connection->select('SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME') as $row) {
-                $names[] = (string) (((array) $row)['name'] ?? '');
+                $name = (string) (((array) $row)['name'] ?? '');
+                if (Tables::isOwn($name, $connection->getTablePrefix())) { // as the snapshot (review before 0.66)
+                    $names[] = $name;
+                }
             }
             foreach ($names as $name) {
                 $row = array_values((array) $connection->selectOne('SHOW CREATE TABLE '.$connection->getQueryGrammar()->wrap($name)));

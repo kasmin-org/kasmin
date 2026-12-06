@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Support\Schema\Tables;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\File;
 
@@ -139,7 +140,12 @@ final class SchemaSnapshot
         $tables = [];
         // 96A: raw – the builder would put the prefix of the tables in front of information_schema.TABLES
         foreach ($connection->select("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME") as $row) {
-            $tables[] = (string) (((array) $row)['name'] ?? '');
+            $name = (string) (((array) $row)['name'] ?? '');
+            // Review before 0.66: only Kasmin's tables. Tables of another prefix left in the test database (a run without
+            // DB_PREFIX before one with it) were copied and their rows replayed into the prefixed tables (duplicate keys).
+            if (Tables::isOwn($name, $connection->getTablePrefix())) {
+                $tables[] = $name;
+            }
         }
         $statements = [];
         foreach ($tables as $table) {

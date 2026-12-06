@@ -98,6 +98,10 @@ const KASMIN_DB_TESTS_FILE = 'kasmin-setup-dbtests.php';
 const KASMIN_TOLERATED = ['.well-known', 'cgi-bin', '.user.ini', 'php.ini', '.ftpquota', 'error_log', 'index.html', 'index.htm', '.htaccess'];
 // 02f: the working folder of the script in the target (download and unpacking); removed at the end, also after an error.
 const KASMIN_WORK_PREFIX = '.kasmin-setup-';
+// 96A: the prefix of the tables a new installation gets unless another one is chosen ("" for none). With it Kasmin can share a
+// database with other applications – web hosting often offers only one. Letters a–z, digits and "_", at most 20 characters.
+const KASMIN_DEFAULT_PREFIX = 'kasmin_';
+const KASMIN_MAX_PREFIX = 20;
 // The oldest database servers Kasmin supports (0.46.2): the oldest versions that still receive security updates.
 const KASMIN_MIN_MARIADB = '10.11';
 const KASMIN_MIN_MYSQL = '8.4';
@@ -114,6 +118,15 @@ const KASMIN_CLOUDFLARE_TIMEOUT = 5;
 // ---------------------------------------------------------------------------------------------------------------
 // Shared functions
 // ---------------------------------------------------------------------------------------------------------------
+
+/** 83A: the database has tables in it – the page shows the note (ks_tables_notice()) and installs on the second click. */
+final class KasminTablesNotice extends RuntimeException
+{
+    public function __construct(string $notice, public readonly string $ack)
+    {
+        parent::__construct($notice);
+    }
+}
 
 /**
  * GitHub said that the requests of this IP address are used up (0.47.1): 60 an hour without a login, shared by every
@@ -637,17 +650,15 @@ function ks_remove_tree(string $path): void
 }
 
 /**
- * $address (02f): connect to this address instead of resolving the host name again – the address that ks_database_locality()
- * found local. Otherwise a name whose DNS answer changes between the check and the connection (DNS rebinding) could pass the
- * check with a local address and then lead to a database on the internet.
+ * The connection to the database of the form (ks_test_database(), ks_database_tables()). Review after 0.52: PDO splits its DSN
+ * at ";" and a later key wins – a database name "kasmin;host=203.0.113.66" (or a socket path with ";host=…") checked as local
+ * would connect to that host instead, without the access code. Kasmin's own connection (Laravel) builds its DSN the same way,
+ * so such a value is refused, never escaped.
  *
  * @param  array<string, string>  $db
  */
-function ks_test_database(array $db, ?string $address = null): void
+function ks_database_connect(array $db, ?string $address = null): PDO
 {
-    // Review after 0.52: PDO splits its DSN at ";" and a later key wins – a database name "kasmin;host=203.0.113.66" (or a socket
-    // path with ";host=…") checked as local would connect to that host instead, without the access code. Kasmin's own connection
-    // (Laravel) builds its DSN the same way, so such a value is refused, never escaped.
     foreach (['host' => $db['host'], 'name' => $db['name']] as $field => $value) {
         if (str_contains($value, ';')) {
             throw new RuntimeException("The database {$field} must not contain a semicolon (;). / Der Datenbank-".($field === 'host' ? 'Server' : 'Name').' darf keinen Strichpunkt (;) enthalten.');
@@ -657,7 +668,20 @@ function ks_test_database(array $db, ?string $address = null): void
     $dsn = str_starts_with($db['host'], '/')
         ? sprintf('mysql:unix_socket=%s;dbname=%s;charset=utf8mb4', $db['host'], $db['name'])
         : sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $address ?? $db['host'], (int) $db['port'], $db['name']);
-    $pdo = new PDO($dsn, $db['user'], $db['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10]);
+
+    return new PDO($dsn, $db['user'], $db['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10]);
+}
+
+/**
+ * $address (02f): connect to this address instead of resolving the host name again – the address that ks_database_locality()
+ * found local. Otherwise a name whose DNS answer changes between the check and the connection (DNS rebinding) could pass the
+ * check with a local address and then lead to a database on the internet.
+ *
+ * @param  array<string, string>  $db
+ */
+function ks_test_database(array $db, ?string $address = null): void
+{
+    $pdo = ks_database_connect($db, $address); // refuses a ";" in host or name (review after 0.52)
     // Kasmin needs InnoDB (transactions, row locks, foreign keys); stop before anything is downloaded.
     $support = $pdo->query("select SUPPORT from information_schema.ENGINES where ENGINE = 'InnoDB'");
     $value = $support !== false ? strtoupper((string) $support->fetchColumn()) : '';
@@ -670,6 +694,80 @@ function ks_test_database(array $db, ?string $address = null): void
     if (version_compare($number, $minimum, '<')) {
         throw new RuntimeException("The database server is {$kind} {$number}. Kasmin needs MariaDB ".KASMIN_MIN_MARIADB.' or MySQL '.KASMIN_MIN_MYSQL." or newer (older versions no longer receive security updates). Ask your hoster for a newer database server. / Der Datenbankserver ist {$kind} {$number}. Kasmin braucht MariaDB ".KASMIN_MIN_MARIADB.' oder MySQL '.KASMIN_MIN_MYSQL.' oder neuer (ältere Versionen erhalten keine Sicherheitsupdates mehr). Fragen Sie Ihr Hosting nach einem neueren Datenbankserver.');
     }
+}
+
+/** 96A: whether a prefix of the tables can be used ("" is no prefix); the same rule as App\Support\Schema\Tables::validPrefix(). */
+function ks_valid_prefix(string $prefix): bool
+{
+    return $prefix === '' || preg_match('/^[a-z_][a-z0-9_]{0,'.(KASMIN_MAX_PREFIX - 1).'}$/', $prefix) === 1;
+}
+
+/**
+ * 83A: the tables that are in the database already (base tables, sorted) – of other applications, or of an earlier
+ * installation. Connects like ks_test_database() (ks_database_connect()).
+ *
+ * @param  array<string, string>  $db
+ * @return list<string>
+ */
+function ks_database_tables(array $db, ?string $address = null): array
+{
+    $pdo = ks_database_connect($db, $address);
+    $rows = $pdo->query("select TABLE_NAME from information_schema.TABLES where TABLE_SCHEMA = database() and TABLE_TYPE = 'BASE TABLE' order by TABLE_NAME");
+    $tables = $rows === false ? [] : array_map('strval', $rows->fetchAll(PDO::FETCH_COLUMN));
+    sort($tables);
+
+    return $tables;
+}
+
+/**
+ * 83A: the note before the installation into a database that is not empty – which tables are there, what Kasmin does with
+ * them, and that a prefix is recommended. Null for an empty database. Text in the language of the page.
+ *
+ * @param  list<string>  $tables
+ */
+function ks_tables_notice(array $tables, string $prefix, string $lang): ?string
+{
+    if ($tables === []) {
+        return null;
+    }
+    $list = static fn (array $names): string => implode(', ', array_slice($names, 0, 15)).(count($names) > 15 ? ', …' : '');
+    $mine = $prefix === '' ? [] : array_values(array_filter($tables, static fn (string $t): bool => str_starts_with($t, $prefix)));
+    $others = array_values(array_diff($tables, $mine));
+    $en = $lang === 'en';
+    $parts = [];
+    // Installations of Kasmin: a table of the migrations and system_meta with the same prefix in front.
+    $installations = [];
+    foreach ($tables as $table) {
+        if (str_ends_with($table, 'system_meta') && in_array(substr($table, 0, -11).'migrations', $tables, true)) {
+            $installations[] = substr($table, 0, -11);
+        }
+    }
+    if ($prefix === '' && in_array('', $installations, true)) {
+        return $en ? 'There is an installation of Kasmin without a prefix in this database already. Kasmin will use it and not install anew. For a second, separate installation choose a prefix (e.g. '.KASMIN_DEFAULT_PREFIX.').'
+            : 'In dieser Datenbank gibt es schon eine Installation von Kasmin ohne Präfix. Kasmin verwendet sie weiter und installiert nicht neu. Für eine zweite, getrennte Installation wählen Sie einen Präfix (z. B. '.KASMIN_DEFAULT_PREFIX.').';
+    }
+    $otherInstallations = array_values(array_filter($installations, static fn (string $p): bool => $p !== $prefix));
+    if ($otherInstallations !== []) {
+        $names = implode(', ', array_map(static fn (string $p): string => $p === '' ? ($en ? 'no prefix' : 'kein Präfix') : $p, $otherInstallations));
+        $parts[] = $en ? 'The database also holds another installation of Kasmin (prefix: '.$names.'). It is not touched.'
+            : 'Die Datenbank enthält auch eine andere Installation von Kasmin (Präfix: '.$names.'). Sie bleibt unberührt.';
+    }
+    if ($others !== []) {
+        $parts[] = $prefix === ''
+            ? ($en ? 'The database already contains '.count($others).' tables of other applications: '.$list($others).'. Kasmin treats it like an empty database, but without a prefix its tables get plain names (people, settings …) – a table of the same name stops the installation, and the two applications are hard to tell apart. Recommended: the prefix '.KASMIN_DEFAULT_PREFIX.' (field "Prefix of the tables").'
+                : 'Die Datenbank enthält schon '.count($others).' Tabellen anderer Anwendungen: '.$list($others).'. Kasmin behandelt sie wie eine leere Datenbank, aber ohne Präfix bekommen seine Tabellen einfache Namen (people, settings …) – eine gleichnamige Tabelle bricht die Installation ab, und die beiden Anwendungen lassen sich schwer auseinanderhalten. Empfohlen: der Präfix '.KASMIN_DEFAULT_PREFIX.' (Feld „Präfix der Tabellen“).')
+            : ($en ? 'The database already contains '.count($others).' tables of other applications: '.$list($others).'. Kasmin creates its own tables with the prefix '.$prefix.' and leaves these alone – also when it makes or restores a backup.'
+                : 'Die Datenbank enthält schon '.count($others).' Tabellen anderer Anwendungen: '.$list($others).'. Kasmin legt seine Tabellen mit dem Präfix '.$prefix.' an und lässt diese unverändert – auch beim Sichern und Wiederherstellen.');
+    }
+    if ($mine !== []) {
+        $parts[] = in_array($prefix.'migrations', $mine, true)
+            ? ($en ? 'There is an installation of Kasmin with the prefix '.$prefix.' in this database already ('.count($mine).' tables). Kasmin will use it and not install anew. For a second, separate installation choose another prefix.'
+                : 'In dieser Datenbank gibt es schon eine Installation von Kasmin mit dem Präfix '.$prefix.' ('.count($mine).' Tabellen). Kasmin verwendet sie weiter und installiert nicht neu. Für eine zweite, getrennte Installation wählen Sie einen anderen Präfix.')
+            : ($en ? 'There are already '.count($mine).' tables with the prefix '.$prefix.': '.$list($mine).' – perhaps of an installation that stopped half way. A table that Kasmin needs stops the installation: choose another prefix or delete these tables in the database administration of your hoster.'
+                : 'Es gibt schon '.count($mine).' Tabellen mit dem Präfix '.$prefix.': '.$list($mine).' – vielleicht von einer abgebrochenen Installation. Eine Tabelle, die Kasmin braucht, bricht die Installation ab: Wählen Sie einen anderen Präfix oder löschen Sie diese Tabellen in der Datenbank-Verwaltung Ihres Hostings.');
+    }
+
+    return implode("\n\n", $parts);
 }
 
 /**
@@ -759,6 +857,13 @@ function ks_write_env(string $target, array $db, string $appUrl, ?array $mail = 
     if (str_starts_with($db['host'], '/')) {
         $values['DB_SOCKET'] = $db['host'];
     }
+    // 96A: the prefix of the tables – also an empty one: then /install shows "no prefix" and does not propose kasmin_.
+    if (array_key_exists('prefix', $db)) {
+        if (! ks_valid_prefix($db['prefix'])) {
+            throw new RuntimeException('The prefix of the tables may only contain a–z, 0–9 and "_" (at most '.KASMIN_MAX_PREFIX.' characters, not starting with a digit). / Der Präfix der Tabellen darf nur a–z, 0–9 und „_“ enthalten (höchstens '.KASMIN_MAX_PREFIX.' Zeichen, nicht mit einer Ziffer am Anfang).');
+        }
+        $values['DB_PREFIX'] = $db['prefix'];
+    }
     $entered = array_intersect_key($values, array_flip(KASMIN_ENTERED_ENV)); // what was entered, not "false" of APP_DEBUG
     foreach ($mail === null ? [] : ks_mail_env($mail) as $key => $value) {
         $values[$key] = $entered[$key] = $value;
@@ -794,6 +899,9 @@ function ks_install(string $source, ?string $sha, string $target, array $db, str
 {
     // Before the database is asked or anything downloaded (ks_write_env() checks all values again).
     ks_check_env_values(array_combine(KASMIN_ENTERED_ENV, [$appUrl, $db['driver'], $db['host'], $db['port'], $db['name'], $db['user'], $db['password']]) + ($mail === null ? [] : ks_mail_env($mail)));
+    if (! ks_valid_prefix($db['prefix'] ?? '')) {
+        throw new RuntimeException('The prefix of the tables may only contain a–z, 0–9 and "_" (at most '.KASMIN_MAX_PREFIX.' characters, not starting with a digit). / Der Präfix der Tabellen darf nur a–z, 0–9 und „_“ enthalten (höchstens '.KASMIN_MAX_PREFIX.' Zeichen, nicht mit einer Ziffer am Anfang).');
+    }
     ks_check_target($target, $keep);
     @mkdir($target, 0755, true);
     // Working folders of an earlier call that was stopped (e.g. by the time limit of PHP) are removed.
@@ -1720,7 +1828,7 @@ if (defined('KASMIN_SETUP_FUNCTIONS_ONLY')) {
 // ---------------------------------------------------------------------------------------------------------------
 
 if (PHP_SAPI === 'cli') {
-    $o = getopt('', ['target:', 'release:', 'branch:', 'source:', 'sha256:', 'signature:', 'allow-unsigned', 'db-driver:', 'db-host:', 'db-port:', 'db-name:', 'db-user:', 'db-password:', 'app-url:', 'list', 'list-branches',
+    $o = getopt('', ['target:', 'release:', 'branch:', 'source:', 'sha256:', 'signature:', 'allow-unsigned', 'db-driver:', 'db-host:', 'db-port:', 'db-name:', 'db-user:', 'db-password:', 'db-prefix:', 'app-url:', 'list', 'list-branches',
         'smtp-host:', 'smtp-port:', 'smtp-encryption:', 'smtp-username:', 'smtp-password:', 'mail-from:', 'mail-from-name:', 'admin-email:', 'skip-mail-test']);
     try {
         if (isset($o['list']) || isset($o['list-branches'])) {
@@ -1769,8 +1877,18 @@ if (PHP_SAPI === 'cli') {
             'driver' => (string) ($o['db-driver'] ?? 'mariadb'), 'host' => (string) ($o['db-host'] ?? '127.0.0.1'),
             'port' => (string) ($o['db-port'] ?? '3306'), 'name' => (string) ($o['db-name'] ?? 'kasmin'),
             'user' => (string) ($o['db-user'] ?? 'kasmin'), 'password' => (string) ($o['db-password'] ?? ''),
+            // 96A: --db-prefix= (empty) for none; without the option the proposed kasmin_.
+            'prefix' => (string) ($o['db-prefix'] ?? KASMIN_DEFAULT_PREFIX),
         ];
         $appUrl = rtrim((string) ($o['app-url'] ?? 'http://localhost'), '/');
+        // 83A: a database that is not empty is used all the same – with a note on what is there.
+        if (ks_valid_prefix($db['prefix'])) {
+            ks_test_database($db);
+            $notice = ks_tables_notice(ks_database_tables($db), $db['prefix'], 'en');
+            if ($notice !== null) {
+                echo 'Note: '.str_replace("\n\n", "\nNote: ", $notice)."\n";
+            }
+        }
         // 02b: the mail server is optional here; /install asks for it otherwise.
         $mail = ks_mail_settings(['host' => $o['smtp-host'] ?? '', 'port' => $o['smtp-port'] ?? '', 'encryption' => $o['smtp-encryption'] ?? '', 'username' => $o['smtp-username'] ?? '',
             'password' => $o['smtp-password'] ?? '', 'from_address' => $o['mail-from'] ?? '', 'from_name' => $o['mail-from-name'] ?? '', 'admin_email' => $o['admin-email'] ?? '']);
@@ -1808,7 +1926,7 @@ $target = __DIR__;
 $window = ks_upload_window(__FILE__);
 $subfolder = ks_subfolder((string) ($_SERVER['SCRIPT_NAME'] ?? '/'));
 $ignoresHtaccess = ks_ignores_htaccess((string) ($_SERVER['SERVER_SOFTWARE'] ?? ''));
-$error = $message = $handover = $mailTest = $mail = $needCode = null;
+$error = $message = $handover = $mailTest = $mail = $needCode = $tablesNotice = $tablesAck = null;
 $left = [];
 // Access code: only someone with access to the web space (FTP) can read it (see ks_access_code()).
 $accessCode = ''; // the current code: a session opened with another one is closed (ks_unlocked())
@@ -1857,7 +1975,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
             'driver' => ($_POST['db_driver'] ?? '') === 'mysql' ? 'mysql' : 'mariadb', 'host' => trim((string) ($_POST['db_host'] ?? '')),
             'port' => (string) (($_POST['db_port'] ?? '') ?: '3306'), 'name' => (string) ($_POST['db_name'] ?? ''),
             'user' => (string) ($_POST['db_user'] ?? ''), 'password' => (string) ($_POST['db_password'] ?? ''),
+            'prefix' => trim((string) ($_POST['db_prefix'] ?? KASMIN_DEFAULT_PREFIX)), // 96A
         ];
+        if (! ks_valid_prefix($db['prefix'])) {
+            throw new RuntimeException($lang === 'en' ? 'The prefix of the tables may only contain a–z, 0–9 and "_" (at most '.KASMIN_MAX_PREFIX.' characters, not starting with a digit).' : 'Der Präfix der Tabellen darf nur a–z, 0–9 und „_“ enthalten (höchstens '.KASMIN_MAX_PREFIX.' Zeichen, nicht mit einer Ziffer am Anfang).');
+        }
         // 02f: without the access code only with a local database – else the page explains why the code is needed.
         $locality = $unlocked ? null : ks_database_locality($db['host'], ks_own_addresses($_SERVER));
         if ($locality !== null && ! $locality['local']) {
@@ -1900,6 +2022,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
             $mail = ks_mail_settings(['host' => $_POST['smtp_host'] ?? '', 'port' => $_POST['smtp_port'] ?? '', 'encryption' => $_POST['smtp_encryption'] ?? '', 'username' => $_POST['smtp_username'] ?? '',
                 'password' => $_POST['smtp_password'] ?? '', 'from_address' => $_POST['mail_from_address'] ?? '', 'from_name' => $_POST['mail_from_name'] ?? '', 'admin_email' => $_POST['admin_email'] ?? '']);
             $mailTest = $mail === null ? null : (empty($_POST['mail_skip_test']) ? 'passed' : 'skipped');
+            // 83A: a database with tables in it is used all the same, but only after a note on what is there (once per list of
+            // tables and prefix: the second click installs).
+            $found = ks_database_tables($db, $address);
+            $notice = ks_tables_notice($found, $db['prefix'], $lang);
+            $ack = hash('sha256', $db['prefix'].'|'.implode(',', $found));
+            if ($notice !== null && ! hash_equals($ack, (string) ($_POST['tables_ack'] ?? ''))) {
+                throw new KasminTablesNotice($notice, $ack);
+            }
             // Package 10: a release without a signature only after the warning in the form, and only one from before the signatures.
             $token = ks_install($release['zip'], $release['sha'], $target, $db, $appUrl, $mail, $mailTest === 'passed', [basename(__FILE__)], $address,
                 $release['sig'], ks_package_name($release['tag']), ! empty($_POST['allow_unsigned']) && ks_unsigned_allowed($release['tag']));
@@ -1912,6 +2042,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
             setcookie('kasmin_setup', '', ['expires' => 1, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict']);
             $message = $target;
         }
+    } catch (KasminTablesNotice $e) {
+        [$tablesNotice, $tablesAck] = [$e->getMessage(), $e->ack];
     } catch (Throwable $e) {
         $error = $e->getMessage();
     }
@@ -1995,6 +2127,12 @@ $checks = ks_requirements($target);
         <form method="post">
             <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
             <input type="hidden" name="step" value="install">
+            <?php if ($tablesNotice !== null) { // 83A?>
+                <div class="notice" role="status" data-tables-notice><?= $paragraphs($tablesNotice) ?>
+                    <p><strong><?= $t('Geben Sie das Passwort der Datenbank erneut ein und klicken Sie noch einmal auf „Herunterladen, prüfen und entpacken“, um so fortzufahren – oder ändern Sie den Präfix.', 'Enter the password of the database again and click "Download, verify and unpack" once more to go on like this – or change the prefix.') ?></strong></p>
+                    <input type="hidden" name="tables_ack" value="<?= $h((string) $tablesAck) ?>">
+                </div>
+            <?php } ?>
             <?php if ($askCode) { ?>
                 <div class="error" role="alert" data-code-needed><?= $needCode !== null ? $paragraphs($needCode) : '' ?>
                     <label><?= $t('Zugangscode', 'Access code') ?></label>
@@ -2041,6 +2179,8 @@ $checks = ks_requirements($target);
             <label><?= $t('Datenbankname', 'Database name') ?></label><input name="db_name" value="<?= $old('db_name') ?>" required>
             <label><?= $t('Benutzer', 'User') ?></label><input name="db_user" value="<?= $old('db_user') ?>" required>
             <label><?= $t('Passwort', 'Password') ?></label><input name="db_password" type="password">
+            <label><?= $t('Präfix der Tabellen', 'Prefix of the tables') ?></label><input name="db_prefix" value="<?= $old('db_prefix', KASMIN_DEFAULT_PREFIX) ?>" maxlength="<?= KASMIN_MAX_PREFIX ?>" pattern="[a-z_][a-z0-9_]*" autocomplete="off" data-db-prefix>
+            <small><?= $t('Steht vor jedem Tabellennamen (kasmin_people …), damit Kasmin eine Datenbank mit anderen Anwendungen teilen kann – viele Hoster bieten nur eine. Empfohlen: kasmin_. Leer: kein Präfix (Kasmin hat dann eine eigene Datenbank). Später lässt er sich nicht mehr ändern.', 'Put in front of every table name (kasmin_people …), so that Kasmin can share a database with other applications – many hosters offer only one. Recommended: kasmin_. Empty: no prefix (Kasmin then has a database of its own). It cannot be changed later.') ?></small>
             <label><?= $t('Öffentliche Adresse der Installation (URL)', 'Public address of the installation (URL)') ?></label>
             <input name="app_url" type="url" required placeholder="https://kasmin.example.org" value="<?= $old('app_url', ks_detected_url($_SERVER)) ?>" data-detect="<?= isset($_POST['app_url']) ? '0' : '1' ?>" id="app_url">
             <small><?= $t('Die Adresse dieser Seite ohne den Dateinamen – bitte nur prüfen. Jeder Link in den E-Mails von Kasmin führt hierher; ändern Sie sie nur, wenn Kasmin unter einer anderen Adresse erreichbar sein soll. Mit https://, ohne „/public“.', 'The address of this page without the file name – please only check it. Every link in the mails of Kasmin leads here; change it only if Kasmin is to be reached at another address. With https://, without "/public".') ?></small>

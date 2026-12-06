@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.64.1] - 2026-12-06
+
 ### Fixed
 
 - **Self-update: one run at a time, each with its own package (security review after 0.63.0).** Two updates at the same time
@@ -3645,7 +3647,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.64.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.64.1...develop
+[0.64.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.1
 [0.64.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.0
 [0.63.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.63.0
 [0.62.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.62.1

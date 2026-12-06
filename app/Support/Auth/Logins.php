@@ -2,7 +2,6 @@
 
 namespace App\Support\Auth;
 
-use App\Mail\NoLoginWithAddressMail;
 use App\Models\ContactPoint;
 use App\Models\Person;
 use App\Support\Accounting\FourEyes;
@@ -10,6 +9,8 @@ use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Language;
 use App\Support\LocalTime;
+use App\Support\Mail\Composer;
+use App\Support\Mail\Placeholders;
 use App\Support\People\Children;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -17,7 +18,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -209,7 +209,11 @@ final class Logins
      * P27: a login asked for with an address Kasmin knows but that opens no login (an address of a merged duplicate never
      * brings "login" along, an address not yet confirmed by the person …) gets a short notice – to this address only, at most
      * once a day, without naming the right address. Unknown addresses get nothing; the page answers the same for all.
-     * Returns whether a notice went out.
+     * Returns whether a notice was queued.
+     *
+     * 79B: the notice is not sent during the request but put into the mail queue; the cron job sends it with its next run
+     * (usually within 1–5 minutes). Sending through SMTP takes hundreds of milliseconds (and fails with an error when the
+     * server is down) – the answer of the login page would otherwise show by its time whether Kasmin knows an address.
      */
     public static function noticeWithoutLogin(string $email): bool
     {
@@ -224,7 +228,12 @@ final class Logins
             return false;
         }
         RateLimiter::hit($key, self::NOTICE_SECONDS);
-        Mail::to($email)->locale(in_array($person->locale, Language::SUPPORTED, true) ? $person->locale : Language::current())->send(new NoLoginWithAddressMail);
+        $locale = in_array($person->locale, Language::SUPPORTED, true) ? $person->locale : Language::current();
+        $organisation = ['organisation' => Placeholders::organisationName()];
+        $html = '<p>'.e(__('auth_link.no_login_text', $organisation, $locale)).'</p>'
+            .'<p style="font-size: 13px; color: #187f22;">'.e(__('auth_link.no_login_note', [], $locale)).'</p>';
+        // Without a name: the address is the only thing the asker gave; the person stays unnamed in the mail.
+        app(Composer::class)->queueRaw($email, null, (string) __('auth_link.no_login_subject', $organisation, $locale), $html, $locale, 'transactional', $person->id);
         Audit::record('login.no_login_address', $person, null, null, 'system');
 
         return true;

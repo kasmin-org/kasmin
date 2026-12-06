@@ -6,6 +6,18 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- package 13 -->
+
+Security, installation, audit log and documentation (package 13).
+
+### Changed
+
+- **The notice "no login with this address" goes through the mail queue (79B).** A login asked for with an address Kasmin
+  knows but that opens no login (P27) was answered by sending the notice during the request – the page answered measurably more
+  slowly for such an address than for an unknown one, so the time showed whether Kasmin knows an address. The notice is now
+  put into the mail queue and sent by the cron job with its next run (usually within 1–5 minutes)
+  ([login.md](docs/admin/login.md#confirmed-addresses)).
+
 ## [0.64.1] - 2026-12-06
 
 ### Fixed

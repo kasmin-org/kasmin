@@ -3,7 +3,6 @@
 namespace Tests\Feature\Auth;
 
 use App\Mail\LoginLinkMail;
-use App\Mail\NoLoginWithAddressMail;
 use App\Models\AuditEvent;
 use App\Models\Form;
 use App\Models\LoginToken;
@@ -59,7 +58,8 @@ class LoginTest extends TestCase
 
     /**
      * P27: an address Kasmin knows without the purpose "login" (e.g. of a merged duplicate) gets a short notice – once a day,
-     * without the right address – and the page answers as for every other address.
+     * without the right address – and the page answers as for every other address. 79B: the notice goes into the mail queue
+     * (the cron job sends it), never during the request – its time would show that the address is known.
      */
     public function test_a_known_address_without_login_gets_a_notice_once_a_day(): void
     {
@@ -70,19 +70,36 @@ class LoginTest extends TestCase
         $this->post('/login', ['email' => 'Old@Example.org'])->assertRedirect('/login/code')->assertSessionHas('status', session('status'));
         $this->assertSame($answer->headers->get('Location'), $this->post('/login', ['email' => 'old@example.org'])->headers->get('Location'));
 
-        Mail::assertSent(NoLoginWithAddressMail::class, 1);
-        Mail::assertSent(NoLoginWithAddressMail::class, function (NoLoginWithAddressMail $mail) {
-            $html = $mail->render();
-
-            return $mail->hasTo('old@example.org') && str_contains($html, 'not possible with this address') && ! str_contains($html, 'guardian@example.org') && ! str_contains($html, 'Robin');
-        });
+        Mail::assertNothingSent(); // nothing during the request
+        $notices = OutgoingMail::query()->where('to_address', 'old@example.org')->get();
+        $this->assertCount(1, $notices);
+        $notice = $notices->firstOrFail();
+        $this->assertSame('queued', $notice->status);
+        $this->assertSame('transactional', $notice->kind);
+        $this->assertNull($notice->to_name, 'the mail names nobody');
+        $this->assertStringContainsString('not possible with this address', (string) $notice->html);
+        $this->assertStringNotContainsString('guardian@example.org', (string) $notice->html);
+        $this->assertStringNotContainsString('Robin', $notice->html.$notice->subject);
+        $this->assertSame(0, OutgoingMail::query()->where('to_address', 'nobody@example.org')->count());
         Mail::assertNotSent(LoginLinkMail::class);
         $this->assertTrue(AuditEvent::query()->where('action', 'login.no_login_address')->exists());
 
         // The next day once more.
         $this->travel(25)->hours();
         $this->post('/login', ['email' => 'old@example.org']);
-        Mail::assertSent(NoLoginWithAddressMail::class, 2);
+        $this->assertSame(2, OutgoingMail::query()->where('to_address', 'old@example.org')->count());
+    }
+
+    /** 79B: the cron job sends the queued notice with its next run. */
+    public function test_the_cron_job_sends_the_queued_notice(): void
+    {
+        $person = $this->guardian();
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'old@example.org', 'purposes' => ['information']]);
+        $this->post('/login', ['email' => 'old@example.org'])->assertRedirect('/login/code');
+        $this->assertSame('queued', OutgoingMail::query()->where('to_address', 'old@example.org')->value('status'));
+
+        $this->artisan('kasmin:mail:send')->assertSuccessful();
+        $this->assertSame('sent', OutgoingMail::query()->where('to_address', 'old@example.org')->value('status'));
     }
 
     /**

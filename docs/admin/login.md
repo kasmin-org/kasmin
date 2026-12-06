@@ -342,6 +342,28 @@ you have logged in with so far, or contact (name of the organisation)."* It name
 **once a day** per address (audit log *login.no_login_address*) and never while an upgrade of the database is pending. Unknown
 addresses get nothing, and the page answers the same in every case – nobody learns from it whether an address is known.
 
+**The notice comes through the mail queue (79B, since 0.65).** Kasmin does not send this notice while the login page answers,
+but puts it into the queue of outgoing mails (*Communication → Mail log*, kind *Single mail*); the **cron job** sends it with
+its next run – usually within **1 to 5 minutes**, depending on how often the cron job runs. Why: sending a mail through the
+mail server takes some hundred milliseconds (and ends with an error when the server cannot be reached). Before 0.65 the page
+therefore answered measurably more slowly for a known address than for an unknown one – whoever measured the time could find
+out which addresses Kasmin knows. Now the page does the same small amount of work for both.
+
+```text
+login page, address entered
+   │
+   ├── unknown address ──────────────────────────► "If we know this address, we have sent …"
+   │
+   └── known, but no login ──► queue (1 row) ────► "If we know this address, we have sent …"   (same text, same time)
+                                  │
+                                  ▼  next run of the cron job (e.g. every 5 minutes)
+                               mail "Login not possible with this address"
+```
+
+Limits: the notice needs a working cron job (like reminders and newsletters); if the cron job does not run, the notice waits
+in the queue. The mail with the login link itself (a real login address) is still sent at once – the person waits for the
+code, and the login page cannot tell a login address from an unknown one by its text anyway.
+
 ```
 login with old@example.org (only "Information", e.g. taken over from a duplicate)
   10:00  → notice to old@example.org, page: "If we know this address, …"

@@ -72,7 +72,10 @@ final readonly class Cancellation
             if ($locked->status !== 'cancelled') {
                 throw ValidationException::withMessages(['event' => [(string) __('events.reinstate_not_cancelled', ['event' => $locked->title])]]);
             }
-            $locked->update(['status' => $status]); // takes the hold of the deposits back (Event::booted)
+            // Takes the hold of the deposits back (Event::booted). Review after 0.65: checked by date now – the status by date
+            // (EventStatus) skips cancelled events, so the dates that passed meanwhile (e.g. registration opens) would otherwise
+            // act at its next run and override the status chosen here.
+            $locked->update(['status' => $status, 'status_checked_at' => now()]);
             Audit::record('event.reinstated', $locked, null, ['status' => $status]);
             $event->setRawAttributes($locked->refresh()->getAttributes(), true);
 

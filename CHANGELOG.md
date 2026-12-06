@@ -6,6 +6,14 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **"Take place after all" keeps the status chosen (review after 0.65).** The status by date skips cancelled events, so their
+  last check was from before the cancellation: the dates that passed meanwhile (e.g. *Registration opens*) acted at the next run
+  of the cron job and overrode the status chosen – an event taking place after all as *Announced* had its registration opened
+  a few minutes later. Since 0.65.1 the action (admin interface, `POST /events/{id}/reinstate`, MCP `reinstate_event`) counts as
+  the check of the dates; later dates act as always ([calendar.md](docs/admin/calendar.md#cancelling-an-event)).
+
 ## [0.65.0] - 2026-12-06
 
 <!-- package 13 -->

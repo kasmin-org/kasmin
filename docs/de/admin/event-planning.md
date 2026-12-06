@@ -13,6 +13,8 @@
 
 *Ankündigen am*, *Anmeldung öffnet* und *Anmeldung schließt* ändern den Status, ebenso der Beginn (*Läuft*) und das Ende
 (*Beendet*). Jeder Termin wirkt einmal: Eine spätere Änderung von Hand bleibt. Jede Änderung steht im Audit-Protokoll.
+Abgesagte Veranstaltungen bleiben unberührt; ein Termin, der während der Absage vergangen ist, wirkt nach *Findet doch statt*
+nicht mehr (ab 0.65.1, [Kalender](calendar.md#eine-veranstaltung-absagen)).
 
 ## Dokumente und Bild
 

@@ -10,7 +10,9 @@
 ## Status by date
 
 *Announce on*, *Registration opens* and *Registration closes* change the status, and so do the start (*running*) and the end
-(*finished*). Each date acts once: a change by hand afterwards stays. Every change is in the audit log.
+(*finished*). Each date acts once: a change by hand afterwards stays. Every change is in the audit log. Cancelled events are
+left alone; a date that passed while the event was cancelled does not act after *Take place after all* (since 0.65.1,
+[Calendar](calendar.md#cancelling-an-event)).
 
 ## Documents and image
 

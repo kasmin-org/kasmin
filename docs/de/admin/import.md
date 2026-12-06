@@ -115,6 +115,25 @@ vorher zu einer Gruppe von Hand. Beispiel (*Junioren* ist eine Gruppe nach Regel
  Zeile 2  Kai;Lake;Küchenteam, Chor     → importiert, in „Küchenteam“ und der neuen Gruppe „Chor“
 ```
 
+**Aus Webling: nur die Gruppe wird übersprungen (93B, ab 0.65).** Mit Webling als Quelle enthält die Spalte `groups` die Gruppen
+des Mitglieds in Webling – sie lässt sich nicht aus einer Zelle nehmen, und eine abgelehnte Zeile ließe die Person bei jedem Import
+weg. Deshalb **überspringt** Kasmin bei Webling **nur diese Gruppe**, schreibt einen **Hinweis in die Zeile** (in der Vorschau und
+im Ergebnis des Imports) und importiert oder aktualisiert die Person trotzdem, mit ihren anderen Gruppen. Eine Datei, die REST-API
+und MCP bleiben bei der Regel oben (die Zeile wird abgelehnt): Dort lässt sich die Spalte korrigieren. Entscheidend ist die Wahl
+*Webling* in Schritt 1 des Assistenten (oder `--webling` des Befehls), nicht der Name der Quelle – eine Datei mit dem Quellnamen
+`webling` ist eine Datei.
+
+```text
+ Webling-Mitglied 201  Ivo Lake, Gruppen „Küchenteam, Junioren“
+   → importiert (oder über die Webling-Nummer aktualisiert), in „Küchenteam“;
+     Hinweis: Webling group "Junioren" skipped: in Kasmin it is a group with rules (by rules), its members are calculated –
+              the person is imported without it
+```
+
+Ob Ivo danach zu *Junioren* gehört, entscheiden die Regeln der Gruppe – z. B. nimmt *Alter unter 14* ihn bei der nächsten
+Berechnung auf, wenn sie zutreffen. Benennen Sie die Gruppe in Kasmin (oder in Webling) um, wenn es zwei verschiedene Gruppen sein
+sollen.
+
 Die Meldungen der Zeilenprüfung sind (wie die anderen, z. B. *birth_date is not a date*) englisch.
 
 Jede Zelle wird getrimmt: Leerzeichen, Zeilenumbrüche und unsichtbare Zeichen an ihrem Anfang und Ende (z. B. ein geschütztes

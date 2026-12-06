@@ -24,6 +24,10 @@ Security, installation, audit log and documentation (package 13).
 
 ### Changed
 
+- **Webling: a group with rules is skipped, the person is imported (93B).** A Webling group with the name of a group with rules
+  or of the participants of an event refused the whole row (62B) – the column cannot be left out of a Webling import. From
+  Webling only this group is now skipped, with a note in the row; files, REST and MCP still refuse the row
+  ([import.md](docs/admin/import.md#groups-with-rules-in-the-column-groups)).
 - **BREAKING: back from "Cancelled" only with the action *Take place after all* (88B).** Like cancelling (45B), taking place
   again is now an action of its own – in the admin interface, `POST /api/v1/events/{id}/reinstate` (new) and MCP
   `reinstate_event` (new) – with the audit entry *event.reinstated*. The form of a cancelled event offers only *Cancelled*, and

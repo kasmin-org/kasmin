@@ -112,6 +112,23 @@ a group by rules, *Kitchen team* by hand):
  row 2  Kai;Lake;Kitchen team, Choir   → imported, in "Kitchen team" and the new group "Choir"
 ```
 
+**From Webling: only the group is skipped (93B, since 0.65).** With Webling as the source the column `groups` holds the groups
+of the member in Webling – it cannot be taken out of a cell, and refusing the whole row would leave the person out of every
+import. So for Webling Kasmin **skips only this group**, writes a **note in the row** (in the preview and in the result of the
+import) and imports or updates the person all the same, with its other groups. A file, the REST API and MCP stay with the rule
+above (the row is refused): there the column can be corrected. What counts is the choice *Webling* in step 1 of the wizard (or
+`--webling` of the command), not the name of the source – a file with the source name `webling` is a file.
+
+```text
+ Webling member 201  Ivo Lake, groups "Kitchen team, Juniors"
+   → imported (or updated over the Webling number), in "Kitchen team";
+     note: Webling group "Juniors" skipped: in Kasmin it is a group with rules (by rules), its members are calculated –
+           the person is imported without it
+```
+
+Whether Ivo belongs to *Juniors* afterwards is up to the rules of the group – e.g. *age under 14* takes him in at the next
+recalculation if they apply. Rename the group in Kasmin (or in Webling) if both should be different groups.
+
 Every cell is trimmed: spaces, line breaks and invisible characters at its beginning and end (e.g. a no-break space or the
 byte order mark of a spreadsheet) are removed, text inside it stays ([Data protection → Spaces at the beginning and end of
 input](privacy.md#spaces-at-the-beginning-and-end-of-input)). The bank import does the same with the name and the purpose of

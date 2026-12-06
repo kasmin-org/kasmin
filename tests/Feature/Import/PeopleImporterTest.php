@@ -16,8 +16,10 @@ use App\Support\People\Duplicates;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
+use App\Support\System\TimeBudget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -188,6 +190,77 @@ class PeopleImporterTest extends TestCase
         $this->assertSame(['Kai'], Person::query()->pluck('first_name')->all());
         $this->assertSame(['Choir', 'Kitchen team'], Person::query()->sole()->groups()->orderBy('name')->pluck('name')->all());
         $this->assertSame(0, DB::table('group_memberships')->whereIn('group_id', Group::query()->where('kind', '!=', 'manual')->pluck('id'))->count());
+    }
+
+    /**
+     * 93B: from Webling the column of the groups cannot be left out. A Webling group with the name of a group with rules is
+     * skipped with a note in the row, and the person is imported or updated all the same – in the dry run, the import (also in
+     * blocks of the cron job) and the wizard. Files, REST and MCP stay with 62B (the test above).
+     */
+    public function test_from_webling_a_group_with_rules_is_skipped_with_a_note(): void
+    {
+        Group::query()->create(['name' => 'Juniors', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => []]]);
+        $event = Event::query()->firstOrFail();
+        Group::query()->create(['name' => 'Camp 2027 participants', 'kind' => 'event', 'event_id' => $event->id]);
+        Group::query()->create(['name' => 'Kitchen team', 'kind' => 'manual']);
+        $rows = [
+            ['source_id' => '201', 'first_name' => 'Ivo', 'last_name' => 'Lake', 'groups' => 'Kitchen team, Juniors'],
+            ['source_id' => '202', 'first_name' => 'Jo', 'last_name' => 'Lake', 'groups' => ' Camp 2027 participants '],
+            ['source_id' => '203', 'first_name' => 'Kai', 'last_name' => 'Lake', 'groups' => 'Kitchen team, Choir'],
+        ];
+        $juniors = 'Webling group "Juniors" skipped: in Kasmin it is a group with rules (by rules), its members are calculated – the person is imported without it';
+        $camp = 'Webling group "Camp 2027 participants" skipped: in Kasmin it is a group with rules (participants of an event), its members are calculated – the person is imported without it';
+        $plan = app(PeopleImporter::class)->fromWebling()->plan($rows, 'webling');
+        $this->assertSame(['create' => 3, 'update' => 0, 'error' => 0], $plan['summary']);
+        $this->assertSame([[$juniors], [$camp], []], array_column($plan['rows'], 'messages'));
+        // The same source name from a file (or REST) is no Webling: 62B.
+        $this->assertSame(2, app(PeopleImporter::class)->plan($rows, 'webling')['summary']['error']);
+
+        // In blocks: the first block (25 rows) in this request, the rest by the cron job – a new importer, the flag is kept with
+        // the batch.
+        $filler = array_map(fn (int $i) => ['source_id' => (string) (100 + $i), 'first_name' => 'Filler'.$i, 'last_name' => 'Lake'], range(1, PeopleImporter::BLOCK));
+        $batch = app(PeopleImporter::class)->fromWebling()->start([...$filler, ...$rows], 'webling', 'en', new TimeBudget(0));
+        $this->assertSame(PeopleImporter::RUNNING, $batch->status);
+        $batch = (new PeopleImporter)->continue($batch);
+        Person::query()->where('first_name', 'like', 'Filler%')->delete();
+        $this->assertSame([28, 0], [$batch->stats['created'] ?? null, $batch->stats['skipped'] ?? null]);
+        $this->assertEquals([['row' => 26, 'messages' => [$juniors]], ['row' => 27, 'messages' => [$camp]]], $batch->stats['errors'] ?? null);
+        $this->assertSame(['Ivo', 'Jo', 'Kai'], Person::query()->orderBy('first_name')->pluck('first_name')->all());
+        $this->assertSame(['Kitchen team'], Person::query()->where('first_name', 'Ivo')->sole()->groups()->pluck('name')->all());
+        $this->assertSame(0, DB::table('group_memberships')->whereIn('group_id', Group::query()->where('kind', '!=', 'manual')->pluck('id'))->count());
+
+        // Again (an update over the Webling number): updated, the same note.
+        $again = app(PeopleImporter::class)->fromWebling()->import($rows, 'webling');
+        $this->assertSame([0, 3], [$again->stats['created'] ?? null, $again->stats['updated'] ?? null]);
+        $this->assertSame([1, 2], array_column(is_array($errors = $again->stats['errors'] ?? null) ? $errors : [], 'row'));
+    }
+
+    /** 93B in the wizard: Webling as the source skips the group with a note; a file with the source name "webling" does not. */
+    public function test_the_wizard_skips_a_group_with_rules_only_for_webling(): void
+    {
+        $person = Person::factory()->create();
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->actingAs(self::loginAddress($person->id, 'a@example.org'));
+        Group::query()->create(['name' => 'Juniors', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => []]]);
+        Http::fake([
+            'example.webling.eu/api/1/member' => Http::response(['objects' => [11]]),
+            'example.webling.eu/api/1/member/11' => Http::response([['type' => 'member', 'id' => 11, 'parents' => [5], 'properties' => ['Vorname' => 'Ann', 'Name' => 'Brook']]]),
+            'example.webling.eu/api/1/membergroup/5' => Http::response([['type' => 'membergroup', 'id' => 5, 'properties' => ['title' => 'Juniors']]]),
+        ]);
+        $page = Livewire::test(ImportPeoplePage::class)
+            ->fillForm(['type' => 'webling', 'webling_url' => 'https://example.webling.eu', 'webling_key' => 'key'])->call('read')
+            ->assertSet('webling', true)
+            ->set('data.mapping.first_name', 'Vorname')->set('data.mapping.last_name', 'Name')
+            ->call('preview')->assertSet('plan.summary.create', 1)->assertSet('plan.summary.error', 0)->assertSee('Webling group "Juniors" skipped');
+        $page->call('import');
+        $this->assertSame([], Person::query()->where('first_name', 'Ann')->sole()->groups()->pluck('name')->all());
+
+        Storage::fake('local');
+        Storage::disk('local')->put('imports/list.csv', "first_name;last_name;groups
+Ula;Vogt;Juniors
+");
+        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'webling', 'file' => ['imports/list.csv']])->call('read')
+            ->assertSet('webling', false)->call('preview')->assertSet('plan.summary.error', 1);
     }
 
     public function test_the_family_column_only_recognises_the_same_legal_guardians(): void

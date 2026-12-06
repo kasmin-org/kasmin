@@ -118,6 +118,22 @@ class PeopleImporter
     private ?ImportBatch $batch = null;
 
     /**
+     * 93B: the rows come from the Webling connector. Its groups are the groups of the members in Webling, a column that cannot be
+     * left out: a Webling group with the name of a group with rules (or of the participants of an event) in Kasmin is skipped
+     * with a note in the row, and the person is imported or updated all the same. Files, REST and MCP stay with 62B (the row is
+     * refused – there the column can be corrected). Kept with the batch, for the blocks of the cron job.
+     */
+    private bool $fromWebling = false;
+
+    /** 93B: the rows of the next plan() or start() come from Webling (the page and the command set it, never REST). */
+    public function fromWebling(bool $webling = true): static
+    {
+        $this->fromWebling = $webling;
+
+        return $this;
+    }
+
+    /**
      * Dry run (MI02): what would be created, updated or skipped, with validation errors per row.
      *
      * @param  list<array<string, mixed>>  $rows
@@ -215,7 +231,7 @@ class PeopleImporter
             // Personal data only until the import is done (MI09): encrypted, removed with the last block.
             'pending' => ['rows' => $rows, 'locale' => $locale, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'family_guardians' => [], 'without_family' => 0,
                 // for the audit log of the blocks only (the way never decides anything)
-                'channel' => ApiContext::viaMcp() ? 'mcp' : 'api'],
+                'channel' => ApiContext::viaMcp() ? 'mcp' : 'api', 'webling' => $this->fromWebling],
         ]);
     }
 
@@ -396,6 +412,7 @@ class PeopleImporter
             $this->familyGuardians[(string) $family] = is_numeric($id) ? (int) $id : 0;
         }
         $this->rowsWithoutFamily = (int) ($pending['without_family'] ?? 0);
+        $this->fromWebling = (bool) ($pending['webling'] ?? false);
         $from = (int) ($stats['done'] ?? 0);
         $to = min(count($rows), $from + self::BLOCK);
         for ($i = $from; $i < $to; $i++) {
@@ -690,6 +707,12 @@ class PeopleImporter
     {
         foreach (array_filter(array_map(trim(...), explode(',', $names))) as $name) {
             $group = Group::query()->firstOrCreate(['name' => $name], ['kind' => 'manual']);
+            if ($group->kind !== 'manual') {
+                // 93B: only rows from Webling get here (validate() refuses the others): skipped, with the note in the row.
+                $this->rowMessages[] = self::calculatedGroupNote($name, (string) $group->kind);
+
+                continue;
+            }
             if ($group->wasRecentlyCreated) {
                 $this->recordCreated($group);
             }
@@ -858,13 +881,10 @@ class PeopleImporter
         }
         // 62B (package 12c): the members of a group with rules (or of the participants of an event) are calculated – a row that
         // names one is refused, instead of putting the person in by hand until the next recalculation takes it out again.
-        $groups = $row['groups'] ?? '';
-        foreach (array_filter(array_map(trim(...), explode(',', is_string($groups) ? $groups : '')), fn (string $name) => $name !== '') as $name) {
-            $kind = Group::query()->where('name', $name)->value('kind');
-            if ($kind !== null && $kind !== 'manual') {
-                $messages[] = "group \"{$name}\" is a group with rules (".($kind === 'event' ? 'participants of an event' : 'by rules')
-                    .'): its members are calculated, the import cannot add anybody – remove it from groups';
-            }
+        // 93B: not from Webling – there the group is skipped with a note (calculatedGroupNote()).
+        foreach ($this->fromWebling ? [] : $this->calculatedGroups($row) as $name => $kind) {
+            $messages[] = "group \"{$name}\" is a group with rules (".($kind === 'event' ? 'participants of an event' : 'by rules')
+                .'): its members are calculated, the import cannot add anybody – remove it from groups';
         }
         if (! empty($row['membership_type'])) {
             try {
@@ -880,12 +900,44 @@ class PeopleImporter
     }
 
     /**
+     * The groups of the row that are groups with rules or of the participants of an event, name => kind (62B, 93B).
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, string>
+     */
+    private function calculatedGroups(array $row): array
+    {
+        $groups = $row['groups'] ?? '';
+        $found = [];
+        foreach (array_filter(array_map(trim(...), explode(',', is_string($groups) ? $groups : '')), fn (string $name) => $name !== '') as $name) {
+            $kind = Group::query()->where('name', $name)->value('kind');
+            if (is_string($kind) && $kind !== 'manual') {
+                $found[$name] = $kind;
+            }
+        }
+
+        return $found;
+    }
+
+    /** 93B: the note of a row from Webling whose Webling group is a group with rules in Kasmin. */
+    private static function calculatedGroupNote(string $name, string $kind): string
+    {
+        return "Webling group \"{$name}\" skipped: in Kasmin it is a group with rules (".($kind === 'event' ? 'participants of an event' : 'by rules')
+            .'), its members are calculated – the person is imported without it';
+    }
+
+    /**
      * @param  array<string, mixed>  $row
      * @return list<string>
      */
     private function notes(array $row): array
     {
         $notes = [];
+        if ($this->fromWebling) {
+            foreach ($this->calculatedGroups($row) as $name => $kind) {
+                $notes[] = self::calculatedGroupNote($name, $kind);
+            }
+        }
         // A further legal guardian becomes an emergency contact of the child (P38) only with a first name and a phone number.
         $given = array_values(array_filter([1, 2], fn (int $n) => ! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])));
         foreach (array_slice($given, 1) as $n) {

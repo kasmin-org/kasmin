@@ -48,6 +48,7 @@ class ImportPeopleCommand extends Command
             $rows = self::readFile($file);
         }
         $locale = (string) $this->option('locale');
+        $importer->fromWebling((bool) $this->option('webling')); // 93B
         if (! $this->option('import')) {
             $plan = $importer->plan($rows, $source, $locale);
             $this->table(['row', 'action', 'name', 'messages'], array_map(fn ($r) => [$r['row'], $r['action'], $r['name'], implode('; ', $r['messages'])], $plan['rows']));

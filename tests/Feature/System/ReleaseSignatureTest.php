@@ -198,7 +198,10 @@ class ReleaseSignatureTest extends TestCase
             $text = (string) json_encode($job);
             if (($job['environment'] ?? null) === null) {
                 $this->assertStringNotContainsString('KASMIN_SIGNING_KEY', $text, "job {$name}");
-                $this->assertNotSame('write', $arr($job['permissions'] ?? null)['contents'] ?? null, "job {$name}");
+                $this->assertStringNotContainsString('secrets.', str_replace('secrets.GITHUB_TOKEN', '', $text), "job {$name}: no secret");
+                if ($name !== 'publish-unsigned') {
+                    $this->assertNotSame('write', $arr($job['permissions'] ?? null)['contents'] ?? null, "job {$name}");
+                }
 
                 continue;
             }
@@ -211,6 +214,16 @@ class ReleaseSignatureTest extends TestCase
             }
         }
         $this->assertCount(1, $signing);
+        // 97B: the job with the key runs only for a stable tag, decided by the ref of the run; everything else is published by a
+        // job without the environment, which writes releases but runs no dependency and publishes no signature.
+        $jobs = $arr($workflow['jobs'] ?? null);
+        $this->assertSame("startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')", $arr($jobs['publish'] ?? null)['if'] ?? null);
+        $this->assertSame("\${{ !(startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')) }}", $arr($jobs['publish-unsigned'] ?? null)['if'] ?? null);
+        foreach ($arr($arr($jobs['publish-unsigned'] ?? null)['steps'] ?? null) as $step) {
+            $this->assertIsArray($step);
+            $this->assertMatchesRegularExpression('#^actions/#', $str($step['uses'] ?? 'actions/none'), 'publish-unsigned: only actions of GitHub');
+            $this->assertDoesNotMatchRegularExpression('/\b(composer|npm|npx|artisan|vendor\/|minisign)\b/', $str($step['run'] ?? null), 'publish-unsigned: no dependency, no signature');
+        }
 
         // The step that verifies the signature, run against a copy of the set-up script with a public key.
         $verifyStep = collect($arr($signing[0]['steps'] ?? null))->first(fn ($step) => is_array($step) && ($step['name'] ?? null) === 'Verify the signature');
@@ -227,9 +240,16 @@ class ReleaseSignatureTest extends TestCase
         file_put_contents($this->dir.'/kasmin-v1.2.0.zip', 'the package');
         $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'no signature');
         file_put_contents($this->dir.'/kasmin-v1.2.0.zip.minisig', Minisign::sign($key, 'the package', 'timestamp:1 file:kasmin-v1.2.0.zip tag:v1.2.0'));
+        // 101B: the set-up script of the release is verified as well, by its own name.
+        file_put_contents($this->dir.'/kasmin-setup.php', 'the script');
+        $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'the set-up script without a signature');
+        file_put_contents($this->dir.'/kasmin-setup.php.minisig', Minisign::sign($key, 'the script', 'timestamp:1 file:kasmin-v1.2.0.zip tag:v1.2.0'));
+        $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'the signature of the set-up script names another file');
+        file_put_contents($this->dir.'/kasmin-setup.php.minisig', Minisign::sign($key, 'the script', 'timestamp:1 file:kasmin-setup.php tag:v1.2.0'));
         $ok = $verify('v1.2.0');
         $this->assertTrue($ok->isSuccessful(), $ok->getErrorOutput().$ok->getOutput());
-        $this->assertStringContainsString('Signature valid (key '.$key['id'].')', $ok->getOutput());
+        $this->assertStringContainsString('kasmin-v1.2.0.zip: signature valid (key '.$key['id'].')', $ok->getOutput());
+        $this->assertStringContainsString('kasmin-setup.php: signature valid (key '.$key['id'].')', $ok->getOutput());
         file_put_contents($this->dir.'/kasmin-v1.2.0.zip.minisig', Minisign::sign(Minisign::keyPair(), 'the package', 'file:kasmin-v1.2.0.zip'));
         $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'another key');
     }
@@ -250,26 +270,95 @@ class ReleaseSignatureTest extends TestCase
                 $this->assertStringNotContainsString('${{', $run, "job {$name}: an expression in a script – pass it through env");
             }
         }
-        $steps = is_array($jobs['publish'] ?? null) && is_array($jobs['publish']['steps'] ?? null) ? $jobs['publish']['steps'] : [];
-        $check = is_array($steps[0] ?? null) ? $steps[0] : [];
-        $this->assertSame('Check what the job package handed over', $check['name'] ?? null, 'the first step of the job publish');
-        $script = is_string($check['run'] ?? null) ? $check['run'] : '';
-        $run = fn (array $env): bool => (new Process(['bash', '-e', '-c', $script], $this->dir, $env + ['PATH' => (string) getenv('PATH')]))->run() === 0;
+        $stepsOf = fn (string $job): array => is_array($jobs[$job] ?? null) && is_array($jobs[$job]['steps'] ?? null) ? $jobs[$job]['steps'] : [];
+        $checkOf = function (string $job) use ($stepsOf): \Closure {
+            $check = is_array($stepsOf($job)[0] ?? null) ? $stepsOf($job)[0] : [];
+            $this->assertSame('Check what the job package handed over', $check['name'] ?? null, "the first step of the job {$job}");
+            $script = is_string($check['run'] ?? null) ? $check['run'] : '';
+
+            return fn (array $env): bool => (new Process(['bash', '-e', '-c', $script], $this->dir, $env + ['PATH' => (string) getenv('PATH')]))->run() === 0;
+        };
         $tag = ['GITHUB_REF' => 'refs/tags/v1.2.0', 'GITHUB_REF_NAME' => 'v1.2.0', 'TAG' => 'v1.2.0', 'PKG_VERSION' => '1.2.0', 'PRERELEASE' => 'false'];
+        $pre = ['GITHUB_REF' => 'refs/tags/v1.3.0-rc.1', 'GITHUB_REF_NAME' => 'v1.3.0-rc.1', 'TAG' => 'v1.3.0-rc.1', 'PKG_VERSION' => '1.3.0-rc.1', 'PRERELEASE' => 'true'];
         $develop = ['GITHUB_REF' => 'refs/heads/develop', 'GITHUB_REF_NAME' => 'develop', 'TAG' => 'dev-develop', 'PKG_VERSION' => '1.2.0+develop.abc1234', 'PRERELEASE' => 'true'];
+
+        // 97B: the job with the key takes only a stable release.
+        $run = $checkOf('publish');
         $this->assertTrue($run($tag), 'a release tag');
-        $this->assertTrue($run(['GITHUB_REF' => 'refs/tags/v1.3.0-rc.1', 'GITHUB_REF_NAME' => 'v1.3.0-rc.1', 'TAG' => 'v1.3.0-rc.1', 'PKG_VERSION' => '1.3.0-rc.1', 'PRERELEASE' => 'true']), 'a pre-release');
-        $this->assertTrue($run($develop), 'the development release');
+        $this->assertFalse($run($pre), 'a pre-release is not signed');
+        $this->assertFalse($run($develop), 'the development release is not signed');
         $this->assertFalse($run(['TAG' => 'v1.1.0'] + $tag), 'the name of another release');
         $this->assertFalse($run(['TAG' => 'dev-develop'] + $tag), 'the development release for a tag');
-        $this->assertFalse($run(['GITHUB_REF' => 'refs/heads/feature', 'GITHUB_REF_NAME' => 'feature', 'TAG' => 'dev-feature'] + $develop), 'another branch');
+        $this->assertFalse($run(['PKG_VERSION' => '1.1.0'] + $tag), 'the version of another release');
         $this->assertFalse($run(['PKG_VERSION' => '1.2.0"; touch pwned; "'] + $tag), 'a version that is none');
+        $this->assertFalse($run(['PRERELEASE' => 'true'] + $tag), 'a stable release is no pre-release');
         $this->assertFalse($run(['PRERELEASE' => 'false; touch pwned'] + $tag), 'a flag that is none');
+
+        // The job without the key takes the others.
+        $unsigned = $checkOf('publish-unsigned');
+        $this->assertTrue($unsigned($pre), 'a pre-release');
+        $this->assertTrue($unsigned($develop), 'the development release');
+        $this->assertFalse($unsigned($tag), 'a stable release is never published unsigned');
+        $this->assertFalse($unsigned(['TAG' => 'v1.2.0'] + $pre), 'the name of a stable release');
+        $this->assertFalse($unsigned(['GITHUB_REF' => 'refs/heads/feature', 'GITHUB_REF_NAME' => 'feature', 'TAG' => 'dev-feature'] + $develop), 'another branch');
+        $this->assertFalse($unsigned(['PKG_VERSION' => '1.3.0'] + $pre), 'a version without a suffix');
+        $this->assertFalse($unsigned(['PRERELEASE' => 'false'] + $pre), 'the flag');
         $this->assertFileDoesNotExist($this->dir.'/pwned');
 
-        $publish = collect($steps)->first(fn ($step) => is_array($step) && ($step['name'] ?? null) === 'Publish');
-        $publishRun = is_array($publish) && is_string($publish['run'] ?? null) ? $publish['run'] : '';
-        $this->assertStringNotContainsString('/tmp/pkg/*', $publishRun, 'only the files of a release are published');
-        $this->assertStringContainsString('"kasmin-${TAG}.zip" "kasmin-${TAG}.zip.sha256" "kasmin-${TAG}.zip.minisig"', $publishRun);
+        $publishRun = function (string $job) use ($stepsOf): string {
+            $publish = collect($stepsOf($job))->first(fn ($step) => is_array($step) && ($step['name'] ?? null) === 'Publish');
+
+            return is_array($publish) && is_string($publish['run'] ?? null) ? $publish['run'] : '';
+        };
+        $this->assertStringNotContainsString('/tmp/pkg/*', $publishRun('publish'), 'only the files of a release are published');
+        $this->assertStringContainsString('"kasmin-${TAG}.zip" "kasmin-${TAG}.zip.sha256" "kasmin-${TAG}.zip.minisig"', $publishRun('publish'));
+        $this->assertStringContainsString('kasmin-setup.php kasmin-setup.php.minisig', $publishRun('publish'), '101B: the set-up script with its signature');
+        $this->assertStringNotContainsString('minisig', $publishRun('publish-unsigned'));
+        $this->assertStringNotContainsString('/tmp/pkg/*', $publishRun('publish-unsigned'));
+        // 101B: the set-up script comes from the checkout of the tag, never from the artifact of the job package.
+        $sign = collect($stepsOf('publish'))->first(fn ($step) => is_array($step) && ($step['name'] ?? null) === 'Sign the package');
+        $signRun = is_array($sign) && is_string($sign['run'] ?? null) ? $sign['run'] : '';
+        $this->assertStringContainsString('cp installer/kasmin-setup.php /tmp/pkg/kasmin-setup.php', $signRun);
+        // Review before 0.65: no signature of the artifact survives – removed before anything is signed.
+        $this->assertLessThan((int) strpos($signRun, 'cp installer/kasmin-setup.php'), (int) strpos($signRun, 'rm -f /tmp/pkg/*.minisig'));
+        $this->assertStringContainsString('rm -f /tmp/pkg/*.minisig', $signRun);
+        $this->assertStringContainsString('for file in "${name}.zip" "${name}.zip.sha256" kasmin-setup.php; do', $signRun);
+    }
+
+    /**
+     * 98B: the OIDC token for the keyless signature of the image (cosign) only in a job of its own after the build, never for a
+     * pull request, without a checkout (it runs no code of the repository) and only with a digest that is one.
+     */
+    public function test_the_docker_image_is_signed_in_a_job_of_its_own_never_for_a_pull_request(): void
+    {
+        $workflow = Yaml::parseFile(base_path('.github/workflows/ci.yml'));
+        $this->assertIsArray($workflow);
+        $jobs = is_array($workflow['jobs'] ?? null) ? $workflow['jobs'] : [];
+        $withToken = [];
+        foreach ($jobs as $name => $job) {
+            $this->assertIsArray($job);
+            if (is_array($job['permissions'] ?? null) && ($job['permissions']['id-token'] ?? null) === 'write') {
+                $withToken[] = $name;
+            }
+            if ($name !== 'docker-sign') {
+                $this->assertStringNotContainsString('cosign', (string) json_encode($job), "job {$name}");
+            }
+        }
+        $this->assertSame(['docker-sign'], $withToken, 'id-token: write only in the job that signs');
+        $this->assertArrayNotHasKey('id-token', (array) ($workflow['permissions'] ?? []));
+        $sign = is_array($jobs['docker-sign'] ?? null) ? $jobs['docker-sign'] : [];
+        $this->assertSame(['docker'], $sign['needs'] ?? null);
+        $this->assertStringContainsString("github.event_name != 'pull_request'", is_string($sign['if'] ?? null) ? $sign['if'] : '');
+        $this->assertStringContainsString("needs.docker.outputs.published == 'true'", is_string($sign['if'] ?? null) ? $sign['if'] : '');
+        $steps = is_array($sign['steps'] ?? null) ? $sign['steps'] : [];
+        $this->assertNotContains('actions/checkout@v7', array_map(fn ($step) => is_array($step) ? ($step['uses'] ?? null) : null, $steps), 'no code of the repository');
+        $run = collect($steps)->map(fn ($step) => is_array($step) && is_string($step['run'] ?? null) ? $step['run'] : '')->implode("\n");
+        $this->assertStringNotContainsString('${{', $run);
+        $script = 'cosign() { echo "signed $*"; }; '.$run;
+        $sign = fn (string $digest): Process => tap(new Process(['bash', '-e', '-c', $script], null, ['DIGEST' => $digest, 'GITHUB_REPOSITORY' => 'kasmin-org/kasmin', 'PATH' => (string) getenv('PATH')]))->run();
+        $digest = 'sha256:'.str_repeat('ab', 32);
+        $this->assertSame("signed sign --yes ghcr.io/kasmin-org/kasmin@{$digest}\n", $sign($digest)->getOutput());
+        $this->assertFalse($sign('')->isSuccessful(), 'no digest');
+        $this->assertFalse($sign('latest; touch /tmp/pwned')->isSuccessful(), 'no digest');
     }
 }

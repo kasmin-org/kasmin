@@ -34,8 +34,8 @@ class ReadAuditLog extends ApiTool
         return [
             'category' => $schema->string()->description('only these categories: one key or several separated by commas, e.g. finance or security,privacy'),
             'action' => $schema->string()->description('action prefix, e.g. login. or import.'),
-            'from' => $schema->string()->description('from date'),
-            'to' => $schema->string()->description('to date'),
+            'from' => $schema->string()->description('from: a date YYYY-MM-DD (from its local midnight) or a time; without an offset in the time zone of the settings'),
+            'to' => $schema->string()->description('to: a date YYYY-MM-DD includes that whole local day; a time (with or without offset) is the moment itself, included'),
         ];
     }
 }

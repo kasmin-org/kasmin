@@ -37,7 +37,7 @@ angenommen            ersten Rate             der Veranstaltung         der Vera
 | **Storno vor** dem ersten Tag | wird **gelöscht** (sie galt nie) |
 | **Storno am oder nach** dem ersten Tag | **endet am Storno-Tag** |
 | Die Veranstaltung wird **verschoben** | wandert mit (erster und letzter Tag); ist die Person am neuen ersten Tag Mitglied und hat die Veranstaltung nicht begonnen, wird sie gelöscht; beginnt in den neuen Tagen eine andere Mitgliedschaft, endet sie am Tag davor |
-| Eine andere Mitgliedschaft der Person **beginnt während der Veranstaltung** (auch eine, die es bei der Annahme der Anmeldung schon gab) | endet am Tag davor – siehe unten |
+| Eine andere Mitgliedschaft der Person **beginnt während der Veranstaltung** (auch eine, die es bei der Annahme der Anmeldung schon gab) | endet am Tag davor; fällt die andere wieder weg, läuft sie wieder bis zum letzten Tag – auch während die Veranstaltung läuft (84B), siehe unten |
 | Die Person wird **vor** der Veranstaltung Mitglied einer Jahresart (am oder vor ihrem ersten Tag) | wird gelöscht: Ein Mitglied braucht keine |
 | Die Person wird **während** der Veranstaltung Mitglied einer Jahresart (sie hat begonnen) | endet am Tag vor dem Beginn der Jahres-Mitgliedschaft – ein [Wechsel der Art](memberships.md#ein-wechsel-der-art) |
 | Die Rolle bekommt eine andere Art oder keine | folgt bei jeder Anmeldung der Rolle |
@@ -58,9 +58,10 @@ entsteht daher **nicht, wenn eine andere Mitgliedschaft den ersten Tag abdeckt**
 Veranstaltung, auch einer anderen Art: Wer an denselben Tagen bei zwei Veranstaltungen ist, bekommt eine Mitgliedschaft (und zahlt
 den Beitrag jeder Veranstaltung). **Beginnt während der Veranstaltung eine andere Mitgliedschaft, endet sie am Tag davor** – beim
 Anlegen, beim Verschieben der Veranstaltung und wenn die andere Mitgliedschaft hinzukommt; fällt die andere wieder weg, läuft sie
-wieder bis zum letzten Tag der Veranstaltung (bei einer Veranstaltung, die noch nicht begonnen hat – auch wenn die andere die
-Mitgliedschaft einer anderen Veranstaltung ist, die abgesagt oder weggeschoben wird). Das Protokoll hält *membership.ended_before_other* mit dem letzten Tag, der anderen
-Mitgliedschaft und der Veranstaltung fest. Ein Beispiel mit Zahlen:
+wieder bis zum letzten Tag der Veranstaltung – auch wenn die andere die Mitgliedschaft einer anderen Veranstaltung ist, die
+abgesagt oder weggeschoben wird, und (ab 0.65, 84B) auch, wenn die Veranstaltung **schon läuft**. Das Protokoll hält
+*membership.ended_before_other* mit dem letzten Tag, der anderen Mitgliedschaft und der Veranstaltung fest. Ein Beispiel mit
+Zahlen:
 
 ```text
 Robin, kein Mitglied; zwei Veranstaltungen mit Mitgliedschaft für ihre Dauer
@@ -80,6 +81,37 @@ Das Lager wird auf 2027-08-25 – 2027-09-05 verschoben  → Mitgliedschaft für
                                                          (Protokoll: membership.ended_before_other)
 Das Lager wird zurück in den Juli verschoben           → wieder 2027-07-10 – 2027-07-20
 ```
+
+**Während die Veranstaltung läuft (84B, ab 0.65).** Bis 0.64 folgte nur eine Veranstaltung, die noch nicht begonnen hatte, wenn
+die andere Mitgliedschaft wegfiel: Lief die Veranstaltung schon, blieb die Mitgliedschaft gekürzt, und die Person war für den Rest
+der Veranstaltung ohne Mitgliedschaft dabei (z. B. ohne den Versicherungsschutz der Mitglieder). Jetzt wird auch dann die Kürzung
+zurückgenommen – die Mitgliedschaft läuft wieder bis zum letzten Tag der Veranstaltung oder bis zum Tag vor einer Mitgliedschaft,
+die weiterhin während der Veranstaltung beginnt. Das Protokoll hält *membership.cut_taken_back* mit dem neuen und dem alten letzten
+Tag und der Veranstaltung fest.
+
+```text
+Kim, kein Mitglied; Lager 2027-07-10 – 2027-07-20 mit Mitgliedschaft für die Dauer
+  2027-07-12  (Lager läuft) die Verwaltung trägt „Mitglied“ ab 2027-07-12 ein
+                → Lager-Mitgliedschaft 2027-07-10 – 2027-07-11 (Wechsel der Art)
+  2027-07-13  die Jahres-Mitgliedschaft war ein Irrtum und wird gelöscht
+                → Lager-Mitgliedschaft wieder 2027-07-10 – 2027-07-20 (membership.cut_taken_back)
+
+Lou, „Mitglied“ ab 2027-07-15; Lager 2027-07-10 – 2027-07-20
+  angemeldet      → Lager-Mitgliedschaft 2027-07-10 – 2027-07-14 (membership.ended_before_other)
+  2027-07-12      die Jahres-Mitgliedschaft wird auf Beginn 2027-07-18 verschoben
+                  → Lager-Mitgliedschaft 2027-07-10 – 2027-07-17
+```
+
+Grenzen – zurückgenommen wird nur eine **Kürzung**. Kasmin nimmt ein Ende nur zurück, wenn die Mitgliedschaft genau dort endet, wo
+die letzte Kürzung durch eine andere Mitgliedschaft sie beendet hat (Protokoll *membership.ended_before_other* oder
+*membership.type_changed*):
+
+- Eine Mitgliedschaft, die die Verwaltung während der Veranstaltung **von Hand beendet** hat, bleibt beendet.
+- Eine während der Veranstaltung **abgesagte** Anmeldung behält ihr Ende am Tag der Absage.
+- Eine **beendete** Veranstaltung wird nachträglich nicht geändert: Die Geschichte der Mitgliedschaften bleibt, wie sie am letzten
+  Tag war.
+- Während die Veranstaltung läuft, wird nichts angelegt, gelöscht oder auf andere Tage verschoben; andere Überschneidungen zeigt der
+  Systemstatus.
 
 Ältere Versionen ließen solche Überschneidungen stehen; das Update mit dieser Regel beendet jede davon ebenso und nennt die Zahl im
 Bericht des Updates (*Mitgliedschaften für die Dauer einer Veranstaltung, die sich mit einer während der Veranstaltung beginnenden

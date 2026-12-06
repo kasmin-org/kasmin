@@ -161,11 +161,28 @@ tetanus. It offers a choice instead of a free entry:
 - **Checked:** a year from the birth year to this year, *unknown* or *no*. A birth date in the future (a typing error)
   still offers this year.
 - **Unknown birth date:** the choice offers the last 100 years (up to 0.59: 30) without an age; the API accepts any year
-  from 1900 to this year.
+  from 1900 to this year – see the box below.
 - **Where:** person forms only (*Kind: Person*), which know the person; questions of an event cannot use it (the builder
   does not offer it, `PUT /forms/{form}/definition` answers 422). In definitions and answers by REST and MCP the type is
   `year_since_birth`, the value a text such as `"2010"` (a number `2010` is accepted and stored as text), `"unknown"` or
   `"no"` – always these English words, also in a German installation (`"nein"` is refused with 422).
+
+> **⚠️ Different ranges on purpose: portal 100 years, API from 1900 (89A).** When the person has **no birth date**, the
+> portal and the admin interface offer only the **last 100 years** – a longer list helps nobody who picks a year by hand.
+> The **REST API and MCP** (and so an import done with them) accept **every year from 1900 to this year**, because old data
+> taken over from another system may hold earlier years (e.g. a tetanus vaccination noted in 1921 for a person whose birth date
+> was never entered). Such a value is stored and shown everywhere – also in the portal, where the selection then shows it as
+> the chosen entry although it is older than the list; saving the form again keeps it. With a birth date both ways accept the
+> same: from the birth year to this year.
+>
+> | Birth date | Portal and admin interface offer | REST API and MCP accept |
+> |---|---|---|
+> | known, e.g. 30 Nov 2007 | 2007 … this year, *unknown*, *no* | 2007 … this year, `unknown`, `no` |
+> | unknown, in 2027 | 1928 … 2027, *unknown*, *no* | **1900** … 2027, `unknown`, `no` |
+>
+> Example: an import through the API writes `"1921"` for Robin (no birth date) – accepted. Robin's legal guardian sees *1921*
+> as the chosen entry in the portal and can keep it or pick a year of the list; a new entry of 1921 by hand is not possible
+> in the portal.
 
 New installations whose time zone is Vienna, Berlin or Zurich get the carriers and the number format of that country.
 Existing forms are not changed by an update; change the fields in the form builder if you want the new types.

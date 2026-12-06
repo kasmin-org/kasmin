@@ -171,7 +171,8 @@ Prüfung scheitern – `vendor/bin/rector` ausführen, das Ergebnis durchsehen u
     automatisch nachgezogen.
   - Ab 1.0.0: Feature → `develop` → installierbare Entwicklungs-Releases zum Testen → Release nach `main`.
 - Jeder Tag erzeugt ein Docker-Image und ein installierbares ZIP mit Prüfsumme; Pushes auf `develop` erzeugen ein
-  Entwicklungs-Release.
+  Entwicklungs-Release. Das ZIP eines stabilen Releases wird mit minisign signiert, das Image mit cosign
+  ([signing.md](../../development/signing.md)); Entwicklungs-Releases und Vorabversionen sind unsigniert.
 
 ## 11. Dokumentation
 

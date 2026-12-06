@@ -253,7 +253,7 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
   nicht möglich ist) – das Angebot bleibt bis zu seiner Frist. Beispiel: 20 angemeldet, 3 auf der Warteliste; die
   Veranstaltung wird abgesagt, zwei Personen stornieren – niemand von der Warteliste bekommt eine Mail über einen Platz einer
   abgesagten Veranstaltung. Mit *Findet doch statt* bietet die tägliche Prüfung die freien Plätze wieder an;
-- *Findet doch statt* gibt ihr wieder einen Status (z. B. *Anmeldung offen*).
+- *Findet doch statt* gibt ihr wieder einen Status (z. B. *Anmeldung offen*) – ab 0.65 **nur** diese Aktion (88B, unten).
 - Absagen und *Findet doch statt* brauchen *Veranstaltungen: bearbeiten* für die Veranstaltung (auch für die eigenen); Rollen
   der Finanzen, die jede Veranstaltung für ihre Preise öffnen, ändern ihren Status nicht.
 
@@ -301,8 +301,27 @@ keine Adresse:
   stattdessen die Aktion), und `PATCH /api/v1/events/{id}` oder `POST /api/v1/events` mit `status` `cancelled` antworten mit
   **422** und einem Hinweis auf `POST /api/v1/events/{id}/cancel`; MCP `update_event` ebenso (dafür gibt es `cancel_event`). So
   bleiben die Angemeldeten nie aus Versehen uninformiert, und die Anzahlungen werden immer abgefragt. Eine schon abgesagte
-  Veranstaltung behält den Status beim Speichern; *Findet doch statt* oder ein anderer Status im Formular oder per `PATCH` setzt
-  sie wieder ein.
+  Veranstaltung behält den Status beim Speichern.
+- **Zurück nur mit *Findet doch statt*** (88B, ab 0.65): Für eine abgesagte Veranstaltung bietet das Formular nur den Status
+  *Abgesagt* an (mit einem Hinweis auf die Aktion), und `PATCH /api/v1/events/{id}` mit einem anderen Status antwortet mit
+  **422** und einem Hinweis auf `POST /api/v1/events/{id}/reinstate` (MCP `update_event` ebenso; dafür gibt es
+  `reinstate_event`). Die Aktion fragt nach dem Status, den die Veranstaltung bekommt, sagt, was passiert, und hält
+  **event.reinstated** im Protokoll fest (wer, wann, welcher Status) – vor 0.65 setzte auch ein geänderter Status im Formular
+  oder ein `PATCH` die Veranstaltung wieder ein, und das Protokoll zeigte nur die Änderung eines Feldes. Warum: Wieder
+  stattfinden ist eine ebenso gewichtige Entscheidung wie das Absagen (Anzahlungen, Erinnerungen, Warteliste laufen wieder an)
+  und soll im Protokoll als solche zu finden sein.
+
+  ```text
+  Veranstaltung „Sommerlager“ am 2. Februar abgesagt (12 Anmeldungen mit storniert, 3 offene Rechnungen ruhen)
+     │
+     ├── Formular: Status „Anmeldung offen“ + Speichern  → abgelehnt: „Zurück nur mit der Aktion Findet doch statt“
+     ├── PATCH /events/{id} {"status":"open"}            → 422, Hinweis auf POST /events/{id}/reinstate
+     │
+     └── Aktion „Findet doch statt“, Status „Anmeldung offen“
+            → Status offen, Anzahlungen nicht mehr festgehalten, Erinnerungen und Warteliste laufen weiter
+            → die 12 stornierten Anmeldungen bleiben storniert, keine Mail (Personen per Aussendung informieren)
+            → Protokoll: event.reinstated {status: open}
+  ```
 
 Über die API: `POST /api/v1/events/{id}/cancel` mit `confirm: true` (seit der Feedback-Runde 02e Pflicht, **BREAKING**),
 `notify` (Standard `true`; `false` schickt nichts) und den Anzahlungen (unten); die Antwort nennt `mails_queued` und

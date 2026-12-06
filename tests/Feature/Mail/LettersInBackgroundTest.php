@@ -271,6 +271,25 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame(2, PrintJob::query()->count());
     }
 
+    /**
+     * Review before 0.65 (91B): the click that makes the last block downloads the file at once – that download is in the audit
+     * log as well (channel admin, the job and its pages, no address), like the download of the job later.
+     */
+    public function test_review_065_the_download_with_the_last_block_is_logged(): void
+    {
+        $this->letters(3);
+        $this->actAs($this->admin);
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => false]);
+        $this->assertSame(0, AuditEvent::query()->where('action', 'letters.pdf_downloaded')->count(), 'not done yet: nothing downloaded');
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => false])->assertFileDownloaded();
+        $job = PrintJob::query()->sole();
+        $this->assertSame('done', $job->status);
+        $logged = AuditEvent::query()->where('action', 'letters.pdf_downloaded')->sole();
+        $this->assertEquals(['job' => $job->id, 'pages' => $job->stats['pages'] ?? null, 'channel' => 'admin'], $logged->meta); // JSON: MySQL orders the keys
+        $this->assertSame($this->admin->id, (int) $logged->actor_id);
+        $this->assertStringNotContainsString('Krause', (string) json_encode($logged->meta));
+    }
+
     public function test_every_block_uses_the_rights_of_the_starter(): void
     {
         // A treasurer sees only the letters about invoices (F2): the job of the page has only those.

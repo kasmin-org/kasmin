@@ -7,6 +7,7 @@ use App\Models\EventDocument;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PublicForm;
+use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\EventLists;
 use Illuminate\Http\Request;
@@ -46,6 +47,11 @@ class PublicEventController extends Controller
         abort_unless($public || ($person instanceof Person && self::mayRead($person, $event)), 404);
         abort_unless(Storage::disk('local')->exists($document->path), 404);
         $name = str($document->title)->ascii()->replaceMatches('/[^A-Za-z0-9_.-]+/', '-')->trim('-').'.'.pathinfo($document->path, PATHINFO_EXTENSION);
+        // 91B: whoever has the event in the administration downloads it as staff – logged as over REST and MCP (15B). Downloads
+        // of the public page and of participants and their legal guardians in the portal are not logged (they get what is theirs).
+        if ($person instanceof Person && Permissions::allowsEvent($person, $event->id)) {
+            Audit::record('event.document_downloaded', $document, null, ['event_id' => $document->event_id, 'title' => $document->title, 'channel' => 'admin']);
+        }
 
         return Storage::disk('local')->download($document->path, $name, ['Cache-Control' => 'private, no-store']);
     }

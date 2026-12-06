@@ -46,15 +46,18 @@ class EventForm
                 Select::make('event_series_id')->searchable()->preload()->label(__('admin.event.series'))->relationship('series', 'name')->createOptionForm([
                     TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(200),
                 ]),
-                // 45B: "Cancelled" only with the action "Cancel the event", which tells the people registered.
+                // 45B: "Cancelled" only with the action "Cancel the event", which tells the people registered; 88B: back from it only
+                // with the action "Take place after all" (audit entry) – a cancelled event shows only "Cancelled" here.
                 Select::make('status')->label(__('admin.event.status'))->default('draft')->required()
-                    ->options(fn (?Event $record) => collect(__('events.event_status'))->when($record?->status !== 'cancelled', fn ($all) => $all->except('cancelled'))->all())
+                    ->options(fn (?Event $record) => $record?->status === 'cancelled'
+                        ? collect(__('events.event_status'))->only('cancelled')->all()
+                        : collect(__('events.event_status'))->except('cancelled')->all())
                     ->rule(fn (?Event $record) => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
                         if (Cancellation::statusRefused($record, $value)) {
-                            $fail(__('events.cancel_only_by_action'));
+                            $fail($record?->status === 'cancelled' ? __('events.reinstate_only_by_action') : __('events.cancel_only_by_action'));
                         }
                     })
-                    ->helperText(fn (?Event $record) => $record !== null && $record->status !== 'cancelled' ? __('events.cancel_only_by_action') : null),
+                    ->helperText(fn (?Event $record) => $record === null ? null : ($record->status === 'cancelled' ? __('events.reinstate_only_by_action') : __('events.cancel_only_by_action'))),
                 OrganiserField::make(),
                 DateTimePicker::make('starts_at')->label(__('admin.event.starts_at'))->required()->seconds(false),
                 DateTimePicker::make('ends_at')->label(__('admin.event.ends_at'))->required()->seconds(false)->afterOrEqual('starts_at'),

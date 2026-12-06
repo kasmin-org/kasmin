@@ -313,3 +313,31 @@ What to do: mostly it is a short outage of the hoster – wait a few minutes. If
 that the database server runs and the database still exists, and compare the data with the file `.env` of the folder of Kasmin
 (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`; read and change it via FTP). A password changed in the control
 panel must be changed in `.env` as well.
+
+**The reason in the error log (85B, since 0.65).** The page names no reason on purpose – a visitor does not need to know
+whether the password or the server is wrong. Kasmin writes the reason into the **error log** (`storage/logs/laravel-<date>.log`,
+readable via FTP in the folder of Kasmin), **at most one line every 10 minutes**, however many visitors come meanwhile:
+
+```text
+[2027-03-01 08:14:02] production.ERROR: Database not reachable {"class":"Illuminate\\Database\\QueryException",
+  "sqlstate":"HY000","driver_code":2002,"previous":"PDOException"}
+```
+
+The line holds only the **class** of the error, the **SQLSTATE** and the **error number** of the database driver – never the
+host, the port, the user, the name of the database or the password (the message of the driver names some of them, so it is left
+out; a log shared with somebody for help shows nothing about the access). What the numbers mean (MariaDB/MySQL):
+
+| `driver_code` | Meaning | What to check |
+|---|---|---|
+| 2002 | connection refused / no such socket | the database server runs; `DB_HOST` and `DB_PORT` in `.env` |
+| 2005 | unknown host | `DB_HOST` (spelling, the name the hoster gives) |
+| 2006, 2013 | the server went away / lost the connection | mostly a short outage of the hoster – wait |
+| 1045 | access denied | `DB_USERNAME` and `DB_PASSWORD` (changed in the control panel?) |
+| 1049 | unknown database | `DB_DATABASE`, and that the database still exists |
+| 1040 | too many connections | the limit of the hoster; wait, or ask the hoster |
+
+Why only one line every 10 minutes: while the database is down, every request would write a line – thousands an hour on a busy
+site, and the log would fill the web space. The time of the last line is kept in the file
+`storage/framework/kasmin-db-unreachable` (not in the database, which does not answer); deleting it lets the next request write a
+line at once. Requests at the same moment do not each write a line either: only the one that holds the lock of this file checks
+and writes (since 0.65), the others skip.

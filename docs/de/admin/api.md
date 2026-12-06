@@ -403,6 +403,14 @@ Scopes `events:read` / `events:write`.
   `letters_queued`. Paket 09 (K2): `cancel_registrations: true` storniert auch die Anmeldungen, die noch in der Veranstaltung sind,
   und die offenen Rechnungen mit einer Gutschrift (mit offenen Rechnungen zusätzlich `finance:write`, sonst 403); die Antwort nennt
   `registrations_cancelled` und `invoices_cancelled`. MCP `cancel_event`. Siehe [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
+- `POST /events/{id}/reinstate` (88B, ab 0.65): Eine abgesagte Veranstaltung **findet doch statt** – die Aktion *Findet doch
+  statt* der Verwaltung. `status` = der Status, den sie bekommt (`draft`, `announced`, `open`, `closed`, `running`, `finished`,
+  `archived`; Standard `announced`; `cancelled` oder ein unbekannter Status: 422). Ihre Anzahlungen werden nicht mehr
+  festgehalten, die Erinnerungen ihrer offenen Rechnungen und die Warteliste laufen weiter; mit der Veranstaltung stornierte
+  Anmeldungen und Rechnungen bleiben storniert, und es geht **keine Mail** hinaus. Die Antwort ist die Veranstaltung; das
+  Protokoll hält *event.reinstated* fest. 422, wenn die Veranstaltung nicht abgesagt ist. Ab 0.65 (**BREAKING**) lehnt
+  `PATCH /events/{id}` einen anderen Status für eine abgesagte Veranstaltung ab (422) – vorher setzte ein PATCH mit `status`
+  `open` sie ohne eigenen Protokolleintrag wieder ein. MCP `reinstate_event`.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` ändert `status` oder `travel` (`bus`, `car`) oder trägt eine später gegebene Zustimmung zur Mitgliedschaft für die Dauer ein (`membership_consent: true`, RL8; 422 ohne solche Mitgliedschaft oder mit Zustimmung). Mit `status` `cancelled` wird ein
   optionaler `reason` gespeichert; die Familie wird informiert, der Platz geht an die Warteliste, und Rechnungsentwürfe werden
@@ -1004,6 +1012,19 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
   Eintrag hat seine `category`; nur die Kategorien, die die Person des Tokens sehen darf, werden gezeigt. Personen haben die
   Akteursart `person` (BREAKING 0.34: bis 0.33 `user`; das Update ändert die alten Einträge).
 
+  **`from` und `to` (100B, ab 0.65).** Ohne Offset werden beide in der Zeitzone der Einstellungen gelesen (Paket 11). Ein
+  **Datum allein** in `to` (`2027-08-01`) schließt **den ganzen lokalen Tag** ein – bis zur nächsten lokalen Mitternacht, wie der
+  Filter der Seite *Protokoll*; mit Uhrzeit (`2027-08-01T12:00`) oder Offset (`2027-08-01T21:30:00Z`) ist `to` dieser Zeitpunkt,
+  eingeschlossen. `from` als Datum beginnt um seine lokale Mitternacht. Vor 0.65 hieß ein Datum in `to` 00:00 dieses Tages, der
+  Tag selbst fehlte also (**BREAKING** für Skripte, die selbst einen Tag dazugezählt haben). MCP `read_audit_log` ebenso.
+  Beispiel in Wien (Sommer UTC+2):
+
+  ```text
+  Eintrag am 1.8.2027 23:30 lokal (21:30 UTC)        to=2027-08-01         → enthalten (vorher: nicht)
+  Eintrag am 2.8.2027 00:10 lokal (1.8. 22:10 UTC)   to=2027-08-01         → nicht enthalten (anderer lokaler Tag)
+  Eintrag am 1.8.2027 23:30 lokal                    to=2027-08-01T12:00   → nicht enthalten (nach 12:00 lokal)
+  ```
+
 ### Webhooks über die API
 
 Scope `settings:write` (in der Verwaltung: Administratorinnen und Administratoren).
@@ -1162,6 +1183,29 @@ Ein Assistent holt die Rechnung `2027-0042` →
 Audit-Protokoll  05.12.2027 10:14  MCP-Token „Assistent“ (für Ada Admin)  invoice.pdf_downloaded  Rechnung 2027-0042
                  Details: Nummer 2027-0042, Kanal mcp
 ```
+
+**Auch in der Verwaltung (91B, ab 0.65).** Dieselben Downloads in der Verwaltung werden mit **denselben Aktionen** und `channel`
+`admin` protokolliert, mit der angemeldeten Person als Akteur – so beantwortet das Protokoll „Wer hatte die Rechnung 2027-0042?“
+für jeden Weg, nicht nur für Tokens:
+
+| Download in der Verwaltung | Aktion | Details |
+|---|---|---|
+| *Rechnungen → PDF* | `invoice.pdf_downloaded` | Nummer |
+| *Rechnungsarchiv → PDF* | `invoice_archive.downloaded` (wie bisher) | Nummer |
+| ein Dokument einer Veranstaltung, von jemandem, der die Veranstaltung in der Verwaltung hat | `event.document_downloaded` | Veranstaltung, Titel |
+| *Zu drucken → PDF herunterladen* (bis 40 Briefe sofort) | `letters.pdf_downloaded` | Zahl der Briefe, Teil 1 |
+| das PDF der Briefe oder Etiketten aus dem Hintergrund – aus der Liste der Aufträge oder sofort mit dem Klick, der seinen letzten Block machte | `letters.pdf_downloaded` / `labels.pdf_downloaded` | Auftrag, Seiten |
+| Adressetiketten sofort (Briefe, eine Gruppe, Personen) | `labels.printed` (wie bisher) | Zahl der Adressen, Format |
+
+```text
+Audit-Protokoll  05.12.2027 10:20  Ada Admin  invoice.pdf_downloaded  Rechnung 2027-0042
+                 Details: Nummer 2027-0042, Kanal admin
+```
+
+Nicht protokolliert: ein Dokument einer Veranstaltung, das jemand von der **öffentlichen Seite** der Veranstaltung lädt (es ist
+öffentlich), und Dokumente und Rechnungen, die Teilnehmende und Erziehungsberechtigte im **Portal** holen – das sind ihre eigenen
+Daten (das Portal protokolliert die Rechnung wie bisher als `invoice.downloaded`). Namen, Adressen und Beträge werden nicht
+geschrieben, wie bei REST und MCP.
 
 | Datei | Tool | REST | Berechtigungen |
 |---|---|---|---|
@@ -1442,7 +1486,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Wiederkehrende Termine: wiederholen, für mehrere Termine ändern, neue Regel, einzelne Veranstaltungen | ja | ja | ja | – |
 | Kalender-Feeds, Terminliste für Websites | ja | ja (Adressen; der persönliche Link: Stand und beenden) | ja (wie REST) | n/a: die persönliche Adresse erstellt nur die Person im Portal |
 | Veranstaltungen: Grunddaten, Rollen | ja | ja | ja | – |
-| Veranstaltungen: absagen, findet doch statt | ja | ja (`POST /events/{id}/cancel` mit den Anzahlungen; `PATCH /events/{id}` mit einem anderen Status – `cancelled` wird abgelehnt, 45B) | ja (`cancel_event`, `update_event`) | – |
+| Veranstaltungen: absagen, findet doch statt | ja | ja (`POST /events/{id}/cancel` mit den Anzahlungen; `POST /events/{id}/reinstate`; ein `PATCH /events/{id}` des Status nach oder von `cancelled` wird abgelehnt, 45B/88B) | ja (`cancel_event`, `reinstate_event`) | – |
 | Veranstaltungen: Bus gebucht, Sitzplätze | ja | ja | ja | – |
 | Veranstaltungen: Preise, Raten, Runden, Dokumente | ja | ja (Bild in der Verwaltung) | teils (Dokumente: anführen, herunterladen und löschen) | MCP: Dokumente hochladen |
 | Anmeldung, Teilnehmende, Anreise | ja | ja | ja | – |

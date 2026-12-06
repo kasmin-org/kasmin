@@ -51,7 +51,7 @@ class KasminServer extends Server
         Tools\ListGroups::class, Tools\GetGroup::class, Tools\CreateGroup::class, Tools\UpdateGroup::class, Tools\DeleteGroup::class, Tools\AddGroupMember::class, Tools\RemoveGroupMember::class,
         Tools\ListGroupRoles::class, Tools\AssignGroupRole::class, Tools\RemoveGroupRole::class, // roles through groups (0.34)
         // Events
-        Tools\ListEvents::class, Tools\GetEvent::class, Tools\CreateEvent::class, Tools\UpdateEvent::class, Tools\CancelEvent::class, Tools\GetEventSchedule::class,
+        Tools\ListEvents::class, Tools\GetEvent::class, Tools\CreateEvent::class, Tools\UpdateEvent::class, Tools\CancelEvent::class, Tools\ReinstateEvent::class, Tools\GetEventSchedule::class,
         Tools\ListEventSeries::class, Tools\CreateEventSeries::class, Tools\UpdateEventSeries::class, Tools\PreviewEventSeriesDeletion::class, Tools\DeleteEventSeries::class, // deleting (0.42)
         Tools\ListRecurrences::class, Tools\GetRecurrence::class, Tools\CreateRecurrence::class, Tools\UpdateRecurrence::class, Tools\ApplyToRecurrence::class, Tools\DeleteRecurrence::class, // recurring dates (0.36)
         Tools\GetCalendarAddresses::class, Tools\GetCalendarLink::class, Tools\RevokeCalendarLink::class, // calendar feeds (0.36)

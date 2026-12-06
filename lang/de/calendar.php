@@ -63,7 +63,7 @@ return [
         'cancel_submit_silent' => 'Ja, Veranstaltung absagen, ohne E-Mails zu verschicken',
         'cancel_sent' => '{0} Keine E-Mail in der Warteschlange.|{1} 1 E-Mail ist in der Warteschlange.|[2,*] :count E-Mails sind in der Warteschlange.',
         'cancel_letters_queued' => '{1} 1 Brief wartet unter Zu drucken.|[2,*] :count Briefe warten unter Zu drucken.',
-        'cancelled_done' => 'Die Veranstaltung ist abgesagt.', 'reinstate' => 'Findet doch statt', 'reinstated' => 'Die Veranstaltung findet wieder statt (Status: :status).',
+        'cancelled_done' => 'Die Veranstaltung ist abgesagt.', 'reinstate_hint' => 'Die Veranstaltung findet mit dem hier gewählten Status wieder statt: Ihre Anzahlungen werden nicht mehr festgehalten, und die Erinnerungen ihrer offenen Rechnungen laufen weiter. Mit der Veranstaltung stornierte Anmeldungen und Rechnungen bleiben storniert, und niemand bekommt eine Mail – informieren Sie die Personen selbst, z. B. mit einer Aussendung. Steht im Protokoll.', 'reinstate' => 'Findet doch statt', 'reinstated' => 'Die Veranstaltung findet wieder statt (Status: :status).',
         'skipped' => ['closed' => 'abgesagt oder vorbei', 'rights' => 'Sie dürfen ihn nicht bearbeiten', 'registrations' => 'Anmeldungen oder Rechnungen', 'booked' => 'Rechnungen oder Buchungen nennen ihn', 'flat_rates' => 'Pauschalen sind zugewiesen'],
         'text' => [
             'daily' => '{1} Jeden Tag|[2,*] Alle :n Tage',

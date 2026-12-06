@@ -82,7 +82,7 @@ class McpParityTest extends TestCase
         'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_registration_rounds', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'get_statistics', 'get_dashboard'],
         'events:write' => ['update_participation_status', 'assign_reserve_place', 'offer_place', 'release_reserve_places', 'create_event_series', 'update_event_series', 'create_event_template', 'update_event_template',
             'delete_event_template', 'save_registration_rounds', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit',
-            'cancel_event', 'preview_event_series_deletion', 'delete_event_series'], // 0.42
+            'cancel_event', 'preview_event_series_deletion', 'delete_event_series', 'reinstate_event'], // 0.42; 88B: reinstate_event
         'finance:read' => ['list_payments', 'list_refunds', 'list_archived_invoices'],
         'finance:write' => ['create_invoice', 'issue_invoice', 'send_invoice', 'cancel_invoice', 'assign_payment', 'keep_refund_as_credit'],
         'automations:read' => ['get_automation_run'],
@@ -374,8 +374,8 @@ class McpParityTest extends TestCase
         }
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
-        $this->assertCount(89, $new);
-        $this->assertCount(279, $names); // package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group; package 05: eight of the files
+        $this->assertCount(90, $new);
+        $this->assertCount(280, $names); // 88B: reinstate_event; package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group; package 05: eight of the files
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

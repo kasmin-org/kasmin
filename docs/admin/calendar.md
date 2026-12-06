@@ -235,7 +235,7 @@ are for events that repeat within a season; both work together – create the fi
   moment) – the offer stays until its deadline. Example: 20 registered, 3 on the waitlist; the event is cancelled and two
   people cancel – nobody from the waitlist gets a mail about a place of a cancelled event. With *Take place after all* the
   daily check offers the free places again;
-- *Take place after all* gives it a status again (e.g. *Registration open*).
+- *Take place after all* gives it a status again (e.g. *Registration open*) – since 0.65 **only** this action (88B, below).
 - Cancelling and *Take place after all* need *Events: edit* for the event (also for the own events); finance roles, which
   open every event for its prices, cannot change its status.
 
@@ -280,7 +280,26 @@ wants letters, one adult registered itself, one legal guardian has no address:
   action instead), and `PATCH /api/v1/events/{id}` or `POST /api/v1/events` with `status` `cancelled` answer **422** with a
   hint to `POST /api/v1/events/{id}/cancel`; MCP `update_event` the same (use `cancel_event`). So the people registered are
   never left untold by mistake, and the deposits are always asked about. An event that is cancelled already keeps the
-  status when it is saved; *Take place after all* or another status in the form or with `PATCH` reinstates it.
+  status when it is saved.
+- **Back only with *Take place after all*** (88B, since 0.65): for a cancelled event the form offers only the status
+  *Cancelled* (with a hint to the action), and `PATCH /api/v1/events/{id}` with another status answers **422** with a hint to
+  `POST /api/v1/events/{id}/reinstate` (MCP `update_event` the same; use `reinstate_event`). The action asks for the status the
+  event gets, says what happens and records **event.reinstated** in the audit log (who, when, which status) – before 0.65 a
+  changed status in the form or a `PATCH` reinstated the event as well, and the audit log showed only a change of the field.
+  Why: taking place again is a decision as weighty as cancelling (deposits, reminders, the waitlist start again) and should be
+  found in the audit log as such.
+
+  ```text
+  event "Summer camp" cancelled on 2 February (12 registrations cancelled with it, 3 open invoices held)
+     │
+     ├── form: status "Registration open" + Save        → refused: "Back only with the action Take place after all"
+     ├── PATCH /events/{id} {"status":"open"}            → 422, hint to POST /events/{id}/reinstate
+     │
+     └── action "Take place after all", status "Registration open"
+            → status open, deposits no longer held, reminders and waitlist go on
+            → the 12 cancelled registrations stay cancelled, no mail (tell the people with a mailing)
+            → audit log: event.reinstated {status: open}
+  ```
 
 Via the API: `POST /api/v1/events/{id}/cancel` with `confirm: true` (required since the feedback round 02e, **BREAKING**),
 `notify` (default `true`; `false` sends nothing) and the deposits (below); the answer names `mails_queued` and

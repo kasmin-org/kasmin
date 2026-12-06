@@ -20,7 +20,9 @@
  *   A package without a SHA-256 checksum is never installed (--source: the file <zip>.sha256 next to it, or --sha256).
  *   Package 10: once KASMIN_RELEASE_KEYS holds a public key, a package needs a valid signature as well (--source: the file
  *   <zip>.minisig next to it, or --signature). Without one, --allow-unsigned installs a local package (--source, e.g. the
- *   CI) or a release older than KASMIN_SIGNED_SINCE – with a warning; a newer release or a development build never.
+ *   CI), a release older than KASMIN_SIGNED_SINCE or a development build (97B: only stable releases are signed; pre-releases
+ *   are not in the list, a downloaded one is a local package) – with a warning; a stable release vX.Y.Z from KASMIN_SIGNED_SINCE
+ *   on never.
  *
  * 02f (simple install): upload the script into the EMPTY folder the domain points to and open it there; Kasmin is unpacked into
  * that same folder (its .htaccess passes every request to public/, so no address contains "/public"). Within 60 minutes after
@@ -82,6 +84,14 @@ const KASMIN_SMTP_TIMEOUT = 10;
 // clock) counts as no upload time: the code is needed.
 const KASMIN_UPLOAD_WINDOW = 3600;
 const KASMIN_UPLOAD_CLOCK_SKEW = 300;
+// 86B: tests of the database without the access code (the 60 minutes after the upload): at most KASMIN_DB_TESTS within
+// KASMIN_DB_TESTS_WINDOW seconds per address, counted in a file next to the script like the wrong access codes.
+const KASMIN_DB_TESTS = 10;
+const KASMIN_DB_TESTS_WINDOW = 300;
+// Review before 0.65: and at most KASMIN_DB_TESTS_TOTAL from all addresses together – an IPv6 network (/64, often more) or many
+// IPv4 addresses would otherwise each get their own 10. The access code lifts both limits.
+const KASMIN_DB_TESTS_TOTAL = 30;
+const KASMIN_DB_TESTS_FILE = 'kasmin-setup-dbtests.php';
 // 02f: what may already be in the folder Kasmin is unpacked into, besides this script and its code file: what hosters put into
 // a new folder (the folder for renewing the HTTPS certificate, a CGI folder, PHP settings, a placeholder page, an error log).
 // Anything else means the folder is not empty – Kasmin is never unpacked over another website.
@@ -294,6 +304,12 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
         if (($release['draft'] ?? false) || $isDev !== $development || (! $development && ($release['prerelease'] ?? false))) {
             continue;
         }
+        // Review before 0.65: outside the development mode only a stable tag vX.Y.Z (as the self-update, Releases) – a tag with a
+        // suffix is a pre-release even without the flag of GitHub, and pre-releases are not signed (97B): one published without
+        // the flag must not be offered, unsigned, as the newest version.
+        if (! $development && preg_match('/^v\d+\.\d+\.\d+$/', $tag) !== 1) {
+            continue;
+        }
         // Package 10: only the files named after the tag (kasmin-<tag>.zip, as the release workflow names them). The signature
         // must name this file, so a package of another (older) version is never accepted under a newer tag – not even when
         // somebody uploaded it, with its valid signature, to the newer release.
@@ -410,16 +426,23 @@ function ks_sodium_available(): bool
 
 /**
  * Package 10: whether the release $tag may be installed without a signature after the warning (--allow-unsigned, the box in the
- * form): only a release older than KASMIN_SIGNED_SINCE – it was published before the releases were signed. A newer release
- * without a signature, or a development build, is never installed: its signature may have been removed.
+ * form): a release older than KASMIN_SIGNED_SINCE – it was published before the releases were signed – and (97B) a
+ * development build (dev-develop) or a pre-release (v1.3.0-rc.1): only stable releases are signed, the others are for tests.
+ * A stable release from KASMIN_SIGNED_SINCE on without a signature is never installed: its signature may have been removed.
  */
 function ks_unsigned_allowed(string $tag): bool
 {
-    if (KASMIN_RELEASE_KEYS === []) {
+    if (KASMIN_RELEASE_KEYS === [] || ks_never_signed($tag)) {
         return true;
     }
 
     return KASMIN_SIGNED_SINCE !== '' && preg_match('/^v(\d+\.\d+\.\d+)$/', $tag, $m) === 1 && version_compare($m[1], KASMIN_SIGNED_SINCE, '<');
+}
+
+/** 97B: a development build (dev-<branch>) or a pre-release (vX.Y.Z-suffix) – never signed, only stable releases are. */
+function ks_never_signed(string $tag): bool
+{
+    return preg_match('/^(dev-[0-9A-Za-z._-]+|v\d+\.\d+\.\d+-[0-9A-Za-z.-]+)$/', $tag) === 1;
 }
 
 /**
@@ -510,7 +533,7 @@ function ks_check_target(string $target, array $keep = []): array
         return [];
     }
     $entries = array_values(array_diff((array) scandir($target), ['.', '..']));
-    $allowed = array_merge(KASMIN_TOLERATED, $keep, [KASMIN_CODE_FILE]);
+    $allowed = array_merge(KASMIN_TOLERATED, $keep, [KASMIN_CODE_FILE, KASMIN_CLOUDFLARE_FILE, KASMIN_DB_TESTS_FILE]); // files of this script
     $foreign = array_values(array_filter($entries, static fn ($e): bool => ! in_array($e, $allowed, true) && ! str_starts_with((string) $e, KASMIN_WORK_PREFIX)));
     if ($foreign !== []) {
         $list = implode(', ', array_slice($foreign, 0, 10)).(count($foreign) > 10 ? ', …' : '');
@@ -1073,6 +1096,96 @@ function ks_check_access_code(string $dir, string $input, string $client = '', ?
 }
 
 /**
+ * 86B: counts a test of the database without the access code for the address $client and says whether it may run. Without the
+ * code the page tests the database a visitor names (only a local one, 02f) – a stranger could otherwise try passwords of the
+ * local database server through it as fast as the server answers. At most KASMIN_DB_TESTS tests within KASMIN_DB_TESTS_WINDOW
+ * seconds per address (sliding: the oldest test of the window has to be KASMIN_DB_TESTS_WINDOW seconds old before the next one),
+ * an IPv6 address counted by its /64 network (ks_rate_limit_client()), and at most KASMIN_DB_TESTS_TOTAL from all addresses together.
+ * The tests are kept in KASMIN_DB_TESTS_FILE next to the script – a PHP file that shows nothing in the browser, with a short
+ * hash of the address (salted with the access code, so no IP address in plain text) and the times; under a lock, so parallel
+ * requests all count. With the access code there is no limit (whoever has it may install anyway).
+ *
+ * Returns null when the test may run (it is counted), or the time (Unix seconds) from which the next one may run.
+ */
+function ks_database_test_allowed(string $dir, string $client, string $salt, ?int $now = null): ?int
+{
+    $file = $dir.'/'.KASMIN_DB_TESTS_FILE;
+    $handle = fopen($file, 'c+');
+    if ($handle === false || ! flock($handle, LOCK_EX)) {
+        throw new RuntimeException('The file '.KASMIN_DB_TESTS_FILE.' cannot be written next to the script.');
+    }
+    $now ??= time();
+    try {
+        preg_match_all('/^Test: ([0-9a-f]{16}) ([\d,]+)$/m', (string) stream_get_contents($handle), $lines, PREG_SET_ORDER);
+        $tests = [];
+        foreach ($lines as $line) {
+            $times = array_values(array_filter(array_map('intval', explode(',', $line[2])), static fn (int $t): bool => $t > $now - KASMIN_DB_TESTS_WINDOW && $t <= $now));
+            if ($times !== []) {
+                $tests[$line[1]] = $times;
+            }
+        }
+        $key = substr(hash('sha256', $salt.'|db|'.ks_rate_limit_client($client)), 0, 16);
+        $mine = $tests[$key] ?? [];
+        // Review before 0.65: the limit of the address and the one of all addresses together – the later end counts.
+        $until = null;
+        foreach ([[$mine, KASMIN_DB_TESTS], [$tests === [] ? [] : array_merge(...array_values($tests)), KASMIN_DB_TESTS_TOTAL]] as [$times, $limit]) {
+            if (count($times) >= $limit) {
+                sort($times);
+                $until = max($until ?? 0, $times[count($times) - $limit] + KASMIN_DB_TESTS_WINDOW);
+            }
+        }
+        if ($until !== null) {
+            return $until;
+        }
+        $mine[] = $now;
+        $tests[$key] = $mine;
+        $tests = array_slice($tests, -500, null, true); // many addresses: the file stays small
+        $content = "<?php exit; /* Kasmin set-up – tests of the database without the access code (at most ".KASMIN_DB_TESTS.' in '.(KASMIN_DB_TESTS_WINDOW / 60)." minutes per address).\n";
+        foreach ($tests as $client => $times) {
+            $content .= "Test: {$client} ".implode(',', $times)."\n";
+        }
+        ftruncate($handle, 0);
+        rewind($handle);
+        fwrite($handle, $content."*/\n");
+        fflush($handle);
+
+        return null;
+    } finally {
+        flock($handle, LOCK_UN);
+        fclose($handle);
+    }
+}
+
+/**
+ * Review before 0.65: the part of an address that one visitor has – an IPv4 address, of an IPv6 address its network (/64: the
+ * part a provider gives one connection; whoever has one can use 2^64 addresses). An IPv4 address written as IPv6
+ * (::ffff:192.0.2.1) is the IPv4 address. Anything else stays as it is.
+ */
+function ks_rate_limit_client(string $client): string
+{
+    $binary = @inet_pton(trim($client, '[] '));
+    if (! is_string($binary) || strlen($binary) !== 16) {
+        return $binary === false ? $client : (string) inet_ntop($binary);
+    }
+    if (str_starts_with($binary, str_repeat("\0", 10)."\xff\xff")) {
+        return (string) inet_ntop(substr($binary, 12));
+    }
+
+    return inet_ntop(substr($binary, 0, 8).str_repeat("\0", 8)).'/64';
+}
+
+/** 86B: the message when the tests of the database are used up – when the next one may run, in the time of the server. */
+function ks_database_tests_message(int $until, string $lang, ?int $now = null): string
+{
+    $minutes = max(1, (int) ceil(($until - ($now ?? time())) / 60));
+    $time = date('H:i', $until);
+
+    return $lang === 'en'
+        ? 'Too many tests of the database: at most '.KASMIN_DB_TESTS.' within '.(KASMIN_DB_TESTS_WINDOW / 60).' minutes without the access code ('.KASMIN_DB_TESTS_TOTAL." from all addresses together). Please check the data and try again from {$time} (in {$minutes} min.) – or enter the access code (file ".KASMIN_CODE_FILE.' next to this script, via FTP); with it there is no limit.'
+        : 'Zu viele Tests der Datenbank: höchstens '.KASMIN_DB_TESTS.' innerhalb von '.(KASMIN_DB_TESTS_WINDOW / 60).' Minuten ohne Zugangscode ('.KASMIN_DB_TESTS_TOTAL." von allen Adressen zusammen). Bitte prüfen Sie die Daten und versuchen Sie es ab {$time} Uhr wieder (in {$minutes} Min.) – oder geben Sie den Zugangscode ein (Datei ".KASMIN_CODE_FILE.' neben diesem Skript, per FTP); damit gibt es keine Grenze.';
+}
+
+/**
  * Opens the session of the browser after the right access code (0.47.2, review 0.47.1 / 9B): for KASMIN_UNLOCK_TTL seconds,
  * and only for this code – a hash of it, not the code itself. A new code (kasmin-setup-code.php deleted via FTP) closes the
  * pages opened with the old one (review before 0.47.2).
@@ -1588,7 +1701,7 @@ function ks_handover_form(string $appUrl, string $token, string $lang): string
 function ks_cleanup(string $dir, string $script): array
 {
     $left = [];
-    foreach ([$dir.'/'.KASMIN_CODE_FILE, $dir.'/'.KASMIN_CLOUDFLARE_FILE, $script] as $file) {
+    foreach ([$dir.'/'.KASMIN_CODE_FILE, $dir.'/'.KASMIN_CLOUDFLARE_FILE, $dir.'/'.KASMIN_DB_TESTS_FILE, $script] as $file) {
         if (is_file($file) && ! @unlink($file)) {
             $left[] = basename($file);
         }
@@ -1650,7 +1763,7 @@ if (PHP_SAPI === 'cli') {
         }
         if (KASMIN_RELEASE_KEYS !== [] && $signature === null) {
             fwrite(STDERR, $allowUnsigned ? "Warning: the package has no signature – it is installed without proof that it comes unchanged from the Kasmin project.\n"
-                : 'The package has no signature. Only a local package (--source) or a release older than '.(KASMIN_SIGNED_SINCE ?: 'the first signed one')." can be installed without one, with --allow-unsigned.\n");
+                : 'The package has no signature. Only a local package (--source), a development build, a pre-release or a release older than '.(KASMIN_SIGNED_SINCE ?: 'the first signed one')." can be installed without one, with --allow-unsigned.\n");
         }
         $db = [
             'driver' => (string) ($o['db-driver'] ?? 'mariadb'), 'host' => (string) ($o['db-host'] ?? '127.0.0.1'),
@@ -1755,6 +1868,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
             // 5B: without the code the database is checked before GitHub is asked for the releases – a wrong password or a
             // database that does not answer never leads to a request to GitHub.
             if (! $unlocked) {
+                $until = ks_database_test_allowed(__DIR__, ks_client_address($_SERVER, __DIR__), $accessCode);
+                if ($until !== null) {
+                    throw new RuntimeException(ks_database_tests_message($until, $lang));
+                }
                 ks_test_database($db, $address);
                 ks_mark_database_checked($_SESSION, $window);
                 if (! $databaseChecked) {
@@ -1908,7 +2025,7 @@ $checks = ks_requirements($target);
             <?php if (KASMIN_RELEASE_KEYS !== [] && array_filter($releases, fn ($r) => $r['sig'] === null && ks_unsigned_allowed($r['tag'])) !== []) { // package 10?>
                 <div class="row" style="margin-top:.5rem" data-allow-unsigned>
                     <input type="checkbox" id="unsigned" name="allow_unsigned" value="1" <?= ! empty($_POST['allow_unsigned']) ? 'checked' : '' ?>>
-                    <label for="unsigned" style="margin:0;font-weight:400"><?= $t('Eine ältere Version ohne Signatur trotzdem installieren: Ihre Herkunft lässt sich nicht prüfen (nur die Prüfsumme). Neuere Versionen sind signiert.', 'Install an older version without a signature anyway: where it comes from cannot be checked (only the checksum). Newer versions are signed.') ?></label>
+                    <label for="unsigned" style="margin:0;font-weight:400"><?= $t('Eine Version ohne Signatur trotzdem installieren (eine ältere Version, eine Entwicklungs- oder Vorabversion): Ihre Herkunft lässt sich nicht prüfen (nur die Prüfsumme). Nur stabile Versionen sind signiert.', 'Install a version without a signature anyway (an older version, a development build or a pre-release): where it comes from cannot be checked (only the checksum). Only stable versions are signed.') ?></label>
                 </div>
             <?php } ?>
             <p><small><?= $t('Kasmin wird in diesen Ordner entpackt:', 'Kasmin is unpacked into this folder:') ?> <code><?= $h($target) ?></code>. <?= $t('Seine .htaccess leitet jede Anfrage an den Unterordner public/ weiter; in keiner Adresse steht „/public“.', 'Its .htaccess passes every request to the subfolder public/; no address contains "/public".') ?></small></p>

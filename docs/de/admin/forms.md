@@ -165,11 +165,29 @@ einer freien Eingabe gibt es eine Auswahl:
 - **Das Alter** ist das Jahr minus Geburtsjahr – das Alter, das die Person in diesem Jahr erreicht hat (Vincent wurde 2010 drei).
 - **Geprüft:** ein Jahr vom Geburtsjahr bis heute, *unbekannt* oder *nein*. Ein Geburtsdatum in der Zukunft (ein Tippfehler) bietet
   trotzdem dieses Jahr an.
-- **Geburtsdatum unbekannt:** Die Auswahl bietet die letzten 100 Jahre (bis 0.59: 30) ohne Alter an; die API nimmt jedes Jahr von 1900 bis heute an.
+- **Geburtsdatum unbekannt:** Die Auswahl bietet die letzten 100 Jahre (bis 0.59: 30) ohne Alter an; die API nimmt jedes Jahr von 1900 bis heute an
+  – siehe den Kasten unten.
 - **Wo:** nur in Personenformularen (*Art: Person*), die die Person kennen; Fragen einer Veranstaltung können den Typ nicht verwenden
   (das Formular bietet ihn nicht an, `PUT /forms/{form}/definition` antwortet 422). In Definitionen und Antworten über REST und MCP
   heißt der Typ `year_since_birth`, der Wert ist ein Text wie `"2010"` (eine Zahl `2010` wird angenommen und als Text gespeichert),
   `"unknown"` oder `"no"` – immer diese englischen Wörter, auch in einer deutschen Installation (`"nein"` wird mit 422 abgelehnt).
+
+> **⚠️ Absichtlich verschiedene Bereiche: Portal 100 Jahre, API ab 1900 (89A).** Hat die Person **kein Geburtsdatum**, bieten
+> Portal und Verwaltung nur die **letzten 100 Jahre** an – eine längere Liste hilft niemandem, der ein Jahr von Hand auswählt.
+> **REST-API und MCP** (und damit ein Import, der sie verwendet) nehmen **jedes Jahr von 1900 bis heute** an, weil aus einem
+> anderen System übernommene Altdaten frühere Jahre enthalten können (z. B. eine 1921 vermerkte Tetanus-Impfung einer Person,
+> deren Geburtsdatum nie eingetragen wurde). Ein solcher Wert wird gespeichert und überall angezeigt – auch im Portal, wo die
+> Auswahl ihn dann als gewählten Eintrag zeigt, obwohl er älter als die Liste ist; erneutes Speichern behält ihn. Mit
+> Geburtsdatum nehmen beide Wege dasselbe an: vom Geburtsjahr bis heute.
+>
+> | Geburtsdatum | Portal und Verwaltung bieten an | REST-API und MCP nehmen an |
+> |---|---|---|
+> | bekannt, z. B. 30.11.2007 | 2007 … dieses Jahr, *unbekannt*, *nein* | 2007 … dieses Jahr, `unknown`, `no` |
+> | unbekannt, im Jahr 2027 | 1928 … 2027, *unbekannt*, *nein* | **1900** … 2027, `unknown`, `no` |
+>
+> Beispiel: Ein Import über die API schreibt `"1921"` für Robin (ohne Geburtsdatum) – angenommen. Robins erziehungsberechtigte
+> Person sieht im Portal *1921* als gewählten Eintrag und kann ihn behalten oder ein Jahr der Liste wählen; 1921 neu von Hand
+> einzutragen geht im Portal nicht.
 
 Neue Installationen mit der Zeitzone Wien, Berlin oder Zürich bekommen die Versicherungen und das Nummernformat dieses Landes.
 Ein Update ändert bestehende Formulare nicht; ändern Sie die Felder im Formular selbst, wenn Sie die neuen Typen möchten.

@@ -121,6 +121,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/events/{event}', [EventsController::class, 'show']);
     Route::patch('/events/{event}', [EventsController::class, 'update']);
     Route::post('/events/{event}/cancel', [EventsController::class, 'cancel']);
+    Route::post('/events/{event}/reinstate', [EventsController::class, 'reinstate']); // 88B
     Route::get('/events/{event}/participations', [EventsController::class, 'participations']);
     Route::post('/events/{event}/registrations', [EventsController::class, 'register']);
     Route::patch('/participations/{participation}', [EventsController::class, 'updateParticipation'])->whereNumber('participation');

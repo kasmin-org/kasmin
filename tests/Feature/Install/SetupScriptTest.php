@@ -670,6 +670,19 @@ class SetupScriptTest extends TestCase
         $this->assertSame('kasmin-dev-develop.zip', \ks_package_name('dev-develop'));
     }
 
+    /**
+     * Review before 0.65 (97B): pre-releases are not signed and may be installed without a signature after the warning – so the
+     * list outside the development mode takes only stable tags vX.Y.Z, also when a release with a suffix lacks the pre-release
+     * flag of GitHub (otherwise it would be offered, unsigned, as the newest version).
+     */
+    public function test_review_065_the_release_list_offers_only_stable_tags_outside_the_development_mode(): void
+    {
+        $release = fn (string $tag, bool $pre = false) => ['tag_name' => $tag, 'prerelease' => $pre, 'html_url' => '', 'published_at' => '2027-01-01T00:00:00Z', 'assets' => []];
+        $releases = [$release('v9.0.0-rc.1'), $release('v1.3.0-rc.1', true), $release('v1.2.0'), $release('dev-develop', true), $release('v1.1.0')];
+        $this->assertSame(['v1.2.0', 'v1.1.0'], array_column(\ks_release_list(false, null, $releases), 'tag'));
+        $this->assertSame(['dev-develop'], array_column(\ks_release_list(true, null, $releases), 'tag'));
+    }
+
     public function test_package_10_without_a_public_key_the_checksum_decides_as_before(): void
     {
         $this->assertSame([], \KASMIN_RELEASE_KEYS, 'the coordinator sets the first key (docs/development/signing.md)');
@@ -718,7 +731,8 @@ class SetupScriptTest extends TestCase
                 'bad, allowed unsigned' => $try($dir.'/bad.minisig', 'kasmin-v1.2.0.zip', true),
                 'unsigned' => $try(null, 'kasmin-v1.2.0.zip', false),
                 'unsigned, allowed' => $try(null, 'kasmin-v1.2.0.zip', true),
-                'allowed' => array_map('ks_unsigned_allowed', ['old' => 'v0.47.2', 'first signed' => 'v0.48.0', 'newer' => 'v1.2.0', 'development' => 'dev-develop']),
+                'allowed' => array_map('ks_unsigned_allowed', ['old' => 'v0.47.2', 'first signed' => 'v0.48.0', 'newer' => 'v1.2.0', 'development' => 'dev-develop',
+                    'pre-release' => 'v1.3.0-rc.1', 'old pre-release' => 'v0.47.0-beta.2', 'not a tag' => 'v1.2.0;rm', 'dev of nothing' => 'dev-', 'suffix only' => 'v1.2.0-']),
                 'requirements' => array_column(ks_requirements($dir), 'label'),
                 // Review after 0.63: a local package (--source) must have the name its signature gives – the package of 1.2.0,
                 // renamed to kasmin-v1.3.0.zip, is no package of 1.3.0.
@@ -747,7 +761,9 @@ class SetupScriptTest extends TestCase
         $this->assertStringStartsWith('Signature invalid', $text('bad, allowed unsigned'), 'a signature that is there must verify');
         $this->assertStringStartsWith('The package has no signature', $text('unsigned'));
         $this->assertSame('installed', $result['unsigned, allowed'], 'after the warning (the caller asks ks_unsigned_allowed())');
-        $this->assertSame(['old' => true, 'first signed' => false, 'newer' => false, 'development' => false], $result['allowed']);
+        // 97B: only stable releases are signed – a development build and a pre-release are installed after the warning.
+        $this->assertSame(['old' => true, 'first signed' => false, 'newer' => false, 'development' => true, 'pre-release' => true, 'old pre-release' => true,
+            'not a tag' => false, 'dev of nothing' => false, 'suffix only' => false], $result['allowed']);
         $this->assertContains('PHP extension sodium (signature of the package)', (array) $result['requirements']);
         $this->assertSame('installed', $result['local']);
         $this->assertStringStartsWith('Signature invalid – the signature belongs to another package', $text('local, renamed'));

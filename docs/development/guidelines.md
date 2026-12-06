@@ -177,7 +177,7 @@ sets in `rector.php` rise with it.
     release automatically.
   - From 1.0.0: feature → `develop` → installable development releases for testing → release to `main`.
 - Every tag produces a Docker image and an installable ZIP with checksum; pushes to `develop` produce a development
-  release. The ZIP is signed with minisign, the image with cosign ([signing.md](signing.md)).
+  release. The ZIP of a stable release is signed with minisign, the image with cosign ([signing.md](signing.md)).
 
 ## 11. Documentation
 

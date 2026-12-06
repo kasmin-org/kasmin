@@ -6,6 +6,115 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-06
+
+<!-- package 13 -->
+
+Security, installation, audit log and documentation (package 13).
+
+### Added
+
+- **The set-up script is attached to every stable release with its own signature (101B).** `kasmin-setup.php` and
+  `kasmin-setup.php.minisig` (trusted comment `file:kasmin-setup.php` and the tag), taken from the tag, signed and verified in
+  the job *publish*. The installation guide shows how to check it with minisign before uploading it – optional without a command
+  line ([installation.md](docs/admin/installation.md#check-the-set-up-script-optional),
+  [signing.md](docs/development/signing.md#the-set-up-script-is-signed-too-101b-since-065)).
+- **Downloads in the admin interface are in the audit log, too (91B).** The PDF of an invoice, a document of an event and the
+  letters PDF (at once and from the background, also labels) were logged only over REST and MCP (15B). The admin interface now
+  writes the same actions with `channel` `admin` – without name, address or amount
+  ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
+- **Set-up script: at most 10 tests of the database in 5 minutes without the access code (86B).** In the 60 minutes after the
+  upload the page tests a local database without the code; a stranger could try passwords of the local database server through
+  it. Each address now gets 10 tests within 5 minutes (sliding window, counted in `kasmin-setup-dbtests.php` next to the script
+  with a hash of the address); the 11th is refused before the database is asked, with a message that says from when it works
+  again. The access code lifts the limit ([installation.md](docs/admin/installation.md#the-access-code-of-the-set-up-script)).
+
+### Changed
+
+- **BREAKING: only stable releases are signed (97B).** The development release `dev-develop` and pre-releases (`vX.Y.Z-suffix`)
+  are published by a job without the environment *release* and without a signature; the set-up script installs them only with
+  `--allow-unsigned` (or the box in the form). A stable tag `vX.Y.Z` on `main` is signed without an approval click; the job with
+  the key checks once more that the tag is on `main`. The environment *release* now only needs the tag pattern `v*`
+  ([signing.md](docs/development/signing.md#only-stable-releases-are-signed-97b-since-065),
+  [installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+- **Docker: the image is signed in a job of its own (98B).** `id-token: write` only in the new job *Sign the Docker image*,
+  which runs after the build, only for published images and never for a pull request; the job *Docker image* no longer has it
+  ([signing.md](docs/development/signing.md#docker-images-cosign)).
+- **BREAKING: `GET /api/v1/audit?to=<date>` includes that local day (100B).** A date without a time in `to` meant 00:00 of the
+  day, so the day itself was missing, while the page *Audit log* includes it. It now means the end of that day in the time zone of
+  the settings; with a time or an offset `to` is the moment as before. MCP `read_audit_log` the same
+  ([api.md](docs/admin/api.md#import-settings-and-audit-log)).
+- **Webling: a group with rules is skipped, the person is imported (93B).** A Webling group with the name of a group with rules
+  or of the participants of an event refused the whole row (62B) – the column cannot be left out of a Webling import. From
+  Webling only this group is now skipped, with a note in the row; files, REST and MCP still refuse the row
+  ([import.md](docs/admin/import.md#groups-with-rules-in-the-column-groups)).
+- **BREAKING: back from "Cancelled" only with the action *Take place after all* (88B).** Like cancelling (45B), taking place
+  again is now an action of its own – in the admin interface, `POST /api/v1/events/{id}/reinstate` (new) and MCP
+  `reinstate_event` (new) – with the audit entry *event.reinstated*. The form of a cancelled event offers only *Cancelled*, and
+  `PATCH /api/v1/events/{id}` (MCP `update_event`) with another status for it answers 422
+  ([calendar.md](docs/admin/calendar.md#cancelling-an-event), [api.md](docs/admin/api.md#events-and-participants)).
+- **"Database currently not reachable": the reason in the error log (85B).** The page names no reason (26B); the error log
+  now gets one line with the class of the error, the SQLSTATE and the error number of the driver (e.g. 2002, 1045) – never host,
+  port, user or password – at most every 10 minutes, throttled with a file because the cache may be in the database
+  ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
+- **A membership for the duration of an event follows also while the event is running (84B).** Another membership that
+  begins during the event ends the one for the duration on the day before (4B). When that other membership went away or began
+  later, only an event that had not begun followed; a running event kept the cut, and the person took part without a membership
+  for the rest of it. Now the cut is taken back also while the event is running – only a cut: an end set by hand, a cancellation
+  and events that are over stay as they are (audit log *membership.cut_taken_back*,
+  [event-memberships.md](docs/admin/event-memberships.md#when-the-membership-comes-moves-and-goes)).
+- **The notice "no login with this address" goes through the mail queue (79B).** A login asked for with an address Kasmin
+  knows but that opens no login (P27) was answered by sending the notice during the request – the page answered measurably more
+  slowly for such an address than for an unknown one, so the time showed whether Kasmin knows an address. The notice is now
+  put into the mail queue and sent by the cron job with its next run (usually within 1–5 minutes)
+  ([login.md](docs/admin/login.md#confirmed-addresses)).
+
+### Fixed (review before 0.65)
+
+- **Set-up script: the limit of the tests of the database could be bypassed with many addresses (86B).** Each IPv6 address
+  counted on its own – whoever has a `/64` network has 2^64 of them. An IPv6 address now counts by its `/64` network, and all
+  addresses together get at most 30 tests within 5 minutes; the access code still lifts the limits
+  ([installation.md](docs/admin/installation.md#the-access-code-of-the-set-up-script)).
+- **Set-up script: a release with a suffix without the pre-release flag of GitHub was offered (97B).** Outside the development
+  mode the list now takes only stable tags `vX.Y.Z` (as the self-update): a pre-release is not signed and could otherwise be
+  installed, unsigned, as the newest version after the warning. To test a pre-release, install its ZIP as a local package
+  ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+
+- **Release workflow: a signature from the artifact of the build could be published (97B, 101B).** The job *publish* took
+  the `.minisig` files from the artifact of the job *package* (which runs Composer, npm and Vite) when it signed nothing itself
+  – without the secret, while no public key is in the code. It now removes them before signing
+  ([signing.md](docs/development/signing.md#only-stable-releases-are-signed-97b-since-065)).
+
+- **Admin interface: the letters PDF downloaded with the click that made its last block was not logged (91B).** A selection
+  of more than 40 letters goes to the background; the click that finishes it downloads the file at once – without the audit
+  entry the later download of the job writes. It now writes `letters.pdf_downloaded` / `labels.pdf_downloaded` with `channel`
+  `admin` as well ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
+
+- **Membership for the duration: an event ending shortly after local midnight counted as over (84B).** Whether an event is
+  still running compared its end with midnight UTC of the local day – east of UTC an event ending at 00:30 in Vienna on its
+  last day was "over" from the local midnight on, and the cut was kept. It now compares with the local midnight.
+
+- **"Database not reachable": requests at the same moment each wrote a line (85B).** The 10 minutes were checked by the time
+  of the file without a lock – many requests at once all saw the old time. Now only the request that holds the lock of the file
+  checks and writes ([installation-problems.md](docs/admin/installation-problems.md#database-currently-not-reachable)).
+
+### Documentation
+
+- **Login: what 79B does not cover (review before 0.65).** [login.md](docs/admin/login.md#confirmed-addresses) no longer says
+  that the answer takes the same time for every address: the notice of 79B differs by one row in the queue (milliseconds), and
+  the login mail of a real login address is still sent during the request – its time still shows that the address logs in.
+
+- **New section "Data migration and import" / "Datenmigration / Import" (Felix, 06.12.2026).** `docs/data-migration/` (de/en)
+  bundles every way of taking data over: an overview with a table and a decision diagram (import wizard, Webling, invoices of
+  the system used before, AI assistant, REST API, command line), **Import with an AI assistant** – step by step with local files
+  and Excel tables, a complete example prompt, the token only linked ([api.md → API tokens](docs/admin/api.md#api-tokens)) – and
+  **Taking over from Webling** (read-only key, fields, groups, repeated imports over the Webling id, one direction, started by
+  hand). `docs/admin/migrate-with-ai.md` moved to `docs/data-migration/with-ai.md`; `import.md` stays the reference of the
+  wizard and points to the section ([overview](docs/data-migration/overview.md)).
+- **"Year since birth": the different ranges are marked clearly (89A).** Without a birth date the portal and the admin
+  interface offer the last 100 years, the REST API and MCP accept every year from 1900 (old data of an import) – now a box with
+  a table and an example in [forms.md](docs/admin/forms.md#year-since-birth).
+
 ## [0.64.2] - 2026-12-06
 
 ### Fixed
@@ -3660,7 +3769,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.64.2...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.0...develop
+[0.65.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.0
 [0.64.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.2
 [0.64.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.1
 [0.64.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.0

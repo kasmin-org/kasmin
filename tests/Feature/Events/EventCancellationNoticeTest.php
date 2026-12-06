@@ -5,6 +5,7 @@ namespace Tests\Feature\Events;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Support\RecurrenceActions;
 use App\Models\ApiToken;
+use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
@@ -209,10 +210,62 @@ class EventCancellationNoticeTest extends TestCase
         $this->assertStringContainsString('(MCP cancel_event)', $text);
         $this->assertSame(['open', 0], [$this->camp->refresh()->status, $this->notices()]);
 
-        // Cancelled by the action, the status may stay in the form and with PATCH; taking place again is the status as before.
+        // Cancelled by the action, the status may stay in the form and with PATCH.
         $this->withToken($token)->postJson("/api/v1/events/{$this->camp->public_id}/cancel", ['confirm' => true, 'notify' => false])->assertOk();
         $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'cancelled', 'location' => 'Club house'])->assertOk();
+        $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['location' => 'Camp site'])->assertOk(); // without the status
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->call('save')->assertHasNoFormErrors();
-        $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertOk()->assertJsonPath('data.status', 'open');
+    }
+
+    /**
+     * 88B: back from "Cancelled" only with the action "Take place after all" (admin interface, POST /events/{id}/reinstate, MCP
+     * reinstate_event), with an audit entry – the form of the event, PATCH and MCP update_event refuse another status.
+     */
+    public function test_back_from_cancelled_only_with_the_action_take_place_after_all(): void
+    {
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $token = ApiToken::issue($this->admin, 'test', ['events:write'])['plain'];
+        $url = "/api/v1/events/{$this->camp->public_id}";
+        $this->withToken($token)->postJson($url.'/reinstate', ['status' => 'open'])->assertStatus(422)->assertJsonValidationErrors('event'); // not cancelled
+        $this->withToken($token)->postJson($url.'/cancel', ['confirm' => true, 'notify' => false])->assertOk();
+
+        // The form shows only "Cancelled" and refuses another status; PATCH and MCP update_event too.
+        Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])
+            ->assertSee('Take place after all')
+            ->fillForm(['status' => 'open'])->call('save')->assertHasFormErrors(['status']);
+        $this->withToken($token)->patchJson($url, ['status' => 'open'])->assertStatus(422)
+            ->assertJsonPath('errors.status.0', 'The event is cancelled: it takes place again only with POST /api/v1/events/{id}/reinstate (MCP reinstate_event), which records it in the audit log – not with the status (88B).');
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($this->admin, 'assistant', ['events:write'], true)['plain'];
+        $call = fn (string $name, array $arguments) => $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk();
+        $call('update_event', ['id' => $this->camp->public_id, 'status' => 'open'])->assertJsonPath('result.isError', true);
+        $this->assertSame('cancelled', $this->camp->refresh()->status);
+
+        // Not "cancelled" again, not an unknown status.
+        $this->withToken($token)->postJson($url.'/reinstate', ['status' => 'cancelled'])->assertStatus(422)->assertJsonValidationErrors('status');
+        $this->withToken($token)->postJson($url.'/reinstate', ['status' => 'postponed'])->assertStatus(422)->assertJsonValidationErrors('status');
+        $this->withToken(ApiToken::issue($this->admin, 'read', ['events:read'])['plain'])->postJson($url.'/reinstate')->assertForbidden();
+
+        // REST: the default status is "announced"; the audit log records it.
+        $this->withToken($token)->postJson($url.'/reinstate')->assertOk()->assertJsonPath('data.status', 'announced');
+        $audit = AuditEvent::query()->where('action', 'event.reinstated')->where('subject_id', $this->camp->id)->sole();
+        $this->assertEquals(['status' => 'announced', 'on_behalf_of' => $this->admin->id], $audit->meta);
+        $this->assertSame('api', $audit->actor_type);
+        $this->assertSame(0, $this->notices(), 'no mail');
+
+        // MCP passes the call on.
+        $this->withToken($token)->postJson($url.'/cancel', ['confirm' => true, 'notify' => false])->assertOk();
+        $text = $call('reinstate_event', ['event' => $this->camp->public_id, 'status' => 'open'])->assertJsonPath('result.isError', false)->json('result.content.0.text');
+        $this->assertIsString($text);
+        $this->assertStringContainsString('"status":"open"', $text);
+
+        // The admin interface: the action, with an audit entry of the person.
+        $this->withToken($token)->postJson($url.'/cancel', ['confirm' => true, 'notify' => false])->assertOk();
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])->callAction('reinstate_event', data: ['status' => 'closed'])->assertHasNoActionErrors();
+        $this->assertSame('closed', $this->camp->refresh()->status);
+        $this->assertSame(3, AuditEvent::query()->where('action', 'event.reinstated')->count());
+        $this->assertSame('person', AuditEvent::query()->where('action', 'event.reinstated')->orderByDesc('id')->value('actor_type'));
     }
 }

@@ -58,6 +58,10 @@ class ImportPeoplePage extends Page
     #[Locked]
     public string $cacheKey = '';
 
+    /** 93B: the rows read come from Webling (its groups with the name of a group with rules are skipped, not refused). */
+    #[Locked]
+    public bool $webling = false;
+
     /** The batch that is being imported in blocks (0.45): the page goes on with it request by request, showing the progress. */
     #[Locked]
     public ?int $running = null;
@@ -134,6 +138,7 @@ class ImportPeoplePage extends Page
             if ($data['type'] === 'webling') {
                 $this->columns = app(WeblingConnector::class)->properties((string) $data['webling_url'], (string) $data['webling_key']);
                 $this->data['source'] = 'webling';
+                $this->webling = true;
                 Cache::put($this->cacheKey, $this->weblingRaw((string) $data['webling_url'], (string) $data['webling_key']), now()->addHour());
             } else {
                 $path = (string) ($data['file'] ?? '');
@@ -142,6 +147,7 @@ class ImportPeoplePage extends Page
 
                     return;
                 }
+                $this->webling = false;
                 $raw = ImportPeopleCommand::readFile(Storage::disk('local')->path($path), $path);
                 Storage::disk('local')->delete($path); // personal data are not kept as a file (MI09)
                 $this->columns = array_keys($raw[0] ?? []);
@@ -171,7 +177,7 @@ class ImportPeoplePage extends Page
     /** Step 2: dry run with the chosen assignment. */
     public function preview(): void
     {
-        $this->plan = app(PeopleImporter::class)->plan($this->mappedRows(), (string) $this->data['source']);
+        $this->plan = app(PeopleImporter::class)->fromWebling($this->webling)->plan($this->mappedRows(), (string) $this->data['source']);
     }
 
     /**
@@ -182,7 +188,7 @@ class ImportPeoplePage extends Page
     public function import(): void
     {
         try {
-            $batch = app(PeopleImporter::class)->start($this->mappedRows(), (string) $this->data['source']);
+            $batch = app(PeopleImporter::class)->fromWebling($this->webling)->start($this->mappedRows(), (string) $this->data['source']);
         } catch (ImportRunning $e) {
             // One import at a time (0.48, 14B): somebody else started one since the page was shown. The page shows it now.
             Notification::make()->title(__('import.already_running', ['batch' => $e->batch->id] + PeopleImporter::progress($e->batch)))->warning()->send();

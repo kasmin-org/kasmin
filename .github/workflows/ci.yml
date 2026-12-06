@@ -487,11 +487,13 @@ jobs:
     needs: [changes]
     if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
+    # 98B: no id-token here – this job also runs for pull requests; the signature is the job "docker-sign".
     permissions:
       contents: read
       packages: write
-      # Package 10: the OIDC token of GitHub for the keyless signature of the image (cosign).
-      id-token: write
+    outputs:
+      published: ${{ steps.publish.outputs.push }}
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
       # Third-party actions in a job that may publish packages are pinned to a commit (Dependabot updates the pins).
@@ -534,22 +536,36 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           load: ${{ steps.publish.outputs.push != 'true' }}
-      # Package 10: a keyless signature (Sigstore) of every image published from main, develop or a tag, by its digest: the
-      # certificate names this workflow and the ref, issued for the OIDC token of GitHub, and the signature is recorded in
-      # the public transparency log Rekor. Images of pull requests are not signed. How to verify: docs/admin/docker.md.
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
-        if: ${{ steps.publish.outputs.push == 'true' && github.event_name != 'pull_request' }}
-      - name: Sign the image
-        if: ${{ steps.publish.outputs.push == 'true' && github.event_name != 'pull_request' }}
-        env:
-          DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign --yes "ghcr.io/${GITHUB_REPOSITORY}@${DIGEST}"
       - name: Save image for GUI tests
         run: |
           docker buildx build --load -t kasmin:ci --cache-from type=gha . >/dev/null
           docker save kasmin:ci -o /tmp/kasmin-image.tar
       - uses: actions/upload-artifact@v7
         with: { name: image, path: /tmp/kasmin-image.tar, retention-days: 1 }
+
+  # Package 10: a keyless signature (Sigstore) of every image published from main, develop or a tag (also the weekly and the
+  # manual run), by its digest: the certificate names this workflow and the ref, issued for the OIDC token of GitHub, and the
+  # signature is recorded in the public transparency log Rekor. How to verify: docs/admin/docker.md.
+  # 98B: a job of its own after the build – only it has id-token: write, and it never runs for a pull request (its job-level
+  # condition is checked before the job gets any token). It runs no code of the repository: no checkout, only the digest.
+  docker-sign:
+    name: Sign the Docker image
+    needs: [docker]
+    if: ${{ needs.docker.result == 'success' && needs.docker.outputs.published == 'true' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      id-token: write
+    steps:
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Sign the image
+        env:
+          DIGEST: ${{ needs.docker.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::No digest of the image: '${DIGEST}'."; exit 1; }
+          cosign sign --yes "ghcr.io/${GITHUB_REPOSITORY}@${DIGEST}"
 
   container:
     name: Container (variables, TLS, Let's Encrypt)
@@ -695,7 +711,7 @@ jobs:
 
   report:
     name: Report a failed weekly run
-    needs: [docs, quality, npm-audit, tests, webhoster, installer, upgrade, semgrep, dast, docker, container, gui, security]
+    needs: [docs, quality, npm-audit, tests, webhoster, installer, upgrade, semgrep, dast, docker, docker-sign, container, gui, security]
     if: ${{ always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     permissions: { issues: write }

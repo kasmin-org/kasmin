@@ -58,8 +58,9 @@ kasmin/        ← 3. Kasmin is in the same folder
    always `localhost`), name, user and password.
 2. Let the domain or subdomain for Kasmin (e.g. `kasmin.example.org`) point to a **new, empty folder** (e.g. `kasmin/`).
    Kasmin needs a domain or subdomain of its own; it does not run in a subfolder of another website.
-3. Download `installer/kasmin-setup.php` from the repository and upload it into this folder (FTP, FTPS or the file manager
-   of your hoster).
+3. Download `installer/kasmin-setup.php` from the repository – or, since 0.65, `kasmin-setup.php` from the newest release on
+   GitHub, where it comes with its signature ([check it](#check-the-set-up-script-optional), optional) – and upload it into
+   this folder (FTP, FTPS or the file manager of your hoster).
 4. Open `https://kasmin.example.org/kasmin-setup.php` in the browser **within 60 minutes after the upload**. With a
    database on the web server itself or in the internal network of your hoster (`localhost` and the like) no access code is
    needed. Later, or with a database somewhere else, the script asks for an access code from a file on your web space and
@@ -210,6 +211,43 @@ submitted, wrong password       →   "Access denied for user …" →   not ask
 submitted, database answers     →   checked, kept in session   →   asked once, newest version installed
 error later (e.g. mail server)  →   still checked              →   the list of the session (full list)
 ```
+
+**At most 10 tests of the database in 5 minutes (86B, since 0.65).** Without the code the page tests the database somebody
+types in – only a local one, but a stranger who found the page in these 60 minutes could otherwise try passwords of the local
+database server through it, as fast as the server answers. So each address (IP address of the visitor; behind Cloudflare the
+address Cloudflare names) gets **10 tests within 5 minutes**; the 11th is refused **before** the database is asked, with a
+message that says when it works again:
+
+> Too many tests of the database: at most 10 within 5 minutes without the access code (30 from all addresses together). Please
+> check the data and try again from 14:37 (in 3 min.) – or enter the access code (file kasmin-setup-code.php next to this
+> script, via FTP); with it there is no limit.
+
+The window slides: the next test is possible 5 minutes after the oldest of the last 10, not only after a pause of 5 minutes.
+An example: tests at 14:30:00, :10, :20 … 14:31:30 (10 tests) – the 11th at 14:32 is refused until 14:35:00, then one more is
+possible, the next at 14:35:10. Somebody who types a wrong password ten times in a row thus waits a few minutes at most; a
+script that tries passwords manages 120 an hour instead of thousands a minute.
+
+**One address, and all of them together** (review before 0.65). An IPv6 address counts by its network (`/64`, the part a
+provider gives one connection) – whoever has one can use 2^64 addresses and would otherwise get 10 tests with each of them.
+And all addresses together get at most **30 tests within 5 minutes**, so that many addresses (a botnet, a larger IPv6 network)
+do not add up either:
+
+```text
+from                                     counted as               limit within 5 minutes
+192.0.2.10                               192.0.2.10               10
+2001:db8:1:2::1, 2001:db8:1:2:ffff::9    2001:db8:1:2::/64        10 together
+all addresses                            –                        30 together
+```
+
+Somebody who triggers the limit of all addresses blocks the tests without the code for a few minutes – not the installation:
+with the access code there is no limit.
+
+How it is counted: in the file `kasmin-setup-dbtests.php` next to the script, like the wrong access codes – a PHP file that
+shows nothing in the browser, with a short hash of the address (salted with the access code; no IP address in plain text) and
+the times of the last 5 minutes. The script deletes it with itself after the installation. Limits: with the **access code**
+there is no limit (whoever has it may install anyway); visitors behind one address or one IPv6 network (an office, a school)
+share the 10 tests;
+deleting the file via FTP resets the count.
 
 Why: the code is the only protection of the script. With it, a stranger could unpack Kasmin into a folder of your web
 space with **their own** database – an installation they control under the address of your organisation.
@@ -396,8 +434,23 @@ packages](upgrading.md#signature-of-the-packages).
 - The check needs the PHP extension **sodium** (part of every PHP since 7.2; some hosters switch it off). The list of
   requirements of the script names it; without it nothing is installed – ask your hoster to switch it on.
 - **Older versions** were published before the releases were signed. The form marks them *not signed* and installs one only
-  when you tick *Install an older version without a signature anyway*; on the command line `--allow-unsigned`. A newer release
-  or a development build without a signature is never installed – its signature may have been removed.
+  when you tick *Install a version without a signature anyway*; on the command line `--allow-unsigned`. A newer stable
+  release without a signature is never installed – its signature may have been removed.
+- **Development builds and pre-releases are not signed** (97B, since 0.65): only stable releases (`v1.2.0`, from `main`) are.
+  The development release of `develop` (*development mode*, `--branch=develop`) and pre-releases (`v1.3.0-rc.1`) are for tests;
+  the script installs the development release only with the same box or `--allow-unsigned`, after a warning – checked by the
+  checksum only. Pre-releases are not in its list at all (only tags `vX.Y.Z` are, also when a release on GitHub lacks the
+  pre-release flag); to test one, download its ZIP and `.sha256` and install it as a local package with
+  `--source=… --allow-unsigned`. Why: they contain code that no pull request to `main` tested yet, and a signature would vouch
+  for it as for a release. Never use them for the data of your organisation.
+
+  ```text
+  version chosen            signed   without the box / --allow-unsigned   with it
+  v1.2.0 (stable)           yes      installed after checking the signature   the same (the signature is still checked)
+  dev-develop               no       refused: "The package has no signature"   installed, warning, checksum only
+  v1.3.0-rc.1               no       not in the list ("Release not found")     only as a local package (--source)
+  ```
+
 - **A local package** (`--source=file.zip`) needs its signature as well: the file `file.zip.minisig` next to it, or
   `--signature=` with a file or an `https://` address. The signature must name the package by the name it has: keep the name
   of the download (`kasmin-v1.2.0.zip`) – since 0.64.1 a renamed package is refused with *the signature belongs to another
@@ -405,6 +458,29 @@ packages](upgrading.md#signature-of-the-packages).
   `--allow-unsigned` installs it with a warning (the CI does that).
 - A set-up script from before the first signed release has no key and checks the checksum only. Download the current script
   (step 3) to have the check.
+
+### Check the set-up script (optional)
+
+The set-up script holds the public key it checks the package with – it is the anchor of trust of the installation. Since 0.65
+every stable release on GitHub has the script of that version attached, **signed** like the package: `kasmin-setup.php` and
+`kasmin-setup.php.minisig` (101B). Whoever has a command line can check it **before uploading it**, with
+[minisign](https://jedisct1.github.io/minisign/) and the public key of the project from
+[Signing releases](../development/signing.md#the-set-up-script-is-signed-too-101b-since-065):
+
+```sh
+# both files from the same release, e.g. v1.2.0, in one folder
+minisign -Vm kasmin-setup.php -P <public key of the project>
+# Signature and comment signature verified
+# Trusted comment: timestamp:1767711627 file:kasmin-setup.php tag:v1.2.0
+```
+
+Upload it only when minisign says *verified* and the trusted comment names `file:kasmin-setup.php` and the release you
+downloaded. What it protects against: a script changed on its way to you or on a website that hands it out – such a script
+could carry a key of somebody else and then accept their package.
+
+**The check is optional.** Without a command line (most web hosting customers) skip it: download the script over HTTPS from
+the release on GitHub (or from the repository) – it then checks the **package** with its built-in key in any case. The page
+of the script shows nothing about its own signature; a script cannot check itself.
 
 Upgrades: see [upgrading.md](upgrading.md).
 

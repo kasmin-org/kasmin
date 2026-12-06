@@ -386,6 +386,13 @@ Scopes `events:read` / `events:write`.
   `deposits_held`, `booking`, `mails_queued` and `letters_queued`. Package 09 (K2): `cancel_registrations: true` also cancels
   the registrations still in the event and the open invoices with a credit note (with open invoices `finance:write` as well, 403
   without); the answer names `registrations_cancelled` and `invoices_cancelled`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
+- `POST /events/{id}/reinstate` (88B, since 0.65): a cancelled event **takes place after all** – the action *Take place after
+  all* of the admin interface. `status` = the status it gets (`draft`, `announced`, `open`, `closed`, `running`, `finished`,
+  `archived`; default `announced`; `cancelled` or an unknown status: 422). Its deposits are no longer held, the reminders of its
+  open invoices and the waitlist go on; registrations and invoices cancelled with the event stay cancelled, and **no mail** goes
+  out. The answer is the event; the audit log records *event.reinstated*. 422 when the event is not cancelled. Since 0.65
+  (**BREAKING**) `PATCH /events/{id}` refuses another status for a cancelled event (422) – before, a PATCH with `status`
+  `open` reinstated it without an entry of its own in the audit log. MCP `reinstate_event`.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
@@ -961,6 +968,19 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   Every entry has its `category`; only the categories the person of the token may see are listed. People are the actor type
   `person` (BREAKING 0.34: up to 0.33 `user`; the update changes the old entries).
 
+  **`from` and `to` (100B, since 0.65).** Without an offset both are read in the time zone of the settings (package 11). A
+  **date alone** in `to` (`2027-08-01`) includes **that whole local day** – up to the next local midnight, as the filter of the
+  page *Audit log* does; with a time (`2027-08-01T12:00`) or an offset (`2027-08-01T21:30:00Z`) `to` is that moment, included.
+  `from` as a date starts at its local midnight. Before 0.65 a date in `to` meant 00:00 of that day, so the day itself was
+  missing (**BREAKING** for scripts that added a day themselves). MCP `read_audit_log` the same. Example in Vienna (UTC+2 in
+  summer):
+
+  ```text
+  entry at 1 Aug 2027 23:30 local (21:30 UTC)        to=2027-08-01         → included (before: not)
+  entry at 2 Aug 2027 00:10 local (1 Aug 22:10 UTC)  to=2027-08-01         → not included (another local day)
+  entry at 1 Aug 2027 23:30 local                    to=2027-08-01T12:00   → not included (after 12:00 local)
+  ```
+
 ### Webhooks via the API
 
 Scope `settings:write` (in the admin interface: administrators).
@@ -1118,6 +1138,28 @@ log shows who took which file where. A refused download (scope, rights) writes n
 Audit log  05.12.2027 10:14  MCP token "Assistant" (for Ada Admin)  invoice.pdf_downloaded  Invoice 2027-0042
            details: number 2027-0042, channel mcp
 ```
+
+**Also in the admin interface (91B, since 0.65).** The same downloads in the admin interface are logged with the **same
+actions** and `channel` `admin`, the logged-in person as the actor – so the audit log answers "who had the invoice 2027-0042?"
+for every way, not only for tokens:
+
+| Download in the admin interface | Action | Details |
+|---|---|---|
+| *Invoices → PDF* | `invoice.pdf_downloaded` | number |
+| *Invoice archive → PDF* | `invoice_archive.downloaded` (as before) | number |
+| a document of an event, by somebody who has the event in the administration | `event.document_downloaded` | event, title |
+| *To print → Download PDF* (up to 40 letters at once) | `letters.pdf_downloaded` | number of letters, part 1 |
+| the PDF of letters or labels from the background – from the list of jobs, or at once with the click that made its last block | `letters.pdf_downloaded` / `labels.pdf_downloaded` | job, pages |
+| address labels at once (letters, a group, people) | `labels.printed` (as before) | number of addresses, layout |
+
+```text
+Audit log  05.12.2027 10:20  Ada Admin  invoice.pdf_downloaded  Invoice 2027-0042
+           details: number 2027-0042, channel admin
+```
+
+Not logged: a document of an event downloaded from the **public page** of the event (it is public) and documents and invoices
+that participants and legal guardians fetch in the **portal** – that is their own data (the portal logs the invoice as
+`invoice.downloaded` as before). No name, address or amount is written, as for REST and MCP.
 
 | File | Tool | REST | Scopes |
 |---|---|---|---|
@@ -1396,7 +1438,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Recurring dates: repeat, change for several dates, new rule, single events | yes | yes | yes | – |
 | Calendar feeds, list of dates for websites | yes | yes (addresses; the personal link: status and revoke) | yes (as REST) | n/a: the personal address is made only by the person in the portal |
 | Events: basic data, roles | yes | yes | yes | – |
-| Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `PATCH /events/{id}` with another status – `cancelled` is refused, 45B) | yes (`cancel_event`, `update_event`) | – |
+| Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `POST /events/{id}/reinstate`; a `PATCH /events/{id}` of the status to or from `cancelled` is refused, 45B/88B) | yes (`cancel_event`, `reinstate_event`) | – |
 | Events: bus booked, seats | yes | yes | yes | – |
 | Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list, download and delete) | MCP: uploading documents |
 | Registration, participants, travel | yes | yes | yes | – |

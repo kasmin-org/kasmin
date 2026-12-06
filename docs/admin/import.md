@@ -13,6 +13,10 @@ file, from **Webling**, via the REST API or through an AI assistant (MCP). Every
 
 Health and safety data are not imported this way.
 
+> All ways of taking data over – this wizard, Webling, an AI assistant with your own files, the REST API and the invoices of
+> the system used before – are compared in the section [Data migration and import](../data-migration/overview.md). This page
+> is the reference of the import of people: the wizard, the fields and how families are recognised.
+
 ## Import wizard
 
 *People → Import people*:
@@ -112,6 +116,23 @@ a group by rules, *Kitchen team* by hand):
  row 2  Kai;Lake;Kitchen team, Choir   → imported, in "Kitchen team" and the new group "Choir"
 ```
 
+**From Webling: only the group is skipped (93B, since 0.65).** With Webling as the source the column `groups` holds the groups
+of the member in Webling – it cannot be taken out of a cell, and refusing the whole row would leave the person out of every
+import. So for Webling Kasmin **skips only this group**, writes a **note in the row** (in the preview and in the result of the
+import) and imports or updates the person all the same, with its other groups. A file, the REST API and MCP stay with the rule
+above (the row is refused): there the column can be corrected. What counts is the choice *Webling* in step 1 of the wizard (or
+`--webling` of the command), not the name of the source – a file with the source name `webling` is a file.
+
+```text
+ Webling member 201  Ivo Lake, groups "Kitchen team, Juniors"
+   → imported (or updated over the Webling number), in "Kitchen team";
+     note: Webling group "Juniors" skipped: in Kasmin it is a group with rules (by rules), its members are calculated –
+           the person is imported without it
+```
+
+Whether Ivo belongs to *Juniors* afterwards is up to the rules of the group – e.g. *age under 14* takes him in at the next
+recalculation if they apply. Rename the group in Kasmin (or in Webling) if both should be different groups.
+
 Every cell is trimmed: spaces, line breaks and invisible characters at its beginning and end (e.g. a no-break space or the
 byte order mark of a spreadsheet) are removed, text inside it stays ([Data protection → Spaces at the beginning and end of
 input](privacy.md#spaces-at-the-beginning-and-end-of-input)). The bank import does the same with the name and the purpose of
@@ -164,19 +185,13 @@ of the row counts.
 
 ## Webling
 
-The wizard and the command line read members and their member groups through the Webling API. The groups become
-Kasmin groups. Because Webling fields differ between organisations, assign custom fields (e.g. the legal guardians'
-names) in step 2.
+The wizard reads members and their member groups directly through the Webling API (source *Webling* in step 1, an API key with
+read permission only, not stored). The groups become Kasmin groups; importing again updates over the Webling member id; nothing
+is written back to Webling. Everything about it – the key, the fields, the groups, repeated imports, the command line and the
+limits – is in [Taking over from Webling](../data-migration/webling.md).
 
-```
-KASMIN_WEBLING_KEY=… php artisan kasmin:import:people --webling=https://example.webling.eu [--mapping=fields.json] [--import]
-php artisan kasmin:import:people members.csv --source=old-list [--import]
-```
-
-Without `--import` the command only shows the dry run. `fields.json` assigns Kasmin fields to Webling fields, e.g.
-`{"first_name": "Vorname", "last_name": "Name", "guardian1_name": "Erziehungsberechtigte/r 1"}`.
-
-See also [Migrate with an AI assistant](migrate-with-ai.md).
+For files of your own that do not fit the wizard (several tables, values to translate) see
+[Import with an AI assistant](../data-migration/with-ai.md).
 
 ## Invoices from the system used before
 

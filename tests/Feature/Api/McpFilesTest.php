@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Filament\Resources\Letters\LetterResource;
 use App\Mcp\ApiTool;
 use App\Mcp\Tools\ExportEventList;
 use App\Mcp\Tools\GetEventList;
@@ -22,6 +23,7 @@ use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
 use App\Support\Lists\CampFolderJobs;
 use App\Support\Mail\Composer;
+use App\Support\Mail\Letters;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
@@ -387,6 +389,45 @@ class McpFilesTest extends TestCase
         $before = AuditEvent::query()->count();
         $this->withToken($this->token(['events:read'], false))->get('/api/v1'.$this->rest['download_invoice_pdf'])->assertForbidden();
         $this->assertSame($before, AuditEvent::query()->count());
+    }
+
+    /**
+     * 91B: the same downloads in the admin interface are logged with the same actions and the channel "admin" – the number of
+     * the invoice, the title of the document, the number of letters or pages; no name, address or amount.
+     */
+    public function test_the_downloads_of_the_admin_interface_are_logged_as_admin(): void
+    {
+        $invoice = Invoice::query()->firstOrFail();
+        $document = EventDocument::query()->firstOrFail();
+        $job = PrintJob::query()->where('kind', 'letters')->firstOrFail();
+        // Anonymous visitors of a public document are not logged (nor participants in the portal).
+        $document->forceFill(['visibility' => 'public'])->save();
+        $this->event->forceFill(['public_page' => true])->save();
+        $before = AuditEvent::query()->count();
+        auth()->forgetGuards(); // nobody logged in (the tokens of the set-up leave the person in the guard)
+        $this->get('/event-documents/'.$document->id)->assertOk();
+        $this->assertSame($before, AuditEvent::query()->count(), 'a public download is not logged');
+
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->get(route('admin.invoices.pdf', $invoice))->assertOk();
+        $this->get('/event-documents/'.$document->id)->assertOk();
+        $this->get(route('admin.print-jobs.download', $job))->assertOk();
+        $direct = LetterResource::download(Letters::waiting()->get(), false);
+        $this->assertInstanceOf(StreamedResponse::class, $direct);
+
+        $logged = AuditEvent::query()->where('id', '>', 0)->whereIn('action', ['invoice.pdf_downloaded', 'event.document_downloaded', 'letters.pdf_downloaded'])
+            ->where('meta->channel', 'admin')->orderBy('id')->get();
+        $this->assertSame(['invoice.pdf_downloaded', 'event.document_downloaded', 'letters.pdf_downloaded', 'letters.pdf_downloaded'], $logged->pluck('action')->all());
+        $this->assertSame(['person'], $logged->pluck('actor_type')->unique()->values()->all());
+        $this->assertSame([$this->admin->id], $logged->pluck('actor_id')->unique()->values()->all());
+        $this->assertSame($invoice->number, $logged[0]->meta['number'] ?? null);
+        $this->assertSame([$this->event->id, 'Packing list'], [$logged[1]->meta['event_id'] ?? null, $logged[1]->meta['title'] ?? null]);
+        $this->assertSame($job->id, $logged[2]->meta['job'] ?? null);
+        $this->assertSame(1, $logged[3]->meta['letters'] ?? null);
+        $meta = (string) json_encode($logged->pluck('meta')->all());
+        foreach (['Krause', 'Garden', 'Hilltown', '400'] as $secret) {
+            $this->assertStringNotContainsString($secret, $meta, $secret);
+        }
     }
 
     public function test_a_file_over_the_limit_is_refused_with_a_hint_to_rest(): void

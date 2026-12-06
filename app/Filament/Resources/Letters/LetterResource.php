@@ -8,6 +8,7 @@ use App\Filament\Support\InArea;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\PrintJob;
+use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\LocalTime;
 use App\Support\Mail\Labels;
@@ -135,6 +136,8 @@ class LetterResource extends Resource
             $person = auth()->user();
             app(Letters::class)->markPrinted($printable->pluck('id')->map(fn ($id) => (int) $id)->values()->all(), $person instanceof Person ? $person : null);
         }
+        // 91B: in the admin interface as over REST and MCP (15B) – the number of letters, no address.
+        Audit::record('letters.pdf_downloaded', null, null, ['letters' => $letters->count(), 'part' => 1, 'channel' => 'admin']);
         $skipped = $letters->count() - $printable->count();
         if ($skipped > 0) {
             Notification::make()->title(trans_choice('letters.without_address', $skipped, ['count' => $skipped]))->warning()->send();
@@ -193,6 +196,9 @@ class LetterResource extends Resource
         $file = $job->file;
         if ($job->status === 'done' && $file !== null) {
             self::skippedNotice($job); // marked as printed with the button next to the job (0.46.1), not by the download
+            // 91B (review before 0.65): done within the click and downloaded at once – logged like the download of the job later.
+            Audit::record($job->kind === 'labels' ? 'labels.pdf_downloaded' : 'letters.pdf_downloaded', null, null, ['job' => $job->id,
+                'pages' => $job->stats['pages'] ?? null, 'channel' => 'admin']);
 
             return Storage::disk('local')->download($file, PrintJobs::fileName($job), ['Content-Type' => 'application/pdf']);
         }

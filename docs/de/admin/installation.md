@@ -61,8 +61,9 @@ kasmin/        ← 3. Kasmin liegt im selben Ordner
 2. Lassen Sie die Domain oder Subdomain für Kasmin (z. B. `kasmin.example.org`) auf einen **neuen, leeren Ordner** zeigen
    (z. B. `kasmin/`). Kasmin braucht eine eigene Domain oder Subdomain; in einem Unterordner einer anderen Website läuft es
    nicht.
-3. Laden Sie `installer/kasmin-setup.php` aus dem Repository herunter und laden Sie die Datei in diesen Ordner hoch (FTP, FTPS
-   oder der Dateimanager Ihres Hostings).
+3. Laden Sie `installer/kasmin-setup.php` aus dem Repository herunter – oder, ab 0.65, `kasmin-setup.php` aus dem neuesten
+   Release auf GitHub, wo es mit seiner Signatur liegt ([prüfen](#das-setup-skript-prüfen-optional), optional) – und laden Sie
+   die Datei in diesen Ordner hoch (FTP, FTPS oder der Dateimanager Ihres Hostings).
 4. Öffnen Sie `https://kasmin.example.org/kasmin-setup.php` im Browser **innerhalb von 60 Minuten nach dem Hochladen**. Mit
    einer Datenbank auf dem Webserver selbst oder im internen Netz Ihres Hostings (`localhost` und Ähnliches) ist kein
    Zugangscode nötig. Später, oder mit einer Datenbank anderswo, fragt das Skript nach einem Zugangscode aus einer Datei auf
@@ -222,6 +223,42 @@ abgeschickt, falsches Passwort  →   „Access denied for user …“   →   n
 abgeschickt, Datenbank antwortet →  geprüft, in der Sitzung      →   einmal gefragt, neueste Version installiert
 später ein Fehler (z. B. Mail)  →   weiter geprüft               →   Liste der Sitzung (ganze Liste)
 ```
+
+**Höchstens 10 Tests der Datenbank in 5 Minuten (86B, ab 0.65).** Ohne Code testet die Seite die Datenbank, die jemand
+eingibt – nur eine lokale, aber eine fremde Person, die die Seite in diesen 60 Minuten findet, könnte darüber sonst Passwörter
+des lokalen Datenbankservers durchprobieren, so schnell der Server antwortet. Deshalb hat jede Adresse (IP-Adresse des
+Besuchs; hinter Cloudflare die Adresse, die Cloudflare nennt) **10 Tests innerhalb von 5 Minuten**; der 11. wird abgelehnt,
+**bevor** die Datenbank gefragt wird, mit einer Meldung, wann es wieder geht:
+
+> Zu viele Tests der Datenbank: höchstens 10 innerhalb von 5 Minuten ohne Zugangscode (30 von allen Adressen zusammen). Bitte
+> prüfen Sie die Daten und versuchen Sie es ab 14:37 Uhr wieder (in 3 Min.) – oder geben Sie den Zugangscode ein (Datei
+> kasmin-setup-code.php neben diesem Skript, per FTP); damit gibt es keine Grenze.
+
+Das Fenster gleitet: Der nächste Test ist 5 Minuten nach dem ältesten der letzten 10 möglich, nicht erst nach 5 Minuten Pause.
+Ein Beispiel: Tests um 14:30:00, :10, :20 … 14:31:30 (10 Tests) – der 11. um 14:32 wird bis 14:35:00 abgelehnt, dann ist
+wieder einer möglich, der nächste um 14:35:10. Wer zehnmal hintereinander ein falsches Passwort tippt, wartet also höchstens ein
+paar Minuten; ein Programm, das Passwörter durchprobiert, schafft 120 pro Stunde statt tausender pro Minute.
+
+**Eine Adresse, und alle zusammen** (Prüfung vor 0.65). Eine IPv6-Adresse zählt nach ihrem Netz (`/64`, der Teil, den ein
+Anbieter einem Anschluss gibt) – wer eines hat, kann 2^64 Adressen verwenden und bekäme sonst mit jeder 10 Tests. Und alle
+Adressen zusammen haben höchstens **30 Tests innerhalb von 5 Minuten**, damit sich auch viele Adressen (ein Botnetz, ein
+größeres IPv6-Netz) nicht aufsummieren:
+
+```text
+von                                      gezählt als              Grenze innerhalb von 5 Minuten
+192.0.2.10                               192.0.2.10               10
+2001:db8:1:2::1, 2001:db8:1:2:ffff::9    2001:db8:1:2::/64        10 zusammen
+alle Adressen                            –                        30 zusammen
+```
+
+Wer die Grenze aller Adressen auslöst, sperrt die Tests ohne Code für ein paar Minuten – nicht die Installation: Mit dem
+Zugangscode gibt es keine Grenze.
+
+Wie gezählt wird: in der Datei `kasmin-setup-dbtests.php` neben dem Skript, wie die falschen Zugangscodes – eine PHP-Datei, die
+im Browser nichts zeigt, mit einem kurzen Hash der Adresse (mit dem Zugangscode gesalzen; keine IP-Adresse im Klartext) und den
+Zeiten der letzten 5 Minuten. Das Skript löscht sie nach der Installation mit sich selbst. Grenzen: Mit dem **Zugangscode** gibt
+es keine Grenze (wer ihn hat, darf ohnehin installieren); Besuche hinter einer Adresse oder einem IPv6-Netz (ein Büro, eine
+Schule) teilen sich die 10 Tests; wer die Datei per FTP löscht, setzt die Zählung zurück.
 
 Warum: Der Code ist der einzige Schutz des Skripts. Mit ihm könnte eine fremde Person Kasmin in einen Ordner Ihres
 Webspace entpacken, mit **ihrer eigenen** Datenbank – eine Installation, die sie steuert, unter der Adresse Ihrer
@@ -415,9 +452,24 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](up
   Liste der Voraussetzungen des Skripts nennt sie; ohne sie wird nichts installiert – bitten Sie Ihr Hosting, sie
   einzuschalten.
 - **Ältere Versionen** wurden veröffentlicht, bevor die Releases signiert wurden. Das Formular markiert sie mit *nicht
-  signiert* und installiert eine davon nur, wenn Sie *Eine ältere Version ohne Signatur trotzdem installieren* ankreuzen; auf
-  der Kommandozeile `--allow-unsigned`. Ein neueres Release oder ein Entwicklungs-Build ohne Signatur wird nie installiert –
-  seine Signatur könnte entfernt worden sein.
+  signiert* und installiert eine davon nur, wenn Sie *Eine Version ohne Signatur trotzdem installieren* ankreuzen; auf der
+  Kommandozeile `--allow-unsigned`. Ein neueres stabiles Release ohne Signatur wird nie installiert – seine Signatur könnte
+  entfernt worden sein.
+- **Entwicklungs-Builds und Vorabversionen sind nicht signiert** (97B, ab 0.65): Nur stabile Releases (`v1.2.0`, von `main`)
+  sind es. Das Entwicklungs-Release von `develop` (*Entwicklungsmodus*, `--branch=develop`) und Vorabversionen (`v1.3.0-rc.1`)
+  sind für Tests; das Skript installiert das Entwicklungs-Release nur mit demselben Kästchen oder `--allow-unsigned`, nach einer
+  Warnung – nur mit der Prüfsumme geprüft. Vorabversionen stehen gar nicht in seiner Liste (nur Tags `vX.Y.Z`, auch wenn einem
+  Release auf GitHub die Markierung als Vorabversion fehlt); zum Testen laden Sie ZIP und `.sha256` herunter und installieren
+  sie als lokales Paket mit `--source=… --allow-unsigned`. Warum: Sie enthalten Code, den noch kein Pull Request auf `main` getestet hat, und eine Signatur würde
+  für ihn bürgen wie für ein Release. Verwenden Sie sie nie für die Daten Ihrer Organisation.
+
+  ```text
+  gewählte Version          signiert  ohne Kästchen / --allow-unsigned          mit
+  v1.2.0 (stabil)           ja        nach Prüfung der Signatur installiert     ebenso (die Signatur wird weiter geprüft)
+  dev-develop               nein      abgelehnt: „Das Paket hat keine Signatur“ installiert, Warnung, nur Prüfsumme
+  v1.3.0-rc.1               nein      nicht in der Liste („Release not found“)  nur als lokales Paket (--source)
+  ```
+
 - **Ein lokales Paket** (`--source=file.zip`) braucht ebenfalls seine Signatur: die Datei `file.zip.minisig` daneben oder
   `--signature=` mit einer Datei oder einer `https://`-Adresse. Die Signatur muss das Paket mit dem Namen nennen, den es hat:
   Behalten Sie den Namen des Downloads (`kasmin-v1.2.0.zip`) – ab 0.64.1 wird ein umbenanntes Paket mit *the signature belongs
@@ -425,6 +477,29 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](up
   gebautes Paket hat keine: `--allow-unsigned` installiert es mit einer Warnung (das macht die CI).
 - Ein Setup-Skript von vor dem ersten signierten Release hat keinen Schlüssel und prüft nur die Prüfsumme. Laden Sie das
   aktuelle Skript herunter (Schritt 3), um die Prüfung zu haben.
+
+### Das Setup-Skript prüfen (optional)
+
+Im Setup-Skript steckt der öffentliche Schlüssel, mit dem es das Paket prüft – es ist der Vertrauensanker der Installation. Ab
+0.65 hängt an jedem stabilen Release auf GitHub das Skript dieser Version, **signiert** wie das Paket: `kasmin-setup.php` und
+`kasmin-setup.php.minisig` (101B). Wer eine Kommandozeile hat, kann es **vor dem Hochladen** prüfen, mit
+[minisign](https://jedisct1.github.io/minisign/) und dem öffentlichen Schlüssel des Projekts aus
+[Signing releases](../../development/signing.md#the-set-up-script-is-signed-too-101b-since-065):
+
+```sh
+# beide Dateien aus demselben Release, z. B. v1.2.0, in einem Ordner
+minisign -Vm kasmin-setup.php -P <öffentlicher Schlüssel des Projekts>
+# Signature and comment signature verified
+# Trusted comment: timestamp:1767711627 file:kasmin-setup.php tag:v1.2.0
+```
+
+Laden Sie es nur hoch, wenn minisign *verified* meldet und der Trusted Comment `file:kasmin-setup.php` und das Release nennt,
+das Sie heruntergeladen haben. Wogegen das schützt: ein Skript, das auf dem Weg zu Ihnen oder auf einer Website, die es
+anbietet, verändert wurde – ein solches Skript könnte einen fremden Schlüssel enthalten und dann dessen Paket annehmen.
+
+**Die Prüfung ist optional.** Ohne Kommandozeile (die meisten Kundinnen und Kunden eines Webhostings) lassen Sie sie weg: Laden
+Sie das Skript über HTTPS aus dem Release auf GitHub (oder aus dem Repository) – es prüft das **Paket** in jedem Fall mit seinem
+eingebauten Schlüssel. Die Seite des Skripts zeigt nichts über seine eigene Signatur; ein Skript kann sich nicht selbst prüfen.
 
 Upgrades: siehe [upgrading.md](upgrading.md).
 

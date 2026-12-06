@@ -70,6 +70,43 @@ class EnvFile
         });
     }
 
+    /**
+     * Sets a variable to a value (96A: DB_PREFIX, chosen in the installer): the first line that sets it is replaced, further
+     * ones are removed; without one, a line is added at the end. Only for plain values (letters, digits, "_", "-", "."), which
+     * need no quotes. Returns whether the file was written.
+     */
+    public function set(string $name, string $value): bool
+    {
+        if (preg_match('/^[A-Za-z0-9_.-]*$/', $value) !== 1) {
+            return false;
+        }
+
+        return $this->locked(function () use ($name, $value): bool {
+            $content = $this->read();
+            if ($content === null) {
+                return false;
+            }
+            $first = true;
+            $new = preg_replace_callback('/^'.preg_quote($name, '/').'[ \t]*=[^\r\n]*(?:\r?\n|\r?$)/m', function (array $m) use ($name, $value, &$first): string {
+                if (! $first) {
+                    return '';
+                }
+                $first = false;
+                $ending = preg_match('/\r?\n$/', $m[0], $e) === 1 ? $e[0] : '';
+
+                return $name.'='.$value.$ending;
+            }, $content);
+            if ($new === null) {
+                return false;
+            }
+            if ($first) {
+                $new = $content.($content === '' || str_ends_with($content, "\n") ? '' : "\n").$name.'='.$value."\n";
+            }
+
+            return $this->write($new);
+        });
+    }
+
     /** Removes every line that sets the variable (with its line break). Returns whether there was one. */
     public function remove(string $name): bool
     {

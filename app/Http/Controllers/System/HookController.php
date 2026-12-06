@@ -9,6 +9,7 @@ use App\Support\Install\Installer;
 use App\Support\Mail\MailLinks;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
+use App\Support\Schema\Tables;
 use App\Support\Settings;
 use App\Support\System\Cron;
 use App\Support\System\Releases;
@@ -115,7 +116,7 @@ class HookController extends Controller
         // Demo instances can be emptied and filled again (never anywhere else).
         if ($request->boolean('reset') && $installer->isInstalled()) {
             rescue(fn () => Cache::flush(), report: false); // before the tables go: the cache may live in the database
-            Schema::dropAllTables();
+            Tables::dropOwn(); // 96A: only the tables of Kasmin – the database may be shared
         }
         if ($installer->isInstalled()) {
             Settings::set('auto_update_days', '1'); // demos follow a release after one day, also without a pipeline

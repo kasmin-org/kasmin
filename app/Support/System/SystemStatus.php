@@ -13,6 +13,7 @@ use App\Support\People\MembershipOverlaps;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
+use App\Support\Schema\Tables;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -388,7 +389,7 @@ class SystemStatus
     private function tableCount(): int
     {
         try {
-            return (int) (DB::selectOne("select count(*) as n from information_schema.TABLES where TABLE_SCHEMA = database() and TABLE_TYPE = 'BASE TABLE'")->n ?? 0);
+            return count(Tables::own()); // 96A: the tables of Kasmin, not those of other applications in the same database
         } catch (Throwable) {
             return 0;
         }

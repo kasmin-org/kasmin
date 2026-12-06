@@ -6,6 +6,7 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
+use App\Support\Schema\Tables;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -112,9 +113,11 @@ class Duplicates
                     DB::table('contact_points')->where('id', $point->id)->update(['purposes' => json_encode(array_values(array_diff($purposes, ['login']))), 'verified_at' => null]);
                 }
             }
-            foreach (Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false) as $table) {
+            // 96A: only the tables of Kasmin, by their names without the prefix; the database names the referenced table with it.
+            $people = Tables::prefix().'people';
+            foreach (Tables::own() as $table) {
                 foreach (Schema::getForeignKeys($table) as $fk) {
-                    if ($fk['foreign_table'] === 'people' && count($fk['columns']) === 1) {
+                    if ($fk['foreign_table'] === $people && count($fk['columns']) === 1) {
                         $this->move($table, $fk['columns'][0], $duplicate->id, $keep->id);
                     }
                 }

@@ -2,6 +2,7 @@
 
 namespace App\Support\System;
 
+use App\Support\Schema\Tables;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -47,7 +48,7 @@ class DatabaseEngine
     }
 
     /**
-     * The tables of the Kasmin database that are not InnoDB, with their engine; null on SQLite or when the database
+     * The tables of Kasmin (physical names, with the prefix of the tables) that are not InnoDB, with their engine; null on SQLite or when the database
      * cannot be asked.
      *
      * @return array<string, string>|null table => engine
@@ -63,8 +64,12 @@ class DatabaseEngine
             return null;
         }
         $tables = [];
+        $prefix = Tables::prefix();
         foreach ($rows as $row) {
-            $tables[(string) $row->name] = (string) ($row->engine ?? '?');
+            // 96A: only the tables of Kasmin – those of other applications in the same database are none of its business.
+            if (Tables::isOwn((string) $row->name, $prefix)) {
+                $tables[(string) $row->name] = (string) ($row->engine ?? '?');
+            }
         }
 
         return $tables;

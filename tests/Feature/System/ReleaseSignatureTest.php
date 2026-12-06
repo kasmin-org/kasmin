@@ -167,7 +167,9 @@ class ReleaseSignatureTest extends TestCase
     {
         $key = Minisign::keyPair();
         $file = $this->package();
-        $this->assertSame(0, Artisan::call('kasmin:release:verify', ['package' => $file]), 'no key yet: nothing to verify');
+        // Review after 0.63: without a key nothing is verified – code 1, so that a script never takes it for a valid signature.
+        $this->assertSame(1, Artisan::call('kasmin:release:verify', ['package' => $file]), 'no key yet: nothing verified');
+        $this->assertStringContainsString('the package was not verified', Artisan::output());
         config(['kasmin.release_keys' => [$key['id'] => $key['public']]]);
         $this->assertSame(1, Artisan::call('kasmin:release:verify', ['package' => $file]), 'no signature');
         file_put_contents($file.'.minisig', Minisign::sign($key, 'the package', "timestamp:1\tfile:kasmin-v1.2.0.zip"));

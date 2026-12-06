@@ -87,6 +87,7 @@ return [
         'other_database' => 'This backup comes from another kind of database (:backup) than this installation uses (:here).', 'only_mysql' => 'Restoring in the browser works with MySQL and MariaDB.',
         'failed' => 'The restore stopped with an error: :error. The state before is saved as :backup – restore that one.',
         // 96A: the prefix of the tables and the tables of other applications in a shared database.
+        'foreign_reference' => 'The table :table of this backup refers to the table :other, which is not one of Kasmin in this installation (a foreign key). Kasmin never writes such a backup – it would tie the tables of another application to those of Kasmin. Nothing was changed.',
         'other_prefix' => 'This backup belongs to an installation with another prefix of the tables (:backup) than this one (:here), or it is no backup of Kasmin. Kasmin restores a backup only into an installation with the same prefix. Nothing was changed.',
         'no_prefix' => 'no prefix',
         'skipped' => 'The backup also contained tables of other applications in the same database; they were left out and not changed: :tables.',

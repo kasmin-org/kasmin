@@ -87,6 +87,7 @@ return [
         'other_database' => 'Diese Sicherung stammt aus einer anderen Art von Datenbank (:backup) als diese Installation nutzt (:here).', 'only_mysql' => 'Das Wiederherstellen im Browser geht mit MySQL und MariaDB.',
         'failed' => 'Das Wiederherstellen wurde mit einem Fehler abgebrochen: :error. Der Stand davor ist als :backup gespeichert – stellen Sie diese Sicherung wieder her.',
         // 96A: der Präfix der Tabellen und die Tabellen anderer Anwendungen in einer geteilten Datenbank.
+        'foreign_reference' => 'Die Tabelle :table dieser Sicherung verweist auf die Tabelle :other, die keine Tabelle von Kasmin in dieser Installation ist (Fremdschlüssel). So eine Sicherung schreibt Kasmin nie – sie würde die Tabellen einer anderen Anwendung an die von Kasmin binden. Es wurde nichts geändert.',
         'other_prefix' => 'Diese Sicherung gehört zu einer Installation mit einem anderen Präfix der Tabellen (:backup) als diese (:here), oder sie ist keine Sicherung von Kasmin. Kasmin stellt eine Sicherung nur in einer Installation mit demselben Präfix wieder her. Es wurde nichts geändert.',
         'no_prefix' => 'kein Präfix',
         'skipped' => 'Die Sicherung enthielt auch Tabellen anderer Anwendungen in derselben Datenbank; sie wurden ausgelassen und nicht verändert: :tables.',

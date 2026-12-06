@@ -27,6 +27,9 @@ class DatabaseRestore
     /** @var list<string> the tables of the backup that were left out by the last restore (not of this installation) */
     public array $skipped = [];
 
+    /** @var array<string, list<string>> the tables the foreign keys of each table of the last check() refer to */
+    private array $references = [];
+
     public function __construct(private readonly DatabaseBackup $backup) {}
 
     public static function available(): bool
@@ -67,6 +70,7 @@ class DatabaseRestore
         if (in_array($m[1], ['mysql', 'mariadb'], true) !== in_array($driver, ['mysql', 'mariadb'], true)) {
             throw new RuntimeException((string) __('system.restore.other_database', ['backup' => $m[1], 'here' => $driver]));
         }
+        $this->references = [];
         $tables = $this->check($gzFile);
         $own = array_values(array_filter($tables, fn (string $table): bool => Tables::isOwn($table)));
         // 96A: without the table of the migrations of this installation the backup holds no Kasmin of this prefix – restoring
@@ -75,6 +79,17 @@ class DatabaseRestore
             throw new RuntimeException((string) __('system.restore.other_prefix', [
                 'backup' => $prefix ?? self::guessPrefix($tables), 'here' => Tables::prefix() === '' ? __('system.restore.no_prefix') : Tables::prefix(),
             ]));
+        }
+        // Review before 0.66: a table of Kasmin refers only to tables of Kasmin. A foreign key to a table of another
+        // application (or database) – never written by Kasmin – would let a prepared backup stop that application from
+        // deleting its own rows, or make them disappear from Kasmin with ON DELETE CASCADE.
+        $quoted = array_map(fn (string $t): string => '`'.$t.'`', $own);
+        foreach ($own as $table) {
+            foreach ($this->references[$table] ?? [] as $other) {
+                if (! in_array($other, $quoted, true)) {
+                    throw new RuntimeException((string) __('system.restore.foreign_reference', ['table' => $table, 'other' => trim($other, '`')]));
+                }
+            }
         }
 
         return ['driver' => $m[1], 'made_at' => $m[2], 'statements' => $count, 'tables' => $own, 'skipped' => array_values(array_diff($tables, $own))];
@@ -179,10 +194,28 @@ class DatabaseRestore
             }
             if (($table = self::tableOf($statement)) !== null) {
                 $tables[$table] = true;
+                // Review before 0.66: the tables a CREATE TABLE refers to with a foreign key (checked in inspect()).
+                foreach (str_starts_with(ltrim($statement), 'CREATE TABLE') ? self::references($statement) : [] as $other) {
+                    $this->references[$table][] = $other;
+                }
             }
         }
 
         return array_map(strval(...), array_keys($tables));
+    }
+
+    /**
+     * The tables the foreign keys of a CREATE TABLE refer to (review before 0.66), as written: `name`, or `database`.`name`
+     * for one in another database. Texts (a COMMENT '… REFERENCES `x` …') do not count.
+     *
+     * @return list<string>
+     */
+    public static function references(string $statement): array
+    {
+        $sql = self::bare($statement, keepNames: true) ?? '';
+        preg_match_all('/\bREFERENCES\s+(`(?:[^`]|``)*`(?:\s*\.\s*`(?:[^`]|``)*`)?|[^\s(]+)/i', $sql, $m);
+
+        return array_values(array_map(fn (string $name): string => (string) preg_replace('/\s+/', '', $name), $m[1]));
     }
 
     /**
@@ -227,10 +260,11 @@ class DatabaseRestore
     }
 
     /**
-     * The statement with every text ('…' and "…", as MariaDB and MySQL read them) and quoted name (`…`) emptied – a scan, not a regular expression, so that texts
+     * The statement with every text ('…' and "…", as MariaDB and MySQL read them) and quoted name (`…`) emptied ($keepNames:
+     * the names stay) – a scan, not a regular expression, so that texts
      * of megabytes do not hit the limits of PCRE. Null if a text or name does not end.
      */
-    private static function bare(string $sql): ?string
+    private static function bare(string $sql, bool $keepNames = false): ?string
     {
         $out = '';
         $i = 0;
@@ -242,6 +276,7 @@ class DatabaseRestore
             if ($i >= $n) {
                 break;
             }
+            $start = $i;
             $quote = $sql[$i++];
             while (true) {
                 $i += strcspn($sql, $quote === '`' ? '`' : $quote.'\\', $i);
@@ -262,7 +297,7 @@ class DatabaseRestore
 
                 break;
             }
-            $out .= $quote.$quote;
+            $out .= $keepNames && $quote === '`' ? substr($sql, $start, $i - $start) : $quote.$quote;
         }
 
         return $out;

@@ -300,7 +300,9 @@ deshalb nicht mehr als eine Sicherung. Die Prüfung liest jede Anweisung so, wie
 ein Text in doppelten Anführungszeichen oder ein anderer SQL-Modus (damit ließe sich SQL vor der Prüfung verstecken) wird
 ebenfalls abgelehnt – Kasmin schreibt so etwas nie. Ebenso eine zweite Speicher-Engine in einem `CREATE TABLE`, wie auch
 immer sie geschrieben ist (`ENGINE=InnoDB ENGINE 'CONNECT'`: der Server nimmt die letzte; seit 0.46.3). Eine von Hand bearbeitete Sicherung (z. B. mit phpMyAdmin) kann aus demselben Grund
-abgelehnt werden; stellen Sie sie dann mit den Werkzeugen der Datenbank wieder her.
+abgelehnt werden; stellen Sie sie dann mit den Werkzeugen der Datenbank wieder her. Seit 0.66 darf ein Fremdschlüssel einer
+Tabelle von Kasmin nur auf eine andere Tabelle von Kasmin derselben Installation verweisen
+([Datenbank](database.md#sicherungen-und-wiederherstellen-in-einer-geteilten-datenbank)).
 
 **Ohne Kasmin** (z. B. wenn die Installation nicht startet):
 

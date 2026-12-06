@@ -110,6 +110,11 @@ passwords. A backup now starts with the line `-- Table prefix: kasmin_` (or `(no
 2. It looks for the table of the migrations **with its own prefix** in the backup. A backup of an installation with another
    prefix is refused: *This backup belongs to an installation with another prefix of the tables (camp_) than this one
    (kasmin_) … Nothing was changed.*
+   A table of Kasmin in the backup with a **foreign key to a table that is not Kasmin's** (e.g. `REFERENCES wp_users`, or a
+   table of another database) is refused as well (since the review before 0.66): Kasmin never writes one, and a prepared
+   backup could otherwise tie the other application to Kasmin – it could no longer delete its own rows while Kasmin's rows
+   point to them. *The table kasmin_people of this backup refers to the table wp_users, which is not one of Kasmin in this
+   installation (a foreign key) … Nothing was changed.*
 3. It saves the current state as a backup (`before-restore`), drops **its own** tables – also those the backup does not
    know – and runs the statements of the backup.
 4. Statements for **foreign tables** are left out. That matters for backups made before 0.66 in a shared database: they

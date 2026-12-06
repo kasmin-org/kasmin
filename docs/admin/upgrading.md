@@ -285,7 +285,9 @@ Nothing was changed.* A file that was prepared or slipped to an administrator ca
 The check reads every statement the way the database server does: a comment, a text in double quotes or another SQL mode
 (they could hide SQL from the check) is refused, too – Kasmin never writes them. So is a second storage engine in a
 `CREATE TABLE`, however it is written (`ENGINE=InnoDB ENGINE 'CONNECT'`: the server takes the last one; since 0.46.3). A backup edited by hand (e.g. with
-phpMyAdmin) may be refused for the same reason; restore it with the database tools then.
+phpMyAdmin) may be refused for the same reason; restore it with the database tools then. Since 0.66 a foreign key of a
+table of Kasmin may only refer to another table of Kasmin of the same installation
+([Database](database.md#backups-and-restores-in-a-shared-database)).
 
 **Without Kasmin** (e.g. when the installation does not start):
 

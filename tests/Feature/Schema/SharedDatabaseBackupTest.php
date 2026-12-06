@@ -174,6 +174,42 @@ class SharedDatabaseBackupTest extends TestCase
         $this->assertNotContains($other.'people', Tables::inDatabase());
     }
 
+    /**
+     * Review before 0.66: a prepared backup whose table of Kasmin has a foreign key to a table of the other application (or
+     * of another database) is refused before anything changes – Kasmin never writes one.
+     */
+    public function test_review_066_a_foreign_key_to_a_table_of_another_application_is_refused(): void
+    {
+        Person::factory()->create(['first_name' => 'Stays']);
+        $file = app(DatabaseBackup::class)->create('test');
+        $sql = (string) gzdecode((string) file_get_contents($file));
+        $people = 'CREATE TABLE `'.Tables::prefix().'people` (';
+        $start = strpos($sql, $people);
+        $this->assertNotFalse($start);
+        $end = strpos($sql, ') ENGINE=', $start);
+        $this->assertNotFalse($end);
+        foreach (['`wp_users`' => 'wp_users', '`mysql`.`user`' => 'mysql`.`user'] as $target => $named) {
+            $prepared = substr($sql, 0, $end).",\n  CONSTRAINT `evil_fk` FOREIGN KEY (`id`) REFERENCES {$target} (`id`) ON DELETE CASCADE\n".substr($sql, $end);
+            $path = (string) tempnam(sys_get_temp_dir(), 'fk');
+            file_put_contents($path, gzencode($prepared));
+            try {
+                app(DatabaseRestore::class)->restore($path);
+                $this->fail('a foreign key to '.$target.' must be refused');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('refers to the table '.$named.', which is not one of Kasmin', $e->getMessage());
+                $this->assertStringContainsString('Nothing was changed.', $e->getMessage());
+            } finally {
+                unlink($path);
+            }
+        }
+        $this->assertTrue(Person::query()->where('first_name', 'Stays')->exists());
+        $this->assertSame([], array_values(array_filter(app(Backups::class)->all(), fn (array $b) => str_contains($b['name'], 'before-restore'))), 'checked before the backup of the state before');
+
+        // Foreign keys between the tables of Kasmin are fine, and a text that only mentions REFERENCES does not count.
+        $this->assertSame(['`'.Tables::prefix().'people`'], DatabaseRestore::references("CREATE TABLE `x` (`a` int COMMENT 'REFERENCES `wp_users`', CONSTRAINT `f` FOREIGN KEY (`a`) REFERENCES `".Tables::prefix().'people` (`id`)) ENGINE=InnoDB;'));
+        $this->assertSame(['`db`.`t`'], DatabaseRestore::references('CREATE TABLE `x` (`a` int, FOREIGN KEY (`a`) REFERENCES `db` . `t` (`id`)) ENGINE=InnoDB;'));
+    }
+
     public function test_the_system_status_counts_only_the_tables_of_kasmin(): void
     {
         $engine = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'engine');

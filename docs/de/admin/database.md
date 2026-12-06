@@ -109,6 +109,12 @@ Passwörtern. Eine Sicherung beginnt jetzt mit der Zeile `-- Table prefix: kasmi
 2. Es sucht in der Sicherung die Tabelle der Migrationen **mit dem eigenen Präfix**. Eine Sicherung einer Installation mit
    anderem Präfix wird abgelehnt: *Diese Sicherung gehört zu einer Installation mit einem anderen Präfix der Tabellen
    (lager_) als diese (kasmin_) … Es wurde nichts geändert.*
+   Eine Tabelle von Kasmin in der Sicherung mit einem **Fremdschlüssel auf eine Tabelle, die nicht zu Kasmin gehört** (z. B.
+   `REFERENCES wp_users` oder eine Tabelle einer anderen Datenbank), wird ebenfalls abgelehnt (seit der Prüfung vor 0.66):
+   Kasmin schreibt so etwas nie, und eine präparierte Sicherung könnte sonst die andere Anwendung an Kasmin binden – sie
+   könnte ihre eigenen Zeilen nicht mehr löschen, solange Zeilen von Kasmin auf sie verweisen. *Die Tabelle kasmin_people
+   dieser Sicherung verweist auf die Tabelle wp_users, die keine Tabelle von Kasmin in dieser Installation ist
+   (Fremdschlüssel) … Es wurde nichts geändert.*
 3. Es speichert den aktuellen Stand als Sicherung (`before-restore`), löscht **seine eigenen** Tabellen – auch die, die die
    Sicherung nicht kennt – und führt die Anweisungen der Sicherung aus.
 4. Anweisungen für **fremde Tabellen** werden ausgelassen. Das betrifft Sicherungen von vor 0.66 in einer geteilten

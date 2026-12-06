@@ -70,6 +70,11 @@ zone of the settings, which can now be changed at any time.
   before: the list showed every entry.
 - **The UTC conversion does not move rows written after its first run** – a broken-off update (time limit of the hoster)
   waits while cron jobs and logins of the new version already write times in UTC.
+- **While an upgrade waits, the cron job runs only the release check and the automatic update.** Files of a new version
+  uploaded by hand (or an update that broke off) let mails, reminders, automations and the other tasks write with the new code
+  into the database of the old version: times in UTC into existing rows that the UTC conversion then moved by the offset once
+  more, on MariaDB/MySQL also into `TIMESTAMP` columns read afterwards in the time zone of the server
+  ([hosting.md](docs/admin/hosting.md#one-call-one-time-budget-for-all-tasks-since-048), [system.md](docs/admin/system.md#the-change-to-utc-update-to-package-11)).
 
 ### For developers (package 11)
 

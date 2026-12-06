@@ -94,6 +94,10 @@ Europe/Vienna to UTC*).
   read with the time zone the server gave the connections so far, so none of them moves.
 - Then every date-time value moves by the offset of its own day (summer or winter time), in blocks of 5000 rows. A run that
   breaks off (time limit of the hoster) goes on where it stopped with the next `kasmin:upgrade`; a value is never moved twice.
+- While the upgrade waits (files of the new version, database not upgraded yet), the cron job only checks for releases and
+  runs the automatic update; mails, reminders, automations, backups and the other tasks wait until the upgrade is done.
+  Otherwise the new code would write times in UTC into rows the conversion moves afterwards. Only a login in that time
+  (administrators, to start the upgrade) is written: its time of the last login may be off by the offset.
 - Not converted: dates, and times in texts or JSON (they carry their offset or stay local times). Times written by earlier
   migrations of the same update may be off by the offset (a few rows of settings).
 - Without a time zone in the settings (UTC) nothing moves.

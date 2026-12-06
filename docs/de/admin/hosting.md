@@ -205,7 +205,9 @@ Aufruf des Cronjobs (alle 5 Minuten)
 - **Abwechselnd:** Der nächste Aufruf beginnt mit der Aufgabe, die der vorige nicht mehr starten konnte, dann folgen die anderen;
   keine Aufgabe wartet für immer. Die Prüfung bei GitHub und das automatische Update kommen immer zuerst (ein Update, das noch
   fertigzustellen ist, darf nicht auf Aufgaben treffen, die die neue Datenbank brauchen); hat das automatische Update gerade die
-  Dateien ersetzt, laufen die anderen Aufgaben im nächsten Aufruf, mit dem neuen Code.
+  Dateien ersetzt, laufen die anderen Aufgaben im nächsten Aufruf, mit dem neuen Code. Solange ein Upgrade der Datenbank wartet
+  (Dateien einer neuen Version hochgeladen, Upgrade noch nicht ausgeführt), laufen nur diese beiden; die anderen warten, bis das
+  Upgrade fertig ist ([system.md](system.md#die-umstellung-auf-utc-update-auf-paket-11)).
 - **Im Budget:** Die Mail-Warteschlange, die Importe, die Nummern und die PDFs im Hintergrund (Briefe, Lagermappen) arbeiten, solange das Budget reicht, und
   hören nach der Mail bzw. dem Block auf, in dem es aufgebraucht wurde; ein begonnener Block wird fertig (ein Importblock dauert
   1–2 s, ein Block von 40 Briefen etwa 8 s). Dafür sind die 10 % der Messung da.

@@ -97,6 +97,11 @@ Europe/Vienna nach UTC umgerechnet*).
 - Danach wird jeder Datum-Zeit-Wert um den Versatz seines eigenen Tages (Sommer- oder Winterzeit) verschoben, in Blöcken zu 5000
   Zeilen. Ein abgebrochener Lauf (Zeitlimit des Hosters) macht beim nächsten `kasmin:upgrade` dort weiter, wo er stehen blieb;
   kein Wert wird doppelt verschoben.
+- Solange das Upgrade wartet (Dateien der neuen Version, Datenbank noch nicht aktualisiert), sucht der Cronjob nur nach
+  Releases und führt das automatische Update aus; Mails, Erinnerungen, Automationen, Sicherungen und die übrigen Aufgaben
+  warten, bis das Upgrade fertig ist. Sonst schriebe der neue Code Zeiten in UTC in Zeilen, die die Umrechnung danach
+  verschiebt. Nur eine Anmeldung in dieser Zeit (Administratorinnen und Administratoren, die das Upgrade starten) wird
+  geschrieben: ihre Zeit der letzten Anmeldung kann dann um den Versatz abweichen.
 - Nicht umgerechnet: Daten sowie Zeiten in Texten oder JSON (sie tragen ihren Versatz oder bleiben Ortszeiten). Zeiten, die
   frühere Migrationen desselben Updates geschrieben haben, können um den Versatz abweichen (einige Zeilen der Einstellungen).
 - Ohne Zeitzone in den Einstellungen (UTC) verschiebt sich nichts.

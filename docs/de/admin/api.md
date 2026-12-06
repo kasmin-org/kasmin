@@ -1012,6 +1012,19 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
   Eintrag hat seine `category`; nur die Kategorien, die die Person des Tokens sehen darf, werden gezeigt. Personen haben die
   Akteursart `person` (BREAKING 0.34: bis 0.33 `user`; das Update ändert die alten Einträge).
 
+  **`from` und `to` (100B, ab 0.65).** Ohne Offset werden beide in der Zeitzone der Einstellungen gelesen (Paket 11). Ein
+  **Datum allein** in `to` (`2027-08-01`) schließt **den ganzen lokalen Tag** ein – bis zur nächsten lokalen Mitternacht, wie der
+  Filter der Seite *Protokoll*; mit Uhrzeit (`2027-08-01T12:00`) oder Offset (`2027-08-01T21:30:00Z`) ist `to` dieser Zeitpunkt,
+  eingeschlossen. `from` als Datum beginnt um seine lokale Mitternacht. Vor 0.65 hieß ein Datum in `to` 00:00 dieses Tages, der
+  Tag selbst fehlte also (**BREAKING** für Skripte, die selbst einen Tag dazugezählt haben). MCP `read_audit_log` ebenso.
+  Beispiel in Wien (Sommer UTC+2):
+
+  ```text
+  Eintrag am 1.8.2027 23:30 lokal (21:30 UTC)        to=2027-08-01         → enthalten (vorher: nicht)
+  Eintrag am 2.8.2027 00:10 lokal (1.8. 22:10 UTC)   to=2027-08-01         → nicht enthalten (anderer lokaler Tag)
+  Eintrag am 1.8.2027 23:30 lokal                    to=2027-08-01T12:00   → nicht enthalten (nach 12:00 lokal)
+  ```
+
 ### Webhooks über die API
 
 Scope `settings:write` (in der Verwaltung: Administratorinnen und Administratoren).

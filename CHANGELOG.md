@@ -24,6 +24,10 @@ Security, installation, audit log and documentation (package 13).
 
 ### Changed
 
+- **BREAKING: `GET /api/v1/audit?to=<date>` includes that local day (100B).** A date without a time in `to` meant 00:00 of the
+  day, so the day itself was missing, while the page *Audit log* includes it. It now means the end of that day in the time zone of
+  the settings; with a time or an offset `to` is the moment as before. MCP `read_audit_log` the same
+  ([api.md](docs/admin/api.md#import-settings-and-audit-log)).
 - **Webling: a group with rules is skipped, the person is imported (93B).** A Webling group with the name of a group with rules
   or of the participants of an event refused the whole row (62B) – the column cannot be left out of a Webling import. From
   Webling only this group is now skipped, with a note in the row; files, REST and MCP still refuse the row

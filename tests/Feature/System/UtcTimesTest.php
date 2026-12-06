@@ -250,6 +250,41 @@ class UtcTimesTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/dashboard')->assertOk()->assertJsonPath('data.events.0.starts_at', '2027-07-20T10:00:00+02:00');
     }
 
+    /**
+     * 100B: "to" as a date alone (2027-08-01) includes that whole local day, as on the page of the admin interface; with a time
+     * or an offset it stays the moment. REST and MCP answer alike.
+     */
+    public function test_the_audit_log_to_a_date_includes_that_local_day(): void
+    {
+        $this->zone('Europe/Vienna');
+        app(Defaults::class)->install('en');
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $owner = self::loginAddress($person->id, 'owner@example.org');
+        // 1 August 2027 in Vienna (UTC+2): 00:30 local is 31 July 22:30 UTC, 23:30 local is 21:30 UTC; 2 August 00:10 local is 1 August 22:10 UTC.
+        foreach (['early' => '2027-07-31 22:30:00', 'late' => '2027-08-01 21:30:00', 'next' => '2027-08-01 22:10:00'] as $name => $utc) {
+            $this->travelTo(Carbon::parse($utc, 'UTC'));
+            Audit::record('test.'.$name, null, null, null, 'system');
+        }
+        $token = ApiToken::issue($owner, 'test', ['audit:read'])['plain'];
+        $actions = fn (string $query) => collect((array) $this->withToken($token)->getJson('/api/v1/audit?action=test.&'.$query)->assertOk()->json('data'))
+            ->pluck('action')->sort()->values()->all();
+
+        $this->assertSame(['test.early', 'test.late'], $actions('to=2027-08-01'), 'the whole local day, not the next one');
+        $this->assertSame(['test.early', 'test.late'], $actions('from=2027-08-01&to=2027-08-01'));
+        $this->assertSame([], $actions('to=2027-07-31'), '00:30 local on 1 August is not 31 July, though it is in UTC');
+        $this->assertSame(['test.early'], $actions('to=2027-08-01T12:00:00'), 'with a time: the moment, local');
+        $this->assertSame(['test.early', 'test.late'], $actions('to=2027-08-01T21:30:00Z'), 'with an offset: the moment, included');
+
+        // MCP passes the call on: the same answer.
+        Settings::set('ai_processing', 'all');
+        $mcp = ApiToken::issue($owner, 'assistant', ['audit:read'], true)['plain'];
+        $text = (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'read_audit_log', 'arguments' => ['action' => 'test.', 'to' => '2027-08-01']]])
+            ->assertOk()->json('result.content.0.text');
+        $this->assertSame(['test.early', 'test.late'], collect((array) (json_decode($text, true)['data'] ?? []))->pluck('action')->sort()->values()->all());
+    }
+
     public function test_the_age_at_the_start_of_an_event_counts_the_local_day(): void
     {
         $child = Person::factory()->create(['birth_date' => '2013-07-21']);

@@ -968,6 +968,19 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   Every entry has its `category`; only the categories the person of the token may see are listed. People are the actor type
   `person` (BREAKING 0.34: up to 0.33 `user`; the update changes the old entries).
 
+  **`from` and `to` (100B, since 0.65).** Without an offset both are read in the time zone of the settings (package 11). A
+  **date alone** in `to` (`2027-08-01`) includes **that whole local day** – up to the next local midnight, as the filter of the
+  page *Audit log* does; with a time (`2027-08-01T12:00`) or an offset (`2027-08-01T21:30:00Z`) `to` is that moment, included.
+  `from` as a date starts at its local midnight. Before 0.65 a date in `to` meant 00:00 of that day, so the day itself was
+  missing (**BREAKING** for scripts that added a day themselves). MCP `read_audit_log` the same. Example in Vienna (UTC+2 in
+  summer):
+
+  ```text
+  entry at 1 Aug 2027 23:30 local (21:30 UTC)        to=2027-08-01         → included (before: not)
+  entry at 2 Aug 2027 00:10 local (1 Aug 22:10 UTC)  to=2027-08-01         → not included (another local day)
+  entry at 1 Aug 2027 23:30 local                    to=2027-08-01T12:00   → not included (after 12:00 local)
+  ```
+
 ### Webhooks via the API
 
 Scope `settings:write` (in the admin interface: administrators).

@@ -9,6 +9,7 @@ use App\Support\Audit\AuditCategories;
 use App\Support\LocalTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
@@ -19,7 +20,7 @@ class AuditController extends ApiController
 {
     /**
      * Filter by category (one or more keys, as a list or separated by commas), action (prefix, e.g. "login."), actor type
-     * and time range. Every entry has its category.
+     * and time range (from/to; "to" as a date alone includes that local day, 100B). Every entry has its category.
      */
     public function index(Request $request): JsonResponse
     {
@@ -38,7 +39,7 @@ class AuditController extends ApiController
             ->when($data['actor_type'] ?? null, fn ($q, $t) => $q->where('actor_type', $t))
             // Package 11: without an offset a local time of the settings, stored times are UTC.
             ->when(LocalTime::parse($data['from'] ?? null), fn ($q, $f) => $q->where('occurred_at', '>=', $f))
-            ->when(LocalTime::parse($data['to'] ?? null), fn ($q, $t) => $q->where('occurred_at', '<=', $t))
+            ->when(self::until($data['to'] ?? null), fn ($q, $t) => $q->where('occurred_at', $t[0], $t[1]))
             ->orderByDesc('id')->paginate($this->perPage(), ['id', 'occurred_at', 'actor_type', 'actor_id', 'action', 'category', 'subject_type', 'subject_id', 'meta']);
 
         $items = ApiContext::forAi() ? array_map(self::withoutLockReason(...), $page->items()) : $page->items();
@@ -46,6 +47,22 @@ class AuditController extends ApiController
         $items = array_map(fn (AuditEvent $e) => [...$e->toArray(), 'occurred_at' => LocalTime::iso($e->occurred_at)], $items);
 
         return response()->json(['data' => $items, 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
+    }
+
+    /**
+     * The end of the range "to": 100B – a date without a time (2027-08-01) means the whole local day of the settings, as on the
+     * page of the admin interface (before the next local midnight); with a time or an offset the moment itself, included.
+     *
+     * @return array{0: '<'|'<=', 1: Carbon}|null
+     */
+    private static function until(mixed $value): ?array
+    {
+        if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($value)) === 1) {
+            return ['<', Carbon::parse(trim($value), LocalTime::timezone())->startOfDay()->addDay()->utc()];
+        }
+        $moment = LocalTime::parse($value);
+
+        return $moment !== null ? ['<=', $moment] : null;
     }
 
     /** The entry without the reason of a login lock (login.locked: reason; login.unlocked: the lock before, with its reason). */

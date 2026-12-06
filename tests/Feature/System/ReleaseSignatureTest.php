@@ -361,4 +361,38 @@ class ReleaseSignatureTest extends TestCase
         $this->assertFalse($sign('')->isSuccessful(), 'no digest');
         $this->assertFalse($sign('latest; touch /tmp/pwned')->isSuccessful(), 'no digest');
     }
+
+    /**
+     * Review after 0.65: the image of a pull request from a branch of the repository is published as :<branch>. A branch named
+     * like a tag of the release images (latest, main, develop, 1.2.0, 1.2, 1, sha-…) overwrote that image with code no review
+     * had accepted – unsigned, but whoever pulls :latest without cosign got it. Such a branch gets "branch-" in front.
+     */
+    public function test_review_after_065_a_branch_never_overwrites_a_tag_of_the_release_images(): void
+    {
+        $workflow = Yaml::parseFile(base_path('.github/workflows/ci.yml'));
+        $this->assertIsArray($workflow);
+        $jobs = is_array($workflow['jobs'] ?? null) ? $workflow['jobs'] : [];
+        $docker = is_array($jobs['docker'] ?? null) ? $jobs['docker'] : [];
+        $steps = is_array($docker['steps'] ?? null) ? $docker['steps'] : [];
+        $step = collect($steps)->first(fn ($s) => is_array($s) && ($s['id'] ?? null) === 'publish');
+        $this->assertIsArray($step);
+        $script = is_string($step['run'] ?? null) ? $step['run'] : '';
+        $this->assertStringNotContainsString('${{', $script);
+        $tag = function (string $branch, string $event = 'pull_request') use ($script): string {
+            $output = $this->dir.'/output-'.Str::random(6);
+            $process = new Process(['bash', '-e', '-c', $script], $this->dir, ['HEAD_REF' => $branch, 'OWN_PR' => 'true',
+                'GITHUB_EVENT_NAME' => $event, 'GITHUB_OUTPUT' => $output, 'PATH' => (string) getenv('PATH')]);
+            $this->assertSame(0, $process->run(), $process->getErrorOutput());
+            preg_match('/^branch=(.*)$/m', (string) file_get_contents($output), $m);
+
+            return $m[1] ?? '';
+        };
+        foreach (['latest', 'Latest', 'main', 'develop', '0.65.0', '0.65', '1', '1.0.0-rc.1', 'v1.2.0', 'sha-1c8bdb2'] as $reserved) {
+            $this->assertSame('branch-'.$reserved, $tag($reserved), $reserved);
+        }
+        foreach (['feature/0.66-package-14' => 'feature-0.66-package-14', 'issue-12-login' => 'issue-12-login', 'latest-fix' => 'latest-fix',
+            '1-fix' => '1-fix', 'release-0.65.0' => 'release-0.65.0'] as $branch => $expected) {
+            $this->assertSame($expected, $tag($branch), $branch);
+        }
+    }
 }

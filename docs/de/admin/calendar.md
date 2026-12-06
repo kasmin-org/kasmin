@@ -323,6 +323,18 @@ keine Adresse:
             → Protokoll: event.reinstated {status: open}
   ```
 
+  **Der gewählte Status bleibt** (Prüfung nach 0.65, ab 0.65.1). Der Status nach Termin ([Veranstaltungen planen → Status
+  nach Termin](event-planning.md#status-nach-termin)) lässt abgesagte Veranstaltungen in Ruhe; die Termine, die während der
+  Absage vergangen sind, wirken danach nicht mehr. Bis 0.65.0 taten sie es beim nächsten Lauf des Cron-Jobs: Eine Veranstaltung,
+  am 10. März abgesagt und am 15. April mit *Angekündigt* wieder eingesetzt, stand wenige Minuten später auf *Anmeldung
+  offen*, weil *Anmeldung öffnet* der 1. April war. Termine nach der Aktion wirken wie immer (hier: der Beginn macht sie zu
+  *Läuft*).
+
+  ```text
+  10. März abgesagt │ 1. April „Anmeldung öffnet“ │ 15. April Findet doch statt: Angekündigt │ 17. Juli Beginn
+                    │ (abgesagt: keine Wirkung)    │ bleibt Angekündigt (bis 0.65.0: Offen)    │ → Läuft
+  ```
+
 Über die API: `POST /api/v1/events/{id}/cancel` mit `confirm: true` (seit der Feedback-Runde 02e Pflicht, **BREAKING**),
 `notify` (Standard `true`; `false` schickt nichts) und den Anzahlungen (unten); die Antwort nennt `mails_queued` und
 `letters_queued`. `dry_run: true` antwortet mit den Folgen und ändert nichts, z. B.

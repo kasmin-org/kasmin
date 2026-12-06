@@ -294,18 +294,19 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
         if (($release['draft'] ?? false) || $isDev !== $development || (! $development && ($release['prerelease'] ?? false))) {
             continue;
         }
+        // Package 10: only the files named after the tag (kasmin-<tag>.zip, as the release workflow names them). The signature
+        // must name this file, so a package of another (older) version is never accepted under a newer tag – not even when
+        // somebody uploaded it, with its valid signature, to the newer release.
         $zip = $sha = $sig = null;
+        $package = KASMIN_DOWNLOAD_PREFIX.$tag.'/'.ks_package_name($tag);
         foreach ((array) ($release['assets'] ?? []) as $asset) {
-            $name = (string) ($asset['name'] ?? '');
-            if (! str_starts_with((string) ($asset['browser_download_url'] ?? ''), KASMIN_DOWNLOAD_PREFIX.$tag.'/')) {
-                continue;
-            }
-            if (str_ends_with($name, '.zip')) {
-                $zip = (string) $asset['browser_download_url'];
-            } elseif (str_ends_with($name, '.zip.sha256')) {
-                $sha = (string) $asset['browser_download_url'];
-            } elseif (str_ends_with($name, '.zip.minisig')) {
-                $sig = (string) $asset['browser_download_url']; // package 10
+            $url = (string) ($asset['browser_download_url'] ?? '');
+            if ($url === $package) {
+                $zip = $url;
+            } elseif ($url === $package.'.sha256') {
+                $sha = $url;
+            } elseif ($url === $package.'.minisig') {
+                $sig = $url;
             }
         }
         $list[] = [
@@ -320,6 +321,12 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
     }
 
     return $development ? $list : array_slice($list, 0, KASMIN_MAX_RELEASES);
+}
+
+/** Package 10: the file name of the package of the release $tag – the name its signature must give ("file:<name>"). */
+function ks_package_name(string $tag): string
+{
+    return 'kasmin-'.$tag.'.zip';
 }
 
 /** @return list<array{label: string, ok: bool}> */
@@ -1625,7 +1632,7 @@ if (PHP_SAPI === 'cli') {
                 throw new RuntimeException('Release not found: '.($wanted ?: 'latest'));
             }
             [$source, $sha, $signature] = [$release['zip'], $release['sha'], $release['sig']];
-            $name = basename((string) parse_url($release['zip'], PHP_URL_PATH));
+            $name = ks_package_name($release['tag']);
             $allowUnsigned = isset($o['allow-unsigned']) && ks_unsigned_allowed($release['tag']);
         }
         if (KASMIN_RELEASE_KEYS !== [] && $signature === null) {
@@ -1765,7 +1772,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
             $mailTest = $mail === null ? null : (empty($_POST['mail_skip_test']) ? 'passed' : 'skipped');
             // Package 10: a release without a signature only after the warning in the form, and only one from before the signatures.
             $token = ks_install($release['zip'], $release['sha'], $target, $db, $appUrl, $mail, $mailTest === 'passed', [basename(__FILE__)], $address,
-                $release['sig'], basename((string) parse_url($release['zip'], PHP_URL_PATH)), ! empty($_POST['allow_unsigned']) && ks_unsigned_allowed($release['tag']));
+                $release['sig'], ks_package_name($release['tag']), ! empty($_POST['allow_unsigned']) && ks_unsigned_allowed($release['tag']));
             // 02f: the script and its code file go (the .htaccess of Kasmin no longer lets anybody call them anyway), and so does
             // the session of the script; the token goes to /install in a POST request, never in an address.
             $left = ks_cleanup(__DIR__, __FILE__);

@@ -652,6 +652,24 @@ class SetupScriptTest extends TestCase
         $this->assertSame($prefix.'v1.2.0/kasmin-v1.2.0.zip.minisig', \ks_pick_release($list, '')['sig'] ?? null);
     }
 
+    /**
+     * Review of package 10: the signature names the file, so the set-up script must take the file name from the tag, not
+     * from the asset. A package of an older version, uploaded with its valid signature to a newer release, is no package of
+     * that release (a rollback to a version with known holes).
+     */
+    public function test_package_10_a_release_only_offers_the_package_named_after_its_tag(): void
+    {
+        $prefix = 'https://github.com/kasmin-org/kasmin/releases/download/';
+        $old = fn (string $suffix) => ['name' => 'kasmin-v1.2.0.zip'.$suffix, 'browser_download_url' => $prefix.'v1.3.0/kasmin-v1.2.0.zip'.$suffix];
+        $list = \ks_release_list(false, fn (string $url) => (string) json_encode([
+            ['tag_name' => 'v1.3.0', 'html_url' => '', 'published_at' => '2027-01-02T00:00:00Z', 'assets' => [$old(''), $old('.sha256'), $old('.minisig')]],
+        ]));
+        $this->assertSame([['zip' => null, 'sha' => null, 'sig' => null]], array_map(fn ($r) => array_intersect_key($r, ['zip' => 1, 'sha' => 1, 'sig' => 1]), $list));
+        $this->assertNull(\ks_pick_release($list, 'v1.3.0'));
+        $this->assertSame('kasmin-v1.3.0.zip', \ks_package_name('v1.3.0'));
+        $this->assertSame('kasmin-dev-develop.zip', \ks_package_name('dev-develop'));
+    }
+
     public function test_package_10_without_a_public_key_the_checksum_decides_as_before(): void
     {
         $this->assertSame([], \KASMIN_RELEASE_KEYS, 'the coordinator sets the first key (docs/development/signing.md)');

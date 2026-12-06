@@ -229,11 +229,14 @@ An approved claim that is **not paid out yet** – approved by mistake, on the w
 receipt – is corrected with **Cancel approval** in its row (package 08, BH4):
 
 - the expense is booked the other way round **today** (*Expenses to pay back* of the person / the expense account, in the cost
-  centre of the approval; today needs an open period);
+  centre the line is on now – that of the approval, or the one its series moved it to since, PR2/73B; a line approved by hand on
+  the cost centre the series moves to later was not moved and is taken back there; a deposit moved into the result since its
+  event began is followed there, e.g. approved in 2027 on A, in the result of 2028 on A, moved by the series onto B: taken back on
+  B; today needs an open period);
 - the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it. A claim **with an
   event** forgets the cost centre of the first approval (package 12c, 78B): the new approval follows the series of the event as it
   is now – e.g. the series got its own cost centre since ([A series that gets a cost centre later](accounting.md#a-series-that-gets-a-cost-centre-later)).
-  The account stays; a claim without an event keeps its cost centre;
+  The account stays; a claim without an event, or of an event whose series has no cost centre, keeps its cost centre;
 - a reason is optional and goes into the audit log (`expense_claim.approval_cancelled` with the number of the booking);
 - the person gets a **short mail** (package 12c, 74B), as for the approval – *Your expense claim is being checked again*: "The
   approval of your expense claim of 02/07/2027 over 61.70 (Craft material) has been taken back. The claim is being checked again;

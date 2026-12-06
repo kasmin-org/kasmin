@@ -246,13 +246,16 @@ der erst nach der Eröffnung eingereicht wird, wird wie üblich gebucht, am Tag 
 Eine freigegebene Auslage, die **noch nicht ausbezahlt** ist – irrtümlich freigegeben, auf das falsche Konto oder die falsche
 Kostenstelle, oder zweimal für denselben Beleg –, korrigiert **Freigabe stornieren** in ihrer Zeile (Paket 08, BH4):
 
-- der Aufwand wird **heute** in die Gegenrichtung gebucht (*Offene Auslagen* der Person an das Aufwandskonto, in der Kostenstelle der
-  Freigabe; heute braucht eine offene Periode);
+- der Aufwand wird **heute** in die Gegenrichtung gebucht (*Offene Auslagen* der Person an das Aufwandskonto, in der Kostenstelle, auf
+  der die Zeile jetzt steht – der der Freigabe oder der, auf die ihre Reihe sie inzwischen umgebucht hat, PR2/73B; eine Zeile, die von
+  Hand auf die Kostenstelle freigegeben wurde, auf die die Reihe später umbucht, wurde nicht umgebucht und wird dort storniert; eine
+  Anzahlung, die seit Beginn ihrer Veranstaltung im Ergebnis steht, wird dorthin verfolgt, z. B. 2027 auf A freigegeben, im Ergebnis
+  2028 auf A, von der Reihe auf B umgebucht: auf B storniert; heute braucht eine offene Periode);
 - die Auslage ist wieder **eingereicht**: neu freigeben – auch auf ein anderes Konto, eine andere Kostenstelle oder einen anderen Tag –
   oder ablehnen. Eine Auslage **mit Veranstaltung** vergisst die Kostenstelle der ersten Freigabe (Paket 12c, 78B): Die neue Freigabe
   folgt der Reihe der Veranstaltung, wie sie jetzt ist – z. B. hat die Reihe inzwischen eine eigene Kostenstelle bekommen
   ([Eine Reihe bekommt später eine Kostenstelle](accounting.md#eine-reihe-bekommt-später-eine-kostenstelle)). Das Konto bleibt; eine
-  Auslage ohne Veranstaltung behält ihre Kostenstelle;
+  Auslage ohne Veranstaltung oder zu einer Veranstaltung, deren Reihe keine Kostenstelle hat, behält ihre Kostenstelle;
 - ein Grund ist optional und kommt ins Protokoll (`expense_claim.approval_cancelled` mit der Nummer der Buchung);
 - die Person bekommt eine **kurze Mail** (Paket 12c, 74B), wie bei der Freigabe – *Ihre Auslage wird noch einmal geprüft*: „Die
   Freigabe Ihrer Auslage vom 02.07.2027 über 61,70 (Bastelmaterial) wurde zurückgenommen. Die Auslage wird noch einmal geprüft; Sie

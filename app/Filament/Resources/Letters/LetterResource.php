@@ -196,6 +196,9 @@ class LetterResource extends Resource
         $file = $job->file;
         if ($job->status === 'done' && $file !== null) {
             self::skippedNotice($job); // marked as printed with the button next to the job (0.46.1), not by the download
+            // 91B (review before 0.65): done within the click and downloaded at once – logged like the download of the job later.
+            Audit::record($job->kind === 'labels' ? 'labels.pdf_downloaded' : 'letters.pdf_downloaded', null, null, ['job' => $job->id,
+                'pages' => $job->stats['pages'] ?? null, 'channel' => 'admin']);
 
             return Storage::disk('local')->download($file, PrintJobs::fileName($job), ['Content-Type' => 'application/pdf']);
         }

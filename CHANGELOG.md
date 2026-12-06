@@ -83,6 +83,11 @@ Security, installation, audit log and documentation (package 13).
   – without the secret, while no public key is in the code. It now removes them before signing
   ([signing.md](docs/development/signing.md#only-stable-releases-are-signed-97b-since-065)).
 
+- **Admin interface: the letters PDF downloaded with the click that made its last block was not logged (91B).** A selection
+  of more than 40 letters goes to the background; the click that finishes it downloads the file at once – without the audit
+  entry the later download of the job writes. It now writes `letters.pdf_downloaded` / `labels.pdf_downloaded` with `channel`
+  `admin` as well ([api.md](docs/admin/api.md#files-over-mcp-package-05)).
+
 ### Documentation
 
 - **New section "Data migration and import" / "Datenmigration / Import" (Felix, 06.12.2026).** `docs/data-migration/` (de/en)

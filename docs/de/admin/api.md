@@ -1194,7 +1194,7 @@ für jeden Weg, nicht nur für Tokens:
 | *Rechnungsarchiv → PDF* | `invoice_archive.downloaded` (wie bisher) | Nummer |
 | ein Dokument einer Veranstaltung, von jemandem, der die Veranstaltung in der Verwaltung hat | `event.document_downloaded` | Veranstaltung, Titel |
 | *Zu drucken → PDF herunterladen* (bis 40 Briefe sofort) | `letters.pdf_downloaded` | Zahl der Briefe, Teil 1 |
-| das PDF der Briefe oder Etiketten aus dem Hintergrund | `letters.pdf_downloaded` / `labels.pdf_downloaded` | Auftrag, Seiten |
+| das PDF der Briefe oder Etiketten aus dem Hintergrund – aus der Liste der Aufträge oder sofort mit dem Klick, der seinen letzten Block machte | `letters.pdf_downloaded` / `labels.pdf_downloaded` | Auftrag, Seiten |
 | Adressetiketten sofort (Briefe, eine Gruppe, Personen) | `labels.printed` (wie bisher) | Zahl der Adressen, Format |
 
 ```text

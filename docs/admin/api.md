@@ -1149,7 +1149,7 @@ for every way, not only for tokens:
 | *Invoice archive → PDF* | `invoice_archive.downloaded` (as before) | number |
 | a document of an event, by somebody who has the event in the administration | `event.document_downloaded` | event, title |
 | *To print → Download PDF* (up to 40 letters at once) | `letters.pdf_downloaded` | number of letters, part 1 |
-| the PDF of letters or labels from the background | `letters.pdf_downloaded` / `labels.pdf_downloaded` | job, pages |
+| the PDF of letters or labels from the background – from the list of jobs, or at once with the click that made its last block | `letters.pdf_downloaded` / `labels.pdf_downloaded` | job, pages |
 | address labels at once (letters, a group, people) | `labels.printed` (as before) | number of addresses, layout |
 
 ```text

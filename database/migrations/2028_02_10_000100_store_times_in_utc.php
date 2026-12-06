@@ -36,6 +36,13 @@ return new class extends Migration
 
     private const int CHUNK = 5000;
 
+    /**
+     * Each block is its own transaction, also on SQLite (where Laravel would otherwise run the whole migration in one): the
+     * progress and the highest ids of the first run stay when the run breaks off, and a long conversion does not hold the
+     * write lock of the whole database.
+     */
+    public $withinTransaction = false;
+
     /** The time zone of the sessions before (tests): null is the one of the server. */
     public ?string $legacySessionZone = null;
 

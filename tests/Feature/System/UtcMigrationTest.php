@@ -160,6 +160,15 @@ class UtcMigrationTest extends TestCase
         $this->assertSame('2027-01-05 18:00:00', $this->value('events', $ids['event'], 'starts_at'));
     }
 
+    public function test_the_progress_of_a_run_is_kept_also_on_sqlite(): void
+    {
+        // Laravel runs a migration in one transaction where the database can (SQLite): a run that broke off would forget the
+        // highest ids of its first run and move the rows written since. Each block commits on its own instead.
+        $migration = require database_path('migrations/'.self::MIGRATION.'.php');
+        $this->assertInstanceOf(Migration::class, $migration);
+        $this->assertFalse($migration->withinTransaction);
+    }
+
     public function test_without_a_time_zone_nothing_moves(): void
     {
         $ids = $this->legacy(null);

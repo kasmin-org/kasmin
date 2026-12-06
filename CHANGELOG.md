@@ -69,7 +69,8 @@ zone of the settings, which can now be changed at any time.
   date filter of the audit log page takes local days. That filter and the filter "Overdue" of the invoices did nothing
   before: the list showed every entry.
 - **The UTC conversion does not move rows written after its first run** – a broken-off update (time limit of the hoster)
-  waits while cron jobs and logins of the new version already write times in UTC.
+  waits while cron jobs and logins of the new version already write times in UTC. On SQLite each block of the conversion is
+  now its own transaction as well: Laravel ran the whole migration in one, so a run that broke off forgot its progress.
 - **Bookings and balances after local midnight take the local day.** A reversal of a booking in a closed period was dated
   with the day in UTC (from 00:00 to 01:00/02:00 in Vienna still the day before – on 1 January in the closed old year, so it
   was refused), the refund deadline of an instalment counted the day in UTC, and the balances "today" (money accounts, funds,

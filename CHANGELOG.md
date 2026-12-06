@@ -41,6 +41,12 @@ Security, installation, audit log and documentation (package 13).
   put into the mail queue and sent by the cron job with its next run (usually within 1–5 minutes)
   ([login.md](docs/admin/login.md#confirmed-addresses)).
 
+### Documentation
+
+- **"Year since birth": the different ranges are marked clearly (89A).** Without a birth date the portal and the admin
+  interface offer the last 100 years, the REST API and MCP accept every year from 1900 (old data of an import) – now a box with
+  a table and an example in [forms.md](docs/admin/forms.md#year-since-birth).
+
 ## [0.64.1] - 2026-12-06
 
 ### Fixed

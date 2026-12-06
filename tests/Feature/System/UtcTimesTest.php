@@ -13,6 +13,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
+use App\Support\Auth\Logins;
 use App\Support\Finance\Billing;
 use App\Support\Install\Defaults;
 use App\Support\LocalTime;
@@ -206,5 +207,26 @@ class UtcTimesTest extends TestCase
         $this->assertTrue(app(Billing::class)->refunded($event, $installment, new Participation));
         $this->travelTo(Carbon::parse('2027-07-01 22:30:00', 'UTC'));
         $this->assertFalse(app(Billing::class)->refunded($event, $installment, new Participation));
+    }
+
+    public function test_today_in_validation_and_ages_is_the_local_day(): void
+    {
+        // 01:00 on 2 August in Auckland is still 1 August in UTC.
+        $this->zone('Pacific/Auckland');
+        app(Defaults::class)->install('en');
+        $this->travelTo(Carbon::parse('2027-08-01 13:00:00', 'UTC'));
+        $this->assertSame('2027-08-02', LocalTime::today()->toDateString());
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $token = ApiToken::issue(self::loginAddress($person->id, 'owner@example.org'), 'test', ['finance:write'])['plain'];
+        $claim = ['person' => $person->public_id, 'amount' => 12.5, 'purpose' => 'Train ticket'];
+
+        // A receipt of today is not "after today"; one of tomorrow is.
+        $this->withToken($token)->postJson('/api/v1/expense-claims', $claim + ['date' => '2027-08-02'])->assertJsonMissingValidationErrors('date');
+        $this->withToken($token)->postJson('/api/v1/expense-claims', $claim + ['date' => '2027-08-03'])->assertJsonValidationErrors('date');
+
+        // Whoever turns 14 on the local day may log in from local midnight on.
+        Settings::set('min_login_age', '14');
+        $this->assertSame('2013-08-02', Logins::cutoff());
     }
 }

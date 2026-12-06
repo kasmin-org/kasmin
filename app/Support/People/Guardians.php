@@ -58,7 +58,7 @@ class Guardians
         if (! Children::used()) {
             return 0;
         }
-        $limit = now()->subYears(Settings::int('guardian_until_age'))->toDateString();
+        $limit = LocalTime::today()->subYears(Settings::int('guardian_until_age'))->toDateString();
         $ended = 0;
         foreach (Person::query()->whereNull('anonymised_at')->whereDate('birth_date', '<=', $limit)->whereHas('guardians')->with('guardians')->get() as $person) {
             $guardians = $person->guardians;

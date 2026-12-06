@@ -13,6 +13,7 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Api\Amount;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Iban;
+use App\Support\LocalTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -45,7 +46,7 @@ class ExpensesController extends ApiController
     {
         $this->scope('finance:write');
         $data = $request->validate([
-            'person' => ['required', 'string', 'max:40'], 'date' => ['required', 'date', 'before_or_equal:today'],
+            'person' => ['required', 'string', 'max:40'], 'date' => ['required', 'date', 'before_or_equal:'.LocalTime::today()->toDateString()],
             'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000'], 'purpose' => ['required', 'string', 'max:250'],
             'flat_rate' => ['prohibited'], 'quantity' => ['prohibited'],
             'account' => ['nullable', 'integer'], 'cost_center' => ['nullable', 'integer'], 'event' => ['nullable', 'string', 'max:40'], 'advance' => ['nullable', 'integer'],

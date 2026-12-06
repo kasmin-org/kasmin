@@ -6,6 +6,7 @@ use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Support\Api\Amount;
+use App\Support\LocalTime;
 use App\Support\People\Memberships;
 use App\Support\Records\Records;
 use Illuminate\Http\JsonResponse;
@@ -40,7 +41,7 @@ class MembershipsController extends ApiController
         $model = $this->person($person);
         $data = $request->validate([
             'type' => ['required'], 'starts_on' => ['sometimes', 'date'],
-            'ends_on' => ['sometimes', 'nullable', 'date', 'after_or_equal:'.($request->input('starts_on') ? 'starts_on' : 'today')],
+            'ends_on' => ['sometimes', 'nullable', 'date', 'after_or_equal:'.($request->input('starts_on') ? 'starts_on' : LocalTime::today()->toDateString())],
             'joining_fee' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'joining_fee_installments' => ['sometimes', 'integer', 'min:1', 'max:20'],
         ]);
         $type = Records::require(MembershipType::query(), $data['type'], 'type');

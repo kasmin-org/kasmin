@@ -74,6 +74,12 @@ zone of the settings, which can now be changed at any time.
   with the day in UTC (from 00:00 to 01:00/02:00 in Vienna still the day before – on 1 January in the closed old year, so it
   was refused), the refund deadline of an instalment counted the day in UTC, and the balances "today" (money accounts, funds,
   accounts), the current period of the reports and the latest day of a payout did the same.
+- **"Today" in the checks of forms and the API is the local day.** The rules "not after today" (receipts of expense claims
+  in the portal and via REST/MCP, refunds, flat rates), "after today" (offers, new season) and "before today" (birthdays) and
+  the minimum age for logins, the end of guardianships at the configured age, the age filter of the people list and the
+  retention of invoices used the day in UTC: east of UTC a receipt of today was refused after local midnight, west of UTC one
+  of tomorrow was taken. Weekly digests go out on the local Monday; the mail about a new administrator login names the local
+  time and time zone instead of UTC.
 - **While an upgrade waits, the cron job runs only the release check and the automatic update.** Files of a new version
   uploaded by hand (or an update that broke off) let mails, reminders, automations and the other tasks write with the new code
   into the database of the old version: times in UTC into existing rows that the UTC conversion then moved by the offset once

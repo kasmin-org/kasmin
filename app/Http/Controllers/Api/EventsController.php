@@ -357,7 +357,7 @@ class EventsController extends ApiController
         $model = $this->event($event);
         $data = $request->validate([
             'person' => ['required', 'string'], 'role' => ['required', 'max:100'],
-            'until' => ['required', 'date', 'after_or_equal:today'], 'reason' => ['required', 'string', 'max:250'],
+            'until' => ['required', 'date', 'after_or_equal:'.LocalTime::today()->toDateString()], 'reason' => ['required', 'string', 'max:250'],
         ]);
         $offered = app(Offers::class)->offer($model, $this->person($data['person']), EventRole::requireIn($model, $data['role'])->role_key, Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), $data['reason']);
         if ($offered === null) {

@@ -219,7 +219,7 @@ class Privacy
         IncomingMail::query()->where('person_id', $person->id)->delete();
 
         // Invoices after the retention period: no name, address or bank data any more.
-        $limit = now()->subYears((int) Settings::get('retention_invoice_years', '7'))->toDateString();
+        $limit = LocalTime::today()->subYears((int) Settings::get('retention_invoice_years', '7'))->toDateString();
         $old = Invoice::query()->where('issued_on', '<', $limit);
         $paid = (clone $old)->where('payer_id', $person->id)->pluck('id');
         Invoice::query()->whereIn('id', $paid)->update(['payer_name' => $anonymous, 'payer_address' => null]);

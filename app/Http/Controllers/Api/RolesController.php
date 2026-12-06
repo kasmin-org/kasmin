@@ -56,7 +56,7 @@ class RolesController extends ApiController
         $model = $this->person($person);
         $data = $request->validate([
             'role' => ['required'], 'event' => ['sometimes', 'nullable', 'string'],
-            'starts_on' => ['sometimes', 'nullable', 'date'], 'ends_on' => ['sometimes', 'nullable', 'date', 'after_or_equal:'.($request->input('starts_on') ? 'starts_on' : 'today')],
+            'starts_on' => ['sometimes', 'nullable', 'date'], 'ends_on' => ['sometimes', 'nullable', 'date', 'after_or_equal:'.($request->input('starts_on') ? 'starts_on' : LocalTime::today()->toDateString())],
         ]);
         $role = Records::require(Role::query(), $data['role'], 'role');
         $this->notAdministrator($role);

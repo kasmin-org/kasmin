@@ -3,10 +3,10 @@
 namespace App\Support\Auth;
 
 use App\Models\Person;
+use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\System\SystemNotifications;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -27,7 +27,7 @@ class AdminLoginNotice
             $locale = $admin->locale;
             $rows = [
                 'who' => $person->fullName().' ('.$person->loginEmail().')',
-                'when' => Carbon::now()->settings(['locale' => $locale])->isoFormat('LLLL').' ('.now()->getTimezone()->getName().')',
+                'when' => LocalTime::now()->settings(['locale' => $locale])->isoFormat('LLLL').' ('.LocalTime::timezone().')',
                 'method' => __('auth_link.methods.'.$method, [], $locale),
                 'ip' => (string) $request->ip(),
                 'browser' => Str::limit((string) $request->userAgent(), 200),

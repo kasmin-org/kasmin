@@ -244,7 +244,7 @@ class FinanceController extends ApiController
         $this->scope('finance:write');
         ApiContext::requireMoneyRelease('marking a refund as done');
         $model = Refund::query()->findOrFail($refund);
-        $data = $request->validate(['date' => ['required', 'date', 'before_or_equal:today']]);
+        $data = $request->validate(['date' => ['required', 'date', 'before_or_equal:'.LocalTime::today()->toDateString()]]);
         abort_unless($model->status === 'proposed', 422, 'Only a proposed refund can be marked as done.');
         try {
             app(Credits::class)->markRefunded($model, Carbon::parse((string) $data['date']));

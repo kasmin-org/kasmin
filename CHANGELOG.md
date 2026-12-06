@@ -6,6 +6,17 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **Restoring a backup from before 0.64 kept its times only on a database server in UTC (review after 0.64.0).** The old
+  versions read `TIMESTAMP` columns in the time zone of the server; the restore wrote them back in UTC, and the update to UTC
+  then read them in the zone of the server again – on a server not in UTC (e.g. `SYSTEM` = Europe/Berlin at a hoster, or a
+  database container with `TZ`) every login link, offer, registration date and time stamp ended up off by the offset of the
+  server. The restore now writes a backup of an older version (its first line shows the local time of the settings) in the
+  time zone of the server, and a backup that still has `TIMESTAMP` columns (the one `kasmin:upgrade` makes just before the
+  change) says `SET time_zone='+00:00'`, so that `mysql` and phpMyAdmin keep its times as well
+  ([system.md](docs/admin/system.md#the-change-to-utc-update-to-package-11)).
+
 ## [0.64.0] - 2026-12-06
 
 <!-- package 11 utc -->

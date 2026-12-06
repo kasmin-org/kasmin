@@ -17,6 +17,7 @@ class RestoreAllowListTest extends TestCase
             'SET NAMES utf8mb4;',
             'SET FOREIGN_KEY_CHECKS=0;',
             "SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';",
+            "SET time_zone='+00:00';", // 0.64.2: a backup with TIMESTAMP columns says it was read in UTC
             'DROP TABLE IF EXISTS `people`;',
             "CREATE TABLE `people` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `first_name` varchar(255) NOT NULL COMMENT 'SELECT; DROP',\n  `data` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`data`)),\n  `created_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `people_family_id_foreign` (`family_id`),\n  CONSTRAINT `people_family_id_foreign` FOREIGN KEY (`family_id`) REFERENCES `families` (`id`) ON DELETE SET NULL\n) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
             'CREATE TABLE `legacy` (`id` int NOT NULL) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;',
@@ -46,6 +47,8 @@ class RestoreAllowListTest extends TestCase
             'DROP TABLE `people`;',
             'SET GLOBAL general_log = 1;',
             "SET @x = 'y';",
+            "SET time_zone='+03:00';",
+            "SET time_zone='+00:00', GLOBAL general_log = 1;",
             'CREATE USER `x`;',
             'CREATE PROCEDURE `p`() SELECT 1;',
             'LOAD DATA INFILE "/etc/passwd" INTO TABLE `people`;',

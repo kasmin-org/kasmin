@@ -259,11 +259,12 @@ Copies made before 0.46.2 (100,000 rounds, no check) are still opened by Kasmin;
 server or upload a file (`.sql.gz`, or an encrypted `.enc` with its passphrase), type the word shown and confirm. Kasmin checks that the
 file is a complete backup of the same kind of database, saves the current state as a backup named `before-restore`, replaces everything in
 the database and asks everybody to log in again. If the backup is older than the installed version, the upgrade notice appears and an
-administrator starts the upgrade as usual. Uploaded files and the `.env` file with the `APP_KEY` are not part of a backup: restoring on
+administrator starts the upgrade as usual. A backup from before 0.64 keeps its times also on a database server that does not
+run in UTC (since 0.64.2, see [the change to UTC](system.md#the-change-to-utc-update-to-package-11)). Uploaded files and the `.env` file with the `APP_KEY` are not part of a backup: restoring on
 another server needs the same key, otherwise encrypted data such as safety sheets cannot be read.
 
 **Only what a backup of Kasmin contains (since 0.46.2).** Before anything is changed, Kasmin reads the whole file and checks
-every statement against the list of what its backups consist of: `SET NAMES`, `SET FOREIGN_KEY_CHECKS`, `SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO'`,
+every statement against the list of what its backups consist of: `SET NAMES`, `SET FOREIGN_KEY_CHECKS`, `SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO'`, `SET time_zone='+00:00'` (since 0.64.2),
 `DROP TABLE IF EXISTS`, `CREATE TABLE` (InnoDB, MyISAM or Aria, named once – without `SELECT`, folders or connections to other servers) and
 `INSERT INTO` with plain values. Anything else – `GRANT`, `CREATE TRIGGER`, `SELECT … INTO OUTFILE`, a table that reads files
 of the server – stops the restore with *This is not a backup of Kasmin: statement 7 ("GRANT ALL …") is not one Kasmin writes.

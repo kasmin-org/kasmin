@@ -105,6 +105,23 @@ Europe/Vienna nach UTC umgerechnet*).
 - Nicht umgerechnet: Daten sowie Zeiten in Texten oder JSON (sie tragen ihren Versatz oder bleiben Ortszeiten). Zeiten, die
   frühere Migrationen desselben Updates geschrieben haben, können um den Versatz abweichen (einige Zeilen der Einstellungen).
 - Ohne Zeitzone in den Einstellungen (UTC) verschiebt sich nichts.
+- **Sicherungen von vor der Umstellung** (ab 0.64.2): Eine Sicherung einer älteren Version lässt sich wie gewohnt
+  wiederherstellen (*Sicherung wiederherstellen*); das folgende Upgrade rechnet sie um. Ihre `TIMESTAMP`-Spalten werden in der
+  Zeitzone des Servers zurückgeschrieben, in der die alte Version sie las und in der das Update sie wieder liest – 0.64.0 und
+  0.64.1 schrieben sie in UTC, sodass auf einem Server, der nicht in UTC läuft, jede Zeit um den Versatz des Servers daneben
+  lag (2 Stunden in mitteleuropäischer Sommerzeit). Kasmin erkennt eine solche Sicherung an ihrer ersten Zeile, die die
+  Ortszeit der Einstellungen zeigt (`… 2027-08-01T12:00:00+02:00`); eine Sicherung ab 0.64 zeigt UTC (`+00:00`). War die
+  Zeitzone der Einstellungen zur Zeit der Sicherung gerade UTC (z. B. `Europe/London` im Winter), gilt eine alte Sicherung als
+  eine von 0.64 – auf einem Datenbankserver in UTC (z. B. Docker) macht das keinen Unterschied.
+
+  ```
+  Sicherung von 0.63 (Server +02:00)   wiederhergestellt von 0.64.0   ab 0.64.2
+  expires_at 12:00 (Ortszeit)          12:00 als UTC gelesen          12:00 in der Zone des Servers
+  nach dem Update                      12:00 UTC = 14:00 Ortszeit     10:00 UTC = 12:00 Ortszeit
+  ```
+
+- Eine Sicherung, die noch `TIMESTAMP`-Spalten hat (von `kasmin:upgrade` direkt vor der Umstellung), beginnt ab 0.64.2 mit
+  `SET time_zone='+00:00';`, damit auch das Wiederherstellen mit `mysql` oder phpMyAdmin ihre Zeiten behält.
 
 ## Systemstatus
 

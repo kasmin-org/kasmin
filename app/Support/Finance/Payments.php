@@ -424,9 +424,6 @@ class Payments
         return count($amounts) > 1 && array_sum($amounts) === $payment->amount_cents ? $amounts : null;
     }
 
-    /** Whether the IBAN of the organisation is a Swiss QR-IBAN (its payments name the QR reference). */
-    private ?bool $qrIban = null;
-
     /** @var array{0: string, 1: string, 2: string}|null the reference of the last payment looked at, as text and compact */
     private ?array $haystacks = null;
 
@@ -439,8 +436,9 @@ class Payments
         }
         [, $text, $compact] = $this->haystacks;
         // Package 20: a Swiss QR-bill to a QR-IBAN carries the 27-digit QR reference made from the invoice instead of the RF one.
-        $this->qrIban ??= SwissQr::isQrIban((string) Settings::get('organisation_iban'));
-        foreach (array_filter([$invoice->reference, $invoice->number, $this->qrIban ? SwissQr::qrReference($invoice) : null]) as $value) {
+        // Follow-up N1 (194B): always looked for, also after the IBAN changed – invoices sent with the old QR-IBAN are still paid
+        // with their QR reference (27 digits with a check digit, as a whole word: a wrong match is practically impossible).
+        foreach (array_filter([$invoice->reference, $invoice->number, SwissQr::qrReference($invoice)]) as $value) {
             $value = Str::upper(str_replace(' ', '', $value));
             // A number that is not in the reference at all (the usual case) needs no pattern; spaces are left out of both.
             if ($value === '' || ! str_contains($compact, $value)) {

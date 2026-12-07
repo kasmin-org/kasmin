@@ -406,6 +406,35 @@ class DocumentTemplatesTest extends TestCase
         [$found, $certain] = app(Payments::class)->match($payment);
         $this->assertTrue($invoice->is($found));
         $this->assertTrue($certain);
+        // N1 (194B): also after the IBAN changed – the invoice was sent with the old QR-IBAN; also in blocks as printed.
+        Settings::set('organisation_iban', 'CH9300762011623852957');
+        $grouped = new Payment(['amount_cents' => $invoice->openCents(), 'reference' => SwissQr::paymentReference($invoice, 'CH4431999123000889012'), 'paid_on' => '2027-03-02']);
+        foreach ([$payment, $grouped] as $p) {
+            [$found, $certain] = app(Payments::class)->match($p);
+            $this->assertTrue($invoice->is($found));
+            $this->assertTrue($certain);
+        }
+    }
+
+    /** N1 (192B): with a QR-IBAN the QR reference everywhere – invoice details, payment block, {{ invoice.reference }}, portal, REST. */
+    public function test_n1_with_a_qr_iban_the_qr_reference_is_shown_everywhere(): void
+    {
+        Settings::set('organisation_iban', 'CH4431999123000889012');
+        Settings::set('organisation_address', "Club house\nLake road 12a\n8000 Zürich");
+        $invoice = $this->sampleInvoice();
+        $invoice->forceFill(['currency' => 'CHF']);
+        $qr = SwissQr::qrReference($invoice);
+        $shown = substr($qr, 0, 2).' '.implode(' ', str_split(substr($qr, 2), 5));
+        $this->assertSame($shown, SwissQr::paymentReference($invoice));
+        $this->assertSame($shown, DocumentContext::invoice($invoice, false, 'en')['vars']['invoice']['reference'] ?? null);
+        $template = DocumentTemplates::create('CH', 'invoice_swiss_qr');
+        $html = (new DocumentRenderer)->html([[$template, DocumentContext::invoice($invoice, false, 'en')]], 'x');
+        $this->assertStringContainsString(e($shown), $html);
+        $this->assertStringNotContainsString('RF59R1', $html);
+        // Another IBAN: the RF reference, as before.
+        Settings::set('organisation_iban', 'CH9300762011623852957');
+        $this->assertSame('RF59R1', SwissQr::paymentReference($invoice));
+        $this->assertSame('RF59R1', DocumentContext::invoice($invoice, false, 'en')['vars']['invoice']['reference'] ?? null);
     }
 
     public function test_the_standard_templates_are_made_in_the_language_of_the_installation(): void

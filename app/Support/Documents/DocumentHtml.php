@@ -380,7 +380,7 @@ final class DocumentHtml
         }
         // Nobody pays a credit note: since it mirrors its invoice (R5) it has no payment reference.
         if ((string) $invoice->reference !== '' && ! $mirror) {
-            $rows .= '<tr><td>'.e(__('finance.reference')).'</td><td>'.e($invoice->reference).'</td></tr>';
+            $rows .= '<tr><td>'.e(__('finance.reference')).'</td><td>'.e(SwissQr::paymentReference($invoice)).'</td></tr>'; // N1 (192B)
         }
 
         return '<table class="meta">'.$rows.'</table>'."\n";
@@ -448,7 +448,7 @@ final class DocumentHtml
                 $text .= '<table class="meta"><tr><td>'.e(__('finance.recipient')).'</td><td>'.e($org['name']).'</td></tr>'
                     .'<tr><td>IBAN</td><td>'.e(trim(chunk_split($org['iban'], 4, ' '))).'</td></tr>'
                     .($org['bic'] !== '' ? '<tr><td>BIC</td><td>'.e($org['bic']).'</td></tr>' : '')
-                    .'<tr><td>'.e(__('finance.reference')).'</td><td><strong>'.e($invoice->reference).'</strong></td></tr></table>';
+                    .'<tr><td>'.e(__('finance.reference')).'</td><td><strong>'.e(SwissQr::paymentReference($invoice, $org['iban'])).'</strong></td></tr></table>';
             }
             $qr = Data::flag($data, 'girocode') && $context['qr'] !== null
                 ? '<td class="r" style="width: 38mm;"><img src="'.$this->src($context['qr']).'" style="width: 34mm;"><br><span class="muted">'.e(__('finance.qr_hint')).'</span></td>' : '';

@@ -203,8 +203,12 @@ Was er braucht (der Editor sagt, was fehlt):
 | Offener Betrag | nur Rechnungen; bezahlte Rechnungen und Gutschriften bekommen keinen Zahlteil |
 
 - **QR-IBAN** (Institutsidentifikation 30000–31999): Der Zahlteil trägt eine **27-stellige QR-Referenz** aus der Rechnung
-  (ihre Id mit Prüfziffer Modulo 10 rekursiv), z. B. `00 00000 00000 00000 00000 00011`. Der Import der Zahlungen erkennt
-  sie und ordnet die Zahlung zu.
+  (ihre Id mit Prüfziffer Modulo 10 rekursiv), z. B. `00 00000 00000 00000 00000 00011`. Eine Bank weist die RF-Referenz bei
+  einer QR-IBAN ab, darum steht bei einer QR-IBAN **überall** diese QR-Referenz (Nachtrag N1, 192B): in den Rechnungsdetails
+  und den Zahlungsinformationen des PDF, im Platzhalter `{{ invoice.reference }}` von Mails und Vorlagen, bei den Rechnungen im
+  Portal, auf der Seite der Rechnung und als `payment_reference` über REST/MCP (`reference` bleibt die gespeicherte
+  RF-Referenz). Der Import der Zahlungen erkennt sie – mit oder ohne Leerzeichen – und ordnet die Zahlung zu, und zwar **immer**:
+  Auch nach einem Wechsel der IBAN werden die mit der alten QR-IBAN verschickten Rechnungen noch erkannt (194B).
 - **Gewöhnliche IBAN**: Der Zahlteil trägt die **RF-Gläubigerreferenz** der Rechnung (z. B. `RF59R516`), wie der GiroCode.
 - Die zahlende Person (*Zahlbar durch*) wird mit strukturierter Adresse gedruckt, wenn die Adresse der Rechnung dieselben
   zwei Zeilen hat; sonst das leere Feld für Name und Adresse – der Zahlteil bleibt gültig. Dasselbe gilt, wenn das Land der

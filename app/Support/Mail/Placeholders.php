@@ -2,6 +2,7 @@
 
 namespace App\Support\Mail;
 
+use App\Support\Documents\SwissQr;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\FormField;
@@ -209,7 +210,7 @@ class Placeholders
             'open' => Invoice::money($invoice->openCents(), $invoice->currency),
             'paid' => Invoice::money($invoice->paid_cents, $invoice->currency),
             'due_on' => $invoice->due_on ? $this->date($invoice->due_on, $locale, $locale === 'de' ? 'd.m.Y' : 'j F Y') : '',
-            'reference' => $invoice->reference,
+            'reference' => SwissQr::paymentReference($invoice), // N1 (192B): with a QR-IBAN the QR reference
             'iban' => trim(chunk_split($iban, 4, ' ')),
             'overdue' => $invoice->isOverdue(),
             'children' => $invoice->lines->pluck('person')->filter()->unique('id')->map(fn (Person $p) => $p->fullName())->implode(', '),

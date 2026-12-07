@@ -658,6 +658,21 @@ Follow-up package N1: answers to the open questions of packages 18–20 (numbers
 - **BREAKING (REST/MCP): an account without a group is refused (171).** `POST /accounting/accounts` (MCP `create_account`) without
   `group` – and a change of the type without one – no longer puts the account into the first group of the type: `422` *The group
   is missing …* with `groups`, the groups of the type (`{id, name}`) to choose from ([api.md](docs/admin/api.md)).
+- **QR-IBAN: the QR reference everywhere (192B).** With a QR-IBAN the invoice details and payment information of the PDF,
+  `{{ invoice.reference }}`, the portal and the page of the invoice show the QR reference of the payment part (in blocks) instead
+  of the RF reference a bank refuses for a QR-IBAN; REST/MCP invoices have it as `payment_reference`
+  ([templates.md](docs/admin/templates.md)).
+- **The bank import always looks for QR references (194B),** also after the IBAN changed – payments of invoices sent with an old
+  QR-IBAN are still matched ([templates.md](docs/admin/templates.md)).
+
+### Fixed (follow-up N1)
+
+- **Origin link of the bookings list: the name read out is the tooltip (183B).** Screen readers read *Open Invoice “R-2027-0012”*
+  instead of only *Invoice* ([accounting.md](docs/admin/accounting.md)).
+- **Flaky tests (184B and the container test).** `SimpleInstallTest` starts the development server of PHP on a port the system
+  gives (no random guess that another process may hold), waits until it accepts connections, starts it again on a new port if it
+  stopped, and shows its output when the page is not as expected. `tests/docker/container.sh` waits for the log of a container
+  that should stop (wrong key, wrong mail encryption) instead of a fixed `sleep`.
 
 ## [0.65.2] - 2026-12-07
 

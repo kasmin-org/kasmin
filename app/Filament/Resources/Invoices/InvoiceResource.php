@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Invoices;
 
+use App\Support\Documents\SwissQr;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Filament\Resources\Invoices\Tables\InvoicesTable;
@@ -76,7 +77,8 @@ class InvoiceResource extends Resource
                 TextEntry::make('number')->label(__('admin.finance.number'))->placeholder(__('finance.status.draft')),
                 TextEntry::make('type')->label(__('admin.finance.type'))->formatStateUsing(fn (string $state) => __('finance.type.'.$state)),
                 TextEntry::make('status')->label(__('admin.event.status'))->badge()->formatStateUsing(fn (string $state) => __('finance.status.'.$state))->color(fn (string $state) => InvoicesTable::statusColor($state)),
-                TextEntry::make('reference')->label(__('finance.reference'))->copyable()->placeholder('–'),
+                TextEntry::make('reference')->label(__('finance.reference'))->copyable()->placeholder('–')
+                    ->state(fn (Invoice $record) => SwissQr::paymentReference($record) ?: null), // N1 (192B): with a QR-IBAN the QR reference
                 TextEntry::make('payer_name')->label(__('admin.finance.payer'))
                     ->helperText(fn (Invoice $record) => $record->organisation_id !== null ? __('organisations.singular').($record->payer_vat_id ? ' · '.__('organisations.vat_id').' '.$record->payer_vat_id : '') : null),
                 TextEntry::make('event.title')->label(__('finance.event'))->placeholder('–'),

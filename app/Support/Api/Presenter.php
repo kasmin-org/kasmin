@@ -2,6 +2,7 @@
 
 namespace App\Support\Api;
 
+use App\Support\Documents\SwissQr;
 use App\Models\Account;
 use App\Models\Automation;
 use App\Models\AutomationRun;
@@ -125,7 +126,7 @@ class Presenter
         $data = [
             'id' => $i->id, 'number' => $i->number, 'type' => $i->type, 'status' => $i->isOverdue() ? 'overdue' : $i->status, 'currency' => $i->currency,
             'total' => $i->total_cents / 100, 'paid' => $i->paid_cents / 100, 'open' => $i->openCents() / 100,
-            'reference' => $i->reference, 'issued_on' => $i->issued_on?->toDateString(), 'due_on' => $i->due_on?->toDateString(),
+            'reference' => $i->reference, 'payment_reference' => SwissQr::paymentReference($i), 'issued_on' => $i->issued_on?->toDateString(), 'due_on' => $i->due_on?->toDateString(),
             'payer' => $i->payer_name, 'event' => $i->event?->public_id, 'installment' => $i->installment_id, 'installment_name' => $i->installmentName(),
             // An invoice to an organisation of the address book (V11): its id, and its VAT number as on the invoice.
             'organisation' => $i->organisation_id, 'payer_vat_id' => $i->payer_vat_id,

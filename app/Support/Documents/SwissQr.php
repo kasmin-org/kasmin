@@ -4,6 +4,7 @@ namespace App\Support\Documents;
 
 use App\Models\Invoice;
 use App\Support\Finance\Iban;
+use App\Support\Settings;
 use Illuminate\Support\Str;
 use Sprain\SwissQrBill\DataGroup\Element\AdditionalInformation;
 use Sprain\SwissQrBill\DataGroup\Element\CreditorInformation;
@@ -64,6 +65,23 @@ final class SwissQr
         $iban = Iban::normalise($iban);
 
         return in_array(substr($iban, 0, 2), self::COUNTRIES, true) && strlen($iban) === 21 && (int) substr($iban, 4, 5) >= 30000 && (int) substr($iban, 4, 5) <= 31999;
+    }
+
+    /**
+     * Follow-up N1 (192B): the reference to pay an invoice with, as it is shown – in the details and the payment block of the PDF,
+     * `{{ invoice.reference }}`, the portal, the admin page and REST (`payment_reference`). With a QR-IBAN of the organisation the
+     * bank accepts only the QR reference (the payment part carries it), so it is shown everywhere, in blocks as on the payment part
+     * (21 00000 00003 13947 14300 09017); otherwise the RF reference of the invoice. Empty for a draft.
+     */
+    public static function paymentReference(Invoice $invoice, ?string $iban = null): string
+    {
+        $reference = (string) $invoice->reference;
+        if ($reference === '' || $invoice->type !== 'invoice' || ! self::isQrIban($iban ?? (string) Settings::get('organisation_iban'))) {
+            return $reference;
+        }
+        $qr = self::qrReference($invoice);
+
+        return substr($qr, 0, 2).' '.trim(chunk_split(substr($qr, 2), 5, ' '));
     }
 
     /** The 27-digit QR reference of an invoice, made from its id (for a QR-IBAN). */

@@ -197,8 +197,12 @@ What it needs (the editor says what is missing):
 | Open amount | invoices only; paid invoices and credit notes get no payment part |
 
 - **QR-IBAN** (institution identification 30000–31999): the payment part carries a **27-digit QR reference** made from
-  the invoice (its id, with the check digit modulo 10 recursive), e.g. `00 00000 00000 00000 00000 00011`. The import of
-  payments recognises it and matches the payment.
+  the invoice (its id, with the check digit modulo 10 recursive), e.g. `00 00000 00000 00000 00000 00011`. A bank refuses
+  the RF reference for a QR-IBAN, so with a QR-IBAN this QR reference is shown **everywhere** (follow-up N1, 192B): the
+  invoice details and the payment information of the PDF, the placeholder `{{ invoice.reference }}` of mails and templates,
+  the invoices in the portal, the page of the invoice and `payment_reference` over REST/MCP (`reference` stays the RF
+  reference the invoice is stored with). The import of payments recognises it – with or without the blanks – and matches the
+  payment, **always**: also after the IBAN was changed, the invoices sent with the old QR-IBAN are still recognised (194B).
 - **Ordinary IBAN**: the payment part carries the **RF creditor reference** of the invoice (e.g. `RF59R516`), as the
   GiroCode does.
 - The debtor (*Payable by*) is printed with a structured address when the address of the invoice has the same two lines;

@@ -170,7 +170,7 @@ final class DocumentContext
             'total' => Invoice::money($invoice->total_cents, $invoice->currency),
             'paid' => Invoice::money(is_numeric($paid = $invoice->getAttribute('paid_cents')) ? (int) $paid : 0, $invoice->currency), // a credit note just made has none yet
             'open' => Invoice::money($invoice->openCents(), $invoice->currency),
-            'reference' => (string) $invoice->reference,
+            'reference' => SwissQr::paymentReference($invoice), // N1 (192B): with a QR-IBAN the QR reference
             'event' => (string) ($invoice->relationLoaded('event') || $invoice->event_id !== null ? $invoice->event?->title : ''),
             'for' => $invoice->id === PHP_INT_MAX ? '' : (string) $invoice->installmentName(),
             'currency' => $invoice->currency,

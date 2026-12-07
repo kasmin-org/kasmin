@@ -613,6 +613,9 @@ Templates of invoices and letters with a block editor and a live preview of the 
   logo of 1 MB, 40 letters and their invoices made 115 MB of HTML and stopped with *Allowed memory size exhausted* on a web
   host. Each image of a PDF is now written once to a temporary folder, the only one DomPDF may read (chroot); measured
   61 MB peak and 7 s, a new test in the web host job ([templates.md](docs/admin/templates.md)).
+- **CI red after package 20:** the changes of templates (`DocumentTemplate.created/updated/deleted`) had no category of the
+  audit log – they belong to *Finance and accounting* now ([privacy.md](docs/admin/privacy.md)); the check of unescaped Blade
+  output still listed the removed view `pdf/letters.blade.php`.
 - **Duplicating a template with a long name failed on MariaDB/MySQL:** the name of the copy (" (copy)", " (2)") is now
   shortened to the 120 characters of the column.
 

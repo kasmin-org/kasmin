@@ -66,7 +66,7 @@ final class AuditCategories
         'Invoice' => 'finance', 'Payment' => 'finance', 'Refund' => 'finance', 'Account' => 'finance', 'AccountGroup' => 'finance', 'Budget' => 'finance', 'CostCenter' => 'finance',
         'AllocationRule' => 'finance', 'Fund' => 'finance', 'Period' => 'finance', 'Advance' => 'finance', 'ExpenseClaim' => 'finance',
         'FixedAsset' => 'finance', 'Supplier' => 'finance', 'Organisation' => 'finance', 'SupplierInvoice' => 'finance', 'SupplierPayment' => 'finance',
-        'OutgoingPayment' => 'finance', 'EventFlatRate' => 'finance',
+        'OutgoingPayment' => 'finance', 'EventFlatRate' => 'finance', 'DocumentTemplate' => 'finance', // package 20: templates of invoices and letters
         'MailAccount' => 'mail', 'MailTemplate' => 'mail', 'Mailing' => 'mail', 'SenderProfile' => 'mail',
         'Automation' => 'automations',
         'Consent' => 'privacy',

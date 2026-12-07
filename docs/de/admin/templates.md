@@ -161,8 +161,10 @@ Kundennr. 4711 · {{ organisation.website }}
   `default`, `trim`; keine Funktionen, keine Methoden, kein Zugriff auf Objekte; höchstens 1 MB je Wert und 10.000
   Schleifendurchläufe, wie bei den [Mailvorlagen](mail.md)). Alles außerhalb der Platzhalter und jeder
   Wert wird **maskiert**: `<b>` wird als `<b>` gedruckt, nicht fett; über eine Vorlage kommt kein HTML, CSS, Skript, Bild
-  oder Link ins PDF. Bilder sind nur das Logo und hochgeladene Bilder, an ihrem Inhalt geprüft und ins PDF eingebettet;
-  DomPDF lädt nichts von Adressen oder Dateien (nur `data:`-URIs). Ein Text, der sich nicht füllen lässt (z. B. weil die
+  oder Link ins PDF. Bilder sind nur das Logo und hochgeladene Bilder, an ihrem Inhalt geprüft und ins PDF eingebettet; ein
+  Bild-Block kann nur ein Bild der Vorlagen nennen (Ordner `document-images`), nie eine andere Datei des Servers;
+  DomPDF lädt nichts von Adressen und keine Dateien außer den Bildern des PDFs, die Kasmin dafür in einen eigenen temporären
+  Ordner schreibt. Ein Text, der sich nicht füllen lässt (z. B. weil die
   Vorlage über die Datenbank geändert wurde), entfällt im PDF einer Familie und steht in den Hinweisen des Editors – die
   Rechnung geht trotzdem hinaus.
 

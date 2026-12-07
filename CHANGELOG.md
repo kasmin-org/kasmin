@@ -589,6 +589,10 @@ Templates of invoices and letters with a block editor and a live preview of the 
 
 ### Fixed (review of package 20)
 
+- **Security: an image block could point to any file of the private disk.** The browser sends the path of a stored image;
+  a changed path (e.g. to a backup in `backups/`) was saved, and the editor then offered that file as a preview with a signed
+  address – a role that may edit templates (finance) could download a backup. Only images of the templates are accepted now
+  ([templates.md](docs/admin/templates.md)).
 - **Mail templates and texts of document templates could fill the memory (question 189).** The sandbox refused ranges
   (`1..100000000`), but `{% set s = s ~ s %}` thirty times, a `join` or capture of a text with itself, or loops inside loops
   ended the PHP process with a fatal error or ran for minutes. Both now render with limits (1 MB per value, 16 MB of memory,

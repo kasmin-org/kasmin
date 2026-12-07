@@ -156,8 +156,10 @@ Customer no. 4711 · {{ organisation.website }}
   `default`, `trim`; no functions, no methods, no access to objects; at most 1 MB per value and 10,000 passes of loops, as
   for the [mail templates](mail.md)). Everything outside the placeholders and every value is
   **escaped**: `<b>` is printed as `<b>`, not as bold; no HTML, CSS, scripts, images or links come into the PDF through a
-  template. Images are only the logo and uploaded images, checked by their content and embedded into the PDF; DomPDF loads
-  nothing from addresses or files (only `data:` URIs). A text that cannot be filled (e.g. the template was changed through
+  template. Images are only the logo and uploaded images, checked by their content and embedded into the PDF; an image block
+  can only name an image of the templates (folder `document-images`), never another file of the server; DomPDF loads
+  nothing from addresses and no file but the images of the PDF, which Kasmin writes for it into a temporary folder of their
+  own. A text that cannot be filled (e.g. the template was changed through
   the database) is left out of the PDF of a family and named in the notes of the editor – the invoice is still sent.
 
 ## 7. Payment codes

@@ -148,6 +148,11 @@ class DocumentTemplateForm
                     Select::make('source')->label(__('documents.fields.source'))->options(__('documents.sources'))->default('logo')->live()->selectablePlaceholder(false),
                     FileUpload::make('file')->label(__('documents.fields.file'))->visible(fn (Get $get) => $get('source') === 'upload')->required(fn (Get $get) => $get('source') === 'upload')
                         ->disk('local')->directory(Images::DIRECTORY)->visibility('private')->acceptedFileTypes(Images::TYPES)->maxSize(Images::MAX_KB)
+                        // The browser sends the path of a stored image: only images of templates (review of package 20) – another
+                        // file of the private disk (a backup) would be saved and offered as a preview with a signed address. The
+                        // blocks are stored as a list, not under the keys of the form, so Filament's own check of the stored paths
+                        // cannot find them; any image of the templates may be named (a copy, a block moved).
+                        ->preventFilePathTampering(allowFilePathUsing: fn (string $file): bool => Images::isStored($file))
                         ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::random(32).'.'.match ($file->getMimeType()) {
                             'image/png' => 'png', 'image/gif' => 'gif', default => 'jpg'
                         }),

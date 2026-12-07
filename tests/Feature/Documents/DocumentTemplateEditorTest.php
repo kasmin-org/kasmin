@@ -12,10 +12,12 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Documents\Blocks;
 use App\Support\Documents\DocumentTemplates;
+use App\Support\Documents\Images;
 use App\Support\Settings;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -87,6 +89,29 @@ class DocumentTemplateEditorTest extends TestCase
         $this->assertSame('Dear {{ recipient.name }}', $template->blockList()[0]['data']['content']);
         $this->assertNotNull($template->edited_at);
         $this->get(route('admin.document-templates.sample', $template))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_review_p20_an_image_block_cannot_point_to_another_file_of_the_server(): void
+    {
+        // A backup lies on the same private disk; the treasurer may edit templates, not download backups.
+        Storage::fake('local');
+        Storage::disk('local')->put('backups/kasmin-backup.zip', 'all the data');
+        $own = Images::DIRECTORY.'/'.str_repeat('a', 32).'.png';
+        Storage::disk('local')->put($own, (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', true));
+        $this->login('treasurer');
+        $template = DocumentTemplates::create('Mine', 'blank_invoice');
+        $block = fn (string $file) => ['a' => ['type' => 'image', 'data' => ['source' => 'upload', 'file' => ['x' => $file]] + Blocks::defaults('image')]];
+
+        // The state of the upload is sent by the browser: a changed path would be saved, and the editor would offer the file
+        // as a preview with a signed address.
+        $page = Livewire::test(EditDocumentTemplate::class, ['record' => $template->getRouteKey()]);
+        $page->set('data.blocks', $block('backups/kasmin-backup.zip'))->call('save')->assertHasFormErrors();
+        $this->assertStringNotContainsString('backups', (string) json_encode($template->refresh()->blocks));
+
+        // An image of the templates may be named (a copy of a template, a block moved).
+        $page->set('data.blocks', $block($own))->call('save')->assertHasNoFormErrors();
+        $this->assertSame($own, $template->refresh()->blockList()[0]['data']['file']);
+        Livewire::test(EditDocumentTemplate::class, ['record' => $template->getRouteKey()])->call('save')->assertHasNoFormErrors();
     }
 
     public function test_the_payment_slip_shows_its_warning_above_the_preview(): void

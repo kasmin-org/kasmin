@@ -12,6 +12,10 @@ up() { for i in $(seq 1 90); do docker exec "$ID-$1" wget -q -O /dev/null http:/
 logs() { docker logs "$ID-$1" 2>&1; }
 has() { local l; l="$(logs "$1")"; grep -qF -- "$2" <<< "$l" || fail "$1" "log does not contain: $2"; ok "$1: log contains \"$2\""; }
 in_() { local n="$1"; shift; docker exec "$ID-$n" "$@"; }
+# Waits up to 90 s until the log contains a text or the container stopped (follow-up N1: a fixed sleep was too short on slow runners).
+waitlog() { for _ in $(seq 1 90); do grep -qF -- "$2" <<< "$(logs "$1")" && return 0; [ "$(docker inspect -f '{{.State.Running}}' "$ID-$1")" = false ] && return 0; sleep 1; done; }
+# Waits up to 30 s until the container stopped.
+stopped() { for _ in $(seq 1 30); do [ "$(docker inspect -f '{{.State.Running}}' "$ID-$1")" = false ] && return 0; sleep 1; done; return 1; }
 cert() { openssl req -x509 -newkey rsa:2048 -nodes -days "${3:-90}" -subj "/CN=$1" -addext "subjectAltName=DNS:$1" -keyout "$2.key" -out "$2.crt" 2>/dev/null; }
 # grep -q on a variable: with pipefail, an early end of grep would count as a failure of the command before it.
 is() { local s; s="$(served "$1" "$2" || true)"; grep -qi -- "$3" <<< "$s"; }
@@ -43,11 +47,11 @@ up c; f1="$(openssl x509 -in "$W/certs/tls.crt" -noout -fingerprint -sha256)"; i
 cert camp.test "$W/new"; cat "$W/new.key" > "$W/certs/tls.key"; cat "$W/new.crt" > "$W/certs/tls.crt"; sleep 8
 f2="$(openssl x509 -in "$W/certs/tls.crt" -noout -fingerprint -sha256)"; is c camp.test "$f2" || fail c "new certificate not active"; ok "renewed certificate is taken over without a restart"
 mkdir "$W/bad"; cert camp.test "$W/bad/tls"; cert other.test "$W/x"; cp "$W/x.key" "$W/bad/tls.key"; chmod 755 "$W/bad"
-run d "${env_[@]}" -v "$W/bad:/certs:ro"; sleep 12; has d "do not belong together"
-[ "$(docker inspect -f '{{.State.Running}}' "$ID-d")" = false ] || fail d "runs with a wrong key"; ok "wrong key stops the container"
+run d "${env_[@]}" -v "$W/bad:/certs:ro"; waitlog d "do not belong together"; has d "do not belong together"
+stopped d || fail d "runs with a wrong key"; ok "wrong key stops the container"
 
 # 4. Wrong values stop the set-up; TLS off
-run e "${env_[@]}" -e KASMIN_MAIL_ENCRYPTION=none; sleep 8; has e "KASMIN_MAIL_ENCRYPTION: must be ssl or tls"
+run e "${env_[@]}" -e KASMIN_MAIL_ENCRYPTION=none; waitlog e "KASMIN_MAIL_ENCRYPTION: must be"; has e "KASMIN_MAIL_ENCRYPTION: must be ssl or tls"
 run f "${env_[@]}" -e KASMIN_TLS=off; up f; in_ f sh -c "printf 'GET /login HTTP/1.0\r\nHost: camp.test\r\n\r\n' | nc 127.0.0.1 80" > "$W/r"; grep -q " 200 " "$W/r" || fail f "TLS off"; ok "TLS off answers on port 80"
 
 # 5. Let's Encrypt against Pebble

@@ -434,15 +434,15 @@ class SimpleInstallTest extends TestCase
         $site = $this->dir.'/site';
         File::ensureDirectoryExists($site);
         copy(base_path('installer/kasmin-setup.php'), $site.'/kasmin-setup.php');
-        $port = random_int(20000, 60000);
-        $server = new Process([PHP_BINARY, '-S', '127.0.0.1:'.$port, '-t', $site]);
-        $server->start();
+        [$server, $port] = $this->serve($site);
         try {
             $url = 'http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en';
             $page = '';
             $headers = [];
-            for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners start the server late
-                Sleep::usleep(100_000);
+            for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners answer late
+                if ($i > 0) {
+                    Sleep::usleep(100_000);
+                }
                 // The headers from the meta data of the stream: $http_response_header is deprecated since PHP 8.5.
                 $stream = @fopen($url, 'r');
                 if ($stream !== false) {
@@ -451,7 +451,7 @@ class SimpleInstallTest extends TestCase
                     fclose($stream);
                 }
             }
-            $this->assertStringContainsString('data-newest', $page);
+            $this->assertStringContainsString('data-newest', $page, $this->serverOutput($server));
             $this->assertStringContainsString('data-releases-after-database', $page);
             $this->assertStringContainsString('name="db_host"', $page);
             $this->assertStringNotContainsString('GitHub is not reachable', $page);
@@ -564,16 +564,16 @@ class SimpleInstallTest extends TestCase
         File::ensureDirectoryExists($site);
         copy(base_path('installer/kasmin-setup.php'), $site.'/kasmin-setup.php');
         touch($site.'/kasmin-setup.php', time() - 7200);
-        $port = random_int(20000, 60000);
-        $server = new Process([PHP_BINARY, '-S', '127.0.0.1:'.$port, '-t', $site]);
-        $server->start();
+        [$server, $port] = $this->serve($site);
         try {
             $page = '';
-            for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners start the server late
-                Sleep::usleep(100_000);
+            for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners answer late
+                if ($i > 0) {
+                    Sleep::usleep(100_000);
+                }
                 $page = (string) @file_get_contents('http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en');
             }
-            $this->assertStringContainsString('This script was uploaded more than 60 minutes ago', $page);
+            $this->assertStringContainsString('This script was uploaded more than 60 minutes ago', $page, $this->serverOutput($server));
             $this->assertStringContainsString('name="step" value="code"', $page);
             $this->assertStringNotContainsString('name="db_host"', $page, 'no form without the code');
             $this->assertStringContainsString('ignores .htaccess files', $page, 'the development server of PHP reads no .htaccess');
@@ -581,6 +581,44 @@ class SimpleInstallTest extends TestCase
         } finally {
             $server->stop();
         }
+    }
+
+    /**
+     * Follow-up N1 (184B): the development server of PHP on a port the system gives (port 0: free for sure, not a random guess
+     * that another process – a parallel test, a service of the CI runner – may hold), started again on a new port if it stops,
+     * and returned once it accepts connections (up to 15 s on slow CI runners).
+     *
+     * @return array{0: Process, 1: int}
+     */
+    private function serve(string $site): array
+    {
+        $server = null;
+        $port = 0;
+        for ($try = 0; $try < 3; $try++) {
+            $probe = stream_socket_server('tcp://127.0.0.1:0', $code, $message);
+            $this->assertNotFalse($probe, "no free port: {$message}");
+            $port = (int) substr((string) strrchr((string) stream_socket_get_name($probe, false), ':'), 1);
+            fclose($probe);
+            $server = new Process([PHP_BINARY, '-S', '127.0.0.1:'.$port, '-t', $site]);
+            $server->start();
+            for ($i = 0; $i < 150 && $server->isRunning(); $i++) {
+                $socket = @fsockopen('127.0.0.1', $port, $code, $message, 0.2);
+                if ($socket !== false) {
+                    fclose($socket);
+
+                    return [$server, $port];
+                }
+                Sleep::usleep(100_000);
+            }
+            $server->stop();
+        }
+        $this->fail('The development server of PHP did not start. '.($server !== null ? $this->serverOutput($server) : ''));
+    }
+
+    /** What the development server wrote – shown when its page is not as expected. */
+    private function serverOutput(Process $server): string
+    {
+        return 'Server output: '.trim($server->getOutput()."\n".$server->getErrorOutput());
     }
 
     /** @param  array<string, string>  $files */

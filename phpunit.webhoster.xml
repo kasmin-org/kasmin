@@ -10,7 +10,8 @@
         not with ParaTest (its workers would not see the limit) but each test in a process of its own (a long process
         fragments its memory over the tests: PHP counts the reserved blocks, not only the used bytes), one database file,
         with OPcache as at every hoster (otherwise the compiled code counts towards the memory limit). The measurements are
-        written to storage/logs/webhoster-limits.md. Run:
+        written to storage/logs/webhoster-limits.md. The CI runs it on MariaDB with the prefix kasmin_ (DB_CONNECTION, DB_HOST,
+        DB_DATABASE ... from outside win over the values below, see docs/development/ci.md); locally a SQLite file does too:
         touch database/webhoster.sqlite && DB_DATABASE=$PWD/database/webhoster.sqlite php -d opcache.enable_cli=1 vendor/bin/phpunit -c phpunit.webhoster.xml
     -->
     <testsuites>

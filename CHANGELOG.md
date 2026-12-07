@@ -130,11 +130,44 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
 
 Test review: when the CI runs what, and the jobs that failed now and then (developers and CI only).
 
+### Changed (test review)
+
+- **No development release `dev-develop` any more.** Every push to `develop` replaced an installable, unsigned pre-release
+  `dev-develop`; `release.yml` now builds packages for tags only. `develop` is tried out on the instance **demo-dev** instead:
+  when the CI of a push to `develop` passed, *Deploy demo instances* builds a package of that commit and uploads it there – once
+  a maintainer has set up the repository variable `DEMO_DEV_HOST` and the secrets of the environment `demo-dev`; without them it
+  only notes that demo-dev is not set up ([ci.md](docs/development/ci.md#demo-dev-the-newest-commit-of-develop)). The set-up
+  script offers its *development mode* only while GitHub lists a development build
+  ([installation.md](docs/admin/installation.md)).
+- **Documentation: how many participants fit into 128 MB.** The attendance and participant lists of one event as PDF work with
+  128 MB up to about 650 participants (measured: 82 MB at 400, 120 MB at 700, 132 MB at 800 – the participant list then fails);
+  with 256 MB about twice as many ([hosting.md](docs/admin/hosting.md#how-many-participants-fit-into-128-mb)).
+
 ### CI and tests (test review)
 
+- **A push to `develop` gets a quick run, `develop` a full run every night (decision of the product owner).** A push runs the
+  documentation check, code style/static analysis/audit, the replay and **one** test job (PHP 8.5, MySQL 8.4, prefix
+  `kasmin_`) – about 13 instead of 15–17 minutes and 6 instead of 25 jobs. The new workflow `nightly.yml` starts the full CI on
+  `develop` every night at about 2:20 Vienna time (a manual run with the input `nightly`; nothing when the newest commit has
+  passed a full run already): full matrix plus MariaDB 10.11, webhoster limits, installer, upgrade, Semgrep, ZAP, image
+  `:develop`, container, GUI, Trivy, npm audit, badges of `develop`; a failure opens the issue *Nightly run of develop failed*,
+  as the weekly run does. A pull request to `main` runs everything as before, so all twelve required checks report. It takes
+  effect with the release that brings `nightly.yml` to `main` ([ci.md](docs/development/ci.md#the-quick-run-of-develop-and-the-nightly-run)).
+- The prefix of the tables is tested on both databases: both PHP 8.5 jobs run with `DB_PREFIX=kasmin_` (before: only MariaDB).
+- **Webhoster limits on MariaDB** with the prefix `kasmin_` (before: a SQLite file), as at a web hoster. `CampOf400ChildrenTest`
+  is now `CampOf400PeopleTest` (`WEBHOSTER_CAMP_SIZE` takes another number). It ended twice in about 100 runs with "child
+  process ended unexpectedly"; it is no memory or time problem (82 of 128 MB, 10 of 30 s; 11 runs in a row with these limits
+  passed), so a failed job now shows what the kernel logged (step *Crashed processes*).
+- **GUI tests on MariaDB** (as the example `compose.yaml`, with the prefix): with a SQLite file the browser and the server wrote
+  to the same file, and a test failed now and then with "database is locked". SQLite, the default of the Docker image, stays in
+  the job *Container* and in one upgrade run (*Upgrade (latest, sqlite)*; the run from v0.10.0 on SQLite is gone).
+- MySQL in the CI gets a redo log of 1 GB (`tests/ci/fast-database.php`): with 100 MB it was full about 25 times per test job,
+  and every write waited.
 - The test jobs write the time of every test as JUnit (`--log-junit`, artifact `junit-php<version>-<database>`, 14 days) and
   name the runner they got (cores, processor) in the summary; the job *Webhoster limits* keeps its JUnit file and measurements
   as well ([ci.md](docs/development/ci.md)).
+- *Update develop after a release* no longer starts a development release; *Report a failed weekly or nightly run* also
+  waits for the replay.
 
 ## [0.65.1] - 2026-12-06
 

@@ -1,34 +1,40 @@
 # Continuous integration (CI)
 
-The CI lives in `.github/workflows/`: `ci.yml` (checks and tests), `release.yml` (installable packages),
-`deploy-demo.yml` (brings a release to the demo instances) and `update-develop.yml` (brings `develop` up to a release);
+The CI lives in `.github/workflows/`: `ci.yml` (checks and tests), `nightly.yml` (starts the full run of `develop` every
+night), `release.yml` (installable packages), `deploy-demo.yml` (brings a release to the demo instances and `develop` to
+demo-dev) and `update-develop.yml` (brings `develop` up to a release);
 `.github/dependabot.yml` proposes dependency updates. This page explains when which part runs, how the tests run in
 parallel, how fast they are and how to run them the same way on your computer.
 
 ## When the CI runs
 
-Every commit is tested **once**, by its pull request. Since 0.47 (release flow until 1.0: feature branch → pull
-request to `main` → tag, see [versioning.md](versioning.md)) the workflows react like this:
+Every commit that reaches `main` is tested **in full** by its pull request. Until 1.0 the maintainers work directly on
+`develop` and release through a pull request `develop` → `main` (see [versioning.md](versioning.md)); since the test
+review of December 2026 a push to `develop` gets a **quick run** and `develop` gets the **full run every night**. The
+workflows react like this:
 
 | Event | `ci.yml` (CI) | Test matrix | `release.yml` (packages) | others |
 | --- | --- | --- | --- | --- |
-| Pull request to `main` or `develop` | all jobs; image `:<branch>` | small | – | – |
+| Pull request to `main` or `develop` | all jobs; image `:<branch>` | pull request (4 jobs) | – | – |
 | Pull request that changes only documentation ([fast path](#fast-path-only-documentation-changed)) | *Documentation* check; the other jobs skipped | – (passed by the check) | – | – |
-| Push to `develop` | all jobs; image `:develop` + `:sha-…`, badges | full | development release `dev-develop` | – |
+| Push to `develop` | [quick run](#the-quick-run-of-develop-and-the-nightly-run): code style/static analysis/audit, tests, replay, documentation | 1 job: PHP 8.5, MySQL 8.4, prefix `kasmin_` | – | demo-dev, when the run passed |
+| Nightly run (about 2:20 Vienna, on `develop`, `nightly.yml`) | all jobs + `npm audit`; image `:develop` + `:sha-…`, badges of `develop`; an issue if something fails | full + MariaDB 10.11 | – | – |
 | Push to `main` (merge of a pull request) | Docker image `:main` + `:sha-…`, Trivy, badges | – | – | – |
 | Push to `main` that changes only documentation | nothing (the image would not change) | – | – | – |
 | Tag `vX.Y.Z` | Docker image `:X.Y.Z`, `:X.Y`, `latest`; Trivy | – | release `vX.Y.Z` with ZIP | demos, `develop` updated |
 | Weekly run (Monday about 4:00 Vienna, on `main`) | all jobs + `npm audit`, an issue if something fails | full + MariaDB 10.11 | – | – |
-| Manual run (*Run workflow*) | all jobs + `npm audit` | full | on `develop`: `dev-develop` | – |
+| Manual run (*Run workflow*) | all jobs + `npm audit`; on `develop` also image and badges | full | – | – |
 | Push to any other branch, pull request to another branch | nothing | – | nothing | – |
 
 "Others" are *Deploy demo instances* (`deploy-demo.yml`) and *Update develop after a release*
-(`update-develop.yml`); both start when *Release packages* has finished a tag.
+(`update-develop.yml`); both start when *Release packages* has finished a tag, and *Deploy demo instances* also when the CI
+of a push to `develop` has passed ([demo-dev](#demo-dev-the-newest-commit-of-develop)).
 
 Every published Docker image (not those of pull requests) is signed with cosign in the job *Sign the Docker image* – the only
 job with `id-token: write`, never for a pull request (98B) –, and every **stable** release of *Release packages* (package and
-set-up script) with minisign in the environment *release*; `dev-develop` and pre-releases are published unsigned (97B). The job
-*Installer* installs its own unsigned package with `--allow-unsigned` ([Signing releases](signing.md)).
+set-up script) with minisign in the environment *release*; pre-releases are published unsigned (97B), and since the test
+review no branch gets a package (until then `develop` had the development release `dev-develop`). The job *Installer*
+installs its own unsigned package with `--allow-unsigned` ([Signing releases](signing.md)).
 
 ```
   feature/x ──push──► (no CI run of its own)
@@ -44,9 +50,12 @@ set-up script) with minisign in the environment *release*; `dev-develop` and pre
                                                                                                   develop (or a pull
                                                                                                   request main → develop)
 
-  contribution ── pull request to develop ──► CI: small matrix ──► merge ──► develop ──push──► CI: full matrix,
-                                                                                         image :develop, badges;
-                                                                                         Release packages: dev-develop
+  develop ──push──► CI: quick run (1 test job, code style, replay, documentation) ──passed──► Deploy demo instances:
+     │                                                                                         package → demo-dev
+     └── every night: nightly.yml ──► CI on develop (manual run, nightly=true): everything, full matrix, image :develop,
+                                      badges; failed → issue "Nightly run of develop failed"
+
+  contribution ── pull request to develop ──► CI: all jobs, pull request matrix ──► merge ──► develop ──push──► (as above)
 ```
 
 **Why main and tags no longer run the tests.** Up to 0.46 a release ran the full CI seven times (feature pull request
@@ -57,23 +66,26 @@ security badge) and the badges. The coverage badge of `main` takes the coverage 
 brought the commit. This holds only if every commit on `main` comes from a pull request whose CI passed – see
 [Repository settings](#repository-settings) below.
 
-**Which jobs skip.** Every job that verifies carries
-`if: github.event_name != 'push' || github.ref == 'refs/heads/develop'` (since the fast path together with
-`needs.changes.outputs.docs_only != 'true'`): code style and static analysis, tests, replay, webhoster limits, installer,
-upgrade, Semgrep, OWASP ZAP, container and GUI tests, and the documentation check. They run for pull requests, for
-`develop`, weekly and manually. The Docker image and Trivy run for every event unless only documentation changed;
-`npm audit` only weekly and manually.
+**Which jobs skip.** The jobs of the quick run – code style and static analysis, tests, replay and the documentation check
+– carry `if: github.event_name != 'push' || github.ref == 'refs/heads/develop'` (since the fast path together with
+`needs.changes.outputs.docs_only != 'true'`): they run for pull requests, for every push to `develop`, nightly, weekly and
+manually. The others – webhoster limits, installer, upgrade, Semgrep, OWASP ZAP, container and GUI tests – carry
+`github.event_name != 'push'`: pull requests, nightly, weekly and manual runs. The Docker image and Trivy run for every
+event except a push to `develop` unless only documentation changed; `npm audit` only nightly, weekly and manually.
 
 **A branch without a pull request is not tested.** Open a pull request (a draft is enough) to get the CI. Pull requests
 to other branches than `main` and `develop` get no CI.
 
 **Cancelling.** A new commit on a pull request cancels the run of the commit before – only the newest commit counts.
-The same holds for `develop` (the badges and the image always come from the newest commit). Runs of `main`, of a tag
+The same holds for a push to `develop` and for the full runs of `develop` (nightly and manual; the badges and the image always
+come from the newest commit). Runs of `main`, of a tag
 and the weekly run are never cancelled: a second one waits until the first has finished.
 
-**Packages.** `release.yml` builds the installable package only for tags (the release) and for `develop` (the rolling
-development release `dev-develop`, which the installer offers in *development mode*, `--branch=develop`). Up to 0.46
-every pushed branch had its own `dev-<branch>` pre-release. For a stable tag the step *Check the release tag* first
+**Packages.** `release.yml` builds the installable package only for tags (the release). Up to 0.46 every pushed branch
+had its own `dev-<branch>` pre-release, until the test review of December 2026 `develop` the rolling development release
+`dev-develop` (which the installer offered in *development mode*, `--branch=develop`); now `develop` goes to
+[demo-dev](#demo-dev-the-newest-commit-of-develop) instead, and the set-up script shows its development mode only while
+GitHub lists a development build. For a stable tag the step *Check the release tag* first
 makes sure that the tagged commit is on `main` (so a pull request tested it), that `VERSION` is the version of the tag
 and that `CHANGELOG.md` has its section; otherwise no package is built and neither the demos nor `develop` follow. The
 Docker image of a feature branch
@@ -93,10 +105,91 @@ latest-fix, 1-fix            unchanged (no tag of a release image)
 
 **`develop` after a release.** Until 1.0 `develop` carries the same `VERSION` as `main`. When *Release packages* has
 built a stable tag, *Update develop after a release* fast-forwards `develop` to the tag if `develop` has no commits of
-its own (a push with the `GITHUB_TOKEN`, which starts no other workflow; so the job starts the development release of
-`develop` itself, with a manual run of *Release packages*). If `develop` has commits of its own, or the branch rules
+its own (a push with the `GITHUB_TOKEN`, which starts no other workflow – so neither a CI run nor demo-dev follows; the
+next nightly run tests the commit). If `develop` has commits of its own, or the branch rules
 refuse the push, it opens a pull request `main` → `develop` (or comments on the open one) for a maintainer. If
 `develop` already contains the tag, nothing happens.
+
+### The quick run of develop and the nightly run
+
+Decided by the product owner in the test review (December 2026). Until 1.0 the maintainers commit directly to `develop` and
+push after every package; the full run (about 15 minutes, 25 jobs) after every push mostly repeated what the next push tested
+again, while the release pull request `develop` → `main` runs everything anyway. So:
+
+| | push to `develop` (quick run) | nightly run of `develop` | pull request to `main` (release) |
+| --- | --- | --- | --- |
+| Documentation (Markdown lint, links, languages) | ✓ | ✓ | ✓ |
+| Code style, static analysis, audit | ✓ | ✓ | ✓ |
+| Tests | 1 job: PHP 8.5, MySQL 8.4, `DB_PREFIX=kasmin_` | 8.3–8.6 × MariaDB 11, MySQL 8.4 + PHP 8.3 with MariaDB 10.11 | 8.3, 8.5 × MariaDB 11, MySQL 8.4 |
+| Replay of two camp years | ✓ | ✓ | ✓ |
+| Webhoster limits, installer, upgrade, Semgrep, OWASP ZAP | – | ✓ | ✓ |
+| Docker image, container, GUI tests, Trivy | – | ✓ (`:develop`, signed) | ✓ (`:<branch>`) |
+| npm audit | – | ✓ | – |
+| Badges of `develop` | – | ✓ | – |
+| afterwards | demo-dev, when it passed | an issue when it failed | merge, tag |
+
+**Why MySQL in the quick run.** MySQL is the slower and the stricter of the two databases (it builds the schema in 25–30
+seconds, MariaDB in 6, and it differs from SQLite in the same ways as MariaDB: text without case, the order of JSON keys);
+PHP 8.5 is the PHP of the Docker image; the prefix of the tables (96A) is tested in every quick run. The other combinations
+follow the same night.
+
+**How the nightly run starts.** A scheduled workflow always runs on the default branch (`main`). `nightly.yml` is scheduled
+every night at 1:20 UTC (2:20 in Vienna in winter, 3:20 in summer) and starts `ci.yml` **on `develop`** as a manual run
+(`gh workflow run ci.yml --ref develop -f nightly=true` – a `workflow_dispatch` is the one event the `GITHUB_TOKEN` may start
+a workflow with). It does nothing when the newest commit of `develop` has passed a full run already (a nightly or a manual
+one): a quiet night costs no runner. The input `nightly` makes two differences to a manual run: the oldest supported MariaDB
+joins the matrix, and the job *Report a failed weekly or nightly run* opens the issue **Nightly run of develop failed** (or
+comments on the open one) when a job failed – as the weekly run does with *Weekly check failed*. GitHub notifies whoever
+watches the repository.
+
+```text
+  01:20 UTC  nightly.yml (on main) ── newest commit of develop passed a full run? ── yes ──► nothing
+                                                                      │ no
+                                                                      ▼
+             ci.yml on develop, workflow_dispatch, nightly=true ──► everything ──► failed? ──► issue
+```
+
+**Until the next release.** `nightly.yml` takes effect once it is on `main`, i.e. with the release that brings it. Until
+then a full run of `develop` is started by hand: *Actions* → *CI* → *Run workflow* → branch `develop`.
+
+**The required checks of `main` stay complete.** The pull request to `main` runs exactly what it ran before, so all twelve
+required checks of the rule set report there. A push to `develop` is no pull request: the rule set of `develop` does not ask
+for checks on it.
+
+### demo-dev: the newest commit of develop
+
+`develop` is tried out on the instance **demo-dev** instead of a development release: when the CI of a push to `develop` in
+this repository **passed**, *Deploy demo instances* (`deploy-demo.yml`) builds a package of that commit and uploads it there.
+Its jobs:
+
+1. **demo-dev set up?** (`dev-check`) – only for a `workflow_run` of *CI* with event `push` on `develop` from this
+   repository and conclusion *success* (or a manual run with *target* `demo-dev`). Nothing more happens when the repository
+   variable `DEMO_DEV_HOST` is missing (a notice says so) or when `develop` has moved on meanwhile (the CI of the newer commit
+   deploys that one).
+2. **Package of develop for demo-dev** (`dev-package`) – builds like the job *package* of `release.yml` (Composer without
+   development packages, npm, assets, OpenAPI document), with the version `X.Y.Z+develop.<commit>` in `VERSION`, without an
+   environment, a secret or write access. The package is an artifact of one day, never a release, and not signed.
+3. **Deploy develop to demo-dev** (`dev-deploy`, environment `demo-dev`) – checks that every secret is there (a notice names
+   the missing ones, nothing is uploaded), writes `.env`, uploads by FTPS as the fallback of the release demos (maintenance
+   page first, program folders made equal to the package, `storage/` and `.env` kept), lets the instance set up its demo data
+   when it is empty (`/system/hooks/demo`) and upgrade its database (`/system/hooks/upgrade`), and checks that the API document
+   names the version of the commit, that the assets are there and that `/mcp` answers 401.
+
+What a maintainer sets up once (the hosting, the database and the DNS entry come first):
+
+| Where | Name | Value |
+| --- | --- | --- |
+| repository variable (*Settings → Secrets and variables → Actions → Variables*) | `DEMO_DEV_HOST` | the host name, e.g. `demo-dev.kasmin.org` – without it nothing is deployed |
+| repository variable (optional) | `DEMO_DEV_LOCALE` | `de` (default) or `en`: language of the instance and of its demo data |
+| environment `demo-dev`, secrets | `APP_KEY` | `base64:…` (`php artisan key:generate --show`) |
+| | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | the MySQL/MariaDB database of the instance (host `localhost`) |
+| | `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD` | the mail account (SMTPS, port 465), as for demo-de and demo-en |
+| | `HOOK_TOKEN` | a long random value (`openssl rand -hex 32`): the token of `/system/hooks/…` |
+| | `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` | FTPS access to the folder of the instance (TLS required, certificate checked) |
+
+The names are those of the environments `demo-de` and `demo-en`. HTTPS must work on the host (Let's Encrypt in the hosting
+panel). In the system settings of demo-dev the automatic update should stay **off**: the instance runs a newer code than the
+latest release, and only this workflow brings it the next one.
 
 ### Fast path: only documentation changed
 
@@ -124,8 +217,8 @@ The run takes about **1–2 minutes** instead of 12–16.
                                         container, GUI, Trivy: skipped
 ```
 
-**Never the fast path:** pushes to `develop`, tags (a release commit changes `VERSION` anyway), the weekly run and a
-manual run – they always run everything. When the job `changes` cannot decide (no merge commit, the commit before the
+**Never the fast path:** pushes to `develop` (their quick run), tags (a release commit changes `VERSION` anyway), the
+nightly, the weekly and a manual run – they always run what they run. When the job `changes` cannot decide (no merge commit, the commit before the
 push cannot be fetched, a new branch, an empty change) or fails, the full run follows: the jobs carry `!cancelled()`, so
 a missing answer means "test". Dependabot never changes documentation only.
 
@@ -306,24 +399,29 @@ KASMIN_URL=http://127.0.0.1:8000 npx playwright test tests/e2e/accessibility.spe
 
 The unit and feature tests run against MariaDB and MySQL, because they compare text and JSON differently from SQLite
 (lower and upper case, order of JSON keys). Pull requests get the oldest supported PHP version and the PHP version of
-the Docker image (8.5); `develop`, the weekly and the manual run get every version, including the experimental one:
+the Docker image (8.5); a push to `develop` one job; the nightly, the weekly and the manual run get every version,
+including the experimental one:
 
 ```
-                      MariaDB 11   MySQL 8.4
-  small   PHP 8.3     ✓ coverage      ✓          4 jobs: pull requests (to main and to develop)
-          PHP 8.5        ✓            ✓
+                      MariaDB 11     MySQL 8.4
+  push    PHP 8.5                    ✓ prefix       1 job: a push to develop (the quick run)
 
-  full    PHP 8.3     ✓ coverage      ✓          8 jobs: pushes to develop, weekly and manual runs
-          PHP 8.4        ✓            ✓
-          PHP 8.5        ✓            ✓
-          PHP 8.6        ✓            ✓
+  pull    PHP 8.3     ✓ coverage     ✓              4 jobs: pull requests (to main and to develop)
+  request PHP 8.5     ✓ prefix       ✓ prefix
 
-  weekly  PHP 8.3     MariaDB 10.11                1 more job: the oldest supported database (0.46.2)
+  full    PHP 8.3     ✓ coverage     ✓              8 jobs: nightly, weekly and manual runs
+          PHP 8.4     ✓              ✓
+          PHP 8.5     ✓ prefix       ✓ prefix
+          PHP 8.6     ✓              ✓
+
+  nightly PHP 8.3     MariaDB 10.11                 1 more job: the oldest supported database (0.46.2)
+  weekly
 ```
 
-**With a prefix of the tables (0.66, 96A).** The job *PHP 8.5, MariaDB 11* runs the whole suite with `DB_PREFIX=kasmin_`
-(in every matrix that has it), the other jobs without a prefix: every table name, raw SQL, index name, backup and restore
-is tested both ways without a job of its own. The job *Installer* installs with the prefix the set-up script proposes
+**With a prefix of the tables (0.66, 96A).** The jobs with PHP 8.5 – MariaDB and MySQL, and so the one test job of a push to
+`develop` – run the whole suite with `DB_PREFIX=kasmin_` (up to the test review only *PHP 8.5, MariaDB 11*), the other jobs
+without a prefix: every table name, raw SQL, index name, backup and restore is tested both ways on both databases without a
+job of its own. The job *Installer* installs with the prefix the set-up script proposes
 (`kasmin_`) and checks that the tables carry it. Locally: add `-e DB_PREFIX=kasmin_` to a MariaDB run (a database of its own
 for it, e.g. `-e DB_DATABASE=kasmin_prefix` – `migrate:fresh` only empties a database whose table of the migrations it
 sees). SQLite ignores the prefix ([Database](../admin/database.md)).
@@ -336,9 +434,11 @@ full matrix as well.
 
 PHP 8.6 is *experimental*: a failure there is shown in the run but does not make it fail. The coverage (and the
 coverage badge) comes from PHP 8.3 with MariaDB 11 (up to 0.46: PHP 8.5, only in full runs), so every pull request has
-it. The badges are written for `develop` and `main` only. The other jobs – code style and static analysis, the replay
+it; a push to `develop` measures none (its badge comes from the nightly run). The badges are written for `develop` and `main`
+only. The other jobs – code style and static analysis, the replay
 of two camp years, installer, upgrade, Semgrep, OWASP ZAP, Docker image, container, GUI tests (phone and desktop) and
-Trivy – are the same for every event that verifies.
+Trivy – are the same for every event that verifies, except that a push to `develop` runs only the replay and code style and
+static analysis of them ([quick run](#the-quick-run-of-develop-and-the-nightly-run)).
 
 The Docker image no longer waits for the tests (0.47): it starts at once, and the GUI tests, the container test and
 Trivy, which need the image, run while the tests are still running. A failing test still fails the run.
@@ -398,8 +498,11 @@ into these limits. Its suite `tests/Webhoster` has its own configuration `phpuni
 - **OPcache** (`php -d opcache.enable_cli=1`): at every hoster the compiled code lies in the shared memory of OPcache and
   does not count towards `memory_limit`; without it, the code of Laravel and Filament alone takes about 70 MB of the 128
   in the test process. The tests refuse to run without it.
-- **One database file** (SQLite; SQLite in memory would live in the memory of the process); `DatabaseTruncation`, so that
-  every block of a long task really commits as on the server.
+- **MariaDB 11 with the prefix `kasmin_`**, as at a web hoster and in a new installation (since the test review of December
+  2026; up to then one SQLite file): its data on the disk of the runner with the usual durability, so the times include the
+  commits; `DatabaseTruncation`, so that every block of a long task really commits as on the server. Every test builds the
+  schema with the real migrations first (a process of its own has no snapshot), about 6 seconds each. Locally the
+  configuration still defaults to a SQLite file (below).
 - `KASMIN_MEMORY_RAISE=false`: Kasmin's own request for 256 MB for large PDFs (`Requirements::moreMemory()`) is refused,
   as at a hoster that fixes the limit of the package (IONOS, for example).
 
@@ -411,7 +514,7 @@ not count). Every measurement is written to `storage/logs/webhoster-limits.md` a
 | Test | Operations |
 |---|---|
 | `LettersAndLabelsTest` | letters PDF of 40 letters with their invoices (the synchronous maximum), 200 labels, labels of the letters; 120 letters in the background (0.46): every block of 40 in a request of its own, then with the time budget of a request, the download and the labels |
-| `CampOf400ChildrenTest` | attendance list and participant list as PDF, invoice run (250 drafts), *Issue and send* of all drafts, one run of the mail queue with the invoice PDFs |
+| `CampOf400PeopleTest` (up to the test review `CampOf400ChildrenTest`) | 400 participants (children of 250 families): attendance list and participant list as PDF, invoice run (250 drafts), *Issue and send* of all drafts, one run of the mail queue with the invoice PDFs; `WEBHOSTER_CAMP_SIZE=<n>` takes another number of participants – how many fit into 128 MB: [Hosting](../admin/hosting.md#how-many-participants-fit-into-128-mb) |
 | `AccountingReportsTest` | 10,000 bookings: income and expenditure account, journal as JSON, XLSX and PDF (in parts), report pack, the reports page, the daily backup |
 | `ImportOfTwoThousandPeopleTest` | dry run of 2,000 rows, the import in blocks over several requests (REST) with three groups with rules recalculated at the end of every request (0.50), the cron run after it |
 | `FourThousandPeopleTest` | groups with rules (first run and hourly run; 200 and 4,000 changed people at the end of one request, with the hand-over to the cron job, 0.50), numbers for 4,000 people, backup |
@@ -423,7 +526,22 @@ touch database/webhoster.sqlite
 DB_DATABASE=$PWD/database/webhoster.sqlite php -d opcache.enable_cli=1 vendor/bin/phpunit -c phpunit.webhoster.xml
 ```
 
+As in the CI, with MariaDB (a database of its own; the variables from outside win over `phpunit.webhoster.xml`):
+
+```sh
+DB_CONNECTION=mariadb DB_HOST=127.0.0.1 DB_DATABASE=kasmin_webhoster DB_USERNAME=kasmin DB_PASSWORD=kasmin DB_PREFIX=kasmin_ \
+  php -d opcache.enable_cli=1 vendor/bin/phpunit -c phpunit.webhoster.xml
+```
+
 `WEBHOSTER_MEMORY_MB=1024` lifts the limit of the process to see how much a failing operation needs (the assertions stay).
+
+**A test that "ended unexpectedly".** PHPUnit reports *Test was run in child process and ended unexpectedly* when the process
+of a test left neither a result nor an error message. A PHP error – also *Allowed memory size … exhausted* and *Maximum
+execution time … exceeded* – is always shown with its message; without one, the process was killed by a signal (a crash of
+PHP, the kernel). Up to December 2026 `CampOf400ChildrenTest` ended so twice in about 100 runs (PHP 8.3, SQLite file), each time
+passing when run again. It is no memory or time problem: it needs at most 82 MB of the 128 and 10 of the 30 seconds in the CI,
+and 11 runs in a row with exactly these limits passed locally. Since the test review the job runs on MariaDB and, when it
+fails, shows the crashes the kernel logged (step *Crashed processes*, `dmesg`): a next case names the signal.
 
 ### Rights of the database user
 

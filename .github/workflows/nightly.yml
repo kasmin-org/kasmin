@@ -1,0 +1,48 @@
+name: Nightly run of develop
+
+# A push to develop runs only the quick part of the CI (one test job, code style and static analysis, replay,
+# documentation; test review, December 2026). Every night this workflow starts the full CI on develop – the full matrix
+# plus the oldest supported MariaDB, webhoster limits, installer, upgrade, Semgrep, OWASP ZAP, Docker image (:develop),
+# container and GUI tests, Trivy, npm audit and the badges of develop – as a manual run of ci.yml with the input
+# nightly, so that a failure opens (or comments on) the issue "Nightly run of develop failed", as the weekly run does.
+#
+# Nothing is started when the newest commit of develop has already passed a full run (a nightly or a manual one): a quiet
+# night costs no runner. A scheduled workflow runs from the default branch (main): it takes effect with the release that
+# brings this file to main. See docs/development/ci.md.
+
+on:
+  schedule:
+    # Every night about 2:20 in Vienna (winter time; 3:20 in summer, GitHub uses UTC).
+    - cron: "20 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  start:
+    name: Start the full CI on develop
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # gh workflow run: a workflow_dispatch event is the one event the GITHUB_TOKEN may start a workflow with.
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Start ci.yml on develop unless its newest commit passed a full run
+        run: |
+          sha=$(gh api "repos/${GH_REPO}/commits/develop" --jq .sha)
+          passed=$(gh run list --workflow ci.yml --branch develop --event workflow_dispatch --commit "$sha" --status success --limit 1 --json databaseId --jq 'length')
+          if [ "$passed" != 0 ]; then
+            echo "develop (${sha::7}) has passed a full run already: nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh workflow run ci.yml --ref develop -f nightly=true
+          echo "Full CI started on develop (${sha::7})." | tee -a "$GITHUB_STEP_SUMMARY"

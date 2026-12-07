@@ -140,8 +140,9 @@ sets in `rector.php` rise with it.
 
 - **Every rule has a test**; every bug fix has a test that fails without the fix.
 - The whole suite runs in parallel (`php artisan test --parallel`); the CI tests with MariaDB and MySQL as well as
-  SQLite – pull requests with the oldest supported PHP version and the PHP version of the Docker image (8.3 and 8.5),
-  `develop` and the weekly run with all of them and the experimental next one (see [`ci.md`](ci.md)).
+  SQLite – pull requests with the oldest supported PHP version and the PHP version of the Docker image (8.3 and 8.5), a
+  push to `develop` with one combination (PHP 8.5, MySQL 8.4, prefix of the tables), the nightly run of `develop` and the
+  weekly run with all of them and the experimental next one (see [`ci.md`](ci.md)).
 - **Webhoster limits:** a test suite of its own checks heavy operations with 128 MB and 30 seconds.
 - **Browser tests** at phone and desktop size, with **axe-core** for accessibility (WCAG 2.2 AA: public pages, portal,
   pages of the administration). Known exceptions are listed in one place, `EXCEPTIONS` in
@@ -176,8 +177,9 @@ sets in `rector.php` rise with it.
     sets `VERSION` and the date in the changelog) → tag `vX.Y.Z` on the merge commit. `develop` is brought up to every
     release automatically.
   - From 1.0.0: feature → `develop` → installable development releases for testing → release to `main`.
-- Every tag produces a Docker image and an installable ZIP with checksum; pushes to `develop` produce a development
-  release. The ZIP of a stable release is signed with minisign, the image with cosign ([signing.md](signing.md)).
+- Every tag produces a Docker image and an installable ZIP with checksum; a push to `develop` whose CI passed goes to the
+  demo instance demo-dev (no package since the test review of December 2026). The ZIP of a stable release is signed with
+  minisign, the image with cosign ([signing.md](signing.md)).
 
 ## 11. Documentation
 

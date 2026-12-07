@@ -134,8 +134,9 @@ Prüfung scheitern – `vendor/bin/rector` ausführen, das Ergebnis durchsehen u
 
 - **Jede Regel hat einen Test**; jeder Fehler-Fix hat einen Test, der ohne den Fix scheitert.
 - Die ganze Suite läuft parallel (`php artisan test --parallel`); die CI prüft mit MariaDB und MySQL sowie SQLite – Pull
-  Requests mit der ältesten unterstützten PHP-Version und der PHP-Version des Docker-Images (8.3 und 8.5), `develop` und
-  der wöchentliche Lauf mit allen und der experimentellen nächsten (siehe [`ci.md`](../../development/ci.md)).
+  Requests mit der ältesten unterstützten PHP-Version und der PHP-Version des Docker-Images (8.3 und 8.5), ein Push auf
+  `develop` mit einer Kombination (PHP 8.5, MySQL 8.4, Präfix der Tabellen), der nächtliche Lauf von `develop` und der
+  wöchentliche Lauf mit allen und der experimentellen nächsten (siehe [`ci.md`](../../development/ci.md)).
 - **Webhoster-Grenzen:** eine eigene Test-Suite prüft schwere Vorgänge mit 128 MB und 30 Sekunden.
 - **Browser-Tests** auf Handy- und Desktop-Größe, mit **axe-core** für die Barrierefreiheit (WCAG 2.2 AA: öffentliche
   Seiten, Portal, Seiten der Verwaltung). Bekannte Ausnahmen stehen an einer Stelle, `EXCEPTIONS` in
@@ -170,9 +171,10 @@ Prüfung scheitern – `vendor/bin/rector` ausführen, das Ergebnis durchsehen u
     setzt `VERSION` und das Datum im Changelog) → Tag `vX.Y.Z` auf dem Merge-Commit. `develop` wird nach jedem Release
     automatisch nachgezogen.
   - Ab 1.0.0: Feature → `develop` → installierbare Entwicklungs-Releases zum Testen → Release nach `main`.
-- Jeder Tag erzeugt ein Docker-Image und ein installierbares ZIP mit Prüfsumme; Pushes auf `develop` erzeugen ein
-  Entwicklungs-Release. Das ZIP eines stabilen Releases wird mit minisign signiert, das Image mit cosign
-  ([signing.md](../../development/signing.md)); Entwicklungs-Releases und Vorabversionen sind unsigniert.
+- Jeder Tag erzeugt ein Docker-Image und ein installierbares ZIP mit Prüfsumme; ein Push auf `develop`, dessen CI grün ist,
+  kommt auf die Demo-Instanz demo-dev (seit dem Test-Review im Dezember 2026 ohne Paket). Das ZIP eines stabilen Releases
+  wird mit minisign signiert, das Image mit cosign ([signing.md](../../development/signing.md)); Vorabversionen sind
+  unsigniert.
 
 ## 11. Dokumentation
 

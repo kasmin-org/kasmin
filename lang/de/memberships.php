@@ -72,4 +72,5 @@ return [
     'line_period' => 'Mitgliedsbeitrag :period – :name', 'line_period_part' => 'Mitgliedsbeitrag :period – :name (:share)', 'share_period' => ':months von :total Monaten',
     'fee_of_period' => 'Mitgliedsbeitrag :period',
     'fee_run_manual_yearly' => 'Von Hand geht nur beim jährlichen Intervall; kürzere Zeiträume verrechnet Kasmin selbst (start oder before).',
+    'interval_event_instalment' => 'Der Beitrag dieser Art ist eine Rate der Veranstaltung :event – das geht nur mit einer jährlichen Art. Zuerst die Rate der Veranstaltung ändern oder für das kürzere Intervall eine neue Art anlegen.',
 ];

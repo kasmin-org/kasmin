@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\Automation;
 use App\Models\AutomationRun;
+use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\JournalEntry;
@@ -456,5 +457,94 @@ class MembershipFeeIntervalsTest extends TestCase
         $this->assertSame(['year', 'manual', null], [$type->fresh()?->fee_interval, $type->fresh()?->fee_run, $type->fresh()?->fee_due_days]);
         $this->assertSame(0, $stale->fresh()?->joining_fee_cents, 'no joining fee was charged without membership fee before');
         $this->assertSame(2, Automation::query()->whereIn('key', ['membership_period_invoices', 'joining_fee_invoices'])->where('active', true)->count());
+    }
+
+    /**
+     * Review of package 17: memberships of a type without membership fee keep a joining fee of their own (from when the type
+     * still had a fee, or typed in). Before package 17 nothing of it was charged – after the update no run charges it either.
+     */
+    public function test_review_p17_memberships_of_a_type_without_fee_owe_no_joining_fee_after_the_update(): void
+    {
+        $stale = $this->type('Stale', ['pays_fee' => false]);
+        $paying = $this->type('Paying', ['joining_fee_cents' => 3000]);
+        $una = Person::factory()->create(['first_name' => 'Una', 'last_name' => 'Example']);
+        $unpaid = $una->memberships()->create(['membership_type_id' => $stale->id, 'starts_on' => '2025-03-01', 'joining_fee_cents' => 4000]);
+        $vic = Person::factory()->create(['first_name' => 'Vic', 'last_name' => 'Example']);
+        $partly = $vic->memberships()->create(['membership_type_id' => $stale->id, 'starts_on' => '2025-03-01', 'joining_fee_cents' => 3000, 'joining_fee_installments' => 3]);
+        $invoice = Invoice::query()->create(['type' => 'invoice', 'payer_id' => $vic->id, 'installment_key' => 'membership-2025']);
+        $invoice->lines()->create(['person_id' => $vic->id, 'membership_type_id' => $stale->id, 'period' => 2025, 'kind' => 'joining_fee', 'amount_cents' => 1000,
+            'description' => 'Joining fee (instalment 1 of 3)', 'sort' => 0, 'discount_cents' => 0]);
+        $invoice->forceFill(['status' => 'issued', 'total_cents' => 1000])->save();
+        $wil = Person::factory()->create(['first_name' => 'Wil', 'last_name' => 'Example']);
+        $kept = $wil->memberships()->create(['membership_type_id' => $paying->id, 'starts_on' => '2025-03-01', 'joining_fee_cents' => 3000]);
+
+        // As before the update: without the new columns of the types.
+        Schema::table('membership_types', fn (Blueprint $table) => $table->dropColumn(['fee_interval', 'fee_run', 'fee_run_days', 'fee_due_days', 'joining_fee_due_days']));
+        $migration = require database_path('migrations/2028_03_01_000100_membership_fee_intervals.php');
+        $migration->up(); // @phpstan-ignore method.nonObject
+
+        $this->assertSame([0, 1], [$unpaid->fresh()?->joining_fee_cents, $unpaid->fresh()?->joining_fee_installments], 'nothing was charged: none');
+        $this->assertSame([3000, 1], [$partly->fresh()?->joining_fee_cents, $partly->fresh()?->joining_fee_installments], 'one instalment was charged: no further one');
+        $this->assertSame([3000, 1], [$kept->fresh()?->joining_fee_cents, $kept->fresh()?->joining_fee_installments], 'a type with membership fee is left alone');
+        $fees = app(MembershipFees::class);
+        $this->assertSame([], $fees->lines($unpaid->fresh() ?? $unpaid, 2027));
+        $this->assertSame([], $fees->lines($partly->fresh() ?? $partly, 2027));
+        $this->assertSame([$kept->id], $fees->joiningPending()->pluck('id')->all(), 'the button of "Joining fee invoice" lists only what was owed before');
+    }
+
+    /**
+     * Review of package 17: an item of "Membership fees per period" planned in December and approved after the turn of the year
+     * still invoices its period – duePeriods() begins with the current year and no longer names December.
+     */
+    public function test_review_p17_an_item_approved_after_the_turn_of_the_year_still_invoices_its_period(): void
+    {
+        $monthly = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'start', 'fee_cents' => 1000]);
+        $this->travelTo(Carbon::parse('2027-12-28 07:00'));
+        $this->member('Xen', $monthly, '2027-12-27'); // joined between the holidays: December is owed
+        $engine = app(Engine::class);
+        $engine->tick();
+        $key = 'group:2027-12|payer:'.Membership::query()->sole()->person_id;
+        $run = AutomationRun::query()->where('status', 'pending_approval')->sole();
+        $this->assertSame([$key], array_column($run->plan, 'key'));
+
+        $this->travelTo(Carbon::parse('2028-01-03 09:00'));
+        $engine->decide($run, $this->board(), true);
+        $this->assertSame(['membership-2027-12'], Invoice::query()->pluck('installment_key')->all(), 'December is invoiced, not lost');
+        $result = $run->fresh()?->result;
+        $this->assertIsArray($result);
+        $this->assertStringStartsWith('invoice ', is_string($result[$key] ?? null) ? $result[$key] : '');
+        // Never twice; never a period of another interval, of a year before the previous one, or before its day.
+        $fees = app(MembershipFees::class);
+        $this->assertTrue($fees->pendingPeriods(null, '2027-12')->isEmpty());
+        $this->assertTrue($fees->pendingPeriods(null, '2027-Q4')->isEmpty());
+        $this->assertTrue($fees->pendingPeriods(null, '2026-12')->isEmpty());
+        $this->assertTrue($fees->pendingPeriods(null, '2028-02')->isEmpty());
+    }
+
+    /**
+     * Review of package 17: the fee as an instalment of an event is invoiced once as the fee of the whole year. A type in such an
+     * instalment of an event that has not ended stays yearly – a monthly fee would cover the year with the fee of one month.
+     */
+    public function test_review_p17_a_type_whose_fee_is_an_event_instalment_stays_yearly(): void
+    {
+        $type = $this->type('Member', ['fee_cents' => 6000]);
+        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
+        $event->installments()->create(['key' => 'fee', 'label' => ['en' => 'Fee'], 'kind' => 'member', 'membership_type_id' => $type->id, 'sort' => 0, 'discounts_apply' => false]);
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $user = self::loginAddress($admin->id, 'admin@example.org');
+        $token = ApiToken::issue($user, 'rest', ['people:read', 'people:write'])['plain'];
+
+        $this->withToken($token)->patchJson('/api/v1/membership-types/'.$type->id, ['fee_interval' => 'month'])->assertUnprocessable()
+            ->assertJsonValidationErrors('fee_interval')->assertJsonPath('errors.fee_interval.0', fn (string $message) => str_contains($message, 'Camp'));
+        $this->withToken($token)->patchJson('/api/v1/membership-types/'.$type->id, ['fee_interval' => 'year', 'fee' => 65])->assertOk();
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ManageMembershipTypes::class)->callTableAction('edit', $type, data: ['fee_interval' => 'quarter'])->assertHasTableActionErrors(['fee_interval']);
+        $this->assertSame('year', $type->fresh()?->fee_interval);
+
+        // Once the event has ended, the type can change its interval.
+        $this->travelTo(Carbon::parse('2027-08-09 08:00'));
+        $this->withToken($token)->patchJson('/api/v1/membership-types/'.$type->id, ['fee_interval' => 'month'])->assertOk()->assertJsonPath('data.fee_interval', 'month');
     }
 }

@@ -74,6 +74,12 @@ class MembershipTypeResource extends Resource
             Section::make(__('memberships.fee_section'))->visible(fn (Get $get) => (bool) $get('pays_fee'))->columns(['md' => 2])->columnSpanFull()->schema([
                 Select::make('fee_interval')->label(__('memberships.fee_interval'))->options(__('memberships.fee_intervals'))->default('year')->required()->live()
                     ->visible(fn (Get $get) => $get('validity') !== 'event')->helperText(__('memberships.fee_interval_hint'))
+                    // Review of package 17: the fee as an instalment of an event is a yearly fee (as in REST and MCP).
+                    ->rule(fn (?MembershipType $record) => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
+                        if ($record !== null && $value !== 'year' && ($event = $record->eventInstalmentTitle()) !== null) {
+                            $fail(__('memberships.interval_event_instalment', ['event' => $event]));
+                        }
+                    })
                     ->afterStateUpdated(fn (mixed $state, Set $set, Get $get) => $state !== 'year' && $get('fee_run') === 'manual' ? $set('fee_run', 'start') : null),
                 Money::input('fee_cents', __('admin.finance.yearly_fee'))
                     ->label(fn (Get $get) => $get('validity') === 'event' ? __('event_memberships.fee') : __('memberships.fee_per.'.(is_string($get('fee_interval')) && in_array($get('fee_interval'), MembershipType::INTERVALS, true) ? $get('fee_interval') : 'year'))),

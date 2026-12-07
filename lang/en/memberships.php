@@ -72,4 +72,5 @@ return [
     'line_period' => 'Membership fee :period – :name', 'line_period_part' => 'Membership fee :period – :name (:share)', 'share_period' => ':months of :total months',
     'fee_of_period' => 'Membership fee :period',
     'fee_run_manual_yearly' => 'By hand works only with the yearly interval; shorter periods are invoiced by Kasmin (start or before).',
+    'interval_event_instalment' => 'The fee of this type is an instalment of the event :event – only a yearly type can be one. Change the instalment of the event first, or use a new type for the shorter interval.',
 ];

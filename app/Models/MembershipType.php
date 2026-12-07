@@ -106,6 +106,19 @@ class MembershipType extends BaseModel
         return $this->joining_fee_due_days ?? Settings::int('invoice_due_days');
     }
 
+    /**
+     * Review of package 17: the title of an event that has not ended whose payment plan has the fee of this type as an
+     * instalment (kind "member"), or null. Such an instalment invoices the fee once as the fee of the whole year of the event –
+     * only a yearly type can be one; with a shorter interval it would cover the year with the fee of one month.
+     */
+    public function eventInstalmentTitle(): ?string
+    {
+        $event = Event::query()->whereNotIn('status', ['cancelled'])->where('ends_at', '>=', now())
+            ->whereHas('installments', fn ($q) => $q->where('kind', 'member')->where('membership_type_id', $this->getKey()))->oldest('starts_at')->first();
+
+        return $event?->title;
+    }
+
     /** Own records never take a key that a later version might ship. */
     protected function internalKeyPrefix(): string
     {

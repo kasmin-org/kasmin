@@ -60,10 +60,7 @@ class MembershipFees
         $groups = [];
         $types = MembershipType::query()->where('validity', 'year')->where('fee_run', '!=', 'manual')->orderBy('sort')->orderBy('id')->get();
         foreach ($types as $type) {
-            foreach (self::duePeriods($type, $today) as $period) {
-                if ($only !== null && $period->key() !== $only) {
-                    continue;
-                }
+            foreach ($only !== null ? self::approvedPeriod($type, $only, $today) : self::duePeriods($type, $today) as $period) {
                 $memberships = $this->running($period, $payer)->where('membership_type_id', $type->id)->get()
                     ->filter(fn (Membership $m) => $this->lines($m, $period) !== []);
                 foreach ($this->byPayer($memberships, $period->key().'|') as $key => $group) {
@@ -98,6 +95,22 @@ class MembershipFees
         }
 
         return $due;
+    }
+
+    /**
+     * Review of package 17: the period of an item of the automation that is executed now – also after the turn of the year. An
+     * item planned in December and approved in January still invoices its period (duePeriods() begins with the current year and
+     * no longer names it). The period belongs to the interval of the type and its day has come; at most from the previous
+     * calendar year (an approval request expires after some days).
+     *
+     * @return list<FeePeriod>
+     */
+    private static function approvedPeriod(MembershipType $type, string $key, Carbon $today): array
+    {
+        $period = FeePeriod::fromKey($key);
+        $day = $period !== null && $period->interval === $type->fee_interval ? $period->runDay($type) : null;
+
+        return $period !== null && $day !== null && $day->lte($today) && $period->year() >= $today->year - 1 ? [$period] : [];
     }
 
     /**

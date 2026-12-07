@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Schema;
  *
  * Existing types stay as they were: yearly, invoiced by hand, due after the days of the invoice settings (null). The joining fee
  * has its own switch now and no longer needs the membership fee: a type without membership fee had no joining fee charged before,
- * so a joining fee left over in such a type is set to 0. Existing invoice lines keep their year (no days: the whole year).
+ * so a joining fee left over in such a type is set to 0 – and in its memberships (or no further instalment where some were
+ * invoiced while the type still had a membership fee). Existing invoice lines keep their year (no days: the whole year).
  * A second run finds everything in place.
  */
 return new class extends Migration
@@ -28,6 +29,19 @@ return new class extends Migration
                 $table->unsignedSmallInteger('fee_due_days')->nullable();
                 $table->unsignedSmallInteger('joining_fee_due_days')->nullable();
             });
+            // The memberships of such a type keep a joining fee of their own (taken from the type when they were added, or typed
+            // in): before package 17 nothing of it was charged, after it the next run would. Review of package 17: they owe no
+            // more than before – none, or with instalments invoiced while the type still had a membership fee, no further one.
+            $free = DB::table('membership_types')->where('pays_fee', false)->pluck('id')->all();
+            if ($free !== [] && Schema::hasTable('memberships')) {
+                foreach (DB::table('memberships')->whereIn('membership_type_id', $free)->where('joining_fee_cents', '>', 0)->get(['id', 'person_id', 'membership_type_id']) as $m) {
+                    $billed = Schema::hasTable('invoice_lines') ? DB::table('invoice_lines')->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')
+                        ->where('invoice_lines.person_id', $m->person_id)->where('invoice_lines.membership_type_id', $m->membership_type_id)
+                        ->where('invoice_lines.kind', 'joining_fee')->where('invoices.type', 'invoice')->whereNotIn('invoices.status', ['cancelled', 'corrected'])->count() : 0;
+                    DB::table('memberships')->where('id', $m->id)->update($billed > 0 ? ['joining_fee_installments' => $billed, 'updated_at' => now()]
+                        : ['joining_fee_cents' => 0, 'joining_fee_installments' => 1, 'updated_at' => now()]);
+                }
+            }
             DB::table('membership_types')->where('pays_fee', false)->where('joining_fee_cents', '>', 0)->update(['joining_fee_cents' => 0, 'joining_fee_installments' => 1, 'updated_at' => now()]);
         }
         if (Schema::hasTable('invoice_lines') && ! Schema::hasColumn('invoice_lines', 'period_starts_on')) {

@@ -44,7 +44,7 @@ class MembershipTypesController extends ApiController
     #[BodyParameter('first_year_percent', 'With cutoff: the share of the fee from that day, in percent (0–100).', type: 'integer')]
     #[BodyParameter('validity', 'Duration of the type: year (open-ended – runs until it is ended; with a membership fee, one fee per calendar year) or event (for the duration of an event, V3); fixed once it has memberships. The value names stay as they are.', type: 'string')]
     #[BodyParameter('consent_text', 'With validity event: the text of the consent when registering; null: the standard text.', type: 'string')]
-    #[BodyParameter('fee_interval', 'Package 17: the period one fee is for – month, quarter, half_year or year (default). The fee is the fee of one period; every period has an invoice of its own.', type: 'string')]
+    #[BodyParameter('fee_interval', 'Package 17: the period one fee is for – month, quarter, half_year or year (default). The fee is the fee of one period; every period has an invoice of its own. A type whose fee is an instalment of an event that has not ended stays yearly (422).', type: 'string')]
     #[BodyParameter('fee_run', 'Package 17: when the invoices of a period are made – manual (only with year: the run of a chosen year is started by hand, default), start (by Kasmin on the first day of the period) or before (fee_run_days before it).', type: 'string')]
     #[BodyParameter('fee_run_days', 'With fee_run before: how many days before the first day of the period (1–365).', type: 'integer')]
     #[BodyParameter('fee_due_days', 'Days until an invoice of the membership fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
@@ -79,7 +79,7 @@ class MembershipTypesController extends ApiController
     #[BodyParameter('first_year_percent', 'With cutoff: the share of the fee from that day, in percent (0–100).', type: 'integer')]
     #[BodyParameter('validity', 'Duration of the type: year (open-ended – runs until it is ended; with a membership fee, one fee per calendar year) or event (for the duration of an event, V3); fixed once it has memberships. The value names stay as they are.', type: 'string')]
     #[BodyParameter('consent_text', 'With validity event: the text of the consent when registering; null: the standard text.', type: 'string')]
-    #[BodyParameter('fee_interval', 'Package 17: the period one fee is for – month, quarter, half_year or year (default). The fee is the fee of one period; every period has an invoice of its own.', type: 'string')]
+    #[BodyParameter('fee_interval', 'Package 17: the period one fee is for – month, quarter, half_year or year (default). The fee is the fee of one period; every period has an invoice of its own. A type whose fee is an instalment of an event that has not ended stays yearly (422).', type: 'string')]
     #[BodyParameter('fee_run', 'Package 17: when the invoices of a period are made – manual (only with year: the run of a chosen year is started by hand, default), start (by Kasmin on the first day of the period) or before (fee_run_days before it).', type: 'string')]
     #[BodyParameter('fee_run_days', 'With fee_run before: how many days before the first day of the period (1–365).', type: 'integer')]
     #[BodyParameter('fee_due_days', 'Days until an invoice of the membership fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
@@ -115,6 +115,10 @@ class MembershipTypesController extends ApiController
             'fee_due_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'], 'joining_fee_due_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
         ]);
         $data = $this->feeRun(is_array($data) ? $data : [], $model);
+        // Review of package 17: the fee as an instalment of an event is a yearly fee – such a type stays yearly while the event runs.
+        if ($model !== null && isset($data['fee_interval']) && $data['fee_interval'] !== 'year' && ($event = $model->eventInstalmentTitle()) !== null) {
+            throw ValidationException::withMessages(['fee_interval' => [(string) __('memberships.interval_event_instalment', ['event' => $event])]]);
+        }
         if ($model !== null && isset($data['validity']) && $data['validity'] !== $model->validity && Membership::query()->where('membership_type_id', $model->id)->exists()) {
             throw ValidationException::withMessages(['validity' => [(string) __('event_memberships.validity_locked')]]);
         }

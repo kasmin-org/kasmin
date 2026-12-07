@@ -65,6 +65,7 @@ return [
         'series_in_use' => 'Die Veranstaltungen von „:series“ buchen auf ihre Kostenstelle :center – ordnen Sie sie zuerst einer anderen Reihe zu, dann lässt sie sich löschen.',
         'event_documents' => '„:event“ wird von Eingangsrechnungen oder Auslagen genannt und kann nicht gelöscht werden – sie buchen mit ihr. Lassen Sie sie, oder archivieren Sie sie.',
         'event_booked' => '„:event“ wird von Buchungen genannt und lässt sich nicht löschen – ihre Statistik und Anzahlungen brauchen sie. Lassen Sie sie stehen, oder archivieren Sie sie.',
+        'books_changed' => 'Während dieser Buchung wurde für dieselbe Veranstaltung gebucht oder umgebucht (z. B. eine neue Kostenstelle der Reihe). Es wurde nichts gebucht – bitte noch einmal versuchen.',
         'reversed' => 'Diese Buchung wurde schon storniert oder ist selbst ein Storno.',
         'before_closed' => 'Vor :period lässt sich keine Periode anlegen, solange :period abgeschlossen ist: ihre Buchungen würden die Eröffnungswerte einer abgeschlossenen Periode ändern. Öffnen Sie sie zuerst wieder.',
         'period_orphans' => 'Buchungen blieben ohne Periode: Die erste Periode kann nicht nach ihrer ersten Buchung beginnen und die letzte nicht vor ihrer letzten Buchung enden.',

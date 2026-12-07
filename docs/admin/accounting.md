@@ -642,9 +642,33 @@ series lock it in the same order (the series first), so the two never wait for e
 Either way the expense ends on B and A on zero. Before 0.66 the approval read the cost centre before its transaction: in the short
 moment between, the expense could land on A and stay there.
 
+**"Please try again".** MariaDB and MySQL read without a lock from a *snapshot* of the transaction, taken at its first read – which
+can be before the lock of the series was granted, i.e. before the change it waited for was saved. A plain read would then miss the
+move: the counter-booking would go onto the old cost centre after all (MySQL), or a move would leave the booking it waited for on the
+old one. So a counter-booking and a move lock the open periods and the numbering of the bookings first (no other booking is saved
+until they are done) and check whether something was booked for the same event after their snapshot – a move (for a
+counter-booking) or any booking (for a move). If so, **nothing is booked** and Kasmin says: *While this was being booked, something
+was booked or moved for the same event (e.g. a new cost centre of its series). Nothing has been booked – please try again.* The
+second attempt reads the books as they are. It only happens when two people work on the same event in the same moment. On MariaDB
+from 11.6 the database itself can stop such a booking with *Record has changed since last read* – nothing is booked there either;
+try again. The form of a series locks the series before it reads anything else, so a change of its cost centre normally just waits
+for a booking in progress and then moves it along.
+
+```text
+ Cancel approval (Bo)                 series change (Toni, A → B)
+                                      lock series, move the expense A → B, save
+ read the booking (snapshot)
+ lock series (waited) ─ lock numbering: a move of the camp after the snapshot?
+   yes → "please try again", nothing booked
+ second attempt: taken back on B → A 0.00, B 0.00
+```
+
 Limits: invoices, supplier invoices and payments that are **booked for the first time** take the cost centre of the series when the
-document is made (as before); a change of the series at that very moment is not locked against. The cost centre an expense claim
-remembers when it is entered is not changed by a move – its approval reads the series again ([Expense claims](expenses.md#5-approving-and-rejecting)).
+document is booked (as before), without a lock of the series. A change of the series waits for such a booking once it holds the
+numbering and then moves it along; one that read the old cost centre a few milliseconds before the change locked the numbering can
+still land on the old cost centre – compare the cost centres in [Reports](#reports) after changing a series while documents are being
+booked, and correct a line left behind with a typed booking. The cost centre an expense claim remembers when it is entered is not
+changed by a move – its approval reads the series again ([Expense claims](expenses.md#5-approving-and-rejecting)).
 
 ## Funds
 

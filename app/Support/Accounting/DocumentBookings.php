@@ -181,6 +181,9 @@ class DocumentBookings
         // A credit note mirrors the booking of its invoice on the cost centres the lines are on now (94A): worked out and booked
         // in one transaction, after the series of the event is locked (95A) – a move of the series waits, or is seen.
         return DB::transaction(function () use ($invoice, $kind, $text) {
+            // The document first (as post() and a payment assigned to it lock it), then the series and the numbering
+            // (CostCenterMoves::mirror) – never the numbering before the document (review of package 15).
+            Invoice::query()->whereKey($invoice->id)->lockForUpdate()->first();
             $lines = $kind === 'credit_note' ? $this->creditNoteLines($invoice) : $this->invoiceLines($invoice);
             if (! $this->hasAmounts($lines)) {
                 return null; // only lines of 0, e.g. a free place

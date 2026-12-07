@@ -108,6 +108,14 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
 
 ### Fixed (review before 0.66, package 15)
 
+- **A counter-booking or a move could read the books from before a change it had waited for (MariaDB/MySQL).** A read without
+  a lock comes from the snapshot of the transaction, taken at its first read – before the lock of the series was granted. A
+  counter-booking (reversal, credit note, *Cancel approval*, *Cancel the rest*, donation) that waited for a change of the series
+  then still went onto the old cost centre on MySQL, and changing the cost centre in the form of a series could leave an
+  approval it had waited for on the old one. Both now lock the open periods and the numbering of the bookings and compare the
+  lines of the event with and without a lock: if something was booked or moved meanwhile, nothing is booked and Kasmin asks to
+  try again. The form of a series locks the series before it reads anything
+  ([accounting.md](docs/admin/accounting.md#counter-bookings-after-a-series-changed-its-cost-centre)).
 - **Two bookings at the same moment could fail with a deadlock.** Every booking inserted the row of the numbering with INSERT
   IGNORE before locking it; on an existing row that takes a shared lock (InnoDB), and two bookings that both held it waited for
   each other. The row is now only inserted while it is missing.

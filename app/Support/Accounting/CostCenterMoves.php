@@ -9,6 +9,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Period;
 use App\Support\LocalTime;
+use App\Support\Schema\Tables;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +60,9 @@ final readonly class CostCenterMoves
         if ($events === [] || $open->isEmpty() || ! Accounting::used()) {
             return [];
         }
+        // Inside the transaction of a move (the series locked): what was booked for the events while it waited for the lock is
+        // seen, or the move is refused (current()).
+        self::current(array_keys($events));
         $deferral = Deferrals::accountIds();
         $result = Account::query()->whereIn('type', ['income', 'expense'])->pluck('id')->map(fn ($id) => (int) $id)->all();
         /** @var array<string, array{period: Period, last: string, keys: array<string, MoveLine>}> $groups */
@@ -291,6 +295,7 @@ final readonly class CostCenterMoves
             return $center;
         }
         $event = $line->event_id;
+        self::current([$event], [self::KIND, ...Deferrals::KINDS]); // a move saved while the series lock was awaited is seen, or refused
         [$account, $real] = [$line->account_id, $line->deferred_account_id];
         $period = $real === null ? Period::of($entry->date) : null;
         $after = $entry->id;
@@ -317,6 +322,39 @@ final readonly class CostCenterMoves
                 [$account, $real, $period] = [$real, null, Period::of(Carbon::parse(is_string($date = $next->getAttribute('date')) || $date instanceof \DateTimeInterface ? $date : 'now'))];
             }
             $after = $id;
+        }
+    }
+
+    /**
+     * 95A on MariaDB/MySQL: a move and a counter-booking decide by the booking lines they read, and a read without a lock comes
+     * from the snapshot of the transaction (REPEATABLE READ: taken at its first read – before the lock of the series, which may
+     * have waited for a move or a booking of the series). A move saved while waiting stayed unseen: the counter-booking went
+     * onto the old cost centre (as before 94A), a move left the booking just saved behind on the old one (review of package 15).
+     *
+     * Locks the open periods (shared) and the numbering (for update) – the order of post(): no other booking is saved until this
+     * transaction ends, and a closing in progress (period, then numbering) never waits in a circle with it. Then the lines of the
+     * events (of the kinds given) are counted twice, without a lock (the snapshot) and with one (what is saved now; lines this
+     * transaction wrote count in both): different, the snapshot misses a booking – refused, nothing is booked, the person tries
+     * again (books_changed). Outside a transaction every read is current: nothing to do.
+     *
+     * @param  list<int>  $events
+     * @param  list<string>|null  $kinds  null: bookings of any kind
+     */
+    public static function current(array $events, ?array $kinds = null): void
+    {
+        if (DB::transactionLevel() === 0 || $events === []) {
+            return;
+        }
+        Period::query()->where('status', 'open')->orderBy('id')->sharedLock()->pluck('id');
+        Journal::lockNumbering();
+        foreach (array_chunk(array_values(array_unique($events)), 500) as $chunk) {
+            $lines = fn (bool $lock): string => (string) json_encode(DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+                ->whereIn('journal_lines.event_id', $chunk)->when($kinds !== null, fn ($q) => $q->whereIn('journal_entries.kind', $kinds ?? []))
+                ->when($lock, fn ($q) => $q->sharedLock())
+                ->selectRaw(Tables::sql('count(*) as lines_count, coalesce(sum({journal_lines.id}), 0) as lines_sum'))->first());
+            if ($lines(false) !== $lines(true)) {
+                throw AccountingException::because('books_changed');
+            }
         }
     }
 

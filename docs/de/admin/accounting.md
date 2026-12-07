@@ -670,9 +670,35 @@ sperren in derselben Reihenfolge (zuerst die Reihe); die beiden warten darum nie
 So oder so steht der Aufwand am Ende auf B und A auf null. Vor 0.66 las die Freigabe die Kostenstelle vor ihrer Transaktion: Im kurzen
 Moment dazwischen konnte der Aufwand auf A landen und dort bleiben.
 
+**„Bitte noch einmal versuchen“.** MariaDB und MySQL lesen ohne Sperre aus einem *Schnappschuss* der Transaktion, der beim ersten
+Lesen entsteht – das kann vor der Sperre der Reihe sein, also bevor die Änderung gespeichert war, auf die sie gewartet hat. Ein
+einfaches Lesen sähe die Umbuchung dann nicht: Die Gegenbuchung ginge doch auf die alte Kostenstelle (MySQL), oder eine Umbuchung ließe
+die Buchung, auf die sie gewartet hat, auf der alten zurück. Darum sperren eine Gegenbuchung und eine Umbuchung zuerst die offenen
+Perioden und die Nummerierung der Buchungen (keine andere Buchung wird gespeichert, bis sie fertig sind) und prüfen, ob nach ihrem
+Schnappschuss für dieselbe Veranstaltung gebucht wurde – eine Umbuchung (bei einer Gegenbuchung) oder irgendeine Buchung (bei einer
+Umbuchung). Dann wird **nichts gebucht**, und Kasmin meldet: *Während dieser Buchung wurde für dieselbe Veranstaltung gebucht oder
+umgebucht (z. B. eine neue Kostenstelle der Reihe). Es wurde nichts gebucht – bitte noch einmal versuchen.* Der zweite Versuch liest
+die Bücher, wie sie sind. Das passiert nur, wenn zwei Personen im selben Moment an derselben Veranstaltung arbeiten. Auf MariaDB ab
+11.6 kann die Datenbank eine solche Buchung selbst mit *Record has changed since last read* abbrechen – auch dann ist nichts gebucht;
+noch einmal versuchen. Das Formular einer Reihe sperrt die Reihe, bevor es etwas anderes liest: Ein Wechsel ihrer Kostenstelle
+wartet daher normalerweise einfach auf eine laufende Buchung und bucht sie dann mit um.
+
+```text
+ Freigabe zurücknehmen (Bo)           Wechsel der Reihe (Toni, A → B)
+                                      Reihe sperren, Aufwand A → B umbuchen, speichern
+ Buchung lesen (Schnappschuss)
+ Reihe sperren (gewartet) ─ Nummerierung sperren: Umbuchung des Lagers nach dem Schnappschuss?
+   ja → „bitte noch einmal versuchen“, nichts gebucht
+ zweiter Versuch: auf B zurückgebucht → A 0,00, B 0,00
+```
+
 Grenzen: Rechnungen, Lieferantenrechnungen und Zahlungen, die **zum ersten Mal** gebucht werden, nehmen die Kostenstelle der Reihe wie
-bisher, wenn der Beleg entsteht; ein Wechsel der Reihe genau in diesem Moment ist nicht abgesperrt. Die Kostenstelle, die sich eine
-Auslage beim Einreichen merkt, ändert eine Umbuchung nicht – ihre Freigabe liest die Reihe neu ([Auslagen](expenses.md#5-freigeben-und-ablehnen)).
+bisher beim Buchen des Belegs, ohne Sperre der Reihe. Ein Wechsel der Reihe wartet auf eine solche Buchung, sobald sie die
+Nummerierung hält, und bucht sie dann mit um; eine, die die alte Kostenstelle wenige Millisekunden vor der Sperre der Nummerierung
+gelesen hat, kann noch auf der alten Kostenstelle landen – nach dem Wechsel einer Reihe, während Belege gebucht werden, die
+Kostenstellen in den [Berichten](#berichte) vergleichen und eine zurückgebliebene Zeile mit einer erfassten Buchung umbuchen. Die
+Kostenstelle, die sich eine Auslage beim Einreichen merkt, ändert eine Umbuchung nicht – ihre Freigabe liest die Reihe neu
+([Auslagen](expenses.md#5-freigeben-und-ablehnen)).
 
 ## Fonds
 

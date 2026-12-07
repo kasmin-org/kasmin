@@ -65,6 +65,7 @@ return [
         'series_into_gone' => 'The series the events should go into no longer exists – choose again.',
         'series_in_use' => 'The events of “:series” book on its cost centre :center – move them to another series first, then delete it.',
         'event_documents' => '“:event” is named by supplier invoices or expense claims and cannot be deleted – they book with it. Leave it, or archive it.',
+        'books_changed' => 'While this was being booked, something was booked or moved for the same event (e.g. a new cost centre of its series). Nothing has been booked – please try again.',
         'reversed' => 'This booking has already been reversed or is itself a reversal.',
         'before_closed' => 'A period before :period cannot be added while :period is closed: its bookings would change the opening values of a closed period. Reopen it first.',
         'period_orphans' => 'Bookings would be left without a period: the first period cannot start after its first booking, and the last one cannot end before its last booking.',

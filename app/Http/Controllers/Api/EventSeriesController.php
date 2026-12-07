@@ -85,6 +85,8 @@ class EventSeriesController extends ApiController
             $person = auth()->user();
             // 76B (package 12c): the name and the cost centre with its moves in one transaction – a refused move keeps the old name.
             $done = DB::transaction(function () use ($model, $data, $assign, $to, $confirm, $person) {
+                // Locked before anything is read: a booking of its events in progress is waited for and seen (review of package 15).
+                EventSeries::query()->whereKey($model->getKey())->lockForUpdate()->first();
                 $model->update($data);
 
                 return $assign->assign($model, $to, $confirm, $person instanceof Person ? $person : null);

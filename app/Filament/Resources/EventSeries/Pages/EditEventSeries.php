@@ -81,6 +81,9 @@ class EditEventSeries extends EditRecord
     {
         $person = auth()->user();
         $saved = CostCenterResource::attempt(fn () => DB::transaction(function () use ($record, $data, $person): Model {
+            // The series locked before anything is read (review of package 15): a booking of its events in progress is waited
+            // for and then seen by the move – a read before would fix the snapshot of the transaction (MariaDB/MySQL) before it.
+            EventSeries::query()->whereKey($record->getKey())->lockForUpdate()->first();
             $data = EventSeriesForm::resolve($data);
             if ($record instanceof EventSeries && SeriesCostCenter::applies() && filled($data['cost_center_id'] ?? null)) {
                 $to = CostCenter::query()->whereKey(is_numeric($data['cost_center_id']) ? (int) $data['cost_center_id'] : 0)->firstOrFail();

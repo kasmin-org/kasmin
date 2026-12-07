@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Accounting;
 
+use App\Filament\Resources\EventSeries\Pages\EditEventSeries;
 use App\Filament\Resources\ExpenseClaims\ExpenseClaimResource;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
 use App\Models\Account;
@@ -16,6 +17,7 @@ use App\Models\JournalLine;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\CostCenterMoves;
 use App\Support\Accounting\Deferrals;
@@ -31,6 +33,7 @@ use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event as Events;
@@ -349,6 +352,81 @@ class CounterBookingsAfterMovesTest extends TestCase
         $this->assertSame($line->cost_center_id, CostCenterMoves::now($line, $entry));
     }
 
+    public function test_review_066_a_counter_booking_reads_the_moves_after_the_numbering_is_locked(): void
+    {
+        // Review of package 15: on MariaDB/MySQL a read without a lock comes from the snapshot of the transaction, taken at its
+        // first read – before the lock of the series, which may have waited for a move. CostCenterMoves::current() locks the
+        // open periods and the numbering, then counts the moves of the event without and with a lock: different, the booking is
+        // refused (books_changed). A real second connection: test_review_066_a_move_saved_after_the_snapshot_refuses_the_booking.
+        $entry = $this->typed('2027-07-12', 12000);
+        $this->move($this->b);
+        $this->typed('2027-07-13', 500);
+        // The order inside the reversal: the series, the booking, then the numbering locked, and only then the moves are read.
+        $log = [];
+        DB::listen(function ($query) use (&$log) {
+            $log[] = strtolower($query->sql);
+        });
+        app(Journal::class)->reverse($entry->refresh());
+        $first = fn (string $pattern) => array_key_first(array_filter($log, fn (string $sql) => preg_match($pattern, $sql) === 1));
+        $numbering = $first('/^select .*system_meta/');
+        $counted = array_keys(array_filter($log, fn (string $sql) => str_contains($sql, 'lines_count')));
+        $moved = $first('/^select .*journal_entries.{0,3}\\.?.{0,3}id.{0,3} >/');
+        $this->assertNotNull($numbering);
+        $this->assertNotNull($moved);
+        $this->assertCount(2, $counted, 'without and with a lock');
+        $this->assertLessThan($counted[0], $numbering, 'the numbering is locked first');
+        $this->assertLessThan($moved, $counted[1], 'then the moves are followed');
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->assertStringContainsString('for update', $log[$numbering]);
+            $this->assertMatchesRegularExpression('/lock in share mode|for share/', $log[$counted[1]]);
+        }
+        $this->assertSame([0, 500, 0], $this->on($this->account('Material')), 'the 120.00 taken back on B, the 5.00 stay');
+    }
+
+    public function test_review_066_a_move_saved_after_the_snapshot_refuses_the_booking(): void
+    {
+        // Review of package 15, with a real second connection (MariaDB/MySQL only): this transaction (the one of the test) has its
+        // snapshot; another connection saves a move of an event and commits. A read without a lock still sees no move – a
+        // counter-booking would go onto the old cost centre. current() finds it with a lock and refuses (MySQL), or the database
+        // refuses the read with a lock itself (MariaDB from 11.6: "Record has changed since last read").
+        if (DB::getDriverName() === 'sqlite') {
+            $this->markTestSkipped('needs two connections of MariaDB/MySQL');
+        }
+        $event = 999_000_001; // no event of this test: the other connection waits for nothing of this transaction
+        $this->assertSame(0, DB::table('journal_lines')->where('event_id', $event)->count(), 'the snapshot is taken');
+        $name = DB::getDefaultConnection();
+        config(['database.connections.review_066_other' => config("database.connections.{$name}")]);
+        $other = DB::connection('review_066_other');
+        $clean = function () use ($other, $event): void {
+            $other->statement('SET FOREIGN_KEY_CHECKS=0');
+            $ids = $other->table('journal_lines')->where('event_id', $event)->pluck('journal_entry_id');
+            $other->table('journal_lines')->where('event_id', $event)->delete();
+            $other->table('journal_entries')->whereIn('id', $ids)->delete();
+            $other->statement('SET FOREIGN_KEY_CHECKS=1');
+        };
+        $clean();
+        $this->beforeApplicationDestroyed(function () use ($clean, $other): void {
+            $clean(); // after the transaction of the test is rolled back (registered after it): its locks are gone
+            $other->disconnect();
+        });
+        $other->statement('SET FOREIGN_KEY_CHECKS=0'); // the parents exist only in the transaction of the test
+        $id = $other->table('journal_entries')->insertGetId(['number' => 999_000_001, 'date' => '2027-07-14', 'text' => 'Move', 'kind' => CostCenterMoves::KIND,
+            'created_at' => now(), 'updated_at' => now()]);
+        $other->table('journal_lines')->insert(['journal_entry_id' => $id, 'account_id' => $this->account('Material')->id, 'debit_cents' => 100, 'credit_cents' => 0,
+            'cost_center_id' => $this->b->id, 'event_id' => $event]);
+        $other->statement('SET FOREIGN_KEY_CHECKS=1');
+        $this->assertSame(0, DB::table('journal_lines')->where('event_id', $event)->count(), 'unseen without a lock');
+
+        try {
+            CostCenterMoves::current([$event], [CostCenterMoves::KIND]);
+            $this->fail('the booking goes on with a snapshot that misses the move');
+        } catch (AccountingException $e) {
+            $this->assertSame(__('accounting.errors.books_changed'), $e->getMessage());
+        } catch (QueryException $e) {
+            $this->assertStringContainsString('Record has changed since last read', $e->getMessage()); // MariaDB 11.6+
+        }
+    }
+
     public function test_review_066_the_row_of_the_numbering_is_inserted_only_while_it_is_missing(): void
     {
         // Review of package 15: an INSERT IGNORE of the row that exists took a shared lock on it (InnoDB) before the lock for
@@ -366,5 +444,29 @@ class CounterBookingsAfterMovesTest extends TestCase
         $this->assertSame(1, $inserts(fn () => $this->typed('2027-07-12', 100)));
         $this->assertSame(0, $inserts(fn () => $this->typed('2027-07-13', 200)));
         $this->assertSame(2, Journal::lockNumbering());
+    }
+
+    public function test_review_066_changing_the_cost_centre_of_a_series_in_the_form_locks_it_before_anything_is_read(): void
+    {
+        // Review of package 15: the form read the new cost centre before the series was locked – on MariaDB/MySQL that read fixed
+        // the snapshot, and the move missed an approval saved while it waited for the lock (the expense stayed on A).
+        $this->typed('2027-07-12', 12000);
+        $this->actingAs($this->alex)->withSession(['two_factor_passed' => true]);
+        $log = [];
+        $begun = false;
+        Events::listen(TransactionBeginning::class, function () use (&$log, &$begun) {
+            if (! $begun && DB::transactionLevel() === 2) {
+                $begun = true;
+                $log = [];
+            }
+        });
+        DB::listen(function ($query) use (&$log) {
+            $log[] = strtolower($query->sql);
+        });
+        Livewire::test(EditEventSeries::class, ['record' => $this->series->id])->fillForm(['cost_center_id' => $this->b->id, 'confirm_move' => true])
+            ->call('save')->assertHasNoFormErrors();
+        $this->assertTrue($begun);
+        $this->assertMatchesRegularExpression('/^select .* from [`"]\w*event_series[`"] where/', $log[0] ?? '', 'the series first');
+        $this->assertSame([0, 12000, 0], $this->on($this->account('Material')));
     }
 }

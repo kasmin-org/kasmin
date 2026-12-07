@@ -32,6 +32,14 @@ Freigebenden erfahren, wer entschieden hat.
 - Nach der halben Zeit bekommen die Freigebenden eine Erinnerung. Eine Anfrage, die ohne Entscheidung abläuft, bewirkt nichts; die
   Freigebenden werden informiert (Benachrichtigungsthema *Freigaben*).
 - Solange eine Anfrage offen ist, legt der Scheduler für dieselbe Automatisierung und Veranstaltung keine zweite an.
+- **Abgewählt bleibt abgewählt** (Paket 18, 152B) bei *Mitgliedsbeiträge je Zeitraum* und *Mitgliedschaften bei Nichtzahlung
+  beenden*: Eine bei der Freigabe abgewählte Aktion merkt sich die Automatisierung und schlägt sie nicht Tag für Tag neu vor. Ein
+  Eintrag, der sich ändert, kommt wieder – eine aus der Nichtzahlungs-Liste abgewählte Mitgliedschaft, wenn sich ihr letzter Tag
+  ändern würde (z. B. die offene Rechnung wurde storniert und eine spätere ist offen); ein abgewählter Beitrag mit seinem nächsten
+  Zeitraum. Wer es sich anders überlegt, verrechnet den Beitrag oder beendet die Mitgliedschaft von Hand.
+- **Freigabe je Eintrag** (Paket 17b, 148B): *Mitgliedsbeiträge je Zeitraum* läuft im Modus *Automatisch* und fragt die
+  Freigebenden nur für die Mitgliedsarten mit dem Schalter *Rechnungen vor dem Versand freigeben*; die anderen werden im selben
+  Lauf sofort verrechnet ([Mitgliedschaften](memberships.md#wann-die-rechnungen-entstehen)).
 
 Dieselben Entscheidungen sind unter *Veranstaltungen → Automatisierungen → Läufe und Freigaben* möglich (das Menü zeigt die Zahl der offenen Anfragen).
 Jeder Lauf zeigt seinen Plan und nach der Ausführung das Ergebnis pro Aktion.
@@ -148,8 +156,8 @@ selbst verrechnet, *Mitgliedschaften bei Nichtzahlung beenden* erst, wenn eine M
 | Rechnungen korrigieren | Gutschrift und neue Rechnung, wo eine ausgestellte Rechnung nicht mehr passt; **aktiv** | täglich · Freigabe |
 | Plätze unbezahlter Rechnungen freigeben | storniert Plätze, die einige Tage (Voreinstellung 14) nach der letzten Mahnung noch unbezahlt sind | täglich · Freigabe |
 | Mitgliedsbeiträge | die Jahresbeiträge eines gewählten Jahres pro zahlender Person ([Mitgliedschaften](memberships.md#mitgliedsarten-und-beiträge)) | per Schaltfläche · Freigabe |
-| Mitgliedsbeiträge je Zeitraum | die Rechnungen der Zeiträume (Monat, Quartal, Halbjahr, Jahr) der Mitgliedsarten, die selbst verrechnen – am 1. des Zeitraums oder einige Tage vorher –, eine je zahlender Person und Zeitraum (Paket 17); **aktiv** | täglich 06:30 · Freigabe |
-| Rechnung Beitrittsgebühr | die Rechnung über die Beitrittsgebühr (bei Raten die erste) sofort beim Eintritt – Personenseite, REST/MCP, bestätigtes Beitrittsformular (Paket 17); **aktiv** | neue Mitgliedschaft · automatisch |
+| Mitgliedsbeiträge je Zeitraum | die Rechnungen der Zeiträume (Monat, Quartal, Halbjahr, Jahr) der Mitgliedsarten, die selbst verrechnen – am 1. des Zeitraums oder einige Tage vorher –, eine je zahlender Person, Mitgliedsart und Zeitraum (Paket 17, 17b); **aktiv** | täglich 06:30 · automatisch, Freigabe je Mitgliedsart |
+| Rechnung Beitrittsgebühr | die Rechnung über die Beitrittsgebühr (bei Raten die erste) sofort beim Eintritt – Personenseite, REST/MCP, bestätigtes Beitrittsformular (Paket 17); **aktiv** bei einer neuen Installation, ausgeschaltet bei einer auf Paket 17 aktualisierten (151B) | neue Mitgliedschaft · automatisch |
 | Mitgliedschaften bei Nichtzahlung beenden | beendet Mitgliedschaften, deren Beitragsrechnung die Tage ihrer Art nach der letzten Mahnung noch offen ist – mit dem letzten Tag des letzten bezahlten Zeitraums, spätere offene Beitragsrechnungen storniert; Mail *Mitgliedschaft wegen Nichtzahlung beendet* an das Mitglied bzw. die Erziehungsberechtigten, Zusammenfassung an die Administrator:innen ([Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung), Paket 18); **aktiv** | täglich 09:45 · Freigabe (immer) |
 | Erinnerungen Sicherheitsblatt | Teilnehmende (bzw. ihre Erziehungsberechtigten) mit fehlendem oder nicht bestätigtem Sicherheitsblatt, alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach eine Benachrichtigung „fehlt noch“ an das Team | täglich 18:00 · Freigabe |
 | Informationen vor der Veranstaltung | Vorlage *Informationen zur Veranstaltung* an alle Teilnehmenden (bzw. ihre Erziehungsberechtigten) | 14 Tage davor · Freigabe |

@@ -339,6 +339,13 @@ Die Bank zeigt vom ersten Tag an 500,00, genau wie der Auszug. Stellt sich herau
 
 <a id="credit-notes"></a>
 
+**Rechnungen über Mitgliedsbeiträge** (ein Jahr, ein Zeitraum, die Beitrittsgebühr; Paket 18, 152B): Der Dialog *Stornieren
+(Gutschrift)* fragt, was mit dem Beitrag geschieht. *Neu verrechnen* (Voreinstellung): Der Zeitraum ist wieder offen – der nächste
+Beitragslauf verrechnet ihn neu, z. B. nach einem falschen Betrag. *Beitrag erlassen*: Der Zeitraum gilt als bezahlt – kein Lauf
+verrechnet ihn neu, keine Automatisierung schlägt ihn vor (die stornierte Rechnung ist als *Beitrag erlassen* markiert, REST
+`fee_waived`), z. B. in einem Härtefall. REST `POST /invoices/{id}/cancel` mit `"waive": true`, MCP `cancel_invoice` mit `waive`;
+bei jeder anderen Rechnung antwortet `waive` mit 422.
+
 Eine Gutschrift **spiegelt die Rechnung, die sie storniert**: jede Zeile mit ihrem Betrag *vor* der Ermäßigung und dem Grund in
 Klammern, darunter ihre Ermäßigung als eigene Position mit umgekehrtem Vorzeichen. Sie liest sich Zeile für Zeile wie die Rechnung,
 und ihre Summe ist die Summe der Rechnung, negativ.

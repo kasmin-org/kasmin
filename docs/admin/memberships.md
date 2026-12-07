@@ -187,7 +187,9 @@ its **fee interval**, the **fee** of one period, **when the invoices are made** 
 fee** with its own switch and payment term.
 
 Every invoice of membership fees goes to the paying person (for a child its legal guardian, see [Families](families.md),
-otherwise the member) – two children of the same legal guardian are on one invoice. Kasmin makes them in one of two ways
+otherwise the member) – two children of the same legal guardian are on one invoice when they have the same membership type.
+Since package 17b (150B) there is **one invoice per membership type**: a legal guardian who is a member of *Adult* and pays for a child
+of *Youth* gets two invoices, each due after the payment term of its type. Kasmin makes them in one of two ways
 (package 17):
 
 | Way | For | How |
@@ -266,15 +268,27 @@ Type "Member monthly", fee 10.00, by itself 5 days before; automation with appro
  27 Mar  run: April                  ──▶ approval request …
 ```
 
-With approval (the default) nothing is invoiced before an approver decides; each paying person is an item that can be left out.
-The automation can be set to *automatic* (*Events → Automations → Membership fees per period → Mode*) – then it invoices without
-asking, as soon as the day has come (up to *Maximum actions without approval* invoices per run; a longer list asks for approval). It is one setting for all types;
-whether a type is invoiced by itself at all is the setting of the type.
+Whether the invoices wait for an approval is a **switch of the type** since package 17b (148B): *Approve the invoices before they
+are sent* (shown with *by itself …*, on for every type – also after the update). On, nothing of this type is invoiced before an
+approver decides; each paying person is an item that can be left out, and **an item left out is not proposed again** (152B, see
+[Automations](automations.md#approval-by-e-mail)). Off, the invoices of the type are made and sent at once. The automation
+*Membership fees per period* therefore runs in the mode *automatic* (the update moves it there; with *approval required* set by hand
+it still asks for everything); in one run the types without approval are invoiced and those with approval wait in one request.
+More than *Maximum actions without approval* invoices in a run all wait for an approval.
+
+```text
+Type "Youth" quarterly, approval on · type "Adult" quarterly, approval off · run on 1 April
+
+ 01 Apr 06:30  Adult: 12 invoices "quarter 2", sent at once
+               Youth: 30 paying people ──▶ one approval request
+ 02 Apr        the board approves, leaves out Kim ──▶ 29 invoices; Kim is not proposed again for quarter 2
+```
 
 An approval request keeps its periods also after the turn of the year: the list of 28 December with *Membership fee December
 2027*, approved on 3 January, still invoices December (from the previous calendar year at most; a request expires after the days
-of the approvals). What nobody approves in time is not proposed again in the new year – decide the last requests of December
-before they expire, or invoice the month with a single invoice.
+of the approvals). Since package 18 (153B) the run in **January** also looks at the **last period of the previous year**, but only
+for memberships **added in the last 31 days** – somebody who joined on 20 December and is entered on 5 January gets December as
+well; memberships added earlier are left to a human (a type switched to *by itself* never invoices back).
 
 A **yearly** type can still be run **by hand for a chosen year** in addition – for a prepayment in autumn or after an
 interruption: what one way invoiced, the other does not invoice again.
@@ -290,6 +304,10 @@ first period is charged **by months from the month of joining** – the month of
 | quarterly, 30.00 | 15 May | quarter 2 (April–June): 2 of 3 months = 20.00, *Membership fee quarter 2 2027 – Bea Example (2 of 3 months)* |
 | quarterly, 30.00 | 1 April | quarter 2: 30.00 |
 | half-yearly, 60.00 | 1 September | half year 2 (July–December): 4 of 6 months = 40.00 |
+
+Since package 17b (147C) the type chooses it: *Joining in the middle of a period* = *by months* (above, the default and the rule of
+every type from before) or *full first period* – the first period is charged in full, whatever the day of joining (quarterly 30.00,
+joining on 15 May: 30.00 for quarter 2). Months that another fee of the person covers are never charged twice either way.
 
 All further periods are charged in full. Amounts are rounded to the cent (quarterly 25.00, 2 of 3 months: 16.67).
 
@@ -348,7 +366,8 @@ when the switch is on; switched off the joining fee is 0. It is charged once whe
 instalments**; the instalments are equal, the cents that do not divide go into the first one.
 
 **The invoice comes at once** (since package 17): the standard automation *Joining fee invoice* (trigger *New membership*, mode
-*automatic*, active) makes an invoice of its own for the joining fee as soon as the membership is added – on the person page, by
+*automatic*; active on a new installation – an installation updated to package 17 gets it **switched off** (151B), so that the
+update changes nothing by itself: switch it on under *Events → Automations*) makes an invoice of its own for the joining fee as soon as the membership is added – on the person page, by
 REST/MCP, or when an application form is confirmed (the link in the mail). With instalments it is the first one; every further
 instalment comes with the first invoice of the membership fees of each following year:
 
@@ -389,8 +408,8 @@ joining fee 2,500.00 in 3 instalments, monthly fee 10.00, first day of the membe
 *Payment term of the membership fee* and *Payment term of the joining fee* (days until the invoice is due, 0–365) are set per type
 and preset from the setting of the invoices (*Accounting → Invoice settings*, *Payment term (days)*); empty means that setting.
 Reminders and dunning count from the due date ([Invoices](invoices.md)). Example: membership fee 14 days, joining fee 30 days –
-joining on 1 April: the joining fee invoice is due on 1 May, the April fee on 15 April. An invoice with the fees of several types
-(two children of one legal guardian) takes the longest term among them.
+joining on 1 April: the joining fee invoice is due on 1 May, the April fee on 15 April. As every type has an invoice of its own
+(150B), each invoice is due after the term of its type.
 
 ### The fees in the accounting
 
@@ -468,13 +487,15 @@ February; March is invoiced on 1 March, the approval comes on 2 March → last d
 - an invoice with a **payment** – also a partial payment, also one on a later period: the member pays something, a human decides;
 - **instalment plans**: the fee as an instalment of an event and the instalments of the joining fee never start it, and an invoice
   whose due date was moved counts from the new due date (above);
-- **waived fees**: a cancelled invoice is not open (careful: a cancelled period is owed again and is invoiced again, see
-  [Never twice](#never-twice));
+- **waived fees**: a cancelled invoice is not open. Cancelling an invoice of membership fees asks (152B): *invoice again* – the
+  period is owed again and invoiced again – or *waive the fee* – the period counts as paid and is never invoiced or proposed again
+  ([Invoices](invoices.md#credit-notes));
 - invoices of events and single invoices.
 
 **The approval list.** The automation *End memberships on non-payment* (*Events → Automations*, daily 09:45, active) lists every
 membership with its last day, the unpaid invoice with its open amount, the day it counts from and what is cancelled. The approvers
-decide as for the payment reminders ([Automations](automations.md)): one click ends all of them, single ones can be left out. It
+decide as for the payment reminders ([Automations](automations.md)): one click ends all of them, single ones can be left out – and
+a membership left out is remembered and not proposed again while its last day stays the same (152B). It
 **never runs without an approval** – the mode *automatic* is not offered (REST/MCP: 422 on `mode`). Who may approve and presses *Run
 now* sees the list first and decides with it; started over REST/MCP without the scope `approvals:decide` the run waits for the
 approvers.
@@ -543,7 +564,8 @@ Scopes `people:read` / `people:write`:
   "fee_due_days": 21}` – a fee of 30.00 per quarter, invoiced 14 days before each quarter, due after 21 days.
   Package 18: `nonpayment_end_days` – days after the last reminder until an unpaid fee ends the membership (1–365, with approval);
   `null` or `0` = off, also the default of a type created over REST/MCP (the form suggests 14). MCP switches it off with `0`.
-  Only for open-ended types with a membership fee; otherwise it is saved as `null`.
+  Only for open-ended types with a membership fee; otherwise it is saved as `null`. Package 17b: `first_period` (`months`,
+  `full`; 422 for anything else) and `fee_approval` (boolean).
 - Automations (scope `automations:write`): the standard automations *Membership fees per period* (`membership_period_invoices`,
   setting `send`) and *Joining fee invoice* (`joining_fee_invoices`, trigger `on_membership_added`, setting `send`) are changed and
   started like every other ([Automations](automations.md)). *End memberships on non-payment* (`membership_nonpayment`, package

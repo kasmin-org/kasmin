@@ -334,6 +334,12 @@ invoice after all, *Assign* books *Donations* 120.00 to *Receivables* 120.00 on 
 
 <a id="credit-notes"></a>
 
+**Invoices of membership fees** (a year, a period, the joining fee; package 18, 152B): the dialogue *Cancel (credit note)* asks
+what happens to the fee. *Invoice again* (the default): the period is owed again – the next run of the fees invoices it anew,
+e.g. after a wrong amount. *Waive the fee*: the period counts as paid – no run invoices it again, no automation proposes it (the
+cancelled invoice is marked *fee waived*, REST `fee_waived`), e.g. for a hardship case. REST `POST /invoices/{id}/cancel` with
+`"waive": true`, MCP `cancel_invoice` with `waive`; on any other invoice `waive` answers 422.
+
 A credit note **mirrors the invoice it cancels**: every line with its amount *before* the discount and the reason in
 brackets, below it its discount as its own position with the opposite sign. It reads like the invoice, line by line,
 and its total is the total of the invoice, negative.

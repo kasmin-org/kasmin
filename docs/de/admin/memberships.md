@@ -192,8 +192,10 @@ Mitgliedschaft ab 1. Jänner bringt die Person mit dem ersten stündlichen Lauf 
 **Beitrag im Eintrittsjahr** und die **Beitrittsgebühr** mit eigenem Schalter und Zahlungsziel.
 
 Jede Rechnung über Mitgliedsbeiträge geht an die zahlende Person (für ein Kind seine erziehungsberechtigte Person, siehe
-[Familien](families.md), sonst das Mitglied) – zwei Kinder derselben erziehungsberechtigten Person stehen auf einer Rechnung. Kasmin
-erstellt sie auf einem von zwei Wegen (Paket 17):
+[Familien](families.md), sonst das Mitglied) – zwei Kinder derselben erziehungsberechtigten Person stehen auf einer Rechnung, wenn sie
+dieselbe Mitgliedsart haben. Seit Paket 17b (150B) gibt es **eine Rechnung je Mitgliedsart**: Eine erziehungsberechtigte Person, die
+Mitglied der Art *Erwachsene* ist und für ein Kind der Art *Jugend* zahlt, bekommt zwei Rechnungen, jede fällig nach dem
+Zahlungsziel ihrer Art. Kasmin erstellt sie auf einem von zwei Wegen (Paket 17):
 
 | Weg | Für | Wie |
 |---|---|---|
@@ -275,16 +277,29 @@ Art „Mitglied monatlich“, Beitrag 10,00, automatisch 5 Tage vorher; Automati
  27. Mär  Lauf: April                   ──▶ Freigabe-Anfrage …
 ```
 
-Mit Freigabe (Voreinstellung) wird nichts verrechnet, bevor jemand freigibt; jede zahlende Person ist ein Eintrag, der sich
-abwählen lässt. Die Automation lässt sich auf *Automatisch* stellen (*Veranstaltungen → Automationen → Mitgliedsbeiträge je
-Zeitraum → Modus*) – dann verrechnet sie ohne Rückfrage, sobald der Tag gekommen ist (bis zu *Höchstens … Aktionen ohne Freigabe*
-Rechnungen je Lauf; eine längere Liste fragt nach Freigabe). Das ist eine Einstellung für alle Arten; ob eine Art überhaupt
-automatisch verrechnet wird, ist die Einstellung der Art.
+Ob die Rechnungen auf eine Freigabe warten, ist seit Paket 17b (148B) ein **Schalter der Art**: *Rechnungen vor dem Versand
+freigeben* (sichtbar bei *automatisch …*, bei jeder Art an – auch nach dem Update). Ein: Von dieser Art wird nichts verrechnet,
+bevor jemand freigibt; jede zahlende Person ist ein Eintrag, der sich abwählen lässt, und **ein abgewählter Eintrag wird nicht
+noch einmal vorgeschlagen** (152B, siehe [Automatisierungen](automations.md#freigabe-per-e-mail)). Aus: Die Rechnungen der Art
+werden sofort erstellt und versendet. Die Automatisierung *Mitgliedsbeiträge je Zeitraum* läuft deshalb im Modus *Automatisch*
+(das Update stellt sie um; von Hand auf *Freigabe erforderlich* gestellt fragt sie weiterhin für alles); in einem Lauf werden die
+Arten ohne Freigabe verrechnet, die mit Freigabe warten in einer Anfrage. Mehr als *Höchstens … Aktionen ohne Freigabe* Rechnungen
+in einem Lauf warten alle auf eine Freigabe.
+
+```text
+Art „Jugend“ vierteljährlich, Freigabe ein · Art „Erwachsene“ vierteljährlich, Freigabe aus · Lauf am 1. April
+
+ 01.04. 06:30  Erwachsene: 12 Rechnungen „2. Quartal“, sofort versendet
+               Jugend: 30 zahlende Personen ──▶ eine Freigabe-Anfrage
+ 02.04.        der Vorstand gibt frei, wählt Kim ab ──▶ 29 Rechnungen; Kim wird für das 2. Quartal nicht mehr vorgeschlagen
+```
 
 Eine Freigabe-Anfrage behält ihre Zeiträume auch über den Jahreswechsel: Die Liste vom 28. Dezember mit *Mitgliedsbeitrag
 Dezember 2027*, freigegeben am 3. Jänner, verrechnet den Dezember trotzdem (höchstens aus dem vorigen Kalenderjahr; eine Anfrage
-läuft nach den Tagen der Freigaben ab). Was niemand rechtzeitig freigibt, schlägt Kasmin im neuen Jahr nicht noch einmal vor – die
-letzten Anfragen im Dezember also vor ihrem Ablauf entscheiden oder den Monat mit einer Einzelrechnung verrechnen.
+läuft nach den Tagen der Freigaben ab). Seit Paket 18 (153B) schaut der Lauf im **Jänner** auch auf den **letzten Zeitraum des
+Vorjahres**, aber nur für Mitgliedschaften, die **in den letzten 31 Tagen angelegt** wurden – wer am 20. Dezember eingetreten ist
+und am 5. Jänner erfasst wird, bekommt den Dezember auch; früher angelegte Mitgliedschaften bleiben einem Menschen überlassen (eine
+auf *automatisch* umgestellte Art verrechnet nie rückwirkend).
 
 Eine **jährliche** Art lässt sich zusätzlich weiterhin **von Hand für ein gewähltes Jahr** verrechnen – für eine Vorauszahlung im
 Herbst oder nach einer Unterbrechung: Was ein Weg verrechnet hat, verrechnet der andere nicht noch einmal.
@@ -300,6 +315,11 @@ wird der erste Zeitraum **nach Monaten ab dem Eintrittsmonat** verrechnet – de
 | vierteljährlich, 30,00 | 15. Mai | 2. Quartal (April–Juni): 2 von 3 Monaten = 20,00, *Mitgliedsbeitrag 2. Quartal 2027 – Bea Beispiel (2 von 3 Monaten)* |
 | vierteljährlich, 30,00 | 1. April | 2. Quartal: 30,00 |
 | halbjährlich, 60,00 | 1. September | 2. Halbjahr (Juli–Dezember): 4 von 6 Monaten = 40,00 |
+
+Seit Paket 17b (147C) wählt das die Art: *Eintritt mitten im Zeitraum* = *anteilig nach Monaten* (oben, Voreinstellung und Regel
+jeder bisherigen Art) oder *voller erster Zeitraum* – der erste Zeitraum wird voll verrechnet, egal an welchem Tag der Eintritt ist
+(vierteljährlich 30,00, Eintritt am 15. Mai: 30,00 für das 2. Quartal). Monate, die ein anderer Beitrag der Person deckt, werden in
+beiden Fällen nie doppelt verrechnet.
 
 Alle weiteren Zeiträume werden voll verrechnet. Beträge werden auf den Cent gerundet (vierteljährlich 25,00, 2 von 3 Monaten: 16,67).
 
@@ -360,7 +380,9 @@ verrechnet, **in einer oder in bis zu 20 Raten**; die Raten sind gleich groß, C
 erste Rate.
 
 **Die Rechnung kommt sofort** (seit Paket 17): Die Standard-Automation *Rechnung Beitrittsgebühr* (Auslöser *Neue Mitgliedschaft*,
-Modus *Automatisch*, aktiv) erstellt eine eigene Rechnung über die Beitrittsgebühr, sobald die Mitgliedschaft hinzugefügt wird –
+Modus *Automatisch*; aktiv bei einer neuen Installation – eine auf Paket 17 aktualisierte Installation bekommt sie
+**ausgeschaltet** (151B), damit das Update nichts von selbst ändert: unter *Veranstaltungen → Automatisierungen* einschalten)
+erstellt eine eigene Rechnung über die Beitrittsgebühr, sobald die Mitgliedschaft hinzugefügt wird –
 auf der Personenseite, über REST/MCP oder wenn ein Beitrittsformular bestätigt wird (der Link in der Mail). Bei Raten ist es die
 erste; jede weitere kommt mit der ersten Rechnung über Mitgliedsbeiträge jedes folgenden Jahres:
 
@@ -402,8 +424,7 @@ Beitrittsgebühr 2.500,00 in 3 Raten, Monatsbeitrag 10,00, erster Tag der Mitgli
 Einstellung der Rechnungen vorbelegt (*Buchhaltung → Rechnungseinstellungen*, *Zahlungsziel (Tage)*); leer heißt diese
 Einstellung. Erinnerungen und Mahnungen rechnen ab der Fälligkeit ([Rechnungen](invoices.md)). Beispiel: Mitgliedsbeitrag 14 Tage,
 Beitrittsgebühr 30 Tage – Eintritt am 1. April: Die Rechnung der Beitrittsgebühr ist am 1. Mai fällig, der Beitrag für April am
-15. April. Eine Rechnung mit Beiträgen mehrerer Arten (zwei Kinder einer erziehungsberechtigten Person) nimmt das längste dieser
-Zahlungsziele.
+15. April. Da jede Art eine eigene Rechnung hat (150B), ist jede Rechnung nach dem Zahlungsziel ihrer Art fällig.
 
 ### Die Beiträge in der Buchhaltung
 
@@ -485,14 +506,16 @@ Freigabe kommt am 2. März → letzter Tag 31. Jänner, Februar und März werden
   Mensch entscheidet;
 - **Ratenpläne**: Der Beitrag als Rate einer Veranstaltung und die Raten der Beitrittsgebühr lösen nie etwas aus, und eine Rechnung
   mit verlegter Fälligkeit zählt ab der neuen Fälligkeit (oben);
-- **erlassene Beiträge**: Eine stornierte Rechnung ist nicht offen (Achtung: Ein stornierter Zeitraum ist wieder offen und wird
-  wieder verrechnet, siehe [Nie doppelt](#nie-doppelt));
+- **erlassene Beiträge**: Eine stornierte Rechnung ist nicht offen. Beim Stornieren einer Rechnung über Mitgliedsbeiträge fragt
+  Kasmin (152B): *neu verrechnen* – der Zeitraum ist wieder offen und wird neu verrechnet – oder *Beitrag erlassen* – der Zeitraum
+  gilt als bezahlt und wird nie mehr verrechnet oder vorgeschlagen ([Rechnungen](invoices.md#gutschriften));
 - Rechnungen von Veranstaltungen und Einzelrechnungen.
 
 **Die Freigabeliste.** Die Automatisierung *Mitgliedschaften bei Nichtzahlung beenden* (*Veranstaltungen → Automatisierungen*,
 täglich 09:45, aktiv) listet jede Mitgliedschaft mit ihrem letzten Tag, der offenen Rechnung mit ihrem offenen Betrag, dem Tag, ab dem
 gezählt wurde, und dem, was storniert wird. Die Freigebenden entscheiden wie bei den Zahlungserinnerungen
-([Automatisierungen](automations.md)): Ein Klick beendet alle, einzelne lassen sich abwählen. Sie läuft **nie ohne Freigabe** – den
+([Automatisierungen](automations.md)): Ein Klick beendet alle, einzelne lassen sich abwählen – eine abgewählte Mitgliedschaft
+merkt sich die Automatisierung und schlägt sie nicht mehr vor, solange ihr letzter Tag gleich bleibt (152B). Sie läuft **nie ohne Freigabe** – den
 Modus *automatisch* gibt es für sie nicht (REST/MCP: 422 bei `mode`). Wer freigeben darf und *Jetzt ausführen* drückt, sieht zuerst
 die Liste und entscheidet damit; über REST/MCP ohne den Scope `approvals:decide` gestartet, wartet der Lauf auf die Freigebenden.
 
@@ -564,7 +587,8 @@ Scopes `people:read` / `people:write`:
   "fee_due_days": 21}` – 30,00 je Quartal, 14 Tage vor jedem Quartal verrechnet, fällig nach 21 Tagen.
   Paket 18: `nonpayment_end_days` – Tage nach der letzten Mahnung, bis ein offener Beitrag die Mitgliedschaft beendet (1–365, mit
   Freigabe); `null` oder `0` = aus, auch die Voreinstellung einer über REST/MCP angelegten Art (das Formular schlägt 14 vor). MCP
-  schaltet es mit `0` aus. Nur für unbefristete Arten mit Mitgliedsbeitrag; sonst wird `null` gespeichert.
+  schaltet es mit `0` aus. Nur für unbefristete Arten mit Mitgliedsbeitrag; sonst wird `null` gespeichert. Paket 17b:
+  `first_period` (`months`, `full`; sonst 422) und `fee_approval` (Wahrheitswert).
 - Automationen (Scope `automations:write`): Die Standard-Automationen *Mitgliedsbeiträge je Zeitraum* (`membership_period_invoices`,
   Einstellung `send`) und *Rechnung Beitrittsgebühr* (`joining_fee_invoices`, Auslöser `on_membership_added`, Einstellung `send`)
   werden wie jede andere geändert und gestartet ([Automationen](automations.md)). *Mitgliedschaften bei Nichtzahlung beenden*

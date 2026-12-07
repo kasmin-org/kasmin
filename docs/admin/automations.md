@@ -31,6 +31,14 @@ approvers are told who decided.
 - Halfway through, the approvers get one reminder. A request that expires without decision does nothing; the
   approvers are informed (notification topic *Approvals*).
 - While a request is open, the scheduler does not create a second one for the same automation and event.
+- **Left out stays out** (package 18, 152B) for *Membership fees per period* and *End memberships on non-payment*: an action
+  unticked in an approval is remembered and not proposed again day after day. An item that changes comes back – a membership
+  left out of the non-payment list returns when its last day would change (e.g. the unpaid invoice was cancelled and a later one
+  is unpaid); a fee left out returns with its next period. Invoice the fee by hand, or end the membership by hand, if you change
+  your mind.
+- **Approval per item** (package 17b, 148B): *Membership fees per period* runs in the mode *automatic* and asks the approvers only
+  for the membership types with the switch *Approve the invoices before they are sent*; the others are invoiced at once in the
+  same run ([Memberships](memberships.md#when-the-invoices-are-made)).
 
 The same decisions are possible in *Events → Automations → Runs and approvals* (the menu shows the number of open requests).
 Every run shows its plan and, after execution, the result per action.
@@ -146,8 +154,8 @@ once a membership type has days for it.
 | Correct invoices | credit note and new invoice where an issued invoice no longer fits; **active** | daily · approval |
 | Release places of unpaid invoices | cancels places still unpaid some days (default 14) after the last reminder | daily · approval |
 | Membership fees | the yearly membership fees of a chosen year per paying person ([Memberships](memberships.md#membership-types-and-fees)) | by button · approval |
-| Membership fees per period | the invoices of the periods (month, quarter, half year, year) of the membership types that invoice by themselves – on the first day of the period or some days before –, one per paying person and period (package 17); **active** | daily 06:30 · approval |
-| Joining fee invoice | the invoice of the joining fee (with instalments: the first one) at once when somebody joins – person page, REST/MCP, confirmed application form (package 17); **active** | new membership · automatic |
+| Membership fees per period | the invoices of the periods (month, quarter, half year, year) of the membership types that invoice by themselves – on the first day of the period or some days before –, one per paying person, membership type and period (package 17, 17b); **active** | daily 06:30 · automatic, approval per membership type |
+| Joining fee invoice | the invoice of the joining fee (with instalments: the first one) at once when somebody joins – person page, REST/MCP, confirmed application form (package 17); **active** on a new installation, switched off on one updated to package 17 (151B) | new membership · automatic |
 | End memberships on non-payment | ends memberships whose fee invoice is still unpaid the days of their type after the last reminder – on the last day of the last period paid, later unpaid fee invoices cancelled; mail *Membership ended on non-payment* to the member or its legal guardians, a summary to the administrators ([Memberships](memberships.md#ending-on-non-payment), package 18); **active** | daily 09:45 · approval (always) |
 | Safety sheet reminders | participants (or their legal guardians) with a missing or unconfirmed safety sheet, every 7 days, at most 4 times, for events in the next 60 days; then a "still missing" notification to the team | daily 18:00 · approval |
 | Information before the event | template *Event information* to all participants (or their legal guardians) | 14 days before · approval |

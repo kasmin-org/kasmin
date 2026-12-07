@@ -200,7 +200,12 @@ What it needs (the editor says what is missing):
 - **Ordinary IBAN**: the payment part carries the **RF creditor reference** of the invoice (e.g. `RF59R516`), as the
   GiroCode does.
 - The debtor (*Payable by*) is printed with a structured address when the address of the invoice has the same two lines;
-  otherwise the empty box for name and address is printed – the payment part stays valid.
+  otherwise the empty box for name and address is printed – the payment part stays valid. The same happens when the country
+  of the payer is not a known country code (e.g. `XX`).
+- **Characters:** a QR-bill knows only Latin letters (basic Latin, Latin-1, Latin Extended-A, Ș ș Ț ț and €). Kasmin writes
+  every other character in Latin letters for the code *and* the text beside it – `Иван Петров` becomes `Ivan Petrov`,
+  `„Sommer“` becomes `"Sommer"`, an emoji is left out. Without this the code would carry an empty name while the text showed
+  the original one.
 - Separation line: *dashed line with scissors* for plain paper, *none* for paper with perforation.
 - Usually a template has either the GiroCode or the Swiss payment part; the editor warns when it has both.
 

@@ -171,6 +171,32 @@ class DocumentTemplatesTest extends TestCase
         $this->assertStringNotContainsString('girocode', (new DocumentHtml)->document([[self::template([['type' => 'girocode']]), DocumentContext::invoice($invoice, true, 'en')]], 'x'));
     }
 
+    public function test_review_p20_the_qr_code_and_the_text_of_the_swiss_payment_part_say_the_same_in_latin_letters(): void
+    {
+        Settings::set('organisation_iban', 'CH9300762011623852957');
+        Settings::set('organisation_name', 'Verein „Sommer“ 🌞');
+        Settings::set('organisation_address', "Lake road 12a\n8000 Zürich");
+        $invoice = $this->sampleInvoice();
+        $invoice->forceFill(['currency' => 'CHF', 'payer_name' => 'Иван Петров', 'payer_address' => "Ulica Mira 5\n1234 Hilltown"]);
+        $bill = SwissQr::bill($invoice, InvoicePdf::organisation())['bill'];
+        $this->assertNotNull($bill);
+        $lines = explode("\n", str_replace("\r", '', $bill->getQrCode()->getText()));
+        // The library leaves characters outside the QR-bill out of the code only: the name would be empty there.
+        $this->assertSame('Verein "Sommer"', $lines[5]);
+        $this->assertSame(['S', 'Ivan Petrov', 'Ulica Mira', '5', '1234', 'Hilltown', 'AT'], array_slice($lines, 20, 7));
+        $html = (new DocumentHtml)->document([[DocumentTemplates::create('CH', 'invoice_swiss_qr'), DocumentContext::invoice($invoice, false, 'en')]], 'x');
+        $this->assertStringContainsString('Ivan Petrov', substr($html, (int) strpos($html, '<div class="qr-bill')), 'the text beside the code says the same');
+        $this->assertStringNotContainsString('Иван', substr($html, (int) strpos($html, '<div class="qr-bill')));
+
+        // A country the QR-bill does not know leaves out the debtor, not the payment part.
+        $this->payer->forceFill(['country' => 'XX'])->save();
+        $invoice->setRelation('payer', $this->payer);
+        ['bill' => $bill, 'problems' => $problems] = SwissQr::bill($invoice, InvoicePdf::organisation());
+        $this->assertSame([], $problems);
+        $this->assertNotNull($bill);
+        $this->assertNull($bill->getUltimateDebtor());
+    }
+
     public function test_the_swiss_qr_bill_is_valid_with_a_qr_iban_and_with_an_iban(): void
     {
         Settings::set('organisation_iban', 'CH4431999123000889012'); // a QR-IBAN (institution 31999)

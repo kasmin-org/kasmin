@@ -205,7 +205,12 @@ Was er braucht (der Editor sagt, was fehlt):
   sie und ordnet die Zahlung zu.
 - **Gewöhnliche IBAN**: Der Zahlteil trägt die **RF-Gläubigerreferenz** der Rechnung (z. B. `RF59R516`), wie der GiroCode.
 - Die zahlende Person (*Zahlbar durch*) wird mit strukturierter Adresse gedruckt, wenn die Adresse der Rechnung dieselben
-  zwei Zeilen hat; sonst das leere Feld für Name und Adresse – der Zahlteil bleibt gültig.
+  zwei Zeilen hat; sonst das leere Feld für Name und Adresse – der Zahlteil bleibt gültig. Dasselbe gilt, wenn das Land der
+  zahlenden Person kein bekannter Ländercode ist (z. B. `XX`).
+- **Zeichen:** Eine QR-Rechnung kennt nur lateinische Buchstaben (Basis-Latein, Latin-1, Latin Extended-A, Ș ș Ț ț und €).
+  Jedes andere Zeichen schreibt Kasmin für den Code *und* den Text daneben in lateinischen Buchstaben – aus `Иван Петров`
+  wird `Ivan Petrov`, aus `„Sommer“` wird `"Sommer"`, ein Emoji entfällt. Ohne das trüge der Code einen leeren Namen, während
+  der Text den ursprünglichen zeigte.
 - Trennlinie: *Strichlinie mit Schere* für Normalpapier, *keine* für Papier mit Perforation.
 - Meist hat eine Vorlage entweder den GiroCode oder den Schweizer Zahlteil; der Editor warnt, wenn sie beide hat.
 

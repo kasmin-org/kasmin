@@ -595,6 +595,11 @@ Templates of invoices and letters with a block editor and a live preview of the 
   10,000 passes of loops, no spread operator `...`) and say in the editor which one was exceeded
   ([mail.md](docs/admin/mail.md)). The check for `..` of the document texts, which a `%}` in a string got around, is gone:
   the sandbox refuses ranges itself.
+- **Swiss QR-bill: code and text could differ, an unknown country dropped the payment part.** The library leaves characters a
+  QR-bill does not allow out of the code only: a payer named `Иван Петров` had an empty name in the code and the Cyrillic one
+  in the text beside it. Names and addresses are now written in Latin letters first (`Ivan Petrov`). A payer with an unknown
+  country code made the whole bill invalid, so the invoice was printed without payment part; now only the debtor is left out
+  ([templates.md](docs/admin/templates.md)).
 
 ## [0.65.1] - 2026-12-06
 

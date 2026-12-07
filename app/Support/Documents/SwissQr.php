@@ -4,6 +4,7 @@ namespace App\Support\Documents;
 
 use App\Models\Invoice;
 use App\Support\Finance\Iban;
+use Illuminate\Support\Str;
 use Sprain\SwissQrBill\DataGroup\Element\AdditionalInformation;
 use Sprain\SwissQrBill\DataGroup\Element\CreditorInformation;
 use Sprain\SwissQrBill\DataGroup\Element\PaymentAmountInformation;
@@ -11,6 +12,7 @@ use Sprain\SwissQrBill\DataGroup\Element\PaymentReference;
 use Sprain\SwissQrBill\DataGroup\Element\StructuredAddress;
 use Sprain\SwissQrBill\QrBill;
 use Sprain\SwissQrBill\QrCode\QrCode;
+use Symfony\Component\Intl\Countries;
 
 /**
  * Package 20: the payment part of a Swiss QR-bill (SIX, Implementation Guidelines QR-bill 2.3). The data, its checks and the
@@ -24,7 +26,10 @@ use Sprain\SwissQrBill\QrCode\QrCode;
  * - Currency: CHF or EUR only.
  * - Addresses: structured (type S, required since November 2025): street and number, postal code and town are read from
  *   the address of the organisation (settings) and of the invoice; a debtor whose address cannot be read is left out (the
- *   payment part then shows the empty box "Payable by (name/address)").
+ *   payment part then shows the empty box "Payable by (name/address)"), as is one with an unknown country.
+ * - Characters: only those of the QR-bill (Latin, SIX IG 2.3 4.1.1). The library leaves the others out of the QR code only, so
+ *   "Иван" would be an empty name there and stay in the text beside it; Kasmin writes them in Latin letters first
+ *   ("Ivan"), so the code and the text say the same (review of package 20).
  */
 final class SwissQr
 {
@@ -104,7 +109,8 @@ final class SwissQr
         $bill->setPaymentAmountInformation(PaymentAmountInformation::create($invoice->currency, round($invoice->openCents() / 100, 2)));
         $payerCountry = strtoupper(trim((string) $invoice->payer?->country));
         $debtorCountry = $payerCountry !== '' ? $payerCountry : $country;
-        $debtor = self::address((string) $invoice->payer_name, (string) $invoice->payer_address, $debtorCountry);
+        // A country the QR-bill does not know would make the whole bill invalid: the debtor is optional, the payment part not.
+        $debtor = Countries::exists($debtorCountry) ? self::address((string) $invoice->payer_name, (string) $invoice->payer_address, $debtorCountry) : null;
         if ($debtor !== null) {
             $bill->setUltimateDebtor($debtor);
         }
@@ -115,7 +121,7 @@ final class SwissQr
         } else {
             $bill->setPaymentReference(PaymentReference::create(PaymentReference::TYPE_NON));
         }
-        $bill->setAdditionalInformation(AdditionalInformation::create(trim(__('finance.invoice').' '.$invoice->number)));
+        $bill->setAdditionalInformation(AdditionalInformation::create(self::latin(__('finance.invoice').' '.$invoice->number)));
         if (! $bill->isValid()) {
             $messages = [];
             foreach ($bill->getViolations() as $violation) {
@@ -140,8 +146,8 @@ final class SwissQr
      */
     public static function address(string $name, string $lines, string $country): ?StructuredAddress
     {
-        $name = trim($name);
-        $rows = array_values(array_filter(array_map(trim(...), explode("\n", str_replace("\r", '', $lines))), fn (string $l) => $l !== ''));
+        $name = self::latin($name);
+        $rows = array_values(array_filter(array_map(self::latin(...), explode("\n", str_replace("\r", '', $lines))), fn (string $l) => $l !== ''));
         foreach ($rows as $i => $row) {
             if ($name === '' || preg_match('/^(?:[A-Z]{1,2}-)?(\d{4,5})\s+(.+)$/u', $row, $town) !== 1) {
                 continue;
@@ -157,5 +163,16 @@ final class SwissQr
         }
 
         return null;
+    }
+
+    /**
+     * A text in the characters of the QR-bill: every other character in Latin letters ("Иван" → "Ivan", "„“" → '"'), what
+     * has none (an emoji) left out; spaces collapsed.
+     */
+    public static function latin(string $text): string
+    {
+        $text = (string) preg_replace_callback('/[^'.QrCode::SUPPORTED_CHARACTERS.']+/u', fn (array $m) => (string) preg_replace('/[^\x20-\x7E]/', '', Str::ascii($m[0])), $text);
+
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 }

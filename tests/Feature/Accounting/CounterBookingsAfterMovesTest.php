@@ -348,4 +348,23 @@ class CounterBookingsAfterMovesTest extends TestCase
         $entry->forceFill(['kind' => 'opening']);
         $this->assertSame($line->cost_center_id, CostCenterMoves::now($line, $entry));
     }
+
+    public function test_review_066_the_row_of_the_numbering_is_inserted_only_while_it_is_missing(): void
+    {
+        // Review of package 15: an INSERT IGNORE of the row that exists took a shared lock on it (InnoDB) before the lock for
+        // update – two bookings at once deadlocked. It is inserted only by the first booking of an installation.
+        $inserts = function (callable $book): int {
+            $log = [];
+            DB::listen(function ($query) use (&$log) {
+                $log[] = strtolower($query->sql);
+            });
+            $book();
+
+            return count(array_filter($log, fn (string $sql) => str_starts_with($sql, 'insert') && str_contains($sql, 'system_meta')));
+        };
+        DB::table('system_meta')->where('key', 'journal_last_number')->delete();
+        $this->assertSame(1, $inserts(fn () => $this->typed('2027-07-12', 100)));
+        $this->assertSame(0, $inserts(fn () => $this->typed('2027-07-13', 200)));
+        $this->assertSame(2, Journal::lockNumbering());
+    }
 }

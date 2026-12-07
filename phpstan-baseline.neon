@@ -8895,7 +8895,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 11
+			count: 10
 			path: app/Support/Accounting/Journal.php
 
 		-

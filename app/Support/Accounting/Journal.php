@@ -37,6 +37,9 @@ class Journal
      */
     public const REVERSIBLE = ['manual', 'fund_transfer', 'opening'];
 
+    /** The row of system_meta that keeps the last number given (locked while the next one is taken). */
+    private const string LAST_NUMBER = 'journal_last_number';
+
     /** Accounts kept per person (open items): receivables, credits, expenses to pay back, advances. */
     public const PERSONAL = ['receivables', 'credits', 'open_expenses', 'advances'];
 
@@ -136,8 +139,7 @@ class Journal
             }
             // Numbers run over all years and are never given twice, also not after the closing entries of a reopened
             // period were removed: the last number given is kept (locked while the next one is taken).
-            DB::table('system_meta')->insertOrIgnore(['key' => 'journal_last_number', 'value' => '0', 'created_at' => now(), 'updated_at' => now()]); // a row to lock
-            $last = (int) DB::table('system_meta')->where('key', 'journal_last_number')->lockForUpdate()->value('value');
+            $last = self::lockNumbering();
             $number = max($last, (int) JournalEntry::query()->max('number')) + 1;
             DB::table('system_meta')->where('key', 'journal_last_number')->update(['value' => (string) $number, 'updated_at' => now()]);
             $model = JournalEntry::query()->create([
@@ -289,6 +291,25 @@ class Journal
         }
 
         return $rows;
+    }
+
+    /**
+     * Locks the numbering of the bookings (post() takes the next number under this lock) and returns the last number given.
+     * The row is only inserted while it is missing (the first booking of an installation): an INSERT IGNORE of a row that
+     * exists takes a shared lock on it in InnoDB, and two bookings at once that both held it and then asked for the lock for
+     * update waited for each other – one of them failed with a deadlock (review of package 15). Only reads with a lock: a
+     * plain read here would fix the snapshot of the transaction before the wait (CostCenterMoves::current()).
+     */
+    public static function lockNumbering(): int
+    {
+        $row = fn () => DB::table('system_meta')->where('key', self::LAST_NUMBER);
+        $last = $row()->lockForUpdate()->value('value');
+        if ($last === null) {
+            DB::table('system_meta')->insertOrIgnore(['key' => self::LAST_NUMBER, 'value' => '0', 'created_at' => now(), 'updated_at' => now()]); // a row to lock
+            $last = $row()->lockForUpdate()->value('value');
+        }
+
+        return is_numeric($last) ? (int) $last : 0;
     }
 
     /** The real income or expense account of a deferred line. */

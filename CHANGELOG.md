@@ -108,6 +108,9 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
 
 ### Fixed (review before 0.66, package 15)
 
+- **Two bookings at the same moment could fail with a deadlock.** Every booking inserted the row of the numbering with INSERT
+  IGNORE before locking it; on an existing row that takes a shared lock (InnoDB), and two bookings that both held it waited for
+  each other. The row is now only inserted while it is missing.
 - The documentation of package 15 named 0.67 instead of 0.66.
 
 ## [0.65.1] - 2026-12-06

@@ -44,12 +44,15 @@ return [
         'cloudflare_stale' => 'Seit :days Tagen keine neuere Liste (:error); die letzte bleibt in Verwendung.',
         'env_also' => 'Zusätzlich KASMIN_TRUSTED_PROXIES: :addresses.',
         'env_invalid' => 'KASMIN_TRUSTED_PROXIES enthält Einträge, die keine Adressen sind und ignoriert werden: :entries.',
+        'past_cloudflare_label' => 'An Cloudflare vorbei erreichbar',
+        'past_cloudflare' => 'Am letzten Tag kamen Anfragen über Cloudflare und auch direkt von außen an den Server (zuletzt :time). Der Server ist an Cloudflare vorbei erreichbar; das ist kein Fehler, aber Schutz und Zwischenspeicher von Cloudflare gelten für diese Anfragen nicht. Wer das nicht will, lässt in der Firewall nur die Adressen von Cloudflare zu.',
     ],
     'warning' => [
         'unset_title' => 'Anfragen kommen über Cloudflare',
         'unset' => 'Anfragen kommen über Cloudflare zu Kasmin (gesehene Adressen von Cloudflare: :count), aber die Proxy-Einstellung ist nicht „Cloudflare“. Damit scheint jede Besucherin und jeder Besucher von einem Server von Cloudflare zu kommen: Die Grenzen bei Anmeldungen, Codes und Formularen gelten für viele gemeinsam, und das Audit-Log zeigt Cloudflare statt der Besucher:innen. Wählen Sie „Cloudflare“ in den globalen Einstellungen, Abschnitt Proxy – oder lassen Sie einen eigenen Proxy hinter Cloudflare die Adresse der Besucher:innen weitergeben.',
-        'unused_title' => 'Keine Anfrage über Cloudflare',
-        'unused' => 'Die Proxy-Einstellung ist „Cloudflare“, aber seit einem Tag kam keine Anfrage über Cloudflare. Wenn die Website nicht mehr hinter Cloudflare liegt, schalten Sie die Einstellung aus oder wählen Sie die richtige Art des Proxys: Den Kopfzeilen von Cloudflare wird unnötig vertraut.',
+        // Paket 16: „keine Anfrage“ ist kein Fehler mehr; gewarnt wird nur, wenn Anfragen direkt statt über Cloudflare kommen.
+        'direct_title' => 'Anfragen kommen direkt statt über Cloudflare',
+        'direct' => 'Anfragen kommen direkt statt über Cloudflare – liegt die Website nicht mehr hinter Cloudflare? Die Proxy-Einstellung ist „Cloudflare“, aber am letzten Tag kam keine Anfrage über Cloudflare, dafür Anfragen von außen direkt an den Server. Liegt die Website nicht mehr hinter Cloudflare, schalten Sie die Einstellung aus oder wählen Sie die richtige Art des Proxys: Den Kopfzeilen von Cloudflare wird sonst unnötig vertraut. Liegt sie noch dahinter, ist der Server auch an Cloudflare vorbei erreichbar – lassen Sie nur Cloudflare zu (Firewall).',
         'none_title' => 'Keine Adressliste von Cloudflare',
         'none' => 'Die Proxy-Einstellung ist „Cloudflare“, aber Kasmin konnte die Liste der Adressen von Cloudflare noch nicht abrufen (:error). Bis dahin vertraut es keiner Kopfzeile von Cloudflare. Der Server muss api.cloudflare.com erreichen können.',
         'stale_title' => 'Adressliste von Cloudflare veraltet',

@@ -421,34 +421,81 @@ class ProxyTest extends TestCase
         $this->get('/admin')->assertOk()->assertDontSee('Requests come through Cloudflare');
     }
 
-    public function test_cloudflare_chosen_but_no_request_through_it_for_a_day_is_reported(): void
+    /**
+     * Package 16: no request at all is no fault (Kasmin is used seldom); requests directly from outside and none through
+     * Cloudflare are – the site may no longer be behind it. Both: only a quiet hint in the system status.
+     */
+    public function test_cloudflare_chosen_with_requests_directly_but_none_through_it_is_reported(): void
     {
         $this->administrator();
-        $this->useCacheFile();
+        $cache = $this->useCacheFile();
         $this->travelTo('2027-03-01 10:00');
         $this->storeCloudflareList();
         $this->proxy('cloudflare');
         Settings::set(Proxy::CHANGED_AT, now()->toIso8601String());
         $monitor = app(ProxyMonitor::class);
+        $open = fn () => SystemNotification::query()->where('key', ProxyMonitor::DIRECT)->whereNull('resolved_at')->count();
 
-        $this->travel(12)->hours();
-        $monitor->checkUnused();
-        $this->assertSame(0, SystemNotification::query()->where('key', ProxyMonitor::UNUSED)->count(), 'chosen less than a day ago');
-        $this->travel(13)->hours();
-        $monitor->checkUnused();
-        $warning = SystemNotification::query()->where('key', ProxyMonitor::UNUSED)->whereNull('resolved_at')->sole();
+        // A day without any request: no warning.
+        $this->travel(25)->hours();
+        $monitor->checkDirect();
+        $this->assertSame(0, $open());
 
-        // A request through Cloudflare notes the time in a file (no database); the next check resolves the warning.
-        $this->probe(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR]);
-        $this->assertFileExists($this->cache.'.cloudflare');
-        $this->assertNotNull(Proxy::cloudflareSeenAt());
-        $monitor->checkUnused();
-        $this->assertNotNull($warning->refresh()->resolved_at);
+        // Not "directly from outside": the server itself and its networks, the cron job and the hooks (also from outside).
+        foreach (['127.0.0.1', '10.0.0.5', '172.18.0.3', '192.168.1.20', '::1', 'fd00::5'] as $local) {
+            $this->probe($local, []);
+        }
+        $this->flushHeaders()->withServerVariables(['REMOTE_ADDR' => '192.0.2.80', 'SERVER_ADDR' => '192.0.2.80'])->get('http://localhost/proxy-probe')->assertOk();
+        $this->flushHeaders()->withServerVariables(['REMOTE_ADDR' => '192.0.2.44'])->get('http://localhost/system/cron');
+        $this->flushHeaders()->withServerVariables(['REMOTE_ADDR' => '192.0.2.44'])->post('http://localhost/system/hooks/update');
+        $this->assertFileDoesNotExist($cache.'.direct');
+        // The cron job through Cloudflare does not count as a request through it either.
+        $this->flushHeaders()->withServerVariables(['REMOTE_ADDR' => self::CLOUDFLARE])->withHeaders(['CF-Connecting-IP' => self::VISITOR])->get('http://localhost/system/cron');
+        $this->assertFileDoesNotExist($cache.'.cloudflare');
 
-        // A request from anybody else with the header does not count.
-        unlink($this->cache.'.cloudflare');
+        // A request from outside past Cloudflare is noted in a file (no database); the night warns.
         $this->probe('192.0.2.44', ['CF-Connecting-IP' => self::VISITOR]);
-        $this->assertFileDoesNotExist($this->cache.'.cloudflare');
+        $this->assertFileExists($cache.'.direct');
+        $this->assertFileDoesNotExist($cache.'.cloudflare', 'the header from anybody else does not count');
+        $this->assertNotNull(Proxy::directSeenAt());
+        $monitor->nightly();
+        $warning = SystemNotification::query()->where('key', ProxyMonitor::DIRECT)->whereNull('resolved_at')->sole();
+        $this->assertSame('warning', $warning->level);
+        $this->assertStringContainsString('Requests come directly instead of through Cloudflare – is the website no longer behind Cloudflare?', $warning->text('message', 'en'));
+        $this->assertStringContainsString('liegt die Website nicht mehr hinter Cloudflare?', $warning->text('message', 'de'));
+        $this->assertStringContainsString('#proxy', (string) $warning->url);
+        $this->assertSame(1, ProxyMonitor::open()->count(), 'on the yellow band of the pages');
+
+        // A request through Cloudflare settles it; requests both ways are only a quiet hint in the system status.
+        $this->probe(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR]);
+        $this->assertFileExists($cache.'.cloudflare');
+        $monitor->checkDirect();
+        $this->assertNotNull($warning->refresh()->resolved_at);
+        $hint = collect(ProxyMonitor::checks())->firstWhere('key', 'proxy_past_cloudflare');
+        $this->assertSame('info', $hint['status'] ?? null);
+        $this->assertSame(0, $open(), 'no notification for the hint');
+
+        // Two days later without a request: neither a warning nor the hint.
+        $this->travel(2)->days();
+        $monitor->checkDirect();
+        $this->assertSame(0, $open());
+        $this->assertNull(collect(ProxyMonitor::checks())->firstWhere('key', 'proxy_past_cloudflare'));
+
+        // Behind a proxy of KASMIN_TRUSTED_PROXIES the address it saw counts.
+        config(['kasmin.trusted_proxies' => '10.0.0.9']);
+        $this->travel(2)->hours();
+        $this->probe('10.0.0.9', ['X-Forwarded-For' => '192.0.2.50']);
+        $this->assertTrue(Proxy::directSeenAt()->gt(now()->subMinute())); // assertNotNull above: PHPStan takes the call as the same value
+        unlink($cache.'.direct');
+        $this->probe('10.0.0.9', ['X-Forwarded-For' => '10.0.0.2']);
+        $this->probe('10.0.0.9', []);
+        $this->assertFileDoesNotExist($cache.'.direct', 'a local address behind the own proxy, or none at all');
+
+        // Another kind of proxy: nothing is noted, an open warning resolves on saving.
+        $monitor->checkDirect();
+        $this->proxy('nginx', '10.0.0.5');
+        $this->probe('192.0.2.44', []);
+        $this->assertFileDoesNotExist($cache.'.direct');
     }
 
     public function test_the_login_of_an_administrator_through_cloudflare_is_checked_at_once(): void

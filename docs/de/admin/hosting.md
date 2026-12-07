@@ -843,14 +843,51 @@ festgehalten hat – das Audit-Log und, mit Sitzungen in der Datenbank, die Sitz
 | Lage | Warnung | Behoben, wenn |
 |---|---|---|
 | Anfragen kommen von Cloudflare, die Einstellung ist nicht „Cloudflare“ (auch nginx ohne die echte Adresse) | **Anfragen kommen über Cloudflare** – Grenzen gelten für viele gemeinsam, das Audit-Log zeigt Cloudflare | Cloudflare gewählt ist (sofort beim Speichern), oder einen Tag lang keine Adresse von Cloudflare festgehalten wurde |
-| Einstellung „Cloudflare“ (seit einem Tag oder länger), seit einem Tag keine Anfrage über Cloudflare | **Keine Anfrage über Cloudflare** – den Kopfzeilen von Cloudflare wird unnötig vertraut | eine Anfrage oder die Anmeldung einer Administratorin oder eines Administrators über Cloudflare, oder eine andere Art gewählt |
+| Einstellung „Cloudflare“; am letzten Tag kamen Anfragen von außen **direkt**, aber **keine über Cloudflare** (seit Paket 16) | **Anfragen kommen direkt statt über Cloudflare – liegt die Website nicht mehr hinter Cloudflare?** – den Kopfzeilen von Cloudflare wird unnötig vertraut, oder der Server ist an Cloudflare vorbei erreichbar | eine Anfrage oder die Anmeldung einer Administratorin oder eines Administrators über Cloudflare, ein Tag ohne direkte Anfragen, oder eine andere Art gewählt |
 | Einstellung „Cloudflare“, Liste fehlt oder ist älter als 3 Tage | **Keine Adressliste von Cloudflare** / **Adressliste von Cloudflare veraltet** | eine neue Liste abgerufen ist, oder eine andere Art gewählt |
 
 Eine Warnung ist eine **Systembenachrichtigung** (**einmal** an die Administrator:innen gemailt,
 [Systembenachrichtigungen](system.md#systembenachrichtigungen)), ein **gelber Hinweis auf jeder Seite** der Verwaltung für
-Administrator:innen und eine Zeile im [Systemstatus](system.md#systemstatus) – vom Erkennen bis zur Behebung, mit dem Link
-*Proxy-Einstellungen öffnen*. Sie erledigt sich von selbst. Dass eine Anfrage über Cloudflare kam, wird ohne Datenbank
-festgehalten: als Uhrzeit einer kleinen Datei neben den kompilierten Einstellungen, höchstens einmal je Stunde berührt.
+Administrator:innen (auf dem Dashboard nur, solange die Meldung dort nicht schon als Karte steht) und eine Zeile im
+[Systemstatus](system.md#systemstatus) – vom Erkennen bis zur Behebung, mit dem Knopf *Proxy-Einstellungen öffnen*. Sie
+erledigt sich von selbst.
+
+**Über Cloudflare oder direkt (seit Paket 16).** Bis Paket 16 war ein Tag ohne Anfrage über Cloudflare eine Warnung (*Keine
+Anfrage über Cloudflare*). Kasmin wird aber oft selten genutzt – die Installation eines Vereins sieht manchmal tagelang
+niemanden –, daher ist „gar keine Anfrage“ kein Fehler mehr. Stattdessen hält Kasmin zwei Dinge fest, jeweils ohne Datenbank:
+als Uhrzeit einer kleinen Datei neben den kompilierten Einstellungen, höchstens einmal je Stunde berührt:
+
+- **über Cloudflare** (`kasmin-proxy.php.cloudflare`): eine Anfrage von einer Adresse von Cloudflare, deren `CF-Connecting-IP`
+  übernommen wurde;
+- **direkt gesehen** (`kasmin-proxy.php.direct`): eine Anfrage **nicht** über Cloudflare von einer Adresse, die **nicht lokal**
+  ist – kein Loopback (`127.0.0.1`, `::1`), kein privates Netz (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`),
+  nicht Link-Local, nicht der gemeinsame Bereich der Provider (`100.64.0.0/10`), nicht die Adresse des Servers selbst. Hinter
+  einem Proxy aus `KASMIN_TRUSTED_PROXIES` zählt die Adresse, die dieser Proxy gesehen hat (die letzte, die er an
+  `X-Forwarded-For` angehängt hat).
+
+**Der Cronjob zählt nie** – weder über Cloudflare noch direkt: Aufrufe von `/system/cron`, der Hooks (`/system/hooks/…`) und
+des zweiten Schritts der Selbstaktualisierung bleiben außen vor, weil ein Cron-Dienst die Adresse des Servers oft absichtlich an
+Cloudflare vorbei aufruft (für das [längere Budget](#hinter-cloudflare-100-sekunden)). Die Nacht entscheidet:
+
+```
+ Cloudflare gewählt, am letzten Tag (oder seit der Änderung der Einstellung, wenn die später war):
+
+ über Cloudflare   direkt   Ergebnis
+ ja                nein     in Ordnung – eine offene Warnung erledigt sich
+ ja                ja       in Ordnung, dazu ein leiser Hinweis im Systemstatus: „An Cloudflare vorbei erreichbar“
+                            (keine Meldung)
+ nein              nein     keine Warnung – niemand hat Kasmin verwendet
+ nein              ja       Warnung „Anfragen kommen direkt statt über Cloudflare –
+                            liegt die Website nicht mehr hinter Cloudflare?“
+```
+
+Beispiel: Der DNS-Eintrag von `lager.example.org` wurde von *Proxied* (orange Wolke) auf *Nur DNS* (graue Wolke) umgestellt. Ab
+dann verbinden sich die Browser direkt mit dem Server, von ihren eigenen Adressen (z. B. `198.51.100.23`); keine Anfrage kommt
+über Cloudflare. In der nächsten Nacht warnt Kasmin. Stellen Sie den Eintrag entweder zurück auf *Proxied*, oder – wenn die
+Website jetzt ohne Cloudflare laufen soll – schalten Sie die Proxy-Einstellung aus: Sonst glaubt Kasmin `CF-Connecting-IP`
+jeder Anfrage, die von einer Adresse von Cloudflare kommt. Der Hinweis *An Cloudflare vorbei erreichbar* (beides) ist kein
+Fehler: Wer die Adresse des Servers kennt, erreicht ihn ohne den Schutz und den Zwischenspeicher von Cloudflare. Wer das nicht
+will, lässt in der Firewall des Servers nur die [Bereiche von Cloudflare](https://www.cloudflare.com/ips/) zu.
 
 ### Aufwand je Anfrage
 

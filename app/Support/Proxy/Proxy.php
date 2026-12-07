@@ -39,6 +39,20 @@ final class Proxy
     /** The last time an administrator logged in through Cloudflare (ProxyMonitor); requests are noted in a file. */
     public const string SEEN_AT = 'proxy_cloudflare_seen_at';
 
+    /**
+     * Package 16: requests to these paths never count for the checks of the setting (seen through Cloudflare, seen directly) –
+     * the cron job by its web address and the hooks are often called past Cloudflare on purpose, or through it by a service.
+     */
+    public const array NOT_COUNTED = ['system/cron', 'system/hooks/*', 'system/update/finish'];
+
+    /**
+     * Package 16: addresses that are never "directly from outside": loopback, the private networks, link-local, the shared
+     * address space of providers (CGNAT) and the unspecified ones – a request from them comes from the server itself or its own
+     * network (a proxy of its own, a container, a health check).
+     */
+    public const array LOCAL = ['127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '100.64.0.0/10', '0.0.0.0/8',
+        '::1/128', '::/128', 'fc00::/7', 'fe80::/10'];
+
     /** At most this many addresses or ranges in the setting. */
     public const int MAX_ADDRESSES = 50;
 
@@ -136,10 +150,44 @@ final class Proxy
         $type = $config['type'];
         $trusted = [...($type === 'cloudflare' ? $config['cloudflare'] : $config['addresses']), ...$env];
         $remote = (string) $request->server->get('REMOTE_ADDR', '');
+        // Package 16: decided before the headers are normalised (that removes the X-Forwarded-For of a request past Cloudflare).
+        $counted = $type === 'cloudflare' && $config['cloudflare'] !== [] && ! $request->is(...self::NOT_COUNTED);
+        $direct = $counted && self::direct($request, $config['cloudflare'], $env);
         if ($trusted !== [] && $remote !== '' && IpUtils::checkIp($remote, $trusted)) {
             $this->normalise($request, $type, $config['cloudflare']);
         }
+        if ($counted && $this->viaCloudflare) {
+            $this->touchMarker(self::seenFile());
+        } elseif ($direct) {
+            $this->touchMarker(self::directFile());
+        }
         Request::setTrustedProxies($trusted, self::HEADERS[$type]);
+    }
+
+    /**
+     * Package 16: whether a request reached Kasmin directly from outside, past Cloudflare – the address it came from is no
+     * address of Cloudflare and not local (LOCAL, the address of the server itself). Behind a proxy of KASMIN_TRUSTED_PROXIES the
+     * address that proxy saw counts (the last one it added to X-Forwarded-For); without one nothing can be said.
+     *
+     * @param  list<string>  $cloudflare  the ranges of Cloudflare
+     * @param  list<string>  $env  the addresses of KASMIN_TRUSTED_PROXIES
+     */
+    public static function direct(Request $request, array $cloudflare, array $env): bool
+    {
+        $address = self::connection($request);
+        if ($env !== [] && filter_var($address, FILTER_VALIDATE_IP) !== false && IpUtils::checkIp($address, $env)) {
+            $address = self::lastForwarded($request);
+        }
+        if ($address === null || filter_var($address, FILTER_VALIDATE_IP) === false) {
+            return false;
+        }
+        if (($cloudflare !== [] && IpUtils::checkIp($address, $cloudflare)) || IpUtils::checkIp($address, self::LOCAL)) {
+            return false;
+        }
+
+        $server = $request->server->get('SERVER_ADDR');
+
+        return ! is_string($server) || $address !== $server;
     }
 
     /**
@@ -164,7 +212,6 @@ final class Proxy
             if (filter_var($client, FILTER_VALIDATE_IP) !== false && $from !== null && $cloudflare !== [] && IpUtils::checkIp($from, $cloudflare)) {
                 $headers->set('X-Forwarded-For', $client);
                 $this->viaCloudflare = true;
-                $this->sawCloudflare();
             } else {
                 $headers->remove('X-Forwarded-For');
             }
@@ -204,26 +251,41 @@ final class Proxy
     }
 
     /**
-     * Notes that a request came through Cloudflare (for the check "Cloudflare chosen, but no request through it"): the time of a
-     * small file next to the compiled one, touched at most once an hour – no database on a request.
+     * Notes that a request came through Cloudflare, or directly past it (package 16), for the nightly check of the setting: the
+     * time of a small file next to the compiled one, touched at most once an hour – no database on a request.
      */
-    private function sawCloudflare(): void
+    private function touchMarker(?string $marker): void
     {
-        $marker = self::seenFile();
         if ($marker === null) {
             return;
         }
         $now = now()->getTimestamp(); // the clock of Laravel (tests travel in time)
+        clearstatcache(true, $marker);
         $at = @filemtime($marker);
         if ($at === false || $at < $now - 3600) {
             @touch($marker, $now);
         }
     }
 
+    /** Package 16: the last time a request came directly from outside, past Cloudflare (Cloudflare chosen), if known. */
+    public static function directSeenAt(): ?Carbon
+    {
+        $marker = self::directFile();
+        if ($marker !== null) {
+            clearstatcache(true, $marker);
+        }
+        $at = $marker !== null ? @filemtime($marker) : false;
+
+        return $at !== false ? Carbon::createFromTimestamp($at, LocalTime::timezone()) : null;
+    }
+
     /** The last time a request or an administrator's login came through Cloudflare, if known. */
     public static function cloudflareSeenAt(): ?Carbon
     {
         $marker = self::seenFile();
+        if ($marker !== null) {
+            clearstatcache(true, $marker);
+        }
         $file = $marker !== null ? @filemtime($marker) : false;
         $stored = null;
         try {
@@ -258,6 +320,13 @@ final class Proxy
         $file = self::cacheFile();
 
         return $file !== null ? $file.'.cloudflare' : null;
+    }
+
+    private static function directFile(): ?string
+    {
+        $file = self::cacheFile();
+
+        return $file !== null ? $file.'.direct' : null;
     }
 
     /** @return array{format: int, enabled: bool, type: string|null, addresses: list<string>, cloudflare: list<string>}|null */

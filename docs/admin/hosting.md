@@ -808,14 +808,48 @@ checks the address of its own request at once.
 | Situation | Warning | Fixed when |
 |---|---|---|
 | requests come from Cloudflare, the setting is not "Cloudflare" (also nginx without the real address) | **Requests come through Cloudflare** – limits count for many visitors together, the audit log shows Cloudflare | Cloudflare is chosen (at once on saving), or no address of Cloudflare was recorded for a day |
-| setting "Cloudflare" (for a day or longer), no request through Cloudflare for a day | **No request through Cloudflare** – headers of Cloudflare are trusted needlessly | a request or the login of an administrator through Cloudflare, or another kind chosen |
+| setting "Cloudflare"; during the last day requests came **directly** from outside, but **none through Cloudflare** (since package 16) | **Requests come directly instead of through Cloudflare – is the website no longer behind Cloudflare?** – headers of Cloudflare are trusted needlessly, or the server is reachable past Cloudflare | a request or the login of an administrator through Cloudflare, a day without direct requests, or another kind chosen |
 | setting "Cloudflare", list missing or older than 3 days | **No address list of Cloudflare** / **Address list of Cloudflare outdated** | a new list is fetched, or another kind chosen |
 
 A warning is a **system notification** (mailed **once** to the administrators, [system notifications](system.md#system-notifications)),
-a **yellow notice on every page** of the admin interface for administrators and a line in the
-[system status](system.md#system-status) – from the moment it is found until it is fixed, with the link *Open the proxy
-settings*. It resolves itself. That a request came through Cloudflare is noted without the database: the time of a small file
-next to the compiled settings, touched at most once an hour.
+a **yellow notice on every page** of the admin interface for administrators (on the dashboard only while the notification is not
+shown there as a card already) and a line in the [system status](system.md#system-status) – from the moment it is found until
+it is fixed, with the button *Open the proxy settings*. It resolves itself.
+
+**Through Cloudflare or directly (since package 16).** Until package 16 a day without any request through Cloudflare was a
+warning (*No request through Cloudflare*). But Kasmin is often used seldom – a club's installation may see no visitor for days –,
+so no request at all is no fault any more. Instead Kasmin notes two things, each without the database: the time of a small file
+next to the compiled settings, touched at most once an hour:
+
+- **through Cloudflare** (`kasmin-proxy.php.cloudflare`): a request from an address of Cloudflare whose `CF-Connecting-IP` was
+  taken;
+- **directly** (`kasmin-proxy.php.direct`): a request **not** through Cloudflare from an address that is **not local** – not
+  loopback (`127.0.0.1`, `::1`), not a private network (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), not
+  link-local, not the shared space of providers (`100.64.0.0/10`), not the address of the server itself. Behind a proxy of
+  `KASMIN_TRUSTED_PROXIES` the address that proxy saw counts (the last one it added to `X-Forwarded-For`).
+
+**The cron job never counts** – neither through Cloudflare nor directly: calls of `/system/cron`, of the hooks
+(`/system/hooks/…`) and of the second step of the self-update are left out, because a cron service often calls the address of
+the server past Cloudflare on purpose (for the [longer budget](#behind-cloudflare-100-seconds)). The night decides:
+
+```
+ Cloudflare chosen, during the last day (or since the setting was changed, if that is later):
+
+ through Cloudflare   directly   result
+ yes                  no         ok – an open warning resolves
+ yes                  yes        ok, and a quiet hint in the system status: "Reachable past Cloudflare" (no notification)
+ no                   no         no warning – nobody used Kasmin
+ no                   yes        warning "Requests come directly instead of through Cloudflare –
+                                 is the website no longer behind Cloudflare?"
+```
+
+Example: the DNS record of `camp.example.org` was switched from *proxied* (orange cloud) to *DNS only* (grey cloud). From then
+on browsers connect to the server directly, from their own addresses (e.g. `198.51.100.23`); no request comes through
+Cloudflare. The next night Kasmin warns. Either switch the record back to *proxied*, or – if the site is meant to run without
+Cloudflare now – switch the proxy setting off: otherwise Kasmin would believe `CF-Connecting-IP` from anybody who sends it from
+an address of Cloudflare. The hint *Reachable past Cloudflare* (both kinds) is no fault: a visitor who knows the address of the
+server reaches it without the protection and the cache of Cloudflare. If you do not want that, let only the
+[ranges of Cloudflare](https://www.cloudflare.com/ips/) through the firewall of the server.
 
 ### Cost per request
 

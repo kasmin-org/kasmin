@@ -60,6 +60,9 @@ class Event extends BaseModel
 {
     use Auditable, HasUlids;
 
+    /** Folder of the images of events on the private disk; the public page serves only files of it. */
+    public const IMAGE_DIRECTORY = 'event-images';
+
     /** cancelled (V14): the event does not take place; it stays in lists and calendars, marked as cancelled. */
     public const STATUSES = ['draft', 'announced', 'open', 'closed', 'running', 'finished', 'archived', 'cancelled'];
 

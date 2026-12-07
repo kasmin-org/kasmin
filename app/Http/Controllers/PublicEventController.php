@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
+use App\Support\Files\StoredFiles;
 use App\Support\Lists\EventLists;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -33,9 +34,10 @@ class PublicEventController extends Controller
     public function image(string $publicId): Response
     {
         $event = $this->event($publicId);
-        abort_if($event->image_path === null || ! Storage::disk('local')->exists($event->image_path), 404);
+        // Only an image of the events (security review of the uploads, 12/2026): never another file of the private disk.
+        abort_unless(StoredFiles::usable($event->image_path, Event::IMAGE_DIRECTORY), 404);
 
-        return Storage::disk('local')->response($event->image_path, null, ['Cache-Control' => 'public, max-age=3600']);
+        return Storage::disk('local')->response((string) $event->image_path, null, ['Cache-Control' => 'public, max-age=3600']);
     }
 
     public function document(Request $request, EventDocument $document): Response
@@ -45,7 +47,7 @@ class PublicEventController extends Controller
         $public = $document->visibility === 'public' && $event->public_page && ! in_array($event->status, ['draft', 'archived'], true);
         $person = $request->user();
         abort_unless($public || ($person instanceof Person && self::mayRead($person, $event)), 404);
-        abort_unless(Storage::disk('local')->exists($document->path), 404);
+        abort_unless(StoredFiles::usable($document->path, EventDocument::DIRECTORY), 404);
         $name = str($document->title)->ascii()->replaceMatches('/[^A-Za-z0-9_.-]+/', '-')->trim('-').'.'.pathinfo($document->path, PATHINFO_EXTENSION);
         // 91B: whoever has the event in the administration downloads it as staff – logged as over REST and MCP (15B). Downloads
         // of the public page and of participants and their legal guardians in the portal are not logged (they get what is theirs).

@@ -18,6 +18,7 @@ use App\Support\People\Guardianships;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -256,10 +257,10 @@ class PeopleImporterTest extends TestCase
         $this->assertSame([], Person::query()->where('first_name', 'Ann')->sole()->groups()->pluck('name')->all());
 
         Storage::fake('local');
-        Storage::disk('local')->put('imports/list.csv', 'first_name;last_name;groups
+        $list = UploadedFile::fake()->createWithContent('list.csv', 'first_name;last_name;groups
 Ula;Vogt;Juniors
-');
-        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'webling', 'file' => ['imports/list.csv']])->call('read')
+'); // an upload: a stored path in the state is refused
+        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'webling', 'file' => $list])->call('read')
             ->assertSet('webling', false)->call('preview')->assertSet('plan.summary.error', 1);
     }
 
@@ -353,13 +354,13 @@ Ula;Vogt;Juniors
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->actingAs(self::loginAddress($person->id, 'a@example.org'));
         Storage::fake('local');
-        Storage::disk('local')->put('imports/list.csv', "Vorname;last_name;source_id;guardian1_name\nUla;Vogt;7;Rita Vogt\nUwe;Vogt;8;Rita Vogt\n");
+        $list = UploadedFile::fake()->createWithContent('list.csv', "Vorname;last_name;source_id;guardian1_name\nUla;Vogt;7;Rita Vogt\nUwe;Vogt;8;Rita Vogt\n"); // an upload: a stored path in the state is refused
 
         $page = Livewire::test(ImportPeoplePage::class)
-            ->fillForm(['type' => 'file', 'locale' => 'de', 'source' => 'old-list', 'file' => ['imports/list.csv']])
+            ->fillForm(['type' => 'file', 'locale' => 'de', 'source' => 'old-list', 'file' => $list])
             ->call('read')
             ->assertSet('columns', ['vorname', 'last_name', 'source_id', 'guardian1_name']);
-        $this->assertFalse(Storage::disk('local')->exists('imports/list.csv'), 'the file is deleted after reading');
+        $this->assertSame([], Storage::disk('local')->allFiles('imports'), 'the file is deleted after reading');
         $page->set('data.mapping.first_name', 'vorname')->call('preview')->assertSet('plan.summary.create', 2)->call('import');
         $this->assertSame(2, Person::query()->where('last_name', 'Vogt')->whereHas('guardians')->count());
         $this->assertSame(1, ImportBatch::query()->count());
@@ -373,9 +374,9 @@ Ula;Vogt;Juniors
         $this->actingAs(self::loginAddress($person->id, 'a@example.org'));
         Settings::set(Children::SETTING, '0');
         Storage::fake('local');
-        Storage::disk('local')->put('imports/list.csv', "first_name;last_name;guardian1_email;family\nUla;Vogt;rita@example.org;Vogt\n");
+        $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;guardian1_email;family\nUla;Vogt;rita@example.org;Vogt\n"); // an upload: a stored path in the state is refused
 
-        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'locale' => 'en', 'source' => 'members', 'file' => ['imports/list.csv']])->call('read')
+        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'locale' => 'en', 'source' => 'members', 'file' => $list])->call('read')
             ->assertFormFieldExists('mapping.first_name')->assertFormFieldDoesNotExist('mapping.guardian1_email')->assertFormFieldDoesNotExist('mapping.family')
             ->assertSet('data.mapping.guardian1_email', null);
         $page->call('preview')->assertSet('plan.summary.create', 1)->assertDontSee(__('import.families'));

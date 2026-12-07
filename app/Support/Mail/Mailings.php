@@ -19,6 +19,9 @@ use Illuminate\Support\Collection;
  */
 class Mailings
 {
+    /** Folder of the attachments of mail templates and mailings; a mail carries only files of it or documents of events. */
+    public const ATTACHMENTS = 'mail-attachments';
+
     public function __construct(private readonly Composer $composer, private readonly GroupMembers $groups) {}
 
     /**

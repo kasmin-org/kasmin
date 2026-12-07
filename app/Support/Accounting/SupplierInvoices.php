@@ -12,6 +12,7 @@ use App\Models\Person;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Support\Audit\Audit;
+use App\Support\Files\StoredFiles;
 use App\Support\Finance\Iban;
 use App\Support\LocalTime;
 use App\Support\Settings;
@@ -510,7 +511,7 @@ class SupplierInvoices
         }
 
         // Only files that the upload of the admin interface put into the folder of the supplier invoices.
-        return is_string($receipt) && str_starts_with($receipt, self::RECEIPTS.'/') && ! str_contains($receipt, '..') ? $receipt : null;
+        return StoredFiles::isIn($receipt, self::RECEIPTS) ? $receipt : null;
     }
 
     /** The accounting covers the day: there is a period on or before it. Earlier documents belong to the opening. */

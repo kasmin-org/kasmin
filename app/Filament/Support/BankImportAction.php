@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Models\Account;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\BankReconciliation;
+use App\Support\Files\StoredFiles;
 use App\Support\Finance\Payments;
 use App\Support\Settings;
 use Filament\Actions\Action;
@@ -23,6 +24,9 @@ use Illuminate\Support\Facades\Storage;
  */
 final class BankImportAction
 {
+    /** Folder of the uploaded statements, deleted once imported. */
+    public const string UPLOADS = 'bank-imports';
+
     public static function make(): Action
     {
         $saved = json_decode((string) Settings::get('bank_import_mapping'), true);
@@ -34,7 +38,7 @@ final class BankImportAction
             // Without the accounting only incoming payments are imported (no bank accounts, no outgoing payments, 0.33).
             ->modalDescription(fn () => __(Accounting::used() ? 'accounting.bank.import_hint' : 'accounting.bank.import_hint_invoices'))
             ->schema([
-                FileUpload::make('file')->label(__('admin.finance.file'))->required()->disk('local')->directory('bank-imports')
+                FileUpload::make('file')->label(__('admin.finance.file'))->required()->disk('local')->directory(self::UPLOADS)
                     ->preserveFilenames()->maxSize(10240)
                     ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']),
                 Select::make('account_id')->label(__('accounting.bank.import_account'))->required()->visible(fn () => Accounting::used() && self::banks()->count() > 1)
@@ -60,10 +64,12 @@ final class BankImportAction
                 // One bank account: as before, the standard bank. Several: the statement belongs to the one chosen.
                 $bank = Accounting::used() && filled($data['account_id'] ?? null) ? self::banks()->firstWhere('id', (int) $data['account_id']) : null;
                 $path = (string) $data['file'];
+                // Only the statement uploaded here (security review of the uploads, 12/2026): never another file to read and delete.
+                abort_unless(StoredFiles::isIn($path, self::UPLOADS), 422);
                 try {
                     $result = app(Payments::class)->import(Storage::disk('local')->path($path), basename($path), $mapping, $bank !== null ? BankReconciliation::importName($bank) : null, self::seconds());
                 } finally {
-                    Storage::disk('local')->delete($path); // bank data is not kept as a file
+                    StoredFiles::delete($path, self::UPLOADS); // bank data is not kept as a file
                 }
                 $notification = Notification::make()->title(__('admin.finance.import_done', $result))
                     ->body($result['outgoing'] > 0 ? (string) __('accounting.bank.import_outgoing', $result) : null)->persistent();

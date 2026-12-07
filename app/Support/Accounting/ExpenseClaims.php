@@ -16,6 +16,7 @@ use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Files\StoredFiles;
 use App\Support\Finance\Iban;
 use App\Support\Finance\InvoicePdf;
 use App\Support\LocalTime;
@@ -120,7 +121,7 @@ class ExpenseClaims
         }
 
         // Only files that the upload of the admin interface put into the folder of the receipts.
-        return is_string($receipt) && str_starts_with($receipt, self::RECEIPTS.'/') && ! str_contains($receipt, '..') ? $receipt : null;
+        return StoredFiles::isIn($receipt, self::RECEIPTS) ? $receipt : null;
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Models\ImportBatch;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Auth\Permissions;
+use App\Support\Files\StoredFiles;
 use App\Support\Import\ImportRunning;
 use App\Support\Import\PeopleImporter;
 use App\Support\Import\WeblingConnector;
@@ -79,6 +80,9 @@ class ImportPeoplePage extends Page
         return __('import.title');
     }
 
+    /** Folder of the uploaded files, deleted once read. */
+    public const UPLOADS = 'imports';
+
     public static function canAccess(): bool
     {
         $person = auth()->user();
@@ -113,7 +117,7 @@ class ImportPeoplePage extends Page
                 Radio::make('type')->label(__('import.source_type'))->options(['file' => __('import.type_file'), 'webling' => 'Webling'])->live()->required(),
                 TextInput::make('source')->label(__('import.source'))->helperText(__('import.source_hint'))->regex('/^[a-z0-9_.-]+$/')->maxLength(60)
                     ->visible(fn (Get $get) => $get('type') === 'file'),
-                FileUpload::make('file')->label(__('import.file'))->disk('local')->directory('imports')->maxSize(20480)
+                FileUpload::make('file')->label(__('import.file'))->disk('local')->directory(self::UPLOADS)->maxSize(20480)
                     ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
                     ->visible(fn (Get $get) => $get('type') === 'file'),
                 TextInput::make('webling_url')->label(__('import.webling_url'))->placeholder('https://example.webling.eu')->url()
@@ -142,14 +146,15 @@ class ImportPeoplePage extends Page
                 Cache::put($this->cacheKey, $this->weblingRaw((string) $data['webling_url'], (string) $data['webling_key']), now()->addHour());
             } else {
                 $path = (string) ($data['file'] ?? '');
-                if ($path === '' || ($data['source'] ?? '') === '') {
+                // Only the file uploaded here (security review of the uploads, 12/2026): never another file to read and delete.
+                if (! StoredFiles::isIn($path, self::UPLOADS) || ($data['source'] ?? '') === '') {
                     Notification::make()->title(__('import.need_file'))->danger()->send();
 
                     return;
                 }
                 $this->webling = false;
                 $raw = ImportPeopleCommand::readFile(Storage::disk('local')->path($path), $path);
-                Storage::disk('local')->delete($path); // personal data are not kept as a file (MI09)
+                StoredFiles::delete($path, self::UPLOADS); // personal data are not kept as a file (MI09)
                 $this->columns = array_keys($raw[0] ?? []);
                 Cache::put($this->cacheKey, $raw, now()->addHour());
             }

@@ -655,6 +655,9 @@ Follow-up package N1: answers to the open questions of packages 18–20 (numbers
 - **Booking period: the earliest one not closed by default (180).** The booking period at the top of the menu of the accounting
   starts every session with the earliest period that is not closed (the year still being finished), no longer with the period of
   today; all closed: the latest one ([accounting.md](docs/admin/accounting.md#booking-period)).
+- **BREAKING (REST/MCP): an account without a group is refused (171).** `POST /accounting/accounts` (MCP `create_account`) without
+  `group` – and a change of the type without one – no longer puts the account into the first group of the type: `422` *The group
+  is missing …* with `groups`, the groups of the type (`{id, name}`) to choose from ([api.md](docs/admin/api.md)).
 
 ## [0.65.2] - 2026-12-07
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use Illuminate\Http\Exceptions\HttpResponseException;
 use App\Models\Account;
 use App\Models\AccountGroup;
 use App\Models\CostCenter;
@@ -42,7 +43,11 @@ class AccountsController extends AccountingController
         return response()->json(['data' => $accounts->map(fn (Account $a) => AccountingPresenter::account($a))->values()]);
     }
 
-    /** Creates an account: the name, and the type or the group (the type of the group; without a group the first group of the type). */
+    /**
+     * Creates an account: the name and the group (the account gets the type of the group). Follow-up N1 (171): without a group – or
+     * with a type and no group – 422 "group missing" with the groups of the type (`groups`: id and name) to choose from; the
+     * account is not put into some group silently.
+     */
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
@@ -105,6 +110,13 @@ class AccountsController extends AccountingController
         }
         if ($account !== null && $type !== $account->type && ($why = Chart::whyTypeLocked($account)) !== null) {
             throw ValidationException::withMessages(['type' => [$why]]);
+        }
+        // N1 (171): a new account, or one that changes its type, names its group; else the groups of the type are listed.
+        if ($group === null && ($account === null || $type !== $account->type)) {
+            $groups = AccountGroup::query()->where('type', $type)->orderBy('sort')->orderBy('id')->get(['id', 'name']);
+            $message = (string) __('api.account_group_missing', ['type' => $type, 'groups' => $groups->pluck('name')->implode(', ')]);
+            throw new HttpResponseException(response()->json(['message' => $message, 'errors' => ['group' => [$message]],
+                'groups' => $groups->map(fn (AccountGroup $g) => ['id' => $g->id, 'name' => $g->name])->values()], 422));
         }
         // Only assets are money accounts, only bank accounts have an IBAN, only income and expenses a standard cost centre.
         $money = array_key_exists('money', $data) ? $data['money'] : $account?->money;

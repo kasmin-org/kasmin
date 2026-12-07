@@ -7,6 +7,7 @@ return [
     'mcp' => 'May be used by AI assistants (MCP)', 'mcp_hint' => 'Limited by the setting "AI processing allowed" – in the REST API as via MCP. A token for AI assistants also needs approvals:decide to give roles, lock logins, give IBANs or change approvals, and it never creates webhooks.',
     'safety_data' => 'Health and safety data', 'safety_data_hint' => 'Only with this switch do the scopes health:read and health:write count (safety sheet, emergency contacts, confidential lists). For a token of AI assistants, also only while "AI processing allowed" is "All data".',
     'interface_only' => 'These settings are changed only in the admin interface: :keys.',
+    'account_group_missing' => 'The group is missing: every account is in a group of its type. Groups of the type :type: :groups.',
     'amount_decimals' => 'The field :attribute is an amount with at most two decimal places (whole cents); :value is not rounded.',
     'created' => 'Token created', 'created_hint' => 'Copy it now – it is shown only this once:',
     'scope_help' => [

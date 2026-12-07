@@ -585,7 +585,8 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   and `sort` (the place within its group; package 19: the chart is numbered again in steps of 10 afterwards). Package 19: every
   account is in a `group` of its type (`{id, name}` in the answer); `group` (id, or exact name – with `type` where two types have a
   group of that name) puts it there and gives it the type of the group, a `type` that does not match the group answers `422`; a new
-  account without a group goes into the first group of its type. The list has the balance today; bank and cash accounts also the
+  account – and an account that changes its type – needs its `group` (follow-up N1, 171): without it the answer is `422`
+  *The group is missing …* with `groups`, the list of the groups of the type (`{id, name}`) to choose from. The list has the balance today; bank and cash accounts also the
   funds on them and the difference, as in the box *Bank and cash accounts* of the page of the payments. System accounts keep their
   type, and so does an account with bookings or one that a membership type, an instalment, a flat rate, a budget, an open
   document, a statement line not matched yet, a SEPA file or an advance names (145B, `type_locked`); only own accounts without bookings can be deleted (switch the others off with `active`

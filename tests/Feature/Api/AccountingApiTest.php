@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Account;
+use App\Models\AccountGroup;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\CostCenter;
@@ -98,13 +99,19 @@ class AccountingApiTest extends TestCase
         $this->assertSame(['asset', 'bank', true, true, false, 0], [$bank['type'], $bank['money'], $bank['system'], $bank['type_locked'], $bank['deletable'], $bank['balance']]);
         $this->assertSame([], $bank['funds']);
 
-        $shop = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income', 'number' => '4900', 'default_cost_center' => 'General'])
+        // Follow-up N1 (171): without a group 422 with the groups of the type to choose from; nothing is put anywhere silently.
+        $missing = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income'])->assertUnprocessable()
+            ->assertJsonValidationErrors('group')->json();
+        $this->assertSame(AccountGroup::query()->where('type', 'income')->orderBy('sort')->orderBy('id')->pluck('name')->all(), array_column($missing['groups'], 'name'));
+        $this->assertStringStartsWith('The group is missing', $missing['message']);
+        $this->assertFalse(Account::query()->where('name', 'Camp shop')->exists());
+        $shop = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income', 'group' => AccountGroup::firstOf('income')->id, 'number' => '4900', 'default_cost_center' => 'General'])
             ->assertCreated()->assertJsonPath('data.default_cost_center.name', 'General')->assertJsonPath('data.active', true)->assertJsonPath('data.deletable', true);
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income'])->assertUnprocessable()->assertJsonValidationErrors('name');
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'expense', 'money' => 'cash'])->assertUnprocessable();
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'asset', 'default_cost_center' => 'General'])->assertUnprocessable();
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'income', 'default_cost_center' => 'Nowhere'])->assertJsonValidationErrors('default_cost_center');
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Savings', 'type' => 'asset', 'money' => 'bank', 'iban' => 'at61 1904 3002 3457 3201'])
+        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income', 'group' => AccountGroup::firstOf('income')->id])->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'expense', 'group' => AccountGroup::firstOf('expense')->id, 'money' => 'cash'])->assertUnprocessable();
+        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'asset', 'group' => AccountGroup::firstOf('asset')->id, 'default_cost_center' => 'General'])->assertUnprocessable();
+        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'income', 'group' => AccountGroup::firstOf('income')->id, 'default_cost_center' => 'Nowhere'])->assertJsonValidationErrors('default_cost_center');
+        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Savings', 'type' => 'asset', 'group' => AccountGroup::firstOf('asset')->id, 'money' => 'bank', 'iban' => 'at61 1904 3002 3457 3201'])
             ->assertCreated()->assertJsonPath('data.iban', 'AT611904300234573201');
 
         // References: id, exact name or account number; a name that is also an id is ambiguous.
@@ -112,7 +119,7 @@ class AccountingApiTest extends TestCase
         $this->withToken($token)->patchJson($this->url('/accounts/'.$shop->json('data.id')), ['active' => false])->assertOk()->assertJsonPath('data.active', false);
         $this->withToken($token)->patchJson($this->url('/accounts/Nowhere'), ['sort' => 1])->assertNotFound();
         $bankId = Account::system('bank')->id;
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => (string) $bankId, 'type' => 'expense'])->assertCreated();
+        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => (string) $bankId, 'type' => 'expense', 'group' => AccountGroup::firstOf('expense')->id])->assertCreated();
         $this->withToken($token)->patchJson($this->url('/accounts/'.$bankId), ['sort' => 1])->assertUnprocessable();
 
         // System accounts keep their type; an account with bookings too.

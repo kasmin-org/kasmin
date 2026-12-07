@@ -30,7 +30,7 @@ class UpdateAccount extends ApiTool
             'account' => $schema->string()->description('the account: id or exact name or account number')->required(),
             'name' => $schema->string()->description('name'),
             'type' => $schema->string()->description('asset, liability, equity, income or expense: the account goes into the first group of the new type'),
-            'group' => $schema->string()->description('group of the chart (list_account_groups): id, or exact name with the type'),
+            'group' => $schema->string()->description('group of the chart (list_account_groups): id, or exact name with the type; required for a new account and for a change of the type – without it the answer is 422 with the groups of the type'),
             'number' => $schema->string()->description('account number'),
             'money' => $schema->string()->description('bank or cash (asset accounts only)'),
             'iban' => $schema->string()->description('IBAN of a bank account'),

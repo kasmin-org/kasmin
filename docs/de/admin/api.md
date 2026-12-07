@@ -609,7 +609,8 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   `sort` (der Platz in seiner Gruppe; Paket 19: der Kontenplan wird danach in Zehnerschritten neu nummeriert). Paket 19: Jedes Konto
   ist in einer `group` seiner Art (`{id, name}` in der Antwort); `group` (ID oder genauer Name – mit `type`, wo zwei Arten eine Gruppe
   dieses Namens haben) legt es dorthin und gibt ihm die Art der Gruppe, ein `type`, der nicht zur Gruppe passt, antwortet mit `422`;
-  ein neues Konto ohne Gruppe kommt in die erste Gruppe seiner Art. Die Liste enthält den Stand von heute, Bank- und Kassakonten auch
+  ein neues Konto – und ein Konto, das seine Art wechselt – braucht seine `group` (Nachtrag N1, 171): ohne sie antwortet der Aufruf
+  mit `422` *Die Gruppe fehlt …* und `groups`, der Liste der Gruppen der Art (`{id, name}`) zur Auswahl. Die Liste enthält den Stand von heute, Bank- und Kassakonten auch
   die Fonds darauf und die Differenz, wie im Kasten *Bank- und Kassakonten* auf der Seite der Zahlungen. Systemkonten behalten ihre
   Art, ebenso Konten mit Buchungen oder solche, die eine Mitgliedsart, eine Rate, eine Pauschale, ein Budget, ein offener Beleg, ein
   noch nicht zugeordneter Ausgang eines Kontoauszugs, eine SEPA-Datei oder ein Vorschuss nennt (145B, `type_locked`); nur eigene Konten ohne Buchungen können gelöscht werden (die anderen schalten Sie mit `active`

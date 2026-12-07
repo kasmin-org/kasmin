@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_account')]
-#[Description('Creates an account of the chart of accounts. The name is required, and the type or the group (the account gets the type of its group; without a group it goes into the first group of its type); only asset accounts can be bank or cash accounts, only bank accounts have an IBAN, only income and expense accounts a standard cost centre.')]
+#[Description('Creates an account of the chart of accounts. The name is required, and the type or the group (the account gets the type of its group; without a group the answer is 422 with the groups of the type to choose from); only asset accounts can be bank or cash accounts, only bank accounts have an IBAN, only income and expense accounts a standard cost centre.')]
 class CreateAccount extends ApiTool
 {
     public const ENDPOINT = ['POST', '/accounting/accounts'];
@@ -29,7 +29,7 @@ class CreateAccount extends ApiTool
         return [
             'name' => $schema->string()->description('unique name')->required(),
             'type' => $schema->string()->description('asset, liability, equity, income or expense (needed without a group)'),
-            'group' => $schema->string()->description('group of the chart (list_account_groups): id, or exact name with the type'),
+            'group' => $schema->string()->description('group of the chart (list_account_groups): id, or exact name with the type; required for a new account and for a change of the type – without it the answer is 422 with the groups of the type'),
             'number' => $schema->string()->description('account number (optional)'),
             'money' => $schema->string()->description('bank or cash (asset accounts only)'),
             'iban' => $schema->string()->description('IBAN of a bank account'),

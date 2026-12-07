@@ -639,6 +639,11 @@ Follow-up package N1: answers to the open questions of packages 18–20 (numbers
   the due date is in the audit log (`invoice.due_extended`) ([invoices.md](docs/admin/invoices.md),
   [memberships.md](docs/admin/memberships.md#ending-on-non-payment)).
 
+- **Joining fee paid, fee never paid (164B).** In *End memberships on non-payment* a joining fee paid (in full or in part) counts
+  as a payment: it is never cancelled, and the membership is listed with a hint naming it (*⚠ joining fee … paid – it counts as
+  a payment …*); a human approves (never came into effect, the joining fee stays) or leaves it out and decides by hand
+  ([memberships.md](docs/admin/memberships.md#ending-on-non-payment)).
+
 ## [0.65.2] - 2026-12-07
 
 <!-- security review of the uploads -->

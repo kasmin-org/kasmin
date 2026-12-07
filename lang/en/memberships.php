@@ -81,6 +81,7 @@ return [
         'details' => 'Ends :date · invoice :invoice (:open) unpaid, last reminder or due date :since',
         'cancels' => 'cancelled: :numbers',
         'others' => 'also on these invoices: :names (their fee is invoiced again)',
+        'paid_joining' => '⚠ joining fee :numbers paid – it counts as a payment: approve only if the membership never came into effect (the joining fee paid stays), otherwise leave it out and decide by hand',
         'reason' => 'Membership ended on non-payment on :date',
         'summary_line' => ':name (:type) on :date, cancelled: :numbers',
         'summary' => '{1} 1 membership ended on non-payment: :list|[2,*] :count memberships ended on non-payment: :list',

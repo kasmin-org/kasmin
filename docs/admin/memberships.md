@@ -494,6 +494,13 @@ Also cancelled: the reminder fees of these invoices, and for a membership that n
 Example, monthly fee 10.00, 5 days: January paid, February unpaid (last reminder 22 February), the list of 27 February names
 February; March is invoiced on 1 March, the approval comes on 2 March → last day 31 January, February and March are cancelled.
 
+**Joining fee paid, fee never paid** (follow-up N1, 164B). A joining fee that is paid – in full or in part – counts as a payment: it
+is never cancelled, and the membership is not quietly treated as "never came into effect". It is still listed, with a hint in its
+line: *⚠ joining fee R-2027-0031 paid – it counts as a payment …*. A human decides: approve it (the membership never came into
+effect, its last day is the day before its first day, the joining fee paid stays – refund it by hand if wanted), or leave it out
+and decide by hand, e.g. end it on another day in the form of the membership. Example: joined on 15 January, joining fee 20.00
+paid, January fee 10.00 never paid → the list names the member with the hint; approved, only the January invoice is cancelled.
+
 **Not affected** – Kasmin checks it, such memberships are never on the list:
 
 - an invoice with a **payment** – also a partial payment, also one on a later period: the member pays something, a human decides;

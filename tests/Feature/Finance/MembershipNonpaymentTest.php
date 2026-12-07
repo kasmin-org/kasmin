@@ -295,6 +295,30 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertSame([], MembershipOverlaps::personIds());
     }
 
+    /** Follow-up N1 (164B): a joining fee paid counts as a payment – listed with a hint, never cancelled; a human decides. */
+    public function test_n1_a_joining_fee_paid_is_named_in_the_list_and_stays(): void
+    {
+        Settings::set('invoice_overdue_days', '7');
+        $type = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'start', 'fee_cents' => 1000, 'joining_fee_cents' => 2000, 'nonpayment_end_days' => 5]);
+        $this->travelTo(Carbon::parse('2027-01-15 07:00'));
+        $noah = $this->member('Noah', $type, '2027-01-15');
+        $joining = $this->invoiceOf($noah, 'joining-fee');
+        app(Payments::class)->record($joining, 2000, Carbon::parse('2027-01-20'));
+        $this->periodRun();
+        $january = $this->invoiceOf($noah, 'membership-2027-01');
+        $this->remind($january, 7);
+        $this->travelTo(Carbon::parse('2027-02-10 08:00'));
+        $this->assertSame(['Noah 2027-01-14'], $this->names(), 'still listed');
+        $automation = Automation::query()->where('key', 'membership_nonpayment')->firstOrFail();
+        $details = (string) (app(Engine::class)->preview($automation)[0]['details'] ?? '');
+        $this->assertStringContainsString('joining fee '.$joining->number.' paid – it counts as a payment', $details);
+        $this->assertStringNotContainsString('cancelled: '.$joining->number, $details);
+
+        // Approved by a human: only the fee is cancelled, the joining fee paid stays.
+        $this->assertSame('ended on 2027-01-14, cancelled '.$january->number.', 1 mail(s)', $this->runNow($this->board()));
+        $this->assertSame(['paid', 'cancelled'], [$joining->fresh()?->status, $january->fresh()?->status]);
+    }
+
     public function test_partial_payments_moved_due_dates_and_cancelled_invoices_are_not_affected(): void
     {
         $type = $this->type('Member');

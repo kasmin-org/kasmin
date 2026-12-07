@@ -41,7 +41,7 @@ class MembershipNonpayment implements Action, Finishes, RemembersLeftOut
         ], $this->nonPayment->pending());
     }
 
-    /** @param  array{invoice: Invoice, ends_on: string, since: string, cancelled: list<string>, others: list<string>}  $c */
+    /** @param  array{invoice: Invoice, ends_on: string, since: string, cancelled: list<string>, others: list<string>, paid_joining: list<string>}  $c */
     private function details(array $c): string
     {
         $text = (string) __('memberships.nonpayment.details', ['date' => Carbon::parse($c['ends_on'])->isoFormat('L'), 'invoice' => $c['invoice']->number,
@@ -51,6 +51,9 @@ class MembershipNonpayment implements Action, Finishes, RemembersLeftOut
         }
         if ($c['others'] !== []) {
             $text .= ' · '.__('memberships.nonpayment.others', ['names' => implode(', ', $c['others'])]);
+        }
+        if ($c['paid_joining'] !== []) {
+            $text .= ' · '.__('memberships.nonpayment.paid_joining', ['numbers' => implode(', ', $c['paid_joining'])]); // N1 (164B)
         }
 
         return $text;

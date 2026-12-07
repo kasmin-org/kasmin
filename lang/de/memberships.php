@@ -81,6 +81,7 @@ return [
         'details' => 'Ende :date · Rechnung :invoice (:open) unbezahlt, letzte Mahnung bzw. Fälligkeit :since',
         'cancels' => 'wird storniert: :numbers',
         'others' => 'auf diesen Rechnungen auch: :names (deren Beitrag wird neu verrechnet)',
+        'paid_joining' => '⚠ Beitrittsgebühr :numbers bezahlt – sie zählt als Zahlung: nur freigeben, wenn die Mitgliedschaft nie zustande kam (die bezahlte Beitrittsgebühr bleibt), sonst abwählen und von Hand entscheiden',
         'reason' => 'Mitgliedschaft wegen Nichtzahlung beendet zum :date',
         'summary_line' => ':name (:type) zum :date, storniert: :numbers',
         'summary' => '{1} 1 Mitgliedschaft wegen Nichtzahlung beendet: :list|[2,*] :count Mitgliedschaften wegen Nichtzahlung beendet: :list',

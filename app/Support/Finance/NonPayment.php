@@ -34,7 +34,11 @@ use Illuminate\Support\Facades\DB;
  * Without reminders after the due date in the settings, the X days count from the due date. An invoice without anybody to send
  * it to gets no reminder and so never ends a membership.
  *
- * @phpstan-type Candidate array{membership: Membership, invoice: Invoice, ends_on: string, since: string, cancel: list<Invoice>, cancelled: list<string>, others: list<string>}
+ * Follow-up N1 (164B): never paid, but the joining fee is paid – the paid joining fee counts as a payment. The membership is still
+ * listed, with a hint naming the paid joining fee ("paid_joining"): a human decides – approve (it never came into effect, the joining
+ * fee paid stays) or leave it out and decide by hand. It is never ended as "never valid" without that hint.
+ *
+ * @phpstan-type Candidate array{membership: Membership, invoice: Invoice, ends_on: string, since: string, cancel: list<Invoice>, cancelled: list<string>, others: list<string>, paid_joining: list<string>}
  */
 class NonPayment
 {
@@ -124,12 +128,19 @@ class NonPayment
                 $cancel[$i->id] = $i;
             }
         }
-        // Never valid: the joining fee is not owed either.
+        // Never valid: the joining fee is not owed either. N1 (164B): a joining fee paid (in part) counts as a payment – it stays,
+        // and the list names it so that a human decides.
+        $paidJoining = [];
         if ($endsOn < $starts) {
-            $joining = Invoice::query()->where('type', 'invoice')->where('installment_key', 'joining-fee')->where('status', 'issued')->where('paid_cents', 0)
+            $joining = Invoice::query()->where('type', 'invoice')->where('installment_key', 'joining-fee')->whereIn('status', ['issued', 'partially_paid', 'paid'])
                 ->whereHas('lines', fn ($q) => $q->where('person_id', $membership->person_id)->where('membership_type_id', $membership->membership_type_id)->where('kind', 'joining_fee'))
                 ->orderBy('id')->get();
             foreach ($joining as $i) {
+                if ($i->paid_cents > 0 || $i->status !== 'issued') {
+                    $paidJoining[] = (string) $i->number;
+
+                    continue;
+                }
                 $cancel[$i->id] = $i;
                 $cancelled[$i->id] = (string) $i->number;
             }
@@ -152,7 +163,7 @@ class NonPayment
             ->with('person')->orderBy('id')->get()->map(fn (InvoiceLine $l) => (string) $l->person?->fullName())->filter(fn (string $name) => $name !== '')->unique()->values()->all();
         $others = array_values($others);
 
-        return ['membership' => $membership, 'invoice' => $invoice, 'ends_on' => $endsOn, 'since' => $since, 'cancel' => array_values($cancel), 'cancelled' => array_values($cancelled), 'others' => $others];
+        return ['membership' => $membership, 'invoice' => $invoice, 'ends_on' => $endsOn, 'since' => $since, 'cancel' => array_values($cancel), 'cancelled' => array_values($cancelled), 'others' => $others, 'paid_joining' => $paidJoining];
     }
 
     /**

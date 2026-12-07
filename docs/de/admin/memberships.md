@@ -513,6 +513,14 @@ nie bezahlten Mitgliedschaft die offene Rechnung ihrer Beitrittsgebühr. Beispie
 Februar offen (letzte Mahnung 22. Februar), die Liste vom 27. Februar nennt den Februar; der März wird am 1. März verrechnet, die
 Freigabe kommt am 2. März → letzter Tag 31. Jänner, Februar und März werden storniert.
 
+**Beitrittsgebühr bezahlt, Beitrag nie bezahlt** (Nachtrag N1, 164B). Eine bezahlte Beitrittsgebühr – ganz oder teilweise – zählt
+als Zahlung: Sie wird nie storniert, und die Mitgliedschaft gilt nicht stillschweigend als „nie zustande gekommen“. Sie steht
+trotzdem in der Liste, mit einem Hinweis in ihrer Zeile: *⚠ Beitrittsgebühr R-2027-0031 bezahlt – sie zählt als Zahlung …*. Ein
+Mensch entscheidet: freigeben (die Mitgliedschaft kam nie zustande, letzter Tag ist der Tag vor ihrem ersten Tag, die bezahlte
+Beitrittsgebühr bleibt – bei Bedarf von Hand zurückzahlen) oder abwählen und von Hand entscheiden, z. B. im Formular der
+Mitgliedschaft an einem anderen Tag beenden. Beispiel: Eintritt am 15. Jänner, Beitrittsgebühr 20,00 bezahlt, Jännerbeitrag 10,00
+nie bezahlt → die Liste nennt das Mitglied mit dem Hinweis; nach der Freigabe wird nur die Jänner-Rechnung storniert.
+
 **Nicht betroffen** – Kasmin prüft das, solche Mitgliedschaften stehen nie in der Liste:
 
 - eine Rechnung mit einer **Zahlung** – auch einer Teilzahlung, auch auf einen späteren Zeitraum: Das Mitglied zahlt etwas, ein

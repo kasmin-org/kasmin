@@ -15,7 +15,7 @@ class TemplateEscapingTest extends TestCase
 {
     /** The unescaped outputs that were checked: file => what each of them prints. */
     private const array UNESCAPED = [
-        'mail/layout.blade.php' => ['\App\Support\Mail\MailBody::START', '$body', '\App\Support\Mail\MailBody::END', 'nl2br(e($footer))'],
+        'mail/layout.blade.php' => [\App\Support\Mail\MailBody::class . '::START', '$body', \App\Support\Mail\MailBody::class . '::END', 'nl2br(e($footer))'],
         'portal/child-create.blade.php' => ['nl2br(e($note))'],
         'pdf/letters.blade.php' => ["\$letter['body']"],
         'livewire/system-update.blade.php' => ['$changes'],

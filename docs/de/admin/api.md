@@ -1025,6 +1025,9 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 - `POST /automations/{automation}/preview` (Probelauf), `POST /automations/{automation}/run`, `GET /automation-runs`,
   `GET /automation-runs/{number}`, `POST /automation-runs/{number}/decision`. Ein Lauf nennt seine Automatisierung mit
   `automation` (ID) und `automation_name`.
+- `POST /automations/{automation}/left-out/propose-again` (`automations:write`, Nachtrag N1): Die Freigabe-Automatisierungen,
+  die sich abgewählte Einträge merken, vergessen sie – *Abgewählte wieder vorschlagen*; die Antwort enthält `proposed_again`
+  (wie viele) und die Automatisierung, deren `left_out` die gemerkten Einträge zählt ([Automatisierungen](automations.md)).
 
 ### Import, Einstellungen und Audit-Protokoll
 

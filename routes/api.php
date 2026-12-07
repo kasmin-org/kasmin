@@ -312,6 +312,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::delete('/automations/{automation}', [AutomationsController::class, 'destroy']);
     Route::post('/automations/{automation}/preview', [AutomationsController::class, 'preview']);
     Route::post('/automations/{automation}/run', [AutomationsController::class, 'run']);
+    Route::post('/automations/{automation}/left-out/propose-again', [AutomationsController::class, 'proposeLeftOutAgain']);
     Route::get('/automation-runs', [AutomationsController::class, 'runs']);
     Route::get('/automation-runs/{run}', [AutomationsController::class, 'showRun'])->whereNumber('run');
     Route::post('/automation-runs/{run}/decision', [AutomationsController::class, 'decide'])->whereNumber('run');

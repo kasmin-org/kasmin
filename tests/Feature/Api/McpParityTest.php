@@ -375,7 +375,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(90, $new);
-        $this->assertCount(289, $names); // package 20: three of the templates of invoices and letters; package 19: four of the groups of the chart, two of the opening balance sheet; 88B: reinstate_event; package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group; package 05: eight of the files
+        $this->assertCount(290, $names); // N1: propose_left_out_again; package 20: three of the templates of invoices and letters; package 19: four of the groups of the chart, two of the opening balance sheet; 88B: reinstate_event; package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group; package 05: eight of the files
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

@@ -48,6 +48,8 @@ return [
         'done' => 'Done', 'failed' => 'Done with errors',
     ],
     'dry_run' => 'Dry run', 'dry_run_empty' => 'Nothing to do at the moment.', 'dry_run_title' => 'This would happen now (:count)',
+    'left_out_again' => 'Propose the ones left out again', 'left_out_again_hint' => 'This automation remembers :count item(s) left out of an approval. They are forgotten and come again in the next list if they are still due – nothing is done without an approval.',
+    'left_out_again_done' => ':count item(s) will be proposed again.',
     'run_now' => 'Run now', 'run_now_hint' => 'Shows what would happen. As an approver you start it directly; otherwise the approvers are asked.',
     'event' => 'Event',
     'started' => 'Run started (:status).', 'nothing' => 'Nothing to do.',

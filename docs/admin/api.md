@@ -981,6 +981,9 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 - `POST /automations/{automation}/preview` (dry run), `POST /automations/{automation}/run`, `GET /automation-runs`,
   `GET /automation-runs/{number}`, `POST /automation-runs/{number}/decision`. A run names its automation by
   `automation` (id) and `automation_name`.
+- `POST /automations/{automation}/left-out/propose-again` (`automations:write`, follow-up N1): the approval automations that
+  remember items left out forget them – *Propose the ones left out again*; the answer has `proposed_again` (how many) and the
+  automation, whose `left_out` counts the items remembered ([Automations](automations.md)).
 
 ### Import, settings and audit log
 

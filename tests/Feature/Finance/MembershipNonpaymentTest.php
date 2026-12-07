@@ -557,6 +557,62 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertSame(['Lou 2026-12-31'], $this->names(), 'the service still knows it; only the automation leaves it out');
     }
 
+    /** Follow-up N1 (163B): "Propose the ones left out again" – in the admin interface, over REST and over MCP. */
+    public function test_n1_the_ones_left_out_can_be_proposed_again(): void
+    {
+        $type = $this->type('Member');
+        $kim = $this->member('Kim', $type, '2025-03-01');
+        $lou = $this->member('Lou', $type, '2025-03-01');
+        $this->yearRun(2027);
+        $this->remind($this->invoiceOf($kim, 'membership-2027'));
+        $this->remind($this->invoiceOf($lou, 'membership-2027'));
+        $this->travelTo(Carbon::parse('2027-02-23 10:00'));
+        $engine = app(Engine::class);
+        $automation = Automation::query()->where('key', 'membership_nonpayment')->firstOrFail();
+        $leaveOut = function () use ($engine, $lou): void {
+            $engine->tick();
+            $run = AutomationRun::query()->whereHas('automation', fn ($q) => $q->where('key', 'membership_nonpayment'))->where('status', 'pending_approval')->sole();
+            $engine->decide($run, $this->board(), true, ['membership:'.$lou->id.':2026-12-31']);
+        };
+        $leaveOut();
+        $this->assertSame(1, $engine->leftOutCount($automation));
+        $this->assertSame([], $engine->preview($automation));
+        $this->assertSame(0, $engine->leftOutCount(Automation::query()->where('key', 'payment_reminders')->firstOrFail()), 'only approval automations remember');
+
+        // Admin interface: the button with the number, then Lou is in the list again.
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $user = self::loginAddress($admin->id, 'admin@example.org');
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditAutomation::class, ['record' => $automation->id])->assertActionVisible('propose_left_out_again')
+            ->callAction('propose_left_out_again')->assertHasNoActionErrors();
+        $this->assertSame(0, $engine->leftOutCount($automation));
+        $this->assertSame(['membership:'.$lou->id.':2026-12-31'], array_column($engine->preview($automation), 'key'));
+        $this->assertSame(1, AuditEvent::query()->where('action', 'automation.left_out_proposed_again')->count());
+        Livewire::test(EditAutomation::class, ['record' => $automation->id])->assertActionHidden('propose_left_out_again');
+
+        // REST: the number in the automation, the button as an endpoint (automations:write).
+        $this->travelTo(Carbon::parse('2027-02-24 10:00'));
+        $leaveOut();
+        $read = ApiToken::issue($user, 'read', ['automations:read'])['plain'];
+        $write = ApiToken::issue($user, 'write', ['automations:read', 'automations:write'])['plain'];
+        $this->withToken($read)->getJson('/api/v1/automations/membership_nonpayment')->assertOk()->assertJsonPath('data.left_out', 1);
+        $this->withToken($read)->postJson('/api/v1/automations/membership_nonpayment/left-out/propose-again')->assertForbidden();
+        $this->withToken($write)->postJson('/api/v1/automations/membership_nonpayment/left-out/propose-again')->assertOk()
+            ->assertJsonPath('data.proposed_again', 1)->assertJsonPath('data.automation.left_out', 0);
+
+        // MCP passes the same through.
+        $this->travelTo(Carbon::parse('2027-02-25 10:00'));
+        $leaveOut();
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($user, 'assistant', ['automations:read', 'automations:write'], true)['plain'];
+        $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'propose_left_out_again', 'arguments' => ['automation' => 'membership_nonpayment']]])->assertOk();
+        $this->assertSame(1, data_get(json_decode(is_string($t = $answer->json('result.content.0.text')) ? $t : '', true), 'data.proposed_again'));
+        $this->assertSame(0, $engine->leftOutCount($automation));
+    }
+
     /** 152B: cancelling an invoice of membership fees invoices the fee again – or waives it, and the period counts as paid. */
     public function test_cancelling_a_fee_invoice_invoices_it_again_or_waives_it(): void
     {

@@ -35,8 +35,14 @@ approvers are told who decided.
   unticked in an approval is remembered and not proposed again day after day – as long as it reads the same (its names, its
   period, its details). An item that changes comes back: a fee left out returns when another member joins the group of the same
   paying person for that period (both are proposed then), and with its next period; a membership left out of the non-payment list
-  returns when its last day would change or a further invoice is unpaid or would be cancelled. Invoice the fee by hand, or end the
-  membership by hand, if you change your mind.
+  returns when its last day would change or a further invoice is unpaid or would be cancelled.
+- **Propose the ones left out again** (follow-up N1, 163B): if you change your mind – an item was left out by mistake –, the button
+  *Propose the ones left out again* on the page of the automation (shown only while it remembers something, with the number in
+  the confirmation) forgets every item left out. The next list – dry run, *Run now* or the daily approval request – proposes them
+  again **if they are still due**; nothing is done by the button itself, each item needs an approval again. Example: Lou was left
+  out of the non-payment list on 23 February; on 1 March the button → the request of 2 March lists Lou again (if still unpaid).
+  Recorded in the audit log; over REST `POST /automations/{automation}/left-out/propose-again` and MCP `propose_left_out_again`
+  (scope `automations:write`), the number remembered is `left_out` of the automation.
 - **Approval per item** (package 17b, 148B): *Membership fees per period* runs in the mode *automatic* and asks the approvers only
   for the membership types with the switch *Approve the invoices before they are sent*; the others are invoiced at once in the
   same run ([Memberships](memberships.md#when-the-invoices-are-made)).

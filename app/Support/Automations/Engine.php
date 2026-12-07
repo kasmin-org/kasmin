@@ -97,6 +97,32 @@ class Engine
     /** Prefix of the remembered items left out of an approval (automation_subjects). */
     public const LEFT_OUT = 'left_out:';
 
+    /** Follow-up N1 (163B): how many items left out of an approval the automation remembers (0 for other actions). */
+    public function leftOutCount(Automation $automation): int
+    {
+        return $this->action($automation) instanceof RemembersLeftOut
+            ? DB::table('automation_subjects')->where('automation_id', $automation->id)->where('subject', 'like', self::LEFT_OUT.'%')->count()
+            : 0;
+    }
+
+    /**
+     * Follow-up N1 (163B): "Propose the ones left out again" – forgets the items left out of an approval, so the next list (dry run,
+     * run, daily approval request) proposes them again if they are still due. Nothing is done by it; each item still needs an
+     * approval. Returns how many were forgotten; recorded in the audit log.
+     */
+    public function proposeLeftOutAgain(Automation $automation): int
+    {
+        if (! $this->action($automation) instanceof RemembersLeftOut) {
+            return 0;
+        }
+        $count = DB::table('automation_subjects')->where('automation_id', $automation->id)->where('subject', 'like', self::LEFT_OUT.'%')->delete();
+        if ($count > 0) {
+            Audit::record('automation.left_out_proposed_again', $automation, null, ['count' => $count]);
+        }
+
+        return $count;
+    }
+
     /**
      * What is remembered of an item left out (152B): its key with what it says – the names, the period, the last day, the
      * invoices. An item that changes (another child in the group of a paying person, another invoice to be cancelled) is

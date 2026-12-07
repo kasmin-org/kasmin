@@ -48,6 +48,8 @@ return [
         'done' => 'Erledigt', 'failed' => 'Erledigt mit Fehlern',
     ],
     'dry_run' => 'Probelauf', 'dry_run_empty' => 'Derzeit nichts zu tun.', 'dry_run_title' => 'Das würde jetzt passieren (:count)',
+    'left_out_again' => 'Abgewählte wieder vorschlagen', 'left_out_again_hint' => 'Diese Automation merkt sich :count bei einer Freigabe abgewählte(n) Eintrag/Einträge. Sie werden vergessen und kommen in der nächsten Liste wieder, wenn sie noch fällig sind – ohne Freigabe geschieht nichts.',
+    'left_out_again_done' => ':count Eintrag/Einträge werden wieder vorgeschlagen.',
     'run_now' => 'Jetzt ausführen', 'run_now_hint' => 'Zeigt, was passieren würde. Wer freigeben darf, startet direkt; sonst werden die Freigebenden gefragt.',
     'event' => 'Veranstaltung',
     'started' => 'Lauf gestartet (:status).', 'nothing' => 'Nichts zu tun.',

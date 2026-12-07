@@ -623,6 +623,14 @@ Templates of invoices and letters with a block editor and a live preview of the 
 
 Follow-up package N1: answers to the open questions of packages 18–20 (numbers of the answers in brackets).
 
+### Added (follow-up N1)
+
+- **Propose the ones left out again (163B).** *Membership fees per period* and *End memberships on non-payment* remember the items
+  left out of an approval; the button *Propose the ones left out again* on the page of the automation (shown while it remembers
+  something) forgets them, and the next list proposes them again if they are still due – each needs an approval again. REST
+  `POST /automations/{automation}/left-out/propose-again`, MCP `propose_left_out_again` (`automations:write`); `left_out` of an
+  automation counts the items remembered ([automations.md](docs/admin/automations.md)).
+
 ### Changed (follow-up N1)
 
 - **Extend deadline resets the reminders (162B).** A due date moved later deletes the reminders after the due date sent so far:

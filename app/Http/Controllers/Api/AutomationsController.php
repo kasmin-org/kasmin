@@ -99,6 +99,19 @@ class AutomationsController extends ApiController
         return response()->json(['data' => app(Engine::class)->preview($model, $event)]);
     }
 
+    /**
+     * Follow-up N1 (163B): "Propose the ones left out again" – the approval automations that remember items left out (fees of a
+     * period, end on non-payment) forget them; the next list proposes them again if they are still due, each still needs an
+     * approval. Answers how many were forgotten (`left_out` of the automation counts them); 0 for other automations.
+     */
+    public function proposeLeftOutAgain(string $automation): JsonResponse
+    {
+        $this->scope('automations:write');
+        $model = $this->automation($automation);
+
+        return response()->json(['data' => ['proposed_again' => app(Engine::class)->proposeLeftOutAgain($model), 'automation' => Presenter::automation($model)]]);
+    }
+
     /** Start a run. Without approvals:decide it becomes an approval request for the approvers. */
     public function run(Request $request, string $automation): JsonResponse
     {

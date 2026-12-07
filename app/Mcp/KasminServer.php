@@ -89,7 +89,7 @@ class KasminServer extends Server
         Tools\ListOutgoingPayments::class, Tools\ListOutgoingPaymentCandidates::class, Tools\ListPayoutsNotOnStatement::class, Tools\MatchOutgoingPayment::class,
         Tools\BookOutgoingPayment::class, Tools\IgnoreOutgoingPayment::class, Tools\ResetOutgoingPayment::class, Tools\RematchOutgoingPayments::class,
         // Automations and approvals
-        Tools\ListAutomations::class, Tools\GetAutomation::class, Tools\CreateAutomation::class, Tools\UpdateAutomation::class, Tools\DeleteAutomation::class,
+        Tools\ListAutomations::class, Tools\GetAutomation::class, Tools\CreateAutomation::class, Tools\UpdateAutomation::class, Tools\DeleteAutomation::class, Tools\ProposeLeftOutAgain::class,
         Tools\PreviewAutomation::class, Tools\RequestAutomationRun::class, Tools\ListApprovals::class, Tools\GetAutomationRun::class, Tools\DecideApproval::class,
         // Imports
         Tools\ImportPreview::class, Tools\SuggestImportFamilies::class, Tools\ImportPeople::class, Tools\ContinueImport::class, Tools\ListImports::class, Tools\RollbackImport::class,

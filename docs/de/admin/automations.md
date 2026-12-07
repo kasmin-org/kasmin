@@ -37,7 +37,15 @@ Freigebenden erfahren, wer entschieden hat.
   solange sie gleich lautet (Namen, Zeitraum, Angaben). Ein Eintrag, der sich ändert, kommt wieder: ein abgewählter Beitrag, wenn
   für diesen Zeitraum ein weiteres Mitglied derselben zahlenden Person dazukommt (dann beide), und mit seinem nächsten Zeitraum;
   eine aus der Nichtzahlungs-Liste abgewählte Mitgliedschaft, wenn sich ihr letzter Tag ändern würde oder eine weitere Rechnung
-  offen ist oder storniert würde. Wer es sich anders überlegt, verrechnet den Beitrag oder beendet die Mitgliedschaft von Hand.
+  offen ist oder storniert würde.
+- **Abgewählte wieder vorschlagen** (Nachtrag N1, 163B): Wer es sich anders überlegt – ein Eintrag wurde versehentlich abgewählt –,
+  drückt auf der Seite der Automatisierung *Abgewählte wieder vorschlagen* (nur sichtbar, solange sie sich etwas merkt, mit der
+  Anzahl in der Bestätigung). Alle abgewählten Einträge werden vergessen; die nächste Liste – Probelauf, *Jetzt ausführen* oder die
+  tägliche Freigabe-Anfrage – schlägt sie wieder vor, **wenn sie noch fällig sind**. Der Knopf selbst tut nichts weiter, jeder
+  Eintrag braucht wieder eine Freigabe. Beispiel: Lou wurde am 23. Februar aus der Nichtzahlungs-Liste abgewählt; am 1. März der
+  Knopf → die Anfrage vom 2. März nennt Lou wieder (wenn noch unbezahlt). Steht im Audit-Protokoll; über REST
+  `POST /automations/{automation}/left-out/propose-again` und MCP `propose_left_out_again` (Scope `automations:write`), die Anzahl
+  steht in `left_out` der Automatisierung.
 - **Freigabe je Eintrag** (Paket 17b, 148B): *Mitgliedsbeiträge je Zeitraum* läuft im Modus *Automatisch* und fragt die
   Freigebenden nur für die Mitgliedsarten mit dem Schalter *Rechnungen vor dem Versand freigeben*; die anderen werden im selben
   Lauf sofort verrechnet ([Mitgliedschaften](memberships.md#wann-die-rechnungen-entstehen)).

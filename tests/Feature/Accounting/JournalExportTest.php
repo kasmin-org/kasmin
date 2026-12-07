@@ -148,8 +148,9 @@ class JournalExportTest extends TestCase
         Livewire::test(AccountingReportsPage::class)->mountAction('tax_export')->fillForm(['period' => $this->period->id])
             ->assertMountedActionModalSee('Switch on “Use account numbers” in the accounting settings');
         Settings::set('use_account_numbers', '1');
-        Livewire::test(AccountingReportsPage::class)->mountAction('tax_export')->fillForm(['period' => $this->period->id])
-            ->assertMountedActionModalSee('1 accounts used in this period have no number')->assertMountedActionModalDontSee('Switch on “Use account numbers”');
+        $page = Livewire::test(AccountingReportsPage::class)->mountAction('tax_export')->fillForm(['period' => $this->period->id]);
+        $page->assertMountedActionModalSee('1 accounts used in this period have no number');
+        $page->assertMountedActionModalDontSee('Switch on “Use account numbers”');
     }
 
     public function test_the_export_from_the_page_rest_and_mcp(): void

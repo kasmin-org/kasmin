@@ -85,8 +85,9 @@ class AccountGroupsTest extends TestCase
         DB::table('system_meta')->where('key', Chart::NUMBERS)->delete();
         DB::table('accounts')->insert(['name' => 'Hüttenmiete', 'number' => '7100', 'type' => 'expense', 'sort' => 5, 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
         DB::table('accounts')->insert(['name' => 'Sponsoring', 'type' => 'income', 'sort' => 1000, 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
-        $order = Account::query()->orderBy('sort')->orderBy('id')->pluck('id', 'name')->all();
+        $order = Chart::ids(Account::query()->orderBy('sort')->orderBy('id')->pluck('id')->all());
         $migration = require base_path('database/migrations/2028_03_20_000100_create_account_groups.php');
+        $this->assertTrue(is_object($migration) && method_exists($migration, 'up'));
         $migration->up();
 
         $group = fn (string $name): ?string => Account::query()->where('name', $name)->firstOrFail()->group?->name;
@@ -97,8 +98,8 @@ class AccountGroupsTest extends TestCase
         $this->assertSame('1', DB::table('system_meta')->where('key', Chart::NUMBERS)->value('value'), 'numbers in use: switched on');
         $this->assertSame(Account::query()->count(), Account::query()->distinct()->count('sort'), 'numbered through the whole chart');
         foreach (AccountGroup::query()->get() as $g) {
-            $now = Account::query()->where('account_group_id', $g->id)->orderBy('sort')->pluck('id')->all();
-            $this->assertSame(array_values(array_intersect(array_values($order), $now)), $now, 'the order within '.$g->name.' stays');
+            $now = Chart::ids(Account::query()->where('account_group_id', $g->id)->orderBy('sort')->pluck('id')->all());
+            $this->assertSame(array_values(array_intersect($order, $now)), $now, 'the order within '.$g->name.' stays');
         }
 
         // A second run changes nothing.

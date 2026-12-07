@@ -17,6 +17,7 @@ use App\Support\Accounting\Money;
 use App\Support\Auth\Permissions;
 use App\Support\LocalTime;
 use Filament\Widgets\Widget;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Package 19: the comparison with the bank statement on the page of the bank import (incoming payments), where the page "Bank and
@@ -77,7 +78,7 @@ class MoneyAccountsWidget extends Widget
         $balance = -app(Balances::class)->account($account, LocalTime::today());
         $count = Payment::query()->whereNull('invoice_id')->whereIn('match', Payment::UNCLEAR)->count();
         // Only the lines that are on "Unclear payments": not those of a closed period or from before the start (never booked).
-        $outgoing = OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->whereExists(fn (\Illuminate\Database\Query\Builder $query) => $query->selectRaw('1')->from('journal_entries')
+        $outgoing = OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->whereExists(fn (Builder $query) => $query->selectRaw('1')->from('journal_entries')
             ->where('journal_entries.kind', BankReconciliation::UNCLEAR)->where('journal_entries.source_type', (new OutgoingPayment)->getMorphClass())
             ->whereColumn('journal_entries.source_id', 'outgoing_payments.id'))->count();
         if ($balance === 0 && $count === 0 && $outgoing === 0) {

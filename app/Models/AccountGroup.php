@@ -26,7 +26,6 @@ class AccountGroup extends BaseModel
 
     protected $guarded = ['id'];
 
-
     protected function casts(): array
     {
         return ['sort' => 'integer'];

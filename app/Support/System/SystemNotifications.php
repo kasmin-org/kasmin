@@ -29,9 +29,7 @@ class SystemNotifications
     public function raise(string $key, string $level, array $title, array $message, ?string $url = null): SystemNotification
     {
         $links = NotificationTargets::for($key);
-        if ($links['url'] === null) {
-            $links['url'] = $url;
-        }
+        $links['url'] ??= $url;
         $notification = SystemNotification::query()->firstOrNew(['key' => $key]);
         $isNew = ! $notification->exists || $notification->resolved_at !== null;
         $notification->fill(['level' => $level, 'title' => $title, 'message' => $message, ...$links, 'resolved_at' => null])->save();
@@ -63,7 +61,7 @@ class SystemNotifications
     public function openFor(Person $person): Collection
     {
         return SystemNotification::query()->whereNull('resolved_at')->whereNotIn('id', $this->dismissedIds($person))
-            ->when(! $this->isAdministrator($person), fn ($q) => $q->whereRaw('1 = 0'))->orderByDesc('id')->get();
+            ->unless($this->isAdministrator($person), fn ($q) => $q->whereRaw('1 = 0'))->orderByDesc('id')->get();
     }
 
     /**
@@ -74,7 +72,7 @@ class SystemNotifications
     public function hiddenFor(Person $person): Collection
     {
         return SystemNotification::query()->whereNull('resolved_at')->whereIn('id', $this->dismissedIds($person))
-            ->when(! $this->isAdministrator($person), fn ($q) => $q->whereRaw('1 = 0'))->orderByDesc('id')->get();
+            ->unless($this->isAdministrator($person), fn ($q) => $q->whereRaw('1 = 0'))->orderByDesc('id')->get();
     }
 
     /** Package 16: how many open notifications the person has dismissed (the counter at the menu item System status). */

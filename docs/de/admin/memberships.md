@@ -52,12 +52,12 @@ nachher  Mitglied          2020-01-01 ──────────────
 - Beiträge: Der Jahreslauf zählt einen Jahresbeitrag je Person und Jahr, den der zuerst begonnenen Mitgliedschaft (siehe
   [Grenzen](#grenzen)): Kim zahlt für 2027 den Beitrag von *Mitglied* und ab 2028 den von *Ehrenmitglied* (hier keinen).
 - **Ein Wechsel der Art schuldet keine Beitrittsgebühr** – die Person tritt nicht bei, sie ist schon Mitglied. Das gilt immer,
-  wenn am Tag vor dem neuen ersten Tag eine Mitgliedschaft einer Art für ein Kalenderjahr läuft: die, die jetzt endet, oder eine,
+  wenn am Tag vor dem neuen ersten Tag eine unbefristete Mitgliedschaft läuft: die, die jetzt endet, oder eine,
   die an diesem Tag schon geendet hat (z. B. *Mitglied* beendet zum 31.12.2026, *Förderndes Mitglied*
   ab 01.01.2027). Der Betrag bei *Mitgliedschaft hinzufügen*, in REST (`joining_fee`) und MCP wird dann nicht verwendet; die
   Personenseite meldet *Wechsel der Art: keine Beitrittsgebühr*. Das gilt auf jedem Weg: Personenseite, REST/MCP,
   Bewerbungsformular, Import (der nie eine verrechnet) und Automationen. Ein **neuer Eintritt** – am Tag davor keine
-  Mitgliedschaft für ein Kalenderjahr, auch nach einer Lücke von einem Tag oder nach einer Mitgliedschaft für die Dauer einer
+  unbefristete Mitgliedschaft, auch nach einer Lücke von einem Tag oder nach einer Mitgliedschaft für die Dauer einer
   Veranstaltung – schuldet die Beitrittsgebühr seiner Art:
 
   ```text
@@ -97,7 +97,7 @@ Die Regel steht an einer Stelle der Geschäftslogik, und jeder Weg hinein verwen
 | REST `POST /people/{id}/memberships`, MCP `add_membership` | Wechsel der Art – die Antwort listet alle Mitgliedschaften, die beendete mit ihrem neuen `ends_on`; sonst 422 |
 | Personenseite *Bearbeiten*, REST `PATCH /people/{id}/memberships/{nummer}`, MCP `update_membership` | beendet nichts; eine Überschneidung antwortet 422 |
 | Import (Datei, Webling, REST `POST /people`, MCP) | eine Art, die die Person hat (oder hatte), wird wie bisher nicht noch einmal importiert; eine andere Art ist ein Wechsel der Art, und ein [Rückgängigmachen](import.md) des Imports lässt die alte Mitgliedschaft wieder laufen; ein Konflikt ist eine Meldung der Zeile (*membership_type Ehrenmitglied: Die Person hat in diesem Zeitraum die Mitgliedschaft Mitglied vom …*), der Rest der Zeile wird importiert |
-| Formular *Bewerbung* ([Anmeldung und öffentliche Formulare](registration.md)) | wer eine laufende oder später beginnende Jahres-Mitgliedschaft hat – gleich welcher Art –, bekommt keine neue: Ein Formular wechselt nie die Art eines Mitglieds, das tut das Büro |
+| Formular *Bewerbung* ([Anmeldung und öffentliche Formulare](registration.md)) | wer eine laufende oder später beginnende unbefristete Mitgliedschaft hat – gleich welcher Art –, bekommt keine neue: Ein Formular wechselt nie die Art eines Mitglieds, das tut das Büro |
 | Anmeldung zu einer Veranstaltung mit Mitgliedschaft für ihre Dauer | nur für Nicht-Mitglieder, nie an Tagen, die eine andere Mitgliedschaft abdeckt ([Details](event-memberships.md)) |
 | *Mitgliedschaft beenden zum …*, *Löschen* | entfernen nur Tage, machen nie eine Überschneidung |
 
@@ -146,9 +146,9 @@ beendet). Wer Personen sehen darf (Ansehen), sieht ihn; wer Personen ändern dar
 Jede Änderung steht im Protokoll (*Membership.created*, *.updated*, *.deleted*).
 
 Eine **Mitgliedsnummer** ist ein Stammdatenfeld der Art *automatische Nummer*; bei *Nummer vergeben bei: erster
-Jahres-Mitgliedschaft* (Voreinstellung) bekommt eine Person die nächste Nummer, sobald ihre erste Mitgliedschaft einer Art, die
-nach Jahren gilt, eingetragen wird – auf der Personenseite, über die API,
-MCP oder einen Import gleichermaßen (siehe [Stammdatenfelder](person-fields.md), Abschnitt *Automatische Nummern*).
+unbefristeter Mitgliedschaft* (Voreinstellung) bekommt eine Person die nächste Nummer, sobald ihre erste unbefristete
+Mitgliedschaft eingetragen wird – auf der Personenseite, über die API, MCP oder einen Import gleichermaßen (siehe
+[Stammdatenfelder](person-fields.md), Abschnitt *Automatische Nummern*).
 
 ## In der Personenliste
 
@@ -186,18 +186,35 @@ Mitgliedschaft ab 1. Jänner bringt die Person mit dem ersten stündlichen Lauf 
 
 ## Mitgliedsarten und Beiträge
 
-*Personen → Mitgliedsarten*: der Name (eindeutig), ob Mitglieder dieser Art einen Beitrag zahlen, der **Jahresbeitrag**, worauf er
-gebucht wird (Ertragskonto und Kostenstelle, siehe [Buchhaltung](accounting.md)), der **Beitrag im Eintrittsjahr** und die
-**Beitrittsgebühr**. Die Automation *Mitgliedsbeiträge* (*Veranstaltungen → Automationen*, von Hand mit Bestätigung gestartet)
-erstellt für ein Jahr je zahlender Person (für ein Kind seine erziehungsberechtigte Person, siehe [Familien](families.md),
-sonst das Mitglied) eine Rechnung mit allem, was fällig und noch nicht verrechnet ist – zwei Kinder derselben
+*Personen → Mitgliedsarten*: der Name (eindeutig), die **Dauer**, ob Mitglieder dieser Art einen Beitrag zahlen
+(**Mitgliedsbeitrag**), der **Jahresbeitrag**, worauf er gebucht wird (das **Ertragskonto** und die Kostenstelle, siehe
+[Buchhaltung](accounting.md)), der **Beitrag im Eintrittsjahr** und die **Beitrittsgebühr**. Die Automation
+*Mitgliedsbeiträge* (*Veranstaltungen → Automationen*, von Hand mit Bestätigung gestartet) erstellt für ein Jahr je
+zahlender Person (für ein Kind seine erziehungsberechtigte Person, siehe [Familien](families.md), sonst das Mitglied) eine Rechnung mit allem, was fällig und noch nicht verrechnet ist – zwei Kinder derselben
 erziehungsberechtigten Person stehen auf einer Rechnung. Sie lässt sich im Lauf des Jahres beliebig oft wieder starten: Sie
 verrechnet nur, was noch fehlt (z. B. wer seit dem letzten Lauf eingetreten ist).
 
-Eine Art **gilt für** *ein Kalenderjahr* (alles in diesem Abschnitt) oder *die Dauer einer Veranstaltung* (seit 0.38): Mitglieder
-einer solchen Art entstehen nur durch Anmeldungen, für die Tage einer Veranstaltung, nie im Jahreslauf und ohne Beitrittsgebühr –
-siehe [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md). *Gilt für* lässt sich nicht mehr ändern, sobald die
-Art Mitgliedschaften hat. Der Filter *Mitgliedschaft* der Personenliste kann sie ausblenden (*Art der Mitgliedschaft*).
+Die **Dauer** einer Art ist *unbefristet* oder *für die Dauer einer Veranstaltung* (seit Paket 16; davor hieß das Feld *Gilt
+für*, mit *ein Kalenderjahr* und *die Dauer einer Veranstaltung* – die Arten und ihre Mitgliedschaften bleiben, wie sie waren).
+Eine **unbefristete** Mitgliedschaft läuft, bis sie beendet wird (alles in diesem Abschnitt); mit *Mitgliedsbeitrag* wird je
+Kalenderjahr ein Beitrag verrechnet (Beitragslauf). Mitglieder einer Art **für die Dauer einer Veranstaltung** (seit 0.38)
+entstehen nur durch Anmeldungen, für die Tage einer Veranstaltung, nie im Jahreslauf und ohne Beitrittsgebühr – siehe
+[Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md). Die Dauer lässt sich nicht mehr ändern, sobald die Art
+Mitgliedschaften hat. Der Filter *Mitgliedschaft* der Personenliste kann sie ausblenden (*Art der Mitgliedschaft*: *nur
+unbefristete*).
+
+**Mitgliedsbeitrag** (seit Paket 16; davor *Zahlt Beitrag*): Mitglieder dieser Art zahlen einen Beitrag – bei einer unbefristeten
+Art je Kalenderjahr im Beitragslauf, bei einer Art für die Dauer einer Veranstaltung je Veranstaltung. Wer nicht zahlt, **bleibt
+Mitglied**: Kasmin erinnert und mahnt wie bei jeder Rechnung ([Rechnungen](invoices.md)), beendet die Mitgliedschaft aber nicht
+von selbst. Beenden Sie sie dann von Hand – auf der Personenseite unter *Mitgliedschaften*, für mehrere Personen mit der
+Sammelaktion *Mitgliedschaft beenden zum …* der Personenliste (siehe oben) –, am besten zum Ende des letzten bezahlten Jahres:
+2026 bezahlt, 2027 nicht, *Mitgliedschaft beenden zum 31.12.2026*.
+
+Das **Ertragskonto** ist Pflicht (seit Paket 16): Eine neue Art hat *Mitgliedsbeiträge* vorausgewählt, ein leeres Ertragskonto
+wird nicht angenommen – in der Verwaltung, über REST (422) und MCP; eine Art, die über REST oder MCP ohne `revenue_account`
+angelegt wird, bekommt *Mitgliedsbeiträge*. Das Update auf Paket 16 setzt jede Art ohne Ertragskonto (oder mit einem, das es nicht
+mehr gibt) auf *Mitgliedsbeiträge*; solche Arten wurden schon bisher auf *Mitgliedsbeiträge* gebucht, die Buchungen ändern sich
+also nicht.
 
 ### Der Beitrag im Eintrittsjahr
 
@@ -246,7 +263,7 @@ Beitrittsgebühr 2.500,00 in 3 Jahresraten (erster Tag der Mitgliedschaft: 1. Ap
   *Mitgliedschaft hinzufügen* (und in der API) lässt sich der Betrag für diese Mitgliedschaft ändern oder auf 0 setzen, z. B. bei
   einem Wiedereintritt oder einem Ehrenmitglied. Ein [Wechsel der Art](#ein-wechsel-der-art) schuldet keine.
 - **Mitgliedschaften von vor Version 0.34 und importierte Mitgliedschaften schulden keine Beitrittsgebühr** – sie sind früher
-  eingetreten. Eine Art ohne Beitrag (*Zahlt Beitrag* aus) verrechnet auch keine Beitrittsgebühr.
+  eingetreten. Eine Art ohne Beitrag (*Mitgliedsbeitrag* aus) verrechnet auch keine Beitrittsgebühr.
 - Wer austritt, bevor alle Raten verrechnet sind, bekommt die restlichen Raten nicht automatisch: Der Lauf eines Jahres verrechnet
   die Mitgliedschaften, die an mindestens einem Tag dieses Jahres laufen – das Jahr des Austritts bekommt noch seine Rate, die
   Jahre danach keine. Wenn die Statuten es vorsehen, den Rest mit einer Einzelrechnung verrechnen.

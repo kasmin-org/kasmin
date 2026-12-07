@@ -7,11 +7,11 @@ Zustimmung fest – statt einer Papierliste und eines Austrittsdatums, das danac
 
 ## So funktioniert es in Kürze
 
-1. *Personen → Mitgliedsarten*: eine Art mit **Gilt für: die Dauer einer Veranstaltung**, z. B. *Außerordentliches Mitglied
-   (Veranstaltung)*, mit ihrem Beitrag (z. B. 5,00), dem Ertragskonto und der Kostenstelle des Beitrags und dem **Text der
-   Zustimmung**.
+1. *Personen → Mitgliedsarten*: eine Art mit **Dauer: für die Dauer einer Veranstaltung** (bis Paket 16 *Gilt für*), z. B.
+   *Außerordentliches Mitglied (Veranstaltung)*, mit ihrem Beitrag (z. B. 5,00), dem Ertragskonto und der Kostenstelle des
+   Beitrags und dem **Text der Zustimmung**.
 2. *Veranstaltungen → Veranstaltung bearbeiten → Rollen*: je Rolle **Mitgliedschaft für die Dauer** = diese Art. Wer am **ersten
-   Tag** der Veranstaltung **kein Mitglied** ist (keine laufende Mitgliedschaft einer Jahresart – auch beitragsfreie wie
+   Tag** der Veranstaltung **kein Mitglied** ist (keine laufende unbefristete Mitgliedschaft – auch beitragsfreie wie
    Ehrenmitglieder zählen als Mitglied), wird vom ersten bis zum letzten Tag Mitglied dieser Art.
 3. Je Veranstaltung **Beitrag der Mitgliedschaft für die Dauer**: *im Preis enthalten* (der Rest des Preises ist Preis − Beitrag)
    oder *zusätzlich zum Preis*.
@@ -38,23 +38,24 @@ angenommen            ersten Rate             der Veranstaltung         der Vera
 | **Storno am oder nach** dem ersten Tag | **endet am Storno-Tag** |
 | Die Veranstaltung wird **verschoben** | wandert mit (erster und letzter Tag); ist die Person am neuen ersten Tag Mitglied und hat die Veranstaltung nicht begonnen, wird sie gelöscht; beginnt in den neuen Tagen eine andere Mitgliedschaft, endet sie am Tag davor |
 | Eine andere Mitgliedschaft der Person **beginnt während der Veranstaltung** (auch eine, die es bei der Annahme der Anmeldung schon gab) | endet am Tag davor; fällt die andere wieder weg, läuft sie wieder bis zum letzten Tag – auch während die Veranstaltung läuft (84B), siehe unten |
-| Die Person wird **vor** der Veranstaltung Mitglied einer Jahresart (am oder vor ihrem ersten Tag) | wird gelöscht: Ein Mitglied braucht keine |
-| Die Person wird **während** der Veranstaltung Mitglied einer Jahresart (sie hat begonnen) | endet am Tag vor dem Beginn der Jahres-Mitgliedschaft – ein [Wechsel der Art](memberships.md#ein-wechsel-der-art) |
+| Die Person wird **vor** der Veranstaltung Mitglied einer unbefristeten Art (am oder vor ihrem ersten Tag) | wird gelöscht: Ein Mitglied braucht keine |
+| Die Person wird **während** der Veranstaltung Mitglied einer unbefristeten Art (sie hat begonnen) | endet am Tag vor dem Beginn der unbefristeten Mitgliedschaft – ein [Wechsel der Art](memberships.md#ein-wechsel-der-art) |
 | Die Rolle bekommt eine andere Art oder keine | folgt bei jeder Anmeldung der Rolle |
 | Die Person kommt zu **einer weiteren Veranstaltung** | bekommt eine weitere Mitgliedschaft: Jede Veranstaltung macht ihre eigene (mit eigenem Beitrag) |
 
 Jede Mitgliedschaft steht im Protokoll (*Membership.created*, *membership.for_event*, *.updated*, *.deleted*). Die Personenseite
 zeigt sie im Reiter *Mitgliedschaften* mit *für &lt;Veranstaltung&gt;*; eine solche Art lässt sich dort nicht von Hand wählen –
-Mitgliedschaften dieser Art entstehen nur durch Anmeldungen (ein Mitgliedsantrag und der Import von Personen nehmen nur Arten für
-ein Kalenderjahr).
+Mitgliedschaften dieser Art entstehen nur durch Anmeldungen (ein Mitgliedsantrag und der Import von Personen nehmen nur
+unbefristete Arten).
 
 Mitgliedschaften für die Dauer einer Veranstaltung kommen **nie** in den Jahreslauf der Mitgliedsbeiträge, schulden **keine
-Beitrittsgebühr** (die Art hat keine) und zählen **nicht** als *erste Jahres-Mitgliedschaft* für eine automatische Mitgliedsnummer (wohl aber bei der Einstellung
-*erster Mitgliedschaft, auch für die Dauer einer Veranstaltung*, siehe [Stammdatenfelder](person-fields.md)).
+Beitrittsgebühr** (die Art hat keine) und zählen **nicht** als *erste unbefristete Mitgliedschaft* für eine automatische
+Mitgliedsnummer (wohl aber bei der Einstellung *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung*, siehe
+[Stammdatenfelder](person-fields.md)).
 
 **Eine Mitgliedschaft zur selben Zeit.** Eine Person hat an jedem Tag höchstens eine Mitgliedschaft, gleich welcher Art (siehe
 [Mitgliedschaften](memberships.md#eine-mitgliedschaft-zur-selben-zeit)). Eine Mitgliedschaft für die Dauer einer Veranstaltung
-entsteht daher **nicht, wenn eine andere Mitgliedschaft den ersten Tag abdeckt** – einer Jahresart oder einer anderen
+entsteht daher **nicht, wenn eine andere Mitgliedschaft den ersten Tag abdeckt** – einer unbefristeten Art oder einer anderen
 Veranstaltung, auch einer anderen Art: Wer an denselben Tagen bei zwei Veranstaltungen ist, bekommt eine Mitgliedschaft (und zahlt
 den Beitrag jeder Veranstaltung). **Beginnt während der Veranstaltung eine andere Mitgliedschaft, endet sie am Tag davor** – beim
 Anlegen, beim Verschieben der Veranstaltung und wenn die andere Mitgliedschaft hinzukommt; fällt die andere wieder weg, läuft sie
@@ -71,8 +72,8 @@ Robin wird Mitglied ab 2027-06-12 (während der Visionssuche, die begonnen hat)
                                                                            → die Mitgliedschaft der Veranstaltung endet am 2027-06-11
 ```
 
-Eine Veranstaltung, die über eine Jahres-Mitgliedschaft verschoben wird, die in ihrer Mitte beginnt, behält ihre Mitgliedschaft
-für die Dauer bis zum Tag davor:
+Eine Veranstaltung, die über eine unbefristete Mitgliedschaft verschoben wird, die in ihrer Mitte beginnt, behält ihre
+Mitgliedschaft für die Dauer bis zum Tag davor:
 
 ```text
 Sam, angemeldet für das Lager 2027-07-10 – 2027-07-20  → Mitgliedschaft für die Dauer 2027-07-10 – 2027-07-20
@@ -93,12 +94,12 @@ Tag und der Veranstaltung fest.
 Kim, kein Mitglied; Lager 2027-07-10 – 2027-07-20 mit Mitgliedschaft für die Dauer
   2027-07-12  (Lager läuft) die Verwaltung trägt „Mitglied“ ab 2027-07-12 ein
                 → Lager-Mitgliedschaft 2027-07-10 – 2027-07-11 (Wechsel der Art)
-  2027-07-13  die Jahres-Mitgliedschaft war ein Irrtum und wird gelöscht
+  2027-07-13  die unbefristete Mitgliedschaft war ein Irrtum und wird gelöscht
                 → Lager-Mitgliedschaft wieder 2027-07-10 – 2027-07-20 (membership.cut_taken_back)
 
 Lou, „Mitglied“ ab 2027-07-15; Lager 2027-07-10 – 2027-07-20
   angemeldet      → Lager-Mitgliedschaft 2027-07-10 – 2027-07-14 (membership.ended_before_other)
-  2027-07-12      die Jahres-Mitgliedschaft wird auf Beginn 2027-07-18 verschoben
+  2027-07-12      die unbefristete Mitgliedschaft wird auf Beginn 2027-07-18 verschoben
                   → Lager-Mitgliedschaft 2027-07-10 – 2027-07-17
 ```
 
@@ -175,7 +176,7 @@ Rolle, die Mitgliedschaft (Art, erster und letzter Tag – oder *schon Mitglied*
 Sie ersetzt die Papierliste; sie lässt sich wie jede Liste als PDF, XLSX oder CSV exportieren.
 
 **Zustimmung fehlt** (Review der Rollen, RL8; Paket 09): In Sonderfällen entsteht eine Mitgliedschaft ohne Zustimmung – die
-Jahresmitgliedschaft endet vor dem ersten Tag, die Rolle bekommt ihre Art erst nach den Anmeldungen, das Team meldet ohne den
+unbefristete Mitgliedschaft endet vor dem ersten Tag, die Rolle bekommt ihre Art erst nach den Anmeldungen, das Team meldet ohne den
 Haken *Die Person hat zugestimmt* an, ein angebotener Platz wird angenommen, die Rolle wird geändert. Die Liste zeigt dann in
 der Spalte *Zugestimmt am* den Hinweis *Zustimmung fehlt*. Fragen Sie die Person (oder ihre Erziehungsberechtigten) und tragen
 Sie die Zustimmung mit *Zustimmung eintragen* im Menü der Anmeldung ein (*Veranstaltungen → Teilnehmende*; REST `PATCH
@@ -184,18 +185,18 @@ Eine Bitte um Zustimmung im Portal oder per Mail gibt es noch nicht.
 
 ## In Listen und Zahlen ausblenden
 
-- *Personen → Personen*, Filter **Mitgliedschaft**: *Art der Mitgliedschaft* = *nur für ein Kalenderjahr* blendet Mitglieder für
+- *Personen → Personen*, Filter **Mitgliedschaft**: *Art der Mitgliedschaft* = *nur unbefristete* blendet Mitglieder für
   die Dauer einer Veranstaltung aus (oder zeigt nur sie).
 - *Statistik → Mitglieder am Stichtag*: Mitglieder je Art an einem Tag; Mitglieder für die Dauer einer Veranstaltung nur mit
   *Mitglieder für die Dauer einer Veranstaltung mitzählen*.
-- Die Gruppenregel *Mitgliedschaft* gilt für eine Art: Wählen Sie eine Jahresart, dann sind Mitglieder für die Dauer nicht in der
-  Gruppe.
+- Die Gruppenregel *Mitgliedschaft* gilt für eine Art: Wählen Sie eine unbefristete Art, dann sind Mitglieder für die Dauer
+  nicht in der Gruppe.
 
 ## REST-API und MCP
 
-- Mitgliedsarten: `validity` (`year`, `event`; fest, sobald die Art Mitgliedschaften hat), `consent_text` und der angezeigte
-  `consent` in `GET|POST /membership-types`, `PATCH /membership-types/{type}`; MCP `create_membership_type`,
-  `update_membership_type`.
+- Mitgliedsarten: `validity` – das Feld *Dauer* – (`year` = unbefristet, `event` = für die Dauer einer Veranstaltung; fest,
+  sobald die Art Mitgliedschaften hat), `consent_text` und der angezeigte `consent` in `GET|POST /membership-types`,
+  `PATCH /membership-types/{type}`; MCP `create_membership_type`, `update_membership_type`.
 - Veranstaltungen: `membership_fee` (`included`, `extra`) und je Rolle `event_membership_type` (ID oder genauer Name einer solchen
   Art) in `GET|POST /events`, `PATCH /events/{id}`; MCP `create_event`, `update_event`.
 - `GET /people/{id}/memberships` zeigt `validity`, `participation`, `event` und `event_title`; `POST` lehnt eine Art für die Dauer
@@ -211,7 +212,7 @@ Eine Bitte um Zustimmung im Portal oder per Mail gibt es noch nicht.
 Ein Verein hält eine Visionssuche über vier Tage (10.–13. Juni 2027) um 150,00; wer nicht Mitglied ist, zahlt davon 5,00 als
 Beitrag einer außerordentlichen Mitgliedschaft für die Dauer.
 
-1. Mitgliedsart *Außerordentlich (Veranstaltung)*: gilt für die Dauer einer Veranstaltung, Beitrag 5,00, Ertragskonto
+1. Mitgliedsart *Außerordentlich (Veranstaltung)*: für die Dauer einer Veranstaltung, Beitrag 5,00, Ertragskonto
    *Außerordentliche Mitglieder*, Zustimmung *Mit der Anmeldung bin ich für die Dauer der Visionssuche außerordentliches Mitglied
    des Vereins. Die Statuten habe ich erhalten.*
 2. Veranstaltung *Visionssuche 2027*: Rolle *Visionssuchende* (meldet sich selbst an, 150,00, *Mitgliedschaft für die Dauer* =

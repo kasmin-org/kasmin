@@ -53,7 +53,7 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
     #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
     #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
-    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first yearly membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual).', type: 'string')]
+    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first open-ended membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual).', type: 'string')]
     #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
     #[BodyParameter('applies_to', 'For whom the field is: all (default) or groups – only the members of the groups in "groups"; for everybody else it is hidden and not required.', type: 'string')]
     #[BodyParameter('groups', 'With applies_to groups: the groups (ids or exact names, at least one); giving groups alone sets applies_to to groups.', type: 'array')]
@@ -87,7 +87,7 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
     #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
     #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
-    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first yearly membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual).', type: 'string')]
+    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first open-ended membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual).', type: 'string')]
     #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
     #[BodyParameter('applies_to', 'For whom the field is: all (default) or groups – only the members of the groups in "groups"; for everybody else it is hidden and not required.', type: 'string')]
     #[BodyParameter('groups', 'With applies_to groups: the groups (ids or exact names, at least one); giving groups alone sets applies_to to groups.', type: 'array')]
@@ -123,7 +123,7 @@ class PersonFieldsController extends ApiController
 
     /**
      * Gives out the next numbers of an automatic field: to the people named in "people" (ids), or to everybody without
-     * a number (by the mode of the field: with year_membership everybody with a yearly membership, with any_membership
+     * a number (by the mode of the field: with year_membership everybody with an open-ended membership, with any_membership
      * everybody with any membership). Works within the time limit of the request (0.45): "remaining" people still wait, and
      * get their numbers with the cron job in the next minutes or with the next call.
      */

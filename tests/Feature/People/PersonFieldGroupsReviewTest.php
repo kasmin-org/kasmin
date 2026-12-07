@@ -183,7 +183,7 @@ class PersonFieldGroupsReviewTest extends TestCase
     public function test_the_modes_of_numbers_are_named_as_they_are(): void
     {
         $this->assertSame('Nummer vergeben bei', __('person_fields.auto_assign', [], 'de'));
-        $this->assertSame('erster Jahres-Mitgliedschaft', __('person_fields.auto_assign_options.year_membership', [], 'de'));
+        $this->assertSame('erster unbefristeter Mitgliedschaft', __('person_fields.auto_assign_choices.year_membership', [], 'de')); // package 16
         $tool = (new \ReflectionClass(AssignPersonNumbers::class))->getAttributes(Description::class)[0]->getArguments()[0];
         $method = (string) (new \ReflectionMethod(PersonFieldsController::class, 'numbers'))->getDocComment();
         foreach ([$tool, $method] as $text) {

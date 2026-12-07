@@ -45,7 +45,7 @@ im Portal und in den Listen:
 
 | Feld / Formular | Gilt für | Feldgruppe |
 |---|---|---|
-| Mitgliedsnummer (automatisch, bei erster Jahres-Mitgliedschaft) | alle Personen | – (*Weitere Angaben*) |
+| Mitgliedsnummer (automatisch, bei erster unbefristeter Mitgliedschaft) | alle Personen | – (*Weitere Angaben*) |
 | T-Shirt-Größe | alle Personen | *Für das Lager* |
 | Schulklasse | Gruppe *Kinder* | *Für das Lager* |
 | Auto, Erste-Hilfe-Kurs bis (Erinnerung 60 Tage) | Gruppe *Betreuer:innen* | *Für das Lager* |
@@ -189,24 +189,25 @@ Einstellungen):
 | Einstellung | Wer bekommt eine Nummer, und wann | Typisch für |
 |---|---|---|
 | *jeder neuen Person* | wer neu dazukommt (Formular der Verwaltung, Import, API, öffentliches Formular, Portal), sofort | eine Kunden- oder Teilnehmernummer |
-| *erster Jahres-Mitgliedschaft* (Voreinstellung) | eine Person bekommt eine Nummer mit ihrer ersten Mitgliedschaft einer Art, die **nach Jahren** gilt | die Mitgliedsnummer eines Vereins |
+| *erster unbefristeter Mitgliedschaft* (Voreinstellung; bis Paket 16 *erster Jahres-Mitgliedschaft*) | eine Person bekommt eine Nummer mit ihrer ersten Mitgliedschaft einer Art mit der Dauer **unbefristet** | die Mitgliedsnummer eines Vereins |
 | *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* | wie oben, aber auch eine Mitgliedschaft, die nur für die Dauer einer Veranstaltung gilt (siehe [Mitgliedschaften für eine Veranstaltung](event-memberships.md)), zählt | ein Verein, dessen Lagergäste für das Lager Mitglied werden und dann schon ihre Nummer bekommen sollen |
 | *nur von Hand* | mit dem Knopf auf der Personenseite, der Sammelaktion der Liste, *Allen ohne Nummer eine vergeben* in der Liste der Felder oder `POST /person-fields/{field}/numbers` | Nummern aus einem früheren System, Spinde |
 
 ```
-  Ann: 01.03. Gastmitgliedschaft „Sommerlager“ (für die Veranstaltung)   → 15.04. Jahres-Mitgliedschaft „Mitglied“
+  Ann: 01.03. Gastmitgliedschaft „Sommerlager“ (für die Veranstaltung)   → 15.04. unbefristete Mitgliedschaft „Mitglied“
 
-  erster Jahres-Mitgliedschaft          –                                   M-0042 am 15.04.
+  erster unbefristeter Mitgliedschaft   –                                   M-0042 am 15.04.
   erster Mitgliedschaft, auch Veranst.  M-0042 am 01.03.                    (behält M-0042, keine zweite Nummer)
   jeder neuen Person                    M-0042, als Ann angelegt wurde
   nur von Hand                          –                                   –   (Knopf, Sammelaktion)
 ```
 
 Eine Person bekommt je Feld nur einmal eine Nummer: Eine spätere Mitgliedschaft gibt keine zweite. *Allen ohne Nummer eine
-vergeben* folgt der Einstellung ebenfalls: bei *erster Jahres-Mitgliedschaft* alle Personen mit einer Jahres-Mitgliedschaft,
-bei *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* alle Personen mit irgendeiner Mitgliedschaft. **Update auf
-0.43 (BREAKING in der API):** Die frühere Einstellung *mit der ersten Mitgliedschaft* zählte nur Jahres-Mitgliedschaften; sie
-wird zu *erster Jahres-Mitgliedschaft* (der API-Wert `members` wird zu `year_membership`, neu ist `any_membership`). Die
+vergeben* folgt der Einstellung ebenfalls: bei *erster unbefristeter Mitgliedschaft* alle Personen mit einer unbefristeten
+Mitgliedschaft, bei *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* alle Personen mit irgendeiner
+Mitgliedschaft. **Update auf 0.43 (BREAKING in der API):** Die frühere Einstellung *mit der ersten Mitgliedschaft* zählte nur
+Jahres- (heute: unbefristete) Mitgliedschaften; sie wurde zu *erster Jahres-Mitgliedschaft*, seit Paket 16 *erster
+unbefristeter Mitgliedschaft* (der API-Wert `members` wird zu `year_membership`, neu ist `any_membership`). Die
 Nummer wird allein nach dieser Einstellung vergeben, auch bei einem Feld nur für bestimmte Gruppen (Abschnitt 15): *Gilt für*
 entscheidet, wer die Nummer sieht, nicht, wer eine bekommt – eine Mitgliedsnummer soll nicht davon abhängen, wie
 Regelgruppen berechnet werden.
@@ -231,8 +232,8 @@ Nummer gelöscht, der Zähler läuft weiter. Eine Nummer im Formular zu leeren b
 Versehen verloren); die API leert sie mit `null`.
 
 **Einmal alle nummerieren**: Nach dem Anlegen des Feldes nummeriert *Allen ohne Nummer eine vergeben* die Personen in
-der Reihenfolge, in der sie in Kasmin angelegt wurden (bei *erster Jahres-Mitgliedschaft*: alle Personen mit einer
-Jahres-Mitgliedschaft).
+der Reihenfolge, in der sie in Kasmin angelegt wurden (bei *erster unbefristeter Mitgliedschaft*: alle Personen mit
+einer unbefristeten Mitgliedschaft).
 
 **Viele Personen auf einmal (seit 0.45):** Nummern werden in **Blöcken zu 100 Personen** vergeben, jeder in einer Transaktion
 (zuerst werden die Personen des Blocks gesperrt, dann das Feld – dieselbe Reihenfolge wie bei einer einzelnen Nummer, sodass sich
@@ -353,7 +354,7 @@ Eine Frage der Art *Stammdatenfeld* in den Fragen einer Veranstaltung oder eines
 Antwort in das Feld – in ein leeres Feld immer, über einen Wert nur im Portal und nur, wenn die Person das Feld dort ändern
 darf: siehe [Formulare](forms.md#fragen-die-in-stammdatenfelder-schreiben). **Beispiel:** Der Mitgliedsantrag (öffentliches
 Formular, Art *Bewerbung*) fragt *Kraftname* und *Eintrittsdatum*; nach der Bestätigung hat das neue Mitglied beide Felder
-ausgefüllt und, bei *Nummer vergeben bei: erster Jahres-Mitgliedschaft*, mit seiner Mitgliedschaft seine Mitgliedsnummer.
+ausgefüllt und, bei *Nummer vergeben bei: erster unbefristeter Mitgliedschaft*, mit seiner Mitgliedschaft seine Mitgliedsnummer.
 
 ## 14. REST-API und MCP
 

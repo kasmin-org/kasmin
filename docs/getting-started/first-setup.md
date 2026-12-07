@@ -37,10 +37,11 @@ up to date by itself.
 *People → Membership types → New membership type* (a window opens):
 
 1. **Name**: e.g. `Regular member`.
-2. **Valid for**: *a calendar year* (the usual case). *The duration of an event* is for people who become members only
-   for one event ([Membership for the duration of an event](../admin/event-memberships.md)). This cannot be changed once
-   the type has memberships.
-3. **Pays a fee**: on, then **Yearly fee**, e.g. `30.00`. Leave *Fee in the year of joining* at *full fee* for now.
+2. **Duration**: *open-ended* (the usual case: the membership runs until it is ended). *For the duration of an event* is for
+   people who become members only for one event ([Membership for the duration of an event](../admin/event-memberships.md)).
+   This cannot be changed once the type has memberships. (Until package 16 the field was called *Valid for*.)
+3. **Membership fee** (until package 16 *Pays a fee*): on, then **Yearly fee**, e.g. `30.00`. The **income account** is
+   required; leave the preselected *Membership fees*. Leave *Fee in the year of joining* at *full fee* for now.
 4. **Create**.
 
 The yearly fee is invoiced later by the automation *Membership fees* ([Memberships](../admin/memberships.md#membership-types-and-fees)).

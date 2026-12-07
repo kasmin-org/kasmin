@@ -76,7 +76,7 @@ discounts by kind. Invoices issued before version 0.31 keep their old look (disc
 ### Member discount
 
 Per role of an event (*Roles* section), **Member discount (amount)** or **Member discount (%)** – one of them, not both. It is for
-everybody who has a **running membership of a yearly type on the day of the registration** (the date of the registration in the
+everybody who has a **running open-ended membership on the day of the registration** (the date of the registration in the
 list of participants): not for people who are members only for the duration of an event, and not for who becomes a member after
 registering.
 
@@ -405,9 +405,9 @@ changed: what changes later is a booking of its own.
 **Income account of a line**: reminder fees go to *Reminder fees*, cancellation fees to *Cancellation fees*. A line of a
 single invoice goes to its own income account (section 3, *Single invoices*). Otherwise the income account of the
 instalment (*Events → edit → Prices, payment plan and sibling discount*), if one is set; membership fees – an instalment
-of the kind *Membership fee* or the yearly membership fee invoice – go to the account of the membership type (*People →
-Membership types*), otherwise *Membership fees*; other lines of an event to *Income from events*; other invoices without
-an event to *Other income*.
+of the kind *Membership fee* or the yearly membership fee invoice – go to the income account of the membership type (*People →
+Membership types*; required since package 16, *Membership fees* is preselected); other lines of an event to *Income from
+events*; other invoices without an event to *Other income*.
 
 **Cost centre of a line** (the field is shown while *Use cost centres* is on): the one of a line of a single invoice, the
 one of the instalment, for membership fees the one of the membership type (e.g. the camp, if the fee is a fixed part of

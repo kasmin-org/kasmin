@@ -45,7 +45,7 @@ the portal and in the lists:
 
 | Field / form | For whom | Section |
 |---|---|---|
-| Member number (automatic, with the first yearly membership) | all people | – (*More details*) |
+| Member number (automatic, with the first open-ended membership) | all people | – (*More details*) |
 | T-shirt size | all people | *For the camp* |
 | School class | group *Children* | *For the camp* |
 | Car, First aid course until (reminder 60 days) | group *Counsellors* | *For the camp* |
@@ -182,23 +182,24 @@ The format needs `{number}` or `{number:N}` exactly once. **Given out** (0.43: f
 | Setting | Who gets a number, and when | Typical use |
 |---|---|---|
 | *to every new person* | whoever is added (form of the admin interface, import, API, public form, portal), at once | a customer or participant number |
-| *with the first yearly membership* (default) | a person gets a number with its first membership of a type that is valid **by year** | the member number of a club |
+| *with the first open-ended membership* (default; until package 16 *with the first yearly membership*) | a person gets a number with its first membership of a type with the duration **open-ended** | the member number of a club |
 | *with the first membership, also one for the duration of an event* | as above, but also a membership that is only valid for the duration of an event (see [Memberships for an event](event-memberships.md)) counts | a club whose camp guests become members for the camp and shall get their number then |
 | *only by hand* | with the button on the person page, the bulk action of the list, *Give numbers to everybody without one* in the list of fields, or `POST /person-fields/{field}/numbers` | numbers from an earlier system, lockers |
 
 ```
-  Ann: 01.03. guest membership for "Summer camp" (for the event)   → 15.04. yearly membership "Member"
+  Ann: 01.03. guest membership for "Summer camp" (for the event)   → 15.04. open-ended membership "Member"
 
-  first yearly membership           –                                  M-0042 on 15.04.
+  first open-ended membership       –                                  M-0042 on 15.04.
   first membership, also event      M-0042 on 01.03.                   (keeps M-0042, no second number)
   every new person                  M-0042 when Ann was added
   only by hand                      –                                  –   (button, bulk action)
 ```
 
 A person gets a number only once per field: a later membership gives no second number. *Give numbers to everybody
-without one* follows the setting too: with the setting *with the first yearly membership* it numbers every person with a yearly membership, with
-*with the first membership, also one for the duration of an event* every person with any membership. **Update to 0.43 (BREAKING in
-the API):** the earlier setting *with the first membership* counted yearly memberships only; it becomes *with the first yearly
+without one* follows the setting too: with the setting *with the first open-ended membership* it numbers every person with an
+open-ended membership, with *with the first membership, also one for the duration of an event* every person with any
+membership. **Update to 0.43 (BREAKING in the API):** the earlier setting *with the first membership* counted yearly (now:
+open-ended) memberships only; it became *with the first yearly membership*, since package 16 *with the first open-ended
 membership* (the value `members` of the API becomes `year_membership`, new is `any_membership`). The number is given out
 by this setting alone, also for a field only for some groups (section 15): *For whom* decides who sees the number, not who
 gets one – a member number must not depend on how groups by rules are calculated.
@@ -222,7 +223,8 @@ Numbers are not given out again: when a person is anonymised, its number is dele
 number in the form does nothing (a number is not taken away by mistake); the API empties it with `null`.
 
 **Numbering everybody once**: after creating the field, *Give numbers to everybody without one* numbers the people in
-the order they were added to Kasmin (with the setting *with the first yearly membership*: all people with a yearly membership).
+the order they were added to Kasmin (with the setting *with the first open-ended membership*: all people with an
+open-ended membership).
 
 **Many people at once (since 0.45):** numbers are given in **blocks of 100 people**, each in one transaction (the people of
 the block are locked first, then the field – the same order as a single number, so the two never block each other), for at

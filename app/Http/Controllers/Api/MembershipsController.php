@@ -31,7 +31,7 @@ class MembershipsController extends ApiController
     /**
      * Gives the person a membership: type is the id or the name of a membership type, starts_on defaults to today.
      * joining_fee and joining_fee_installments default to those of the type (V18); 0 waives the joining fee. A change of the
-     * type – a yearly membership runs on the day before starts_on – owes none, whatever joining_fee says (3B). A membership of
+     * type – an open-ended membership runs on the day before starts_on – owes none, whatever joining_fee says (3B). A membership of
      * another type that runs on starts_on ends the day before (change of the type, 02b) – the answer lists it with its new
      * ends_on. 422 (field type): a membership of the same type in the period, or one that begins on or after starts_on.
      */

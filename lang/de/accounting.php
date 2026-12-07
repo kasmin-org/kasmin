@@ -386,7 +386,7 @@ return [
         'installment_cost_center_hint' => 'Wofür die Rate gebucht wird. Leer: die Kostenstelle der Reihe der Veranstaltung.',
         'series_cost_center_hint' => 'Rechnungen, Auslagen und Eingangsrechnungen der Veranstaltungen dieser Reihe werden auf diese Kostenstelle gebucht – eine Kostenstelle je Veranstaltung gibt es nicht. Eine neue Reihe bekommt eine neue Kostenstelle mit ihrem Namen; oder eine bestehende wählen, z. B. wenn zwei Reihen zum selben Projekt gehören.',
         'series_new_cost_center' => 'Neue Kostenstelle mit dem Namen der Reihe',
-        'type_revenue_hint' => 'Auf dieses Konto werden Mitgliedsbeiträge dieser Art gebucht. Leer: Mitgliedsbeiträge.',
+        'type_revenue_help' => 'Auf dieses Konto werden die Beiträge dieser Art gebucht (Pflicht). Vorausgewählt ist Mitgliedsbeiträge.', 'type_revenue_required' => 'Das Ertragskonto ist Pflicht: die ID oder der genaue Name eines Ertragskontos (z. B. Mitgliedsbeiträge).',
         'type_cost_center_hint' => 'Wofür Mitgliedsbeiträge dieser Art gebucht werden, auch wenn sie eine Rate einer Veranstaltung sind – z. B. das Lager, wenn der Beitrag ein fixer Teil seiner Kosten ist. Leer: die Kostenstelle der Reihe der Veranstaltung, sonst die Standard-Kostenstelle.',
         'line_revenue_hint' => 'Auf dieses Ertragskonto wird die Position gebucht, z. B. Spenden oder ein eigenes Konto für den Verkauf von T-Shirts. Vorgeschlagen und wenn leer: Sonstige Einnahmen.',
         'line_cost_center_hint' => 'Wofür die Position gebucht wird. Vorgeschlagen und wenn leer: die Standard-Kostenstelle des Ertragskontos, sonst die Standard-Kostenstelle.',

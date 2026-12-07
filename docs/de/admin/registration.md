@@ -28,7 +28,7 @@ Formulars, leitet die alte weiterhin dorthin weiter; ändern Sie die Links auf I
 | Art | Nach der Bestätigung |
 |---|---|
 | Anmeldung zu einer Veranstaltung | die Person wird in der gewählten Rolle angemeldet (Altersgrenzen, Plätze und Warteliste gelten) |
-| Bewerbung | wartet unter *Veranstaltungen → Formulare → Einsendungen*; nach der Freigabe: Mitgliedschaft, Gruppe und Willkommensmail. Ohne Freigabe geschieht das sofort. Wer eine laufende oder später beginnende Jahres-Mitgliedschaft hat (gleich welcher Art), bekommt keine neue: Ein Formular wechselt nie die Art eines Mitglieds ([Mitgliedschaften](memberships.md#überall-gleich)) |
+| Bewerbung | wartet unter *Veranstaltungen → Formulare → Einsendungen*; nach der Freigabe: Mitgliedschaft, Gruppe und Willkommensmail. Ohne Freigabe geschieht das sofort. Wer eine laufende oder später beginnende unbefristete Mitgliedschaft hat (gleich welcher Art), bekommt keine neue: Ein Formular wechselt nie die Art eines Mitglieds ([Mitgliedschaften](memberships.md#überall-gleich)) |
 | Newsletter | die Person ist für den Newsletter eingetragen (nur, solange der Newsletter an ist, siehe [Newsletter](newsletter.md)), auf Wunsch eine Gruppe |
 | Registrierung (Erziehungsberechtigte) | eine erziehungsberechtigte Person registriert sich (Name, E-Mail, Einwilligung); nach der Bestätigung (Link oder Code) gibt es die Person mit dieser Adresse als bestätigter Anmelde-Adresse, und sie ist angemeldet, auf Wunsch in einer Gruppe. Kinder kommen im Portal dazu |
 

@@ -51,12 +51,12 @@ after    Member            2020-01-01 ──────────────
 - A membership that would end later (e.g. notice given for 31 December) ends the day before the new one as well.
 - Fees: the yearly run counts one yearly fee per person and year, the one of the membership that began first (see
   [Limits](#limits)): Kim pays the fee of *Member* for 2027, and from 2028 the one of *Honorary member* (here none).
-- **A change of the type owes no joining fee** – the person does not join, it is a member already. This holds whenever a
-  membership of a yearly type runs on the day before the new first day: the one that ends now, or one that already ended on
+- **A change of the type owes no joining fee** – the person does not join, it is a member already. This holds whenever an
+  open-ended membership runs on the day before the new first day: the one that ends now, or one that already ended on
   that day (e.g. *Member* ended on 2026-12-31 with *End membership on …*, *Supporting member* from 2027-01-01). The amount on
   *Add membership*, in REST (`joining_fee`) and MCP is then ignored; the person page says *Change of the type: no joining fee*.
   It is the same on every way in: person page, REST/MCP, application form, import (which never charges one) and automations.
-  A **new entry** – no yearly membership on the day before, also after a gap of one day or after a membership for the
+  A **new entry** – no open-ended membership on the day before, also after a gap of one day or after a membership for the
   duration of an event – owes the joining fee of its type:
 
   ```text
@@ -96,7 +96,7 @@ The rule sits in one place of the business logic, and every way in uses it:
 | REST `POST /people/{id}/memberships`, MCP `add_membership` | change of the type – the answer lists all memberships, the ended one with its new `ends_on`; otherwise 422 |
 | person page *Edit*, REST `PATCH /people/{id}/memberships/{number}`, MCP `update_membership` | ends nothing; an overlap answers 422 |
 | import (file, Webling, REST `POST /people`, MCP) | a type the person already has (or had) is not imported again, as before; another type is a change of the type, and a [rollback](import.md) of the import lets the old membership run again; a conflict is a message of the row (*membership_type Honorary member: The person has the membership Member from …*), the rest of the row is imported |
-| application form ([Registration and public forms](registration.md)) | a person whose yearly membership runs or begins later – of any type – gets no new one: a form never changes the type of a member, the office does |
+| application form ([Registration and public forms](registration.md)) | a person whose open-ended membership runs or begins later – of any type – gets no new one: a form never changes the type of a member, the office does |
 | registration for an event with a membership for its duration | only for non-members, never on days another membership covers ([details](event-memberships.md)) |
 | *End membership on …*, *Delete* | only remove days, never make an overlap |
 
@@ -143,9 +143,9 @@ ended). Who may see people (view) sees it; who may change people (edit) can
 
 Every change is in the audit log (*Membership.created*, *.updated*, *.deleted*).
 
-A **member number** is a custom field of the type *Automatic number*; given out *with the first yearly membership* (the default), a
-person gets the next number when its first membership of a yearly type is added – on the person page, by the API, MCP or an import alike (see
-[Custom fields](person-fields.md), section *Automatic numbers*).
+A **member number** is a custom field of the type *Automatic number*; given out *with the first open-ended membership* (the
+default), a person gets the next number when its first open-ended membership is added – on the person page, by the API, MCP
+or an import alike (see [Custom fields](person-fields.md), section *Automatic numbers*).
 
 ## In the list of people
 
@@ -181,17 +181,32 @@ person into the group with the first hourly run on 1 January.
 
 ## Membership types and fees
 
-*People → Membership types*: the name (unique), whether members of the type pay a fee, the **yearly fee**, what it is booked on
-(income account and cost centre, see [Accounting](accounting.md)), the **fee in the year of joining** and the **joining fee**.
+*People → Membership types*: the name (unique), the **duration**, whether members of the type pay a fee (**Membership fee**), the
+**yearly fee**, what it is booked on (the **income account** and the cost centre, see [Accounting](accounting.md)), the **fee in
+the year of joining** and the **joining fee**.
 The automation *Membership fees* (*Events → Automations*, run by hand with a confirmation) makes one invoice per paying
 person (for a child its legal guardian, see [Families](families.md), otherwise the member) for a year with every fee
 that is due and not invoiced yet – two children of the same legal guardian are on one invoice. It can be run again
 at any time during the year: it only invoices what is still missing (e.g. members who joined since the last run).
 
-A type is **valid for** *a calendar year* (everything in this section) or *the duration of an event* (since 0.38): members of such
-a type come only from registrations, for the days of one event, never in the yearly run and without a joining fee – see
-[Membership for the duration of an event](event-memberships.md). *Valid for* cannot be changed once the type has memberships.
-The filter *Membership* of the list of people can leave them out (*Kind of membership*).
+The **duration** of a type is *open-ended* or *for the duration of an event* (since package 16; until then the field was called
+*Valid for*, with the options *a calendar year* and *the duration of an event* – the types and their memberships stay as they
+were). An **open-ended** membership runs until it is ended (everything in this section); with *Membership fee* on, one fee per
+calendar year is charged in the yearly run of the fees. Members of a type **for the duration of an event** (since 0.38) come only
+from registrations, for the days of one event, never in the yearly run and without a joining fee – see
+[Membership for the duration of an event](event-memberships.md). The duration cannot be changed once the type has memberships.
+The filter *Membership* of the list of people can leave them out (*Kind of membership*: *open-ended only*).
+
+**Membership fee** (since package 16; until then *Pays a fee*): members of the type pay a fee – for an open-ended type one per
+calendar year in the yearly run, for a type for the duration of an event one per event. Who does not pay **stays a member**:
+Kasmin reminds as with every invoice ([Invoices](invoices.md)), but does not end the membership by itself. End it by hand – on
+the person page under *Memberships*, for several people with the bulk action *End membership on …* of the list of people (see
+above) –, best at the end of the last year paid: paid for 2026 but not for 2027, *End membership on 31.12.2026*.
+
+The **income account** is required (since package 16): a new type has *Membership fees* preselected, and an empty income account
+is not accepted – in the admin interface, by REST (422) and MCP; a type created over REST or MCP without `revenue_account` gets
+*Membership fees*. The update to package 16 sets every type without an income account (or with one that no longer exists) to
+*Membership fees*; such types were booked on *Membership fees* before as well, so the bookings do not change.
 
 ### The fee in the year of joining
 
@@ -238,7 +253,7 @@ joining fee 2,500.00 in 3 yearly instalments (first day of the membership: 1 Apr
   API) the amount can be changed for this membership or set to 0, e.g. for somebody who joins again or for an honorary member.
   A [change of the type](#a-change-of-the-type) owes none.
 - **Memberships from before version 0.34 and imported memberships owe no joining fee** – they joined before. A type without fee
-  (*Pays a fee* off) charges no joining fee either.
+  (*Membership fee* off) charges no joining fee either.
 - Somebody who leaves before all instalments are invoiced does not get the remaining instalments automatically: the run of a
   year invoices the memberships that run on at least one day of that year – the year of leaving still gets its instalment, the
   years after it none. Charge the rest with a single invoice if the statutes say so.

@@ -41,7 +41,7 @@ class UpdatePersonField extends ApiTool
             'reminder_days' => $schema->integer()->description('date fields: a notification this many days before the date expires'),
             'number_format' => $schema->string()->description('auto_number: e.g. M-{number:4} or {year}-{number}'),
             'next_number' => $schema->integer()->description('auto_number: the number the next person gets'),
-            'auto_assign' => $schema->string()->enum(['new', 'year_membership', 'any_membership', 'manual'])->description('auto_number: to every new person, with the first yearly membership (default), with the first membership of any kind (also one for the duration of an event), or only by hand'),
+            'auto_assign' => $schema->string()->enum(['new', 'year_membership', 'any_membership', 'manual'])->description('auto_number: to every new person, with the first open-ended membership (default), with the first membership of any kind (also one for the duration of an event), or only by hand'),
             'portal' => $schema->string()->enum(['hidden', 'visible', 'editable'])->description('in the portal: hidden (default), visible to the person and its legal guardians, or editable by them (never for auto_number)'),
             'applies_to' => $schema->string()->enum(['all', 'groups'])->description('for whom the field is: all people (default) or only the members of the groups in "groups" (hidden and not required for everybody else)'),
             'groups' => $schema->array()->items($schema->string())->description('with applies_to groups: ids or exact names of the groups, at least one (see list_groups)'),

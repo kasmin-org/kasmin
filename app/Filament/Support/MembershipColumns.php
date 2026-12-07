@@ -84,11 +84,11 @@ final class MembershipColumns
             Select::make('state')->label(__('memberships.filter_state'))->options(__('memberships.filter_states')),
             DatePicker::make('on')->label(__('memberships.filter_on')),
             // Members for the duration of an event can be left out (V3).
-            Select::make('validity')->label(__('event_memberships.filter_validity'))->placeholder(__('memberships.all_types'))->options(__('event_memberships.filter_validities')),
+            Select::make('validity')->label(__('event_memberships.filter_validity'))->placeholder(__('memberships.all_types'))->options(__('event_memberships.filter_durations')),
         ])->query(fn (Builder $query, array $data) => self::apply($query, $data))
             ->indicateUsing(fn (array $data) => filled($data['state'] ?? null) ? __('memberships.filter').': '.__('memberships.filter_states.'.$data['state'])
                 .(filled($data['type'] ?? null) ? ' · '.MembershipType::query()->find((int) $data['type'])?->label() : '')
-                .(filled($data['validity'] ?? null) ? ' · '.__('event_memberships.filter_validities.'.$data['validity']) : '')
+                .(filled($data['validity'] ?? null) ? ' · '.__('event_memberships.filter_durations.'.$data['validity']) : '')
                 .(filled($data['on'] ?? null) ? ' · '.Carbon::parse((string) $data['on'])->isoFormat('L') : '') : null);
     }
 

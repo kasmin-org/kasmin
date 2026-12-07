@@ -141,7 +141,7 @@ class EventForm
                         Money::input('role_discount_cents', __('admin.finance.role_discount'))
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.role_discount_hint')),
                         // V5: member discount as an amount or a percentage, not both.
-                        Money::input('member_discount_cents', __('event_memberships.member_discount_cents'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.member_discount_hint'))
+                        Money::input('member_discount_cents', __('event_memberships.member_discount_cents'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.member_discount_help'))
                             ->rule(fn ($get) => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                                 if ((float) $value > 0 && (int) $get('member_discount_percent') > 0) {
                                     $fail((string) __('event_memberships.member_discount_one'));
@@ -158,7 +158,7 @@ class EventForm
                         // V3: who is no member at the start becomes a member of this type for the duration.
                         Select::make('event_membership_type_id')->searchable()->label(__('event_memberships.role_type'))->columnSpanFull()
                             ->options(fn () => MembershipType::query()->where('validity', 'event')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
-                            ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.role_type_hint')),
+                            ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.role_type_help')),
                     ]),
             ]),
             Section::make(__('admin.finance.pricing'))->disabled(fn (?Event $record) => ! self::mayEdit($record) && ! Permissions::current('finance', 'edit'))->collapsible()->columnSpanFull()->columns(['md' => 3])->schema([

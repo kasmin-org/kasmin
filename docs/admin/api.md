@@ -266,8 +266,11 @@ Scopes `people:read` / `people:write`.
   would overlap another membership answers 422 (field `type`). `POST /memberships/end` (`people`, `ends_on`, optional `type`) ends the memberships of
   several people on a day. See [Memberships](memberships.md).
 - Membership types: `GET|POST /membership-types`, `PATCH /membership-types/{type}` (`{type}` = id or name; `name`,
-  unique, `pays_fee`, `fee`, `revenue_account` and `cost_center`: what the fee is booked on in the
-  accounting, the id or the exact name; `null` empties; `joining_fee`, `joining_fee_installments`, `first_year` =
+  unique, `validity` – the field *Duration* – `year` = open-ended or `event` = for the duration of an event (see
+  [Membership for the duration of an event](event-memberships.md)), `pays_fee` – the switch *Membership fee* –, `fee`,
+  `revenue_account` and `cost_center`: what the fee is booked on in the accounting, the id or the exact name.
+  `revenue_account` is **required** (since package 16): a type created without it gets *Membership fees*, `null` or an
+  empty value answers 422; `null` empties `cost_center`; `joining_fee`, `joining_fee_installments`, `first_year` =
   `full`, `cutoff` or `monthly`, `first_year_from` = `MM-DD`, `first_year_percent`).
 - Newsletter of a person: `GET|PUT /people/{id}/newsletter` (`subscribed`), see [Newsletter](newsletter.md).
 - Custom fields ([Custom fields](person-fields.md)): `GET /person-fields` lists the fields with their settings, the
@@ -282,9 +285,9 @@ Scopes `people:read` / `people:write`.
   `field_value`, or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`.
   `portal` (`hidden` – the default –, `visible`, `editable`) says whether the person sees and changes the field in the
   portal; an automatic number is never `editable` (it becomes `visible`). `auto_assign` of an automatic number is `new`,
-  `year_membership` (the default), `any_membership` or `manual` (0.43: **BREAKING**, `members` is now
-  `year_membership`). `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a field one for the members of
-  some groups only: `PATCH /people/{id}/fields` refuses a value for anybody else with 422 (emptying is allowed), and
+  `year_membership` (the default; *with the first open-ended membership*), `any_membership` or `manual` (0.43:
+  **BREAKING**, `members` is now `year_membership`). `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a
+  field one for the members of some groups only: `PATCH /people/{id}/fields` refuses a value for anybody else with 422 (emptying is allowed), and
   `GET /people/{id}/fields` gives such a field with `"applies": false` and `value: null`. `section` (id or name) puts a
   field under a heading; the sections: `GET /person-field-sections` (`people:read`), `POST /person-field-sections`,
   `PATCH|DELETE /person-field-sections/{section}` (`settings:write`; `name`, `sort`).

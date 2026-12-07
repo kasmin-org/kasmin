@@ -21,6 +21,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -59,16 +60,21 @@ class MembershipTypeResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(150)->rule(fn (?MembershipType $record) => new UniqueName(MembershipType::query(), $record?->getKey())),
-            // V3: valid for a calendar year or for the duration of an event; fixed once the type has memberships.
-            Select::make('validity')->label(__('event_memberships.validity'))->options(__('event_memberships.validities'))->default('year')->required()->live()
+            // V3: open-ended (value "year") or for the duration of an event; fixed once the type has memberships. Package 16: the
+            // field is called "Duration", "open-ended" replaces "a calendar year" (the value stays).
+            Select::make('validity')->label(__('event_memberships.duration'))->options(__('event_memberships.durations'))->default('year')->required()->live()
                 ->disabled(fn (?MembershipType $record) => $record !== null && Membership::query()->where('membership_type_id', $record->id)->exists())
-                ->helperText(fn (?MembershipType $record) => $record !== null && Membership::query()->where('membership_type_id', $record->id)->exists() ? __('event_memberships.validity_locked') : __('event_memberships.validity_hint')),
-            Toggle::make('pays_fee')->label(__('admin.finance.pays_fee'))->live(),
+                ->helperText(fn (?MembershipType $record, Get $get) => $record !== null && Membership::query()->where('membership_type_id', $record->id)->exists()
+                    ? __('event_memberships.duration_locked') : __('event_memberships.duration_hints.'.($get('validity') === 'event' ? 'event' : 'year'))),
+            // Package 16 (5b): "Pays a fee" is "Membership fee", with what happens to those who do not pay.
+            Toggle::make('pays_fee')->label(__('admin.finance.membership_fee'))->helperText(__('admin.finance.membership_fee_hint'))->live(),
             Money::input('fee_cents', __('admin.finance.yearly_fee'))->visible(fn ($get) => (bool) $get('pays_fee'))
                 ->label(fn ($get) => $get('validity') === 'event' ? __('event_memberships.fee') : __('admin.finance.yearly_fee')),
             Textarea::make('consent_text')->label(__('event_memberships.consent_text'))->rows(3)->maxLength(2000)->columnSpanFull()->visible(fn ($get) => $get('validity') === 'event')
                 ->placeholder(fn ($get) => __('event_memberships.consent_default', ['type' => (string) $get('name')]))->helperText(__('event_memberships.consent_text_hint')),
-            AccountingFields::revenueAccount(__('accounting.fields.type_revenue_hint'))->visible(fn ($get) => (bool) $get('pays_fee')),
+            // Package 16 (5b): the income account is required, Membership fees preselected (MembershipType::defaultRevenueAccountId()).
+            AccountingFields::revenueAccount(__('accounting.fields.type_revenue_help'))->visible(fn ($get) => (bool) $get('pays_fee'))
+                ->required()->default(fn () => MembershipType::defaultRevenueAccountId()),
             AccountingFields::costCenter(__('accounting.fields.type_cost_center_hint'))->visible(fn ($get) => (bool) $get('pays_fee') && Settings::bool('use_cost_centers')),
             // V18: joining fee and the fee of the year of joining.
             Section::make(__('memberships.first_year'))->visible(fn ($get) => (bool) $get('pays_fee') && $get('validity') !== 'event')->columns(['md' => 3])->columnSpanFull()->schema([
@@ -106,8 +112,8 @@ class MembershipTypeResource extends Resource
     {
         return $table->defaultSort('sort')->columns([
             TextColumn::make('name')->label(__('admin.finance.membership_type'))->state(fn (MembershipType $record) => $record->label()),
-            TextColumn::make('validity')->label(__('event_memberships.validity'))->badge()->color(fn ($state) => $state === 'event' ? 'info' : 'gray')->formatStateUsing(fn ($state) => __('event_memberships.validities.'.$state)),
-            IconColumn::make('pays_fee')->label(__('admin.finance.pays_fee'))->boolean(),
+            TextColumn::make('validity')->label(__('event_memberships.duration'))->badge()->color(fn ($state) => $state === 'event' ? 'info' : 'gray')->formatStateUsing(fn ($state) => __('event_memberships.durations.'.$state)),
+            IconColumn::make('pays_fee')->label(__('admin.finance.membership_fee'))->boolean(),
             TextColumn::make('fee_cents')->label(__('admin.finance.yearly_fee'))->alignEnd()->formatStateUsing(fn ($state) => Invoice::money((int) $state)),
             TextColumn::make('joining_fee_cents')->label(__('memberships.joining_fee'))->alignEnd()->toggleable()
                 ->formatStateUsing(fn ($state, MembershipType $record) => (int) $state === 0 ? '–' : Invoice::money((int) $state).($record->joining_fee_installments > 1 ? ' / '.$record->joining_fee_installments : '')),

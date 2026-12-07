@@ -39,10 +39,12 @@ Mitgliedschaft einer Art in die Gruppe auf, und sie bleibt von selbst aktuell.
 *Personen → Mitgliedsarten → Erstellen* (ein Fenster öffnet sich):
 
 1. **Name**: z. B. `Ordentliches Mitglied`.
-2. **Gilt für**: *ein Kalenderjahr* (der übliche Fall). *Die Dauer einer Veranstaltung* ist für Personen, die nur für eine
-   Veranstaltung Mitglied werden ([Mitgliedschaft für die Dauer einer Veranstaltung](../admin/event-memberships.md)). Das
-   lässt sich nicht mehr ändern, sobald die Art Mitgliedschaften hat.
-3. **Zahlt Beitrag**: ein, dann **Jahresbeitrag**, z. B. `30,00`. *Beitrag im Eintrittsjahr* lassen Sie vorerst auf
+2. **Dauer**: *unbefristet* (der übliche Fall: Die Mitgliedschaft läuft, bis sie beendet wird). *Für die Dauer einer
+   Veranstaltung* ist für Personen, die nur für eine Veranstaltung Mitglied werden ([Mitgliedschaft für die Dauer einer
+   Veranstaltung](../admin/event-memberships.md)). Das lässt sich nicht mehr ändern, sobald die Art Mitgliedschaften hat.
+   (Bis Paket 16 hieß das Feld *Gilt für*.)
+3. **Mitgliedsbeitrag** (bis Paket 16 *Zahlt Beitrag*): ein, dann **Jahresbeitrag**, z. B. `30,00`. Das **Ertragskonto** ist
+   Pflicht; lassen Sie das vorausgewählte *Mitgliedsbeiträge*. *Beitrag im Eintrittsjahr* lassen Sie vorerst auf
    *voller Beitrag*.
 4. **Erstellen**.
 

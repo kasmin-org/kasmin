@@ -77,7 +77,7 @@ nach Art. Rechnungen, die vor Version 0.31 ausgestellt wurden, behalten ihr bish
 ### Mitgliederrabatt
 
 Je Rolle einer Veranstaltung (Abschnitt *Rollen*) **Mitgliederrabatt (Betrag)** oder **Mitgliederrabatt (%)** – eines davon, nicht
-beides. Er gilt für alle, die **am Tag der Anmeldung eine laufende Mitgliedschaft einer Jahresart** haben (das Anmeldedatum in der
+beides. Er gilt für alle, die **am Tag der Anmeldung eine laufende unbefristete Mitgliedschaft** haben (das Anmeldedatum in der
 Liste der Teilnehmenden): nicht für Personen, die nur für die Dauer einer Veranstaltung Mitglied sind, und nicht für wer erst
 nach der Anmeldung Mitglied wird.
 
@@ -409,9 +409,9 @@ geändert: Was sich später ändert, ist eine eigene Buchung.
 **Ertragskonto einer Zeile**: Mahnspesen gehen auf *Mahngebühren*, Stornogebühren auf *Stornogebühren*. Eine Position einer
 Einzelrechnung geht auf ihr eigenes Ertragskonto (Abschnitt 3, *Einzelrechnungen*). Sonst das Ertragskonto der Rate
 (*Veranstaltungen → bearbeiten → Preise, Ratenplan und Geschwisterermäßigung*), wenn eines eingestellt ist; Mitgliedsbeiträge – eine
-Rate der Art *Mitgliedsbeitrag* oder die jährliche Rechnung über den Mitgliedsbeitrag – auf das Konto der Mitgliedsart (*Personen →
-Mitgliedsarten*), sonst *Mitgliedsbeiträge*; andere Zeilen einer Veranstaltung auf *Einnahmen aus Veranstaltungen*; andere Rechnungen
-ohne Veranstaltung auf *Sonstige Einnahmen*.
+Rate der Art *Mitgliedsbeitrag* oder die jährliche Rechnung über den Mitgliedsbeitrag – auf das Ertragskonto der Mitgliedsart (*Personen →
+Mitgliedsarten*; seit Paket 16 Pflicht, vorausgewählt ist *Mitgliedsbeiträge*); andere Zeilen einer Veranstaltung auf
+*Einnahmen aus Veranstaltungen*; andere Rechnungen ohne Veranstaltung auf *Sonstige Einnahmen*.
 
 **Kostenstelle einer Zeile** (das Feld erscheint, solange *Kostenstellen verwenden* eingeschaltet ist): die einer Position einer
 Einzelrechnung, die der Rate, bei Mitgliedsbeiträgen die der Mitgliedsart (z. B. das Lager, wenn der Beitrag ein fixer Teil seiner

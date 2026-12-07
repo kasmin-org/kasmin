@@ -10,14 +10,14 @@ use App\Models\Concerns\HasInternalKey;
  * @property string $key
  * @property int $fee_cents
  * @property string|null $name
- * @property int|null $revenue_account_id
+ * @property int|null $revenue_account_id income account of the fees; package 16: required, Membership fees unless another one is chosen
  * @property int|null $cost_center_id
  * @property int $joining_fee_cents joining fee for new memberships (V18), 0 = none
  * @property int $joining_fee_installments in how many yearly runs the joining fee is charged
  * @property string $first_year full, cutoff or monthly: the fee in the year of joining (FirstYearFees)
  * @property string $first_year_from MM-DD, for cutoff
  * @property int $first_year_percent share for cutoff
- * @property string $validity year (a calendar year, the yearly run of the fees) or event (the duration of an event, V3)
+ * @property string $validity the duration: year (open-ended, a fee per calendar year in the yearly run) or event (the duration of an event, V3)
  * @property string|null $consent_text what people consent to when they become members for the duration of an event; null = the standard text
  */
 class MembershipType extends BaseModel
@@ -33,6 +33,10 @@ class MembershipType extends BaseModel
 
     protected static function booted(): void
     {
+        // Package 16 (5b): every type has an income account – Membership fees unless another one is chosen.
+        static::creating(function (MembershipType $type): void {
+            $type->revenue_account_id ??= self::defaultRevenueAccountId();
+        });
         // Valid for the duration of an event (V3): never a joining fee or a rule for the year of joining.
         static::saving(function (MembershipType $type): void {
             if ($type->validity === 'event') {
@@ -41,6 +45,14 @@ class MembershipType extends BaseModel
                 $type->first_year = 'full';
             }
         });
+    }
+
+    /** Package 16 (5b): the income account a new type gets – the system account Membership fees (null before the installation). */
+    public static function defaultRevenueAccountId(): ?int
+    {
+        $id = Account::query()->where('system_key', 'membership_fees')->value('id');
+
+        return is_numeric($id) ? (int) $id : null;
     }
 
     /** The consent to the membership for the duration of an event, as it is shown in the forms (V3). */

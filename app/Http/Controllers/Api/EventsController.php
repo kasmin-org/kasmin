@@ -611,7 +611,7 @@ class EventsController extends ApiController
                 $type = Records::require(MembershipType::query(), $installment['membership_type'], "installments.{$i}.membership_type");
                 $installments[$i]['membership_type'] = $type->id;
                 if ($type->validity !== 'year') { // V3: a type for the duration of an event is charged by its role
-                    $errors["installments.{$i}.membership_type"][] = (string) __('event_memberships.year_types_only');
+                    $errors["installments.{$i}.membership_type"][] = (string) __('event_memberships.open_ended_types_only');
                 }
             }
             if (($installment['kind'] ?? $known->kind ?? 'fixed') === 'member' && ! isset($installment['membership_type']) && $known?->membership_type_id === null) {

@@ -22,7 +22,7 @@ Event "Vision quest 2027"
 | **Places**, **reserve places** | as before: empty = unlimited; the waitlist starts when the bookable places (places − reserve places) are taken. |
 | **Minimum and maximum age** | at the start of the event or at its reference date. |
 | **Registered by** | *legal guardians* (children), *the person* (adults register themselves) or *team only*. While *Use children and legal guardians* is off, only *the person* and *team only*. |
-| **Price**, **role discount**, **member discount** | the price of the role; a role discount replaces the sibling discount ([Invoices](invoices.md)); the member discount is for members of a yearly type ([Invoices → Member discount](invoices.md#member-discount)). |
+| **Price**, **role discount**, **member discount** | the price of the role; a role discount replaces the sibling discount ([Invoices](invoices.md)); the member discount is for members with an open-ended membership ([Invoices → Member discount](invoices.md#member-discount)). |
 | **Counts as sibling** | whether the role counts for the sibling discount (only with children and legal guardians). |
 | **Waitlist order**, **questions** | per role, as before. |
 | **Membership for the duration** | who is no member on the first day becomes a member of this type for the duration of the event ([Membership for the duration of an event](event-memberships.md)). |

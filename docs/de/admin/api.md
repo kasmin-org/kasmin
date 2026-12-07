@@ -277,8 +277,11 @@ Scopes `people:read` / `people:write`.
   `starts_on` beginnt, oder ein `PATCH`, der eine andere Mitgliedschaft überschneiden würde, antwortet 422 (Feld `type`). `POST /memberships/end` (`people`, `ends_on`, optional `type`)
   beendet die Mitgliedschaften mehrerer Personen zu einem Tag. Siehe [Mitgliedschaften](memberships.md).
 - Mitgliedsarten: `GET|POST /membership-types`, `PATCH /membership-types/{type}` (`{type}` = ID oder Name; `name`,
-  eindeutig, `pays_fee`, `fee`, `revenue_account` und `cost_center`: worauf der Beitrag in der
-  Buchhaltung gebucht wird, die ID oder der genaue Name; `null` leert; `joining_fee`, `joining_fee_installments`, `first_year` =
+  eindeutig, `validity` – das Feld *Dauer* – `year` = unbefristet oder `event` = für die Dauer einer Veranstaltung (siehe
+  [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)), `pays_fee` – der Schalter *Mitgliedsbeitrag* –,
+  `fee`, `revenue_account` und `cost_center`: worauf der Beitrag in der Buchhaltung gebucht wird, die ID oder der genaue Name.
+  `revenue_account` ist **Pflicht** (seit Paket 16): Eine ohne es angelegte Art bekommt *Mitgliedsbeiträge*, `null` oder ein
+  leerer Wert antwortet 422; `null` leert `cost_center`; `joining_fee`, `joining_fee_installments`, `first_year` =
   `full`, `cutoff` oder `monthly`, `first_year_from` = `MM-TT`, `first_year_percent`).
 - Newsletter einer Person: `GET|PUT /people/{id}/newsletter` (`subscribed`), siehe [Newsletter](newsletter.md).
 - Stammdatenfelder ([Stammdatenfelder](person-fields.md)): `GET /person-fields` führt die Felder mit ihren
@@ -294,7 +297,8 @@ Scopes `people:read` / `people:write`.
   `field_to` für Zahlen und Datumswerte, z. B. `?field=Erste Hilfe bis&field_to=2027-06-30`. `portal` (`hidden` – die
   Voreinstellung –, `visible`, `editable`) sagt, ob die Person das Feld im Portal sieht und ändert; eine automatische
   Nummer ist nie `editable` (sie wird `visible`). `auto_assign` einer automatischen Nummer ist `new`, `year_membership`
-  (Voreinstellung), `any_membership` oder `manual` (0.43: **BREAKING**, aus `members` wurde `year_membership`).
+  (Voreinstellung; *erster unbefristeter Mitgliedschaft*), `any_membership` oder `manual` (0.43: **BREAKING**, aus
+  `members` wurde `year_membership`).
   `applies_to` (`all`, `groups`) mit `groups` (IDs oder Namen) macht ein Feld zu einem Feld nur für Mitglieder
   bestimmter Gruppen: `PATCH /people/{id}/fields` lehnt einen Wert für alle anderen mit 422 ab (Leeren geht), und
   `GET /people/{id}/fields` liefert ein solches Feld mit `"applies": false` und `value: null`. `section` (ID oder Name)

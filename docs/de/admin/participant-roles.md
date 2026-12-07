@@ -23,7 +23,7 @@ Veranstaltung „Visionssuche 2027“
 | **Plätze**, **Reserveplätze** | wie bisher: leer = unbegrenzt; die Warteliste beginnt, wenn die buchbaren Plätze (Plätze − Reserveplätze) vergeben sind. |
 | **Mindest- und Höchstalter** | zum Beginn der Veranstaltung oder zu ihrem Stichtag. |
 | **Anmeldung durch** | *Erziehungsberechtigte* (Kinder), *Person selbst* (Erwachsene melden sich selbst an) oder *Nur Team*. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, nur *Person selbst* und *Nur Team*. |
-| **Preis**, **Rollen-Ermäßigung**, **Mitgliederrabatt** | der Preis der Rolle; die Rollen-Ermäßigung ersetzt den Geschwisterermäßigung ([Rechnungen](invoices.md)); der Mitgliederrabatt gilt für Mitglieder einer Jahresart ([Rechnungen → Mitgliederrabatt](invoices.md#mitgliederrabatt)). |
+| **Preis**, **Rollen-Ermäßigung**, **Mitgliederrabatt** | der Preis der Rolle; die Rollen-Ermäßigung ersetzt den Geschwisterermäßigung ([Rechnungen](invoices.md)); der Mitgliederrabatt gilt für Mitglieder mit einer unbefristeten Mitgliedschaft ([Rechnungen → Mitgliederrabatt](invoices.md#mitgliederrabatt)). |
 | **Zählt als Geschwisterkind** | ob die Rolle für den Geschwisterermäßigung zählt (nur mit Kindern und Erziehungsberechtigten). |
 | **Reihung der Warteliste**, **Fragen** | je Rolle, wie bisher. |
 | **Mitgliedschaft für die Dauer** | wer am ersten Tag kein Mitglied ist, wird für die Dauer der Veranstaltung Mitglied dieser Art ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)). |

@@ -118,8 +118,8 @@ class PersonFieldResource extends Resource
                         }
                     }),
                 TextInput::make('next_number')->label(__('person_fields.next_number'))->helperText(__('person_fields.next_number_hint'))->integer()->minValue(1)->maxValue(PersonFields::MAX_NUMBER)->default(1),
-                Select::make('auto_assign')->label(__('person_fields.auto_assign'))->options(__('person_fields.auto_assign_options'))->default(PersonField::DEFAULT_AUTO_ASSIGN)->selectablePlaceholder(false)
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.auto_assign_hint')),
+                Select::make('auto_assign')->label(__('person_fields.auto_assign'))->options(__('person_fields.auto_assign_choices'))->default(PersonField::DEFAULT_AUTO_ASSIGN)->selectablePlaceholder(false)
+                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.auto_assign_help')),
             ]),
             Select::make('portal')->label(__('person_fields.portal'))->helperText(__('person_fields.portal_hint'))->default('hidden')->required()->selectablePlaceholder(false)->disabled(fn (?PersonField $record) => self::areaLocked($record))
                 ->options(fn ($get) => $get('type') === 'auto_number' ? array_diff_key((array) __('person_fields.portal_options'), ['editable' => 1]) : __('person_fields.portal_options')),

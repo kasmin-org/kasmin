@@ -7,10 +7,11 @@ by hand afterwards.
 
 ## How it works in short
 
-1. *People → Membership types*: a type with **Valid for: the duration of an event**, e.g. *Extraordinary member (event)*, with
-   its fee (e.g. 5.00), the income account and cost centre of the fee, and the **text of the consent**.
+1. *People → Membership types*: a type with **Duration: for the duration of an event** (until package 16 *Valid for*), e.g.
+   *Extraordinary member (event)*, with its fee (e.g. 5.00), the income account and cost centre of the fee, and the **text of the
+   consent**.
 2. *Events → edit event → Roles*: per role, **Membership for the duration** = this type. Who is **no member on the first day** of
-   the event (no running membership of a yearly type – honorary members without a fee count as members too) becomes a member of
+   the event (no running open-ended membership – honorary members without a fee count as members too) becomes a member of
    the type from the first to the last day.
 3. Per event, **Fee of the membership for the duration**: *part of the price* (the rest of the price is price − fee) or *in
    addition to the price*.
@@ -36,22 +37,22 @@ accepted              first instalment        of the event              of the e
 | **Cancelled on or after** the first day | **ends on the day of the cancellation** |
 | The event is **moved** | moves with it (first and last day); if the person is a member on the new first day and the event has not begun, it is deleted; if another membership begins during the new days, it ends the day before |
 | Another membership of the person **begins during the event** (also one that already existed when the registration was accepted) | ends the day before; when the other one goes again, it runs on to the last day – also while the event is running (84B), see below |
-| The person becomes a member of a yearly type **before** the event (on or before its first day) | is deleted: a member needs none |
-| The person becomes a member of a yearly type **during** the event (it has begun) | ends the day before the yearly membership begins – a [change of the type](memberships.md#a-change-of-the-type) |
+| The person becomes a member of an open-ended type **before** the event (on or before its first day) | is deleted: a member needs none |
+| The person becomes a member of an open-ended type **during** the event (it has begun) | ends the day before the open-ended membership begins – a [change of the type](memberships.md#a-change-of-the-type) |
 | The role gets another type, or none | follows for every registration of the role |
 | The person comes to **another event** | gets another membership: every event makes its own (and its own fee) |
 
 Every membership is in the audit log (*Membership.created*, *membership.for_event*, *.updated*, *.deleted*). The person page
 shows it in the tab *Memberships* with *for &lt;event&gt;*; such a type cannot be chosen there by hand – memberships of it only come
-from registrations (an application form and the import of people take types for a calendar year only).
+from registrations (an application form and the import of people take open-ended types only).
 
 Memberships for the duration of an event are **never** part of the yearly run of the membership fees, owe **no joining fee**
-(the type has none) and do **not** count as the *first yearly membership* for an automatic member number (they do with the setting *first
-membership, also for the duration of an event*, see [Custom fields](person-fields.md)).
+(the type has none) and do **not** count as the *first open-ended membership* for an automatic member number (they do with
+the setting *first membership, also for the duration of an event*, see [Custom fields](person-fields.md)).
 
 **One membership at a time.** A person has at most one membership on any day, whatever its type (see
 [Memberships](memberships.md#one-membership-at-a-time)). A membership for the duration of an event is therefore **not made when
-another membership covers the first day** – of a yearly type or for another event, also of another type: somebody at two events
+another membership covers the first day** – of an open-ended type or for another event, also of another type: somebody at two events
 on the same days gets one membership (and pays the fee of each event). **Another membership that begins during the event ends it
 on the day before** – when it is made, when the event is moved and when the other membership is added; when the other one goes
 again, it runs to the last day of the event again – also when the other one is the membership of another event that is
@@ -66,7 +67,7 @@ Robin becomes a Member from 2027-06-12 (during the vision quest, which has begun
                                                                         → the event membership ends on 2027-06-11
 ```
 
-An event moved over a yearly membership that begins in its middle keeps its membership for the duration up to the day before:
+An event moved over an open-ended membership that begins in its middle keeps its membership for the duration up to the day before:
 
 ```text
 Sam, registered for the camp 2027-07-10 – 2027-07-20  → membership for the duration 2027-07-10 – 2027-07-20
@@ -86,12 +87,12 @@ The audit log records *membership.cut_taken_back* with the new and the old last 
 Kim, no member; camp 2027-07-10 – 2027-07-20 with a membership for its duration
   2027-07-12  (camp running) an administrator adds "Member" from 2027-07-12
                 → camp membership 2027-07-10 – 2027-07-11 (change of the type)
-  2027-07-13  the yearly membership was a mistake and is deleted
+  2027-07-13  the open-ended membership was a mistake and is deleted
                 → camp membership 2027-07-10 – 2027-07-20 again (membership.cut_taken_back)
 
 Lou, "Member" from 2027-07-15; camp 2027-07-10 – 2027-07-20
   registered      → camp membership 2027-07-10 – 2027-07-14 (membership.ended_before_other)
-  2027-07-12      the yearly membership is moved to begin on 2027-07-18
+  2027-07-12      the open-ended membership is moved to begin on 2027-07-18
                   → camp membership 2027-07-10 – 2027-07-17
 ```
 
@@ -163,7 +164,7 @@ The list **Members for the duration of the event** (*Events → Lists*) shows ev
 paper; it can be exported as PDF, XLSX or CSV like every list.
 
 **Consent missing** (review of the roles, RL8; package 09): a membership can come without a consent in special cases – the
-yearly membership ends before the first day, the role gets its type after the registrations, the team registers without the tick
+open-ended membership ends before the first day, the role gets its type after the registrations, the team registers without the tick
 *The person consented*, a place offered is accepted, the role is changed. The list then shows *Consent missing* in the column
 *Consented on*. Ask the person (or its legal guardians) and record the consent with *Record the consent* in the menu of the
 registration (*Events → Participants*; REST `PATCH /participations/{id}` with `membership_consent: true`, MCP
@@ -172,16 +173,17 @@ built yet.
 
 ## Leaving them out of lists and figures
 
-- *People → People*, filter **Membership**: *Kind of membership* = *for a calendar year only* leaves members for the duration of
+- *People → People*, filter **Membership**: *Kind of membership* = *open-ended only* leaves members for the duration of
   an event out (or shows only them).
 - *Statistics → Members on a day*: members by type on a day; members for the duration of an event only with *Count members for the
   duration of an event*.
-- The group rule *Membership* is about one type: choose a yearly type, and members for the duration are not in the group.
+- The group rule *Membership* is about one type: choose an open-ended type, and members for the duration are not in the group.
 
 ## REST API and MCP
 
-- Membership types: `validity` (`year`, `event`; fixed once the type has memberships), `consent_text` and the shown `consent` in
-  `GET|POST /membership-types`, `PATCH /membership-types/{type}`; MCP `create_membership_type`, `update_membership_type`.
+- Membership types: `validity` – the field *Duration* – (`year` = open-ended, `event` = for the duration of an event; fixed once
+  the type has memberships), `consent_text` and the shown `consent` in `GET|POST /membership-types`,
+  `PATCH /membership-types/{type}`; MCP `create_membership_type`, `update_membership_type`.
 - Events: `membership_fee` (`included`, `extra`) and per role `event_membership_type` (id or exact name of such a type) in
   `GET|POST /events`, `PATCH /events/{id}`; MCP `create_event`, `update_event`.
 - `GET /people/{id}/memberships` shows `validity`, `participation`, `event` and `event_title`; `POST` refuses a type for the
@@ -197,7 +199,7 @@ built yet.
 A club holds a vision quest of four days (10–13 June 2027) for 150.00; whoever is not a member pays 5.00 of it as the fee of an
 extraordinary membership for the duration.
 
-1. Membership type *Extraordinary (event)*: valid for the duration of an event, fee 5.00, income account *Extraordinary members*,
+1. Membership type *Extraordinary (event)*: for the duration of an event, fee 5.00, income account *Extraordinary members*,
    consent *By registering I am an extraordinary member of the club for the duration of the vision quest. I have received the
    statutes.*
 2. Event *Vision quest 2027*: role *Vision seekers* (registers itself, 150.00, *Membership for the duration* = *Extraordinary

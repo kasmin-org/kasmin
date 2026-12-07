@@ -125,7 +125,7 @@
             </div>
             <table class="mt-2 w-full text-sm" data-members>
                 @foreach ($members['types'] as $t)
-                    <tr class="border-t border-gray-200 dark:border-white/10"><td class="py-1 pe-4">{{ $t['type'] }}@if ($t['validity'] === 'event') <span class="text-gray-500">({{ __('event_memberships.validities.event') }})</span>@endif</td><td class="py-1 ps-4" style="text-align:right">{{ $t['count'] }}</td></tr>
+                    <tr class="border-t border-gray-200 dark:border-white/10"><td class="py-1 pe-4">{{ $t['type'] }}@if ($t['validity'] === 'event') <span class="text-gray-500">({{ __('event_memberships.durations.event') }})</span>@endif</td><td class="py-1 ps-4" style="text-align:right">{{ $t['count'] }}</td></tr>
                 @endforeach
                 <tr class="border-t border-gray-200 dark:border-white/10"><td class="py-1 pe-4"><strong>{{ __('reports.members_total') }}</strong></td><td class="py-1 ps-4" style="text-align:right"><strong>{{ $members['total'] }}</strong></td></tr>
             </table>

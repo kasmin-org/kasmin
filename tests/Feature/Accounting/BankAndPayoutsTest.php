@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Accounting;
 
-use App\Filament\Pages\MoneyAccountsPage;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
+use App\Filament\Resources\Payments\Widgets\MoneyAccountsWidget;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
@@ -707,13 +707,13 @@ class BankAndPayoutsTest extends TestCase
         $this->assertSame(0, $this->bank->backfill(), 'nothing left to book');
     }
 
-    /** The page Bank and cash accounts counts the outgoing lines that are on Unclear payments, not the old ones that never were. */
+    /** The comparison with the statement (package 19: on the page of the bank import) counts the outgoing lines that are on Unclear payments, not the old ones that never were. */
     public function test_the_money_page_counts_only_the_outgoing_lines_on_unclear_payments(): void
     {
         $this->import(['30.12.2026;-20,00;Fees of the old year;Bank;', '02.07.2027;-12,50;Fees;Bank;']);
         $this->assertSame([0, 1], [$this->unclear($this->line(2000)), $this->unclear($this->line(1250))]);
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(MoneyAccountsPage::class)->assertSee('One outgoing payment of the statement is not matched yet')->assertDontSee('2 outgoing payments');
+        Livewire::test(MoneyAccountsWidget::class)->assertSee('One outgoing payment of the statement is not matched yet')->assertDontSee('2 outgoing payments');
     }
 
     /** An imported line is locked before it is put on Unclear payments: a backfill at the same moment cannot book it twice. */

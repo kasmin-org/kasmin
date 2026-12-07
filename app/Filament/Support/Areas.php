@@ -69,10 +69,10 @@ final class Areas
         Resources\SupplierInvoices\SupplierInvoiceResource::class => ['finance', null, 66],
         Resources\Organisations\OrganisationResource::class => ['finance', null, 67],
         Resources\FixedAssets\FixedAssetResource::class => ['finance', null, 68],
-        Pages\MoneyAccountsPage::class => ['finance', null, 70],
         Pages\DeferralsPage::class => ['finance', null, 75],
         Pages\AccountingReportsPage::class => ['finance', null, 80],
         Resources\Accounts\AccountResource::class => ['finance', 'finance_settings', 10],
+        Pages\OpeningBalancePage::class => ['finance', 'finance_settings', 15], // package 19: not in the navigation, reached from the chart and the periods
         Resources\CostCenters\CostCenterResource::class => ['finance', 'finance_settings', 20],
         Resources\Funds\FundResource::class => ['finance', 'finance_settings', 30],
         Resources\Periods\PeriodResource::class => ['finance', 'finance_settings', 40],
@@ -101,7 +101,7 @@ final class Areas
     public const array NEEDS_ACCOUNTING = [
         Resources\OutgoingPayments\OutgoingPaymentResource::class, Resources\JournalEntries\JournalEntryResource::class,
         Resources\ExpenseClaims\ExpenseClaimResource::class, Resources\Advances\AdvanceResource::class, Resources\SupplierInvoices\SupplierInvoiceResource::class,
-        Resources\FixedAssets\FixedAssetResource::class, Pages\MoneyAccountsPage::class, Pages\DeferralsPage::class,
+        Resources\FixedAssets\FixedAssetResource::class, Pages\OpeningBalancePage::class, Pages\DeferralsPage::class,
         Pages\AccountingReportsPage::class, Resources\Accounts\AccountResource::class, Resources\CostCenters\CostCenterResource::class,
         Resources\Funds\FundResource::class, Resources\Periods\PeriodResource::class,
     ];

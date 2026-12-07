@@ -28,7 +28,7 @@ final class AccountingGuide
         Resources\SupplierInvoices\SupplierInvoiceResource::class => ['admin/supplier-invoices', null],
         Resources\Organisations\OrganisationResource::class => ['admin/organisations', null],
         Resources\FixedAssets\FixedAssetResource::class => ['admin/fixed-assets', null],
-        Pages\MoneyAccountsPage::class => ['admin/accounting', 'money-accounts'],
+        Pages\OpeningBalancePage::class => ['admin/accounting', 'opening-balance'],
         Pages\DeferralsPage::class => ['admin/accounting', 'deferrals'],
         Pages\AccountingReportsPage::class => ['admin/accounting', 'reports'],
         Resources\Accounts\AccountResource::class => ['admin/accounting', 'chart-of-accounts'],

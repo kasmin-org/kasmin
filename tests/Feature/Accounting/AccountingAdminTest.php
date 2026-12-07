@@ -46,9 +46,12 @@ class AccountingAdminTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         Settings::set('use_cost_centers', '1');
         Settings::set('use_funds', '1');
-        foreach (['/admin/journal-entries', '/admin/accounts', '/admin/cost-centers', '/admin/funds', '/admin/periods', '/admin/accounting/reports', '/admin/accounting/money'] as $page) {
+        foreach (['/admin/journal-entries', '/admin/accounts', '/admin/accounts/edit', '/admin/accounting/opening-balance', '/admin/cost-centers', '/admin/funds', '/admin/periods', '/admin/accounting/reports'] as $page) {
             $this->get($page)->assertOk();
         }
+        // Package 19: the page "Bank and cash accounts" is gone; its old address leads to the bank import (incoming payments).
+        $this->get('/admin/accounting/money')->assertRedirect('/admin/payments');
+        $this->get('/admin/payments')->assertOk()->assertSeeHtml('data-money-accounts');
         foreach (array_keys(__('accounting.reports.kinds')) as $report) {
             Livewire::test(AccountingReportsPage::class)->set('report', $report)->set('account', Account::system('bank')->id)->assertOk();
         }

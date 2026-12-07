@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\NotificationsPage;
 use App\Filament\Pages\PrivacyPage;
+use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Support\AccountingGuide;
 use App\Filament\Support\Areas;
 use App\Filament\Support\InitialsAvatar;
@@ -35,6 +36,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Livewire\Livewire;
 
@@ -99,6 +101,8 @@ class AdminPanelProvider extends PanelProvider
             // Package 16 (4b): the button "Guide" at the top right of every page of the area Accounting.
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (array $scopes) => ($guide = AccountingGuide::forScopes($scopes)) !== null
                 ? view('filament.guide-button', ['url' => $guide]) : '')
+            // Package 19: the page "Bank and cash accounts" is gone – its comparison with the statement is on the page of the bank import.
+            ->authenticatedRoutes(fn () => Route::get('accounting/money', fn () => redirect(PaymentResource::getUrl('index')))->name('accounting.money'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

@@ -233,7 +233,8 @@ class UnclearPaymentsTest extends TestCase
 
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        $this->get('/admin/accounting/money')->assertOk()->assertSee('Unclear payments')->assertSee('One payment is not assigned yet.');
+        // Package 19: on the page of the bank import (incoming payments), where the page "Bank and cash accounts" was.
+        $this->get('/admin/payments')->assertOk()->assertSee('Unclear payments')->assertSee('One payment is not assigned yet.');
         // Not offered in the form of a typed booking, and refused if sent anyway.
         $before = JournalEntry::query()->count();
         Livewire::test(ManageJournalEntries::class)->callAction('book', ['date' => '2027-03-11', 'text' => 'By hand', 'lines' => [

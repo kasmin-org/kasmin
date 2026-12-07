@@ -3,7 +3,7 @@
 namespace Tests\Feature\Accounting;
 
 use App\Filament\Pages\AccountingReportsPage;
-use App\Filament\Resources\Accounts\Pages\ManageAccounts;
+use App\Filament\Resources\Accounts\Pages\ChartOfAccounts;
 use App\Filament\Resources\Advances\Pages\ManageAdvances;
 use App\Filament\Resources\ArchivedInvoices\Pages\ListArchivedInvoices;
 use App\Filament\Resources\CostCenters\Pages\ManageCostCenters;
@@ -114,7 +114,7 @@ class AuditorTest extends TestCase
         $entry = $this->year();
         $invoice = Invoice::query()->firstOrFail();
         $this->actingAs($this->auditor)->withSession(['two_factor_passed' => true]);
-        foreach (['invoices', 'invoices/'.$invoice->id, 'payments', 'refunds', 'archived-invoices', 'journal-entries', 'expense-claims', 'advances', 'accounting/money', 'accounting/reports',
+        foreach (['invoices', 'invoices/'.$invoice->id, 'payments', 'refunds', 'archived-invoices', 'journal-entries', 'expense-claims', 'advances', 'accounting/opening-balance', 'accounting/reports',
             'accounts', 'cost-centers', 'funds', 'periods', 'organisations', 'supplier-invoices', 'fixed-assets', 'outgoing-payments'] as $page) {
             $this->get('/admin/'.$page)->assertOk();
         }
@@ -157,7 +157,10 @@ class AuditorTest extends TestCase
         Livewire::test(ManagePeriods::class)->assertActionHidden('create')->assertActionHidden('book_documents')
             ->assertTableActionHidden('move', $this->period)->assertTableActionHidden('keys', $this->period)->assertTableActionHidden('budget', $this->period)
             ->assertTableActionHidden('close', $this->period)->assertTableActionHidden('reopen', $this->period);
-        Livewire::test(ManageAccounts::class)->assertActionHidden('create')->assertTableActionHidden('edit', $account)->assertTableActionHidden('delete', $account);
+        // Package 19: the overview of the chart without the way to edit it, and no opening balance sheet to book.
+        Livewire::test(ChartOfAccounts::class)->assertActionHidden('editChart')->assertSee($account->name);
+        $this->get('/admin/accounts/edit')->assertForbidden();
+        $this->get('/admin/accounting/opening-balance')->assertOk()->assertDontSee('Book opening balance sheet');
         Livewire::test(ManageCostCenters::class)->assertActionHidden('create')->assertTableActionHidden('edit', $center)->assertTableActionHidden('kind', $center)
             ->assertTableActionHidden('active', $center)->assertTableActionHidden('default', $center)->assertTableActionHidden('delete', $center);
         Livewire::test(ManageFunds::class)->assertActionHidden('create')->assertTableActionHidden('edit', $fund)->assertTableActionHidden('transfer', $fund)->assertTableActionHidden('delete', $fund);

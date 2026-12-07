@@ -25,7 +25,7 @@ return new class extends Migration
                 $table->string('name', 120);
                 $table->unsignedInteger('sort')->default(0);
                 $table->string('system_key', 32)->nullable(); // a standard group (never shown); "general" for own accounts of an update
-                $table->timestamps();
+                $table->datetimes(); // never TIMESTAMP (it ends in 2038)
                 $table->unique(['type', 'name']);
             });
         }

@@ -63,7 +63,7 @@ final class AuditCategories
         'EventDocument' => 'events', 'EventTemplate' => 'events', 'RegistrationRound' => 'events', 'Participation' => 'events', 'EventRecurrence' => 'events',
         'Form' => 'forms', 'FormField' => 'forms', 'PublicForm' => 'forms',
         'EmergencyContact' => 'safety',
-        'Invoice' => 'finance', 'Payment' => 'finance', 'Refund' => 'finance', 'Account' => 'finance', 'Budget' => 'finance', 'CostCenter' => 'finance',
+        'Invoice' => 'finance', 'Payment' => 'finance', 'Refund' => 'finance', 'Account' => 'finance', 'AccountGroup' => 'finance', 'Budget' => 'finance', 'CostCenter' => 'finance',
         'AllocationRule' => 'finance', 'Fund' => 'finance', 'Period' => 'finance', 'Advance' => 'finance', 'ExpenseClaim' => 'finance',
         'FixedAsset' => 'finance', 'Supplier' => 'finance', 'Organisation' => 'finance', 'SupplierInvoice' => 'finance', 'SupplierPayment' => 'finance',
         'OutgoingPayment' => 'finance', 'EventFlatRate' => 'finance',

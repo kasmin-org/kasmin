@@ -26,17 +26,20 @@ class AccountGroup extends BaseModel
 
     protected $guarded = ['id'];
 
-    /** Whether the table exists already (migrations of earlier versions create accounts before it); once true, it stays. */
-    private static bool $ready = false;
 
     protected function casts(): array
     {
         return ['sort' => 'integer'];
     }
 
+    /**
+     * Whether the table exists already (migrations of earlier versions create accounts before it). Asked every time (review of
+     * package 19): kept once true, a process that builds the database anew – the installer, restoring an older backup, a test of
+     * the migrations – queried the table in the migrations of earlier versions before it was there.
+     */
     public static function ready(): bool
     {
-        return self::$ready = self::$ready || Schema::hasTable('account_groups');
+        return Schema::hasTable('account_groups');
     }
 
     /** @return HasMany<Account, $this> */

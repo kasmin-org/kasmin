@@ -473,6 +473,10 @@ The chart of accounts as an overview with groups, a view to edit it and the open
 
 ### Fixed (review of package 19a)
 
+- **Migrations in one process (CI red):** whether the table of the groups exists was remembered once true – a process that builds
+  the database anew (installer, restoring an older backup, the tests of the migrations) then queried it in the migrations of
+  earlier versions before it was there. The table of the groups also has DATETIME columns now, never TIMESTAMP (2038), and its
+  changes have the audit category *Finance*.
 - **Opening balance sheet: nothing booked twice.** An opening typed in by hand before on an account without a field in the form
   (e.g. an income account), or a fund switched off later, made every save – also of unchanged values – book a pointless entry
   (the general fund credited and debited at once), and the form showed a general fund the books did not hold. What such accounts

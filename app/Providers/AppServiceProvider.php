@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Filament\Support\Uploads;
 use App\Http\Middleware\RequiresAccounting;
 use App\Models\GroupRoleAssignment;
 use App\Models\Participation;
@@ -177,6 +178,8 @@ class AppServiceProvider extends ServiceProvider
         FilamentTimezone::set(fn (): string => LocalTime::timezone());
         // Package 07: text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).
         TrimInput::configureAdmin();
+        // Security review of the uploads (12/2026): every upload field takes only a new upload or a file of its record.
+        Uploads::configure();
         // An empty cell of a clickable row is a link without text (axe-core link-name, WCAG 2.2 AA): show a dash instead.
         // Package 11: a time of a model is in the local time zone already and stays in it, also where only its date is shown
         // (a date column would otherwise show the day in UTC); dates (midnight UTC) and other values follow Filament's defaults.

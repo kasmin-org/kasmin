@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Journal;
 use App\Support\Audit\Audit;
+use App\Support\Files\StoredFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -31,7 +32,7 @@ class JournalReceiptController extends Controller
     {
         $path = (string) $entry->receipt_path;
         // Only a file of the receipt folders – never another private file of the installation (backups, imports).
-        abort_unless(Journal::isReceiptFile($path) && Storage::disk('local')->exists($path), 404, (string) __('statements.receipt.gone'));
+        abort_unless(StoredFiles::usable($path, Journal::RECEIPT_FOLDERS), 404, (string) __('statements.receipt.gone'));
         Audit::record('journal.receipt_viewed', $entry, null, ['number' => $entry->number]);
 
         return Storage::disk('local')->download($path, 'receipt-'.$entry->number.'.'.pathinfo($path, PATHINFO_EXTENSION), ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);

@@ -5,6 +5,7 @@ namespace App\Support\Finance;
 use App\Console\Commands\ImportPeopleCommand;
 use App\Models\ArchivedInvoice;
 use App\Models\ContactPoint;
+use App\Support\Files\StoredFiles;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -108,7 +109,7 @@ class InvoiceArchive
             $path = ArchivedInvoice::DIRECTORY.'/'.Str::uuid().'.pdf';
             Storage::disk('local')->put($path, $data);
             if ($invoice->pdf_path !== null) {
-                Storage::disk('local')->delete($invoice->pdf_path);
+                StoredFiles::delete($invoice->pdf_path, ArchivedInvoice::DIRECTORY);
             }
             $invoice->update(['pdf_path' => $path]);
             $count++;

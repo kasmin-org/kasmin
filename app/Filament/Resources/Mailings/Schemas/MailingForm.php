@@ -7,6 +7,7 @@ use App\Models\EventDocument;
 use App\Models\Group;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
+use App\Support\Mail\Mailings;
 use App\Support\Mail\Newsletter;
 use App\Support\People\Children;
 use Filament\Forms\Components\DateTimePicker;
@@ -34,7 +35,7 @@ class MailingForm
                     // A template of the category newsletter suggests a newsletter (R26).
                     ->live()->afterStateUpdated(fn ($state, $set) => Newsletter::enabled() && MailTemplate::query()->whereKey((int) $state)->value('category') === 'newsletter' ? $set('is_newsletter', true) : null),
                 DateTimePicker::make('scheduled_at')->label(__('admin.mail.scheduled_at'))->seconds(false),
-                FileUpload::make('attachments')->label(__('admin.mail.attachments'))->multiple()->disk('local')->directory('mail-attachments')->visibility('private')->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::lower(Str::random(6)).'-'.Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)).'.'.$file->guessExtension())->maxSize(5120)->maxFiles(5)
+                FileUpload::make('attachments')->label(__('admin.mail.attachments'))->multiple()->disk('local')->directory(Mailings::ATTACHMENTS)->visibility('private')->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::lower(Str::random(6)).'-'.Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)).'.'.$file->guessExtension())->maxSize(5120)->maxFiles(5)
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->helperText(__('admin.mail.attachments_hint'))->columnSpanFull(),
                 Select::make('document_ids')->label(__('admin.event.documents'))->multiple()->options(fn () => EventDocument::query()->with('event')->get()->filter(fn (EventDocument $d) => $d->event !== null)->mapWithKeys(fn (EventDocument $d) => [$d->id => $d->event?->title.': '.$d->title])->all())->columnSpanFull(),
             ]),

@@ -6,6 +6,29 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.65.2] - 2026-12-07
+
+<!-- security review of the uploads -->
+
+Security review of all ways to upload a file (12/2026).
+
+### Security (uploads)
+
+- **Upload fields accept only their own files.** The administration keeps the path of an uploaded file in the state of the
+  form, which the browser can change. Several upload fields (image and documents of an event, attachments of mail templates
+  and mailings, logo of the mails, receipts of expense claims and supplier invoices, the imports of people, bank statements
+  and archived invoices, the import of forms) took a changed path without a check, so a role that may use such a field could
+  have a file of the private storage of another kind – up to a backup of the database – shown, served, mailed, read by an
+  import or deleted. Every upload field now accepts only a file uploaded just now or a file its record has stored already
+  (one central check for all fields, also for new ones), and shows a preview only of files in its own folder. Saved paths
+  stay valid.
+- **Defence in depth where stored files are used.** The public page of an event, the downloads of event documents (web,
+  REST, MCP), mail attachments, the imports, the receipts and archived invoices read, serve or delete a stored file only
+  when it lies in the folder of its kind (no `..`, no absolute paths, no symbolic link out of the folder); deleting an event
+  document never deletes another file.
+- Rule for developers: uploads only through the central check, stored files only through `StoredFiles`
+  ([guidelines.md](docs/development/guidelines.md#6-security-and-data-protection)).
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed
@@ -3783,7 +3806,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.2...develop
+[0.65.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.2
 [0.65.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.1
 [0.65.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.0
 [0.64.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.2

@@ -8,6 +8,7 @@ use App\Models\EventRole;
 use App\Models\RegistrationRound;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\Files\StoredFiles;
 use App\Support\LocalTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -122,7 +123,7 @@ class EventPartsController extends ApiController
         $this->scope('events:read');
         $model = EventDocument::query()->findOrFail($document);
         $this->eventOf($model->event_id);
-        abort_unless(Storage::disk('local')->exists($model->path), 404);
+        abort_unless(StoredFiles::usable($model->path, EventDocument::DIRECTORY), 404);
         $name = str($model->title)->ascii()->replaceMatches('/[^A-Za-z0-9_.-]+/', '-')->trim('-').'.'.pathinfo($model->path, PATHINFO_EXTENSION);
         // 15B (package 12c): every download over REST and MCP is in the audit log – over MCP the file goes to the AI provider.
         Audit::record('event.document_downloaded', $model, null, ['event_id' => $model->event_id, 'title' => $model->title, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);

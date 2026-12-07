@@ -95,8 +95,8 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString('no-store', (string) $this->get('/admin')->assertOk()->headers->get('Cache-Control'));
 
         Storage::fake('local');
-        Storage::disk('local')->put('events/camp.png', 'png');
-        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open', 'public_page' => true, 'image_path' => 'events/camp.png']);
+        Storage::disk('local')->put('event-images/camp.png', 'png');
+        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open', 'public_page' => true, 'image_path' => 'event-images/camp.png']);
         $cache = (string) $this->get('/events/'.$event->public_id.'/image')->assertOk()->headers->get('Cache-Control');
         $this->assertStringContainsString('max-age=3600', $cache);
         $this->assertStringNotContainsString('no-store', $cache);

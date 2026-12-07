@@ -10,8 +10,8 @@ use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
-use App\Support\Accounting\Journal;
 use App\Support\Auth\PortalPerson;
+use App\Support\Files\StoredFiles;
 use App\Support\Finance\Iban;
 use App\Support\LocalTime;
 use Illuminate\Http\RedirectResponse;
@@ -125,7 +125,7 @@ class PortalExpensesController extends Controller
     public static function download(ExpenseClaim $claim): StreamedResponse
     {
         $path = (string) $claim->receipt_path;
-        abort_unless(Journal::isReceiptFile($path, [ExpenseClaims::RECEIPTS]) && Storage::disk('local')->exists($path), 404);
+        abort_unless(StoredFiles::usable($path, [ExpenseClaims::RECEIPTS]), 404);
 
         return Storage::disk('local')->download($path, 'receipt-'.$claim->id.'.'.pathinfo($path, PATHINFO_EXTENSION), ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }

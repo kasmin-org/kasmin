@@ -46,9 +46,10 @@ Every change is made in both languages; `tests/Feature/System/DocsGermanTest.php
 ## Dynamic security scan (CI job `dast`)
 
 Besides the static scans (Semgrep, CodeQL) the CI scans the running application with
-[OWASP ZAP](https://www.zaproxy.org/docs/docker/baseline-scan/). The job `dast` runs with every push and pull request
-and in the weekly run: it installs a demo instance on SQLite, serves it and runs `tests/zap/scan.sh`, which starts the
-ZAP baseline scan (spider and passive rules, no attacks) twice:
+[OWASP ZAP](https://www.zaproxy.org/docs/docker/baseline-scan/). The job `dast` runs with every pull request and in the
+nightly, weekly and manual runs (not for a push to `develop`, see [CI](ci.md#the-quick-run-of-develop-and-the-nightly-run)):
+it installs a demo instance on MariaDB 11 – the database type of a real installation (SQLite until December 2026) –, serves
+it and runs `tests/zap/scan.sh`, which starts the ZAP baseline scan (spider and passive rules, no attacks) twice:
 
 1. the public pages without a login: login, registration, `/up`, the API reference, the public page of an event and
    public forms (`tests/zap/prepare.php` makes them, the demo data has none);

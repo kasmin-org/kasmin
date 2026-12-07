@@ -505,6 +505,14 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # The database type of a real installation (138B, December 2026; SQLite before): MariaDB 11 in memory, as in the job
+    # "Installer".
+    services:
+      db:
+        image: mariadb:11
+        env: { MARIADB_DATABASE: kasmin, MARIADB_USER: kasmin, MARIADB_PASSWORD: kasmin, MARIADB_ROOT_PASSWORD: root }
+        ports: ["3306:3306"]
+        options: --tmpfs /var/lib/mysql --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
     env:
       APP_ENV: production
       APP_KEY: base64:a2tra2tra2tra2tra2tra2tra2tra2tra2tra2tra2s=
@@ -512,12 +520,18 @@ jobs:
       CACHE_STORE: file
       SESSION_DRIVER: file
       MAIL_MAILER: log
-      DB_CONNECTION: sqlite
-      DB_DATABASE: /tmp/kasmin.sqlite
+      DB_CONNECTION: mariadb
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_DATABASE: kasmin
+      DB_USERNAME: kasmin
+      DB_PASSWORD: kasmin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with: { php-version: "8.5", extensions: "intl, zip, gd, bcmath, pdo_sqlite", coverage: none }
+        with: { php-version: "8.5", extensions: "intl, zip, gd, bcmath, pdo_mysql", coverage: none }
+      - name: Test database without durability
+        run: php tests/ci/fast-database.php 127.0.0.1 3306 root
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with: { node-version: "24" }
       - name: Install a demo instance
@@ -525,7 +539,6 @@ jobs:
           composer install --no-interaction --no-progress --prefer-dist --no-scripts -q && php artisan package:discover -q
           npm ci --ignore-scripts --no-audit --no-fund && npm run build
           php artisan filament:assets
-          touch /tmp/kasmin.sqlite
           php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Demo" --admin-email=admin@example.org --template=camp --accept-disclaimer
           php artisan kasmin:demo --locale=en --families=10 --staff=4 --force
       - name: Start Kasmin

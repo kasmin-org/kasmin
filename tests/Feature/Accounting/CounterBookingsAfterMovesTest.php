@@ -36,6 +36,7 @@ use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event as Events;
 use Livewire\Livewire;
@@ -466,6 +467,47 @@ class CounterBookingsAfterMovesTest extends TestCase
         $claims->approve($claim, $this->bo);
         $booking = JournalEntry::query()->where('kind', 'expense')->where('source_id', $claim->id)->whereNull('reverses_id')->whereDoesntHave('reversal')->sole();
         $this->assertSame($this->c->id, $booking->lines()->where('debit_cents', '>', 0)->value('cost_center_id'));
+    }
+
+    public function test_review_066_the_backfill_of_a_cancelled_supplier_invoice_locks_the_series_first(): void
+    {
+        // Review of package 15: the backfill booked Cancel the rest without a lock of the series – now as cancel(): the series,
+        // the invoice, then the cost centre its expense is on now, in one transaction.
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
+        $material = $this->account('Material');
+        $invoice = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-18', 'issued_on' => '2027-07-08', 'amount_cents' => 45000,
+            'account_id' => $material->id, 'event_id' => $this->camp->id, 'text' => 'Tents']);
+        $this->move($this->b);
+        app(SupplierInvoices::class)->cancel($invoice->refresh(), '2027-07-15', 'Credit note of the supplier');
+        JournalEntry::query()->where('kind', 'supplier_cancel')->each(function (JournalEntry $e) {
+            $e->lines()->delete();
+            $e->delete();
+        });
+        $this->assertSame([0, 45000, 0], $this->on($material));
+
+        $log = [];
+        DB::listen(function ($query) use (&$log) {
+            $log[] = strtolower($query->sql);
+        });
+        Events::listen(TransactionBeginning::class, function () use (&$log) {
+            if (DB::transactionLevel() === 2) { // 1 is the transaction of the test (RefreshDatabase)
+                $log[] = 'BEGIN';
+            }
+        });
+        app(SupplierInvoices::class)->backfill(Carbon::parse('2027-01-01'));
+        $this->assertSame([0, 0, 0], $this->on($material), 'booked again on B, where the expense is now');
+        $begin = array_search('BEGIN', array_reverse($log, true), true); // the cancellation: the last booking of the backfill
+        $this->assertIsInt($begin);
+        $after = array_slice($log, $begin, null, true);
+        $first = fn (string $pattern) => array_key_first(array_filter($after, fn (string $sql) => preg_match($pattern, $sql) === 1));
+        $series = $first('/^select .*from [`"]\w*event_series[`"]/');
+        $lock = $first('/^select .*from [`"]\w*supplier_invoices[`"]/');
+        $moves = $first('/^select .*from [`"]\w*journal_lines[`"]/');
+        $this->assertNotNull($series, 'the series is locked');
+        $this->assertNotNull($lock);
+        $this->assertNotNull($moves);
+        $this->assertLessThan($lock, $series, 'the series before the invoice');
+        $this->assertLessThan($moves, $lock, 'the invoice before the lines are read');
     }
 
     public function test_review_066_changing_the_cost_centre_of_a_series_in_the_form_locks_it_before_anything_is_read(): void

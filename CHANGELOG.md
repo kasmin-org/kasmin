@@ -122,6 +122,8 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
 - **A flat rate with a cost centre of its own lost it after *Cancel approval*.** Taking an approval back forgets the cost centre
   of a claim of an event with a series (78B), also of such a flat rate (R39) – approved again, it went onto the cost centre of
   the series. It now keeps its own ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
+- **The backfill of a cancelled supplier invoice** reads the cost centre of its expense and books in one transaction after
+  locking the series and the invoice, as *Cancel the rest* does; the credit note of an invoice locks the invoice first.
 - The documentation of package 15 named 0.67 instead of 0.66.
 
 ## [0.65.1] - 2026-12-06

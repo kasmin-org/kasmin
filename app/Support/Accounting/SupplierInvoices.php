@@ -411,15 +411,25 @@ class SupplierInvoices
         if ($invoice->cancelled_on === null || $invoice->cancelled_cents <= 0 || ! $this->covers($invoice->cancelled_on)) {
             return null;
         }
-        $supplier = $invoice->supplier;
 
-        return $this->journal->post([
-            'date' => $invoice->cancelled_on, 'text' => self::text('entry.cancel', ['number' => $invoice->number, 'supplier' => $supplier->name, 'reason' => (string) $invoice->cancel_reason]),
-            'receipt' => mb_substr($invoice->number, 0, 120), 'kind' => 'supplier_cancel', 'source' => $invoice, 'created_by_id' => $this->userId($by),
-        ], [
-            ['account' => 'supplier_payables', 'debit' => $invoice->cancelled_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name, 'event' => $invoice->event_id],
-            ['account' => $invoice->account_id, 'credit' => $invoice->cancelled_cents, 'cost_center' => $this->costCenterNow($invoice), 'text' => $invoice->text, 'event' => $invoice->event_id],
-        ]);
+        // The series first, then the invoice (95A, the order of cancel()) – also when the backfill books it (review of package 15):
+        // the cost centre the expense is on now is read and booked in one transaction, a move of the series waits or is seen.
+        return DB::transaction(function () use ($invoice, $by) {
+            CostCenterMoves::lockSeries([$invoice->event_id]);
+            $this->lock($invoice);
+            if ($invoice->cancelled_on === null || $invoice->cancelled_cents <= 0) {
+                return null;
+            }
+            $supplier = $invoice->supplier;
+
+            return $this->journal->post([
+                'date' => $invoice->cancelled_on, 'text' => self::text('entry.cancel', ['number' => $invoice->number, 'supplier' => $supplier->name, 'reason' => (string) $invoice->cancel_reason]),
+                'receipt' => mb_substr($invoice->number, 0, 120), 'kind' => 'supplier_cancel', 'source' => $invoice, 'created_by_id' => $this->userId($by),
+            ], [
+                ['account' => 'supplier_payables', 'debit' => $invoice->cancelled_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name, 'event' => $invoice->event_id],
+                ['account' => $invoice->account_id, 'credit' => $invoice->cancelled_cents, 'cost_center' => $this->costCenterNow($invoice), 'text' => $invoice->text, 'event' => $invoice->event_id],
+            ]);
+        });
     }
 
     /** The cost centre the expense of the invoice is on now (94A): its booking followed through the moves, else the invoice's. */

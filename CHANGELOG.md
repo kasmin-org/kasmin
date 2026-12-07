@@ -169,6 +169,59 @@ Test review: when the CI runs what, and the jobs that failed now and then (devel
 - *Update develop after a release* no longer starts a development release; *Report a failed weekly or nightly run* also
   waits for the replay.
 
+<!-- package 16 -->
+
+System notifications with buttons that name their goal, a calmer Cloudflare check, the button *Guide* in the accounting, and the
+membership type with *Duration*, *Membership fee* and a required income account (package 16).
+
+### Added (package 16)
+
+- **Dismissed system notifications can be shown again.** *Dismiss* hides a card only for the person itself; the notification
+  stays open. The dashboard now says *2 dismissed notifications are still open – show*; *show* lists them dimmed, each with
+  **Show again** (a normal card again, for this person only, no second mail). The menu item *System status* has a counter of the
+  open notifications the person dismissed, and the page *System status* lists every open notification at the top with its
+  buttons and *Dismiss* / *Show again* (the cards are not shown above it there). Resolved notifications disappear and ones that
+  come again are cards for everybody, as before ([system.md](docs/admin/system.md#dismissed-notifications)).
+- **Button *Guide* on every page of the accounting** (invoices to the accounting settings, top right): opens the matching
+  section of the documentation of the installed version in the language of the installation. The sections have anchors of their
+  own, the same in German and English ([accounting.md](docs/admin/accounting.md)).
+- Filter *Memberships at the same time* in the list of people (offered while there are any) – the target of the notification
+  about overlapping memberships.
+
+### Changed (package 16)
+
+- **Buttons that name their goal instead of "Learn more".** Every system notification has a button that leads to the setting or
+  page in Kasmin where its cause is fixed – *Open the proxy settings*, *Check the public URL*, *Save the key*, *Open the system
+  status* (tables without InnoDB), *Open the accounting settings* (four-eyes principle, retention of receipts), *Open the
+  periods* (a receipt not booked), *Open the forms* (labels twice), *Show the people concerned* (memberships at the same time,
+  the filtered list of people), *Open the update* (a new version: the update page in Kasmin, no longer GitHub). The guide is at
+  most a small second link *Guide*. Without a target in Kasmin (cron job missing or stopped too early, PHP too old, APP_DEBUG,
+  database server too old, files that can be downloaded): *Open the guide* + *Open the system status*. The mails to the
+  administrators have the same labelled links. The update gives the open notifications stored before their buttons
+  (migration `2028_02_20_000100`, columns `action`, `second_url`, `second_action` of `system_notifications`)
+  ([system.md](docs/admin/system.md#buttons-of-the-notifications)).
+- **No notification twice on the dashboard:** the yellow band of the proxy warnings is left out on the dashboard while the same
+  notification stands there as a card; on the other pages, and after the card is dismissed, it stays.
+- **Cloudflare check: "seen directly" instead of "no request".** No request through Cloudflare for a day is no fault any more
+  (an installation may see no visitor for days); the warning *No request through Cloudflare* is gone and resolved by the update.
+  Kasmin now also notes a request that comes **directly** – not through Cloudflare, from an address that is not local (loopback,
+  private networks, link-local, the address of the server; behind a proxy of `KASMIN_TRUSTED_PROXIES` the address it saw) – in a
+  file next to the proxy cache, touched at most once an hour, without the database. The cron job and the hooks never count,
+  through Cloudflare or not. At night: through Cloudflare → ok; neither → nothing; only directly → warning *Requests come directly
+  instead of through Cloudflare – is the website no longer behind Cloudflare?*; both → only a quiet hint *Reachable past
+  Cloudflare* in the system status ([hosting.md](docs/admin/hosting.md#does-the-setting-fit-the-checks)).
+- **Membership type: *Duration* instead of *Valid for*.** The options are *open-ended* (runs until it is ended; with a
+  membership fee one fee per calendar year) and *for the duration of an event*. "Calendar year" / "yearly type" as the kind of a
+  type is replaced everywhere (admin interface, filter *open-ended only*, setting of automatic numbers *with the first open-ended
+  membership*, API and MCP descriptions, documentation). The API values stay (`validity`: `year`, `event`; `year_membership`) –
+  no breaking change ([memberships.md](docs/admin/memberships.md#membership-types-and-fees)).
+- **Membership type: *Membership fee* instead of *Pays a fee*,** with a help text on members who do not pay (they stay members;
+  Kasmin reminds, the membership is ended by hand).
+- **The income account of a membership type is required:** new types have *Membership fees* preselected; an empty one is refused
+  in the admin interface and by REST (`revenue_account: null` or `""` → 422; MCP leaves empty arguments out); a type created over
+  REST or MCP without `revenue_account` gets *Membership fees*. The update sets every type without one (or with a deleted
+  account) to *Membership fees* (migration `2028_02_20_000200`) – the account its fees were booked on anyway.
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

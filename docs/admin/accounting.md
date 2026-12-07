@@ -1021,7 +1021,7 @@ day of the accounting period** of that day, one booking per day, kind *Deposit m
  periods are calendar years; monthly fee 10.00, invoiced 5 days before the month
 
  27.12.2027  invoice "Membership fee January 2028"   Receivables 10.00 to Deferred income 10.00 (→ Membership fees, from 01.01.2028)
- 27.11.2027  invoice "Membership fee December 2027"  Receivables 10.00 to Membership fees 10.00   (same accounting period: income at once)
+ 26.11.2027  invoice "Membership fee December 2027"  Receivables 10.00 to Membership fees 10.00   (same accounting period: income at once)
  31.12.2027  closing 2027: the January fee is on the balance sheet (Deferred income 10.00), not in the result of 2027
  01.01.2028  Kasmin moves it                         Deferred income 10.00 to Membership fees 10.00
 ```

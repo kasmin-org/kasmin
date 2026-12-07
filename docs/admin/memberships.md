@@ -258,8 +258,8 @@ period whose invoice exists is never invoiced again; a member who joins later in
 ```text
 Type "Member monthly", fee 10.00, by itself 5 days before; automation with approval
 
- 27 Feb  run: March for 38 members ──▶ approval request (list of 38 paying people)
- 27 Feb  the board approves          ──▶ 38 invoices "Membership fee March 2027", sent, due after the payment term
+ 24 Feb  run: March for 38 members ──▶ approval request (list of 38 paying people)
+ 24 Feb  the board approves          ──▶ 38 invoices "Membership fee March 2027", sent, due after the payment term
  03 Mar  Lou joins (first day 3 Mar) ──▶ the next run lists Lou for March: 10.00 (a fee per started month)
  27 Mar  run: April                  ──▶ approval request …
 ```
@@ -268,6 +268,11 @@ With approval (the default) nothing is invoiced before an approver decides; each
 The automation can be set to *automatic* (*Events → Automations → Membership fees per period → Mode*) – then it invoices without
 asking, as soon as the day has come (up to *Maximum actions without approval* invoices per run; a longer list asks for approval). It is one setting for all types;
 whether a type is invoiced by itself at all is the setting of the type.
+
+An approval request keeps its periods also after the turn of the year: the list of 28 December with *Membership fee December
+2027*, approved on 3 January, still invoices December (from the previous calendar year at most; a request expires after the days
+of the approvals). What nobody approves in time is not proposed again in the new year – decide the last requests of December
+before they expire, or invoice the month with a single invoice.
 
 A **yearly** type can still be run **by hand for a chosen year** in addition – for a prepayment in autumn or after an
 interruption: what one way invoiced, the other does not invoice again.
@@ -369,7 +374,11 @@ joining fee 2,500.00 in 3 instalments, monthly fee 10.00, first day of the membe
   API) the amount can be changed for this membership or set to 0, e.g. for somebody who joins again or for an honorary member.
   A [change of the type](#a-change-of-the-type) owes none.
 - **Memberships from before version 0.34 and imported memberships owe no joining fee** – they joined before. The update to package
-  17 sets the joining fee of types without membership fee to 0: they never charged one before.
+  17 sets the joining fee of types without membership fee to 0: they never charged one before. The same for the memberships of
+  such a type that still had a joining fee of their own (from when the type had a membership fee, or typed in): 0, or – where
+  instalments were invoiced already – no further instalment. Example: *Honorary* without membership fee, Una with 40.00 never
+  invoiced → 0; Vic with 30.00 in 3 instalments, the first invoiced in 2025 → no second one. Nothing is invoiced after the update
+  that was not invoiced before it.
 - Somebody who leaves before all instalments are invoiced does not get the remaining instalments automatically: the year of leaving
   still gets its instalment, the years after it none. Charge the rest with a single invoice if the statutes say so.
 
@@ -410,7 +419,10 @@ In 2028 all four pay 40.00.
   example above Cleo pays 7/12 for the rest of the year; if the yearly membership had begun first, the monthly one would pay nothing
   for that year. Charge the difference with a single invoice where the statutes want more.
 - The fee as an instalment of an event (*kind: membership fee* in the instalments of an event) is always the full yearly fee of a
-  **yearly** type (only those are offered); the rule of the first year and the joining fee belong to the runs of the fees.
+  **yearly** type (only those are offered); the rule of the first year and the joining fee belong to the runs of the fees. While
+  an event that has not ended has such an instalment, its type keeps the yearly interval: a monthly fee would otherwise cover the
+  whole year with the fee of one month. The form and REST/MCP refuse the change (422, field `fee_interval`, naming the event);
+  after the end of the event, or with the instalment changed, it is possible.
 - Kasmin does not end memberships by itself (e.g. after an unpaid fee) – only a [change of the type](#a-change-of-the-type) ends
   the running membership; use *End membership on …*.
 

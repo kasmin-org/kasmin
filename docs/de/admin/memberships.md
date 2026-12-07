@@ -267,8 +267,8 @@ steht im Lauf des nächsten Tages.
 ```text
 Art „Mitglied monatlich“, Beitrag 10,00, automatisch 5 Tage vorher; Automation mit Freigabe
 
- 27. Feb  Lauf: März für 38 Mitglieder  ──▶ Freigabe-Anfrage (Liste der 38 zahlenden Personen)
- 27. Feb  der Vorstand gibt frei        ──▶ 38 Rechnungen „Mitgliedsbeitrag März 2027“, versendet, fällig nach dem Zahlungsziel
+ 24. Feb  Lauf: März für 38 Mitglieder  ──▶ Freigabe-Anfrage (Liste der 38 zahlenden Personen)
+ 24. Feb  der Vorstand gibt frei        ──▶ 38 Rechnungen „Mitgliedsbeitrag März 2027“, versendet, fällig nach dem Zahlungsziel
  03. Mär  Lou tritt ein (erster Tag 3.3.) ──▶ der nächste Lauf listet Lou für März: 10,00 (ein Beitrag je begonnenem Monat)
  27. Mär  Lauf: April                   ──▶ Freigabe-Anfrage …
 ```
@@ -278,6 +278,11 @@ abwählen lässt. Die Automation lässt sich auf *Automatisch* stellen (*Veranst
 Zeitraum → Modus*) – dann verrechnet sie ohne Rückfrage, sobald der Tag gekommen ist (bis zu *Höchstens … Aktionen ohne Freigabe*
 Rechnungen je Lauf; eine längere Liste fragt nach Freigabe). Das ist eine Einstellung für alle Arten; ob eine Art überhaupt
 automatisch verrechnet wird, ist die Einstellung der Art.
+
+Eine Freigabe-Anfrage behält ihre Zeiträume auch über den Jahreswechsel: Die Liste vom 28. Dezember mit *Mitgliedsbeitrag
+Dezember 2027*, freigegeben am 3. Jänner, verrechnet den Dezember trotzdem (höchstens aus dem vorigen Kalenderjahr; eine Anfrage
+läuft nach den Tagen der Freigaben ab). Was niemand rechtzeitig freigibt, schlägt Kasmin im neuen Jahr nicht noch einmal vor – die
+letzten Anfragen im Dezember also vor ihrem Ablauf entscheiden oder den Monat mit einer Einzelrechnung verrechnen.
 
 Eine **jährliche** Art lässt sich zusätzlich weiterhin **von Hand für ein gewähltes Jahr** verrechnen – für eine Vorauszahlung im
 Herbst oder nach einer Unterbrechung: Was ein Weg verrechnet hat, verrechnet der andere nicht noch einmal.
@@ -382,7 +387,10 @@ Beitrittsgebühr 2.500,00 in 3 Raten, Monatsbeitrag 10,00, erster Tag der Mitgli
   einem Wiedereintritt oder einem Ehrenmitglied. Ein [Wechsel der Art](#ein-wechsel-der-art) schuldet keine.
 - **Mitgliedschaften von vor Version 0.34 und importierte Mitgliedschaften schulden keine Beitrittsgebühr** – sie sind früher
   eingetreten. Das Update auf Paket 17 setzt die Beitrittsgebühr von Arten ohne Mitgliedsbeitrag auf 0: Sie haben bisher keine
-  verrechnet.
+  verrechnet. Ebenso bei den Mitgliedschaften solcher Arten, die noch eine eigene Beitrittsgebühr hatten (aus der Zeit, als die Art
+  einen Mitgliedsbeitrag hatte, oder eingetippt): 0, oder – wenn schon Raten verrechnet sind – keine weitere Rate. Beispiel:
+  *Ehrenmitglied* ohne Mitgliedsbeitrag, Una mit 40,00, nie verrechnet → 0; Vic mit 30,00 in 3 Raten, die erste 2025 verrechnet →
+  keine zweite. Nach dem Update wird nichts verrechnet, was vorher nicht verrechnet worden wäre.
 - Wer austritt, bevor alle Raten verrechnet sind, bekommt die restlichen Raten nicht automatisch: Das Jahr des Austritts bekommt
   noch seine Rate, die Jahre danach keine. Wenn die Statuten es vorsehen, den Rest mit einer Einzelrechnung verrechnen.
 
@@ -427,7 +435,9 @@ Oktober findet:
   für dieses Jahr nichts. Wo die Statuten mehr verlangen, den Unterschied mit einer Einzelrechnung verrechnen.
 - Der Beitrag als Rate einer Veranstaltung (*Art: Mitgliedsbeitrag* in den Raten einer Veranstaltung) ist immer der volle
   Jahresbeitrag einer **jährlichen** Art (nur solche werden angeboten); Regel des Eintrittsjahres und Beitrittsgebühr gehören zu
-  den Beitragsläufen.
+  den Beitragsläufen. Solange eine noch nicht beendete Veranstaltung eine solche Rate hat, bleibt ihre Art jährlich: Ein
+  Monatsbeitrag würde sonst mit dem Betrag eines Monats das ganze Jahr decken. Formular und REST/MCP lehnen den Wechsel ab (422,
+  Feld `fee_interval`, mit dem Namen der Veranstaltung); nach dem Ende der Veranstaltung oder mit geänderter Rate geht er.
 - Kasmin beendet Mitgliedschaften nicht von selbst (z. B. nach einem nicht bezahlten Beitrag) – nur ein
   [Wechsel der Art](#ein-wechsel-der-art) beendet die laufende Mitgliedschaft; dafür gibt es *Mitgliedschaft beenden zum …*.
 

@@ -1060,7 +1060,7 @@ Belege buchen* und der Abschluss buchen sie um, wie bei Veranstaltungen.
  Perioden sind Kalenderjahre; Monatsbeitrag 10,00, 5 Tage vor dem Monat verrechnet
 
  27.12.2027  Rechnung „Mitgliedsbeitrag Jänner 2028“    Forderungen 10,00 an Erhaltene Anzahlungen 10,00 (→ Mitgliedsbeiträge, ab 01.01.2028)
- 27.11.2027  Rechnung „Mitgliedsbeitrag Dezember 2027“  Forderungen 10,00 an Mitgliedsbeiträge 10,00   (gleiche Buchungsperiode: sofort Ertrag)
+ 26.11.2027  Rechnung „Mitgliedsbeitrag Dezember 2027“  Forderungen 10,00 an Mitgliedsbeiträge 10,00   (gleiche Buchungsperiode: sofort Ertrag)
  31.12.2027  Abschluss 2027: der Jänner-Beitrag steht in der Bilanz (Erhaltene Anzahlungen 10,00), nicht im Ergebnis 2027
  01.01.2028  Kasmin bucht um                            Erhaltene Anzahlungen 10,00 an Mitgliedsbeiträge 10,00
 ```

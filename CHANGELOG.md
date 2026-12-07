@@ -294,6 +294,24 @@ switch of its own and its invoice at once; payment terms per membership type (pa
 - Migration `2028_03_01_000100` (columns of `membership_types`, `invoice_lines.period_starts_on`/`period_ends_on`,
   `journal_lines.deferred_until`; the two automations for existing installations).
 
+### Fixed (review of package 17)
+
+- **No joining fee after the update that was not charged before.** Memberships of a type without membership fee could still
+  hold a joining fee of their own (taken from the type when it had a fee, or typed in). Before package 17 nothing of it was
+  charged; afterwards the next run of a year, a type invoicing by itself or the button of *Joining fee invoice* would have
+  invoiced it – for memberships of years ago. The migration sets it to 0, or, where instalments were invoiced already, allows no
+  further one ([memberships.md](docs/admin/memberships.md#the-joining-fee)).
+- **Approved after the turn of the year: December is no longer lost.** An item of *Membership fees per period* planned in
+  December and approved in January was skipped as *already invoiced* (the automation only looks at the current calendar year)
+  and never proposed again. Approving an item now invoices its own period – of the interval of the type, once its day has
+  come, at most from the previous calendar year.
+- **A type whose fee is an instalment of an event stays yearly.** Such an instalment invoices the fee once for the whole year of
+  the event; with a monthly interval the fee of one month would have covered the whole year. While an event that has not ended
+  has such an instalment, the form and REST/MCP refuse a shorter interval (422, field `fee_interval`, naming the event).
+- MCP `update_membership_type`: `fee_due_days`/`joining_fee_due_days` left out stay unchanged (MCP cannot send an empty value;
+  REST `null` = the setting of the invoices). Docs: the examples "5 days before" named 27 February and 27 November instead of
+  24 February and 26 November.
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

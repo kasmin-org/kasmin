@@ -2047,7 +2047,7 @@ parameters:
 			path: app/Filament/Resources/People/Tables/PersonFieldsTable.php
 
 		-
-			message: '#^Binary operation "\." between mixed and string results in an error\.$#'
+			message: '#^Binary operation "\." between mixed and ''''\|non\-falsy\-string results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
 			path: app/Filament/Resources/Periods/PeriodResource.php
@@ -6331,12 +6331,6 @@ parameters:
 			path: app/Http/Controllers/PortalChildController.php
 
 		-
-			message: '#^Parameter \#2 \$invoices of method App\\Support\\People\\Tasks\:\:for\(\) expects Illuminate\\Support\\Collection\<int, App\\Models\\Invoice\>, Illuminate\\Support\\Collection\<\(int\|string\), mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/PortalController.php
-
-		-
 			message: '#^Cannot access offset ''account_id'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -7927,6 +7921,12 @@ parameters:
 			path: app/Support/Accounting/DocumentBookings.php
 
 		-
+			message: '#^Parameter \#1 \$entry of method App\\Support\\Accounting\\Journal\:\:post\(\) expects array\{date\: DateTimeInterface\|string, text\: string, receipt\?\: string\|null, receipt_path\?\: string\|null, kind\?\: string, source\?\: Illuminate\\Database\\Eloquent\\Model\|null, once\?\: bool, reversal\?\: bool, \.\.\.\}, array\{date\: Illuminate\\Support\\Carbon\|null, text\: string, receipt\: string\|null, kind\: ''credit_note''\|''invoice'', source\: App\\Models\\Invoice\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Support/Accounting/DocumentBookings.php
+
+		-
 			message: '#^Parameter \#1 \$lines of method App\\Support\\Accounting\\DocumentBookings\:\:balances\(\) expects Illuminate\\Support\\Collection\<int, App\\Models\\JournalLine\>, Illuminate\\Support\\Collection\<int, mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
@@ -9163,6 +9163,12 @@ parameters:
 			path: app/Support/Demo/DemoData.php
 
 		-
+			message: '#^Method App\\Support\\Documents\\DocumentHtml\:\:documentWithImages\(\) should return array\{string, array\<string, string\>\} but returns array\{string, array\<string, string\>\|null\}\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Support/Documents/DocumentHtml.php
+
+		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -10327,7 +10333,7 @@ parameters:
 			path: app/Support/Lists/EventLists.php
 
 		-
-			message: '#^Parameter \#2 \$rows of method App\\Support\\People\\PersonFields\:\:values\(\) expects iterable\<App\\Models\\PersonFieldValue\>\|null, mixed given\.$#'
+			message: '#^Parameter \#2 \$rows of method App\\Support\\People\\PersonFields\:\:values\(\) expects iterable\<App\\Models\\PersonFieldValue\>\|null, Illuminate\\Support\\Collection\<\(int\|string\), mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Support/Lists/EventLists.php
@@ -11407,13 +11413,13 @@ parameters:
 			path: app/Support/Reports/DashboardData.php
 
 		-
-			message: '#^Binary operation "\." between ''admin\.genders\.'' and mixed results in an error\.$#'
+			message: '#^Binary operation "\." between ''''\|non\-falsy\-string and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
 			path: app/Support/Reports/Statistics.php
 
 		-
-			message: '#^Binary operation "\." between string and mixed results in an error\.$#'
+			message: '#^Binary operation "\." between ''admin\.genders\.'' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
 			path: app/Support/Reports/Statistics.php
@@ -12487,6 +12493,12 @@ parameters:
 			path: tests/Feature/Accounting/AccountBudgetsTest.php
 
 		-
+			message: '#^Cannot access property \$type on App\\Models\\AccountGroup\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Feature/Accounting/AccountGroupsTest.php
+
+		-
 			message: '#^Cannot call method assertMountedActionModalDontSee\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -12499,7 +12511,7 @@ parameters:
 			path: tests/Feature/Accounting/AdvanceCorrectionsTest.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, person_id\?\: int\|string\|null, \.\.\.\}, array\{person_id\: int, entry_ids\?\: array\{mixed\}, kind\: ''overpaid''\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, person_id\?\: int\|string\|null, \.\.\.\}, array\{kind\: ''overpaid'', person_id\: 0\}\|array\{kind\: ''overpaid'', person_id\: int, entry_ids\: array\{mixed\}\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Accounting/AdvanceCorrectionsTest.php
@@ -14425,12 +14437,6 @@ parameters:
 			path: tests/Feature/Api/McpParityTest.php
 
 		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with 0 and 0 will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Api/McpParityTest.php
-
-		-
 			message: '#^Cannot access offset ''action'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -15703,6 +15709,12 @@ parameters:
 			path: tests/Feature/Auth/LoginTest.php
 
 		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with bool will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 2
+			path: tests/Feature/Auth/PersonLoginTest.php
+
+		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 3
@@ -16205,6 +16217,12 @@ parameters:
 			identifier: encapsedStringPart.nonString
 			count: 2
 			path: tests/Feature/Finance/MemberDiscountTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertFalse\(\) with true and ''an existing one\: off'' will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 1
+			path: tests/Feature/Finance/MembershipFeeChoicesTest.php
 
 		-
 			message: '#^Binary operation "\." between '' \('' and mixed results in an error\.$#'
@@ -18925,6 +18943,66 @@ parameters:
 			path: tests/Unit/System/ComposerMetadataTest.php
 
 		-
+			message: '#^Binary operation "%%" between mixed and 12 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Webhoster/AccountingReportsTest.php
+
+		-
+			message: '#^Binary operation "%%" between mixed and 28 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Webhoster/AccountingReportsTest.php
+
+		-
+			message: '#^Binary operation "%%" between mixed and 3 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Webhoster/AccountingReportsTest.php
+
+		-
+			message: '#^Binary operation "\+" between 1000 and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Webhoster/AccountingReportsTest.php
+
+		-
+			message: '#^Binary operation "\+" between 1500 and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Webhoster/AccountingReportsTest.php
+
+		-
+			message: '#^Binary operation "\+" between 2000 and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Webhoster/AccountingReportsTest.php
+
+		-
+			message: '#^Binary operation "\+" between 900 and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Webhoster/AccountingReportsTest.php
+
+		-
+			message: '#^Binary operation "\." between ''Booking '' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Webhoster/AccountingReportsTest.php
+
+		-
+			message: '#^Binary operation "\." between ''R\-'' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Webhoster/AccountingReportsTest.php
+
+		-
+			message: '#^Cannot use \+\+ on mixed\.$#'
+			identifier: postInc.type
+			count: 1
+			path: tests/Webhoster/AccountingReportsTest.php
+
+		-
 			message: '#^Binary operation "\." between ''/api/v1/camp\-folder…'' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
@@ -18979,8 +19057,26 @@ parameters:
 			path: tests/Webhoster/WebCronBudgetTest.php
 
 		-
+			message: '#^Cannot access an offset on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Webhoster/WebhosterTestCase.php
+
+		-
+			message: '#^Cannot use \+\+ on mixed\.$#'
+			identifier: postInc.type
+			count: 1
+			path: tests/Webhoster/WebhosterTestCase.php
+
+		-
 			message: '#^Casting to int something that''s already int\.$#'
 			identifier: cast.useless
+			count: 1
+			path: tests/Webhoster/WebhosterTestCase.php
+
+		-
+			message: '#^Parameter \#1 of closure expects int, mixed given\.$#'
+			identifier: argument.type
 			count: 1
 			path: tests/Webhoster/WebhosterTestCase.php
 

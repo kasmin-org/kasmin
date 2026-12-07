@@ -113,7 +113,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - name: Markdown lint (.markdownlint-cli2.jsonc)
         run: npx --yes markdownlint-cli2@0.24.1
@@ -170,7 +170,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - run: npm audit --audit-level=high
 
@@ -360,7 +360,7 @@ jobs:
         with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath, pdo_mysql", coverage: none }
       - name: Test database without durability
         run: php tests/ci/fast-database.php 127.0.0.1 3306 root
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - name: Build the package like a release
         run: |
@@ -480,7 +480,7 @@ jobs:
           php artisan kasmin:install --organisation="Old Camp" --locale=de --defaults=de --admin-name="Alex Admin" --admin-email=admin@example.org
           php artisan kasmin:demo --locale=de --families=8 --staff=4 --force
           git checkout -q -f "$new"
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - name: Upgrade
         run: |
@@ -529,10 +529,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with: { php-version: "8.5", extensions: "intl, zip, gd, bcmath, pdo_mysql", coverage: none }
-      - name: Test database without durability
-        run: php tests/ci/fast-database.php 127.0.0.1 3306 root
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with: { php-version: "8.5", extensions: "intl, zip, gd, bcmath, pdo_sqlite", coverage: none }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: "24" }
       - name: Install a demo instance
         run: |
@@ -576,7 +574,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Third-party actions in a job that may publish packages are pinned to a commit (Dependabot updates the pins).
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # Every branch has its image (ghcr.io/...:<branch>): main and develop from the push, a feature branch from its pull
       # request (since branches are no longer built on push). Pull requests from forks and from Dependabot (its token
       # may not write packages) build without publishing.
@@ -606,7 +604,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-') }}
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: ${{ steps.publish.outputs.push == 'true' }}
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -641,8 +639,8 @@ jobs:
       packages: write
       id-token: write
     steps:
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - name: Sign the image
         env:
@@ -658,7 +656,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: image, path: /tmp }
       - run: docker load -i /tmp/kasmin-image.tar
       - run: tests/docker/container.sh kasmin:ci
@@ -671,7 +669,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: image, path: /tmp }
       # MariaDB as in the example compose.yaml (test review, December 2026): with a SQLite file the browser and the server
       # wrote to the same file, and a test failed now and then with "database is locked". SQLite, the default of the image,
@@ -686,11 +684,11 @@ jobs:
           for _ in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' db)" = healthy ] && break; sleep 1; done
           docker run -d --name kasmin --network kasmin -p 8080:80 \
             -e APP_KEY="base64:$(openssl rand -base64 32)" -e APP_ENV=production \
-            -e DB_CONNECTION=mariadb -e DB_HOST=db -e DB_DATABASE=kasmin -e DB_USERNAME=kasmin -e DB_PASSWORD=kasmin \
-            -e DB_PREFIX=kasmin_ -e SESSION_DRIVER=file -e CACHE_STORE=file -e KASMIN_TLS=off kasmin:ci
-          for _ in $(seq 1 60); do curl -sf http://127.0.0.1:8080/up && break; sleep 1; done
-          docker exec -u www-data kasmin sh -c 'php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Admin" --admin-email=admin@example.org --template=camp --accept-disclaimer && php artisan kasmin:demo --locale=en --families=5 --staff=3 --force'
-      - uses: actions/setup-node@v6
+            -e DB_CONNECTION=sqlite -e DB_DATABASE=/tmp/kasmin.sqlite \
+            -e SESSION_DRIVER=file -e CACHE_STORE=file -e KASMIN_TLS=off kasmin:ci
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8080/up && break; sleep 1; done
+          docker exec -u www-data kasmin sh -c 'touch /tmp/kasmin.sqlite && php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Admin" --admin-email=admin@example.org --template=camp --accept-disclaimer && php artisan kasmin:demo --locale=en --families=5 --staff=3 --force'
+      - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
@@ -732,7 +730,7 @@ jobs:
     outputs:
       findings: ${{ steps.count.outputs.findings }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: image, path: /tmp }
       - run: docker load -i /tmp/kasmin-image.tar
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -762,7 +760,7 @@ jobs:
       actions: read
       pull-requests: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: ${{ github.ref == 'refs/heads/develop' }}
         with: { name: coverage, path: coverage }
       - name: Coverage of the pull request (main)

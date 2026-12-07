@@ -275,7 +275,7 @@ jobs:
         with: { ref: "${{ needs.dev-check.outputs.sha }}" }
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath", coverage: none }
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version: "24" }
       # The version names the commit (X.Y.Z+develop.<commit>, as the development release "dev-develop" did): the system status
       # and the API document of demo-dev show which commit runs, and no update of a release counts as newer.
@@ -337,7 +337,7 @@ jobs:
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: ${{ steps.secrets.outputs.ok == 'true' }}
         with: { name: demo-dev-package, path: /tmp/pkg }
       - name: Unpack and write the configuration

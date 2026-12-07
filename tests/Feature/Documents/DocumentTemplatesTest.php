@@ -354,6 +354,18 @@ class DocumentTemplatesTest extends TestCase
         $this->assertSame(40, Letters::perPdf());
     }
 
+    public function test_review_p20_a_copy_of_a_template_with_a_long_name_fits_its_column(): void
+    {
+        $template = DocumentTemplates::create(str_repeat('n', DocumentTemplates::NAME_MAX), 'invoice');
+        $copy = DocumentTemplates::duplicate($template);
+        $second = DocumentTemplates::duplicate($template);
+        // MariaDB and MySQL refuse a longer name (SQLite would store it).
+        $this->assertSame(DocumentTemplates::NAME_MAX, mb_strlen($copy->name));
+        $this->assertStringEndsWith(' (copy)', $copy->name);
+        $this->assertSame(DocumentTemplates::NAME_MAX, mb_strlen($second->name));
+        $this->assertStringEndsWith(' (2)', $second->name);
+    }
+
     public function test_the_payment_import_recognises_the_qr_reference(): void
     {
         Settings::set('organisation_iban', 'CH4431999123000889012');

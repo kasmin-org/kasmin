@@ -26,6 +26,9 @@ final class DocumentTemplates
     /** @var array<string, string> purpose => kind of template */
     public const array PURPOSES = ['invoice' => 'invoice', 'membership' => 'invoice', 'event' => 'invoice', 'reminder' => 'invoice', 'credit_note' => 'invoice', 'letter' => 'letter'];
 
+    /** The longest name of a template (the column). */
+    public const int NAME_MAX = 120;
+
     /** The mail templates whose invoice is a reminder. */
     public const array REMINDER_MAILS = ['payment_reminder', 'payment_overdue'];
 
@@ -133,7 +136,9 @@ final class DocumentTemplates
     /** A copy of a template under a new name. */
     public static function duplicate(DocumentTemplate $template, ?int $by = null): DocumentTemplate
     {
-        return DocumentTemplate::query()->create(['name' => self::freeName($template->name.' ('.__('documents.copy').')'), 'kind' => $template->kind, 'design' => $template->design,
+        $suffix = ' ('.__('documents.copy').')';
+
+        return DocumentTemplate::query()->create(['name' => self::freeName(mb_substr($template->name, 0, self::NAME_MAX - mb_strlen($suffix)).$suffix), 'kind' => $template->kind, 'design' => $template->design,
             'page' => $template->page, 'blocks' => $template->blocks, 'edited_at' => now(), 'created_by_id' => $by]);
     }
 
@@ -237,12 +242,12 @@ final class DocumentTemplates
         return $problems;
     }
 
-    /** A name not used by another template ("Invoice", "Invoice (2)" …). */
+    /** A name not used by another template ("Invoice", "Invoice (2)" …), not longer than the column (review of package 20). */
     private static function freeName(string $name, ?int $except = null): string
     {
-        $candidate = $name;
+        $candidate = mb_substr($name, 0, self::NAME_MAX);
         for ($n = 2; DocumentTemplate::query()->where('name', $candidate)->when($except !== null, fn ($q) => $q->whereKeyNot($except))->exists(); $n++) {
-            $candidate = $name.' ('.$n.')';
+            $candidate = mb_substr($name, 0, self::NAME_MAX - mb_strlen(' ('.$n.')')).' ('.$n.')';
         }
 
         return $candidate;

@@ -605,6 +605,8 @@ Templates of invoices and letters with a block editor and a live preview of the 
   differs between a letter and its invoice in real data (not in the samples it was checked with), so every letter and invoice
   became a document of its own, which takes about three times as long. Such a header or footer now counts as other page
   settings: 15 letters per PDF ([templates.md](docs/admin/templates.md)).
+- **Duplicating a template with a long name failed on MariaDB/MySQL:** the name of the copy (" (copy)", " (2)") is now
+  shortened to the 120 characters of the column.
 
 ## [0.65.1] - 2026-12-06
 

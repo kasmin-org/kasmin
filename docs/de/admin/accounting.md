@@ -9,6 +9,15 @@ Busunternehmen, Geschäfte): siehe [Eingangsrechnungen](supplier-invoices.md). Z
 Abschreibungen](fixed-assets.md). Zahlungsausgänge des Kontoauszugs zuordnen: siehe [Bankabgleich](bank-reconciliation.md). Eine Buchung, eine Rechnung oder eine
 Rückzahlung war falsch: siehe [Fehler korrigieren](correcting-mistakes.md).
 
+**Der Knopf *Anleitung* (seit Paket 16).** Jede Seite des Bereichs Buchhaltung – Rechnungen, Zahlungen, Rückzahlungen, das
+Rechnungsarchiv, Buchungen, Auslagen, Vorschüsse, Eingangsrechnungen, das Adressbuch, Anlagen, Bank- und Kassakonten,
+Anzahlungen, Berichte, der Kontenplan, Kostenstellen, Fonds, Perioden (mit dem Budget) und die Rechnungs- und
+Buchhaltungseinstellungen – hat oben rechts einen Knopf **Anleitung**. Er öffnet den passenden Abschnitt dieser Dokumentation in
+einem neuen Tab, in der Sprache der Installation (Deutsch oder Englisch) und für die installierte Version: *Buchhaltung →
+Perioden* öffnet [Perioden](#periods), *Buchhaltung → Kontenplan* öffnet [Grundbegriffe](#chart-of-accounts), *Bank- und
+Kassakonten* öffnet [Bank- und Kassakonten](#money-accounts). Der kleine Link *Hilfe zu dieser Seite* unter der Überschrift
+bleibt; er führt an den Anfang der Seite der Dokumentation.
+
 ## Buchhaltung verwenden – oder nur Rechnungen
 
 *Buchhaltung → Einstellungen → Buchhaltungseinstellungen → Buchhaltung verwenden* (standardmäßig ein). Manche Vereine führen ihre
@@ -54,6 +63,8 @@ mit `409` und dem Grund.
 
 ## Grundbegriffe
 
+<a id="chart-of-accounts"></a>
+
 | Begriff | Beantwortet | Beispiel |
 |---|---|---|
 | **Konto** | *was* gebucht wurde | Verpflegung, Bank, Mitgliedsbeiträge |
@@ -83,6 +94,8 @@ gibt, legt Kasmin das Konto in der Sprache der Installation an (mit einer Nummer
 Namen, bis Sie ihn ändern. Guthaben gehören der zahlenden Person (siehe [Familien](families.md#wer-zahlt)).
 
 ## Perioden
+
+<a id="periods"></a>
 
 Eine Periode ist ein Zeitraum, z. B. 19. Oktober bis 18. Oktober, damit ein im Herbst verrechneter Mitgliedsbeitrag zum Jahr des
 nächsten Sommerlagers gehört. *Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode*: Die erste Periode startet die
@@ -323,6 +336,8 @@ und fragt nach einer Begründung.
 
 ## Buchungen
 
+<a id="bookings"></a>
+
 *Buchhaltung → Buchungen → Neue Buchung*: Datum, Text, Belegnummer und Beleg (Foto oder PDF) und beliebig viele Zeilen – z. B. ein
 Einkauf für Verpflegung und Material, bar bezahlt:
 
@@ -388,6 +403,8 @@ ihre Anzahlungen brauchen sie. Dasselbe gilt, solange eine noch nicht gebuchte E
 der Buchhaltung eingetragen, eine Auslage noch nicht entschieden): Sie bucht später mit der Veranstaltung.
 
 ## Kostenstellen
+
+<a id="cost-centres"></a>
 
 *Globale Einstellungen → Buchhaltung → Kostenstellen verwenden* ist ein Schalter wie *Budgets verwenden* und *Fonds verwenden*
 (seit der Feedback-Runde 02e; vorher ein Knopf *Kostenstellen einschalten …* oben auf der Seite). Einschalten öffnet die
@@ -702,6 +719,8 @@ Kostenstelle, die sich eine Auslage beim Einreichen merkt, ändert eine Umbuchun
 
 ## Fonds
 
+<a id="funds"></a>
+
 Fonds heißen auch **Rücklagen** (in einer österreichischen Vereinsbilanz meist *zweckgebundene Rücklagen*). Stellen Sie sie sich als
 **Töpfe** vor: Jeder Fonds sammelt über die Jahre die Ergebnisse der Kostenstellen, die ihr Ergebnis in ihn tragen, und Geld, das per
 Vorstandsbeschluss hineingebucht wird (*Geld in einen anderen Fonds umbuchen*, z. B. um für neue Zelte zu sparen). Ein Fonds kann nach
@@ -741,6 +760,8 @@ Beträge sind ganze Cent; was beim Runden übrig bleibt, geht an den größten A
 Tests von Kasmin.
 
 ## Budget
+
+<a id="budget"></a>
 
 Ein Budget ist der Plan einer Periode: was jede Kostenstelle einnehmen und ausgeben soll. Es bucht nichts und lässt sich jederzeit
 ändern, solange die Periode offen ist. Budgets sind optional: Es gibt sie nur, solange *Budgets verwenden* eingeschaltet ist
@@ -934,6 +955,8 @@ Gut zu wissen:
 
 ## Anzahlungen für spätere Veranstaltungen
 
+<a id="deferrals"></a>
+
 Ein Lagerhaus wird oft ein bis drei Jahre im Voraus gebucht, mit einer Anzahlung. Als Aufwand im Jahr der Zahlung gebucht, ließe sie
 dieses Jahr schlechter und das Lagerjahr besser aussehen, als sie sind – und der Fonds des Lagers trüge Kosten des falschen Jahres.
 Umgekehrt passiert dasselbe, wenn Familien für eine Veranstaltung eines späteren Jahres bezahlen. Kasmin **grenzt** solche Beträge
@@ -1040,6 +1063,8 @@ umgelegt und in den Fonds übertragen. Während ein Abschluss läuft, warten Buc
 
 ## Bank- und Kassakonten
 
+<a id="money-accounts"></a>
+
 *Buchhaltung → Bank- und Kassakonten* zeigt den Stand jedes Geldkontos. Tippen Sie den Stand laut Kontoauszug ein, um zu vergleichen, und
 sehen Sie die Fonds, die dem Konto zugeordnet sind. *Kontoblatt* öffnet alle Zeilen des Kontos mit dem laufenden Stand.
 
@@ -1053,6 +1078,8 @@ ungeklärt ist und wie viele Zahlungen warten, mit einem Link zu den Zahlungen. 
 eingegeben.
 
 ## Berichte
+
+<a id="reports"></a>
 
 *Buchhaltung → Berichte*:
 
@@ -1497,6 +1524,8 @@ weil die Steuerberatung sie zum Abgleich mit den Belegen braucht. Wählen Sie Na
 vermerkt es.
 
 ## Buchhaltungseinstellungen
+
+<a id="accounting-settings"></a>
 
 *Buchhaltung → Einstellungen → Buchhaltungseinstellungen* enthält die Einstellungen, die zur Buchhaltung gehören, für die
 Rollen, die *Finanzen* bearbeiten dürfen (*Administration*, *Vorstand*, *Finanzen*); die Schalter *Kostenstellen

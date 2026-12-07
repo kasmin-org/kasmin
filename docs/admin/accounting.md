@@ -9,6 +9,15 @@ bus companies, shops): see [Supplier invoices](supplier-invoices.md). Tents, a p
 depreciation](fixed-assets.md). Matching the outgoing lines of the bank statement: see [Bank reconciliation](bank-reconciliation.md). A booking, an invoice or a
 return that was wrong: see [Correcting mistakes](correcting-mistakes.md).
 
+**The button *Guide* (since package 16).** Every page of the area Accounting – invoices, payments, refunds, the invoice
+archive, bookings, expense claims, advances, supplier invoices, the address book, fixed assets, bank and cash accounts,
+deposits, reports, the chart of accounts, cost centres, funds, periods (with the budget) and the invoice and accounting settings
+– has a button **Guide** at the top right. It opens the matching section of this documentation in a new tab, in the language
+of the installation (German or English), and for the version installed: *Accounting → Periods* opens
+[Periods](#periods), *Accounting → Chart of accounts* opens [Basic terms](#chart-of-accounts), *Bank and cash accounts* opens
+[Bank and cash accounts](#money-accounts). The small link *Help for this page* under the heading stays; it leads to the top of
+the page of the documentation.
+
 ## Use accounting, or only invoicing
 
 *Accounting → Settings → Accounting settings → Use accounting* (on by default). Some organisations keep their books in another
@@ -53,6 +62,8 @@ entered before stay stored and come back when the accounting is switched on. The
 
 ## Basic terms
 
+<a id="chart-of-accounts"></a>
+
 | Term | Answers | Example |
 |---|---|---|
 | **Account** | *what* was booked | Food, Bank, Membership fees |
@@ -83,6 +94,8 @@ was called *Credits of families* up to 0.33; an existing installation keeps its 
 paying person (see [Families](families.md#who-pays)).
 
 ## Periods
+
+<a id="periods"></a>
 
 A period is a span of dates, e.g. 19 October to 18 October, so that a membership fee invoiced in autumn belongs to the
 year of the next summer camp. *Accounting → Settings → Periods → New period*: the first period starts the accounting; every
@@ -317,6 +330,8 @@ that are reopened with it – every later closed period, because their opening v
 
 ## Bookings
 
+<a id="bookings"></a>
+
 *Accounting → Bookings → New booking*: date, text, receipt number and receipt (photo or PDF), and any number of lines –
 e.g. one shop receipt for food and material paid in cash:
 
@@ -377,6 +392,8 @@ invoice or an expense claim names it that is not booked yet (entered before the 
 with the event later.
 
 ## Cost centres
+
+<a id="cost-centres"></a>
 
 *Global settings → Accounting → Use cost centres* is a toggle like *Use budgets* and *Use funds* (since the feedback round
 02e; before, a button *Switch on cost centres …* at the top of the page). Switching it on opens the set-up with a preview (see
@@ -672,6 +689,8 @@ changed by a move – its approval reads the series again ([Expense claims](expe
 
 ## Funds
 
+<a id="funds"></a>
+
 Funds are also called **reserves** (in German *Rücklagen*, in an Austrian balance sheet often *zweckgebundene Rücklagen*). Think of
 them as **pots**: each fund collects the results of the cost centres that carry their result into it, over the years, and money
 moved to it by a decision of the board (*Move money to another fund*, e.g. to put money aside for new tents). A fund can become
@@ -710,6 +729,8 @@ Amounts are whole cents; what is left over by rounding goes to the largest share
 tests of Kasmin.
 
 ## Budget
+
+<a id="budget"></a>
 
 A budget is the plan of a period: what each cost centre should earn and spend. It books nothing and can be changed at any time
 while the period is open. Budgets are optional: they are only there while *Use budgets* is on ([below](#use-budgets)).
@@ -898,6 +919,8 @@ Good to know:
 
 ## Deposits for later events
 
+<a id="deferrals"></a>
+
 A camp house is often booked one to three years ahead, with a deposit. Booked as an expense in the year it is paid, it would make
 that year look worse and the year of the camp better than they are – and the fund of the camp would carry costs of the wrong year.
 The same happens the other way round when families pay for an event of a later year. Kasmin therefore **defers** such amounts by
@@ -1002,6 +1025,8 @@ in progress.
 
 ## Bank and cash accounts
 
+<a id="money-accounts"></a>
+
 *Accounting → Bank and cash accounts* shows the balance of every money account. Type in the balance of the bank statement to compare,
 and see the funds assigned to the account. *Ledger* opens all lines of the account with the running balance.
 
@@ -1014,6 +1039,8 @@ on the day it was paid, the ones nobody has assigned yet against the system acco
 unclear and how many payments wait, with a link to the payments. Nothing is typed in on *Unclear payments* by hand.
 
 ## Reports
+
+<a id="reports"></a>
 
 *Accounting → Reports*:
 
@@ -1448,6 +1475,8 @@ The **texts of the bookings** stay as they were booked; automatic bookings name 
 tax adviser needs it to match the receipts. Only choose names if the tax adviser needs them; the audit log records it.
 
 ## Accounting settings
+
+<a id="accounting-settings"></a>
 
 *Accounting → Settings → Accounting settings* holds the settings that belong to the accounting, for the roles that may
 edit *Finance* (*Administrator*, *Board*, *Treasurer*); the switches *Use cost centres*, *Use funds* and *Use budgets* stay in the global

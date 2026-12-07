@@ -452,6 +452,8 @@ die Kostenstelle gewechselt und den Aufwand umgebucht, geht auch die Spende auf 
 
 ## 8. Vorschüsse
 
+<a id="advances"></a>
+
 Eine irrtümlich erfasste Rückzahlung oder Ausbuchung, oder zu viel an eine Person überwiesen: siehe [Fehler korrigieren](correcting-mistakes.md).
 
 *Buchhaltung → Vorschüsse → Vorschuss ausgeben*: Person, Betrag, Bank- oder Kassakonto, Tag (in einer offenen Periode,

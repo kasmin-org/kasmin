@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\NotificationsPage;
 use App\Filament\Pages\PrivacyPage;
+use App\Filament\Support\AccountingGuide;
 use App\Filament\Support\Areas;
 use App\Filament\Support\InitialsAvatar;
 use App\Filament\Support\PageExplanation;
@@ -94,6 +95,9 @@ class AdminPanelProvider extends PanelProvider
                 'explanation' => PageExplanation::forScopes($scopes),
                 'url' => Docs::forRoute(request()->route()?->getName()),
             ]))
+            // Package 16 (4b): the button "Guide" at the top right of every page of the area Accounting.
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (array $scopes) => ($guide = AccountingGuide::forScopes($scopes)) !== null
+                ? view('filament.guide-button', ['url' => $guide]) : '')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

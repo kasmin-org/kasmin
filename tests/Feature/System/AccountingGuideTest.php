@@ -1,0 +1,77 @@
+<?php
+
+namespace Tests\Feature\System;
+
+use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\Periods\PeriodResource;
+use App\Filament\Support\AccountingGuide;
+use App\Filament\Support\Areas;
+use App\Models\Person;
+use App\Models\Role;
+use App\Support\Install\Defaults;
+use App\Support\Settings;
+use App\Support\System\Docs;
+use Filament\Http\Middleware\AuthenticateSession;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Tests\TestCase;
+
+/**
+ * Package 16 (4b): the button "Guide" at the top right of every page of the accounting, to the matching section of the
+ * documentation in the language of the installation.
+ */
+class AccountingGuideTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app()->setLocale('en');
+        app(Defaults::class)->install('en');
+        $this->artisan('kasmin:upgrade', ['--no-backup' => true])->run(); // @phpstan-ignore method.nonObject
+        $this->withoutMiddleware(AuthenticateSession::class);
+        Cache::put('kasmin.system_check', true, 600); // the checks of the system notifications are not part of this test
+    }
+
+    private function administrator(string $email): Person
+    {
+        $person = Person::factory()->create(['locale' => 'en']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+
+        return self::loginAddress($person->id, $email);
+    }
+
+    public function test_every_page_of_the_accounting_has_the_button_guide_with_its_section(): void
+    {
+        $finance = array_keys(array_filter(Areas::ITEMS, fn (array $item) => $item[0] === 'finance'));
+        $this->assertSame([], array_values(array_diff($finance, array_keys(AccountingGuide::SECTIONS))), 'every page of the area');
+        // The anchors are in both languages of the documentation.
+        foreach (AccountingGuide::SECTIONS as $class => [$page, $anchor]) {
+            foreach (['docs', 'docs/de'] as $dir) {
+                $file = base_path($dir.'/'.$page.'.md');
+                $this->assertFileExists($file, $class);
+                if ($anchor !== null) {
+                    $this->assertStringContainsString('<a id="'.$anchor.'"></a>', (string) file_get_contents($file), $class.' '.$dir);
+                }
+            }
+        }
+        $this->assertSame(Docs::url('admin/accounting', 'de').'#periods', AccountingGuide::url(PeriodResource::class, 'de'));
+        $this->assertNull(AccountingGuide::url(Dashboard::class));
+
+        Settings::set('use_accounting', '1');
+        $this->actingAs($this->administrator('admin@example.org'))->withSession(['two_factor_passed' => true]);
+        foreach (['/admin/periods' => 'admin/accounting/#periods', '/admin/accounts' => 'admin/accounting/#chart-of-accounts', '/admin/settings/accounting' => 'admin/accounting/#accounting-settings',
+            '/admin/invoices' => 'admin/invoices/"'] as $path => $target) {
+            $this->get($path)->assertOk()->assertSeeHtml('data-guide-button')->assertSeeHtml($target)->assertSee('Guide');
+        }
+        $this->get('/admin/people')->assertOk()->assertDontSeeHtml('data-guide-button');
+    }
+
+    public function test_the_guide_follows_the_language_of_the_installation(): void
+    {
+        app()->setLocale('de');
+        $this->assertStringContainsString('/de/docs/', (string) AccountingGuide::url(PeriodResource::class));
+        $this->assertStringEndsWith('admin/accounting/#periods', (string) AccountingGuide::url(PeriodResource::class));
+    }
+}

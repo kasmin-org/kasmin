@@ -9,6 +9,8 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 
 ## 1. Daten der Organisation
 
+<a id="invoice-settings"></a>
+
 *Buchhaltung → Rechnungseinstellungen*:
 
 | Einstellung | Bedeutung |
@@ -210,6 +212,8 @@ Gut zu wissen:
 
 ## 4. Zahlungen und Bankimport
 
+<a id="payments"></a>
+
 - **Zahlung erfassen** bei einer Rechnung für Barzahlungen oder einzelne Überweisungen (Teilzahlungen sind möglich).
 - **Bankimport** (*Buchhaltung → Zahlungen → Bankimport*): Laden Sie den CSV- oder Excel-Export (XLSX) Ihres Bankkontos hoch
   und geben Sie an, in welcher Spalte Datum, Betrag, Verwendungszweck und (optional) Name und IBAN stehen. Die Zuordnung der Spalten wird gemerkt.
@@ -306,6 +310,8 @@ Die Bank zeigt vom ersten Tag an 500,00, genau wie der Auszug. Stellt sich herau
   neuen Rechnung, nur die Differenz wird als Rückzahlung vorgeschlagen. Die zahlende Person sieht das alte und das neue Dokument.
 
 ### Gutschriften
+
+<a id="credit-notes"></a>
 
 Eine Gutschrift **spiegelt die Rechnung, die sie storniert**: jede Zeile mit ihrem Betrag *vor* der Ermäßigung und dem Grund in
 Klammern, darunter ihre Ermäßigung als eigene Position mit umgekehrtem Vorzeichen. Sie liest sich Zeile für Zeile wie die Rechnung,

@@ -424,6 +424,8 @@ after the approval and moved the expense, the donation goes onto the new one as 
 
 ## 8. Advances
 
+<a id="advances"></a>
+
 A return or a write-off recorded by mistake, or money paid too much to a person: see [Correcting mistakes](correcting-mistakes.md).
 
 *Accounting → Advances → Hand out advance*: person, amount, bank or cash account, day (in an open period, shown next to it,

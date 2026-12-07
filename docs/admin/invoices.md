@@ -9,6 +9,8 @@ nothing. In the portal, everybody sees the invoices they pay.
 
 ## 1. Organisation data
 
+<a id="invoice-settings"></a>
+
 *Accounting → Invoice settings*:
 
 | Setting | Meaning |
@@ -207,6 +209,8 @@ Good to know:
 
 ## 4. Payments and bank import
 
+<a id="payments"></a>
+
 - **Record payment** on an invoice for cash or single transfers (partial payments possible).
 - **Bank import** (*Accounting → Payments → Bank import*): upload the CSV or Excel (XLSX) export of your bank account
   and enter which column holds date, amount, reference and (optional) name and IBAN. The mapping is remembered.
@@ -303,6 +307,8 @@ invoice after all, *Assign* books *Donations* 120.00 to *Receivables* 120.00 on 
   the new invoice, only the difference is proposed as a refund. The payer sees the old and the new document.
 
 ### Credit notes
+
+<a id="credit-notes"></a>
 
 A credit note **mirrors the invoice it cancels**: every line with its amount *before* the discount and the reason in
 brackets, below it its discount as its own position with the opposite sign. It reads like the invoice, line by line,

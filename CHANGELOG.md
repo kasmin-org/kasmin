@@ -260,7 +260,7 @@ switch of its own and its invoice at once; payment terms per membership type (pa
   reminders, active) invoices the periods whose day has come; it counts the period, never the day of the run, and never invoices
   the years before the current one ([memberships.md](docs/admin/memberships.md#when-the-invoices-are-made)).
 - **Joining in the middle of a period** of a shorter interval pays the months from the month of joining (quarter April–June,
-  joining on 15 May: 2 of 3 months) – the proposal of package 17, open for a decision.
+  joining on 15 May: 2 of 3 months) – since package 17b a choice per type (*by months* or *full first period*).
 - **Fee in the year of joining:** new rule *no fee in the year of joining (from the next full year)*; the rules are offered only
   for the yearly interval, with a help text and an example per rule (*by months* now says *from the day of joining* and explains
   10/12 for 15 March).
@@ -340,12 +340,34 @@ Memberships end when their fee is not paid – some days after the last reminder
   `preview_automation`) and the approval (`POST /automation-runs/{id}/decision` with `excluded`, MCP `decide_approval`) like every
   automation.
 
+- **Cancelling an invoice of membership fees** (152B) asks *invoice again* (the period is owed again, as before) or *waive the
+  fee* (the period counts as paid, no run invoices it again, no automation proposes it; REST/MCP `waive`, invoices show
+  `fee_waived`) ([invoices.md](docs/admin/invoices.md#credit-notes)).
+- **Left out stays out** (152B): an item unticked in the approval of *Membership fees per period* or *End memberships on
+  non-payment* is remembered and not proposed again day after day; a changed item (another last day, the next period) comes back.
+- **January also looks at December** (153B): *Membership fees per period* invoices in January the last period of the previous
+  year as well – only for memberships added in the last 31 days (joined in December, entered in January).
+
+### Changed (package 17b – Felix's decisions 147C, 148B, 150B, 151B)
+
+- **Joining in the middle of a shorter period, per type:** *by months* (as before, the default) or *full first period* (REST/MCP
+  `first_period`) ([memberships.md](docs/admin/memberships.md#joining-in-the-middle-of-a-period)).
+- **Approval per membership type:** the switch *Approve the invoices before they are sent* (on for every type) replaces the mode of
+  the automation *Membership fees per period*, which now runs *automatic*: the invoices of types with the switch off are made and
+  sent at once, the others wait in one approval request (REST/MCP `fee_approval`). The migration `2028_03_05_000100` moves the
+  automation from *approval required* to *automatic*; nothing is invoiced without approval that was not before.
+- **One invoice per membership type:** fees of several types of one paying person are no longer on one invoice; each invoice is
+  due after the payment term of its type. Approval items carry the type (`group:2027-03|type:3|payer:12`, yearly
+  `group:type:3|payer:12`); a request of the yearly run from before still works.
+- **The automation *Joining fee invoice* comes switched off on an existing installation** (an installation with people when it
+  migrates); a new installation gets it switched on.
+
 ### Changed (package 18)
 
 - A membership that ended on the day before its first day runs in no period: the runs of the fees, the joining fee, the overlap
   checks and *is member from* leave it out.
-- Migration `2028_03_10_000100` (`membership_types.nonpayment_end_days`, the automation and the mail template for existing
-  installations; nothing switched on).
+- Migration `2028_03_10_000100` (`membership_types.nonpayment_end_days`, `invoices.fee_waived`, the automation and the mail
+  template for existing installations; nothing switched on).
 
 ## [0.65.1] - 2026-12-06
 

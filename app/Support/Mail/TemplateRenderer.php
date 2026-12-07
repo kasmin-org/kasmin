@@ -3,16 +3,15 @@
 namespace App\Support\Mail;
 
 use App\Models\MailTemplate;
+use App\Support\Mail\Twig\TwigLimits;
 use Twig\Environment;
 use Twig\Error\Error as TwigError;
-use Twig\Extension\SandboxExtension;
-use Twig\Loader\ArrayLoader;
-use Twig\Sandbox\SecurityPolicy;
 
 /**
  * Renders mail templates with a sandboxed Twig (MT03, MT11): only if/for/set, a few filters, no functions, no method
  * or property access on objects – the context consists of plain arrays built by Placeholders, which never contains
- * confidential fields (MT04). Templates edited via the API therefore cannot execute code.
+ * confidential fields (MT04). Templates edited via the API therefore cannot execute code. What a template may cost (text,
+ * memory, passes of its loops) is limited by TwigLimits (review of package 20).
  */
 class TemplateRenderer
 {
@@ -42,12 +41,12 @@ class TemplateRenderer
     {
         $twig = $this->twig(['subject' => $subject, 'html' => $html, 'text' => (string) $text]);
         try {
-            $renderedHtml = $twig->render('html', $context);
+            $renderedHtml = TwigLimits::render($twig, 'html', $context);
 
             return [
-                'subject' => trim(html_entity_decode(strip_tags($twig->render('subject', $context)), ENT_QUOTES)),
+                'subject' => trim(html_entity_decode(strip_tags(TwigLimits::render($twig, 'subject', $context)), ENT_QUOTES)),
                 'html' => $renderedHtml,
-                'text' => ($text !== null && trim($text) !== '') ? $twig->render('text', $context) : self::toText($renderedHtml),
+                'text' => ($text !== null && trim($text) !== '') ? TwigLimits::render($twig, 'text', $context) : self::toText($renderedHtml),
             ];
         } catch (TwigError $e) {
             throw new MailException($e->getRawMessage());
@@ -87,9 +86,6 @@ class TemplateRenderer
     /** @param array<string, string> $templates */
     private function twig(array $templates): Environment
     {
-        $twig = new Environment(new ArrayLoader($templates), ['autoescape' => 'html', 'strict_variables' => true, 'cache' => false]);
-        $twig->addExtension(new SandboxExtension(new SecurityPolicy(self::TAGS, self::FILTERS, [], [], []), true));
-
-        return $twig;
+        return TwigLimits::environment($templates, self::TAGS, self::FILTERS);
     }
 }

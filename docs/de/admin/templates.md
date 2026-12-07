@@ -158,7 +158,8 @@ Kundennr. 4711 · {{ organisation.website }}
 - Ein Platzhalter einer Rechnung ist in einem Brief leer und umgekehrt; die Prüfung vor dem Speichern verwendet die
   Beispieldaten der Art der Vorlage.
 - **Sicherheit:** Die Texte laufen durch eine Sandbox (Twig mit nur `if`, `for`, `set` und wenigen Filtern wie `upper`,
-  `default`, `trim`; keine Funktionen, keine Methoden, kein Zugriff auf Objekte). Alles außerhalb der Platzhalter und jeder
+  `default`, `trim`; keine Funktionen, keine Methoden, kein Zugriff auf Objekte; höchstens 1 MB je Wert und 10.000
+  Schleifendurchläufe, wie bei den [Mailvorlagen](mail.md)). Alles außerhalb der Platzhalter und jeder
   Wert wird **maskiert**: `<b>` wird als `<b>` gedruckt, nicht fett; über eine Vorlage kommt kein HTML, CSS, Skript, Bild
   oder Link ins PDF. Bilder sind nur das Logo und hochgeladene Bilder, an ihrem Inhalt geprüft und ins PDF eingebettet;
   DomPDF lädt nichts von Adressen oder Dateien (nur `data:`-URIs). Ein Text, der sich nicht füllen lässt (z. B. weil die

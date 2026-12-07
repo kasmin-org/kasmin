@@ -137,6 +137,21 @@ geändert hat, bleibt, wie sie ist – prüfen Sie sie selbst auf „mit einem K
 Erlaubt sind `{% if %}`, `{% for %}`, `{% set %}` und die Filter `upper`, `lower`, `capitalize`, `title`, `default`,
 `join`, `length`, `first`, `last`, `trim`, `nl2br`.
 
+**Grenzen einer Vorlage** (gleich für die Texte der [Dokumentvorlagen](templates.md)): Eine Vorlage darf den Server nicht
+mehr kosten, als eine normale Mail braucht. Kasmin lehnt sie beim Speichern ab – und bricht sie beim Senden ab, falls sie die
+Prüfung mit den Beispieldaten nur über eine Bedingung besteht –, wenn
+
+| Grenze | Wert | Beispiel, das sie überschreitet |
+|---|---|---|
+| ein Wert (ein Text, eine verbundene Liste) | 1 MB | zwanzigmal `{% set s = s ~ s %}`: Der Text verdoppelt sich jedes Mal |
+| Speicher einer Darstellung | 16 MB mehr als zu ihrem Beginn | ein langer Text, in einer Schleife ausgegeben |
+| Durchläufe aller Schleifen zusammen | 10.000 | vier Schleifen ineinander über je 11 Einträge: 11 + 121 + 1.331 + 14.641 |
+| Bereiche und der Operator `...` | nicht erlaubt | `{% for i in 1..100000000 %}`, `[...liste, ...liste]` |
+
+Der Hinweis im Editor nennt die Grenze („Die Vorlage erzeugt zu viel Text …“, „Die Schleifen der Vorlage laufen zu oft …“).
+Ohne diese Grenzen würde eine solche Vorlage den PHP-Prozess mit einem schweren Fehler beenden (*Allowed memory size
+exhausted*) oder minutenlang laufen – beim Webhoster für jede Mail, die mit ihr entsteht.
+
 - **Schaltflächen**: Ein Link allein in einem Absatz wird zu einer Schaltfläche in der Farbe der Organisation. `{{ links.login }}` kann
   als Ziel eines Links eingetragen werden.
 - **Bilder** (PNG, JPG, GIF, 2 MB) werden im Editor eingefügt und beim Senden in die Mail eingebettet.

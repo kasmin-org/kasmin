@@ -587,6 +587,15 @@ Templates of invoices and letters with a block editor and a live preview of the 
   (BSD-2-Clause), `kmukku/php-iso11649`, `symfony/intl`, `symfony/validator` and `symfony/polyfill-intl-icu` (MIT); no new PHP
   extension (bcmath and intl were required already).
 
+### Fixed (review of package 20)
+
+- **Mail templates and texts of document templates could fill the memory (question 189).** The sandbox refused ranges
+  (`1..100000000`), but `{% set s = s ~ s %}` thirty times, a `join` or capture of a text with itself, or loops inside loops
+  ended the PHP process with a fatal error or ran for minutes. Both now render with limits (1 MB per value, 16 MB of memory,
+  10,000 passes of loops, no spread operator `...`) and say in the editor which one was exceeded
+  ([mail.md](docs/admin/mail.md)). The check for `..` of the document texts, which a `%}` in a string got around, is gone:
+  the sandbox refuses ranges itself.
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

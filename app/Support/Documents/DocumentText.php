@@ -3,18 +3,16 @@
 namespace App\Support\Documents;
 
 use App\Support\Mail\TemplateProblems;
-use Twig\Environment;
+use App\Support\Mail\Twig\TwigLimits;
 use Twig\Error\Error as TwigError;
-use Twig\Extension\SandboxExtension;
-use Twig\Loader\ArrayLoader;
-use Twig\Sandbox\SecurityPolicy;
 
 /**
  * Package 20: the texts of a template with placeholders ("{{ invoice.number }}", "{% if invoice.overdue %}…{% endif %}").
  * Like the mail templates they go through a sandboxed Twig: only if/for/set and a few filters, no functions, no methods or
  * properties of objects – the context is plain arrays (DocumentContext). A text is never HTML: everything outside the
  * placeholders is escaped before Twig sees it, and the values are escaped by Twig, so a template cannot bring HTML, CSS,
- * images or links into the PDF.
+ * images or links into the PDF. What a text may cost (length, memory, passes of its loops) is limited by TwigLimits, as for
+ * the mail templates (ranges such as "1..100000000" are a function for the sandbox and refused).
  */
 final class DocumentText
 {
@@ -40,14 +38,8 @@ final class DocumentText
         if (! str_contains($text, '{{') && ! str_contains($text, '{%')) {
             $html = e($text);
         } else {
-            // "1..100000000" is Twig's range(), which the sandbox does not check: a loop over it would fill the memory.
-            if (preg_match('/(\{\{|\{%)(?:(?!%\}|\}\}).)*\.\./s', $text) === 1) {
-                throw new DocumentException('Ranges ("..") are not allowed in templates.');
-            }
             try {
-                $twig = new Environment(new ArrayLoader(['text' => self::escapeOutside($text)]), ['autoescape' => 'html', 'strict_variables' => true, 'cache' => false]);
-                $twig->addExtension(new SandboxExtension(new SecurityPolicy(self::TAGS, self::FILTERS, [], [], []), true));
-                $html = $twig->render('text', $context);
+                $html = TwigLimits::render(TwigLimits::environment(['text' => self::escapeOutside($text)], self::TAGS, self::FILTERS), 'text', $context);
             } catch (TwigError $e) {
                 throw new DocumentException($e->getRawMessage());
             }

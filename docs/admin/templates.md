@@ -153,7 +153,8 @@ Customer no. 4711 · {{ organisation.website }}
 - A placeholder of an invoice is empty in a letter and the other way round; the check before saving uses the sample data
   of the kind of the template.
 - **Security:** the texts go through a sandbox (Twig with only `if`, `for`, `set` and a few filters such as `upper`,
-  `default`, `trim`; no functions, no methods, no access to objects). Everything outside the placeholders and every value is
+  `default`, `trim`; no functions, no methods, no access to objects; at most 1 MB per value and 10,000 passes of loops, as
+  for the [mail templates](mail.md)). Everything outside the placeholders and every value is
   **escaped**: `<b>` is printed as `<b>`, not as bold; no HTML, CSS, scripts, images or links come into the PDF through a
   template. Images are only the logo and uploaded images, checked by their content and embedded into the PDF; DomPDF loads
   nothing from addresses or files (only `data:` URIs). A text that cannot be filled (e.g. the template was changed through

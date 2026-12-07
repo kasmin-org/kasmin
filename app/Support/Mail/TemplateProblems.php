@@ -3,6 +3,7 @@
 namespace App\Support\Mail;
 
 use App\Models\MailTemplate;
+use App\Support\Mail\Twig\TwigLimits;
 
 /**
  * Finds the usual slips in a template before Twig does and says in plain words what is wrong: a bracket that is not
@@ -80,6 +81,16 @@ class TemplateProblems
         }
         if (preg_match('/Key "([^"]+)" for (?:array|sequence\/mapping) with keys "([^"]*)" does not exist/', $message, $m) === 1) {
             return (string) __('mail.problems.unknown_field', ['name' => $m[1], 'known' => $m[2]]);
+        }
+        // Review of package 20: the limits of what a template may cost (TwigLimits).
+        if (str_starts_with($message, TwigLimits::TOO_BIG)) {
+            return (string) __('mail.problems.too_big');
+        }
+        if (str_starts_with($message, TwigLimits::TOO_MANY_LOOPS)) {
+            return (string) __('mail.problems.too_many_loops', ['max' => number_format(TwigLimits::MAX_ITERATIONS, 0, ',', '.')]);
+        }
+        if (str_starts_with($message, TwigLimits::SPREAD)) {
+            return (string) __('mail.problems.spread');
         }
         if (preg_match('/(?:Tag|Filter|Function) "([^"]+)" is not allowed|Unknown "([^"]+)" (?:tag|filter|function)/', $message, $m) === 1) {
             return (string) __('mail.problems.not_allowed', ['name' => $m[1] !== '' ? $m[1] : $m[2]]);

@@ -136,6 +136,21 @@ for "one click" yourself.
 Allowed: `{% if %}`, `{% for %}`, `{% set %}` and the filters `upper`, `lower`, `capitalize`, `title`, `default`,
 `join`, `length`, `first`, `last`, `trim`, `nl2br`.
 
+**Limits of a template** (the same for the texts of the [document templates](templates.md)): a template may not cost the
+server more than a normal mail needs. Kasmin refuses it when saving – and stops it when sending, should it pass the check
+with the sample data only by a condition – when
+
+| Limit | Value | Example that goes over it |
+|---|---|---|
+| one value (a text, a joined list) | 1 MB | `{% set s = s ~ s %}` twenty times: the text doubles each time |
+| memory of one rendering | 16 MB more than at its start | a long text printed in a loop |
+| passes of all loops together | 10,000 | four loops inside each other over 11 entries: 11 + 121 + 1,331 + 14,641 |
+| ranges and the spread operator | not allowed | `{% for i in 1..100000000 %}`, `[...list, ...list]` |
+
+The note in the editor says which limit it was ("The template makes too much text …", "The loops of the template run too
+often …"). Without these limits such a template would end the PHP process with a fatal error (*Allowed memory size
+exhausted*) or run for minutes – on a web host for every mail made with it.
+
 - **Buttons**: a link alone in a paragraph becomes a button in the colour of the organisation. `{{ links.login }}` can be
   entered as the target of a link.
 - **Images** (PNG, JPG, GIF, 2 MB) are added in the editor and embedded in the mail when it is sent.

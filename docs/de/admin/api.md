@@ -684,9 +684,11 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   `origin`, `search` in Text und Belegnummer; in Seiten, mit den Zeilen – jede Zeile hat `event` mit `id` und `title` oder `null`),
   `GET /accounting/bookings/{id}` (die `id`, nicht die Buchungsnummer `number`). Seit Paket 19b hat jede Buchung auch `origin` (woher
   sie kommt: `manual` = eingegeben, `invoice`, `payment`, `refund`, `expense`, `advance`, `supplier_invoice`, `bank`, `asset`,
-  `deferral`, `opening`, `closing` – wie das Symbol der Liste der Buchungen), `source` (der Beleg: `type` wie `invoice`,
-  `expense_claim`, `supplier_invoice`, `fixed_asset`, `event`, `outgoing_payment`, und seine `id` – bei einer Veranstaltung die
-  öffentliche ID; `null` bei einer eingegebenen Buchung oder einem Abschluss) und `debit_accounts` / `credit_accounts` (die Konten
+  `deferral`, `opening`, `closing` – wie das Symbol der Liste der Buchungen), `source` (der Beleg: `type` ist einer von
+  `invoice`, `payment`, `refund`, `expense_claim`, `advance`, `supplier_invoice`, `supplier_payment`, `fixed_asset`, `event`,
+  `outgoing_payment` und `period` – die Eröffnung der offenen Posten am Starttag kommt von der ersten Periode –, und seine `id` –
+  bei einer Veranstaltung die öffentliche ID; nur Art und ID, keine Namen: was der Beleg enthält, liest man unter seiner eigenen
+  Adresse mit dem dort nötigen Recht; `null` bei einer eingegebenen Buchung oder einem Abschluss) und `debit_accounts` / `credit_accounts` (die Konten
   jeder Seite mit `id` und `name`, jedes einmal). `POST /accounting/bookings` (`date`,
   `text`, `receipt`, `lines` mit `account`, `debit` oder `credit`, `cost_center`, `fund`, `person` = öffentliche ID, für Forderungen,
   Guthaben, zu erstattende Auslagen und Vorschüsse, `supplier` = ID oder genauer Name, für die Verbindlichkeiten aus Lieferungen,

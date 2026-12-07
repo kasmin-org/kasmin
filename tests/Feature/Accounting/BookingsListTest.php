@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Accounting;
 
+use App\Filament\Pages\OpeningBalancePage;
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
+use App\Filament\Support\BookingLinks;
 use App\Models\Account;
 use App\Models\FixedAsset;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
+use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\FixedAssets;
@@ -212,5 +215,14 @@ class BookingsListTest extends TestCase
             $pair($i);
         }
         $this->assertSame($six, $queries());
+    }
+
+    /** Review of package 19b: the opening of the open items (its source is the first period) opens the opening balance sheet. */
+    public function test_review_p19b_the_opening_of_the_open_items_opens_the_opening_balance_sheet(): void
+    {
+        $first = Period::query()->oldest('starts_on')->firstOrFail();
+        $opening = $this->book('2026-01-01', 'Opening', [['account' => 'bank', 'debit' => 100], ['account' => 'cash', 'credit' => 100]], ['kind' => 'opening', 'source' => $first]);
+        $this->login($this->treasurer);
+        $this->assertSame(['url' => OpeningBalancePage::getUrl(), 'label' => 'Open Opening'], BookingLinks::document($opening));
     }
 }

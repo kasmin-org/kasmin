@@ -654,9 +654,11 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   `search` in the text and the receipt number; in pages, with the lines – every line has `event` with `id` and `title`, or `null`),
   `GET /accounting/bookings/{id}` (the `id`, not the booking `number`). Since package 19b every booking also has `origin` (where it
   comes from: `manual` = typed in, `invoice`, `payment`, `refund`, `expense`, `advance`, `supplier_invoice`, `bank`, `asset`,
-  `deferral`, `opening`, `closing` – the same as the symbol of the list of bookings), `source` (the document: `type` such as
-  `invoice`, `expense_claim`, `supplier_invoice`, `fixed_asset`, `event`, `outgoing_payment`, and its `id` – for an event its public
-  id; `null` for a typed-in booking or a closing) and `debit_accounts` / `credit_accounts` (the accounts of each side with `id` and
+  `deferral`, `opening`, `closing` – the same as the symbol of the list of bookings), `source` (the document: `type` one of
+  `invoice`, `payment`, `refund`, `expense_claim`, `advance`, `supplier_invoice`, `supplier_payment`, `fixed_asset`, `event`,
+  `outgoing_payment` and `period` – the opening of the open items on the start day comes from the first period –, and its `id` –
+  for an event its public id; only type and id, no names: what the document holds is read at its own address with its own
+  permission; `null` for a typed-in booking or a closing) and `debit_accounts` / `credit_accounts` (the accounts of each side with `id` and
   `name`, each once). `POST /accounting/bookings` (`date`,
   `text`, `receipt`, `lines` with `account`, `debit` or `credit`, `cost_center`, `fund`, `person` = public id, for receivables,
   credits, expenses to pay back and advances, `supplier` = id or exact name, for the payables to suppliers, `event` = public id of

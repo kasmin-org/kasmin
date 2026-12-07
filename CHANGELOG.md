@@ -540,6 +540,9 @@ The accounting in a new order: one list of bookings, a menu of ten sections with
 - **Reports of a period that has not begun yet** (chosen as booking period, e.g. to plan the budget) ran from its first day to
   today – before it began, so they were empty. They now open with the whole period
   ([accounting.md](docs/admin/accounting.md#booking-period)).
+- **Origin *Opening*:** the opening of the open items on the start day opens the opening balance sheet, as documented; before, it
+  had no link. The API documentation lists every `type` of `source` (also `payment`, `refund`, `advance`, `supplier_payment` and
+  `period`) and says that `source` holds no names ([api.md](docs/admin/api.md)).
 
 ## [0.65.1] - 2026-12-06
 

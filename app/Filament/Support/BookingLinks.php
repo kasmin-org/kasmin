@@ -82,7 +82,8 @@ final class BookingLinks
         $link = match (true) {
             $origin === 'closing' => PeriodResource::canAccess() ? [PeriodResource::getUrl(), null] : null,
             $origin === 'deferral' || $source instanceof Event => DeferralsPage::canAccess() ? [DeferralsPage::getUrl(), null] : null,
-            $origin === 'opening' && $source === null => OpeningBalancePage::canAccess() ? [OpeningBalancePage::getUrl(), null] : null,
+            // Typed in on the opening balance sheet, or the opening of the open items on the start day (its source is the first period).
+            $origin === 'opening' && ($source === null || $source instanceof Period) => OpeningBalancePage::canAccess() ? [OpeningBalancePage::getUrl(), null] : null,
             $source instanceof Model => self::source($source),
             default => null,
         };

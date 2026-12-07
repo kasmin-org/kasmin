@@ -96,8 +96,10 @@ test('portal: overview, a child, profile and emergency contacts', async ({ page 
 // Needs one login link of an administrator per project (created by the CI job): KASMIN_A11Y_ADMIN_DESKTOP and
 // KASMIN_A11Y_ADMIN_PHONE. Skipped when not set.
 // Package 19: the overview of the chart of accounts, the view to edit it (drag and drop with buttons for the keyboard) and the
-// opening balance sheet.
-const ADMIN_PAGES = ['', '/people', '/people/create', '/events', '/invoices', '/settings/organisation', '/accounts', '/accounts/edit', '/accounting/opening-balance'];
+// opening balance sheet. Package 19b: the list of the bookings (origin symbols, debit and credit to unfold, "Record a booking"),
+// a section with tabs (Bank) and the booking period at the top of the menu.
+const ADMIN_PAGES = ['', '/people', '/people/create', '/events', '/invoices', '/settings/organisation', '/accounts', '/accounts/edit', '/accounting/opening-balance',
+    '/journal-entries', '/outgoing-payments'];
 
 test('admin interface: dashboard, lists and forms', async ({ page }, testInfo) => {
     test.setTimeout(120_000);

@@ -172,8 +172,8 @@ class OpeningBalanceTest extends TestCase
         $page->set('values.'.$this->general(), '6200,00')->assertSee('the opening balance sheet adds up');
         $page->callAction('save')->assertNotified();
         $this->assertSame(620000, app(Balances::class)->fund(Fund::default(), '2027-01-01'));
-        $this->assertSame(['1234' => 123400, '1.234,5' => 123450, '1,234.50' => 123450, '-20' => -2000, '' => 0, 'abc' => null, '12,345' => 1234500],
-            array_map(OpeningBalancePage::parse(...), ['1234' => '1234', '1.234,5' => '1.234,5', '1,234.50' => '1,234.50', '-20' => '-20', '' => '', 'abc' => 'abc', '12,345' => '12,345']));
+        $this->assertSame(['1234' => 123400, '1.234,5' => 123450, '1,234.50' => 123450, '-20' => -2000, '' => 0, 'abc' => null, '12,345' => 1234500, '0.125' => null],
+            array_map(OpeningBalancePage::parse(...), ['1234' => '1234', '1.234,5' => '1.234,5', '1,234.50' => '1,234.50', '-20' => '-20', '' => '', 'abc' => 'abc', '12,345' => '12,345', '0.125' => '0.125']));
         // Without the accounting the page is gone.
         Settings::set('use_accounting', '0');
         $this->get('/admin/accounting/opening-balance')->assertForbidden();

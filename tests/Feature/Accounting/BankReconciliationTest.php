@@ -148,7 +148,7 @@ class BankReconciliationTest extends TestCase
             ['10.07.2027', '-45,00', 'Direct debit T-0707', 'Telco', 'AT071100000012345678'],
             ['11.07.2027', '150,00', 'Donation', 'Friend', 'AT611904300234573201'],
         ]);
-        $this->assertSame(['imported' => 1, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 6, 'outgoing_matched' => 4, 'remaining' => 0], $result);
+        $this->assertSame(['imported' => 1, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 6, 'outgoing_matched' => 4, 'remaining' => 0, 'ambiguous' => 0], $result);
         $this->assertSame($bookings + 3, JournalEntry::query()->count(), 'matching books nothing; the incoming donation and the two lines not matched are booked on Unclear payments (R18, Q29)');
         $this->assertSame(2, JournalEntry::query()->where('kind', BankReconciliation::UNCLEAR)->count());
         $this->assertSame($bankBefore + 15000 - 1240 - 4500, app(Balances::class)->account(Account::system('bank'), '2027-12-31'), 'the bank follows the statement at once (Q29)');

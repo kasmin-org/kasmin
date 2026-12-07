@@ -77,7 +77,7 @@ return [
         'import_hint' => 'Eine Tabelle (CSV oder XLSX) mit einer Rechnung pro Zeile. Spalten: Nummer, Datum, Name, E-Mail, Betrag, Status (bezahlt, offen, storniert), Bezahlt (Datum), Notiz. Ein Import kann wiederholt werden: Zeilen mit einer vorhandenen Nummer werden aktualisiert.',
         'table' => 'Tabelle mit den Rechnungen', 'zip' => 'PDFs (ZIP, optional)', 'zip_hint' => 'Die PDFs heißen wie die Rechnungsnummern, z. B. R142.pdf oder 2025-0142.pdf.',
         'done' => 'Import abgeschlossen', 'result' => ':imported neu, :updated aktualisiert, :pdfs PDFs.', 'next' => 'Die nächste eigene Rechnung bekommt die Nummer :number.',
-        'no_number' => 'Zeile :row hat keine Nummer.', 'no_match' => ':file passt zu keiner Rechnung.', 'bad_zip' => 'Die ZIP-Datei konnte nicht gelesen werden.',
+        'no_number' => 'Zeile :row hat keine Nummer.', 'bad_amount' => 'Zeile :row: Der Betrag „:value“ ist mehrdeutig oder kein Betrag (z. B. 0.125) – nicht importiert.', 'no_match' => ':file passt zu keiner Rechnung.', 'bad_zip' => 'Die ZIP-Datei konnte nicht gelesen werden.',
         'status' => ['paid' => 'Bezahlt', 'open' => 'Offen', 'cancelled' => 'Storniert'],
     ],
     'number' => 'Nummer',

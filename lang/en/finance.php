@@ -77,7 +77,7 @@ return [
         'import_hint' => 'A table (CSV or XLSX) with one invoice per row. Columns: number, date, name, e-mail, amount, status (paid, open, cancelled), paid (date), note. An import can be repeated: rows with a number that exists are updated.',
         'table' => 'Table with the invoices', 'zip' => 'PDFs (ZIP, optional)', 'zip_hint' => 'The PDFs are named like the invoice numbers, e.g. R142.pdf or 2025-0142.pdf.',
         'done' => 'Import finished', 'result' => ':imported new, :updated updated, :pdfs PDFs.', 'next' => 'The next own invoice gets the number :number.',
-        'no_number' => 'Row :row has no number.', 'no_match' => ':file fits no invoice.', 'bad_zip' => 'The ZIP file could not be read.',
+        'no_number' => 'Row :row has no number.', 'bad_amount' => 'Row :row: the amount ":value" is ambiguous or no amount (e.g. 0.125) – not imported.', 'no_match' => ':file fits no invoice.', 'bad_zip' => 'The ZIP file could not be read.',
         'status' => ['paid' => 'Paid', 'open' => 'Open', 'cancelled' => 'Cancelled'],
     ],
     'number' => 'Number',

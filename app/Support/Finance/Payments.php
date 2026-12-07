@@ -273,12 +273,12 @@ class Payments
      * same file imported again goes on where it stopped (the rows done are recognised as already imported).
      *
      * @param  array<string, mixed>  $mapping
-     * @return array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int, remaining: int}
+     * @return array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int, remaining: int, ambiguous: int}
      */
     public function import(string $path, string $fileName, array $mapping, ?string $account = null, ?float $seconds = null): array
     {
         $import = BankImport::query()->create(['account' => $account, 'file_name' => $fileName, 'mapping' => $mapping, 'created_by_id' => auth()->id()]);
-        $result = ['imported' => 0, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0, 'remaining' => 0];
+        $result = ['imported' => 0, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0, 'remaining' => 0, 'ambiguous' => 0];
         $skip = (int) ($mapping['skip_rows'] ?? 1);
         $reconciliation = app(BankReconciliation::class);
         $outgoing = Accounting::used();
@@ -309,7 +309,7 @@ class Payments
      *
      * @param  array<string, mixed>  $mapping
      * @param  array<string, int>  $seen
-     * @param  array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int, remaining: int}  $result
+     * @param  array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int, remaining: int, ambiguous: int}  $result
      */
     private function importRows(BankImport $import, string $path, string $fileName, array $mapping, int $skip, BankReconciliation $reconciliation, bool $outgoing, string $own, array &$seen, array &$result, ?float $until = null): void
     {
@@ -318,8 +318,12 @@ class Payments
             if ($i < $skip) {
                 continue;
             }
-            $amount = $this->amount((string) ($row[(int) $mapping['amount']] ?? ''));
+            $text = (string) ($row[(int) $mapping['amount']] ?? '');
+            $amount = $this->amount($text);
             if ($amount === null || $amount === 0) {
+                // N1 (175B): a number that is ambiguous (0.125) is counted and named, not guessed; a heading is no number.
+                $result['ambiguous'] += $amount === null && AmountText::looksLikeNumber(str_replace('EUR', '', $text)) ? 1 : 0;
+
                 continue;
             }
             if ($stopped || ($until !== null && microtime(true) > $until && $result['imported'] + $result['outgoing'] > 0)) {
@@ -501,19 +505,10 @@ class Payments
         $reader->close();
     }
 
+    /** The amount of a line of the bank file; ambiguous amounts like 0.125 are not guessed (N1, 175B). */
     private function amount(string $value): ?int
     {
-        $v = trim(str_replace(['€', 'EUR', ' '], '', $value));
-        if ($v === '') {
-            return null;
-        }
-        if (preg_match('/^-?[\d.]+,\d{1,2}$/', $v)) {
-            $v = str_replace(['.', ','], ['', '.'], $v); // 1.234,56
-        } else {
-            $v = str_replace(',', '', $v); // 1,234.56
-        }
-
-        return is_numeric($v) ? (int) round(((float) $v) * 100) : null;
+        return AmountText::cents(str_replace('EUR', '', $value));
     }
 
     private function date(mixed $value, string $format): ?Carbon

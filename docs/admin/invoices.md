@@ -244,6 +244,20 @@ Good to know:
   payments* and are matched with the payouts already booked, see [Bank reconciliation](bank-reconciliation.md). With more
   than one bank account the import asks which one the statement belongs to. A row is skipped when the same file is imported again (rows that are alike within one file are all imported). The
   file is deleted afterwards.
+- **Amounts that are not clear are refused** (follow-up N1, 175B) – everywhere: in the bank import, the import of the invoice
+  archive, the opening balance sheet, the balance of a bank statement and in every amount field of the forms (as over REST).
+  How an amount is read:
+
+  | Typed / in the file | Read as | Why |
+  | --- | --- | --- |
+  | `1234,50` · `1.234,50` · `1,234.50` | 1,234.50 | the last separator with one or two digits is the decimal one |
+  | `1.234` · `12,345` · `1.234.567` | 1,234.00 · 12,345.00 · 1,234,567.00 | three digits after it, a digit other than 0 before: a thousand |
+  | `0.125` · `,125` · `0,500` | refused | a third decimal place or a thousand? – not guessed |
+  | `1.2345` · `1.234,567` · `1.2.3` | refused | no amount |
+
+  The bank import names the number of such rows in its message (*… row(s) with an ambiguous amount like 0.125 … were not
+  imported*) – check the export format of the bank, or record these payments by hand; the archive import lists them with their
+  row. In a form, an amount field takes at most two decimal places: `12.345` is refused with a message instead of being rounded.
 - Matching:
   - **Matched automatically** – the reference contains the RF reference or the invoice number and the amount is not
     more than the open amount;

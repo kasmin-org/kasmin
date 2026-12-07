@@ -9,10 +9,12 @@ use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
+use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\ParticipationConfirmation;
 use App\Support\Finance\InvoicePdf;
+use App\Support\Finance\AmountText;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
 use App\Support\Finance\Reminders;
@@ -223,6 +225,32 @@ class InvoicesTest extends TestCase
         $this->assertEquals([['invoice_id' => $invoice->id, 'paid' => false]], $mail->attachments); // MySQL sorts JSON keys
     }
 
+    /** Follow-up N1 (175B): a line of the bank file with an ambiguous amount (0.125) is counted and not imported; 1.234 is a thousand. */
+    public function test_n1_bank_import_refuses_ambiguous_amounts(): void
+    {
+        $csv = tempnam(sys_get_temp_dir(), 'bank');
+        file_put_contents($csv, "Date;Amount;Text;Name;IBAN\n"
+            .now()->format('d.m.Y').";0.125;ambiguous;Someone;\n"
+            .now()->format('d.m.Y').";1.234;a thousand;Someone;\n"
+            .now()->format('d.m.Y').";12,5;twelve fifty;Someone;\n");
+        $result = app(Payments::class)->import($csv, 'bank.csv', ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4]);
+        $this->assertSame([2, 1], [$result['imported'], $result['ambiguous']], 'the heading is no number and not counted');
+        $this->assertEqualsCanonicalizing([123400, 1250], Payment::query()->pluck('amount_cents')->all());
+    }
+
+    /** N1 (175B): the one reading of typed amounts. */
+    public function test_n1_amount_text(): void
+    {
+        $cases = ['1234' => 123400, '1.234,5' => 123450, '1,234.50' => 123450, '-20' => -2000, '+12,50' => 1250, '250,00 €' => 25000, '1.234' => 123400,
+            '12,345' => 1234500, '1.234.567' => 123456700, '12.' => 1200, '0.125' => null, ',125' => null, '0,500' => null, '00.125' => null, '1.2345' => null,
+            '1.234,567' => null, '1,234.567' => null, 'abc' => null, '' => null, '1.2.3' => null];
+        foreach ($cases as $text => $cents) {
+            $this->assertSame($cents, AmountText::cents((string) $text), 'text '.$text);
+        }
+        $this->assertTrue(AmountText::looksLikeNumber('0.125'));
+        $this->assertFalse(AmountText::looksLikeNumber('Amount'));
+    }
+
     public function test_bank_import_matches_by_reference_and_confirms_payment(): void
     {
         $this->child('Ann', '2014-01-01');
@@ -237,7 +265,7 @@ class InvoicesTest extends TestCase
         $mapping = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4];
         $result = app(Payments::class)->import($csv, 'bank.csv', $mapping);
 
-        $this->assertSame(['imported' => 2, 'matched' => 1, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 1, 'outgoing_matched' => 0, 'remaining' => 0], $result, 'the fee goes to the outgoing payments (0.33)');
+        $this->assertSame(['imported' => 2, 'matched' => 1, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 1, 'outgoing_matched' => 0, 'remaining' => 0, 'ambiguous' => 0], $result, 'the fee goes to the outgoing payments (0.33)');
         $this->assertSame('paid', $invoice->fresh()?->status);
         $confirmation = OutgoingMail::query()->where('subject', 'like', 'Payment received%')->firstOrFail();
         $this->assertEquals([['invoice_id' => $invoice->id, 'paid' => true]], $confirmation->attachments); // MySQL sorts JSON keys

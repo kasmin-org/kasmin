@@ -10,6 +10,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Money;
 use App\Support\Accounting\Opening;
 use App\Support\Accounting\OpeningBalance;
+use App\Support\Finance\AmountText;
 use App\Support\Auth\Permissions;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -143,26 +144,12 @@ class OpeningBalancePage extends Page
     }
 
     /**
-     * An amount as people type it: 1234,50 or 1.234,50 or 1,234.50 or -20 – the last point or comma with one or two digits
-     * after it separates the cents. Null when it is no amount.
+     * An amount as people type it (AmountText): 1234,50 or 1.234,50 or 1,234.50 or -20; empty counts as 0. Null when it is no
+     * amount or ambiguous, like 0.125 (N1, 175B).
      */
     public static function parse(string $text): ?int
     {
-        $text = str_replace([' ', "\u{00A0}", '€'], '', trim($text));
-        if ($text === '') {
-            return 0;
-        }
-        if (preg_match('/^(-?)([\d.,]*?)(?:[.,](\d{1,2}))?$/', $text, $m) !== 1) {
-            return null;
-        }
-        $whole = str_replace(['.', ','], '', $m[2]);
-        $decimals = $m[3] ?? '';
-        if (($whole === '' && $decimals === '') || ($whole !== '' && ! ctype_digit($whole)) || strlen($whole) > 12) {
-            return null;
-        }
-        $cents = (int) ($whole === '' ? '0' : $whole) * 100 + (int) str_pad($decimals, 2, '0');
-
-        return $m[1] === '-' ? -$cents : $cents;
+        return trim($text) === '' ? 0 : AmountText::cents($text);
     }
 
     /** @return array<string, mixed> */

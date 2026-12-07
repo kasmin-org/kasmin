@@ -6,6 +6,7 @@ use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\Money;
 use App\Models\Invoice;
+use App\Support\Api\Amount;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
 use App\Support\LocalTime;
@@ -51,7 +52,7 @@ class ViewInvoice extends ViewRecord
             Action::make('payment')->label(__('admin.finance.record_payment'))->icon('heroicon-o-banknotes')
                 ->visible(fn () => Money::canManage() && $open())
                 ->schema([
-                    TextInput::make('amount')->label(__('finance.amount'))->numeric()->required()->suffix('€')
+                    TextInput::make('amount')->label(__('finance.amount'))->numeric()->required()->suffix('€')->rule(Amount::rule())
                         ->default(fn () => number_format($this->invoice()->openCents() / 100, 2, '.', '')),
                     BookingDate::make('paid_on', __('admin.finance.paid_on'), document: true)->default(LocalTime::today())->required(),
                     Select::make('method')->label(__('admin.finance.method'))->options(__('admin.finance.methods'))->default('bank')->required(),

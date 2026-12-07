@@ -4,6 +4,7 @@ namespace Tests\Feature\Finance;
 
 use App\Filament\Pages\InvoiceSettingsPage;
 use App\Filament\Resources\Events\Pages\EditEvent;
+use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
 use App\Filament\Resources\MembershipTypes\Pages\ManageMembershipTypes;
 use App\Filament\Resources\Payments\Pages\ListPayments;
@@ -110,6 +111,22 @@ class FinanceAdminTest extends TestCase
 
         $this->actAs('camp_leader');
         $component()->assertTableActionHidden('price', $this->participation);
+    }
+
+    /** Follow-up N1 (175B): an amount with three decimal places is refused in the forms, as over REST – not rounded. */
+    public function test_n1_ambiguous_amounts_are_refused_in_the_forms(): void
+    {
+        $component = fn () => Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class]);
+        $this->actAs('treasurer');
+        $component()->callTableAction('price', $this->participation, data: ['price' => '0.125', 'reason' => 'social reasons'])->assertHasTableActionErrors(['price']);
+        $this->assertNull($this->participation->fresh()?->price_cents);
+        $invoice = $this->issued('deposit');
+        Livewire::test(ViewInvoice::class, ['record' => $invoice->id])->callAction('payment', data: ['amount' => '12.345', 'paid_on' => '2027-01-15', 'method' => 'bank'])
+            ->assertHasActionErrors(['amount']);
+        $this->assertSame(0, $invoice->fresh()?->paid_cents);
+        Livewire::test(ViewInvoice::class, ['record' => $invoice->id])->callAction('payment', data: ['amount' => '12.30', 'paid_on' => '2027-01-15', 'method' => 'bank'])
+            ->assertHasNoActionErrors();
+        $this->assertSame(1230, $invoice->fresh()?->paid_cents);
     }
 
     public function test_cancelling_needs_a_reason_and_is_not_possible_through_the_status_form(): void

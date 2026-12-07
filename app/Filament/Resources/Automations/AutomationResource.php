@@ -20,6 +20,7 @@ use App\Models\Group;
 use App\Models\MailTemplate;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Api\Amount;
 use App\Support\Accounting\Accounting;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Actions\Custom;
@@ -220,7 +221,7 @@ class AutomationResource extends Resource
                 TextInput::make('text')->label(__('automations.task'))->visible($is('notify_team'))->required($is('notify_team'))->maxLength(250),
                 TextInput::make('name')->label(__('automations.webhook_name'))->visible($is('webhook'))->required($is('webhook'))->alphaDash()->maxLength(60),
                 TextInput::make('description')->label(__('finance.description'))->visible($is('invoice'))->required($is('invoice'))->maxLength(250),
-                TextInput::make('amount')->label(__('finance.amount'))->visible($is('invoice'))->required($is('invoice'))->numeric()->minValue(0.01)->suffix('€'),
+                TextInput::make('amount')->label(__('finance.amount'))->visible($is('invoice'))->required($is('invoice'))->numeric()->minValue(0.01)->suffix('€')->rule(Amount::rule()),
                 // What the draft is booked on (Q2), as a line of a single invoice (R20): suggested Other income and its standard
                 // cost centre; empty means the suggestion. The cost centre follows the account until another one is chosen.
                 AccountingFields::revenueAccount(__('automations.invoice_account_hint'))->live()

@@ -9,6 +9,7 @@ use App\Models\EventRole;
 use App\Models\FormField;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Api\Amount;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Bus;
 use App\Support\Events\Offers;
@@ -173,7 +174,7 @@ class ParticipationsRelationManager extends RelationManager
                         ->visible(fn () => Money::canManage())
                         ->fillForm(fn (Participation $record) => ['price' => $record->price_cents === null ? null : number_format($record->price_cents / 100, 2, '.', ''), 'reason' => $record->price_reason])
                         ->schema([
-                            TextInput::make('price')->label(__('admin.finance.price'))->numeric()->minValue(0)->suffix('€')->helperText(__('admin.finance.reduced_place_hint')),
+                            TextInput::make('price')->label(__('admin.finance.price'))->numeric()->rule(Amount::rule())->minValue(0)->suffix('€')->helperText(__('admin.finance.reduced_place_hint')),
                             TextInput::make('reason')->label(__('admin.finance.reason'))->maxLength(250)->requiredWith('price'),
                         ])
                         ->action(function (Participation $record, array $data) {

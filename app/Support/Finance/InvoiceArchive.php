@@ -45,9 +45,15 @@ class InvoiceArchive
 
                 continue;
             }
+            $total = $row['amount'] === '' ? 0 : AmountText::cents($row['amount']);
+            if ($total === null) {
+                $result['skipped'][] = (string) __('finance.archive.bad_amount', ['row' => $i + 2, 'value' => mb_substr($row['amount'], 0, 30)]); // N1 (175B)
+
+                continue;
+            }
             $values = [
                 'issued_on' => $this->date($row['date']), 'payer_name' => $row['name'] !== '' ? mb_substr($row['name'], 0, 200) : null,
-                'total_cents' => $this->cents($row['amount']), 'status' => $this->status($row['status'], $row['paid']), 'paid_on' => $this->date($row['paid']),
+                'total_cents' => $total, 'status' => $this->status($row['status'], $row['paid']), 'paid_on' => $this->date($row['paid']),
                 'note' => $row['note'] !== '' ? mb_substr($row['note'], 0, 250) : null,
                 'person_id' => $row['email'] !== '' ? ContactPoint::query()->where('type', 'email')->where('value', mb_strtolower($row['email']))->value('person_id') : null,
             ];
@@ -155,19 +161,6 @@ class InvoiceArchive
         } catch (Throwable) {
             return null;
         }
-    }
-
-    /** "1.234,50", "1,234.50", "250" and "250,00 €" are understood. */
-    private function cents(string $value): int
-    {
-        $value = (string) preg_replace('/[^0-9,.\-]/', '', $value);
-        if (str_contains($value, ',') && str_contains($value, '.')) {
-            $value = strrpos($value, ',') > strrpos($value, '.') ? str_replace(['.', ','], ['', '.'], $value) : str_replace(',', '', $value);
-        } else {
-            $value = str_replace(',', '.', $value);
-        }
-
-        return (int) round(((float) $value) * 100);
     }
 
     private function status(string $status, string $paid): string

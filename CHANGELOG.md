@@ -646,6 +646,12 @@ Follow-up package N1: answers to the open questions of packages 18–20 (numbers
 - **A membership that never came into effect can be saved in the form (165B).** Last day = the day before the first day (as the
   end on non-payment sets it) is allowed when editing a membership, in the form and over REST; nothing earlier, and not for a new
   membership ([memberships.md](docs/admin/memberships.md#ending-on-non-payment)).
+- **Ambiguous amounts are refused everywhere (175B).** `0.125` was read as 125.00 (a thousands point). One reading for typed and
+  imported amounts now: the last separator with one or two digits separates the cents, three digits after it are a thousand only
+  with a digit other than 0 before it – `0.125`, `,125`, `1.2345`, `1.234,567` are refused with a clear message. Bank import
+  (rows counted and named in the message, result field `ambiguous`), archive import (row skipped with its number), opening
+  balance sheet, balance of a bank statement; every amount field of the admin forms takes at most two decimal places, as REST
+  does (`12.345` refused, not rounded) ([invoices.md](docs/admin/invoices.md#4-payments-and-bank-import)).
 
 ## [0.65.2] - 2026-12-07
 

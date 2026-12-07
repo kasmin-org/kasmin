@@ -79,6 +79,10 @@ final class BankImportAction
                 } else {
                     $notification->success();
                 }
+                if ($result['ambiguous'] > 0) {
+                    // N1 (175B): lines with an ambiguous amount (0.125) are not imported – said, not guessed.
+                    $notification->body(trim(($notification->getBody() ?? '').' '.__('admin.finance.import_ambiguous', $result)))->warning();
+                }
                 $notification->send();
             });
     }

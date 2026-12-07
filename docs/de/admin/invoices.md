@@ -248,6 +248,20 @@ Gut zu wissen:
   und werden den schon gebuchten Auszahlungen zugeordnet, siehe [Bankabgleich](bank-reconciliation.md). Gibt es mehr als ein
   Bankkonto, fragt der Import, zu welchem der Auszug gehört. Eine Zeile wird übersprungen, wenn dieselbe Datei noch einmal importiert wird (gleiche Zeilen in einer Datei werden alle importiert). Die Datei wird
   danach gelöscht.
+- **Unklare Beträge werden abgelehnt** (Nachtrag N1, 175B) – überall: im Bankimport, im Import des Rechnungsarchivs, in der
+  Eröffnungsbilanz, beim Stand laut Kontoauszug und in jedem Betragsfeld der Formulare (wie über REST). So wird ein Betrag gelesen:
+
+  | Eingabe / in der Datei | gelesen als | warum |
+  | --- | --- | --- |
+  | `1234,50` · `1.234,50` · `1,234.50` | 1.234,50 | das letzte Trennzeichen mit einer oder zwei Ziffern trennt die Cent |
+  | `1.234` · `12,345` · `1.234.567` | 1.234,00 · 12.345,00 · 1.234.567,00 | drei Ziffern danach, davor eine Ziffer ungleich 0: Tausender |
+  | `0.125` · `,125` · `0,500` | abgelehnt | dritte Nachkommastelle oder Tausender? – wird nicht geraten |
+  | `1.2345` · `1.234,567` · `1.2.3` | abgelehnt | kein Betrag |
+
+  Der Bankimport nennt die Anzahl solcher Zeilen in seiner Meldung (*… Zeile(n) mit einem mehrdeutigen Betrag wie 0.125 … wurden
+  nicht importiert*) – prüfen Sie das Exportformat der Bank oder erfassen Sie diese Zahlungen von Hand; der Archiv-Import listet sie
+  mit ihrer Zeile. In einem Formular nimmt ein Betragsfeld höchstens zwei Nachkommastellen: `12.345` wird mit einer Meldung
+  abgelehnt statt gerundet.
 - Zuordnung:
   - **Automatisch zugeordnet** – der Verwendungszweck enthält die RF-Referenz oder die Rechnungsnummer, und der Betrag ist nicht
     höher als der offene Betrag;

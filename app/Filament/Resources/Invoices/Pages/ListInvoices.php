@@ -13,6 +13,7 @@ use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\Organisation;
 use App\Models\Person;
+use App\Support\Api\Amount;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Organisations;
 use Filament\Actions\Action;
@@ -52,7 +53,7 @@ class ListInvoices extends ListRecords
                         ->createOptionUsing(fn (array $data) => CostCenterResource::attempt(fn () => app(Organisations::class)->create(OrganisationResource::values($data)))?->id),
                     Repeater::make('lines')->label(__('admin.finance.lines'))->minItems(1)->columns(['md' => 2])->addActionLabel(__('admin.finance.add_line'))->schema([
                         TextInput::make('description')->label(__('finance.description'))->required()->maxLength(250),
-                        TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix('€')->required(),
+                        TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix('€')->rule(Amount::rule())->required(),
                         // What the line is booked on (R20), suggested; empty means the same. The cost centre follows the account
                         // until another one is chosen.
                         AccountingFields::revenueAccount(__('accounting.fields.line_revenue_hint'))->live()

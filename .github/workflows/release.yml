@@ -68,7 +68,7 @@ jobs:
       # Third-party actions in a job that may write releases are pinned to a commit (Dependabot updates the pin).
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath", coverage: none }
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - name: Determine version
         id: v
@@ -156,7 +156,7 @@ jobs:
           status=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${GITHUB_SHA}" --jq .status)
           case "$status" in identical|behind) ;; *) echo "::error::${TAG} (${GITHUB_SHA::7}) is not on main (${status})."; exit 1;; esac
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: package, path: /tmp/pkg }
       # Package 10: minisign signs the package and its checksum; the trusted comment names the file, so the signature of one
       # file is never valid for another. 101B: the set-up script of this release as well – taken from the checkout of the tag,
@@ -237,7 +237,7 @@ jobs:
           [[ "$PKG_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+[-+][0-9A-Za-z.+-]+$ ]] || { echo "::error::Unexpected version."; exit 1; }
           [[ "$PRERELEASE" == true ]] || { echo "::error::Unexpected pre-release flag."; exit 1; }
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: package, path: /tmp/pkg }
       - name: Release notes
         run: |

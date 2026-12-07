@@ -18,6 +18,7 @@ use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstCl
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Cast\RecastingRemovalRector;
 use Rector\DeadCode\Rector\FunctionLike\NarrowWideUnionReturnTypeRector;
+use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\Renaming\Rector\PropertyFetch\RenamePropertyRector;
 use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 use RectorLaravel\Rector\ArrayDimFetch\EnvVariableToEnvHelperRector;
@@ -48,6 +49,8 @@ return RectorConfig::configure()
         LaravelSetList::LARAVEL_COLLECTION,
     ])
     ->withSkip([
+        // The test compares the text of templates: '\\App\\Support\\Mail\\MailBody::START' is a string there, not a class.
+        StringClassNameToClassConstantRector::class => [__DIR__.'/tests/Feature/System/TemplateEscapingTest.php'],
         // Laravel 7 renamed Model::$events to $dispatchesEvents: Rector renames every "->events", also columns and
         // relations of that name (Webhook::$events) – wrong.
         RenamePropertyRector::class,

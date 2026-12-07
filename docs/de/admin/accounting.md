@@ -387,7 +387,8 @@ sind das die Schlusszahlen der bisherigen Buchhaltung, z. B. ihre Vermögensübe
 
 - Ein Feld je Konto der **Aktiva** und der **Passiva** in der Reihenfolge des Kontenplans und eines je **Fonds** (nur der Allgemeine
   Fonds, solange *Fonds verwenden* aus ist – und jeder andere Fonds, der in der Eröffnung etwas hat, damit sein Betrag nicht als
-  Differenz gilt). Beträge so, wie man sie tippt: `6000`, `6.000,00`, `6,000.00`; negativ mit Minus.
+  Differenz gilt). Beträge so, wie man sie tippt: `6000`, `6.000,00`, `6,000.00`; negativ mit Minus; ein leeres Feld ist 0. Ein Feld,
+  das kein Betrag ist (z. B. `6.000,00 EUR`), wird beim Buchen mit dem Namen seiner Zeile abgelehnt – gebucht wird dann nichts.
 - Die Seite rechnet **beim Tippen** mit und sagt, ob es aufgeht. Wenn nicht, geht die **Differenz auf den Allgemeinen Fonds** – der
   Hinweis sagt, wie viel er dann hat. Im Beispiel ist der eingetragene Allgemeine Fonds um 60,00 zu hoch: Er wird mit 4.940,00 gebucht.
 - Zeilen mit **aus den Belegen** sind die offenen Posten, die Kasmin am Starttag selbst findet (Forderungen, Guthaben, Ungeklärte

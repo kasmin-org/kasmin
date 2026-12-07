@@ -384,7 +384,8 @@ periods). Usually these are the closing figures of the bookkeeping used before, 
 
 - One field per account of the **assets** and the **liabilities** in the order of the chart, and one per **fund** (only the
   general fund while *Use funds* is off – and every other fund that holds something in the opening, so that its amount is not
-  taken for a difference). Amounts as people type them: `6000`, `6.000,00`, `6,000.00`; negative with a minus.
+  taken for a difference). Amounts as people type them: `6000`, `6.000,00`, `6,000.00`; negative with a minus; an empty field is
+  0. A field that is no amount (e.g. `6.000,00 EUR`) is refused by the name of its line when booking – nothing is booked.
 - The page adds up **while you type** and says whether it adds up. If not, the **difference goes to the general fund** – the hint
   says how much the general fund will hold then. In the example the general fund typed in is 60.00 too high: it is booked with
   4,940.00.

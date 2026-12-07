@@ -90,6 +90,14 @@ class OpeningBalancePage extends Page
     public function save(): void
     {
         abort_unless(self::mayEdit(), 403);
+        // Review of package 19: a field that is no amount (e.g. "6.000,00 EUR") is refused by name – before, it kept what the
+        // opening held and the rest was booked as if it had been typed in.
+        $wrong = $this->notAmounts();
+        if ($wrong !== []) {
+            Notification::make()->title(__('chart.opening.not_an_amount', ['lines' => implode(', ', $wrong)]))->danger()->send();
+
+            return;
+        }
         $entry = CostCenterResource::attempt(fn () => app(OpeningBalance::class)->save($this->cents(), is_numeric(auth()->id()) ? (int) auth()->id() : null) ?? false);
         if ($entry === null) {
             return; // refused: the notification says why
@@ -114,6 +122,24 @@ class OpeningBalancePage extends Page
         }
 
         return $cents;
+    }
+
+    /**
+     * The lines whose field holds no amount.
+     *
+     * @return list<string>
+     */
+    private function notAmounts(): array
+    {
+        $labels = array_column(app(OpeningBalance::class)->rows(), 'label', 'key');
+        $wrong = [];
+        foreach ($this->values as $key => $value) {
+            if (self::parse((string) $value) === null) {
+                $wrong[] = (string) ($labels[$key] ?? $key);
+            }
+        }
+
+        return $wrong;
     }
 
     /**

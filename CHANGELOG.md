@@ -489,6 +489,8 @@ The chart of accounts as an overview with groups, a view to edit it and the open
   (the field *Number* is hidden until then) instead of only asking for numbers.
 - **Balance on the bank statement:** the box *Bank and cash accounts* reads the balance as people type it – `5.700,00` was taken as
   5.70 and showed a wrong difference.
+- **Opening balance sheet: a field that is no amount** (e.g. `6.000,00 EUR`) is refused by the name of its line; before, it kept
+  its old value silently and the other lines were booked.
 
 ## [0.65.1] - 2026-12-06
 

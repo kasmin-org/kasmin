@@ -96,6 +96,7 @@ return [
         'confirm' => 'Kasmin books the changes as one booking of the kind “Opening” on the start day.',
         'confirm_difference' => 'Kasmin books the changes as one booking of the kind “Opening” on the start day. The difference of :difference goes to the general fund, which then holds :fund.',
         'saved' => 'Opening balance sheet booked (booking no. :number).',
+        'not_an_amount' => 'Not an amount for: :lines. Type in an amount there (e.g. 6,000.00) – nothing was booked.',
         'unchanged' => 'Nothing changed: the opening balance sheet is as typed in.',
         'booking_text' => 'Opening balance sheet :date',
     ],

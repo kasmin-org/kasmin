@@ -96,6 +96,7 @@ return [
         'confirm' => 'Kasmin bucht die Änderungen als eine Buchung der Art „Eröffnung“ am Starttag.',
         'confirm_difference' => 'Kasmin bucht die Änderungen als eine Buchung der Art „Eröffnung“ am Starttag. Die Differenz von :difference geht auf den Allgemeinen Fonds, der dann :fund hat.',
         'saved' => 'Eröffnungsbilanz gebucht (Buchung Nr. :number).',
+        'not_an_amount' => 'Kein Betrag bei: :lines. Tragen Sie dort einen Betrag ein (z. B. 6.000,00) – gebucht wurde nichts.',
         'unchanged' => 'Nichts geändert: Die Eröffnungsbilanz ist schon so eingetragen.',
         'booking_text' => 'Eröffnungsbilanz :date',
     ],

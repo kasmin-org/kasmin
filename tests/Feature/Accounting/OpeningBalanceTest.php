@@ -239,6 +239,17 @@ class OpeningBalanceTest extends TestCase
         $this->assertNull($balance->save($values, $this->admin->id));
     }
 
+    /** Review of package 19: a field that is no amount is refused by its name; nothing is booked (before: it was left out silently). */
+    public function test_review_p19_a_field_that_is_no_amount_is_refused(): void
+    {
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(OpeningBalancePage::class)->set('values.'.$this->key('bank'), '6.000,00 EUR')->set('values.'.$this->key('cash'), '200')
+            ->callAction('save')->assertNotified('Not an amount for: Bank. Type in an amount there (e.g. 6,000.00) – nothing was booked.');
+        $this->assertSame(0, JournalEntry::query()->where('kind', 'opening')->count());
+    }
+
     public function test_rest_and_mcp_alike(): void
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');

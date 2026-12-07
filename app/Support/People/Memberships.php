@@ -6,6 +6,7 @@ use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Automations\Triggers;
 use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -153,7 +154,7 @@ final class Memberships
         $fee = $joiningFeeCents === null ? [] : ['joining_fee_cents' => max(0, $joiningFeeCents), 'joining_fee_installments' => max(1, $installments ?? $type->joining_fee_installments)];
 
         // Checked and created under a lock of the person: two requests at the same moment never make two overlapping ones.
-        return DB::transaction(function () use ($person, $type, $startsOn, $endsOn, $fee): Membership {
+        $added = DB::transaction(function () use ($person, $type, $startsOn, $endsOn, $fee): Membership {
             Person::query()->whereKey($person->id)->lockForUpdate()->first();
             $ending = self::plan($person, $type, $startsOn, $endsOn);
             $dayBefore = Carbon::parse($startsOn)->subDay()->toDateString();
@@ -168,10 +169,15 @@ final class Memberships
             /** @var Membership $membership */
             $membership = $person->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => $startsOn, 'ends_on' => $endsOn] + $fee);
             $membership->replaced = array_values($ending->all());
-            $membership->joiningFeeWaived = $continues && (bool) $type->getAttribute('pays_fee') && $type->joining_fee_cents > 0;
+            $membership->joiningFeeWaived = $continues && $type->joining_fee_cents > 0;
 
             return $membership;
         });
+        // Package 17: a new membership starts the automations "on a new membership" (e.g. the invoice of the joining fee at
+        // once), after the transaction – a problem there never undoes the membership (Triggers).
+        DB::afterCommit(fn () => Triggers::membershipAdded($added));
+
+        return $added;
     }
 
     /**

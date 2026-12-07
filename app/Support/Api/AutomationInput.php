@@ -46,12 +46,12 @@ class AutomationInput
     /** Settings of the standard actions; actions that are not listed have none. */
     private const array CONFIG_KEYS = [
         'send_template' => ['template', 'statuses', 'to'], 'invoice_run' => ['installment', 'send'], 'invoice_corrections' => ['send'],
-        'membership_invoices' => ['send', 'year'], 'payment_followup' => ['days'], 'waitlist_offer' => ['offer_days'], 'group_waitlist_offer' => ['offer_days'],
+        'membership_invoices' => ['send', 'year'], 'membership_period_invoices' => ['send'], 'joining_fee_invoices' => ['send'], 'payment_followup' => ['days'], 'waitlist_offer' => ['offer_days'], 'group_waitlist_offer' => ['offer_days'],
         'safety_sheet_reminder' => ['form', 'interval_days', 'max', 'window_days'], 'age_notice' => ['window_days', 'age'], 'start_season' => ['role', 'next_role'],
         'custom' => ['target', 'conditions', 'once', 'steps'],
     ];
 
-    private const array CHANGE_TRIGGERS = ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed'];
+    private const array CHANGE_TRIGGERS = ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed', 'on_membership_added'];
 
     private const array EVENT_TRIGGERS = ['manual', 'before_event', 'after_event', 'on_place_freed'];
 

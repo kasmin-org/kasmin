@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
+use App\Support\Settings;
 
 /**
  * @property string $key
@@ -13,8 +14,13 @@ use App\Models\Concerns\HasInternalKey;
  * @property int|null $revenue_account_id income account of the fees; package 16: required, Membership fees unless another one is chosen
  * @property int|null $cost_center_id
  * @property int $joining_fee_cents joining fee for new memberships (V18), 0 = none
- * @property int $joining_fee_installments in how many yearly runs the joining fee is charged
- * @property string $first_year full, cutoff or monthly: the fee in the year of joining (FirstYearFees)
+ * @property int $joining_fee_installments in how many yearly instalments the joining fee is charged
+ * @property int|null $joining_fee_due_days days until the invoice of a joining fee is due (package 17); null: the setting of the invoices
+ * @property string $first_year full, cutoff, monthly or none: the fee in the year of joining (FirstYearFees), only for the yearly interval
+ * @property string $fee_interval month, quarter, half_year or year: the period one fee is for (package 17, FeePeriod)
+ * @property string $fee_run manual (only yearly: the run of a year is started by hand), start (on the first day of the period) or before (fee_run_days before it)
+ * @property int $fee_run_days with fee_run before: how many days before the first day of the period the invoices are made
+ * @property int|null $fee_due_days days until the invoice of the membership fee is due (package 17); null: the setting of the invoices
  * @property string $first_year_from MM-DD, for cutoff
  * @property int $first_year_percent share for cutoff
  * @property string $validity the duration: year (open-ended, a fee per calendar year in the yearly run) or event (the duration of an event, V3)
@@ -27,9 +33,16 @@ class MembershipType extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['joining_fee_cents' => 0, 'joining_fee_installments' => 1, 'first_year' => 'full', 'first_year_from' => '07-01', 'first_year_percent' => 50, 'validity' => 'year'];
+    protected $attributes = ['joining_fee_cents' => 0, 'joining_fee_installments' => 1, 'first_year' => 'full', 'first_year_from' => '07-01', 'first_year_percent' => 50, 'validity' => 'year',
+        'fee_interval' => 'year', 'fee_run' => 'manual', 'fee_run_days' => 0];
 
     public const VALIDITIES = ['year', 'event'];
+
+    /** Package 17: the period one fee is for (FeePeriod::INTERVALS). */
+    public const INTERVALS = ['month', 'quarter', 'half_year', 'year'];
+
+    /** Package 17: when the invoices of a period are made – by hand (only yearly), on its first day, or some days before. */
+    public const RUNS = ['manual', 'start', 'before'];
 
     protected static function booted(): void
     {
@@ -43,6 +56,18 @@ class MembershipType extends BaseModel
                 $type->joining_fee_cents = 0;
                 $type->joining_fee_installments = 1;
                 $type->first_year = 'full';
+                $type->fee_interval = 'year';
+            }
+            // Package 17: without a membership fee there is nothing to invoice per period; the joining fee does not need it.
+            if (! (bool) $type->getAttribute('pays_fee')) {
+                $type->fee_interval = 'year';
+            }
+            // Only the yearly fee can be started by hand for a chosen year; shorter periods are invoiced by Kasmin.
+            if ($type->fee_interval !== 'year' && $type->fee_run === 'manual') {
+                $type->fee_run = 'start';
+            }
+            if ($type->fee_run !== 'before') {
+                $type->fee_run_days = 0;
             }
         });
     }
@@ -65,7 +90,20 @@ class MembershipType extends BaseModel
 
     protected function casts(): array
     {
-        return ['name' => OneText::class, 'pays_fee' => 'boolean', 'joining_fee_cents' => 'integer', 'joining_fee_installments' => 'integer', 'first_year_percent' => 'integer'];
+        return ['name' => OneText::class, 'pays_fee' => 'boolean', 'joining_fee_cents' => 'integer', 'joining_fee_installments' => 'integer', 'first_year_percent' => 'integer',
+            'fee_run_days' => 'integer', 'fee_due_days' => 'integer', 'joining_fee_due_days' => 'integer'];
+    }
+
+    /** Package 17: days until an invoice of the membership fee is due – of the type, else the setting of the invoices. */
+    public function feeDueDays(): int
+    {
+        return $this->fee_due_days ?? Settings::int('invoice_due_days');
+    }
+
+    /** Package 17: days until an invoice of the joining fee is due – of the type, else the setting of the invoices. */
+    public function joiningFeeDueDays(): int
+    {
+        return $this->joining_fee_due_days ?? Settings::int('invoice_due_days');
     }
 
     /** Own records never take a key that a later version might ship. */

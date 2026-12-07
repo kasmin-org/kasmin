@@ -45,7 +45,8 @@ class Membership extends BaseModel
             }
             if ($membership->getAttribute('joining_fee_cents') === null) {
                 $type = MembershipType::query()->find((int) $membership->getAttribute('membership_type_id'));
-                $membership->setAttribute('joining_fee_cents', $type !== null && (bool) $type->getAttribute('pays_fee') ? (int) $type->getAttribute('joining_fee_cents') : 0);
+                // Package 17: the joining fee has its own switch, independent of the membership fee.
+                $membership->setAttribute('joining_fee_cents', $type !== null ? (int) $type->getAttribute('joining_fee_cents') : 0);
                 $membership->setAttribute('joining_fee_installments', max(1, (int) ($type?->getAttribute('joining_fee_installments') ?? 1)));
             }
         });

@@ -125,7 +125,7 @@ class AutomationResource extends Resource
             Section::make(__('automations.target'))->columnSpanFull()->visible($is('custom'))->columns(['md' => 2])->schema([
                 Select::make('config.target.source')->label(__('automations.source'))->options(__('automations.sources'))->required()->live()
                     ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get) {
-                        $change = in_array($get('trigger'), ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed'], true);
+                        $change = in_array($get('trigger'), ['on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed', 'on_membership_added'], true);
                         if (($value === 'subject') !== $change) {
                             $fail(__('automations.source_mismatch'));
                         }
@@ -149,7 +149,7 @@ class AutomationResource extends Resource
                 Select::make('config.to')->label(__('automations.to'))->options(fn ($state) => self::recipients('automations.to_options', $state))->visible($is('send_template')),
                 Select::make('config.installment')->label(__('automations.installment_position'))->visible($is('invoice_run'))->selectablePlaceholder(false)->default(InstallmentPosition::DEFAULT)
                     ->options(fn (?Automation $record) => InstallmentPosition::options($record?->setting('installment')))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('automations.installment_position_hint')),
-                Toggle::make('config.send')->label(__('automations.send'))->inline(false)->visible($is('invoice_run', 'invoice_corrections', 'membership_invoices')),
+                Toggle::make('config.send')->label(__('automations.send'))->inline(false)->visible($is('invoice_run', 'invoice_corrections', 'membership_invoices', 'membership_period_invoices', 'joining_fee_invoices')),
                 TextInput::make('config.days')->label(__('automations.release_days'))->numeric()->minValue(0)->placeholder('14')->visible($is('payment_followup')),
                 TextInput::make('config.year')->label(__('automations.year'))->numeric()->minValue(2000)->maxValue(2100)->placeholder(LocalTime::now()->format('Y'))->visible($is('membership_invoices')),
                 TextInput::make('config.offer_days')->label(__('automations.offer_days'))->numeric()->minValue(1)->visible($is('waitlist_offer', 'group_waitlist_offer')),

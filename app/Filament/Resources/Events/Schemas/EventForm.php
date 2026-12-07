@@ -199,7 +199,7 @@ class EventForm
                         DatePicker::make('due_date')->label(__('admin.finance.due_date'))
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.due_date_hint')),
                         TextInput::make('due_days')->label(__('admin.finance.due_days'))->numeric()->minValue(0),
-                        Select::make('membership_type_id')->searchable()->label(__('admin.finance.membership_type'))->options(fn () => MembershipType::query()->where('validity', 'year')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
+                        Select::make('membership_type_id')->searchable()->label(__('admin.finance.membership_type'))->options(fn () => MembershipType::query()->where('validity', 'year')->where('fee_interval', 'year')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                             ->visible(fn ($get) => $get('kind') === 'member')->required(fn ($get) => $get('kind') === 'member'),
                         Toggle::make('refundable')->label(__('admin.finance.refundable'))->inline(false)->live(),
                         TextInput::make('refund_until_days')->label(__('admin.finance.refund_until_days'))->numeric()->minValue(0)->visible(fn ($get) => (bool) $get('refundable'))

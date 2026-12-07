@@ -43,6 +43,8 @@ class Engine
         'invoice_corrections' => Actions\InvoiceCorrections::class,
         'payment_followup' => Actions\PaymentFollowup::class,
         'membership_invoices' => Actions\MembershipInvoices::class,
+        'membership_period_invoices' => Actions\MembershipPeriodInvoices::class,
+        'joining_fee_invoices' => Actions\JoiningFeeInvoices::class,
     ];
 
     /** Actions that work on one event and need it from the trigger or the button. */

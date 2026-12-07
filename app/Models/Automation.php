@@ -32,7 +32,7 @@ class Automation extends BaseModel
 
     public const MODES = ['automatic', 'confirm', 'manual'];
 
-    public const TRIGGERS = ['manual', 'daily', 'weekly', 'monthly', 'once', 'before_event', 'after_event', 'on_place_freed', 'on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed'];
+    public const TRIGGERS = ['manual', 'daily', 'weekly', 'monthly', 'once', 'before_event', 'after_event', 'on_place_freed', 'on_status', 'on_group_joined', 'on_group_left', 'on_person_created', 'on_person_changed', 'on_membership_added'];
 
     /**
      * Person and registration of the run that is planned or executed right now; not stored here.

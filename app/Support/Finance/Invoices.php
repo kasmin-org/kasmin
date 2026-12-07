@@ -241,7 +241,9 @@ class Invoices
             $number = str_replace(['{number}', '{year}'], [(string) $next, LocalTime::now()->format('Y')], (string) Settings::get('invoice_number_format'));
 
             $installment = $invoice->installmentOfPlan();
-            $due = $installment->due_date ?? LocalTime::today()->addDays($installment->due_days ?? Settings::int('invoice_due_days'));
+            // Package 17: membership fees and joining fees by the days of their types (else the setting of the invoices).
+            $fees = $invoice->event_id === null && ($invoice->installment_key === 'joining-fee' || str_starts_with((string) $invoice->installment_key, 'membership-')) ? MembershipFees::dueDays($invoice) : null;
+            $due = $installment->due_date ?? LocalTime::today()->addDays($installment->due_days ?? $fees ?? Settings::int('invoice_due_days'));
             $invoice->forceFill([
                 'number' => $number, 'reference' => self::creditorReference($number), 'status' => $invoice->total_cents > 0 ? 'issued' : 'paid',
                 'issued_on' => LocalTime::today()->toDateString(), 'due_on' => $due->toDateString() < LocalTime::today()->toDateString() ? LocalTime::today()->addDays(14)->toDateString() : $due->toDateString(),
@@ -295,6 +297,7 @@ class Invoices
                     'discount_label' => $line->discount_label, 'discount_position' => $line->discount_position, 'sort' => $line->getAttribute('sort'),
                     'member_discount_cents' => -(int) $line->member_discount_cents, 'member_discount_label' => $line->member_discount_label, // V5
                     'kind' => $line->kind, 'membership_type_id' => $line->membership_type_id, 'period' => $line->period,
+                    'period_starts_on' => $line->period_starts_on?->toDateString(), 'period_ends_on' => $line->period_ends_on?->toDateString(), // package 17
                     'revenue_account_id' => $line->revenue_account_id, 'cost_center_id' => $line->cost_center_id,
                 ]);
             }

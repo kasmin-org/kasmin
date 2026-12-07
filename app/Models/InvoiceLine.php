@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $invoice_id
@@ -15,7 +16,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $discount_label
  * @property int|null $discount_position
  * @property int|null $membership_type_id
- * @property int|null $period
+ * @property int|null $period the year of a membership fee or a joining fee
+ * @property Carbon|null $period_starts_on first day of the period of a membership fee (package 17); null for older lines (the whole year)
+ * @property Carbon|null $period_ends_on last day of the period of a membership fee (package 17)
  * @property string|null $kind null for what is charged, cancellation_fee
  * @property int|null $revenue_account_id income account of a line of a single invoice (R20); null: by the rules
  * @property int|null $cost_center_id cost centre of a line of a single invoice (R20); null: by the rules
@@ -27,6 +30,11 @@ class InvoiceLine extends BaseModel
     protected $guarded = ['id'];
 
     protected $attributes = ['member_discount_cents' => 0];
+
+    protected function casts(): array
+    {
+        return ['period_starts_on' => 'date', 'period_ends_on' => 'date'];
+    }
 
     /** Lines of issued invoices never change (IN10). */
     protected static function booted(): void

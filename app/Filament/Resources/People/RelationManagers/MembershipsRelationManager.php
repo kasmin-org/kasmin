@@ -67,7 +67,8 @@ class MembershipsRelationManager extends RelationManager
                 // The joining fee of the type, which can be waived or changed for this membership (V18).
                 ->afterStateUpdated(function ($state, $set): void {
                     $type = MembershipType::query()->find((int) $state);
-                    $set('joining_fee_cents', $type !== null && (bool) $type->getAttribute('pays_fee') ? number_format($type->joining_fee_cents / 100, 2, '.', '') : '0.00');
+                    // Package 17: the joining fee has its own switch, independent of the membership fee.
+                    $set('joining_fee_cents', $type !== null ? number_format($type->joining_fee_cents / 100, 2, '.', '') : '0.00');
                     $set('joining_fee_installments', $type->joining_fee_installments ?? 1);
                 }),
             DatePicker::make('starts_on')->label(__('memberships.starts_on'))->required()->default(LocalTime::today())->helperText(fn (?Membership $record) => $record === null ? __('memberships.one_at_a_time_hint') : null),

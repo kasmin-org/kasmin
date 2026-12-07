@@ -36,7 +36,7 @@ class UpdateAutomation extends ApiTool
             'automation' => $schema->string()->description('id or exact name of the automation, see list_automations')->required(),
             'active' => $schema->boolean()->description('switched on or off'),
             'name' => $schema->string()->description('name'),
-            'trigger' => $schema->string()->description('manual, daily, weekly, monthly, once, before_event, after_event, on_place_freed, on_status, on_group_joined, on_group_left, on_person_created or on_person_changed'),
+            'trigger' => $schema->string()->description('manual, daily, weekly, monthly, once, before_event, after_event, on_place_freed, on_status, on_group_joined, on_group_left, on_person_created, on_person_changed or on_membership_added'),
             'trigger_config' => $schema->object()->description('settings of the trigger, e.g. {"days": 60} or {"weekday": 2, "time": "07:15"}'),
             'config' => $schema->object()->description('settings of the action, as returned by get_automation: mail templates and forms by id or exact name; installment of an invoice run = position in the payment plan of the event: pos:1, pos:2, pos:3 … or pos:last; an invoice step books on revenue_account and cost_center (id or exact name; empty = Other income and its standard cost centre)'),
             'mode' => $schema->string()->description('automatic (runs without approval up to max_items), confirm (approvers decide) or manual (only started by a person). Needs approvals:decide'),

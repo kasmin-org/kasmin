@@ -18,7 +18,7 @@ return [
     'actions' => [
         'custom' => 'Eigene Schritte',
         'group_waitlist_offer' => 'Freie Plätze in Gruppen anbieten',
-        'waitlist_positions' => 'Neuer Platz auf der Warteliste', 'mailing_release' => 'Große Aussendungen freigeben', 'registration_rounds' => 'Anmelderunden', 'payment_reminders' => 'Zahlungserinnerungen', 'invoice_corrections' => 'Rechnungen korrigieren', 'payment_followup' => 'Unbezahlte Plätze freigeben', 'membership_invoices' => 'Rechnungen Mitgliedsbeitrag',
+        'waitlist_positions' => 'Neuer Platz auf der Warteliste', 'mailing_release' => 'Große Aussendungen freigeben', 'registration_rounds' => 'Anmelderunden', 'payment_reminders' => 'Zahlungserinnerungen', 'invoice_corrections' => 'Rechnungen korrigieren', 'payment_followup' => 'Unbezahlte Plätze freigeben', 'membership_invoices' => 'Rechnungen Mitgliedsbeitrag eines Jahres', 'membership_period_invoices' => 'Rechnungen Mitgliedsbeitrag je Zeitraum', 'joining_fee_invoices' => 'Rechnung Beitrittsgebühr',
         'waitlist_offer' => 'Freie Plätze der Warteliste anbieten',
         'offer_expiry' => 'Unbeantwortete Angebote verfallen lassen',
         'invoice_run' => 'Rechnungen erstellen und senden',
@@ -29,7 +29,7 @@ return [
         'age_notice' => 'Hinweis, wenn ein Kind ein Alter erreicht',
     ],
     'triggers' => [
-        'weekly' => 'Wöchentlich', 'monthly' => 'Monatlich', 'once' => 'Einmal an einem Tag', 'on_status' => 'Status einer Anmeldung ändert sich', 'on_group_joined' => 'Person kommt in eine Gruppe', 'on_group_left' => 'Person verlässt eine Gruppe', 'on_person_created' => 'Neue Person', 'on_person_changed' => 'Feld einer Person ändert sich',
+        'weekly' => 'Wöchentlich', 'monthly' => 'Monatlich', 'once' => 'Einmal an einem Tag', 'on_status' => 'Status einer Anmeldung ändert sich', 'on_group_joined' => 'Person kommt in eine Gruppe', 'on_group_left' => 'Person verlässt eine Gruppe', 'on_person_created' => 'Neue Person', 'on_person_changed' => 'Feld einer Person ändert sich', 'on_membership_added' => 'Neue Mitgliedschaft',
         'manual' => 'Nur per Schaltfläche',
         'daily' => 'Täglich',
         'before_event' => 'Tage vor Beginn einer Veranstaltung',

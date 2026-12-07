@@ -84,6 +84,18 @@ class AutomationDefaults
                 'description' => ['de' => 'Erstellt und versendet die Rechnungen für den Mitgliedsbeitrag des Jahres pro zahlender Person.', 'en' => 'Creates and sends the invoices for the membership fee of the year per paying person.'],
                 'action' => 'membership_invoices', 'config' => ['send' => true], 'trigger' => 'manual', 'mode' => 'confirm',
             ],
+            // Package 17: the periods of the types that invoice by themselves, after approval – like the payment reminders.
+            'membership_period_invoices' => [
+                'name' => ['de' => 'Mitgliedsbeiträge je Zeitraum', 'en' => 'Membership fees per period'],
+                'description' => ['de' => 'Erstellt und versendet die Rechnungen der Mitgliedsarten, deren Rechnungen Kasmin selbst erstellt (monatlich, vierteljährlich, halbjährlich oder jährlich – am 1. des Zeitraums oder einige Tage vorher), nach Freigabe.', 'en' => 'Creates and sends the invoices of the membership types whose invoices Kasmin makes by itself (monthly, quarterly, half-yearly or yearly – on the first day of the period or some days before), after approval.'],
+                'action' => 'membership_period_invoices', 'config' => ['send' => true], 'trigger' => 'daily', 'trigger_config' => ['time' => '06:30'], 'mode' => 'confirm', 'active' => true,
+            ],
+            // Package 17: the joining fee at once with the new membership (also after the confirmation of an application).
+            'joining_fee_invoices' => [
+                'name' => ['de' => 'Rechnung Beitrittsgebühr', 'en' => 'Joining fee invoice'],
+                'description' => ['de' => 'Erstellt und versendet die Rechnung über die Beitrittsgebühr sofort, wenn jemand Mitglied wird (bei Raten die erste Rate).', 'en' => 'Creates and sends the invoice of the joining fee at once when somebody becomes a member (with instalments the first one).'],
+                'action' => 'joining_fee_invoices', 'config' => ['send' => true], 'trigger' => 'on_membership_added', 'mode' => 'automatic', 'active' => true,
+            ],
             'safety_sheet_reminders' => [
                 'name' => ['de' => 'Erinnerungen Sicherheitsblatt', 'en' => 'Safety sheet reminders'],
                 'description' => ['de' => 'Erinnert Familien mit fehlendem oder unbestätigtem Sicherheitsblatt alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.', 'en' => 'Reminds families with a missing or unconfirmed safety sheet every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.'],

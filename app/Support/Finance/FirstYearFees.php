@@ -16,10 +16,14 @@ use Illuminate\Support\Carbon;
  *   full     the whole fee
  *   cutoff   joining on or after a day of the year (first_year_from, MM-DD) pays first_year_percent of it, e.g. half from 1 July
  *   monthly  the months from the month of joining to December: joining on 15 March pays 10/12
+ *   none     nothing in the year of joining, the fee from the next full year (package 17)
+ *
+ * The rules are for the yearly interval; a type that invoices per month, quarter or half year charges the months from the
+ * month of joining in its first period (MembershipFees, package 17).
  */
 final class FirstYearFees
 {
-    public const array RULES = ['full', 'cutoff', 'monthly'];
+    public const array RULES = ['full', 'cutoff', 'monthly', 'none'];
 
     /**
      * The yearly fee of the membership in $year, and the share as text when it is not the whole fee.
@@ -33,6 +37,9 @@ final class FirstYearFees
             return ['amount' => $fee, 'share' => null];
         }
         $rule = (string) $type->getAttribute('first_year');
+        if ($rule === 'none') {
+            return ['amount' => 0, 'share' => null];
+        }
         if ($rule === 'cutoff') {
             $from = self::cutoff($type, $year);
             if ($from === null || $startsOn->copy()->startOfDay()->lt($from)) {
@@ -81,39 +88,32 @@ final class FirstYearFees
     }
 
     /**
-     * The lines a membership owes in $year that are not on a valid invoice yet: the yearly fee (kind null) and the next
-     * instalment of the joining fee (kind joining_fee), at most one of each per year.
+     * The next instalment of the joining fee of the membership in $year that is not on a valid invoice yet (kind joining_fee),
+     * at most one per year; null when none is owed. Independent of the membership fee (package 17: a joining fee has its own
+     * switch).
      *
      * @param  callable(int $personId, int $typeId, int $year, ?string $kind, ?int $fromYear): int  $billed  number of lines already invoiced
-     * @return list<array{person_id: int, membership_type_id: int, period: int, kind: string|null, amount_cents: int, description: string}>
+     * @return array{person_id: int, membership_type_id: int, period: int, period_starts_on: null, period_ends_on: null, kind: string, amount_cents: int, description: string}|null
      */
-    public static function due(Membership $membership, int $year, callable $billed, ?string $locale = null): array
+    public static function joiningInstalment(Membership $membership, int $year, callable $billed, ?string $locale = null): ?array
     {
         $type = $membership->type;
         $person = $membership->person;
         $startsOn = $membership->getAttribute('starts_on');
-        if (! $type instanceof MembershipType || ! $person instanceof Person || $startsOn === null || ! (bool) $type->getAttribute('pays_fee')) {
-            return [];
+        $joining = (int) $membership->getAttribute('joining_fee_cents');
+        if (! $type instanceof MembershipType || ! $person instanceof Person || $startsOn === null || $joining <= 0 || $billed($person->id, $type->id, $year, 'joining_fee', null) > 0) {
+            return null;
         }
         $startsOn = Carbon::parse($startsOn);
-        $lines = [];
-        $fee = self::fee($type, $startsOn, $year, $locale);
-        if ($fee['amount'] > 0 && $billed($person->id, $type->id, $year, null, null) === 0) {
-            $lines[] = ['person_id' => $person->id, 'membership_type_id' => $type->id, 'period' => $year, 'kind' => null, 'amount_cents' => $fee['amount'],
-                'description' => (string) ($fee['share'] === null ? trans('finance.membership_line', ['year' => $year, 'name' => $person->fullName()], $locale)
-                    : trans('memberships.line_fee_part', ['year' => $year, 'name' => $person->fullName(), 'share' => $fee['share']], $locale))];
-        }
-        $joining = (int) $membership->getAttribute('joining_fee_cents');
         $count = max(1, (int) $membership->getAttribute('joining_fee_installments'));
-        if ($joining > 0 && $billed($person->id, $type->id, $year, 'joining_fee', null) === 0) {
-            $done = $billed($person->id, $type->id, $year, 'joining_fee', $startsOn->year);
-            if ($done < $count) {
-                $lines[] = ['person_id' => $person->id, 'membership_type_id' => $type->id, 'period' => $year, 'kind' => 'joining_fee', 'amount_cents' => self::instalments($joining, $count)[$done],
-                    'description' => (string) ($count === 1 ? trans('memberships.line_joining', ['name' => $person->fullName()], $locale)
-                        : trans('memberships.line_joining_part', ['name' => $person->fullName(), 'number' => $done + 1, 'count' => $count], $locale))];
-            }
+        $done = $billed($person->id, $type->id, $year, 'joining_fee', $startsOn->year);
+        if ($year < $startsOn->year || $done >= $count) {
+            return null;
         }
 
-        return $lines;
+        return ['person_id' => $person->id, 'membership_type_id' => $type->id, 'period' => $year, 'period_starts_on' => null, 'period_ends_on' => null, 'kind' => 'joining_fee',
+            'amount_cents' => self::instalments($joining, $count)[$done],
+            'description' => (string) ($count === 1 ? trans('memberships.line_joining', ['name' => $person->fullName()], $locale)
+                : trans('memberships.line_joining_part', ['name' => $person->fullName(), 'number' => $done + 1, 'count' => $count], $locale))];
     }
 }

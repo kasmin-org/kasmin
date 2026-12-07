@@ -5,12 +5,13 @@ namespace App\Support\Automations;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Group;
+use App\Models\Membership;
 use App\Models\Participation;
 use App\Models\Person;
 
 /**
  * Starts automations when something changes (AT01): status of a registration, member of a group, new person, changed
- * field. A problem in an automation never stops the change itself.
+ * field, new membership (package 17). A problem in an automation never stops the change itself.
  */
 class Triggers
 {
@@ -65,6 +66,15 @@ class Triggers
     public static function personCreated(Person $person): void
     {
         self::fire('on_person_created', $person, null, [], fn () => true);
+    }
+
+    /** Package 17: a membership was added (person page, REST/MCP, application form) – e.g. to invoice the joining fee at once. */
+    public static function membershipAdded(Membership $membership): void
+    {
+        $person = $membership->person;
+        if ($person !== null) {
+            self::fire('on_membership_added', $person, null, ['membership_id' => $membership->id], fn () => true);
+        }
     }
 
     public static function personChanged(Person $person): void

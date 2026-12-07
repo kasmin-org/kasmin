@@ -18,7 +18,7 @@ return [
     'actions' => [
         'custom' => 'Own steps',
         'group_waitlist_offer' => 'Offer free places in groups',
-        'waitlist_positions' => 'New position on the waitlist', 'mailing_release' => 'Approve large mailings', 'registration_rounds' => 'Registration rounds', 'payment_reminders' => 'Payment reminders', 'invoice_corrections' => 'Correct invoices', 'payment_followup' => 'Release unpaid places', 'membership_invoices' => 'Membership fee invoices',
+        'waitlist_positions' => 'New position on the waitlist', 'mailing_release' => 'Approve large mailings', 'registration_rounds' => 'Registration rounds', 'payment_reminders' => 'Payment reminders', 'invoice_corrections' => 'Correct invoices', 'payment_followup' => 'Release unpaid places', 'membership_invoices' => 'Membership fee invoices of a year', 'membership_period_invoices' => 'Membership fee invoices per period', 'joining_fee_invoices' => 'Joining fee invoice',
         'waitlist_offer' => 'Offer free places to the waitlist',
         'offer_expiry' => 'Expire unanswered offers',
         'invoice_run' => 'Create and send invoices',
@@ -29,7 +29,7 @@ return [
         'age_notice' => 'Notice when a child reaches an age',
     ],
     'triggers' => [
-        'weekly' => 'Weekly', 'monthly' => 'Monthly', 'once' => 'Once on a date', 'on_status' => 'Status of a registration changes', 'on_group_joined' => 'Person joins a group', 'on_group_left' => 'Person leaves a group', 'on_person_created' => 'New person', 'on_person_changed' => 'Field of a person changes',
+        'weekly' => 'Weekly', 'monthly' => 'Monthly', 'once' => 'Once on a date', 'on_status' => 'Status of a registration changes', 'on_group_joined' => 'Person joins a group', 'on_group_left' => 'Person leaves a group', 'on_person_created' => 'New person', 'on_person_changed' => 'Field of a person changes', 'on_membership_added' => 'New membership',
         'manual' => 'Only by button',
         'daily' => 'Daily',
         'before_event' => 'Days before an event starts',

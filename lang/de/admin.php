@@ -237,6 +237,7 @@ return [
         'cost_center' => 'Kostenstellen zeigen, was ein Bereich kostet und einbringt – z. B. das Sommerlager oder die Jugendmannschaft.',
         'fund' => 'Fonds sind Töpfe, in denen der Verein über die Jahre Geld für einen Zweck sammelt – z. B. für neue Zelte oder für eine Konzertreise.',
         'period' => 'Die Buchungsperioden, meist ein Jahr, mit ihrem Abschluss – z. B. das Kalenderjahr oder ein Vereinsjahr von September bis August.',
+        'document_template' => 'Wie Rechnungen, Gutschriften, Mahnungen und Briefe gedruckt aussehen – z. B. eine QR-Rechnung für die Schweiz oder ein Brief mit der Adresse rechts. Der Editor zeigt das echte PDF, während Sie die Blöcke ändern.',
         'invoice_settings' => 'Wie die Rechnungen des Vereins aussehen und wann sie fällig sind – z. B. die Bankverbindung auf der Rechnung oder die Frist bis zur ersten Mahnung.',
         'accounting_settings' => 'Grundeinstellungen der Buchhaltung – z. B. ob sie überhaupt genutzt wird oder ob es Kostenstellen gibt.',
         'global_settings' => 'Einstellungen für die ganze Installation – z. B. die öffentliche Adresse für Links in Mails oder automatische Aktualisierungen.',

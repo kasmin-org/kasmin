@@ -106,13 +106,13 @@ class FinanceMenuTest extends TestCase
         // The area at the top leads to the overview.
         $this->assertSame(url('/admin/accounts'), Areas::visible()['finance']['url']);
 
-        // Bank: incoming payments with the bank import, outgoing payments; Settings: four tabs.
+        // Bank: incoming payments with the bank import, outgoing payments; Settings: five tabs (package 20: the templates).
         $bank = $this->dom((string) $this->get('/admin/outgoing-payments')->assertOk()->getContent());
         $this->assertSame('bank', $this->active($bank));
         $this->assertCount(2, $this->nodes($bank, '//*[@data-finance-tabs="bank"]//a'));
         $settings = $this->dom((string) $this->get('/admin/funds')->assertOk()->getContent());
         $this->assertSame('settings', $this->active($settings));
-        $this->assertCount(4, $this->nodes($settings, '//*[@data-finance-tabs="settings"]//a'));
+        $this->assertCount(5, $this->nodes($settings, '//*[@data-finance-tabs="settings"]//a'));
         // A section of one page has no tabs.
         $this->get('/admin/periods')->assertOk()->assertDontSeeHtml('data-finance-tabs');
     }
@@ -152,7 +152,7 @@ class FinanceMenuTest extends TestCase
         // Only the incoming payments: no tabs on the bank, the outgoing payments need the accounting.
         $this->get('/admin/payments')->assertOk()->assertDontSeeHtml('data-finance-tabs');
         $settings = $this->dom((string) $this->get('/admin/settings/invoices')->assertOk()->getContent());
-        $this->assertCount(2, $this->nodes($settings, '//*[@data-finance-tabs="settings"]//a'));
+        $this->assertCount(3, $this->nodes($settings, '//*[@data-finance-tabs="settings"]//a')); // invoices, templates, accounting
         $this->get('/admin/journal-entries')->assertForbidden();
     }
 
@@ -163,7 +163,7 @@ class FinanceMenuTest extends TestCase
         $this->login('administrator');
         $xpath = $this->dom((string) $this->get('/admin/cost-centers')->assertOk()->getContent());
         $this->assertNotContains('budget', $this->sections($xpath));
-        $this->assertSame(['invoice_settings', 'accounting_settings', 'cost_centers'], array_keys(array_filter(FinanceMenu::tabs('settings'), fn (array $t) => $t['shown'])));
+        $this->assertSame(['invoice_settings', 'document_templates', 'accounting_settings', 'cost_centers'], array_keys(array_filter(FinanceMenu::tabs('settings'), fn (array $t) => $t['shown'])));
     }
 
     /** @return array<string, array{0: string}> */

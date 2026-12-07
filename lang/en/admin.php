@@ -237,6 +237,7 @@ return [
         'cost_center' => 'Cost centres show what an area costs and brings in – e.g. the summer camp or the youth team.',
         'fund' => 'Funds are pots in which your organisation collects money for a purpose over the years – e.g. for new tents or for a concert tour.',
         'period' => 'The accounting periods, usually a year, with their closing – e.g. the calendar year or a club year from September to August.',
+        'document_template' => 'How invoices, credit notes, payment reminders and letters look when printed – e.g. a QR-bill for Switzerland or a letter with the address on the right. The editor shows the real PDF while you change the blocks.',
         'invoice_settings' => 'What your organisation\'s invoices look like and when they are due – e.g. the bank details on the invoice or the time until the first reminder.',
         'accounting_settings' => 'Basic settings of the accounting – e.g. whether it is used at all or whether there are cost centres.',
         'global_settings' => 'Settings for the whole installation – e.g. the public address for links in mails or automatic updates.',

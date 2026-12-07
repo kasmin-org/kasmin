@@ -12,7 +12,7 @@ return [
         'invoices' => 'Rechnungen', 'refunds' => 'Rückzahlungen', 'archive' => 'Archiv', 'organisations' => 'Lieferant:innen & Organisationen',
         'incoming' => 'Zahlungseingänge', 'outgoing' => 'Zahlungsausgänge',
         'expense_claims' => 'Auslagen', 'advances' => 'Vorschüsse', 'reports' => 'Berichte', 'periods' => 'Perioden',
-        'invoice_settings' => 'Rechnungen', 'accounting_settings' => 'Buchhaltung', 'cost_centers' => 'Kostenstellen', 'funds' => 'Fonds',
+        'invoice_settings' => 'Rechnungen', 'document_templates' => 'Vorlagen', 'accounting_settings' => 'Buchhaltung', 'cost_centers' => 'Kostenstellen', 'funds' => 'Fonds',
     ],
     'tabs_label' => 'Seiten von :section',
     'overview_title' => 'Übersicht',

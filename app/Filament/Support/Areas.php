@@ -76,6 +76,7 @@ final class Areas
         Resources\Advances\AdvanceResource::class => ['finance', null, 61],
         Resources\Periods\PeriodResource::class => ['finance', null, 80],
         Pages\InvoiceSettingsPage::class => ['finance', null, 90],
+        Resources\DocumentTemplates\DocumentTemplateResource::class => ['finance', null, 90],
         Pages\AccountingSettingsPage::class => ['finance', null, 91],
         Resources\CostCenters\CostCenterResource::class => ['finance', null, 92],
         Resources\Funds\FundResource::class => ['finance', null, 93],

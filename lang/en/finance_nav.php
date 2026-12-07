@@ -12,7 +12,7 @@ return [
         'invoices' => 'Invoices', 'refunds' => 'Refunds', 'archive' => 'Archive', 'organisations' => 'Suppliers & organisations',
         'incoming' => 'Incoming payments', 'outgoing' => 'Outgoing payments',
         'expense_claims' => 'Expense claims', 'advances' => 'Advances', 'reports' => 'Reports', 'periods' => 'Periods',
-        'invoice_settings' => 'Invoices', 'accounting_settings' => 'Accounting', 'cost_centers' => 'Cost centres', 'funds' => 'Funds',
+        'invoice_settings' => 'Invoices', 'document_templates' => 'Templates', 'accounting_settings' => 'Accounting', 'cost_centers' => 'Cost centres', 'funds' => 'Funds',
     ],
     'tabs_label' => 'Pages of :section',
     'overview_title' => 'Overview',

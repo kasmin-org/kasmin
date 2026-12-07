@@ -2,13 +2,18 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\DocumentTemplates\DocumentTemplateResource;
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
+use App\Models\DocumentTemplate;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\Iban;
 use App\Support\Settings;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
@@ -16,7 +21,8 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Settings of the invoices (part of S01): bank account for invoices and the EPC QR code, numbering, due dates, reminders and fees.
+ * Settings of the invoices (part of S01): bank account for invoices and the EPC QR code, numbering, due dates, reminders and fees,
+ * and which template prints what (package 20).
  */
 class InvoiceSettingsPage extends SettingsPage
 {
@@ -46,7 +52,8 @@ class InvoiceSettingsPage extends SettingsPage
     protected static function keys(): array
     {
         return ['organisation_iban', 'organisation_bic', 'organisation_bank', 'invoice_number_format', 'invoice_next_number', 'invoice_due_days',
-            'invoice_reminder_days_before', 'invoice_overdue_days', 'invoice_overdue_fees'];
+            'invoice_reminder_days_before', 'invoice_overdue_days', 'invoice_overdue_fees',
+            ...array_map(DocumentTemplates::setting(...), array_keys(DocumentTemplates::PURPOSES))];
     }
 
     protected static function switches(): array
@@ -89,6 +96,13 @@ class InvoiceSettingsPage extends SettingsPage
                 TextInput::make('invoice_overdue_fees')->label(__('admin.settings.overdue_fees'))->regex('/^\s*\d+([.,]\d{1,2})?(\s*;\s*\d+([.,]\d{1,2})?)*\s*$/')->placeholder('0')->hintIcon(...$hint('overdue_fees')),
                 Toggle::make('invoice_attach_paid')->label(__('admin.settings.attach_paid'))->inline(false),
             ]),
+            // Package 20: which template prints what; an empty field uses the template of the invoices.
+            Section::make(__('documents.settings.section'))->id('templates')->description(__('documents.settings.description'))->columns(['md' => 2])
+                ->headerActions([Action::make('edit_templates')->label(__('documents.settings.edit_link'))->link()->url(fn () => DocumentTemplateResource::getUrl())])
+                ->schema(array_map(fn (string $purpose) => Select::make(DocumentTemplates::setting($purpose))->label(__('documents.purposes.'.$purpose))
+                    ->options(fn () => DocumentTemplate::query()->where('kind', DocumentTemplates::PURPOSES[$purpose])->orderBy('name')->pluck('name', 'id')->all())
+                    ->required(in_array($purpose, ['invoice', 'letter'], true))->placeholder(__('documents.settings.same_as_invoices'))
+                    ->helperText(__('documents.settings.hints.'.$purpose)), array_keys(DocumentTemplates::PURPOSES))),
         ];
     }
 

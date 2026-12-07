@@ -68,6 +68,7 @@ class Docs
         'resources.mail' => 'admin/mail',
         'resources.outgoing-mails' => 'admin/mail',
         'resources.letters' => 'admin/letters',
+        'resources.document-templates' => 'admin/templates',
         'resources.bad-addresses' => 'admin/mail',
     ];
 

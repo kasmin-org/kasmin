@@ -59,6 +59,7 @@ final class FinanceMenu
         'periods' => ['heroicon-o-calendar', ['periods' => [Resources\Periods\PeriodResource::class]]],
         'settings' => ['heroicon-o-cog-6-tooth', [
             'invoice_settings' => [Pages\InvoiceSettingsPage::class],
+            'document_templates' => [Resources\DocumentTemplates\DocumentTemplateResource::class],
             'accounting_settings' => [Pages\AccountingSettingsPage::class],
             'cost_centers' => [Resources\CostCenters\CostCenterResource::class],
             'funds' => [Resources\Funds\FundResource::class],

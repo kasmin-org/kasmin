@@ -36,6 +36,7 @@ final class AccountingGuide
         Resources\Funds\FundResource::class => ['admin/accounting', 'funds'],
         Resources\Periods\PeriodResource::class => ['admin/accounting', 'periods'],
         Pages\InvoiceSettingsPage::class => ['admin/invoices', 'invoice-settings'],
+        Resources\DocumentTemplates\DocumentTemplateResource::class => ['admin/templates', null],
         Pages\AccountingSettingsPage::class => ['admin/accounting', 'accounting-settings'],
     ];
 

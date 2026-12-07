@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\StepUpController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\DocumentTemplateController;
 use App\Http\Controllers\EventListController;
 use App\Http\Controllers\ExpenseReceiptController;
 use App\Http\Controllers\GuardianController;
@@ -141,6 +142,9 @@ Route::middleware('auth')->group(function () {
     });
     Route::get('/admin/invoice-archive/{archived}/pdf', [InvoicePdfController::class, 'archived'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('archived')->name('admin.invoice-archive.pdf');
     Route::get('/admin/invoices/{invoice}/pdf', [InvoicePdfController::class, 'admin'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->name('admin.invoices.pdf');
+    // Package 20: the live preview of the editor of templates and the sample PDF of a template (made-up data only).
+    Route::get('/admin/document-template-pdf/preview/{token}', [DocumentTemplateController::class, 'preview'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->where('token', '[A-Za-z0-9]{40}')->name('admin.document-templates.preview');
+    Route::get('/admin/document-template-pdf/{template}/sample', [DocumentTemplateController::class, 'sample'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('template')->name('admin.document-templates.sample');
     // 0.46: a letters PDF made in the background (private file, only for who may see all its letters).
     Route::get('/admin/print-jobs/{job}/download', [PrintJobController::class, 'download'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('job')->name('admin.print-jobs.download');
     Route::middleware([RequireSecondFactor::class, RequireFullLogin::class])->group(function () {

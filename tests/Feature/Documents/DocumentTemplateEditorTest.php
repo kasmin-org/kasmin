@@ -97,7 +97,7 @@ class DocumentTemplateEditorTest extends TestCase
         Storage::fake('local');
         Storage::disk('local')->put('backups/kasmin-backup.zip', 'all the data');
         $own = Images::DIRECTORY.'/'.str_repeat('a', 32).'.png';
-        Storage::disk('local')->put($own, (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', true));
+        Storage::disk('local')->put($own, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', true));
         $this->login('treasurer');
         $template = DocumentTemplates::create('Mine', 'blank_invoice');
         $block = fn (string $file) => ['a' => ['type' => 'image', 'data' => ['source' => 'upload', 'file' => ['x' => $file]] + Blocks::defaults('image')]];

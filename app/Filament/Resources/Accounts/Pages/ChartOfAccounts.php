@@ -7,9 +7,9 @@ use App\Filament\Pages\OpeningBalancePage;
 use App\Filament\Resources\Accounts\AccountResource;
 use App\Models\Account;
 use App\Models\Period;
+use App\Support\Accounting\ActivePeriod;
 use App\Support\Accounting\Chart;
 use App\Support\Accounting\ChartOverview;
-use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\Page;
 
@@ -32,12 +32,12 @@ class ChartOfAccounts extends Page
 
     public function mount(): void
     {
-        $this->period = (Period::of(LocalTime::today()) ?? Period::query()->latest('ends_on')->first())?->id;
+        $this->period = ActivePeriod::get()?->id; // package 19b: the booking period chosen at the top of the menu
     }
 
     public function getTitle(): string
     {
-        return __('chart.overview.title');
+        return __('finance_nav.overview_title'); // package 19b: the entry "Overview" of the menu
     }
 
     /** @return list<Action> */

@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Period;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\ActivePeriod;
 use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\Chart;
 use App\Support\Accounting\JournalExport;
@@ -89,11 +90,13 @@ class AccountingReportsPage extends Page
             $this->report = 'balance'; // a link to the budget while "Use budgets" is off (0.39)
         }
         $this->account = request()->integer('account') ?: null;
-        $current = Period::of(LocalTime::today()) ?? Period::query()->latest('ends_on')->first();
+        // Package 19b: the booking period chosen at the top of the menu; for a period in the past its last day.
+        $current = ActivePeriod::get();
         $this->period = $current?->id;
-        $this->day = LocalTime::today()->toDateString();
+        $last = $current !== null && ActivePeriod::inPast($current) ? $current->ends_on->toDateString() : LocalTime::today()->toDateString();
+        $this->day = $last;
         $this->from = $current?->starts_on->toDateString() ?? LocalTime::today()->startOfYear()->toDateString();
-        $this->to = LocalTime::today()->toDateString();
+        $this->to = $last;
         // Package 19: a click on an account of the chart opens its ledger for the period shown there.
         foreach (['from', 'to'] as $key) {
             $value = request()->query($key);

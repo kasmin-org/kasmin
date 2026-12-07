@@ -3115,12 +3115,6 @@ parameters:
 			path: app/Filament/Resources/SupplierInvoices/SupplierInvoiceResource.php
 
 		-
-			message: '#^Method App\\Filament\\Support\\Areas\:\:visible\(\) should return array\<string, array\{label\: string, icon\: string, url\: string, active\: bool\}\> but returns array\{\}\|array\{people\?\: array\{label\: string, icon\: ''heroicon\-o\-users'', url\: mixed, active\: bool\}, events\?\: array\{label\: string, icon\: ''heroicon\-o\-calendar…'', url\: mixed, active\: bool\}, communication\?\: array\{label\: string, icon\: ''heroicon\-o\-envelope'', url\: mixed, active\: bool\}, finance\?\: array\{label\: string, icon\: ''heroicon\-o\-banknotes'', url\: mixed, active\: bool\}, administration\?\: array\{label\: string, icon\: ''heroicon\-o\-cog\-6…'', url\: mixed, active\: bool\}\}\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Support/Areas.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 4

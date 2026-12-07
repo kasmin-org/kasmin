@@ -8,6 +8,7 @@ use App\Filament\Pages\PrivacyPage;
 use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Support\AccountingGuide;
 use App\Filament\Support\Areas;
+use App\Filament\Support\FinanceMenu;
 use App\Filament\Support\InitialsAvatar;
 use App\Filament\Support\PageExplanation;
 use App\Filament\Support\SettingsSearch;
@@ -17,6 +18,9 @@ use App\Http\Middleware\RequireSecondFactor;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\NotificationBell;
 use App\Livewire\SystemNotificationsPopup;
+use App\Models\Period;
+use App\Support\Accounting\Accounting;
+use App\Support\Accounting\ActivePeriod;
 use App\Support\Auth\Permissions;
 use App\Support\Mail\Sender;
 use App\Support\Proxy\ProxyMonitor;
@@ -27,6 +31,7 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\Notifications\Notification;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -73,6 +78,13 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_START, fn () => view('components.needs-javascript', ['blocking' => true]))
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => view('filament.areas.top'))
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn () => view('filament.areas.side'))
+            // Package 19b: the area Accounting has a menu of ten sections; the pages of a section are tabs at the top of each of them,
+            // and the booking period people work in stands at the top of the menu.
+            ->navigationItems(FinanceMenu::navigationItems())
+            ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn () => Areas::current() === 'finance' && Accounting::used() && Permissions::current('finance')
+                ? view('filament.finance.period') : '')
+            ->renderHook(PanelsRenderHook::PAGE_START, fn (array $scopes) => ($menu = FinanceMenu::forScopes($scopes)) !== null
+                ? view('filament.finance.tabs', ['menu' => $menu]) : '')
             // 02d: on screens where the search field would push the areas out of the bar it is a button (theme.css).
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_START, fn () => view('filament.search-toggle'))
             ->userMenuItems([
@@ -102,7 +114,17 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (array $scopes) => ($guide = AccountingGuide::forScopes($scopes)) !== null
                 ? view('filament.guide-button', ['url' => $guide]) : '')
             // Package 19: the page "Bank and cash accounts" is gone – its comparison with the statement is on the page of the bank import.
-            ->authenticatedRoutes(fn () => Route::get('accounting/money', fn () => redirect(PaymentResource::getUrl('index')))->name('accounting.money'))
+            ->authenticatedRoutes(function () {
+                Route::get('accounting/money', fn () => redirect(PaymentResource::getUrl('index')))->name('accounting.money');
+                // Package 19b: another booking period for the session (ActivePeriod), chosen at the top of the menu.
+                Route::post('accounting/active-period/{period}', function (Period $period) {
+                    abort_unless(Accounting::used() && Permissions::current('finance'), 403);
+                    ActivePeriod::set($period);
+                    Notification::make()->title(__('finance_nav.period.switched', ['name' => $period->name]))->success()->send();
+
+                    return redirect()->back(fallback: FinanceMenu::first() ?? Dashboard::getUrl());
+                })->whereNumber('period')->name('accounting.active-period');
+            })
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

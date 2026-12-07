@@ -4,7 +4,6 @@ namespace App\Filament\Resources\CostCenters;
 
 use App\Filament\Resources\CostCenters\Pages\ManageCostCenters;
 use App\Filament\Support\AreaAccess;
-use App\Filament\Support\Areas;
 use App\Filament\Support\InArea;
 use App\Models\CostCenter;
 use App\Models\Fund;
@@ -45,11 +44,6 @@ class CostCenterResource extends Resource
     public static function area(): string
     {
         return 'finance';
-    }
-
-    public static function shouldRegisterNavigation(): bool
-    {
-        return Accounting::costCenters() && Areas::current() === 'finance';
     }
 
     public static function getModelLabel(): string

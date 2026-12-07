@@ -25,7 +25,7 @@ final class Areas
     ];
 
     /** Groups within the areas, in this order after the pages without a group. */
-    public const array GROUPS = ['people_care', 'forms', 'automations', 'event_templates', 'finance_settings', 'system'];
+    public const array GROUPS = ['people_care', 'forms', 'automations', 'event_templates', 'system'];
 
     /** @var array<class-string, array{0: string, 1: string|null, 2: int}> class => [area, group, sort] */
     public const array ITEMS = [
@@ -58,26 +58,27 @@ final class Areas
         Resources\Consents\ConsentResource::class => ['communication', null, 50],
         Pages\NewsletterSettingsPage::class => ['communication', null, 60],
 
-        Resources\Invoices\InvoiceResource::class => ['finance', null, 10],
-        Resources\Payments\PaymentResource::class => ['finance', null, 20],
-        Resources\OutgoingPayments\OutgoingPaymentResource::class => ['finance', null, 25],
-        Resources\Refunds\RefundResource::class => ['finance', null, 30],
-        Resources\ArchivedInvoices\ArchivedInvoiceResource::class => ['finance', null, 40],
-        Resources\JournalEntries\JournalEntryResource::class => ['finance', null, 50],
+        // Package 19b: the area Accounting has its own menu of ten sections with tabs (FinanceMenu); here only which pages belong to it.
+        Resources\Accounts\AccountResource::class => ['finance', null, 10],
+        Pages\OpeningBalancePage::class => ['finance', null, 15],
+        Pages\AccountingReportsPage::class => ['finance', null, 20],
+        Resources\JournalEntries\JournalEntryResource::class => ['finance', null, 30],
+        Resources\SupplierInvoices\SupplierInvoiceResource::class => ['finance', null, 31],
+        Resources\FixedAssets\FixedAssetResource::class => ['finance', null, 32],
+        Pages\DeferralsPage::class => ['finance', null, 33],
+        Resources\Invoices\InvoiceResource::class => ['finance', null, 40],
+        Resources\Refunds\RefundResource::class => ['finance', null, 41],
+        Resources\ArchivedInvoices\ArchivedInvoiceResource::class => ['finance', null, 42],
+        Resources\Organisations\OrganisationResource::class => ['finance', null, 43],
+        Resources\Payments\PaymentResource::class => ['finance', null, 50],
+        Resources\OutgoingPayments\OutgoingPaymentResource::class => ['finance', null, 51],
         Resources\ExpenseClaims\ExpenseClaimResource::class => ['finance', null, 60],
-        Resources\Advances\AdvanceResource::class => ['finance', null, 65],
-        Resources\SupplierInvoices\SupplierInvoiceResource::class => ['finance', null, 66],
-        Resources\Organisations\OrganisationResource::class => ['finance', null, 67],
-        Resources\FixedAssets\FixedAssetResource::class => ['finance', null, 68],
-        Pages\DeferralsPage::class => ['finance', null, 75],
-        Pages\AccountingReportsPage::class => ['finance', null, 80],
-        Resources\Accounts\AccountResource::class => ['finance', 'finance_settings', 10],
-        Pages\OpeningBalancePage::class => ['finance', 'finance_settings', 15], // package 19: not in the navigation, reached from the chart and the periods
-        Resources\CostCenters\CostCenterResource::class => ['finance', 'finance_settings', 20],
-        Resources\Funds\FundResource::class => ['finance', 'finance_settings', 30],
-        Resources\Periods\PeriodResource::class => ['finance', 'finance_settings', 40],
-        Pages\InvoiceSettingsPage::class => ['finance', 'finance_settings', 50],
-        Pages\AccountingSettingsPage::class => ['finance', 'finance_settings', 60],
+        Resources\Advances\AdvanceResource::class => ['finance', null, 61],
+        Resources\Periods\PeriodResource::class => ['finance', null, 80],
+        Pages\InvoiceSettingsPage::class => ['finance', null, 90],
+        Pages\AccountingSettingsPage::class => ['finance', null, 91],
+        Resources\CostCenters\CostCenterResource::class => ['finance', null, 92],
+        Resources\Funds\FundResource::class => ['finance', null, 93],
 
         Pages\GlobalSettingsPage::class => ['administration', null, 10],
         Pages\OrganisationSettingsPage::class => ['administration', null, 20],
@@ -164,11 +165,20 @@ final class Areas
         $current = self::current();
         $areas = [];
         foreach (self::AREAS as $area => $icon) {
+            if ($area === 'finance') { // package 19b: the first section of its own menu the person may open
+                $url = FinanceMenu::first();
+                if ($url !== null) {
+                    $areas[$area] = ['label' => (string) __('admin.areas.'.$area), 'icon' => $icon, 'url' => $url, 'active' => $current === $area];
+                }
+
+                continue;
+            }
             $first = collect(self::ITEMS)->filter(fn (array $item) => $item[0] === $area)
                 ->sortBy(fn (array $item) => [array_search($item[1], [null, ...self::GROUPS], true), $item[2]])
                 ->keys()->first(fn (string $class) => self::allowed($class));
-            if ($first !== null) {
-                $areas[$area] = ['label' => (string) __('admin.areas.'.$area), 'icon' => $icon, 'url' => $first::getUrl(), 'active' => $current === $area];
+            $url = $first !== null ? $first::getUrl() : null;
+            if (is_string($url)) {
+                $areas[$area] = ['label' => (string) __('admin.areas.'.$area), 'icon' => $icon, 'url' => $url, 'active' => $current === $area];
             }
         }
 

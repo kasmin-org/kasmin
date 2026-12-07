@@ -5,14 +5,12 @@ namespace App\Filament\Resources\Funds;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\Funds\Pages\ManageFunds;
 use App\Filament\Support\AreaAccess;
-use App\Filament\Support\Areas;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
 use App\Models\Fund;
 use App\Models\JournalLine;
-use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
@@ -48,11 +46,6 @@ class FundResource extends Resource
     public static function area(): string
     {
         return 'finance';
-    }
-
-    public static function shouldRegisterNavigation(): bool
-    {
-        return Accounting::funds() && Areas::current() === 'finance';
     }
 
     public static function getModelLabel(): string

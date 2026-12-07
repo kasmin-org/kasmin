@@ -240,7 +240,7 @@ ohne `cost_center` die Regel oben, mit `cost_center` diese.
  02.07.  Kim reicht 61,70 für „Lager 2027“ ein – Reihe Lager bucht auf „Lager A“: die Auslage merkt sich Lager A
  10.07.  Reihe Lager → „Lager B“ (die Zeilen des Lagers werden auf B umgebucht; Kims Auslage hat noch keine Zeile)
  15.07.  Freigeben, Kostenstelle wie vorgeschlagen: Lager B     Material / Lager B 61,70     Lager A 0,00, Lager B 61,70
-         (vor 0.67: auf Lager A gebucht, das 61,70 behielt, die zu Lager B gehören)
+         (vor 0.66: auf Lager A gebucht, das 61,70 behielt, die zu Lager B gehören)
 ```
 
 Die Buchung bekommt den Tag im Feld **Gebucht am**: Es beginnt mit dem Datum des
@@ -270,7 +270,7 @@ Kostenstelle, oder zweimal für denselben Beleg –, korrigiert **Freigabe storn
   der die Zeile jetzt steht – der der Freigabe oder der, auf die ihre Reihe sie inzwischen umgebucht hat, PR2/73B; eine Zeile, die von
   Hand auf die Kostenstelle freigegeben wurde, auf die die Reihe später umbucht, wurde nicht umgebucht und wird dort storniert; eine
   Anzahlung, die seit Beginn ihrer Veranstaltung im Ergebnis steht, wird dorthin verfolgt, z. B. 2027 auf A freigegeben, im Ergebnis
-  2028 auf A, von der Reihe auf B umgebucht: auf B storniert; heute braucht eine offene Periode). Seit 0.67 folgt jede Gegenbuchung
+  2028 auf A, von der Reihe auf B umgebucht: auf B storniert; heute braucht eine offene Periode). Seit 0.66 folgt jede Gegenbuchung
   den Umbuchungen so, siehe [Buchhaltung → Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat](accounting.md#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat);
 - die Auslage ist wieder **eingereicht**: neu freigeben – auch auf ein anderes Konto, eine andere Kostenstelle oder einen anderen Tag –
   oder ablehnen. Eine Auslage **mit Veranstaltung** vergisst die Kostenstelle der ersten Freigabe (Paket 12c, 78B): Die neue Freigabe

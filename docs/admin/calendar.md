@@ -305,7 +305,7 @@ wants letters, one adult registered itself, one legal guardian has no address:
   date](event-planning.md#status-by-date)) leaves cancelled events alone; the dates that passed while the event was cancelled
   do not act afterwards. Until 0.65.0 they did, at the next run of the cron job: an event cancelled on 10 March and taking place
   after all on 15 April as *Announced* was *Registration open* a few minutes later, because *Registration opens* was 1 April.
-  Dates after the action act as always (here: the start makes it *Running*). Since 0.67 (105A) the same holds for an event set
+  Dates after the action act as always (here: the start makes it *Running*). Since 0.66 (105A) the same holds for an event set
   back by hand from *Finished* or *Archived* ([Event planning → Status by date](event-planning.md#status-by-date)).
 
   ```text

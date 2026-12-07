@@ -351,7 +351,7 @@ Good to know:
    5 Jul  series → "Camp B"     move                              Camp A +300.00 / Camp B −300.00
    9 Jul  series → "Camp C"     move                              Camp B +300.00 / Camp C −300.00
   12 Jul  Cancel ("Registered twice") → credit note               Income from events  Camp C +300.00
-          Camp A 0.00, Camp B 0.00, Camp C 0.00   (before 0.67: credit note on Camp A: A +300.00, C −300.00)
+          Camp A 0.00, Camp B 0.00, Camp C 0.00   (before 0.66: credit note on Camp A: A +300.00, C −300.00)
   ```
 
   An invoice for a later event (a deposit on *Deferred income*) is followed the same way, also after it went into the result when

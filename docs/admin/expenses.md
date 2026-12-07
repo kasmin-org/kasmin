@@ -223,7 +223,7 @@ rule above, with `cost_center` that one.
  2 Jul   Kim enters 61.70 for "Camp 2027" – series Camp books on "Camp A": the claim remembers Camp A
  10 Jul  series Camp → "Camp B" (the lines of the camp move onto B; Kim's claim has no line yet)
  15 Jul  Approve, cost centre as proposed: Camp B     Material / Camp B 61.70     Camp A 0.00, Camp B 61.70
-         (before 0.67: booked on Camp A, which kept 61.70 that belongs to Camp B)
+         (before 0.66: booked on Camp A, which kept 61.70 that belongs to Camp B)
 ```
 
 The booking gets the day in the field **Booked on**: it starts with the date of the
@@ -252,7 +252,7 @@ receipt – is corrected with **Cancel approval** in its row (package 08, BH4):
   centre the line is on now – that of the approval, or the one its series moved it to since, PR2/73B; a line approved by hand on
   the cost centre the series moves to later was not moved and is taken back there; a deposit moved into the result since its
   event began is followed there, e.g. approved in 2027 on A, in the result of 2028 on A, moved by the series onto B: taken back on
-  B; today needs an open period). Since 0.67 every counter-booking follows the moves this way, see
+  B; today needs an open period). Since 0.66 every counter-booking follows the moves this way, see
   [Accounting → Counter-bookings after a series changed its cost centre](accounting.md#counter-bookings-after-a-series-changed-its-cost-centre);
 - the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it. A claim **with an
   event** forgets the cost centre of the first approval (package 12c, 78B): the new approval follows the series of the event as it

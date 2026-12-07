@@ -106,6 +106,10 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
   first), so the two never deadlock: either the move waits and takes the new line along, or the booking waits and books on the
   new cost centre ([accounting.md](docs/admin/accounting.md#counter-bookings-after-a-series-changed-its-cost-centre)).
 
+### Fixed (review before 0.66, package 15)
+
+- The documentation of package 15 named 0.67 instead of 0.66.
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

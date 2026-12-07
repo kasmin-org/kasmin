@@ -582,7 +582,7 @@ donation – therefore takes the amount back on the cost centre the line is on *
  20 Jul  Reverse the booking of 10 Jul
                                    Camp A      Camp B
    on the cost centre of the booking:  −120.00     +120.00    wrong: both off, the total is right
-   on the cost centre it is on now:       0.00        0.00    right (Kasmin since 0.67)
+   on the cost centre it is on now:       0.00        0.00    right (Kasmin since 0.66)
 ```
 
 Kasmin follows the moves of the line from one to the next: the event and the account of the line, in the period of its booking,
@@ -639,7 +639,7 @@ series lock it in the same order (the series first), so the two never wait for e
  lock series, read cost centre: B, book on B
 ```
 
-Either way the expense ends on B and A on zero. Before 0.67 the approval read the cost centre before its transaction: in the short
+Either way the expense ends on B and A on zero. Before 0.66 the approval read the cost centre before its transaction: in the short
 moment between, the expense could land on A and stay there.
 
 Limits: invoices, supplier invoices and payments that are **booked for the first time** take the cost centre of the series when the

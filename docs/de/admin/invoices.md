@@ -354,7 +354,7 @@ Gut zu wissen:
    05.07.  Reihe → „Lager B“    Umbuchung                           Lager A +300,00 / Lager B −300,00
    09.07.  Reihe → „Lager C“    Umbuchung                           Lager B +300,00 / Lager C −300,00
    12.07.  Stornieren („doppelt angemeldet“) → Gutschrift            Einnahmen aus Veranstaltungen  Lager C +300,00
-           Lager A 0,00, Lager B 0,00, Lager C 0,00   (vor 0.67: Gutschrift auf Lager A: A +300,00, C −300,00)
+           Lager A 0,00, Lager B 0,00, Lager C 0,00   (vor 0.66: Gutschrift auf Lager A: A +300,00, C −300,00)
   ```
 
   Eine Rechnung für eine spätere Veranstaltung (Anzahlung auf *Erhaltene Anzahlungen*) wird genauso verfolgt, auch nachdem

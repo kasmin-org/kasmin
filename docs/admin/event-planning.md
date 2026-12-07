@@ -15,13 +15,13 @@ left alone; a date that passed while the event was cancelled does not act after 
 [Calendar](calendar.md#cancelling-an-event)).
 
 **Finished and archived events are left alone as well.** If you set one back to an active status by hand – in the form, with
-`PATCH /api/v1/events/{id}` or MCP `update_event` – it counts as checked at that moment (since 0.67, 105A): the dates that passed
+`PATCH /api/v1/events/{id}` or MCP `update_event` – it counts as checked at that moment (since 0.66, 105A): the dates that passed
 while it was finished or archived do not act afterwards and do not override the status you chose; later dates act as always.
-Before 0.67 they all acted at the next run of the cron job:
+Before 0.66 they all acted at the next run of the cron job:
 
 ```text
  20 Mar "Finished" by mistake │ 1 Apr "registration opens" │ 15 Apr set back by hand: Announced │ 30 Jun closes │ 17 Jul start
-                              │ (finished: no effect)       │ stays Announced (before 0.67: Open) │ (only from Open) │ → Running
+                              │ (finished: no effect)       │ stays Announced (before 0.66: Open) │ (only from Open) │ → Running
 ```
 
 A change between two active statuses (e.g. *Open* → *Announced*) is not a check: the dates still due act as before.

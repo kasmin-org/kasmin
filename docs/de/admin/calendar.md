@@ -328,7 +328,7 @@ keine Adresse:
   Absage vergangen sind, wirken danach nicht mehr. Bis 0.65.0 taten sie es beim nächsten Lauf des Cron-Jobs: Eine Veranstaltung,
   am 10. März abgesagt und am 15. April mit *Angekündigt* wieder eingesetzt, stand wenige Minuten später auf *Anmeldung
   offen*, weil *Anmeldung öffnet* der 1. April war. Termine nach der Aktion wirken wie immer (hier: der Beginn macht sie zu
-  *Läuft*). Ab 0.67 (105A) gilt dasselbe für eine Veranstaltung, die von Hand von *Beendet* oder *Archiviert* zurückgesetzt wird
+  *Läuft*). Ab 0.66 (105A) gilt dasselbe für eine Veranstaltung, die von Hand von *Beendet* oder *Archiviert* zurückgesetzt wird
   ([Veranstaltungen planen → Status nach Termin](event-planning.md#status-nach-termin)).
 
   ```text

@@ -609,7 +609,7 @@ Betrag:
  20.07.  die Buchung vom 10.07. stornieren
                                           Lager A     Lager B
    auf der Kostenstelle der Buchung:      −120,00     +120,00    falsch: beide daneben, die Summe stimmt
-   auf der Kostenstelle von jetzt:           0,00        0,00    richtig (Kasmin seit 0.67)
+   auf der Kostenstelle von jetzt:           0,00        0,00    richtig (Kasmin seit 0.66)
 ```
 
 Kasmin verfolgt die Umbuchungen der Zeile von einer zur nächsten: Veranstaltung und Konto der Zeile, in der Periode ihrer Buchung,
@@ -667,7 +667,7 @@ sperren in derselben Reihenfolge (zuerst die Reihe); die beiden warten darum nie
  Reihe sperren, Kostenstelle lesen: B, auf B buchen
 ```
 
-So oder so steht der Aufwand am Ende auf B und A auf null. Vor 0.67 las die Freigabe die Kostenstelle vor ihrer Transaktion: Im kurzen
+So oder so steht der Aufwand am Ende auf B und A auf null. Vor 0.66 las die Freigabe die Kostenstelle vor ihrer Transaktion: Im kurzen
 Moment dazwischen konnte der Aufwand auf A landen und dort bleiben.
 
 Grenzen: Rechnungen, Lieferantenrechnungen und Zahlungen, die **zum ersten Mal** gebucht werden, nehmen die Kostenstelle der Reihe wie

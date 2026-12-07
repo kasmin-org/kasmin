@@ -11,6 +11,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Period;
 use App\Support\Accounting\Balances;
+use App\Support\Accounting\Chart;
 use App\Support\Accounting\CostCenters;
 use Illuminate\Support\Carbon;
 
@@ -42,10 +43,11 @@ final class AccountingPresenter
         $booked = $a->lines()->exists();
         $data = [
             'id' => $a->id, 'name' => $a->name, 'number' => $a->number, 'type' => $a->type, 'money' => $a->money, 'iban' => $a->iban,
+            'group' => $a->group !== null ? ['id' => $a->group->id, 'name' => $a->group->name] : null, // package 19
             'default_cost_center' => self::ref($a->defaultCostCenter), 'active' => $a->active, 'sort' => $a->sort,
             // Assets and expenses: debit minus credit; the others the other way round, as on the page.
             'balance' => self::amount(in_array($a->type, ['asset', 'expense'], true) ? $raw : -$raw),
-            'system' => $a->system_key !== null, 'type_locked' => $a->system_key !== null || $booked, 'deletable' => $a->system_key === null && ! $booked,
+            'system' => $a->system_key !== null, 'type_locked' => Chart::whyTypeLocked($a) !== null, 'deletable' => $a->system_key === null && ! $booked,
         ];
         if ($a->money !== null) {
             // A bank or cash account with the funds whose money lies on it (page "Bank and cash accounts").
@@ -129,7 +131,7 @@ final class AccountingPresenter
     /**
      * The preview of a closing (Closing::preview) with amounts as decimals.
      *
-     * @param  array{rows: list<array{cost_center: CostCenter, before: int, allocation: int, after: int}>, allocations: array<int, array{cost: int, amounts: array<int, int>, cut: array<int, array{0: int, 1: int}>}>, funds: list<array{fund: Fund, before: int, result: int, after: int}>, depreciation: list<array{asset: FixedAsset, cents: int, account_id: int, asset_account_id: int, cost_center_id: int}>, deferrals: array{moved: list<array{event: Event, date: Carbon, account_id: int, cost_center_id: int|null, cents: int, booked: bool}>, carried: list<array{event: Event, held: bool, due: Carbon|null, prepaid: int, deferred_income: int}>}, errors: list<string>, warnings: list<string>}  $preview
+     * @param  array{rows: list<array{cost_center: CostCenter, before: int, allocation: int, after: int}>, allocations: array<int, array{cost: int, amounts: array<int, int>, cut: array<int, array{0: int, 1: int}>}>, funds: list<array{fund: Fund, before: int, result: int, after: int}>, depreciation: list<array{asset: FixedAsset, cents: int, account_id: int, asset_account_id: int, cost_center_id: int}>, deferrals: array{moved: list<array{event: Event, date: Carbon, account_id: int, cost_center_id: int|null, cents: int, booked: bool}>, carried: list<array{event: Event, held: bool, due: Carbon|null, prepaid: int, deferred_income: int}>, fees?: list<array{day: Carbon, due: Carbon|null, prepaid: int, deferred_income: int}>}, errors: list<string>, warnings: list<string>}  $preview
      * @return array<string, mixed>
      */
     public static function closing(array $preview): array
@@ -158,6 +160,8 @@ final class AccountingPresenter
                 'moved' => array_map(fn (array $m) => ['event' => self::event($m['event']), 'date' => $m['date']->toDateString(), 'account' => self::ref(Account::query()->find($m['account_id'])),
                     'cost_center' => $m['cost_center_id'] !== null ? $center($m['cost_center_id']) : null, 'result' => self::amount($m['cents']), 'booked' => $m['booked']], $preview['deferrals']['moved']),
                 'carried' => array_map(self::deferral(...), $preview['deferrals']['carried']),
+                // 154B: membership fees for a period in a later accounting period, per first day of that period.
+                'membership_fees' => array_map(self::feeDeferral(...), $preview['deferrals']['fees'] ?? []),
             ],
             'errors' => $preview['errors'], 'warnings' => $preview['warnings'],
         ];
@@ -187,5 +191,17 @@ final class AccountingPresenter
         }
 
         return $data;
+    }
+
+    /**
+     * 154B (package 19): membership fees deferred into a later period, per first day of the period of the fee.
+     *
+     * @param  array{day: Carbon, due: Carbon|null, prepaid: int, deferred_income: int}  $row
+     * @return array<string, mixed>
+     */
+    public static function feeDeferral(array $row): array
+    {
+        return ['period_starts_on' => $row['day']->toDateString(), 'moves_on' => $row['due']?->toDateString(), 'period' => self::ref($row['due'] !== null ? Period::of($row['due']) : null),
+            'prepaid_expenses' => self::amount($row['prepaid']), 'deferred_income' => self::amount($row['deferred_income'])];
     }
 }

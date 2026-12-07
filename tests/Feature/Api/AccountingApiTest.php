@@ -79,7 +79,7 @@ class AccountingApiTest extends TestCase
                 }
             }
         }
-        $this->assertCount(62, $routes); // 0.42: switching cost centres on (preview and switch)
+        $this->assertCount(68, $routes); // 0.42: switching cost centres on (preview and switch); package 19: groups of the chart, opening balance sheet
         foreach ($routes as [$method, $path]) {
             $this->withToken($none)->json($method, $path)->assertForbidden();
             if ($method !== 'GET') {
@@ -116,7 +116,8 @@ class AccountingApiTest extends TestCase
 
         // System accounts keep their type; an account with bookings too.
         $this->withToken($token)->patchJson($this->url('/accounts/Bank'), ['type' => 'liability'])->assertUnprocessable()->assertJsonValidationErrors('type');
-        $this->withToken($token)->patchJson($this->url('/accounts/Bank'), ['type' => 'asset', 'sort' => 5])->assertOk()->assertJsonPath('data.sort', 5);
+        // Package 19: the sort number is the place in the chart – numbered again in steps of 10 (Bank first of all).
+        $this->withToken($token)->patchJson($this->url('/accounts/Bank'), ['type' => 'asset', 'sort' => 5])->assertOk()->assertJsonPath('data.sort', 10);
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->withToken($token)->patchJson($this->url('/accounts/Kiosk'), ['active' => true])->assertOk();
         $this->book($token, '2027-02-01', [['account' => 'Bank', 'debit' => 12.5], ['account' => 'Kiosk', 'credit' => 12.5]])->assertCreated();

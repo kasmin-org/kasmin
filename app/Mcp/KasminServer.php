@@ -69,6 +69,8 @@ class KasminServer extends Server
         Tools\ListPayments::class, Tools\AssignPayment::class, Tools\BookPaymentElsewhere::class, Tools\IgnorePayment::class, Tools\ListRefunds::class, Tools\MarkRefundDone::class, Tools\KeepRefundAsCredit::class, Tools\ListArchivedInvoices::class,
         // Accounting
         Tools\ListAccounts::class, Tools\CreateAccount::class, Tools\UpdateAccount::class, Tools\DeleteAccount::class,
+        Tools\ListAccountGroups::class, Tools\CreateAccountGroup::class, Tools\UpdateAccountGroup::class, Tools\DeleteAccountGroup::class, // package 19
+        Tools\GetOpeningBalance::class, Tools\SetOpeningBalance::class,
         Tools\ListCostCenters::class, Tools\CreateCostCenter::class, Tools\UpdateCostCenter::class, Tools\ChangeCostCenterKind::class, Tools\SetCostCenterActive::class,
         Tools\MakeDefaultCostCenter::class, Tools\DeleteCostCenter::class,
         Tools\ListFunds::class, Tools\CreateFund::class, Tools\UpdateFund::class, Tools\TransferBetweenFunds::class, Tools\DeleteFund::class,

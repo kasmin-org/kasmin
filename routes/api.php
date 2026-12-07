@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountGroupsController;
 use App\Http\Controllers\Api\AccountingReportsController;
 use App\Http\Controllers\Api\AccountsController;
 use App\Http\Controllers\Api\AuditController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MembershipsController;
 use App\Http\Controllers\Api\MembershipTypesController;
 use App\Http\Controllers\Api\NewsletterController;
+use App\Http\Controllers\Api\OpeningBalanceController;
 use App\Http\Controllers\Api\OrganisationsController;
 use App\Http\Controllers\Api\OutgoingPaymentsController;
 use App\Http\Controllers\Api\PeopleController;
@@ -230,6 +232,13 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/accounts', [AccountsController::class, 'store']);
         Route::patch('/accounts/{account}', [AccountsController::class, 'update']);
         Route::delete('/accounts/{account}', [AccountsController::class, 'destroy']);
+        // Package 19: the groups of the chart and the opening balance sheet.
+        Route::get('/account-groups', [AccountGroupsController::class, 'index']);
+        Route::post('/account-groups', [AccountGroupsController::class, 'store']);
+        Route::patch('/account-groups/{group}', [AccountGroupsController::class, 'update']);
+        Route::delete('/account-groups/{group}', [AccountGroupsController::class, 'destroy']);
+        Route::get('/opening-balance', [OpeningBalanceController::class, 'show']);
+        Route::put('/opening-balance', [OpeningBalanceController::class, 'update']);
         Route::get('/cost-centers', [CostCentersController::class, 'index']);
         Route::get('/cost-centers/switch-on', [CostCentersController::class, 'switchOnPreview']);
         Route::post('/cost-centers/switch-on', [CostCentersController::class, 'switchOn']);

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Account;
+use App\Models\AccountGroup;
 use App\Models\CostCenter;
+use App\Support\Accounting\Chart;
 use App\Support\Api\AccountingPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,8 +14,10 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The chart of accounts (E1): what is booked. Scopes: finance:read, finance:write. As in the admin interface, system
- * accounts (bank, receivables, funds …) keep their type, the type of an account with bookings cannot change, and only
- * own accounts without bookings can be deleted.
+ * accounts (bank, receivables, funds …) keep their type, the type of an account with bookings – or one that a membership type,
+ * an instalment, a flat rate, a budget or an open document names (145B) – cannot change, and only own accounts without bookings
+ * can be deleted. Package 19: every account is in a group of its type (`group`); the type comes from the group when only the
+ * group is sent.
  */
 class AccountsController extends AccountingController
 {
@@ -29,7 +33,7 @@ class AccountsController extends AccountingController
             'type' => ['sometimes', 'nullable', Rule::in(Account::TYPES)], 'money' => ['sometimes', 'nullable', Rule::in(['bank', 'cash', 'any'])],
             'active' => ['sometimes', 'nullable', Rule::in(['0', '1', 'true', 'false'])],
         ]);
-        $accounts = Account::query()->with('defaultCostCenter')
+        $accounts = Account::query()->with('defaultCostCenter', 'group')
             ->when($data['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
             ->when($data['money'] ?? null, fn ($q, $money) => $money === 'any' ? $q->whereNotNull('money') : $q->where('money', $money))
             ->when(isset($data['active']), fn ($q) => $q->where('active', in_array($data['active'], ['1', 'true'], true)))
@@ -38,11 +42,12 @@ class AccountsController extends AccountingController
         return response()->json(['data' => $accounts->map(fn (Account $a) => AccountingPresenter::account($a))->values()]);
     }
 
-    /** Creates an account: name and type are required. */
+    /** Creates an account: the name, and the type or the group (the type of the group; without a group the first group of the type). */
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
         $account = Account::query()->create($this->data($request, null));
+        Chart::renumber();
 
         return response()->json(['data' => AccountingPresenter::account($account->refresh())], 201);
     }
@@ -53,6 +58,7 @@ class AccountsController extends AccountingController
         $this->scope('finance:write');
         $model = $this->find(Account::class, $account, 'account', true);
         $model->update($this->data($request, $model));
+        Chart::renumber(); // a new sort number puts the account at that place of its group
 
         return response()->json(['data' => AccountingPresenter::account($model->refresh())]);
     }
@@ -64,6 +70,7 @@ class AccountsController extends AccountingController
         $model = $this->find(Account::class, $account, 'account', true);
         abort_if($model->system_key !== null || $model->lines()->exists(), 422, 'System accounts and accounts with bookings cannot be deleted. Switch the account off (active false) instead.');
         $model->delete();
+        Chart::renumber();
 
         return response()->json(['data' => null]);
     }
@@ -72,19 +79,32 @@ class AccountsController extends AccountingController
     private function data(Request $request, ?Account $account): array
     {
         $need = $account === null ? 'required' : 'sometimes';
+        /** @var array<string, mixed> $data */
         $data = $request->validate([
             'number' => ['sometimes', 'nullable', 'string', 'max:20'],
             'name' => [$need, 'string', 'max:120', Rule::unique('accounts', 'name')->ignore($account?->id)],
-            'type' => [$need, Rule::in(Account::TYPES)],
+            'type' => [$account === null && ! $request->filled('group') ? 'required' : 'sometimes', Rule::in(Account::TYPES)],
+            'group' => ['sometimes', 'nullable'],
             'money' => ['sometimes', 'nullable', Rule::in(['bank', 'cash'])],
             'iban' => ['sometimes', 'nullable', 'string', 'max:42'],
             'default_cost_center' => ['sometimes', 'nullable'],
             'active' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
         ]);
-        $type = (string) ($data['type'] ?? $account?->type);
-        if ($account !== null && $type !== $account->type && ($account->system_key !== null || $account->lines()->exists())) {
-            throw ValidationException::withMessages(['type' => [(string) __('accounting.type_locked')]]);
+        // Package 19: the group decides the type; a type that does not match the group is refused.
+        $sentType = isset($data['type']) && is_string($data['type']) ? $data['type'] : null;
+        $group = isset($data['group']) && $data['group'] !== '' ? $this->group($data['group'], $sentType) : null;
+        unset($data['group']);
+        if ($group !== null && $sentType !== null && $sentType !== $group->type) {
+            throw ValidationException::withMessages(['group' => ["The group “{$group->name}” belongs to the type {$group->type}, not {$sentType}."]]);
+        }
+        $type = $group->type ?? $sentType ?? (string) $account?->type;
+        $data['type'] = $type;
+        if ($group !== null) {
+            $data['account_group_id'] = $group->id;
+        }
+        if ($account !== null && $type !== $account->type && ($why = Chart::whyTypeLocked($account)) !== null) {
+            throw ValidationException::withMessages(['type' => [$why]]);
         }
         // Only assets are money accounts, only bank accounts have an IBAN, only income and expenses a standard cost centre.
         $money = array_key_exists('money', $data) ? $data['money'] : $account?->money;
@@ -106,5 +126,25 @@ class AccountsController extends AccountingController
         }
 
         return $data;
+    }
+
+    /**
+     * A group by id, or by its exact name – within the type when one is sent (the same name can be a group of income and one of
+     * expenses, e.g. "Events").
+     */
+    private function group(mixed $reference, mixed $type): AccountGroup
+    {
+        $text = is_scalar($reference) ? (string) $reference : '';
+        $found = AccountGroup::query()->where(function ($query) use ($text, $type) {
+            if (ctype_digit($text)) {
+                $query->orWhere('id', (int) $text);
+            }
+            $query->orWhere(fn ($q) => $q->where('name', $text)->when(is_string($type) && $type !== '', fn ($q) => $q->where('type', $type)));
+        })->limit(2)->get();
+        if ($found->count() !== 1) {
+            throw ValidationException::withMessages(['group' => [$found->isEmpty() ? "Unknown group: “{$text}”." : "“{$text}” is ambiguous: use the id or send the type."]]);
+        }
+
+        return $found->firstOrFail();
     }
 }

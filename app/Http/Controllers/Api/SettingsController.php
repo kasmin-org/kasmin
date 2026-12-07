@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\Chart;
 use App\Support\Accounting\CostCenterSwitch;
 use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Retention;
@@ -33,7 +34,7 @@ class SettingsController extends ApiController
         'digest_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'approval_days' => ['nullable', 'integer', 'min:1', 'max:60'],
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
         'use_accounting' => ['required', 'boolean'], 'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
-        'use_budgets' => ['required', 'boolean'],
+        'use_budgets' => ['required', 'boolean'], 'use_account_numbers' => ['required', 'boolean'],
         'expense_four_eyes' => ['required', 'boolean'],
     ];
 
@@ -62,9 +63,9 @@ class SettingsController extends ApiController
 
     /**
      * Settings that finance:write changes as well as settings:write, as treasurers do in the admin interface (Q47): the
-     * switch "Use accounting" (global settings of the accounting).
+     * switches "Use accounting" and "Use account numbers" (package 19), both on the page of the accounting settings.
      */
-    public const FINANCE = ['use_accounting'];
+    public const FINANCE = ['use_accounting', 'use_account_numbers'];
 
     /** The settings that can be changed with the API, and the retention periods of receipt files and IBAN copies (read only, Q42). */
     public function index(): JsonResponse
@@ -86,8 +87,9 @@ class SettingsController extends ApiController
      * approval) and expense_four_eyes (expense claims approved by a second person) also need the scope approvals:decide.
      * The four-eyes principle is switched on only with at least two people who can approve. The settings that are
      * changed only in the admin interface (bank data, retention periods …, BREAKING 0.40 for the retention periods of
-     * receipt files and IBAN copies) answer 422 with the list. A request that only changes use_accounting needs
-     * settings:write or finance:write (Q47, as treasurers in the admin interface); its answer is the settings as well.
+     * receipt files and IBAN copies) answer 422 with the list. A request that only changes use_accounting and
+     * use_account_numbers needs settings:write or finance:write (Q47, as treasurers in the admin interface); its answer is the
+     * settings as well.
      *
      * @throws AuthorizationException
      */
@@ -96,11 +98,12 @@ class SettingsController extends ApiController
     #[BodyParameter('use_cost_centers', 'Use cost centres. Switched on later while series have no cost centre or booking lines with an event would move (0.42): 422 – use POST /accounting/cost-centers/switch-on with its preview.', type: 'boolean')]
     #[BodyParameter('use_funds', 'Use funds (needs cost centres).', type: 'boolean')]
     #[BodyParameter('use_budgets', 'Use budgets (0.39): off, the budget endpoints and the report budget answer 409 and the report cost_centers has no budget columns; stored budgets stay.', type: 'boolean')]
+    #[BodyParameter('use_account_numbers', 'Use account numbers (package 19): off, the numbers of the accounts are kept but not shown; on for the export to accounting software (layout bmd_datev). Also with finance:write.', type: 'boolean')]
     #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. A token for AI assistants needs approvals:decide.', type: 'boolean')]
     public function update(Request $request): JsonResponse
     {
         $keys = array_keys($request->all());
-        // Q47: "Use accounting" alone also with finance:write; everything else needs settings:write.
+        // Q47: "Use accounting" and "Use account numbers" alone also with finance:write; everything else needs settings:write.
         if ($keys === [] || array_diff($keys, self::FINANCE) !== [] || ! ApiContext::allows('finance:write')) {
             $this->scope('settings:write');
         }
@@ -139,7 +142,10 @@ class SettingsController extends ApiController
         if (array_key_exists(Accounting::BUDGETS, $data)) {
             Accounting::setBudgets((bool) $data[Accounting::BUDGETS], 'api'); // with the old and the new value in the audit log
         }
-        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true, Accounting::BUDGETS => true]) as $key => $value) {
+        if (array_key_exists(Chart::NUMBERS, $data)) {
+            Chart::setNumbers((bool) $data[Chart::NUMBERS], 'api'); // with the old and the new value in the audit log
+        }
+        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true, Accounting::BUDGETS => true, Chart::NUMBERS => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
         if (array_key_exists(FourEyes::SETTING, $data)) {

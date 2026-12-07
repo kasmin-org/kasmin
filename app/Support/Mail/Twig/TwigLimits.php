@@ -87,7 +87,7 @@ final class TwigLimits extends AbstractExtension
     public function getFilters(): array
     {
         // Replaces the "join" of Twig (extensions added later win): the length is checked before the text is made.
-        return [new TwigFilter('join', [self::class, 'join'])];
+        return [new TwigFilter('join', self::join(...))];
     }
 
     /** A value made by the template (compiled around "~", filters and printed values). */
@@ -124,7 +124,7 @@ final class TwigLimits extends AbstractExtension
             }
         }
 
-        return CoreExtension::join($value, $glue, $and);
+        return CoreExtension::join(is_iterable($value) || is_scalar($value) || $value === null ? $value : self::text($value), self::text($glue), $and === null ? null : self::text($and));
     }
 
     private static function text(mixed $value): string

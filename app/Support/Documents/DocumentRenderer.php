@@ -177,7 +177,7 @@ final class DocumentRenderer
         $options = $pdf->getDomPDF()->getOptions();
         $protocols = ['data://' => ['rules' => []]];
         if ($images !== null) {
-            $protocols['file://'] = ['rules' => [[$options, 'validateLocalUri']]];
+            $protocols['file://'] = ['rules' => [$options->validateLocalUri(...)]];
         }
 
         return $pdf->setOption(['isRemoteEnabled' => false, 'isPhpEnabled' => false, 'isJavascriptEnabled' => false,

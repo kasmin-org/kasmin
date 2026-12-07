@@ -18,7 +18,7 @@ return [
     'actions' => [
         'custom' => 'Eigene Schritte',
         'group_waitlist_offer' => 'Freie Plätze in Gruppen anbieten',
-        'waitlist_positions' => 'Neuer Platz auf der Warteliste', 'mailing_release' => 'Große Aussendungen freigeben', 'registration_rounds' => 'Anmelderunden', 'payment_reminders' => 'Zahlungserinnerungen', 'invoice_corrections' => 'Rechnungen korrigieren', 'payment_followup' => 'Unbezahlte Plätze freigeben', 'membership_invoices' => 'Rechnungen Mitgliedsbeitrag eines Jahres', 'membership_period_invoices' => 'Rechnungen Mitgliedsbeitrag je Zeitraum', 'joining_fee_invoices' => 'Rechnung Beitrittsgebühr',
+        'waitlist_positions' => 'Neuer Platz auf der Warteliste', 'mailing_release' => 'Große Aussendungen freigeben', 'registration_rounds' => 'Anmelderunden', 'payment_reminders' => 'Zahlungserinnerungen', 'invoice_corrections' => 'Rechnungen korrigieren', 'payment_followup' => 'Unbezahlte Plätze freigeben', 'membership_invoices' => 'Rechnungen Mitgliedsbeitrag eines Jahres', 'membership_period_invoices' => 'Rechnungen Mitgliedsbeitrag je Zeitraum', 'joining_fee_invoices' => 'Rechnung Beitrittsgebühr', 'membership_nonpayment' => 'Mitgliedschaften bei Nichtzahlung beenden',
         'waitlist_offer' => 'Freie Plätze der Warteliste anbieten',
         'offer_expiry' => 'Unbeantwortete Angebote verfallen lassen',
         'invoice_run' => 'Rechnungen erstellen und senden',
@@ -41,6 +41,7 @@ return [
         'confirm' => 'Freigabe erforderlich',
         'manual' => 'Nur manuell',
     ],
+    'confirm_only' => 'Diese Automatisierung läuft immer erst nach einer Freigabe, nie automatisch: Ob eine Mitgliedschaft endet, entscheidet ein Mensch.',
     'mode_hint' => 'Automatisch: läuft von selbst. Freigabe erforderlich: die Freigebenden bekommen eine E-Mail und entscheiden (Standard für alles, was E-Mails oder Rechnungen verschickt). Nur manuell: läuft nur per Schaltfläche.',
     'statuses' => [
         'pending_approval' => 'Wartet auf Freigabe', 'approved' => 'Freigegeben', 'denied' => 'Abgelehnt', 'expired' => 'Abgelaufen',

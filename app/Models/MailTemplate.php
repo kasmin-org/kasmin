@@ -38,7 +38,7 @@ class MailTemplate extends BaseModel
     public const GROUPS = ['general', 'event', 'registration', 'invoice', 'membership'];
 
     /** Placeholders a group has in addition to the general ones. */
-    public const GROUP_FIELDS = ['general' => [], 'event' => ['event'], 'registration' => ['event', 'registration'], 'invoice' => ['invoice', 'event'], 'membership' => ['group']];
+    public const GROUP_FIELDS = ['general' => [], 'event' => ['event'], 'registration' => ['event', 'registration'], 'invoice' => ['invoice', 'event'], 'membership' => ['group', 'membership']];
 
     /** The group of the standard templates; it is fixed for them. */
     public const STANDARD_GROUPS = [
@@ -46,7 +46,7 @@ class MailTemplate extends BaseModel
         'waitlist_position' => 'registration', 'waitlist_offer' => 'registration', 'cancellation_confirmation' => 'registration', 'offer_expired' => 'registration', 'event_cancelled' => 'registration',
         'safety_sheet_request' => 'event', 'safety_sheet_confirm' => 'event', 'safety_sheet_thanks' => 'event', 'safety_sheet_reminder' => 'event', 'event_information' => 'event',
         'invoice' => 'invoice', 'payment_reminder' => 'invoice', 'payment_overdue' => 'invoice', 'payment_confirmation' => 'invoice',
-        'group_place_offer' => 'membership', 'guardianship_ended' => 'general', 'newsletter' => 'general',
+        'group_place_offer' => 'membership', 'guardianship_ended' => 'general', 'newsletter' => 'general', 'membership_ended_nonpayment' => 'membership',
     ];
 
     /** The group of own templates of older versions, from what was their category. */

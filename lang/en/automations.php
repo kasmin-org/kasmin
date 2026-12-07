@@ -18,7 +18,7 @@ return [
     'actions' => [
         'custom' => 'Own steps',
         'group_waitlist_offer' => 'Offer free places in groups',
-        'waitlist_positions' => 'New position on the waitlist', 'mailing_release' => 'Approve large mailings', 'registration_rounds' => 'Registration rounds', 'payment_reminders' => 'Payment reminders', 'invoice_corrections' => 'Correct invoices', 'payment_followup' => 'Release unpaid places', 'membership_invoices' => 'Membership fee invoices of a year', 'membership_period_invoices' => 'Membership fee invoices per period', 'joining_fee_invoices' => 'Joining fee invoice',
+        'waitlist_positions' => 'New position on the waitlist', 'mailing_release' => 'Approve large mailings', 'registration_rounds' => 'Registration rounds', 'payment_reminders' => 'Payment reminders', 'invoice_corrections' => 'Correct invoices', 'payment_followup' => 'Release unpaid places', 'membership_invoices' => 'Membership fee invoices of a year', 'membership_period_invoices' => 'Membership fee invoices per period', 'joining_fee_invoices' => 'Joining fee invoice', 'membership_nonpayment' => 'End memberships on non-payment',
         'waitlist_offer' => 'Offer free places to the waitlist',
         'offer_expiry' => 'Expire unanswered offers',
         'invoice_run' => 'Create and send invoices',
@@ -41,6 +41,7 @@ return [
         'confirm' => 'Approval required',
         'manual' => 'Manual only',
     ],
+    'confirm_only' => 'This automation always runs after an approval, never automatically: a human decides whether a membership ends.',
     'mode_hint' => 'Automatic: runs on its own. Approval required: the approvers get a mail and decide (default for anything that sends mails or invoices). Manual only: runs only with the button.',
     'statuses' => [
         'pending_approval' => 'Waiting for approval', 'approved' => 'Approved', 'denied' => 'Denied', 'expired' => 'Expired',

@@ -96,8 +96,10 @@ class AutomationResource extends Resource
                 TextInput::make('name')->label(__('automations.name'))->required()->maxLength(200)->rule(fn (?Automation $record) => new UniqueName(Automation::query(), $record?->getKey())),
                 Select::make('action')->label(__('automations.action'))->options(__('automations.actions'))->default('custom')->disabled()->dehydrated(false),
                 Toggle::make('active')->label(__('automations.active'))->inline(false)->hiddenOn('create'),
-                Select::make('mode')->label(__('automations.mode'))->options(__('automations.modes'))->default('confirm')->required()
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('automations.mode_hint')),
+                // Package 18: some actions always ask the approvers (Engine::CONFIRM_ONLY) – no "automatic" for them.
+                Select::make('mode')->label(__('automations.mode'))->default('confirm')->required()
+                    ->options(fn (?Automation $record) => array_filter((array) __('automations.modes'), fn ($key) => $key !== 'automatic' || ! in_array($record?->action, Engine::CONFIRM_ONLY, true), ARRAY_FILTER_USE_KEY))
+                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: fn (?Automation $record) => in_array($record?->action, Engine::CONFIRM_ONLY, true) ? __('automations.confirm_only') : __('automations.mode_hint')),
                 TextInput::make('max_items')->label(__('automations.max_items'))->numeric()->minValue(1)->default(200)->required()
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('automations.max_items_hint')),
                 TextInput::make('approvals_needed')->label(__('automations.approvals_needed'))->numeric()->minValue(1)->maxValue(10)->default(1)->required()

@@ -34,6 +34,7 @@ return [
         'automation_errors' => 'Fehler in Automatisierungen',
         'expense_claims' => 'Auslagen',
         'field_reminders' => 'Ablaufende Daten (Stammdatenfelder)',
+        'membership_ends' => 'Beendete Mitgliedschaften (Nichtzahlung)',
     ],
     'notifications' => 'Meine Benachrichtigungen', 'notifications_by_mail' => 'Per E-Mail', 'notifications_hint' => 'Nur Themen, für die Sie die Rechte haben. Zusammenfassungen kommen um 07:00 (oder zur Zeit in den Einstellungen), wöchentliche am Montag. Sie enthalten nie vertrauliche Werte.', 'notifications_latest' => 'Letzte Benachrichtigungen',
     'frequencies' => ['immediate' => 'sofort', 'daily' => 'tägliche Zusammenfassung', 'weekly' => 'wöchentliche Zusammenfassung', 'off' => 'aus'],
@@ -52,6 +53,7 @@ return [
             'registration' => 'Anmeldung', 'registration.status' => 'Status', 'registration.waitlist_position' => 'Platz auf der Warteliste', 'registration.waitlist_total' => 'Personen auf der Warteliste', 'registration.child' => 'Name der angemeldeten Person', 'registration.by_payment' => 'Platz wird durch die Zahlung fix', 'registration.offer_until' => 'Angebot gültig bis',
             'registration.role' => 'Rolle', // the name of the participant role (V4)
             'invoice' => 'Rechnung', 'invoice.number' => 'Nummer', 'invoice.total' => 'Gesamtbetrag', 'invoice.open' => 'Offener Betrag', 'invoice.paid' => 'Bezahlter Betrag', 'invoice.due_on' => 'Fällig am', 'invoice.reference' => 'Zahlungsreferenz', 'invoice.iban' => 'IBAN', 'invoice.overdue' => 'Ist überfällig', 'invoice.children' => 'Namen auf der Rechnung',
+            'membership' => 'Mitgliedschaft', 'membership.member' => 'Mitglied', 'membership.type' => 'Mitgliedsart', 'membership.starts_on' => 'Beginn', 'membership.ends_on' => 'Ende', 'membership.invoice' => 'Unbezahlte Rechnung', 'membership.cancelled' => 'Stornierte Rechnungen', 'membership.never_paid' => 'Nie bezahlt (nicht zustande gekommen)',
             'links' => 'Links', 'links.portal' => 'Link zum Portal', 'links.login' => 'Anmeldelink', 'links.preferences' => 'Link zu den E-Mail-Einstellungen',
         ],
     ],

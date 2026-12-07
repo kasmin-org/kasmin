@@ -43,7 +43,7 @@ return [
         'notification' => '{1} One person has memberships at the same time. A person has only one membership on any day; Kasmin changes nothing by itself. The system status lists the person with a link.|[2,*] :count people have memberships at the same time. A person has only one membership on any day; Kasmin changes nothing by itself. The system status lists them with a link.',
     ],
     // Package 17: interval of the fee, when its invoices are made, the joining fee with its own switch, days until due.
-    'membership_fee_hint' => 'Members of this type pay a fee: for an open-ended type one per period (interval below), for a type for the duration of an event one per event. Who does not pay stays a member: Kasmin reminds as with every invoice, but does not end the membership by itself. End it by hand then – on the page of the person under Memberships, for several with the bulk action of the list of people –, best at the end of the last period paid.',
+    'membership_fee_hint' => 'Members of this type pay a fee: for an open-ended type one per period (interval below), for a type for the duration of an event one per event. Who does not pay is reminded as with every invoice. With "End on non-payment after" Kasmin proposes, some days after the last reminder, to end the membership at the end of the last period paid – always after an approval. Without these days the person stays a member until you end the membership by hand (on the page of the person under Memberships, for several with the bulk action of the list of people).',
     'fee_section' => 'Membership fee', 'fee' => 'Fee', 'days' => 'days',
     'fee_interval' => 'Fee interval', 'fee_intervals' => ['month' => 'monthly', 'quarter' => 'quarterly', 'half_year' => 'half-yearly', 'year' => 'yearly'],
     'fee_interval_hint' => 'The fee is per period; every period has an invoice of its own. The periods follow the calendar: quarters January–March, April–June …, half years January–June and July–December.',
@@ -73,4 +73,16 @@ return [
     'fee_of_period' => 'Membership fee :period',
     'fee_run_manual_yearly' => 'By hand works only with the yearly interval; shorter periods are invoiced by Kasmin (start or before).',
     'interval_event_instalment' => 'The fee of this type is an instalment of the event :event – only a yearly type can be one. Change the instalment of the event first, or use a new type for the shorter interval.',
+    // Package 18: ending a membership whose fee is not paid.
+    'nonpayment_end_days' => 'End on non-payment after', 'nonpayment_suffix' => 'days after the last reminder',
+    'nonpayment_hint' => 'When an invoice of the fee is still open this many days after its last reminder, the automation "End memberships on non-payment" proposes to end the membership on the last day of the last period paid (yearly 31 December, monthly the end of the month; never paid: the day before its first day). Later open fee invoices are cancelled, the member or its legal guardians get a mail. Nothing happens without an approval. Empty or 0 = off.',
+    'nonpayment' => [
+        'item' => ':name – :type',
+        'details' => 'Ends :date · invoice :invoice (:open) unpaid, last reminder or due date :since',
+        'cancels' => 'cancelled: :numbers',
+        'others' => 'also on these invoices: :names (their fee is invoiced again)',
+        'reason' => 'Membership ended on non-payment on :date',
+        'summary_line' => ':name (:type) on :date, cancelled: :numbers',
+        'summary' => '{1} 1 membership ended on non-payment: :list|[2,*] :count memberships ended on non-payment: :list',
+    ],
 ];

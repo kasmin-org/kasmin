@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
+use App\Models\Membership;
 use App\Models\Organisation;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
@@ -22,7 +23,7 @@ class Composer
     public function __construct(private readonly TemplateRenderer $renderer, private readonly Placeholders $placeholders) {}
 
     /**
-     * @param  array{event?: Event|null, participation?: Participation|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null}  $about
+     * @param  array{event?: Event|null, participation?: Participation|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null, membership?: Membership|null, membership_end?: array{invoice?: string, cancelled?: list<string>}}  $about
      * @param  list<array<string, mixed>>|null  $attachments  generated attachments, e.g. [['invoice_id' => 1, 'paid' => false]] (MT08)
      */
     public function queue(string|MailTemplate $template, Person $recipient, array $about = [], string $kind = 'transactional', string $status = 'queued', ?int $mailingId = null, ?array $attachments = null): ?OutgoingMail

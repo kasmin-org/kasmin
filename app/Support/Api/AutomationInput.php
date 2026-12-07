@@ -12,6 +12,7 @@ use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Role;
 use App\Support\Automations\Actions\Custom;
+use App\Support\Automations\Engine;
 use App\Support\Automations\InstallmentPosition;
 use App\Support\People\GroupMembers;
 use App\Support\Records\Records;
@@ -89,6 +90,10 @@ class AutomationInput
             'trigger_config' => ['sometimes', 'nullable', 'array'],
             'config' => ['sometimes', 'nullable', 'array'],
         ])->validate();
+        // Package 18: some actions always ask the approvers (Engine::CONFIRM_ONLY) – they cannot be switched to "automatic".
+        if (($data['mode'] ?? null) === 'automatic' && in_array($automation->action, Engine::CONFIRM_ONLY, true)) {
+            throw ValidationException::withMessages(['mode' => [(string) __('automations.confirm_only')]]);
+        }
         if (array_key_exists('approver_roles', $data)) {
             $data['approver_roles'] = array_values($data['approver_roles'] ?? []) ?: null;
         }

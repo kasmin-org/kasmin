@@ -9,6 +9,7 @@ use App\Models\MembershipType;
 use App\Models\Person;
 use App\Support\LocalTime;
 use App\Support\People\Guardianships;
+use App\Support\Schema\Tables;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -181,7 +182,9 @@ class MembershipFees
     private function joiningLine(Membership $membership, ?string $locale = null): ?array
     {
         $startsOn = self::day($membership->getAttribute('starts_on'));
-        if ($startsOn === null || $membership->type?->validity !== 'year') {
+        $endsOn = self::day($membership->getAttribute('ends_on'));
+        // Package 18: a membership that ended on the day before its first day (never paid) never began – no joining fee.
+        if ($startsOn === null || $membership->type?->validity !== 'year' || ($endsOn !== null && $endsOn->lt($startsOn))) {
             return null;
         }
         $year = $startsOn->year;
@@ -325,7 +328,9 @@ class MembershipFees
         $people = $payer !== null ? [$payer, ...DB::table('guardianships')->where('guardian_id', $payer)->pluck('child_id')->map(fn ($id) => (int) $id)->all()] : null;
 
         return Membership::query()->with('type', 'person')->when($people !== null, fn ($q) => $q->whereIn('person_id', $people))
-            ->whereDate('starts_on', '<=', $period->end->toDateString())->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $period->start->toDateString()))
+            ->whereDate('starts_on', '<=', $period->end->toDateString())
+            // Package 18: a membership that ended on the day before its first day (never paid) runs in no period.
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere(fn ($q) => $q->whereDate('ends_on', '>=', $period->start->toDateString())->whereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})'))))
             ->whereHas('type', fn ($q) => $q->where('validity', 'year'))
             ->where(fn ($q) => $q->where('joining_fee_cents', '>', 0)->orWhereHas('type', fn ($q) => $q->where('pays_fee', true)->where('fee_cents', '>', 0)))
             ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->orderBy('starts_on')->orderBy('id');

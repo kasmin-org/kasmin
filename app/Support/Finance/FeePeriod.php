@@ -118,11 +118,16 @@ final readonly class FeePeriod
         return $keys;
     }
 
-    /** Whether a membership from $startsOn to $endsOn (null = open) runs on at least one day of the period. */
+    /**
+     * Whether a membership from $startsOn to $endsOn (null = open) runs on at least one day of the period. Package 18: one that
+     * ended on the day before its first day (never paid) runs on no day.
+     */
     public function runs(Carbon|string $startsOn, Carbon|string|null $endsOn): bool
     {
-        return Carbon::parse($startsOn)->toDateString() <= $this->end->toDateString()
-            && ($endsOn === null || Carbon::parse($endsOn)->toDateString() >= $this->start->toDateString());
+        $starts = Carbon::parse($startsOn)->toDateString();
+        $ends = $endsOn !== null ? Carbon::parse($endsOn)->toDateString() : null;
+
+        return $starts <= $this->end->toDateString() && ($ends === null || ($ends >= $this->start->toDateString() && $ends >= $starts));
     }
 
     /**

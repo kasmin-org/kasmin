@@ -91,6 +91,11 @@ class MembershipTypeResource extends Resource
                 TextInput::make('fee_due_days')->label(__('memberships.fee_due_days'))->numeric()->integer()->minValue(0)->maxValue(365)->suffix(__('memberships.days'))
                     ->visible(fn (Get $get) => $get('validity') !== 'event')->default(fn () => Settings::int('invoice_due_days'))->placeholder(fn () => (string) Settings::int('invoice_due_days'))
                     ->helperText(fn () => __('memberships.due_days_hint', ['days' => Settings::int('invoice_due_days')])),
+                // Package 18: some days after the last reminder of an unpaid fee invoice the membership is proposed for ending
+                // (with approval); 14 is the suggestion for a new type, empty or 0 = off (existing types stay off).
+                TextInput::make('nonpayment_end_days')->label(__('memberships.nonpayment_end_days'))->numeric()->integer()->minValue(0)->maxValue(365)
+                    ->suffix(__('memberships.nonpayment_suffix'))->default(14)->placeholder('–')->visible(fn (Get $get) => $get('validity') !== 'event')
+                    ->helperText(__('memberships.nonpayment_hint'))->columnSpanFull(),
             ]),
             Textarea::make('consent_text')->label(__('event_memberships.consent_text'))->rows(3)->maxLength(2000)->columnSpanFull()->visible(fn (Get $get) => $get('validity') === 'event')
                 ->placeholder(fn (Get $get) => __('event_memberships.consent_default', ['type' => (string) $get('name')]))->helperText(__('event_memberships.consent_text_hint')),

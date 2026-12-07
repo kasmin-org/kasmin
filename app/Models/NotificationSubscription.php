@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
  */
 class NotificationSubscription extends BaseModel
 {
-    public const TOPICS = ['registrations', 'profile_updates', 'safety_updates', 'waitlist', 'payments', 'bounces', 'approvals', 'deletion_requests', 'automation_errors', 'tasks', 'expense_claims', 'field_reminders'];
+    public const TOPICS = ['registrations', 'profile_updates', 'safety_updates', 'waitlist', 'payments', 'bounces', 'approvals', 'deletion_requests', 'automation_errors', 'tasks', 'expense_claims', 'field_reminders', 'membership_ends'];
 
     public const FREQUENCIES = ['immediate', 'daily', 'weekly', 'off'];
 
@@ -23,10 +23,14 @@ class NotificationSubscription extends BaseModel
         'registrations' => 'events', 'profile_updates' => 'people', 'safety_updates' => 'safety', 'waitlist' => 'events', 'payments' => 'finance',
         'bounces' => 'mailings', 'approvals' => 'automations', 'deletion_requests' => 'privacy', 'automation_errors' => 'automations', 'tasks' => 'automations', 'expense_claims' => 'finance',
         'field_reminders' => 'people', // V8: a date of an own field expires; also needs the right to see the field
+        'membership_ends' => 'people', // package 18: memberships ended on non-payment
     ];
 
-    /** For administrators who have not chosen anything: nobody should miss a deletion request or a failed automation. */
-    public const ADMINISTRATOR_DEFAULTS = ['deletion_requests' => 'immediate', 'automation_errors' => 'daily'];
+    /**
+     * For administrators who have not chosen anything: nobody should miss a deletion request or a failed automation; package 18:
+     * the summary of memberships ended on non-payment comes at once.
+     */
+    public const ADMINISTRATOR_DEFAULTS = ['deletion_requests' => 'immediate', 'automation_errors' => 'daily', 'membership_ends' => 'immediate'];
 
     protected $guarded = ['id'];
 

@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Automations\Triggers;
 use App\Support\LocalTime;
+use App\Support\Schema\Tables;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -53,7 +54,7 @@ final class Memberships
     /** Whether a yearly membership of the person runs on $day or begins later (02b: an application then adds none). */
     public static function isMemberFrom(Person $person, string $day): bool
     {
-        return $person->memberships()->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day))
+        return $person->memberships()->where(fn ($q) => $q->whereNull('ends_on')->orWhere(fn ($q) => $q->whereDate('ends_on', '>=', $day)->whereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})'))))
             ->whereHas('type', fn ($q) => $q->where('validity', 'year'))->exists();
     }
 
@@ -71,9 +72,10 @@ final class Memberships
      */
     private static function overlapping(Person|int $person, string $startsOn, ?string $endsOn, ?int $except): Builder
     {
+        // Package 18: a membership ended on the day before its first day (never paid) runs on no day and overlaps nothing.
         return Membership::query()->where('person_id', $person instanceof Person ? $person->id : $person)->when($except !== null, fn ($q) => $q->whereKeyNot($except))
             ->when($endsOn !== null, fn ($q) => $q->whereDate('starts_on', '<=', $endsOn))
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $startsOn));
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere(fn ($q) => $q->whereDate('ends_on', '>=', $startsOn)->whereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})'))));
     }
 
     /**

@@ -34,6 +34,7 @@ return [
         'automation_errors' => 'Automation errors',
         'expense_claims' => 'Expense claims',
         'field_reminders' => 'Expiring dates (custom fields)',
+        'membership_ends' => 'Memberships ended (non-payment)',
     ],
     'notifications' => 'My notifications', 'notifications_by_mail' => 'By e-mail', 'notifications_hint' => 'Only topics you have the rights for. Digests are sent at 07:00 (or the time in the settings), weekly ones on Mondays. They never contain confidential values.', 'notifications_latest' => 'Latest notifications',
     'frequencies' => ['immediate' => 'immediately', 'daily' => 'daily digest', 'weekly' => 'weekly digest', 'off' => 'off'],
@@ -52,6 +53,7 @@ return [
             'registration' => 'Registration', 'registration.status' => 'Status', 'registration.waitlist_position' => 'Position on the waitlist', 'registration.waitlist_total' => 'People on the waitlist', 'registration.child' => 'Name of the registered person', 'registration.by_payment' => 'Place is confirmed by the payment', 'registration.offer_until' => 'Offer valid until',
             'registration.role' => 'Role', // the name of the participant role (V4)
             'invoice' => 'Invoice', 'invoice.number' => 'Number', 'invoice.total' => 'Total', 'invoice.open' => 'Open amount', 'invoice.paid' => 'Paid amount', 'invoice.due_on' => 'Due on', 'invoice.reference' => 'Payment reference', 'invoice.iban' => 'IBAN', 'invoice.overdue' => 'Is overdue', 'invoice.children' => 'Names on the invoice',
+            'membership' => 'Membership', 'membership.member' => 'Member', 'membership.type' => 'Membership type', 'membership.starts_on' => 'First day', 'membership.ends_on' => 'Last day', 'membership.invoice' => 'Unpaid invoice', 'membership.cancelled' => 'Cancelled invoices', 'membership.never_paid' => 'Never paid (not come into effect)',
             'links' => 'Links', 'links.portal' => 'Link to the portal', 'links.login' => 'Login link', 'links.preferences' => 'Link to the e-mail settings',
         ],
     ],

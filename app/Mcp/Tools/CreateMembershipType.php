@@ -47,6 +47,7 @@ class CreateMembershipType extends ApiTool
             'fee_run_days' => $schema->integer()->description('for fee_run before: days before the first day of the period (1–365)'),
             'fee_due_days' => $schema->integer()->description('days until an invoice of the membership fee is due (0–365); left out: the setting of the invoices'),
             'joining_fee_due_days' => $schema->integer()->description('days until the invoice of the joining fee is due (0–365); left out: the setting of the invoices'),
+            'nonpayment_end_days' => $schema->integer()->description('package 18: the membership ends this many days after the last reminder of an unpaid invoice of its fee, always after approval (automation membership_nonpayment); 1–365, 0 or left out = off'),
         ];
     }
 }

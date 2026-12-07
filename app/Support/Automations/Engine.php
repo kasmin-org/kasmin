@@ -45,7 +45,14 @@ class Engine
         'membership_invoices' => Actions\MembershipInvoices::class,
         'membership_period_invoices' => Actions\MembershipPeriodInvoices::class,
         'joining_fee_invoices' => Actions\JoiningFeeInvoices::class,
+        'membership_nonpayment' => Actions\MembershipNonpayment::class,
     ];
+
+    /**
+     * Actions that never run without the approvers, also in the mode "automatic" (package 18: ending memberships on non-payment
+     * is always decided by a human).
+     */
+    public const CONFIRM_ONLY = ['membership_nonpayment'];
 
     /** Actions that work on one event and need it from the trigger or the button. */
     public const NEEDS_EVENT = ['invoice_run', 'send_template', 'start_season', 'close_event'];
@@ -123,7 +130,7 @@ class Engine
             if ($run->refresh()->status === 'pending_approval') { // more approvals needed (RO03)
                 $this->approvals->request($run);
             }
-        } elseif ($by === null && $automation->mode === 'automatic' && count($plan) <= $automation->max_items) {
+        } elseif ($by === null && $automation->mode === 'automatic' && count($plan) <= $automation->max_items && ! in_array($automation->action, self::CONFIRM_ONLY, true)) {
             $this->execute($run);
         } else {
             $this->approvals->request($run);

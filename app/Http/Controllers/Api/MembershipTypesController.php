@@ -49,6 +49,7 @@ class MembershipTypesController extends ApiController
     #[BodyParameter('fee_run_days', 'With fee_run before: how many days before the first day of the period (1–365).', type: 'integer')]
     #[BodyParameter('fee_due_days', 'Days until an invoice of the membership fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
     #[BodyParameter('joining_fee_due_days', 'Days until the invoice of the joining fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
+    #[BodyParameter('nonpayment_end_days', 'Package 18: the membership ends this many days after the last reminder of an unpaid invoice of its fee (1–365; always after approval, automation membership_nonpayment); null or 0: off (default). Only for open-ended types with a membership fee.', type: 'integer')]
     public function store(Request $request): JsonResponse
     {
         $this->scope('people:write');
@@ -65,7 +66,8 @@ class MembershipTypesController extends ApiController
      * type has memberships) and the text of the consent for the duration of an event (consent_text). Package 17: the interval of
      * the fee (fee_interval: month, quarter, half_year, year), when its invoices are made (fee_run: manual – only yearly –, start,
      * before with fee_run_days) and the days until the invoices of the fee and of the joining fee are due (fee_due_days,
-     * joining_fee_due_days; null = the setting of the invoices).
+     * joining_fee_due_days; null = the setting of the invoices). Package 18: the days after the last reminder until an unpaid fee
+     * ends the membership (nonpayment_end_days; null or 0 = off).
      */
     #[BodyParameter('name', 'Name of the type (unique).', required: false, type: 'string')]
     #[BodyParameter('pays_fee', 'Membership fee (shown as "Membership fee" in the admin interface): members of this type pay a fee – open-ended types one per calendar year.', type: 'boolean')]
@@ -84,6 +86,7 @@ class MembershipTypesController extends ApiController
     #[BodyParameter('fee_run_days', 'With fee_run before: how many days before the first day of the period (1–365).', type: 'integer')]
     #[BodyParameter('fee_due_days', 'Days until an invoice of the membership fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
     #[BodyParameter('joining_fee_due_days', 'Days until the invoice of the joining fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
+    #[BodyParameter('nonpayment_end_days', 'Package 18: the membership ends this many days after the last reminder of an unpaid invoice of its fee (1–365; always after approval, automation membership_nonpayment); null or 0: off (default). Only for open-ended types with a membership fee.', type: 'integer')]
     public function update(Request $request, string $type): JsonResponse
     {
         $this->scope('people:write');
@@ -113,6 +116,8 @@ class MembershipTypesController extends ApiController
             'fee_interval' => ['sometimes', Rule::in(MembershipType::INTERVALS)], 'fee_run' => ['sometimes', Rule::in(MembershipType::RUNS)],
             'fee_run_days' => ['sometimes', 'integer', 'min:1', 'max:365'],
             'fee_due_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'], 'joining_fee_due_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
+            // Package 18: days after the last reminder until an unpaid fee ends the membership (null or 0 = off)
+            'nonpayment_end_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
         ]);
         $data = $this->feeRun(is_array($data) ? $data : [], $model);
         // Review of package 17: the fee as an instalment of an event is a yearly fee – such a type stays yearly while the event runs.
@@ -177,6 +182,6 @@ class MembershipTypesController extends ApiController
             'first_year' => $t->first_year, 'first_year_from' => $t->first_year_from, 'first_year_percent' => $t->first_year_percent,
             'validity' => $t->validity, 'consent_text' => $t->consent_text, 'consent' => $t->validity === 'event' ? $t->consentText() : null,
             'fee_interval' => $t->fee_interval, 'fee_run' => $t->fee_run, 'fee_run_days' => $t->fee_run === 'before' ? $t->fee_run_days : null,
-            'fee_due_days' => $t->fee_due_days, 'joining_fee_due_days' => $t->joining_fee_due_days];
+            'fee_due_days' => $t->fee_due_days, 'joining_fee_due_days' => $t->joining_fee_due_days, 'nonpayment_end_days' => $t->nonpayment_end_days];
     }
 }

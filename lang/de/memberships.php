@@ -43,7 +43,7 @@ return [
         'notification' => '{1} Eine Person hat gleichzeitige Mitgliedschaften. Eine Person hat an jedem Tag nur eine Mitgliedschaft; Kasmin ändert nichts von selbst. Der Systemstatus listet die Person mit einem Link.|[2,*] :count Personen haben gleichzeitige Mitgliedschaften. Eine Person hat an jedem Tag nur eine Mitgliedschaft; Kasmin ändert nichts von selbst. Der Systemstatus listet sie mit einem Link.',
     ],
     // Package 17: interval of the fee, when its invoices are made, the joining fee with its own switch, days until due.
-    'membership_fee_hint' => 'Mitglieder dieser Art zahlen einen Beitrag: bei einer unbefristeten Art je Zeitraum (Intervall unten), bei einer Art für die Dauer einer Veranstaltung je Veranstaltung. Wer nicht zahlt, bleibt Mitglied: Kasmin erinnert und mahnt wie bei jeder Rechnung, beendet die Mitgliedschaft aber nicht von selbst. Beenden Sie sie dann von Hand – auf der Seite der Person unter Mitgliedschaften, für mehrere mit der Sammelaktion der Personenliste –, am besten zum Ende des letzten bezahlten Zeitraums.',
+    'membership_fee_hint' => 'Mitglieder dieser Art zahlen einen Beitrag: bei einer unbefristeten Art je Zeitraum (Intervall unten), bei einer Art für die Dauer einer Veranstaltung je Veranstaltung. Wer nicht zahlt, wird wie bei jeder Rechnung erinnert und gemahnt. Mit „Bei Nichtzahlung beenden nach“ schlägt Kasmin einige Tage nach der letzten Mahnung vor, die Mitgliedschaft zum Ende des letzten bezahlten Zeitraums zu beenden – immer erst nach Freigabe. Ohne diese Tage bleibt die Person Mitglied, bis Sie die Mitgliedschaft von Hand beenden (Seite der Person unter Mitgliedschaften, für mehrere die Sammelaktion der Personenliste).',
     'fee_section' => 'Mitgliedsbeitrag', 'fee' => 'Beitrag', 'days' => 'Tage',
     'fee_interval' => 'Beitragsintervall', 'fee_intervals' => ['month' => 'monatlich', 'quarter' => 'vierteljährlich', 'half_year' => 'halbjährlich', 'year' => 'jährlich'],
     'fee_interval_hint' => 'Der Beitrag gilt je Zeitraum; je Zeitraum gibt es eine eigene Rechnung. Die Zeiträume folgen dem Kalender: Quartale Jänner–März, April–Juni …, Halbjahre Jänner–Juni und Juli–Dezember.',
@@ -73,4 +73,16 @@ return [
     'fee_of_period' => 'Mitgliedsbeitrag :period',
     'fee_run_manual_yearly' => 'Von Hand geht nur beim jährlichen Intervall; kürzere Zeiträume verrechnet Kasmin selbst (start oder before).',
     'interval_event_instalment' => 'Der Beitrag dieser Art ist eine Rate der Veranstaltung :event – das geht nur mit einer jährlichen Art. Zuerst die Rate der Veranstaltung ändern oder für das kürzere Intervall eine neue Art anlegen.',
+    // Package 18: ending a membership whose fee is not paid.
+    'nonpayment_end_days' => 'Bei Nichtzahlung beenden nach', 'nonpayment_suffix' => 'Tagen nach der letzten Mahnung',
+    'nonpayment_hint' => 'Ist eine Beitragsrechnung so viele Tage nach der letzten Mahnung noch offen, schlägt die Automatisierung „Mitgliedschaften bei Nichtzahlung beenden“ vor, die Mitgliedschaft zum letzten Tag des letzten bezahlten Zeitraums zu beenden (jährlich 31.12., monatlich Monatsende; nie bezahlt: Tag vor Beginn). Spätere offene Beitragsrechnungen werden storniert, das Mitglied bzw. die Erziehungsberechtigten bekommen eine Mail. Nichts geschieht ohne Freigabe. Leer oder 0 = aus.',
+    'nonpayment' => [
+        'item' => ':name – :type',
+        'details' => 'Ende :date · Rechnung :invoice (:open) unbezahlt, letzte Mahnung bzw. Fälligkeit :since',
+        'cancels' => 'wird storniert: :numbers',
+        'others' => 'auf diesen Rechnungen auch: :names (deren Beitrag wird neu verrechnet)',
+        'reason' => 'Mitgliedschaft wegen Nichtzahlung beendet zum :date',
+        'summary_line' => ':name (:type) zum :date, storniert: :numbers',
+        'summary' => '{1} 1 Mitgliedschaft wegen Nichtzahlung beendet: :list|[2,*] :count Mitgliedschaften wegen Nichtzahlung beendet: :list',
+    ],
 ];

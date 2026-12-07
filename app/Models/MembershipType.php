@@ -21,6 +21,8 @@ use App\Support\Settings;
  * @property string $fee_run manual (only yearly: the run of a year is started by hand), start (on the first day of the period) or before (fee_run_days before it)
  * @property int $fee_run_days with fee_run before: how many days before the first day of the period the invoices are made
  * @property int|null $fee_due_days days until the invoice of the membership fee is due (package 17); null: the setting of the invoices
+ * @property int|null $nonpayment_end_days package 18: the membership ends this many days after the last reminder of an unpaid fee
+ *                                         invoice (with approval, NonPayment); null = off
  * @property string $first_year_from MM-DD, for cutoff
  * @property int $first_year_percent share for cutoff
  * @property string $validity the duration: year (open-ended, a fee per calendar year in the yearly run) or event (the duration of an event, V3)
@@ -69,6 +71,12 @@ class MembershipType extends BaseModel
             if ($type->fee_run !== 'before') {
                 $type->fee_run_days = 0;
             }
+            // Package 18: ending on non-payment needs an open-ended type with a membership fee; 0 and empty both mean off. Only
+            // touched when set: a type saved before the column exists (older migrations) does not name it.
+            $days = $type->getAttributes()['nonpayment_end_days'] ?? null;
+            if ($days !== null && ($type->validity === 'event' || ! (bool) $type->getAttribute('pays_fee') || ! is_numeric($days) || (int) $days <= 0)) {
+                $type->setAttribute('nonpayment_end_days', null);
+            }
         });
     }
 
@@ -91,7 +99,7 @@ class MembershipType extends BaseModel
     protected function casts(): array
     {
         return ['name' => OneText::class, 'pays_fee' => 'boolean', 'joining_fee_cents' => 'integer', 'joining_fee_installments' => 'integer', 'first_year_percent' => 'integer',
-            'fee_run_days' => 'integer', 'fee_due_days' => 'integer', 'joining_fee_due_days' => 'integer'];
+            'fee_run_days' => 'integer', 'fee_due_days' => 'integer', 'joining_fee_due_days' => 'integer', 'nonpayment_end_days' => 'integer'];
     }
 
     /** Package 17: days until an invoice of the membership fee is due – of the type, else the setting of the invoices. */

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_membership_type')]
-#[Description('Changes the name, whether the type pays a fee, the yearly fee, the income account and cost centre the fee is booked on, the joining fee, the fee of the year of joining, the fee interval with when its invoices are made and the payment terms, its duration (year: open-ended; event: for the duration of an event) and the text of the consent of a membership type.')]
+#[Description('Changes the name, whether the type pays a fee, the yearly fee, the income account and cost centre the fee is booked on, the joining fee, the fee of the year of joining, the fee interval with when its invoices are made and the payment terms, after how many days an unpaid fee ends the membership, its duration (year: open-ended; event: for the duration of an event) and the text of the consent of a membership type.')]
 class UpdateMembershipType extends ApiTool
 {
     public const ENDPOINT = ['PATCH', '/membership-types/{type}'];
@@ -49,6 +49,7 @@ class UpdateMembershipType extends ApiTool
             'fee_run_days' => $schema->integer()->description('for fee_run before: days before the first day of the period (1–365)'),
             'fee_due_days' => $schema->integer()->description('days until an invoice of the membership fee is due (0–365); left out: unchanged (an empty value cannot be sent here; REST null = the setting of the invoices)'),
             'joining_fee_due_days' => $schema->integer()->description('days until the invoice of the joining fee is due (0–365); left out: unchanged (an empty value cannot be sent here; REST null = the setting of the invoices)'),
+            'nonpayment_end_days' => $schema->integer()->description('package 18: the membership ends this many days after the last reminder of an unpaid invoice of its fee, always after approval (automation membership_nonpayment); 1–365, 0 = off; left out: unchanged'),
         ];
     }
 }

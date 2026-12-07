@@ -41,6 +41,8 @@ class MembershipOverlaps
             ->join('memberships as b', fn ($join) => $join->on('a.person_id', '=', 'b.person_id')->on('a.id', '<', 'b.id'))
             // DATE(): SQLite keeps "2020-01-01" and "2020-01-01 00:00:00" side by side; MariaDB/MySQL have real dates.
             ->whereRaw(Tables::sql("DATE({a.starts_on}) <= COALESCE(DATE({b.ends_on}), '9999-12-31') AND DATE({b.starts_on}) <= COALESCE(DATE({a.ends_on}), '9999-12-31')"))
+            // Package 18: a membership that ended on the day before its first day (never paid) runs on no day.
+            ->whereRaw(Tables::sql("COALESCE(DATE({a.ends_on}), '9999-12-31') >= DATE({a.starts_on}) AND COALESCE(DATE({b.ends_on}), '9999-12-31') >= DATE({b.starts_on})"))
             ->distinct()->orderBy('a.person_id')->pluck('a.person_id')->map(fn ($id) => (int) $id)->unique()->all());
     }
 
@@ -78,7 +80,7 @@ class MembershipOverlaps
         $end = fn (Membership $m) => $m->getAttribute('ends_on')?->toDateString() ?? '9999-12-31';
         $start = fn (Membership $m) => (string) $m->getAttribute('starts_on')?->toDateString();
 
-        return $start($a) <= $end($b) && $start($b) <= $end($a);
+        return $start($a) <= $end($b) && $start($b) <= $end($a) && $start($a) <= $end($a) && $start($b) <= $end($b);
     }
 
     /** "Member 01.01.2020 – open" for the list. */

@@ -96,6 +96,12 @@ class AutomationDefaults
                 'description' => ['de' => 'Erstellt und versendet die Rechnung über die Beitrittsgebühr sofort, wenn jemand Mitglied wird (bei Raten die erste Rate).', 'en' => 'Creates and sends the invoice of the joining fee at once when somebody becomes a member (with instalments the first one).'],
                 'action' => 'joining_fee_invoices', 'config' => ['send' => true], 'trigger' => 'on_membership_added', 'mode' => 'automatic', 'active' => true,
             ],
+            // Package 18: memberships whose fee is not paid end some days after the last reminder – always after approval.
+            'membership_nonpayment' => [
+                'name' => ['de' => 'Mitgliedschaften bei Nichtzahlung beenden', 'en' => 'End memberships on non-payment'],
+                'description' => ['de' => 'Schlägt vor, Mitgliedschaften zu beenden, deren Beitragsrechnung einige Tage nach der letzten Mahnung noch offen ist (Tage je Mitgliedsart): zum Ende des letzten bezahlten Zeitraums, spätere offene Beitragsrechnungen werden storniert. Immer nach Freigabe; Mail an das Mitglied bzw. die Erziehungsberechtigten, Zusammenfassung an die Administrator:innen.', 'en' => 'Proposes to end memberships whose fee invoice is still open some days after the last reminder (days per membership type): at the end of the last period paid; later open fee invoices are cancelled. Always after approval; a mail to the member or its legal guardians, a summary to the administrators.'],
+                'action' => 'membership_nonpayment', 'trigger' => 'daily', 'trigger_config' => ['time' => '09:45'], 'mode' => 'confirm', 'active' => true,
+            ],
             'safety_sheet_reminders' => [
                 'name' => ['de' => 'Erinnerungen Sicherheitsblatt', 'en' => 'Safety sheet reminders'],
                 'description' => ['de' => 'Erinnert Familien mit fehlendem oder unbestätigtem Sicherheitsblatt alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.', 'en' => 'Reminds families with a missing or unconfirmed safety sheet every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.'],

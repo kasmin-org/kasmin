@@ -9,7 +9,7 @@
  * configuration (.env) and then hands over to the Kasmin web installer.
  *
  * CLI (also used by CI):
- *   php kasmin-setup.php --target=/path/to/kasmin [--release=v0.1.0 | --branch=develop | --source=file.zip [--sha256=file|hash]
+ *   php kasmin-setup.php --target=/path/to/kasmin [--release=v0.1.0 | --branch=<branch> | --source=file.zip [--sha256=file|hash]
  *       [--signature=file.zip.minisig]] [--allow-unsigned]
  *       --db-host=127.0.0.1 --db-port=3306 --db-name=kasmin --db-user=kasmin --db-password=secret
  *       [--db-driver=mariadb|mysql] [--app-url=https://example.org]
@@ -440,7 +440,7 @@ function ks_sodium_available(): bool
 /**
  * Package 10: whether the release $tag may be installed without a signature after the warning (--allow-unsigned, the box in the
  * form): a release older than KASMIN_SIGNED_SINCE – it was published before the releases were signed – and (97B) a
- * development build (dev-develop) or a pre-release (v1.3.0-rc.1): only stable releases are signed, the others are for tests.
+ * development build (dev-<branch>) or a pre-release (v1.3.0-rc.1): only stable releases are signed, the others are for tests.
  * A stable release from KASMIN_SIGNED_SINCE on without a signature is never installed: its signature may have been removed.
  */
 function ks_unsigned_allowed(string $tag): bool
@@ -2141,10 +2141,14 @@ $checks = ks_requirements($target);
                     <small><?= $t('Datei kasmin-setup-code.php in diesem Ordner, per FTP(S) lesen. Geben Sie auch die Passwörter unten erneut ein.', 'File kasmin-setup-code.php in this folder, read via FTP(S). Please enter the passwords below again as well.') ?></small>
                 </div>
             <?php } ?>
+            <?php // Test review (December 2026): develop no longer gets a development build (dev-develop), so the development mode is
+            // offered only while GitHub lists one (or it is switched on) – an empty list of branches would only confuse.
+            if ($development || ($githubReleases !== null && ks_release_list(true, null, $githubReleases) !== [])) { ?>
             <div class="row" style="margin-top:1rem">
                 <input type="checkbox" id="dev" name="development" value="1" <?= $development ? 'checked' : '' ?> onchange="location.search='?development='+(this.checked?1:'')">
                 <label for="dev" style="margin:0"><?= $t('Entwicklungsmodus (Branch statt Release – nicht für den Echtbetrieb)', 'Development mode (branch instead of release – not for production)') ?></label>
             </div>
+            <?php } ?>
 
             <label><?= $development ? $t('Branch', 'Branch') : $t('Version', 'Version') ?></label>
             <select name="release" <?= $releases === [] ? '' : 'required' ?>>

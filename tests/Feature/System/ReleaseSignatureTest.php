@@ -297,7 +297,7 @@ class ReleaseSignatureTest extends TestCase
         // The job without the key takes the others.
         $unsigned = $checkOf('publish-unsigned');
         $this->assertTrue($unsigned($pre), 'a pre-release');
-        $this->assertTrue($unsigned($develop), 'the development release');
+        $this->assertFalse($unsigned($develop), 'no development release of develop any more (test review, December 2026)');
         $this->assertFalse($unsigned($tag), 'a stable release is never published unsigned');
         $this->assertFalse($unsigned(['TAG' => 'v1.2.0'] + $pre), 'the name of a stable release');
         $this->assertFalse($unsigned(['GITHUB_REF' => 'refs/heads/feature', 'GITHUB_REF_NAME' => 'feature', 'TAG' => 'dev-feature'] + $develop), 'another branch');

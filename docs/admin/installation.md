@@ -67,8 +67,9 @@ kasmin/        ← 3. Kasmin is in the same folder
    database on the web server itself or in the internal network of your hoster (`localhost` and the like) no access code is
    needed. Later, or with a database somewhere else, the script asks for an access code from a file on your web space and
    says why – see [Common installation problems](installation-problems.md#the-access-code-when-the-script-asks-for-it).
-5. Choose a version (the latest 10 releases are listed with date and changelog) – or, for testing only, tick
-   *development mode* and choose the development release of a branch (since 0.47 only `develop` has one). Without the access
+5. Choose a version (the latest 10 releases are listed with date and changelog). The box *development mode* (a development
+   build of a branch, for testing only) appears only while the project publishes such a build – since the test review of
+   December 2026 it publishes none (`develop` is tried out on a demo instance instead). Without the access
    code (in the 60 minutes after the upload) the page shows *Newest version* at first: it loads the list from GitHub only once
    the database has answered (see [below](#the-release-list-and-the-limit-of-github)); after that the list is there.
 6. Enter the database data. The script checks the database (InnoDB, **MariaDB 10.11 or MySQL 8.4** or newer), downloads
@@ -430,8 +431,8 @@ disclaimer on the system page (*About Kasmin*).
 The set-up script takes the mail server with the same options plus `--admin-email` (the address of the test mail) and
 writes it to `.env` for `/install` and `kasmin:install` (both take it from there).
 
-`php kasmin-setup.php --list` shows the releases, `--list-branches` the development builds, `--release=v0.1.0` or
-`--branch=develop` chooses one, `--source=file.zip` installs a local package (used by the CI tests). A local package needs
+`php kasmin-setup.php --list` shows the releases, `--list-branches` the development builds (none at the moment),
+`--release=v0.1.0` or `--branch=<branch>` chooses one, `--source=file.zip` installs a local package (used by the CI tests). A local package needs
 its checksum: the file `file.zip.sha256` next to it, or `--sha256=` with a file, an `https://` address or the checksum
 itself (64 hexadecimal characters) – without one the script refuses it. The output ends with the address of `/install`
 with its [one-time token](#the-one-time-token-of-install); `kasmin:install` on the command line needs no token.
@@ -451,9 +452,9 @@ packages](upgrading.md#signature-of-the-packages).
   when you tick *Install a version without a signature anyway*; on the command line `--allow-unsigned`. A newer stable
   release without a signature is never installed – its signature may have been removed.
 - **Development builds and pre-releases are not signed** (97B, since 0.65): only stable releases (`v1.2.0`, from `main`) are.
-  The development release of `develop` (*development mode*, `--branch=develop`) and pre-releases (`v1.3.0-rc.1`) are for tests;
-  the script installs the development release only with the same box or `--allow-unsigned`, after a warning – checked by the
-  checksum only. Pre-releases are not in its list at all (only tags `vX.Y.Z` are, also when a release on GitHub lacks the
+  A development build (*development mode*, `--branch=<branch>`; none is published since the test review of December 2026,
+  before that `dev-develop`) and pre-releases (`v1.3.0-rc.1`) are for tests; the script installs a development build only
+  with the same box or `--allow-unsigned`, after a warning – checked by the checksum only. Pre-releases are not in its list at all (only tags `vX.Y.Z` are, also when a release on GitHub lacks the
   pre-release flag); to test one, download its ZIP and `.sha256` and install it as a local package with
   `--source=… --allow-unsigned`. Why: they contain code that no pull request to `main` tested yet, and a signature would vouch
   for it as for a release. Never use them for the data of your organisation.
@@ -461,7 +462,7 @@ packages](upgrading.md#signature-of-the-packages).
   ```text
   version chosen            signed   without the box / --allow-unsigned   with it
   v1.2.0 (stable)           yes      installed after checking the signature   the same (the signature is still checked)
-  dev-develop               no       refused: "The package has no signature"   installed, warning, checksum only
+  dev-<branch>              no       refused: "The package has no signature"   installed, warning, checksum only
   v1.3.0-rc.1               no       not in the list ("Release not found")     only as a local package (--source)
   ```
 

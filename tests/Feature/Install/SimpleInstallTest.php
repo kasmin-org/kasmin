@@ -455,6 +455,8 @@ class SimpleInstallTest extends TestCase
             $this->assertStringContainsString('data-releases-after-database', $page);
             $this->assertStringContainsString('name="db_host"', $page);
             $this->assertStringNotContainsString('GitHub is not reachable', $page);
+            // Test review (December 2026): no development mode while GitHub lists no development build (there is none since dev-develop).
+            $this->assertStringNotContainsString('name="development"', $page);
             $cookie = '';
             foreach ($headers as $header) {
                 if (preg_match('/^Set-Cookie:\s*(kasmin_setup=[^;]+)/i', $header, $m) === 1) {

@@ -72,8 +72,10 @@ kasmin/        ← 3. Kasmin liegt im selben Ordner
    Zugangscode nötig. Später, oder mit einer Datenbank anderswo, fragt das Skript nach einem Zugangscode aus einer Datei auf
    Ihrem Webspace und sagt, warum – siehe
    [Typische Probleme bei der Installation](installation-problems.md#der-zugangscode-wann-das-skript-danach-fragt).
-5. Wählen Sie eine Version (die letzten 10 Versionen werden mit Datum und Änderungen angeführt) – oder, nur zum Testen, haken
-   Sie den *Entwicklungsmodus* an und wählen Sie die Entwicklungsversion eines Branches (seit 0.47 hat nur `develop` eine).
+5. Wählen Sie eine Version (die letzten 10 Versionen werden mit Datum und Änderungen angeführt). Das Kästchen
+   *Entwicklungsmodus* (ein Entwicklungs-Build eines Branches, nur zum Testen) erscheint nur, solange das Projekt einen solchen
+   Build veröffentlicht – seit dem Test-Review im Dezember 2026 veröffentlicht es keinen (`develop` wird stattdessen auf einer
+   Demo-Instanz ausprobiert).
    Ohne Zugangscode (in den 60 Minuten nach dem Hochladen) zeigt die Seite zuerst *Neueste Version*: Die Liste lädt sie erst
    von GitHub, wenn die Datenbank geantwortet hat (siehe [unten](#die-release-liste-und-das-limit-von-github)); danach ist die
    Liste da.
@@ -447,8 +449,8 @@ Administratorin oder ein Administrator bestätigt den Haftungsausschluss auf der
 Das Setup-Skript nimmt den Mailserver mit denselben Optionen und `--admin-email` (die Adresse der Testmail) und schreibt ihn
 für `/install` und `kasmin:install` in `.env` (beide übernehmen ihn von dort).
 
-`php kasmin-setup.php --list` zeigt die Versionen, `--list-branches` die Entwicklungs-Builds, `--release=v0.1.0` oder
-`--branch=develop` wählt eine aus, `--source=file.zip` installiert ein lokales Paket (das verwenden die CI-Tests). Ein
+`php kasmin-setup.php --list` zeigt die Versionen, `--list-branches` die Entwicklungs-Builds (derzeit keine),
+`--release=v0.1.0` oder `--branch=<branch>` wählt eine aus, `--source=file.zip` installiert ein lokales Paket (das verwenden die CI-Tests). Ein
 lokales Paket braucht seine Prüfsumme: die Datei `file.zip.sha256` daneben oder `--sha256=` mit einer Datei, einer
 `https://`-Adresse oder der Prüfsumme selbst (64 Hexadezimalzeichen) – ohne sie lehnt das Skript es ab. Die Ausgabe endet
 mit der Adresse von `/install` samt [Einmal-Token](#das-einmal-token-von-install); `kasmin:install` auf der Kommandozeile
@@ -471,9 +473,9 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](up
   Kommandozeile `--allow-unsigned`. Ein neueres stabiles Release ohne Signatur wird nie installiert – seine Signatur könnte
   entfernt worden sein.
 - **Entwicklungs-Builds und Vorabversionen sind nicht signiert** (97B, ab 0.65): Nur stabile Releases (`v1.2.0`, von `main`)
-  sind es. Das Entwicklungs-Release von `develop` (*Entwicklungsmodus*, `--branch=develop`) und Vorabversionen (`v1.3.0-rc.1`)
-  sind für Tests; das Skript installiert das Entwicklungs-Release nur mit demselben Kästchen oder `--allow-unsigned`, nach einer
-  Warnung – nur mit der Prüfsumme geprüft. Vorabversionen stehen gar nicht in seiner Liste (nur Tags `vX.Y.Z`, auch wenn einem
+  sind es. Ein Entwicklungs-Build (*Entwicklungsmodus*, `--branch=<branch>`; seit dem Test-Review im Dezember 2026 wird keiner
+  veröffentlicht, davor `dev-develop`) und Vorabversionen (`v1.3.0-rc.1`) sind für Tests; das Skript installiert einen
+  Entwicklungs-Build nur mit demselben Kästchen oder `--allow-unsigned`, nach einer Warnung – nur mit der Prüfsumme geprüft. Vorabversionen stehen gar nicht in seiner Liste (nur Tags `vX.Y.Z`, auch wenn einem
   Release auf GitHub die Markierung als Vorabversion fehlt); zum Testen laden Sie ZIP und `.sha256` herunter und installieren
   sie als lokales Paket mit `--source=… --allow-unsigned`. Warum: Sie enthalten Code, den noch kein Pull Request auf `main` getestet hat, und eine Signatur würde
   für ihn bürgen wie für ein Release. Verwenden Sie sie nie für die Daten Ihrer Organisation.
@@ -481,7 +483,7 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](up
   ```text
   gewählte Version          signiert  ohne Kästchen / --allow-unsigned          mit
   v1.2.0 (stabil)           ja        nach Prüfung der Signatur installiert     ebenso (die Signatur wird weiter geprüft)
-  dev-develop               nein      abgelehnt: „Das Paket hat keine Signatur“ installiert, Warnung, nur Prüfsumme
+  dev-<branch>              nein      abgelehnt: „Das Paket hat keine Signatur“ installiert, Warnung, nur Prüfsumme
   v1.3.0-rc.1               nein      nicht in der Liste („Release not found“)  nur als lokales Paket (--source)
   ```
 

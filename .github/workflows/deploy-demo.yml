@@ -10,18 +10,31 @@ name: Deploy demo instances
 # an instance or to change its .env.
 #
 # If this job fails, the demos still follow by themselves: their automatic update is set to one day after a release.
-# Runs on demand and when "Release packages" has finished successfully for a pushed stable tag vX.Y.Z (0.47: that
-# workflow runs for tags and for develop; a run for develop, the development release "dev-develop", and a pre-release
-# tag are skipped by the condition of the first job). Requires valid HTTPS on the target – no unencrypted fallback.
+# Runs on demand and when "Release packages" has finished successfully for a pushed stable tag vX.Y.Z (a pre-release
+# tag is skipped by the condition of the first job). Requires valid HTTPS on the target – no unencrypted fallback.
+#
+# demo-dev (test review, December 2026; replaces the development release "dev-develop"): when the CI of a push to develop
+# has passed, the jobs dev-package and dev-deploy build a package of that commit and upload it to the instance demo-dev by
+# FTPS, then let it set up its demo data (only when empty) and upgrade its database. Nothing happens until a maintainer
+# has set it up: the repository variable DEMO_DEV_HOST (e.g. demo-dev.kasmin.org; DEMO_DEV_LOCALE de or en, default de)
+# and the secrets of the environment demo-dev (the names of demo-de and demo-en: APP_KEY, DB_DATABASE, DB_USERNAME,
+# DB_PASSWORD, MAIL_HOST, MAIL_USERNAME, MAIL_PASSWORD, HOOK_TOKEN, FTP_SERVER, FTP_USERNAME, FTP_PASSWORD). Without the
+# variable the run only notes that demo-dev is not set up; with the variable but without a secret, dev-deploy names the
+# missing secrets and uploads nothing. See docs/development/ci.md.
 
 on:
   workflow_run:
-    workflows: ["Release packages"]
+    workflows: ["Release packages", "CI"]
     types: [completed]
   workflow_dispatch:
     inputs:
+      target:
+        description: "releases = the latest release to demo-de and demo-en; demo-dev = the newest commit of develop to demo-dev"
+        type: choice
+        options: [releases, demo-dev]
+        default: releases
       method:
-        description: "self = the demos update themselves (FTP only where that is not possible); ftp = upload the files"
+        description: "releases only: self = the demos update themselves (FTP only where that is not possible); ftp = upload the files"
         type: choice
         options: [self, ftp]
         default: self
@@ -36,8 +49,10 @@ jobs:
     # Only a pushed stable tag: workflow_run matches the workflow by its name, so a run of the same name from a pull request
     # (a fork can add one) or a manual run on a branch called "v…" must not start a deployment; a pre-release tag
     # (v1.0.0-rc.1) is no new latest release.
+    # The CI of a tag finishes as well: only "Release packages" deploys a release.
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success'
+      ${{ (github.event_name == 'workflow_dispatch' && inputs.target != 'demo-dev') || (github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.name == 'Release packages'
       && github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v')
       && !contains(github.event.workflow_run.head_branch, '-')) }}
     outputs:
@@ -207,3 +222,212 @@ jobs:
           done
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "https://${HOST}/mcp")
           [ "$code" = 401 ] || { echo "::error::MCP endpoint answered ${code} instead of 401"; exit 1; }
+
+  # demo-dev: the newest commit of develop after its CI passed (see the top of this file).
+  dev-check:
+    name: demo-dev set up?
+    # Only a push to develop in this repository whose CI passed (a pull request, a fork and the CI of a tag never come here),
+    # or a manual run with target demo-dev.
+    if: >-
+      ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'demo-dev') || (github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'develop' && github.event.workflow_run.head_repository.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - name: Which commit, and is demo-dev set up
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOST: ${{ vars.DEMO_DEV_HOST }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "::notice::demo-dev is not set up (repository variable DEMO_DEV_HOST is missing): nothing deployed."
+            echo "ready=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          [[ "$HOST" =~ ^[a-z0-9][a-z0-9.-]*\.[a-z]+$ ]] || { echo "::error::DEMO_DEV_HOST '${HOST}' is no host name."; exit 1; }
+          head=$(gh api "repos/${GITHUB_REPOSITORY}/commits/develop" --jq .sha)
+          sha="${RUN_SHA:-$head}"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Unexpected commit '${sha}'."; exit 1; }
+          # A newer push to develop has a CI run of its own, which deploys that commit.
+          if [ "$sha" != "$head" ]; then
+            echo "::notice::develop moved on from ${sha::7} to ${head::7}: the CI of the newer commit deploys it."
+            echo "ready=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          { echo "ready=true"; echo "sha=${sha}"; } >> "$GITHUB_OUTPUT"
+
+  dev-package:
+    name: Package of develop for demo-dev
+    # Builds with third-party code (Composer, npm, Vite, artisan): no environment, no secret, no write access – as the job
+    # "package" of release.yml. The package is not signed and never published as a release.
+    needs: dev-check
+    if: ${{ needs.dev-check.outputs.ready == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ needs.dev-check.outputs.sha }}" }
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath", coverage: none }
+      - uses: actions/setup-node@v6
+        with: { node-version: "24" }
+      # The version names the commit (X.Y.Z+develop.<commit>, as the development release "dev-develop" did): the system status
+      # and the API document of demo-dev show which commit runs, and no update of a release counts as newer.
+      - name: Build the package
+        id: build
+        env:
+          SHA: ${{ needs.dev-check.outputs.sha }}
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)+develop.${SHA::7}"
+          printf '%s\n' "$version" > VERSION
+          composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --no-scripts
+          npm ci --ignore-scripts --no-audit --no-fund && npm run build
+          rm -rf node_modules
+          php artisan filament:assets
+          test -s public/js/filament/filament/app.js -a -s public/js/filament/support/support.js
+          touch /tmp/spec.sqlite
+          DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite php artisan migrate --force -q
+          DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite php artisan scramble:export
+          mkdir -p /tmp/pkg
+          zip -qr /tmp/pkg/kasmin-demo-dev.zip . \
+            -x ".git/*" ".github/*" "tests/*" "docker/dev/*" "compose.dev.yaml" "playwright.config.ts" \
+               ".env" "database/*.sqlite" "storage/logs/*.log" "storage/framework/cache/data/[!.]*" \
+               "storage/framework/sessions/[!.]*" "storage/framework/views/*.php" "bootstrap/cache/*.php" "bootstrap/cache/release.txt"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with: { name: demo-dev-package, path: /tmp/pkg/kasmin-demo-dev.zip, if-no-files-found: error, retention-days: 1 }
+
+  dev-deploy:
+    name: Deploy develop to demo-dev
+    needs: [dev-check, dev-package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-demo-dev
+      cancel-in-progress: false
+    environment:
+      name: demo-dev
+      url: https://${{ vars.DEMO_DEV_HOST }}
+    env:
+      HOST: ${{ vars.DEMO_DEV_HOST }}
+      LOCALE: ${{ vars.DEMO_DEV_LOCALE == 'en' && 'en' || 'de' }}
+      VERSION: ${{ needs.dev-package.outputs.version }}
+    steps:
+      # Without every secret nothing is uploaded: the notice names the missing ones (their values never appear).
+      - name: Secrets of the environment demo-dev
+        id: secrets
+        env:
+          HAVE: >-
+            APP_KEY=${{ secrets.APP_KEY != '' }} DB_DATABASE=${{ secrets.DB_DATABASE != '' }} DB_USERNAME=${{ secrets.DB_USERNAME != '' }}
+            DB_PASSWORD=${{ secrets.DB_PASSWORD != '' }} MAIL_HOST=${{ secrets.MAIL_HOST != '' }} MAIL_USERNAME=${{ secrets.MAIL_USERNAME != '' }}
+            MAIL_PASSWORD=${{ secrets.MAIL_PASSWORD != '' }} HOOK_TOKEN=${{ secrets.HOOK_TOKEN != '' }} FTP_SERVER=${{ secrets.FTP_SERVER != '' }}
+            FTP_USERNAME=${{ secrets.FTP_USERNAME != '' }} FTP_PASSWORD=${{ secrets.FTP_PASSWORD != '' }}
+        run: |
+          missing=""
+          for pair in $HAVE; do [ "${pair#*=}" = true ] || missing="${missing} ${pair%%=*}"; done
+          if [ -n "$missing" ]; then
+            echo "::notice::demo-dev is not set up completely – secrets of the environment demo-dev missing:${missing}. Nothing deployed."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: ${{ steps.secrets.outputs.ok == 'true' }}
+        with: { name: demo-dev-package, path: /tmp/pkg }
+      - name: Unpack and write the configuration
+        if: ${{ steps.secrets.outputs.ok == 'true' }}
+        env:
+          APP_KEY: ${{ secrets.APP_KEY }}
+          DB_DATABASE: ${{ secrets.DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          MAIL_HOST: ${{ secrets.MAIL_HOST }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          HOOK_TOKEN: ${{ secrets.HOOK_TOKEN }}
+        run: |
+          mkdir -p /tmp/app && unzip -q /tmp/pkg/kasmin-demo-dev.zip -d /tmp/app
+          cat > /tmp/app/.env <<ENV
+          APP_NAME="Kasmin Demo (develop)"
+          APP_ENV=demo
+          APP_DEBUG=false
+          APP_URL=https://${HOST}
+          APP_LOCALE=${LOCALE}
+          APP_FALLBACK_LOCALE=en
+          APP_KEY=${APP_KEY}
+          LOG_CHANNEL=daily
+          LOG_LEVEL=warning
+          DB_CONNECTION=mysql
+          DB_HOST=localhost
+          DB_PORT=3306
+          DB_DATABASE=${DB_DATABASE}
+          DB_USERNAME=${DB_USERNAME}
+          DB_PASSWORD="${DB_PASSWORD}"
+          SESSION_DRIVER=database
+          SESSION_SECURE_COOKIE=true
+          CACHE_STORE=database
+          QUEUE_CONNECTION=database
+          MAIL_MAILER=smtp
+          MAIL_SCHEME=smtps
+          MAIL_HOST=${MAIL_HOST}
+          MAIL_PORT=465
+          MAIL_USERNAME=${MAIL_USERNAME}
+          MAIL_PASSWORD="${MAIL_PASSWORD}"
+          MAIL_FROM_ADDRESS=demo@demo.kasmin.org
+          MAIL_FROM_NAME="Kasmin Demo (develop)"
+          KASMIN_HOOK_TOKEN=${HOOK_TOKEN}
+          KASMIN_DEMO_LOCALE=${LOCALE}
+          KASMIN_DEMO_ADMIN_EMAIL=admin@demo.kasmin.org
+          KASMIN_DEMO_EMAIL_DOMAIN=demo.kasmin.org
+          ENV
+          sed -i 's/^ *//' /tmp/app/.env
+      # As the FTP fallback of the release demos above: the maintenance page first, then the files, then the program folders
+      # made equal to the package (storage/, .env, public/ and bootstrap/cache are never cleaned), the page taken away last.
+      - name: Upload via FTPS (lftp mirror, TLS enforced, certificate checked)
+        if: ${{ steps.secrets.outputs.ok == 'true' }}
+        env:
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+        run: |
+          sudo apt-get install -y -qq lftp >/dev/null
+          cp /tmp/app/resources/maintenance/updating.php /tmp/maintenance.php
+          lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "
+            set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate yes;
+            set net:max-retries 5; set net:reconnect-interval-base 5; set net:timeout 30;
+            mkdir -p -f storage/framework; put /tmp/maintenance.php -o storage/framework/maintenance.php;
+            mirror -R --parallel=4 --only-newer --no-perms \
+              --exclude-glob .git* --exclude storage/logs/ --exclude storage/framework/sessions/ \
+              --exclude storage/framework/cache/data/ --exclude storage/app/backups/ /tmp/app/ ./;
+            mirror -R --delete --parallel=4 --only-newer --no-perms /tmp/app/app/ ./app/;
+            mirror -R --delete --parallel=4 --only-newer --no-perms /tmp/app/config/ ./config/;
+            mirror -R --delete --parallel=4 --only-newer --no-perms /tmp/app/database/ ./database/;
+            mirror -R --delete --parallel=4 --only-newer --no-perms /tmp/app/lang/ ./lang/;
+            mirror -R --delete --parallel=4 --only-newer --no-perms /tmp/app/resources/ ./resources/;
+            mirror -R --delete --parallel=4 --only-newer --no-perms /tmp/app/routes/ ./routes/;
+            mirror -R --delete --parallel=4 --only-newer --no-perms /tmp/app/vendor/ ./vendor/;
+            rm -f bootstrap/cache/packages.php bootstrap/cache/services.php;
+            rm -f storage/framework/maintenance.php;
+            quit"
+      - name: Demo set-up (only if empty), upgrade and check that develop runs
+        if: ${{ steps.secrets.outputs.ok == 'true' }}
+        env:
+          HOOK_TOKEN: ${{ secrets.HOOK_TOKEN }}
+        run: |
+          for _ in $(seq 1 20); do curl -sf -o /dev/null "https://${HOST}/up" && break; sleep 15; done
+          curl -sf -o /dev/null "https://${HOST}/up" || { echo "::error::https://${HOST} is not reachable with a valid certificate."; exit 1; }
+          curl -sf -X POST -H "Authorization: Bearer ${HOOK_TOKEN}" "https://${HOST}/system/hooks/demo"; echo
+          curl -sf -X POST -H "Authorization: Bearer ${HOOK_TOKEN}" "https://${HOST}/system/hooks/upgrade"; echo
+          doc=$(curl -sf "https://${HOST}/docs/api.json" | jq -r '.info.version')
+          echo "API document: ${doc}"
+          case "$doc" in *"Kasmin ${VERSION})"*) ;; *) echo "::error::${HOST} does not run ${VERSION}"; exit 1;; esac
+          curl -sf -o /dev/null "https://${HOST}/js/filament/filament/app.js" || { echo "::error::assets of the admin interface are missing"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "https://${HOST}/mcp")
+          [ "$code" = 401 ] || { echo "::error::MCP endpoint answered ${code} instead of 401"; exit 1; }
+          echo "demo-dev (https://${HOST}) runs ${VERSION}." >> "$GITHUB_STEP_SUMMARY"

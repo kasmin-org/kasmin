@@ -18,9 +18,11 @@ Before 1.0.0 (`0.y.z`), MINOR releases may contain breaking changes; they are li
 - Each tag produces a Docker image (`MAJOR.MINOR.PATCH`, `MAJOR.MINOR`, `latest` for the newest release, and `MAJOR`
   from 1.0 – a tag `0` would mean nothing before 1.0) and an installable ZIP with checksum. The ZIP and the set-up script
   of a stable release are signed with minisign, the image with cosign ([Signing releases](signing.md)).
-- Every push to `develop` produces the installable **development release** `dev-develop` (a pre-release that is
-  replaced on every push; the installer offers it in *development mode*). No other branch gets a package. Development
-  releases and pre-releases are **not signed** (since 0.65): the set-up script installs them only with `--allow-unsigned`.
+- No branch gets an installable package (since the test review of December 2026; until then every push to `develop`
+  replaced the development release `dev-develop`). `develop` is tried out on the instance **demo-dev** instead: after the CI
+  of a push to `develop` passed, *Deploy demo instances* uploads a package of that commit there
+  ([CI](ci.md#demo-dev-the-newest-commit-of-develop)). Pre-releases (`vX.Y.Z-rc.1`) are **not signed** (since 0.65): the
+  set-up script installs them only with `--allow-unsigned`.
 - The documentation in `docs/` belongs to the release it was tagged with.
 - Small releases with one topic: every new feature is a MINOR release, fixes are PATCH releases.
 
@@ -64,11 +66,11 @@ ends in a pull request `main` → `develop` until `develop` is merged into `main
 
 ### From 1.0: feature → `develop` → development releases → `main`
 
-From 1.0 a change takes the slower, safer way: feature branch → pull request to `develop` → the installable development
-release `dev-develop` is tested in real installations → a release pull request `develop` → `main` → tag. `develop` then
-carries the next version with a `-dev` suffix again. The workflows already support this way (CI on `develop`,
-development release of `develop`); what changes at 1.0 is the target of the maintainers' pull requests and of
-Dependabot (`.github/dependabot.yml`), and the version on `develop` after a release.
+From 1.0 a change takes the slower, safer way: feature branch → pull request to `develop` → tested on demo-dev and in
+development releases (pre-release tags `vX.Y.Z-rc.N`, unsigned) → a release pull request `develop` → `main` → tag.
+`develop` then carries the next version with a `-dev` suffix again. The workflows already support this way (CI on
+`develop` with the nightly full run, demo-dev, pre-release tags); what changes at 1.0 is the target of the maintainers'
+pull requests and of Dependabot (`.github/dependabot.yml`), and the version on `develop` after a release.
 
 ## Database
 

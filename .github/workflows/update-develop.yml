@@ -5,7 +5,7 @@ name: Update develop after a release
 # brought up to the release, so that it carries the same VERSION as main and contributions start from the newest code:
 #
 #   develop is an ancestor of the tag  -> fast-forward develop to the tag (push with the GITHUB_TOKEN, which starts no
-#                                         other workflow; this job starts the development release "dev-develop" itself)
+#                                         other workflow)
 #   develop has commits of its own     -> a pull request main -> develop for a maintainer (or an existing one is
 #   (or the push is refused)              updated with a comment)
 #   develop already contains the tag   -> nothing to do
@@ -16,8 +16,8 @@ name: Update develop after a release
 # cannot be opened and the job fails). A pull request opened with the GITHUB_TOKEN starts no CI run; close and reopen it
 # to get one.
 #
-# Runs after "Release packages" has built a stable release (not for pre-release tags such as v1.0.0-rc.1, not for the
-# development release of develop) and on demand for the latest release.
+# Runs after "Release packages" has built a stable release (not for pre-release tags such as v1.0.0-rc.1) and on demand for
+# the latest release.
 
 on:
   workflow_run:
@@ -28,7 +28,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write
 
 concurrency:
   group: update-develop
@@ -94,7 +93,3 @@ jobs:
               exit 1
             }
           fi
-      # The push above starts no workflow (GITHUB_TOKEN), so the development release of develop is started here.
-      - name: Development release of develop
-        if: ${{ steps.sync.outputs.moved == 'true' }}
-        run: gh workflow run release.yml --ref develop

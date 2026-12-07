@@ -1,8 +1,9 @@
 # Signing releases
 
 Every **stable** release package (the ZIP that the set-up script and the self-update install, `vX.Y.Z` on `main`) and, since
-0.65, the set-up script of that release are signed with [minisign](https://jedisct1.github.io/minisign/) (Ed25519); the
-development release `dev-develop` and pre-releases (`vX.Y.Z-rc.1`) are not (97B, below). Every Docker image published from
+0.65, the set-up script of that release are signed with [minisign](https://jedisct1.github.io/minisign/) (Ed25519);
+pre-releases (`vX.Y.Z-rc.1`) are not (97B, below), and since the test review of December 2026 there is no development release
+`dev-develop` any more. Every Docker image published from
 `main`, `develop` or a release tag is signed with [cosign](https://docs.sigstore.dev/cosign/) (keyless, Sigstore). This page is for the maintainers: what is
 signed where, the one-time set-up, key rotation, and how to verify by hand. What administrators see: [Upgrading →
 Signature of the packages](../admin/upgrading.md#signature-of-the-packages) and
@@ -54,7 +55,7 @@ ref of the run                         job                 environment "release"
 -------------------------------------  ------------------  ----------------------  -------  ----------------------------
 tag v1.2.0 (stable, must be on main)   publish             yes (no approval click)  yes      yes
 tag v1.3.0-rc.1 (pre-release)          publish-unsigned    no                       no       only --source + --allow-unsigned
-push to develop (dev-develop)          publish-unsigned    no                       no       only with --allow-unsigned
+push to develop                        (no package since the test review, December 2026: develop goes to demo-dev)
 ```
 
 - Which job runs is decided by the **ref of the run** (`refs/tags/v…` without `-`), never by what the job *package* hands over.
@@ -65,11 +66,12 @@ push to develop (dev-develop)          publish-unsigned    no                   
 - **No approval click:** the environment *release* has no required reviewers; a stable tag is signed as soon as it is pushed.
   The protection is that only the merge commit of a pull request on `main` qualifies (`main` requires the pull request and its
   checks).
-- The job *publish-unsigned* has `contents: write` (it publishes and moves the tag `dev-develop`) but neither the environment nor
-  a secret, runs no dependency and publishes no `.minisig` – one in the artifact is ignored. Its release notes say that the
+- The job *publish-unsigned* has `contents: write` (it publishes the pre-release; until the test review it also moved the tag
+  `dev-develop`) but neither the environment nor a secret, runs no dependency and publishes no `.minisig` – one in the artifact is ignored. Its release notes say that the
   package is not signed.
-- The **set-up script** installs a development build only with `--allow-unsigned` (in the browser: the box *Install a version
-  without a signature anyway*), after a warning – `ks_unsigned_allowed()` / `ks_never_signed()`. Pre-releases are not in its
+- The **set-up script** installs a development build (`dev-<branch>`; none is published since the test review, and its
+  *development mode* is only offered while GitHub lists one) only with `--allow-unsigned` (in the browser: the box *Install a
+  version without a signature anyway*), after a warning – `ks_unsigned_allowed()` / `ks_never_signed()`. Pre-releases are not in its
   list (only tags `vX.Y.Z`, also when the pre-release flag of GitHub is missing – review before 0.65); a downloaded one is a
   local package (`--source`, `--allow-unsigned`). A stable
   release from `KASMIN_SIGNED_SINCE` on without a signature is still never installed. The **self-update** never offers
@@ -207,7 +209,8 @@ nothing can be verified.
 ## Docker images: cosign
 
 The job *Sign the Docker image* (`docker-sign`) of `ci.yml` signs every image that the job *Docker image* publishes from
-`main`, `develop` or a release tag (also in the weekly and the manual run), by its digest:
+`main`, `develop` (since the test review of December 2026 from the nightly run; a push to `develop` builds no image) or a
+release tag (also in the weekly and the manual run), by its digest:
 `cosign sign --yes ghcr.io/kasmin-org/kasmin@sha256:…`. The signature is **keyless**: cosign asks Sigstore's certificate
 authority (Fulcio) for a short-lived certificate for the OIDC token of the job (`permissions: id-token: write`), so the
 certificate names the workflow and the ref it ran for, and records the signature in the public transparency log (Rekor). There

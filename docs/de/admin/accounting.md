@@ -643,7 +643,7 @@ Menüs, die neueste Buchung zuerst:
 
 | Spalte | Was sie zeigt |
 |---|---|
-| **Herkunft** | ein Symbol dafür, woher die Buchung kommt (Tabelle unten); ein Klick öffnet den Beleg – die Rechnung, die Auslage, die Eingangsrechnung, die Anlage … Der Name steht im Tooltip und wird von Bildschirmlesern vorgelesen. |
+| **Herkunft** | ein Symbol dafür, woher die Buchung kommt (Tabelle unten); ein Klick öffnet den Beleg – die Rechnung, die Auslage, die Eingangsrechnung, die Anlage … Der Tooltip nennt das Ziel – *Rechnung „R-2027-0012“ öffnen* – und Bildschirmleser lesen denselben Text vor (Nachtrag N1, 183B); ohne Beleg nur die Herkunft, z. B. *Eingegeben*. |
 | **Nr.** | die Nummer der Buchung; die Nummern laufen über alle Jahre |
 | **Datum**, **Text**, **Belegnummer** | wie gebucht |
 | **Betrag** | die Summe der Buchung (die Summe der Soll-Seite) |

@@ -150,8 +150,9 @@ class JournalEntryResource extends Resource
             ->recordAction('lines')
             ->columns([
                 ExportableColumn::make('origin')->label(__('bookings.origin'))->state(fn (JournalEntry $record) => Origins::of($record))->html()
-                    ->formatStateUsing(fn (string $state) => new HtmlString(\Filament\Support\generate_icon_html(Origins::ICONS[$state] ?? 'heroicon-o-question-mark-circle', size: IconSize::Medium)?->toHtml()
-                        .'<span class="sr-only">'.e(Origins::label($state)).'</span>'))
+                    // Follow-up N1 (183B): the name read out is the text of the tooltip – "Open invoice R-2027-0012", not only "Invoice".
+                    ->formatStateUsing(fn (string $state, JournalEntry $record) => new HtmlString(\Filament\Support\generate_icon_html(Origins::ICONS[$state] ?? 'heroicon-o-question-mark-circle', size: IconSize::Medium)?->toHtml()
+                        .'<span class="sr-only">'.e(BookingLinks::document($record)['label'] ?? Origins::label($state)).'</span>'))
                     ->url(fn (JournalEntry $record) => BookingLinks::document($record)['url'] ?? null)
                     ->tooltip(fn (JournalEntry $record) => BookingLinks::document($record)['label'] ?? Origins::label(Origins::of($record)))
                     ->exportUsing(fn (JournalEntry $record) => Origins::label(Origins::of($record)))->toggleable(),

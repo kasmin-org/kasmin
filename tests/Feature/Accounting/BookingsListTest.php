@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Accounting;
 
+use App\Support\Accounting\ActivePeriod;
 use App\Filament\Pages\OpeningBalancePage;
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Filament\Support\BookingLinks;
@@ -59,7 +60,8 @@ class BookingsListTest extends TestCase
 
     private function login(Person $person): void
     {
-        $this->actingAs($person)->withSession(['two_factor_passed' => true]);
+        // N1 (180): 2026 is not closed, so it would be the standard; these tests work in 2027 as chosen in the menu.
+        $this->actingAs($person)->withSession(['two_factor_passed' => true, ActivePeriod::SESSION => Period::query()->where('name', '2027')->value('id')]);
     }
 
     /**
@@ -130,7 +132,7 @@ class BookingsListTest extends TestCase
 
         $this->login($this->treasurer);
         $this->get('/admin/journal-entries')->assertOk()
-            ->assertSeeHtml('href="'.url('/admin/invoices/'.$invoice->id).'"')->assertSeeHtml('<span class="sr-only">Invoice</span>')
+            ->assertSeeHtml('href="'.url('/admin/invoices/'.$invoice->id).'"')->assertSeeHtml('<span class="sr-only">Open Invoice “R-2027-0001”</span>') // N1 (183B): the tooltip as the name
             ->assertSeeHtml('href="'.e(url('/admin/fixed-assets').'?search=Tent').'"')->assertSeeHtml('<span class="sr-only">Typed in</span>');
         Livewire::test(ManageJournalEntries::class)->filterTable('origin', 'invoice')->assertCanSeeTableRecords([$fromInvoice])->assertCanNotSeeTableRecords([$typed, $purchase])
             ->filterTable('origin', 'asset')->assertCanSeeTableRecords([$purchase])->assertCanNotSeeTableRecords([$typed]);

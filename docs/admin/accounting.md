@@ -635,7 +635,7 @@ the newest booking first:
 
 | Column | What it shows |
 |---|---|
-| **Origin** | a symbol for where the booking comes from (table below); a click opens the document – the invoice, the expense claim, the supplier invoice, the fixed asset … The name is the tooltip and read out by screen readers. |
+| **Origin** | a symbol for where the booking comes from (table below); a click opens the document – the invoice, the expense claim, the supplier invoice, the fixed asset … The tooltip names the target – *Open Invoice “R-2027-0012”* – and screen readers read out the same text (follow-up N1, 183B); without a document only the origin, e.g. *Typed in*. |
 | **No.** | the number of the booking; numbers run over all years |
 | **Date**, **Text**, **Receipt** | as booked; *Receipt* is the receipt number |
 | **Amount** | the total of the booking (the sum of the debit side) |

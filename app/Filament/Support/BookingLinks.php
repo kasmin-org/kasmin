@@ -28,6 +28,7 @@ use App\Models\Refund;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Support\Accounting\Origins;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -43,11 +44,28 @@ final class BookingLinks
         if (! AccountingReportsPage::canAccess()) {
             return null;
         }
-        $period = Period::of($day);
+        $period = self::periodOf($day);
 
         return AccountingReportsPage::getUrl(['report' => 'ledger', 'account' => $account->id,
             'from' => ($period->starts_on ?? $day->copy()->startOfYear())->toDateString(),
             'to' => ($period->ends_on ?? $day->copy()->endOfYear())->toDateString()]);
+    }
+
+    /**
+     * The period of a day among all periods, read once per request: the list asks it for every account of every row, which
+     * was a query each (review of package 19b).
+     */
+    private static function periodOf(Carbon $day): ?Period
+    {
+        $date = $day->toDateString();
+
+        return self::periods()->first(fn (Period $p) => $p->starts_on->toDateString() <= $date && $p->ends_on->toDateString() >= $date);
+    }
+
+    /** @return Collection<int, Period> */
+    private static function periods(): Collection
+    {
+        return once(fn () => Period::query()->get());
     }
 
     /**

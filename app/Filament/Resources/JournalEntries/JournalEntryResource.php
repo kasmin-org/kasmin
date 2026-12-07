@@ -144,7 +144,7 @@ class JournalEntryResource extends Resource
         // Package 19b: the central list of the bookings – who booked what on which accounts, where it comes from, with links to the
         // ledgers and the documents; columns to choose, search, sort, export and print.
         return $table->defaultSort('number', 'desc')
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['lines.account', 'acquiredAsset'])
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['lines.account', 'acquiredAsset', 'reversal'])
                 ->with(['source' => fn (Relation $source) => $source instanceof MorphTo ? $source->morphWith([Advance::class => ['person'], SupplierPayment::class => ['invoice']]) : $source])
                 ->withSum('lines as total_cents', 'debit_cents'))
             ->recordAction('lines')
@@ -240,8 +240,9 @@ class JournalEntryResource extends Resource
 
         return $query->where(fn (Builder $q) => $q->where('text', 'like', $like)->orWhere('receipt', 'like', $like)
             ->when(ctype_digit($search), fn (Builder $n) => $n->orWhere('number', (int) $search))
+            // The accounts found first (a handful), not a search in the accounts for every line of every booking.
             ->orWhereHas('lines', fn (Builder $l) => $l->where('text', 'like', $like)
-                ->orWhereHas('account', fn (Builder $a) => $a->where('name', 'like', $like)->orWhere('number', 'like', $like))));
+                ->orWhereIn('account_id', Account::query()->select('id')->where(fn (Builder $a) => $a->where('name', 'like', $like)->orWhere('number', 'like', $like)))));
     }
 
     public static function getPages(): array

@@ -78,8 +78,11 @@ class Journal
      */
     public static function reversible(JournalEntry $entry): bool
     {
-        return in_array($entry->kind, self::REVERSIBLE, true) && $entry->source_type === null && $entry->reverses_id === null && ! $entry->reversal()->exists()
-            && self::assetOf($entry) === null;
+        // The list of the bookings loads the reversal and the asset with its rows (review of package 19b: two queries per row before);
+        // reverse() checks both again under its lock.
+        return in_array($entry->kind, self::REVERSIBLE, true) && $entry->source_type === null && $entry->reverses_id === null
+            && ! ($entry->relationLoaded('reversal') ? $entry->reversal !== null : $entry->reversal()->exists())
+            && ($entry->relationLoaded('acquiredAsset') ? $entry->acquiredAsset : self::assetOf($entry)) === null;
     }
 
     /**

@@ -531,6 +531,13 @@ The accounting in a new order: one list of bookings, a menu of ten sections with
 - The documentation names the new places in the menu on every page (e.g. *Accounting → Bank → Outgoing payments*).
 - `ListTools` (export and saved views of lists) has typed values, so its pages need no entries of the PHPStan baseline any more.
 
+### Fixed (review of package 19b)
+
+- **List of bookings: a fixed number of queries.** Every account of every row looked up its period for the link to the ledger, and
+  every typed-in booking asked for its reversal and its fixed asset – two to four queries per row. Now the
+  periods are read once per request and the reversal and the asset come with the rows; the search for account names no longer
+  searches the accounts once per line.
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -179,5 +180,37 @@ class BookingsListTest extends TestCase
         $this->login($auditor);
         Livewire::test(ManageJournalEntries::class)->assertActionHidden('book')->assertActionHidden('capture_expense')->assertActionVisible('print')
             ->assertActionVisible('export_csv');
+    }
+
+    /**
+     * Review of package 19b: the list asks the database as often for ten bookings as for six – before, every account of every row
+     * asked for its period (the link to the ledger), and every typed-in booking for its reversal and its fixed asset.
+     */
+    public function test_review_p19b_more_rows_ask_the_database_no_more_often(): void
+    {
+        $pair = function (int $i): void {
+            $invoice = Invoice::query()->create(['payer_name' => 'Payer '.$i, 'total_cents' => 500, 'number' => 'R-2027-'.$i, 'status' => 'issued', 'issued_on' => '2027-03-01']);
+            $this->book('2027-03-01', 'Invoice '.$i, [['account' => 'bank', 'debit' => 500], ['account' => 'donations', 'credit' => 500]], ['kind' => 'invoice', 'source' => $invoice]);
+            $this->book('2027-03-02', 'Shop '.$i, [['account' => 'Food', 'debit' => 300], ['account' => 'Material', 'debit' => 100], ['account' => 'cash', 'credit' => 400]]);
+        };
+        $queries = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get('/admin/journal-entries')->assertOk();
+            $count = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $count;
+        };
+        foreach (range(1, 3) as $i) {
+            $pair($i);
+        }
+        $this->login($this->treasurer);
+        $this->get('/admin/journal-entries')->assertOk(); // the first request of a session asks a few things once
+        $six = $queries();
+        foreach (range(4, 5) as $i) {
+            $pair($i);
+        }
+        $this->assertSame($six, $queries());
     }
 }

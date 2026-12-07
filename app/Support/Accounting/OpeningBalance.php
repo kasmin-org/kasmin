@@ -62,7 +62,7 @@ class OpeningBalance
             $sign = $group->type === 'asset' ? 1 : -1;
             foreach ($group->accounts as $account) {
                 if ($funds !== null && $account->id === $funds->id) {
-                    foreach ($this->funds() as $fund) {
+                    foreach ($this->funds($state['funds']) as $fund) {
                         $rows[] = ['key' => 'f'.$fund->id, 'account' => $account, 'fund' => $fund, 'side' => 'passive',
                             'cents' => -($state['funds'][$fund->id] ?? 0), 'automatic' => false, 'label' => $fund->name];
                     }
@@ -85,6 +85,11 @@ class OpeningBalance
     /**
      * What the opening would be with these values: the totals of both sides and the difference that goes to the general fund.
      *
+     * Review of package 19: what the opening holds on accounts that are no row (an opening booking typed in by hand before, e.g.
+     * on an income account, or a line on the funds account without a fund) stays as it is – it is neither a difference nor
+     * booked again. Without this, every save of unchanged values booked a pointless entry (the general fund once credited and
+     * once debited) and the page showed a general fund the books do not hold.
+     *
      * @param  array<string, int>  $values  key of a row => cents; rows that are not given keep what the opening holds
      * @return array{assets: int, liabilities: int, difference: int, general_fund: int}
      */
@@ -93,20 +98,24 @@ class OpeningBalance
         $assets = 0;
         $passive = 0;
         $general = 0;
+        $held = 0; // the rows as they are now: assets minus the other side – 0 unless accounts that are no rows hold something
         $default = Fund::query()->where('is_default', true)->value('id');
         foreach ($this->rows() as $row) {
             $cents = $row['automatic'] ? $row['cents'] : ($values[$row['key']] ?? $row['cents']);
             if ($row['side'] === 'asset') {
                 $assets += $cents;
+                $held += $row['cents'];
             } else {
                 $passive += $cents;
+                $held -= $row['cents'];
             }
             if ($row['fund'] !== null && $row['fund']->id === $default) {
                 $general = $cents;
             }
         }
+        $difference = $assets - $passive - $held;
 
-        return ['assets' => $assets, 'liabilities' => $passive, 'difference' => $assets - $passive, 'general_fund' => $general + $assets - $passive];
+        return ['assets' => $assets, 'liabilities' => $passive, 'difference' => $difference, 'general_fund' => $general + $difference];
     }
 
     /**
@@ -120,6 +129,10 @@ class OpeningBalance
      */
     public function save(array $values, ?int $by): ?JournalEntry
     {
+        // Review of package 19: the row of the marker is made before the transaction. Two saves that both found it missing and
+        // inserted it inside their transactions held gap locks against each other on MariaDB/MySQL (a deadlock, one save failed).
+        DB::table('system_meta')->insertOrIgnore(['key' => 'accounting_opening_on', 'value' => '', 'created_at' => now(), 'updated_at' => now()]);
+
         return DB::transaction(function () use ($values, $by) {
             // The order of the locks of the opening (Opening::ensure): the marker, then the period and the numbering (Journal::post).
             $this->lockMarker();
@@ -169,7 +182,7 @@ class OpeningBalance
                 return null;
             }
             if ($net !== 0) {
-                // Only when the opening held more than assets, debts and equity (e.g. an income account typed in by hand before).
+                // A guard only: check() makes the rows add up to 0 (what accounts that are no rows hold stays out of it).
                 $lines[] = ['account' => 'funds', 'fund' => $default] + ($net > 0 ? ['credit' => $net] : ['debit' => -$net]);
             }
             $entry = $this->journal->post(['date' => $start, 'text' => (string) trans('chart.opening.booking_text', ['date' => $start->isoFormat('L')], $this->locale()),
@@ -197,14 +210,21 @@ class OpeningBalance
         return ['accounts' => $accounts, 'funds' => $funds];
     }
 
-    /** @return list<Fund> the general fund first; only it while "Use funds" is off (unless others hold something) */
-    private function funds(): array
+    /**
+     * @param  array<int, int>  $held  what the opening holds per fund
+     * @return list<Fund> the general fund first; only it while "Use funds" is off – unless others hold something in the opening
+     *                    (review of package 19: a fund switched off later stays visible, its amount is not counted twice)
+     */
+    private function funds(array $held): array
     {
         return array_values(Fund::query()->orderByDesc('is_default')->orderBy('sort')->orderBy('name')->get()
-            ->filter(fn (Fund $f) => $f->is_default || Accounting::funds())->all());
+            ->filter(fn (Fund $f) => $f->is_default || Accounting::funds() || ($held[$f->id] ?? 0) !== 0)->all());
     }
 
-    /** The row of the opening in system_meta, locked (inserted while it is missing, as Journal::lockNumbering does). */
+    /**
+     * The row of the opening in system_meta, locked. save() makes it before its transaction; should it be gone meanwhile (the
+     * start moved: Opening::forget deletes it), it is made here as Journal::lockNumbering does.
+     */
     private function lockMarker(): void
     {
         $row = fn () => DB::table('system_meta')->where('key', 'accounting_opening_on');

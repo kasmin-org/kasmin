@@ -471,6 +471,14 @@ The chart of accounts as an overview with groups, a view to edit it and the open
 - The update puts every account into a group: the accounts of Kasmin into the standard groups, own accounts into a group *General*
   of their type; *Use account numbers* is switched on where accounts have numbers already.
 
+### Fixed (review of package 19a)
+
+- **Opening balance sheet: nothing booked twice.** An opening typed in by hand before on an account without a field in the form
+  (e.g. an income account), or a fund switched off later, made every save – also of unchanged values – book a pointless entry
+  (the general fund credited and debited at once), and the form showed a general fund the books did not hold. What such accounts
+  hold now stays as it is, and a fund that holds something in the opening keeps its field while *Use funds* is off. Two saves at the
+  same moment before the opening existed could also end in a database deadlock; the marker row is now made first.
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

@@ -382,7 +382,8 @@ periods). Usually these are the closing figures of the bookkeeping used before, 
 ```
 
 - One field per account of the **assets** and the **liabilities** in the order of the chart, and one per **fund** (only the
-  general fund while *Use funds* is off). Amounts as people type them: `6000`, `6.000,00`, `6,000.00`; negative with a minus.
+  general fund while *Use funds* is off – and every other fund that holds something in the opening, so that its amount is not
+  taken for a difference). Amounts as people type them: `6000`, `6.000,00`, `6,000.00`; negative with a minus.
 - The page adds up **while you type** and says whether it adds up. If not, the **difference goes to the general fund** – the hint
   says how much the general fund will hold then. In the example the general fund typed in is 60.00 too high: it is booked with
   4,940.00.
@@ -403,7 +404,11 @@ periods). Usually these are the closing figures of the bookkeeping used before, 
 - **Changeable while the first period is open.** Once it is closed, the page only shows the opening balance sheet (reopen the
   first period to correct it). Without the accounting (*only invoicing*) the page is not there.
 - **The opening holds** every booking of the kind *Opening* on the start day: the opening from the documents, the bookings made
-  here and opening bookings typed in by hand in earlier versions.
+  here and opening bookings typed in by hand in earlier versions. What such a booking typed in by hand holds on an account that has
+  no field here (e.g. an income account) stays as it is: it is neither shown as a difference nor booked again.
+- **Before the start day:** the opening balance sheet can be typed in as soon as the first period exists, also before its first
+  day. The opening from the documents follows on the start day as described above and adds its open items (and their counterpart
+  on the general fund) to it; saving the form again then books nothing.
 - **The start moves:** when the first period gets another first day (only while nothing is closed), the opening bookings typed in
   on the old start day move to the new one (audit log *opening balance moved*) – the opening balance sheet is always that of the
   first day; the opening from the documents is made anew.

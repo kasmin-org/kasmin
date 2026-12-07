@@ -386,7 +386,8 @@ sind das die Schlusszahlen der bisherigen Buchhaltung, z. B. ihre Vermögensübe
 ```
 
 - Ein Feld je Konto der **Aktiva** und der **Passiva** in der Reihenfolge des Kontenplans und eines je **Fonds** (nur der Allgemeine
-  Fonds, solange *Fonds verwenden* aus ist). Beträge so, wie man sie tippt: `6000`, `6.000,00`, `6,000.00`; negativ mit Minus.
+  Fonds, solange *Fonds verwenden* aus ist – und jeder andere Fonds, der in der Eröffnung etwas hat, damit sein Betrag nicht als
+  Differenz gilt). Beträge so, wie man sie tippt: `6000`, `6.000,00`, `6,000.00`; negativ mit Minus.
 - Die Seite rechnet **beim Tippen** mit und sagt, ob es aufgeht. Wenn nicht, geht die **Differenz auf den Allgemeinen Fonds** – der
   Hinweis sagt, wie viel er dann hat. Im Beispiel ist der eingetragene Allgemeine Fonds um 60,00 zu hoch: Er wird mit 4.940,00 gebucht.
 - Zeilen mit **aus den Belegen** sind die offenen Posten, die Kasmin am Starttag selbst findet (Forderungen, Guthaben, Ungeklärte
@@ -406,7 +407,11 @@ sind das die Schlusszahlen der bisherigen Buchhaltung, z. B. ihre Vermögensübe
 - **Änderbar, solange die erste Periode offen ist.** Danach zeigt die Seite die Eröffnungsbilanz nur noch an (öffnen Sie die erste
   Periode wieder, um sie zu korrigieren). Ohne Buchhaltung (*nur Rechnungen*) gibt es die Seite nicht.
 - **Die Eröffnung enthält** jede Buchung der Art *Eröffnung* am Starttag: die Eröffnung aus den Belegen, die hier gemachten Buchungen
-  und Eröffnungsbuchungen, die in früheren Versionen von Hand eingegeben wurden.
+  und Eröffnungsbuchungen, die in früheren Versionen von Hand eingegeben wurden. Was eine solche Buchung auf einem Konto hat, das hier
+  kein Feld hat (z. B. ein Ertragskonto), bleibt, wie es ist: Es gilt weder als Differenz, noch wird es noch einmal gebucht.
+- **Vor dem Starttag:** Die Eröffnungsbilanz lässt sich eintragen, sobald es die erste Periode gibt, auch vor ihrem ersten Tag. Die
+  Eröffnung aus den Belegen kommt wie oben beschrieben am Starttag dazu und fügt ihre offenen Posten (und deren Gegenbuchung auf dem
+  Allgemeinen Fonds) hinzu; das Formular noch einmal zu speichern, bucht dann nichts.
 - **Der Start verschiebt sich:** Bekommt die erste Periode einen anderen ersten Tag (nur, solange nichts abgeschlossen ist), wandern die
   am alten Starttag eingegebenen Eröffnungsbuchungen auf den neuen (Protokoll *Eröffnungsbilanz verschoben*) – die Eröffnungsbilanz
   ist immer die des ersten Tags; die Eröffnung aus den Belegen wird neu gemacht.

@@ -16,8 +16,10 @@ use App\Support\Accounting\Balances;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
+use App\Support\Accounting\Opening;
 use App\Support\Accounting\OpeningBalance;
 use App\Support\Accounting\Periods;
+use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -175,6 +177,66 @@ class OpeningBalanceTest extends TestCase
         // Without the accounting the page is gone.
         Settings::set('use_accounting', '0');
         $this->get('/admin/accounting/opening-balance')->assertForbidden();
+    }
+
+    /**
+     * Review of package 19: an opening typed in by hand before on an account that is no row (an income account) and a fund that
+     * was switched off later. Saving unchanged books nothing (before: a pointless booking, the general fund credited and debited
+     * at once, on every save), the page shows the general fund the books hold, and a correction books only its difference.
+     */
+    public function test_review_p19_what_accounts_that_are_no_rows_hold_stays_and_nothing_is_booked_twice(): void
+    {
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        Settings::set('use_cost_centers', '1');
+        Settings::set('use_funds', '1');
+        $tents = Fund::query()->create(['name' => 'Tent fund']);
+        $funds = Account::system('funds');
+        app(Journal::class)->post(['date' => '2027-01-01', 'text' => 'Opening by hand', 'kind' => 'opening'], [
+            ['account' => Account::system('bank'), 'debit' => 170000],
+            ['account' => $funds, 'credit' => 100000, 'fund' => Fund::default()],
+            ['account' => $funds, 'credit' => 50000, 'fund' => $tents],
+            ['account' => Account::system('other_income'), 'credit' => 20000],
+        ]);
+        Settings::set('use_funds', '0');
+        $balance = app(OpeningBalance::class);
+        $values = $this->values();
+        $this->assertSame([170000, 100000, 50000], [$values[$this->key('bank')], $values[$this->general()], $values['f'.$tents->id] ?? null],
+            'a fund that holds something in the opening stays a row while "Use funds" is off');
+        $this->assertSame(['assets' => 170000, 'liabilities' => 150000, 'difference' => 0, 'general_fund' => 100000], $balance->check($values));
+
+        $this->assertNull($balance->save($values, $this->admin->id), 'unchanged: nothing is booked');
+        $this->assertSame(1, JournalEntry::query()->where('kind', 'opening')->count());
+
+        $values[$this->key('bank')] = 180000;
+        $this->assertSame(['assets' => 180000, 'liabilities' => 150000, 'difference' => 10000, 'general_fund' => 110000], $balance->check($values));
+        $entry = $balance->save($values, $this->admin->id);
+        $this->assertNotNull($entry);
+        $this->assertEqualsCanonicalizing([[Account::system('bank')->id, 10000, 0, null], [$funds->id, 0, 10000, Fund::default()->id]],
+            $entry->lines->map(fn ($l) => [$l->account_id, $l->debit_cents, $l->credit_cents, $l->fund_id])->all());
+        $this->assertSame([110000, 50000], [app(Balances::class)->fund(Fund::default(), '2027-01-01'), app(Balances::class)->fund($tents, '2027-01-01')]);
+    }
+
+    /**
+     * Review of package 19: the opening balance sheet typed in before the first day of the accounting (the marker of the opening
+     * is made by the save, empty); on the first day Kasmin makes the automatic opening of the open items as before – both add up
+     * on the general fund, the open items are read only, and saving the form again books nothing.
+     */
+    public function test_review_p19_saved_before_the_start_day_the_automatic_opening_still_comes(): void
+    {
+        app(Periods::class)->create('2027', '2027-03-01', '2027-12-31');
+        $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->admin, [['description' => 'Membership', 'amount_cents' => 30000]]));
+        $this->assertNotNull($invoice->issued_on);
+        $balance = app(OpeningBalance::class);
+        $this->assertNotNull($balance->save([$this->key('bank') => 500000, $this->general() => 500000], $this->admin->id));
+        $this->assertFalse(app(Opening::class)->made());
+
+        $this->travelTo(Carbon::parse('2027-03-01 10:00'));
+        $this->assertTrue(app(Opening::class)->ensure());
+        $this->assertSame(2, JournalEntry::query()->where('kind', 'opening')->count());
+        $values = $this->values();
+        $this->assertSame([500000, 30000, 530000], [$values[$this->key('bank')], $values[$this->key('receivables')], $values[$this->general()]]);
+        $this->assertSame(['assets' => 530000, 'liabilities' => 530000, 'difference' => 0, 'general_fund' => 530000], $balance->check($values));
+        $this->assertNull($balance->save($values, $this->admin->id));
     }
 
     public function test_rest_and_mcp_alike(): void

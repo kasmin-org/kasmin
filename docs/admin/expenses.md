@@ -7,17 +7,17 @@ makes a donation. A **flat rate** (e.g. mileage per km) belongs to an event and 
 quantity, instead of a receipt. An **advance** is money handed out before; it is settled with the receipts.
 
 Who can use it: in the portal every person with a role in the team (e.g. *Counsellor*) and everybody who already has a
-claim or an advance – each person sees only their own. In the admin interface *Accounting → Expense claims* and
+claim or an advance – each person sees only their own. In the admin interface *Accounting → Expense claims & advances → Expense claims* and
 *Advances* for the roles with the right *Finance* (*Administrator*, *Board*, *Treasurer*; *Auditors* only read). The
-accounting needs a first period (*Accounting → Settings → Periods*). With *Use accounting* switched off there are no expense claims,
+accounting needs a first period (*Accounting → Periods*). With *Use accounting* switched off there are no expense claims,
 advances and flat rates at all – also not in the portal (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)).
 
 ## 1. Settings
 
 | Setting | Where | Meaning |
 |---|---|---|
-| Approval by a second person | *Accounting → Settings → Accounting settings → Expense claims* | four-eyes principle: nobody approves a claim they entered or that is their own (see below) |
-| Retention of receipts and IBAN copies | *Accounting → Settings → Accounting settings* | see [Accounting](accounting.md#retention-of-receipts-and-iban-copies) |
+| Approval by a second person | *Accounting → Settings → Accounting → Expense claims* | four-eyes principle: nobody approves a claim they entered or that is their own (see below) |
+| Retention of receipts and IBAN copies | *Accounting → Settings → Accounting* | see [Accounting](accounting.md#retention-of-receipts-and-iban-copies) |
 | Flat rates | at each event | see [section 4](#4-flat-rates-of-an-event) |
 
 The *Accounting settings* are a page of their own in the area *Accounting*, for the roles that may edit *Finance*
@@ -102,7 +102,7 @@ submitted or approved can still be turned into a donation (*Waive the refund*).
 
 ## 3. Entering centrally
 
-For somebody who does not use the portal: *Accounting → Expense claims → Enter expense claim* with person, date, amount
+For somebody who does not use the portal: *Accounting → Expense claims & advances → Expense claims → Enter expense claim* with person, date, amount
 and purpose, account, event, cost centre, advance and optionally the receipt and the IBAN of the person.
 From there it is the same as a claim from the portal; the list marks it *entered centrally*.
 
@@ -352,7 +352,7 @@ booked or matched for several claims: the bank sends the whole transfer back, so
 **all of them** back together, and the money that came back is **their sum**. The dialog lists the claims of the transfer and the
 sum and offers only incoming payments of the sum; each claim is approved again, each person gets the mail, and the audit log names
 the claims that came back together. A line of the statement that confirms other bookings as well (e.g. a payout and bank fees)
-is no transfer of claims alone: *Payout came back* is refused until the line is reset (*Accounting → Outgoing payments*). A
+is no transfer of claims alone: *Payout came back* is refused until the line is reset (*Accounting → Bank → Outgoing payments*). A
 transfer goes to **one person**: when the bank books a whole SEPA file as one line with its total, the payouts of the other people
 in it are transfers of their own – only the claims of the same person come back together, the others stay paid.
 
@@ -428,7 +428,7 @@ after the approval and moved the expense, the donation goes onto the new one as 
 
 A return or a write-off recorded by mistake, or money paid too much to a person: see [Correcting mistakes](correcting-mistakes.md).
 
-*Accounting → Advances → Hand out advance*: person, amount, bank or cash account, day (in an open period, shown next to it,
+*Accounting → Expense claims & advances → Advances → Hand out advance*: person, amount, bank or cash account, day (in an open period, shown next to it,
 as for *Settle*) and purpose. The person submits the receipts against the advance (portal or centrally); every approved
 receipt lowers what is **open**:
 

@@ -6,7 +6,7 @@ and the following ones too cheap. Kasmin therefore keeps them in an **asset regi
 years of use – the **depreciation**. A tent for 1,200.00 that lasts five years costs each year 240.00, and the balance
 sheet shows what the tent is still worth.
 
-Who can use it: *Accounting → Fixed assets* for the roles with the right *Finance*; *Auditors* see everything but change
+Who can use it: *Accounting → Bookings → Fixed assets* for the roles with the right *Finance*; *Auditors* see everything but change
 nothing. The accounting must have started (a first period).
 
 ## 1. What is a fixed asset?
@@ -21,7 +21,7 @@ Confirm the limits that apply to you with your tax adviser.
 
 ## 2. Registering an asset
 
-*Accounting → Fixed assets → Register asset*:
+*Accounting → Bookings → Fixed assets → Register asset*:
 
 | Field | Meaning |
 |---|---|
@@ -108,7 +108,7 @@ results of the cost centres in the preview already contain it:
 
 ```
 Close the period
-  0. deposits of events of the period      moved into it first (see Accounting → Deposits)
+  0. deposits of events of the period      moved into it first (see Accounting → Bookings → Deposits)
   1. depreciation of the fixed assets      booked on the cost centre of each asset
   2. allocation of the allocated cost centres  depreciation of the administration is allocated too
   3. results into the funds                    income and expenses back to 0

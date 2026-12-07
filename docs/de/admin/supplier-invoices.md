@@ -5,9 +5,9 @@ bis zu einem bestimmten Tag bezahlt sein. Kasmin führt diese **Eingangsrechnung
 bucht sie in der [Buchhaltung](accounting.md), sobald sie eintreffen, zeigt, was bis wann zu zahlen ist, und bezahlt
 sie – einzeln, in Teilen oder viele auf einmal mit einer **SEPA-Datei** fürs Online-Banking.
 
-Wer es nutzen kann: *Buchhaltung → Eingangsrechnungen* und *Adressbuch* für die Rollen mit dem Recht *Finanzen*
+Wer es nutzen kann: *Buchhaltung → Buchungen → Eingangsrechnungen* und *Buchhaltung → Rechnungen → Lieferant:innen & Organisationen* für die Rollen mit dem Recht *Finanzen*
 (*Administration*, *Vorstand*, *Finanzen*); die *Rechnungsprüfung* sieht alles, ändert aber nichts. Die Buchhaltung muss
-begonnen haben (eine erste Periode unter *Buchhaltung → Einstellungen → Buchungsperioden*). Ist *Buchhaltung verwenden* ausgeschaltet, gibt
+begonnen haben (eine erste Periode unter *Buchhaltung → Perioden*). Ist *Buchhaltung verwenden* ausgeschaltet, gibt
 es die Seiten nicht (siehe [Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)).
 
 Geld, das jemand aus dem Team aus eigener Tasche ausgelegt hat, ist keine Eingangsrechnung, sondern eine
@@ -15,7 +15,7 @@ Geld, das jemand aus dem Team aus eigener Tasche ausgelegt hat, ist keine Eingan
 
 ## 1. Lieferant:innen
 
-Lieferant:innen sind Einträge im **Adressbuch** (seit 0.37; *Buchhaltung → Adressbuch*, siehe [Adressbuch](organisations.md)) –
+Lieferant:innen sind Einträge im **Adressbuch** (seit 0.37; *Buchhaltung → Rechnungen → Lieferant:innen & Organisationen*, siehe [Adressbuch](organisations.md)) –
 dieselbe Liste wie die Organisationen, die Rechnungen bekommen; eine Gemeinde, die den Saal vermietet und einen Auftritt
 bezahlt, ist also ein Eintrag. Eine Lieferant:in ist ein Eintrag mit eingeschaltetem *Lieferant:in*; das Formular einer
 Rechnung bietet nur diese an und legt mit dem *+* neben dem Feld eine neue an. Wird für einen Eintrag, der nur Kund:in ist,
@@ -38,7 +38,7 @@ Warum Organisationen von den Personen getrennt sind: siehe [Adressbuch](organisa
 
 ## 2. Rechnung eintragen
 
-*Buchhaltung → Eingangsrechnungen → Eingangsrechnung eintragen*:
+*Buchhaltung → Buchungen → Eingangsrechnungen → Eingangsrechnung eintragen*:
 
 | Feld | Bedeutung |
 |---|---|
@@ -72,7 +72,7 @@ korrigiert, indem man storniert (Abschnitt 5) und die Rechnung neu einträgt.
 **Rechnungen von vor dem Beginn der Buchhaltung** (mit Datum vor der ersten Periode) lassen sich eintragen, damit sie
 aus Kasmin bezahlt werden können, werden aber **nicht gebucht** und sind nicht Teil der Eröffnung, die Kasmin anlegt: Ihr Aufwand
 gehört in die Zeit davor. Was von ihnen noch offen ist, geben Sie als Buchung am Starttag ein – *Fonds (Eigenkapital)* mit dem
-*Allgemeinen Fonds* an *Verbindlichkeiten aus Lieferungen* mit der Lieferant:in in der Zeile (*Buchhaltung → Buchungen → Neue Buchung* bietet auf diesem
+*Allgemeinen Fonds* an *Verbindlichkeiten aus Lieferungen* mit der Lieferant:in in der Zeile (*Buchhaltung → Buchungen → Buchung erfassen → Einfache Buchung* bietet auf diesem
 Konto die Lieferant:in an). Ihre Zahlungen werden wie üblich gebucht. Wird der Beginn der ersten Periode später nach vorne
 verschoben, bucht Kasmin diese Rechnungen dann (wie die Rechnungen, die er ausstellt).
 
@@ -105,7 +105,7 @@ gespeichert, aber nicht gebucht werden.
   Vergleichen Sie sie mit der Rechnung: Eine von jemand anderem geänderte IBAN fällt auf, bevor das Geld weg ist.
 - Von einem **Kassakonto** braucht es weder IBAN noch Datei.
 - Eine Lastschrift, die kommt, bevor die Zahlung erfasst ist, lässt sich direkt aus ihrer Zeile des Kontoauszugs buchen
-  (*Buchhaltung → Zahlungsausgänge → Buchen*, siehe [Bankabgleich](bank-reconciliation.md)).
+  (*Buchhaltung → Bank → Zahlungsausgänge → Buchen*, siehe [Bankabgleich](bank-reconciliation.md)).
 
 Jede Zahlung wird mit ihrem Tag gebucht:
 

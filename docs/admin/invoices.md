@@ -11,7 +11,7 @@ nothing. In the portal, everybody sees the invoices they pay.
 
 <a id="invoice-settings"></a>
 
-*Accounting → Invoice settings*:
+*Accounting → Settings → Invoices*:
 
 | Setting | Meaning |
 |---|---|
@@ -231,7 +231,7 @@ Good to know:
 <a id="payments"></a>
 
 - **Record payment** on an invoice for cash or single transfers (partial payments possible).
-- **Bank import** (*Accounting → Payments → Bank import*): upload the CSV or Excel (XLSX) export of your bank account
+- **Bank import** (*Accounting → Bank → Incoming payments → Bank import*): upload the CSV or Excel (XLSX) export of your bank account
   and enter which column holds date, amount, reference and (optional) name and IBAN. The mapping is remembered.
   Incoming payments are matched with the invoices here; outgoing lines (negative amounts) go to *Accounting → Outgoing
   payments* and are matched with the payouts already booked, see [Bank reconciliation](bank-reconciliation.md). With more
@@ -249,7 +249,7 @@ Good to know:
   otherwise use *Split*. What is left stays unassigned.
 - **Too much paid**: the rest becomes a **credit** of the payer of the invoice with a refund proposal. Use it for another
   invoice or pay it back.
-- **Refunds** (*Accounting → Refunds*): amount, payer, IBAN and reason. Make the bank transfer, then mark it as
+- **Refunds** (*Accounting → Invoices → Refunds*): amount, payer, IBAN and reason. Make the bank transfer, then mark it as
   *Paid back* – or *Keep as credit*. Kasmin never transfers money itself.
 - When an invoice is paid in full, the payer gets the **payment confirmation** (template *Payment confirmation*,
   optionally with the paid invoice attached), and subscribers of the notification topic *payments* are informed.
@@ -414,7 +414,7 @@ one ([Children and their legal guardian](families.md)).
 
 ## 7. Bookings
 
-As soon as the accounting has started – with its first period (*Accounting → Settings → Periods*) – Kasmin books
+As soon as the accounting has started – with its first period (*Accounting → Periods*) – Kasmin books
 the documents of this page in the double-entry accounting by itself. Nobody types these bookings, and they are never
 changed: what changes later is a booking of its own.
 
@@ -457,7 +457,7 @@ Good to know:
 - If a booking fails – e.g. because no period covers its day yet, or its period is closed –, the invoice or payment is
   saved anyway and its booking waits; administrators get the system notification *A booking failed*, which names the
   period in the way and links to the periods. Kasmin never creates a period by itself: create the missing period
-  (*Accounting → Settings → Periods → New period*) – this books the waiting documents of its days at once – or reopen the
+  (*Accounting → Periods → New period*) – this books the waiting documents of its days at once – or reopen the
   closed one and use **Book missing documents** on the same page (also REST `POST /accounting/book-documents`, MCP
   `book_documents`). Kasmin also tries every night. Every document is booked only once, so all of this can run at any
   time. With a command line, `php artisan kasmin:book-documents` does the same – an alternative only. See

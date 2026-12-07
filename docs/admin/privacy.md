@@ -95,7 +95,7 @@ run it at once; every deletion is logged. Command line: `php artisan kasmin:priv
 ## Receipts and IBAN copies of the accounting
 
 Receipt files of expense claims and typed bookings (default 7 years) and the IBAN copies in paid expense claims (default:
-as soon as the bank statement confirms the payout, at the latest after 60 days) have retention periods of their own in *Accounting → Settings → Accounting settings*; only the
+as soon as the bank statement confirms the payout, at the latest after 60 days) have retention periods of their own in *Accounting → Settings → Accounting*; only the
 files and copies are deleted, never bookings. See [Accounting](accounting.md#retention-of-receipts-and-iban-copies).
 
 ## Audit log

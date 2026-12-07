@@ -24,17 +24,17 @@ note or a booking of the difference. Which one depends on one question:
 | A typed booking (wrong account, amount, cost centre) | *Reverse* – a counter-booking with the same lines the other way round – and book it anew | *Accounting → Bookings → Reverse* ([Accounting](accounting.md#bookings)) |
 | An invoice with a wrong amount or payer | *Cancel* – a credit note with its own number that names the invoice – and a new invoice; a PDF once sent stays as it is | *Finance → Invoices → Cancel* ([Invoices](invoices.md)) |
 | A payment assigned to the wrong invoice | assign it to the right one: Kasmin books the move on the day of the change | *Finance → Payments* ([Invoices](invoices.md)) |
-| A return of an advance recorded by mistake (no money came back) | **Cancel a return** | *Accounting → Advances → … → Cancel a return* (below) |
-| An advance handed out by mistake (wrong person or amount, e.g. *paid too much* booked for the wrong person) | **Cancel the advance** – only while it has no receipts, returns or write-off | *Accounting → Advances → … → Cancel the advance* (below) |
-| A write-off of an advance, and the receipt is found after all | **Cancel the write-off**, then enter the receipt and settle anew | *Accounting → Advances → … → Cancel the write-off* (below) |
-| An expense claim approved by mistake (wrong account, cost centre, or twice), not paid out yet | **Cancel approval** – the expense is booked back today and the claim is submitted again (package 08) | *Accounting → Expense claims → … → Cancel approval* ([Expense claims](expenses.md#taking-back-an-approval)) |
-| A payment of a supplier invoice that did not happen | *Reverse payment* (not once the bank statement confirms it) | *Accounting → Supplier invoices* ([Supplier invoices](supplier-invoices.md)) |
-| A payout of an expense claim that the bank did not carry out (a SEPA file never uploaded, a transfer refused) | **Payout came back** – the payout is booked back, the claim is open again and is paid out anew (0.41) | *Accounting → Expense claims → … → Payout came back* ([Expense claims](expenses.md#a-payout-that-came-back)) |
-| A payout of an expense claim **in cash** recorded by mistake (no money handed over) | **Cancel cash payout** – the payout is booked back today, the claim is open again (package 08; with the four-eyes principle on, a second person). Not *Payout came back*: cash does not come back from the bank | *Accounting → Expense claims → … → Cancel cash payout* ([Expense claims](expenses.md#a-cash-payout-recorded-by-mistake)) |
-| An outgoing line of the statement that is no payment of this account (the wrong statement imported) | *Ignore* with a reason – it is booked off *Unclear payments* again; *Reset* undoes it | *Accounting → Outgoing payments* ([Bank reconciliation](bank-reconciliation.md)) |
+| A return of an advance recorded by mistake (no money came back) | **Cancel a return** | *Accounting → Expense claims & advances → Advances → … → Cancel a return* (below) |
+| An advance handed out by mistake (wrong person or amount, e.g. *paid too much* booked for the wrong person) | **Cancel the advance** – only while it has no receipts, returns or write-off | *Accounting → Expense claims & advances → Advances → … → Cancel the advance* (below) |
+| A write-off of an advance, and the receipt is found after all | **Cancel the write-off**, then enter the receipt and settle anew | *Accounting → Expense claims & advances → Advances → … → Cancel the write-off* (below) |
+| An expense claim approved by mistake (wrong account, cost centre, or twice), not paid out yet | **Cancel approval** – the expense is booked back today and the claim is submitted again (package 08) | *Accounting → Expense claims & advances → Expense claims → … → Cancel approval* ([Expense claims](expenses.md#taking-back-an-approval)) |
+| A payment of a supplier invoice that did not happen | *Reverse payment* (not once the bank statement confirms it) | *Accounting → Bookings → Supplier invoices* ([Supplier invoices](supplier-invoices.md)) |
+| A payout of an expense claim that the bank did not carry out (a SEPA file never uploaded, a transfer refused) | **Payout came back** – the payout is booked back, the claim is open again and is paid out anew (0.41) | *Accounting → Expense claims & advances → Expense claims → … → Payout came back* ([Expense claims](expenses.md#a-payout-that-came-back)) |
+| A payout of an expense claim **in cash** recorded by mistake (no money handed over) | **Cancel cash payout** – the payout is booked back today, the claim is open again (package 08; with the four-eyes principle on, a second person). Not *Payout came back*: cash does not come back from the bank | *Accounting → Expense claims & advances → Expense claims → … → Cancel cash payout* ([Expense claims](expenses.md#a-cash-payout-recorded-by-mistake)) |
+| An outgoing line of the statement that is no payment of this account (the wrong statement imported) | *Ignore* with a reason – it is booked off *Unclear payments* again; *Reset* undoes it | *Accounting → Bank → Outgoing payments* ([Bank reconciliation](bank-reconciliation.md)) |
 | An incoming payment of the wrong statement | *Ignore* – booked back from *Unclear payments* and removed (also REST/MCP); importing the statement again brings it back | *Finance → Payments* ([Invoices](invoices.md)) |
-| A line of the bank statement matched with the wrong booking | *Reset* – the line is open again, its bookings stay | *Accounting → Outgoing payments* ([Bank reconciliation](bank-reconciliation.md)) |
-| A fixed asset disposed of by mistake | *Undo disposal* | *Accounting → Fixed assets* ([Fixed assets](fixed-assets.md)) |
+| A line of the bank statement matched with the wrong booking | *Reset* – the line is open again, its bookings stay | *Accounting → Bank → Outgoing payments* ([Bank reconciliation](bank-reconciliation.md)) |
+| A fixed asset disposed of by mistake | *Undo disposal* | *Accounting → Bookings → Fixed assets* ([Fixed assets](fixed-assets.md)) |
 
 **Why a counter-booking and not deleting:** a period that is closed, a report that was printed or an export the tax adviser
 has must not change afterwards. The counter-booking is dated **today** (in an open period) when the original lies in a closed
@@ -42,7 +42,7 @@ period; the report of the closed period stays as it was, and the correction show
 
 ### Cancelling a return or a write-off of an advance
 
-*Accounting → Advances*, in the row of the advance (menu ⋮):
+*Accounting → Expense claims & advances → Advances*, in the row of the advance (menu ⋮):
 
 - **Cancel a return** – choose the return (date, amount, receipt number). Kasmin books it the other way round today: *Advances*
   of the person to *Cash* (or *Bank*). The advance is open again by the amount, also when it was settled already; the receipt
@@ -94,7 +94,7 @@ is wrong is that somebody has money that is not theirs. That is an open item unt
 
 ### Paid too much to a person: the difference as an advance
 
-*Accounting → Outgoing payments*, the line of the statement that does not match (80.00 for a payout of 50.00): **Book → paid
+*Accounting → Bank → Outgoing payments*, the line of the statement that does not match (80.00 for a payout of 50.00): **Book → paid
 too much to a person (the difference as an advance)**:
 
 1. *Bookings that are part of it*: the payout of 50.00 (the bookings near the day of the line are offered; none is possible, then
@@ -131,7 +131,7 @@ became that system account instead of a second one. Its name can be changed; it 
 Example: the invoice of the Hillside Lodge of 480.00 is paid by SEPA file on 3 March and – by mistake – a second time in online
 banking on 4 March. The lodge pays the money back on 20 March.
 
-1. *Accounting → Outgoing payments*, the line of 4 March (−480.00, not matched): **Book → on an account**, account *Other
+1. *Accounting → Bank → Outgoing payments*, the line of 4 March (−480.00, not matched): **Book → on an account**, account *Other
    receivables*, text *Hillside Lodge paid twice, invoice 2027-118*. Booked on the day of the line: *Other receivables / Bank 480.00*.
 2. The incoming payment of 20 March (+480.00) waits on *Unclear payments*: *Payments → Book on another account*, account *Other
    receivables*, the same text. Booked: *Unclear payments / Other receivables 480.00*.

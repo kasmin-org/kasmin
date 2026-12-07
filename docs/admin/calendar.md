@@ -342,9 +342,9 @@ deposits of the event and asks **Book deposits into the result now?** – one ti
 | not ticked | stays deferred and is **held**: Kasmin no longer moves it into the result of the period of the event – e.g. the 400.00 the families paid, which are refunded; the refund booked with the event takes the deposit back by itself |
 | none at all | the dialog shows nothing about deposits |
 
-What is held can be booked into the result later on *Accounting → Deposits* (*Book into the result now*). The tick, the day and the
+What is held can be booked into the result later on *Accounting → Bookings → Deposits* (*Book into the result now*). The tick, the day and the
 reason are only there for people who may edit the finances (*Finance: edit*); without that right the dialog names the deposits, Kasmin
-holds them, and the treasurer decides on *Accounting → Deposits*. Cancelling and the booking are one step: if the day has no open
+holds them, and the treasurer decides on *Accounting → Bookings → Deposits*. Cancelling and the booking are one step: if the day has no open
 period, nothing changes – also the event stays as it was.
 
 **Take place after all:** the hold is taken back, so the deposits not booked yet are moved into the period of the event as usual (at

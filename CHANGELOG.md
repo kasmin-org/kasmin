@@ -492,6 +492,45 @@ The chart of accounts as an overview with groups, a view to edit it and the open
 - **Opening balance sheet: a field that is no amount** (e.g. `6.000,00 EUR`) is refused by the name of its line; before, it kept
   its old value silently and the other lines were booked.
 
+<!-- package 19b -->
+
+The accounting in a new order: one list of bookings, a menu of ten sections with tabs and the booking period at its top
+(package 19, part B).
+
+### Added (package 19b)
+
+- **Bookings as one list:** *Accounting → Bookings* shows per booking origin, number, date, text, receipt number, amount and the
+  accounts on the **debit** and the **credit** side – one account as a link to its ledger, several as *several (n)* that unfold
+  with their amounts. The **origin** (typed in, invoice, payment, refund, expense claim, advance, supplier invoice, bank, fixed
+  asset, deferral, opening, closing) is a symbol that opens the document. Search (also receipt number, line notes, account names
+  and numbers), sorting (also by amount), filter *Origin*, columns to choose, saved views, export (the accounts as text) and
+  **Print**; a click on a row shows the booking with its origin and the link to the document
+  ([accounting.md](docs/admin/accounting.md#bookings)).
+- **Record a booking ▾:** a simple booking, a supplier invoice, an expense claim, an advance and a fixed asset from one place –
+  the documents open on their own pages with their form, each only for whom may enter it.
+- **Booking period at the top of the menu** (*Booking period 2027*): another period is chosen for the session; the overview, the
+  reports and the bookings open with it. A period in the past gets a warning with the way back to the current one; without a
+  period for today or without any period the menu says so, with *Create period* for whom may
+  ([accounting.md](docs/admin/accounting.md#booking-period)).
+- REST and MCP: every booking has `origin`, `source` (type and id of the document) and `debit_accounts` / `credit_accounts`;
+  `GET /accounting/bookings` and `list_bookings` filter by `origin`, `search` also finds the receipt number
+  ([api.md](docs/admin/api.md)).
+
+### Changed (package 19b)
+
+- **A slim menu of the accounting:** *Overview*, *Chart of accounts*, *Budget*, *Bookings*, *Invoices*, *Bank*, *Expense claims &
+  advances*, *Reports*, *Periods* and *Settings* instead of about twenty entries; pages that belong together are **tabs** at the top
+  of each of them (*Bookings*: supplier invoices, fixed assets, deposits; *Invoices*: refunds, archive, suppliers & organisations;
+  *Bank*: incoming and outgoing payments; *Settings*: invoices, accounting, cost centres, funds). Without *Use accounting* only
+  *Invoices*, *Bank* and *Settings* remain. The addresses of the pages stay, every page keeps its permission check, and a number
+  at an entry adds up those of its tabs ([accounting.md](docs/admin/accounting.md#menu)).
+- The overview of the chart of accounts is called **Overview**; *Chart of accounts* is the view to edit it. The area at the top
+  leads to the overview (without accounting: to the invoices).
+- No clients in one installation: separate accounting stays a separate installation (also in one database with another prefix
+  of the tables).
+- The documentation names the new places in the menu on every page (e.g. *Accounting → Bank → Outgoing payments*).
+- `ListTools` (export and saved views of lists) has typed values, so its pages need no entries of the PHPStan baseline any more.
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

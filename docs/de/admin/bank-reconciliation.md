@@ -8,9 +8,9 @@ Kontoauszugs und **ordnet** jede Zeile der Buchung **zu**, die sie schon bezahlt
 eine Überweisung, die nur im Online-Banking eingetippt wurde) stehen in einer Liste und werden von dort gebucht;
 umgekehrt zeigt Kasmin die Auszahlungen, die noch auf keinem Auszug stehen.
 
-Wer es nutzen kann: *Buchhaltung → Zahlungsausgänge* für die Rollen mit dem Recht *Finanzen* (*Administration*,
+Wer es nutzen kann: *Buchhaltung → Bank → Zahlungsausgänge* für die Rollen mit dem Recht *Finanzen* (*Administration*,
 *Vorstand*, *Finanzen*); die *Rechnungsprüfung* sieht alles, ändert aber nichts. Die Buchhaltung muss begonnen haben
-(eine erste Periode unter *Buchhaltung → Einstellungen → Buchungsperioden*). Eingänge desselben Auszugs werden Rechnungen
+(eine erste Periode unter *Buchhaltung → Perioden*). Eingänge desselben Auszugs werden Rechnungen
 zugeordnet, siehe [Rechnungen und Zahlungen](invoices.md).
 
 ## 1. Bezahlt, sobald ausgelöst – bestätigt durch den Auszug
@@ -101,12 +101,12 @@ stehen auf ihren Konten.
 - In der **Einnahmen-Ausgaben-Rechnung** zählt eine Zeile, die noch wartet, als *sonstige* Ausgabe; sobald sie zugeordnet
   oder gebucht ist, dort, wohin ihre Buchung gehört (z. B. *Bankspesen*).
 - **Installationen von vor 0.41:** Die offenen Zeilen früherer Importe bucht der nächste Nachtlauf oder *Buchhaltung →
-  Einstellungen → Buchungsperioden → Fehlende Belege buchen* – in offenen Perioden; Zeilen abgeschlossener Perioden bleiben,
+  Perioden → Fehlende Belege buchen* – in offenen Perioden; Zeilen abgeschlossener Perioden bleiben,
   wie sie sind.
 
 ## 2. Den Auszug importieren
 
-*Buchhaltung → Zahlungen → Bankimport* oder *Buchhaltung → Zahlungsausgänge → Bankimport* – es ist derselbe Import:
+*Buchhaltung → Bank → Zahlungseingänge → Bankimport* oder *Buchhaltung → Bank → Zahlungsausgänge → Bankimport* – es ist derselbe Import:
 CSV- oder Excel-Export (XLSX) des Bankkontos hochladen und die Spalten für Datum, Betrag, Verwendungszweck und, wenn die
 Bank sie exportiert, Name und IBAN der Gegenseite angeben. Die Spalten werden gespeichert.
 
@@ -209,7 +209,7 @@ Reihenfolge:
 
 ## 4. Die Liste: bestätigen, zuordnen, buchen, ignorieren, zurücksetzen
 
-*Buchhaltung → Zahlungsausgänge* zeigt zuerst die offenen Zeilen (Filter *Status*: nicht zugeordnet, Vorschlag,
+*Buchhaltung → Bank → Zahlungsausgänge* zeigt zuerst die offenen Zeilen (Filter *Status*: nicht zugeordnet, Vorschlag,
 zugeordnet, ignoriert); die Navigation zeigt, wie viele offen sind. Jede Zeile hat:
 
 - **Vorschlag bestätigen** – ein Klick; oder mehrere Zeilen auswählen und *Vorschläge bestätigen*.
@@ -352,7 +352,7 @@ bestätigt sie der nächste Auszug.
 - Eine **SEPA-Datei, die die Bank nur zum Teil ausführt** (eine Überweisung abgelehnt), passt nicht zu ihrer Summe; ordnen
   Sie die Zeile von Hand den Überweisungen zu, die gemacht wurden.
 - **Vorschüsse**, die im Online-Banking ausbezahlt wurden, werden nicht aus der Zeile gebucht: Geben Sie den Vorschuss
-  unter *Buchhaltung → Vorschüsse* mit dem Tag der Zeile aus, dann *Neu zuordnen*.
+  unter *Buchhaltung → Auslagen & Vorschüsse → Vorschüsse* mit dem Tag der Zeile aus, dann *Neu zuordnen*.
 - Die Regeln ändern nie eine Buchung, und *Zurücksetzen* löscht nie eine. Alles, was zuordnet, bucht oder zurücksetzt,
   sperrt die Zeile und prüft sie noch einmal; arbeiten zwei Personen gleichzeitig an derselben Zeile, geschieht es einmal.
 

@@ -7,9 +7,9 @@ booking that already paid it. A matched line only **confirms** that booking – 
 without a booking (bank fees, a direct debit, a transfer typed into online banking only) are listed and booked from
 the list; the other way round, Kasmin lists the payouts that no statement shows.
 
-Who can use it: *Accounting → Outgoing payments* for the roles with the right *Finance* (*Administrator*, *Board*,
+Who can use it: *Accounting → Bank → Outgoing payments* for the roles with the right *Finance* (*Administrator*, *Board*,
 *Treasurer*); *Auditors* see everything but change nothing. The accounting must have started (a first period under
-*Accounting → Settings → Periods*). Incoming money of the same statement is matched with invoices, see
+*Accounting → Periods*). Incoming money of the same statement is matched with invoices, see
 [Invoices and payments](invoices.md).
 
 ## 1. Paid when triggered, confirmed by the statement
@@ -102,7 +102,7 @@ bank stays 57.40 lower, *Unclear payments* is 0, the expenses are on their accou
 
 ## 2. Importing the statement
 
-*Accounting → Payments → Bank import* or *Accounting → Outgoing payments → Bank import* – it is the same import: upload
+*Accounting → Bank → Incoming payments → Bank import* or *Accounting → Bank → Outgoing payments → Bank import* – it is the same import: upload
 the CSV or Excel (XLSX) export of the bank account and give the columns of date, amount, reference and, if the bank
 exports them, the name and the IBAN of the other side. The columns are remembered.
 
@@ -200,7 +200,7 @@ order:
 
 ## 4. The list: confirm, match, book, ignore, reset
 
-*Accounting → Outgoing payments* shows the open lines first (filter *Status*: not matched, suggestion, matched,
+*Accounting → Bank → Outgoing payments* shows the open lines first (filter *Status*: not matched, suggestion, matched,
 ignored); the navigation shows how many are open. Each line has:
 
 - **Confirm suggestion** – one click; or select several lines and *Confirm suggestions*.
@@ -331,7 +331,7 @@ to look in online banking whether the transfer was really made. If it was made l
 - A **SEPA file paid only in part** by the bank (one transfer refused) does not match its total; match the line by hand
   with the transfers that were made.
 - **Advances** handed out in online banking are not booked from the line: hand the advance out under *Accounting →
-  Advances* with the day of the line, then *Match again*.
+  Expense claims & advances → Advances* with the day of the line, then *Match again*.
 - The rules never change a booking, and *Reset* never deletes one. Everything that matches, books or resets locks the
   line and checks it again, so two people working on the same line at once do it once.
 

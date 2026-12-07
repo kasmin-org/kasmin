@@ -366,9 +366,9 @@ Anzahlung (keines gesetzt):
 | nicht angehakt | bleibt abgegrenzt und wird **angehalten**: Kasmin bucht sie nicht mehr ins Ergebnis der Periode der Veranstaltung um – z. B. die 400,00 der Familien, die erstattet werden; die mit der Veranstaltung gebuchte Rückzahlung nimmt die Anzahlung von selbst zurück |
 | keine vorhanden | der Dialog zeigt nichts zu Anzahlungen |
 
-Was angehalten ist, lässt sich später unter *Buchhaltung → Anzahlungen* ins Ergebnis buchen (*Jetzt ins Ergebnis buchen*). Häkchen,
+Was angehalten ist, lässt sich später unter *Buchhaltung → Buchungen → Anzahlungen* ins Ergebnis buchen (*Jetzt ins Ergebnis buchen*). Häkchen,
 Tag und Grund gibt es nur für Personen, die die Finanzen bearbeiten dürfen (*Finanzen: bearbeiten*); ohne dieses Recht nennt der
-Dialog die Anzahlungen, Kasmin hält sie an, und die Kassierin entscheidet unter *Buchhaltung → Anzahlungen*. Absagen und Buchung sind
+Dialog die Anzahlungen, Kasmin hält sie an, und die Kassierin entscheidet unter *Buchhaltung → Buchungen → Anzahlungen*. Absagen und Buchung sind
 ein Schritt: Hat der Tag keine offene Periode, ändert sich nichts – auch die Veranstaltung bleibt, wie sie war.
 
 **Findet doch statt:** Das Anhalten wird aufgehoben, die noch nicht gebuchten Anzahlungen werden wie üblich in die Periode der

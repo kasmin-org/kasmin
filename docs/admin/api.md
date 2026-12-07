@@ -650,9 +650,14 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   `allocations`, `funds` (`before`, `result`, `after`), `warnings`, `errors` and `can_close`. `POST /accounting/periods/{id}/close`
   closes as the preview shows. `POST /accounting/periods/{id}/reopen` with `reason` and `confirm` `true` reopens the period and
   every later closed one; without `confirm` the answer is `422` with the `periods` that would be reopened.
-- **Bookings:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `event` = public id, `kind`, `search`;
-  in pages, with the lines – every line has `event` with `id` and `title`, or `null`), `GET /accounting/bookings/{id}` (the `id`, not
-  the booking `number`), `POST /accounting/bookings` (`date`,
+- **Bookings:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `event` = public id, `kind`, `origin`,
+  `search` in the text and the receipt number; in pages, with the lines – every line has `event` with `id` and `title`, or `null`),
+  `GET /accounting/bookings/{id}` (the `id`, not the booking `number`). Since package 19b every booking also has `origin` (where it
+  comes from: `manual` = typed in, `invoice`, `payment`, `refund`, `expense`, `advance`, `supplier_invoice`, `bank`, `asset`,
+  `deferral`, `opening`, `closing` – the same as the symbol of the list of bookings), `source` (the document: `type` such as
+  `invoice`, `expense_claim`, `supplier_invoice`, `fixed_asset`, `event`, `outgoing_payment`, and its `id` – for an event its public
+  id; `null` for a typed-in booking or a closing) and `debit_accounts` / `credit_accounts` (the accounts of each side with `id` and
+  `name`, each once). `POST /accounting/bookings` (`date`,
   `text`, `receipt`, `lines` with `account`, `debit` or `credit`, `cost_center`, `fund`, `person` = public id, for receivables,
   credits, expenses to pay back and advances, `supplier` = id or exact name, for the payables to suppliers, `event` = public id of
   the event, only on income and expenses and only an event of the cost centre of the line, `text`),

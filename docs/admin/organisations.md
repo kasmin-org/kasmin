@@ -12,13 +12,13 @@ An entry of the address book is
 - or **both**: the municipality that rents the club its hall (supplier) and pays for the performance at the festival
   (customer) is one entry with one name, one address and one VAT number.
 
-Who can use it: *Accounting → Address book* for the roles with the permission *Finance* (*Administrator*, *Board*,
+Who can use it: *Accounting → Invoices → Suppliers & organisations* for the roles with the permission *Finance* (*Administrator*, *Board*,
 *Treasurer*); *Auditors* see it and change nothing. The address book is part of the invoicing: it is there also while
 *Use accounting* is off (only supplier invoices need the accounting).
 
 ## 1. An entry of the address book
 
-*Accounting → Address book → New organisation* (or straight from the form of a single invoice or of a supplier invoice,
+*Accounting → Invoices → Suppliers & organisations → New organisation* (or straight from the form of a single invoice or of a supplier invoice,
 with the *+* next to the field):
 
 | Field | Meaning |

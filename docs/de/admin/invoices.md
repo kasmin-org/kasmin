@@ -11,7 +11,7 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 
 <a id="invoice-settings"></a>
 
-*Buchhaltung → Rechnungseinstellungen*:
+*Buchhaltung → Einstellungen → Rechnungen*:
 
 | Einstellung | Bedeutung |
 |---|---|
@@ -235,9 +235,9 @@ Gut zu wissen:
 <a id="payments"></a>
 
 - **Zahlung erfassen** bei einer Rechnung für Barzahlungen oder einzelne Überweisungen (Teilzahlungen sind möglich).
-- **Bankimport** (*Buchhaltung → Zahlungen → Bankimport*): Laden Sie den CSV- oder Excel-Export (XLSX) Ihres Bankkontos hoch
+- **Bankimport** (*Buchhaltung → Bank → Zahlungseingänge → Bankimport*): Laden Sie den CSV- oder Excel-Export (XLSX) Ihres Bankkontos hoch
   und geben Sie an, in welcher Spalte Datum, Betrag, Verwendungszweck und (optional) Name und IBAN stehen. Die Zuordnung der Spalten wird gemerkt.
-  Eingänge werden hier den Rechnungen zugeordnet; Ausgänge (negative Beträge) kommen zu *Buchhaltung → Zahlungsausgänge*
+  Eingänge werden hier den Rechnungen zugeordnet; Ausgänge (negative Beträge) kommen zu *Buchhaltung → Bank → Zahlungsausgänge*
   und werden den schon gebuchten Auszahlungen zugeordnet, siehe [Bankabgleich](bank-reconciliation.md). Gibt es mehr als ein
   Bankkonto, fragt der Import, zu welchem der Auszug gehört. Eine Zeile wird übersprungen, wenn dieselbe Datei noch einmal importiert wird (gleiche Zeilen in einer Datei werden alle importiert). Die Datei wird
   danach gelöscht.
@@ -253,7 +253,7 @@ Gut zu wissen:
   sonst verwenden Sie *Aufteilen*. Der Rest bleibt nicht zugeordnet.
 - **Zu viel bezahlt**: Der Rest wird ein **Guthaben** der zahlenden Person der Rechnung mit einem Vorschlag zur Rückzahlung. Verwenden Sie es für eine andere
   Rechnung oder zahlen Sie es zurück.
-- **Rückzahlungen** (*Buchhaltung → Rückzahlungen*): Betrag, zahlungspflichtige Person, IBAN und Grund. Überweisen Sie bei der Bank und markieren Sie die Rückzahlung dann als
+- **Rückzahlungen** (*Buchhaltung → Rechnungen → Rückzahlungen*): Betrag, zahlungspflichtige Person, IBAN und Grund. Überweisen Sie bei der Bank und markieren Sie die Rückzahlung dann als
   *Zurückgezahlt* – oder *Als Guthaben behalten*. Kasmin überweist nie selbst Geld.
 - Ist eine Rechnung vollständig bezahlt, bekommt die zahlende Person die **Zahlungsbestätigung** (Vorlage *Zahlungsbestätigung*,
   auf Wunsch mit der bezahlten Rechnung im Anhang), und wer das Benachrichtigungsthema *Zahlungen* abonniert hat, wird informiert.
@@ -421,7 +421,7 @@ gehen an die neue ([Kinder und ihre erziehungsberechtigte Person](families.md)).
 
 ## 7. Buchungen
 
-Sobald die Buchhaltung begonnen hat – mit ihrer ersten Periode (*Buchhaltung → Einstellungen → Buchungsperioden*) –, bucht
+Sobald die Buchhaltung begonnen hat – mit ihrer ersten Periode (*Buchhaltung → Perioden*) –, bucht
 Kasmin die Belege dieser Seite selbst in der doppelten Buchhaltung. Niemand tippt diese Buchungen, und sie werden nie
 geändert: Was sich später ändert, ist eine eigene Buchung.
 
@@ -465,7 +465,7 @@ Gut zu wissen:
 - Schlägt eine Buchung fehl – z. B. weil noch keine Periode ihren Tag abdeckt oder ihre Periode abgeschlossen ist –, wird
   die Rechnung oder Zahlung trotzdem gespeichert, und ihre Buchung wartet; die Administration bekommt die Systemmeldung
   *Eine Buchung ist fehlgeschlagen*, die die betroffene Periode nennt und auf die Buchungsperioden verlinkt. Kasmin legt nie
-  selbst eine Periode an: Legen Sie die fehlende Periode an (*Buchhaltung → Einstellungen → Buchungsperioden → Neue
+  selbst eine Periode an: Legen Sie die fehlende Periode an (*Buchhaltung → Perioden → Neue
   Periode*) – das bucht die wartenden Belege ihrer Tage sofort – oder öffnen Sie die abgeschlossene wieder und verwenden Sie
   **Fehlende Belege buchen** auf derselben Seite (auch REST `POST /accounting/book-documents`, MCP `book_documents`). Kasmin
   versucht es außerdem jede Nacht. Jeder Beleg wird nur einmal gebucht, all das kann also jederzeit laufen. Mit

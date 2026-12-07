@@ -24,17 +24,17 @@ seine Korrektur (genau das prüft die Rechnungsprüfung). Ein Fehler wird mit ei
 | Eine eingegebene Buchung (falsches Konto, Betrag, Kostenstelle) | *Stornieren* – eine Gegenbuchung mit denselben Zeilen in die Gegenrichtung – und neu buchen | *Buchhaltung → Buchungen → Stornieren* ([Buchhaltung](accounting.md#buchungen)) |
 | Eine Rechnung mit falschem Betrag oder falscher zahlender Person | *Stornieren* – eine Gutschrift mit eigener Nummer, die die Rechnung nennt – und eine neue Rechnung; ein einmal versendetes PDF bleibt, wie es ist | *Finanzen → Rechnungen → Stornieren* ([Rechnungen](invoices.md)) |
 | Eine Zahlung der falschen Rechnung zugeordnet | der richtigen zuordnen: Kasmin bucht die Umbuchung am Tag der Änderung | *Finanzen → Zahlungen* ([Rechnungen](invoices.md)) |
-| Eine Rückzahlung eines Vorschusses irrtümlich erfasst (es kam kein Geld zurück) | **Rückzahlung stornieren** | *Buchhaltung → Vorschüsse → … → Rückzahlung stornieren* (unten) |
-| Ein Vorschuss irrtümlich ausgegeben (falsche Person oder falscher Betrag, z. B. *zu viel überwiesen* für die falsche Person gebucht) | **Vorschuss stornieren** – nur solange er keine Belege, Rückzahlungen oder Ausbuchung hat | *Buchhaltung → Vorschüsse → … → Vorschuss stornieren* (unten) |
-| Eine Ausbuchung eines Vorschusses, und der Beleg taucht doch auf | **Ausbuchung stornieren**, dann den Beleg eintragen und neu abrechnen | *Buchhaltung → Vorschüsse → … → Ausbuchung stornieren* (unten) |
-| Eine Auslage irrtümlich freigegeben (falsches Konto, falsche Kostenstelle oder doppelt), noch nicht ausbezahlt | **Freigabe stornieren** – der Aufwand wird heute zurückgebucht, die Auslage ist wieder eingereicht (Paket 08) | *Buchhaltung → Auslagen → … → Freigabe stornieren* ([Auslagen](expenses.md#eine-freigabe-stornieren)) |
-| Eine Zahlung einer Eingangsrechnung, die nicht stattgefunden hat | *Zahlung stornieren* (nicht mehr, sobald der Kontoauszug sie bestätigt) | *Buchhaltung → Eingangsrechnungen* ([Eingangsrechnungen](supplier-invoices.md)) |
-| Eine Auszahlung einer Auslage, die die Bank nicht ausgeführt hat (SEPA-Datei nie hochgeladen, Überweisung abgelehnt) | **Rückläufer: Auszahlung kam zurück** – die Auszahlung wird zurückgebucht, die Auslage ist wieder offen und wird neu ausbezahlt (0.41) | *Buchhaltung → Auslagen → … → Rückläufer* ([Auslagen](expenses.md#eine-auszahlung-kam-zurück-rückläufer)) |
-| Eine **Barauszahlung** einer Auslage irrtümlich erfasst (kein Geld übergeben) | **Barauszahlung stornieren** – die Auszahlung wird heute zurückgebucht, die Auslage ist wieder offen (Paket 08; mit Vier-Augen-Prinzip eine zweite Person). Nicht der *Rückläufer*: Bargeld kommt nicht von der Bank zurück | *Buchhaltung → Auslagen → … → Barauszahlung stornieren* ([Auslagen](expenses.md#eine-barauszahlung-irrtümlich-erfasst)) |
-| Ein Ausgang des Kontoauszugs, der keine Zahlung dieses Kontos ist (der falsche Auszug importiert) | *Ignorieren* mit Grund – er wird wieder von *Ungeklärte Zahlungen* gebucht; *Zurücksetzen* macht es rückgängig | *Buchhaltung → Zahlungsausgänge* ([Bankabgleich](bank-reconciliation.md)) |
+| Eine Rückzahlung eines Vorschusses irrtümlich erfasst (es kam kein Geld zurück) | **Rückzahlung stornieren** | *Buchhaltung → Auslagen & Vorschüsse → Vorschüsse → … → Rückzahlung stornieren* (unten) |
+| Ein Vorschuss irrtümlich ausgegeben (falsche Person oder falscher Betrag, z. B. *zu viel überwiesen* für die falsche Person gebucht) | **Vorschuss stornieren** – nur solange er keine Belege, Rückzahlungen oder Ausbuchung hat | *Buchhaltung → Auslagen & Vorschüsse → Vorschüsse → … → Vorschuss stornieren* (unten) |
+| Eine Ausbuchung eines Vorschusses, und der Beleg taucht doch auf | **Ausbuchung stornieren**, dann den Beleg eintragen und neu abrechnen | *Buchhaltung → Auslagen & Vorschüsse → Vorschüsse → … → Ausbuchung stornieren* (unten) |
+| Eine Auslage irrtümlich freigegeben (falsches Konto, falsche Kostenstelle oder doppelt), noch nicht ausbezahlt | **Freigabe stornieren** – der Aufwand wird heute zurückgebucht, die Auslage ist wieder eingereicht (Paket 08) | *Buchhaltung → Auslagen & Vorschüsse → Auslagen → … → Freigabe stornieren* ([Auslagen](expenses.md#eine-freigabe-stornieren)) |
+| Eine Zahlung einer Eingangsrechnung, die nicht stattgefunden hat | *Zahlung stornieren* (nicht mehr, sobald der Kontoauszug sie bestätigt) | *Buchhaltung → Buchungen → Eingangsrechnungen* ([Eingangsrechnungen](supplier-invoices.md)) |
+| Eine Auszahlung einer Auslage, die die Bank nicht ausgeführt hat (SEPA-Datei nie hochgeladen, Überweisung abgelehnt) | **Rückläufer: Auszahlung kam zurück** – die Auszahlung wird zurückgebucht, die Auslage ist wieder offen und wird neu ausbezahlt (0.41) | *Buchhaltung → Auslagen & Vorschüsse → Auslagen → … → Rückläufer* ([Auslagen](expenses.md#eine-auszahlung-kam-zurück-rückläufer)) |
+| Eine **Barauszahlung** einer Auslage irrtümlich erfasst (kein Geld übergeben) | **Barauszahlung stornieren** – die Auszahlung wird heute zurückgebucht, die Auslage ist wieder offen (Paket 08; mit Vier-Augen-Prinzip eine zweite Person). Nicht der *Rückläufer*: Bargeld kommt nicht von der Bank zurück | *Buchhaltung → Auslagen & Vorschüsse → Auslagen → … → Barauszahlung stornieren* ([Auslagen](expenses.md#eine-barauszahlung-irrtümlich-erfasst)) |
+| Ein Ausgang des Kontoauszugs, der keine Zahlung dieses Kontos ist (der falsche Auszug importiert) | *Ignorieren* mit Grund – er wird wieder von *Ungeklärte Zahlungen* gebucht; *Zurücksetzen* macht es rückgängig | *Buchhaltung → Bank → Zahlungsausgänge* ([Bankabgleich](bank-reconciliation.md)) |
 | Ein Eingang aus dem falschen Auszug | *Ignorieren* – von *Ungeklärte Zahlungen* zurückgebucht und entfernt (auch REST/MCP); ein neuer Import des Auszugs bringt ihn zurück | *Finanzen → Zahlungen* ([Rechnungen](invoices.md)) |
-| Eine Zeile des Kontoauszugs der falschen Buchung zugeordnet | *Zurücksetzen* – die Zeile ist wieder offen, ihre Buchungen bleiben | *Buchhaltung → Zahlungsausgänge* ([Bankabgleich](bank-reconciliation.md)) |
-| Eine Anlage irrtümlich ausgeschieden | *Ausscheiden rückgängig machen* | *Buchhaltung → Anlagen* ([Anlagen](fixed-assets.md)) |
+| Eine Zeile des Kontoauszugs der falschen Buchung zugeordnet | *Zurücksetzen* – die Zeile ist wieder offen, ihre Buchungen bleiben | *Buchhaltung → Bank → Zahlungsausgänge* ([Bankabgleich](bank-reconciliation.md)) |
+| Eine Anlage irrtümlich ausgeschieden | *Ausscheiden rückgängig machen* | *Buchhaltung → Buchungen → Anlagen* ([Anlagen](fixed-assets.md)) |
 
 **Warum eine Gegenbuchung und nicht Löschen:** Eine abgeschlossene Periode, ein gedruckter Bericht oder ein Export, den die
 Steuerberatung hat, dürfen sich nachher nicht ändern. Die Gegenbuchung trägt das Datum von **heute** (in einer offenen Periode),
@@ -43,7 +43,7 @@ steht in der laufenden.
 
 ### Rückzahlung oder Ausbuchung eines Vorschusses stornieren
 
-*Buchhaltung → Vorschüsse*, in der Zeile des Vorschusses (Menü ⋮):
+*Buchhaltung → Auslagen & Vorschüsse → Vorschüsse*, in der Zeile des Vorschusses (Menü ⋮):
 
 - **Rückzahlung stornieren** – die Rückzahlung wählen (Datum, Betrag, Belegnummer). Kasmin bucht sie heute in die Gegenrichtung:
   *Vorschüsse* der Person an *Kassa* (oder *Bank*). Der Vorschuss ist wieder um den Betrag offen, auch wenn er schon abgerechnet
@@ -98,7 +98,7 @@ oder abgerechnet wurde.
 
 ### Zu viel an eine Person überwiesen: der Unterschied als Vorschuss
 
-*Buchhaltung → Zahlungsausgänge*, die Zeile des Kontoauszugs, die nicht passt (80,00 für eine Auszahlung von 50,00): **Buchen →
+*Buchhaltung → Bank → Zahlungsausgänge*, die Zeile des Kontoauszugs, die nicht passt (80,00 für eine Auszahlung von 50,00): **Buchen →
 zu viel an eine Person überwiesen (der Unterschied als Vorschuss)**:
 
 1. *Buchungen, die dazugehören*: die Auszahlung über 50,00 (angeboten werden die Buchungen um den Tag der Zeile; auch keine ist
@@ -137,7 +137,7 @@ nicht.
 Beispiel: Die Rechnung des Hüttenwirts über 480,00 wird am 3. März per SEPA-Datei bezahlt und – irrtümlich – am 4. März noch einmal im
 Online-Banking. Der Hüttenwirt zahlt das Geld am 20. März zurück.
 
-1. *Buchhaltung → Zahlungsausgänge*, die Zeile vom 4. März (−480,00, nicht zugeordnet): **Buchen → auf ein Konto**, Konto *Sonstige
+1. *Buchhaltung → Bank → Zahlungsausgänge*, die Zeile vom 4. März (−480,00, nicht zugeordnet): **Buchen → auf ein Konto**, Konto *Sonstige
    Forderungen*, Text *Hüttenwirt doppelt bezahlt, Rechnung 2027-118*. Gebucht am Tag der Zeile: *Sonstige Forderungen / Bank 480,00*.
 2. Der Zahlungseingang vom 20. März (+480,00) wartet auf *Ungeklärte Zahlungen*: *Zahlungen → Auf ein anderes Konto buchen*, Konto
    *Sonstige Forderungen*, derselbe Text. Gebucht: *Ungeklärte Zahlungen / Sonstige Forderungen 480,00*.

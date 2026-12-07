@@ -12,13 +12,13 @@ Ein Eintrag im Adressbuch ist
 - oder **beides**: Die Gemeinde, die dem Verein ihren Saal vermietet (Lieferantin) und den Auftritt beim Stadtfest bezahlt
   (Kundin), ist ein Eintrag mit einem Namen, einer Anschrift und einer UID-Nummer.
 
-Wer es nutzen kann: *Buchhaltung → Adressbuch* für die Rollen mit dem Recht *Finanzen* (*Administration*, *Vorstand*,
+Wer es nutzen kann: *Buchhaltung → Rechnungen → Lieferant:innen & Organisationen* für die Rollen mit dem Recht *Finanzen* (*Administration*, *Vorstand*,
 *Finanzen*); die *Rechnungsprüfung* sieht es und ändert nichts. Das Adressbuch gehört zur Rechnungsstellung: Es gibt es auch,
 solange *Buchhaltung verwenden* ausgeschaltet ist (nur Eingangsrechnungen brauchen die Buchhaltung).
 
 ## 1. Ein Eintrag im Adressbuch
 
-*Buchhaltung → Adressbuch → Neue Organisation* (oder direkt im Formular einer Einzelrechnung oder einer Eingangsrechnung, mit
+*Buchhaltung → Rechnungen → Lieferant:innen & Organisationen → Neue Organisation* (oder direkt im Formular einer Einzelrechnung oder einer Eingangsrechnung, mit
 dem *+* neben dem Feld):
 
 | Feld | Bedeutung |
@@ -125,7 +125,7 @@ Details einer Buchung, die REST-Antworten der Buchungen (`organisation` einer Ze
 - Eine Rechnung von **vor dem Beginn der Buchhaltung** ist Teil der Eröffnung, mit der Organisation in ihrer Zeile
   (*Forderungen (Gemeinde Hügeldorf)* an den Allgemeinen Fonds), und ihre spätere Zahlung wird von dort aus gebucht.
 - Eine **getippte Buchung** nennt auf *Forderungen* und *Guthaben* eine Organisation statt einer Person (*Buchhaltung →
-  Buchungen → Neue Buchung* bietet dort das Feld an; REST `lines.*.organisation`, MCP `create_booking`) – z. B. für das, was
+  Buchungen → Buchung erfassen → Einfache Buchung* bietet dort das Feld an; REST `lines.*.organisation`, MCP `create_booking`) – z. B. für das, was
   eine Organisation vor Kasmin schuldete. Eine Zeile gehört einer Person **oder** einer Organisation, nie beiden.
 - Eine Lieferant:in, die auch Kund:in ist, hat zwei Arten offener Posten: *Verbindlichkeiten aus Lieferungen* (was der Verein
   ihr schuldet) und *Forderungen* (was sie dem Verein schuldet). Kasmin rechnet sie nicht gegeneinander auf; zahlen Sie die

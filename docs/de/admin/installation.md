@@ -559,7 +559,7 @@ Die Installer fragen, ob Kasmin die Bücher führt und was von der Buchhaltung v
 
 | Frage | Standard | Aus bedeutet | Später |
 |---|---|---|---|
-| **Buchhaltung verwenden?** | ja | Kasmin stellt nur Rechnungen: Rechnungen, Zahlungen, Rückzahlungen; keine Perioden, Buchungen, Auslagen, Berichte ([Details](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) | *Buchhaltung → Einstellungen → Buchhaltungseinstellungen* |
+| **Buchhaltung verwenden?** | ja | Kasmin stellt nur Rechnungen: Rechnungen, Zahlungen, Rückzahlungen; keine Perioden, Buchungen, Auslagen, Berichte ([Details](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) | *Buchhaltung → Einstellungen → Buchhaltung* |
 | **Budgets** (nur mit Buchhaltung) | aus | kein Budget-Dialog, kein Bericht *Budget (Plan und Ist)*, keine Budget-Spalten ([Details](accounting.md#budgets-verwenden)) | *Administration → Globale Einstellungen* |
 | **Kostenstellen** (nur mit Buchhaltung) | aus | alles wird auf die Standard-Kostenstelle gebucht, das Feld ist ausgeblendet ([Details](accounting.md#kostenstellen)) | *Administration → Globale Einstellungen* |
 | **Fonds** (nur mit Kostenstellen) | aus | alle Ergebnisse gehen in den Allgemeinen Fonds ([Details](accounting.md#fonds)) | *Administration → Globale Einstellungen* |

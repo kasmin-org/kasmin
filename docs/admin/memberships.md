@@ -417,7 +417,7 @@ joining fee 2,500.00 in 3 instalments, monthly fee 10.00, first day of the membe
 ### Payment terms per type
 
 *Payment term of the membership fee* and *Payment term of the joining fee* (days until the invoice is due, 0–365) are set per type
-and preset from the setting of the invoices (*Accounting → Invoice settings*, *Payment term (days)*); empty means that setting.
+and preset from the setting of the invoices (*Accounting → Settings → Invoices*, *Payment term (days)*); empty means that setting.
 Reminders and dunning count from the due date ([Invoices](invoices.md)). Example: membership fee 14 days, joining fee 30 days –
 joining on 1 April: the joining fee invoice is due on 1 May, the April fee on 15 April. As every type has an invoice of its own
 (150B), each invoice is due after the term of its type.

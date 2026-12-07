@@ -432,7 +432,7 @@ Beitrittsgebühr 2.500,00 in 3 Raten, Monatsbeitrag 10,00, erster Tag der Mitgli
 ### Zahlungsziel je Art
 
 *Zahlungsziel Mitgliedsbeitrag* und *Zahlungsziel Beitrittsgebühr* (Tage bis zur Fälligkeit, 0–365) stehen je Art und sind aus der
-Einstellung der Rechnungen vorbelegt (*Buchhaltung → Rechnungseinstellungen*, *Zahlungsziel (Tage)*); leer heißt diese
+Einstellung der Rechnungen vorbelegt (*Buchhaltung → Einstellungen → Rechnungen*, *Zahlungsziel (Tage)*); leer heißt diese
 Einstellung. Erinnerungen und Mahnungen rechnen ab der Fälligkeit ([Rechnungen](invoices.md)). Beispiel: Mitgliedsbeitrag 14 Tage,
 Beitrittsgebühr 30 Tage – Eintritt am 1. April: Die Rechnung der Beitrittsgebühr ist am 1. Mai fällig, der Beitrag für April am
 15. April. Da jede Art eine eigene Rechnung hat (150B), ist jede Rechnung nach dem Zahlungsziel ihrer Art fällig.

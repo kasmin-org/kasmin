@@ -208,7 +208,7 @@ Für eigene Dateien, die nicht zum Assistenten passen (mehrere Tabellen, Werte z
 
 <a id="invoice-archive"></a>
 
-*Buchhaltung → Rechnungsarchiv* bewahrt alte Rechnungen zum Nachschlagen auf. Sie können **nur gelesen** werden: Für sie wird nichts gesendet, gemahnt oder gebucht.
+*Buchhaltung → Rechnungen → Archiv* bewahrt alte Rechnungen zum Nachschlagen auf. Sie können **nur gelesen** werden: Für sie wird nichts gesendet, gemahnt oder gebucht.
 
 **Rechnungen importieren** (Finanzen und Administration) nimmt
 

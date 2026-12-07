@@ -572,8 +572,8 @@ recreate the container; the database upgrade runs with `php artisan kasmin:upgra
 ## Finding a setting
 
 Every settings page has a search field at the top: *Administration → Global settings*, *Administration → Organisation*,
-*Administration → E-mail sending*, *Communication → Newsletter*, *Accounting → Invoice settings* and
-*Accounting → Accounting settings*. Type a word (e.g. *IBAN* or *retention*):
+*Administration → E-mail sending*, *Communication → Newsletter*, *Accounting → Settings → Invoices* and
+*Accounting → Settings → Accounting*. Type a word (e.g. *IBAN* or *retention*):
 
 1. **First the open page.** Only the matching settings and sections stay visible; nothing is sent to the server.
 2. **Then all settings pages** (since package 02e). If nothing on the open page matches, the field lists the matches on the

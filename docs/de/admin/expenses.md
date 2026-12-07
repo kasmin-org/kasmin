@@ -8,9 +8,9 @@ Belegs von der Verwaltung mit einer Menge zugewiesen. Ein **Vorschuss** ist Geld
 Belegen abgerechnet.
 
 Wer es nutzen kann: im Portal jede Person mit einer Rolle im Team (z. B. *Betreuung*) und alle, die schon eine Auslage
-oder einen Vorschuss haben – jede Person sieht nur ihre eigenen. In der Verwaltung *Buchhaltung → Auslagen* und
+oder einen Vorschuss haben – jede Person sieht nur ihre eigenen. In der Verwaltung *Buchhaltung → Auslagen & Vorschüsse → Auslagen* und
 *Vorschüsse* für die Rollen mit dem Recht *Finanzen* (*Administration*, *Vorstand*, *Finanzen*; die
-*Rechnungsprüfung* nur lesend). Die Buchhaltung braucht eine erste Periode (*Buchhaltung → Einstellungen → Buchungsperioden*). Ist
+*Rechnungsprüfung* nur lesend). Die Buchhaltung braucht eine erste Periode (*Buchhaltung → Perioden*). Ist
 *Buchhaltung verwenden* ausgeschaltet, gibt es keine Auslagen, Vorschüsse und Pauschalen – auch nicht im Portal (siehe
 [Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)).
 
@@ -18,8 +18,8 @@ oder einen Vorschuss haben – jede Person sieht nur ihre eigenen. In der Verwal
 
 | Einstellung | Wo | Bedeutung |
 |---|---|---|
-| Freigabe durch eine zweite Person | *Buchhaltung → Einstellungen → Buchhaltungseinstellungen → Auslagen* | Vier-Augen-Prinzip: Niemand gibt eine Auslage frei, die selbst eingetragen wurde oder die eigene ist (siehe unten) |
-| Aufbewahrung von Belegen und IBAN-Kopien | *Buchhaltung → Einstellungen → Buchhaltungseinstellungen* | siehe [Buchhaltung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien) |
+| Freigabe durch eine zweite Person | *Buchhaltung → Einstellungen → Buchhaltung → Auslagen* | Vier-Augen-Prinzip: Niemand gibt eine Auslage frei, die selbst eingetragen wurde oder die eigene ist (siehe unten) |
+| Aufbewahrung von Belegen und IBAN-Kopien | *Buchhaltung → Einstellungen → Buchhaltung* | siehe [Buchhaltung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien) |
 | Pauschalen | bei jeder Veranstaltung | siehe [Abschnitt 4](#4-pauschalen-einer-veranstaltung) |
 
 Die *Buchhaltungseinstellungen* sind eine eigene Seite im Bereich *Buchhaltung*, für die Rollen, die *Finanzen*
@@ -110,7 +110,7 @@ umwandeln (*Auf Erstattung verzichten*).
 
 ## 3. Zentral eintragen
 
-Für jemanden, der das Portal nicht nutzt: *Buchhaltung → Auslagen → Auslage eintragen* mit Person, Datum, Betrag und
+Für jemanden, der das Portal nicht nutzt: *Buchhaltung → Auslagen & Vorschüsse → Auslagen → Auslage eintragen* mit Person, Datum, Betrag und
 Zweck, Konto, Veranstaltung, Kostenstelle, Vorschuss und optional dem Beleg und der IBAN der Person.
 Danach läuft alles wie bei einer Auslage aus dem Portal; die Liste kennzeichnet sie mit *zentral eingetragen*.
 
@@ -380,7 +380,7 @@ Kontoauszugs, die für mehrere Auslagen gebucht oder zugeordnet ist: Die Bank sc
 Auslagen der Überweisung und die Summe und bietet nur Eingänge über die Summe an; jede Auslage ist wieder freigegeben, jede Person bekommt
 die Mail, und das Protokoll nennt die Auslagen, die gemeinsam zurückkamen. Eine Zeile des Kontoauszugs, die auch andere Buchungen
 bestätigt (z. B. eine Auszahlung und Bankspesen), ist keine Überweisung nur von Auslagen: Der *Rückläufer* wird abgelehnt, bis die Zeile
-zurückgesetzt ist (*Buchhaltung → Zahlungsausgänge*). Eine Überweisung geht an **eine Person**: Bucht die Bank eine ganze SEPA-Datei
+zurückgesetzt ist (*Buchhaltung → Bank → Zahlungsausgänge*). Eine Überweisung geht an **eine Person**: Bucht die Bank eine ganze SEPA-Datei
 als eine Zeile mit ihrer Summe, sind die Auszahlungen der anderen Personen darin eigene Überweisungen – nur die Auslagen derselben
 Person kommen gemeinsam zurück, die anderen bleiben ausbezahlt.
 
@@ -456,7 +456,7 @@ die Kostenstelle gewechselt und den Aufwand umgebucht, geht auch die Spende auf 
 
 Eine irrtümlich erfasste Rückzahlung oder Ausbuchung, oder zu viel an eine Person überwiesen: siehe [Fehler korrigieren](correcting-mistakes.md).
 
-*Buchhaltung → Vorschüsse → Vorschuss ausgeben*: Person, Betrag, Bank- oder Kassakonto, Tag (in einer offenen Periode,
+*Buchhaltung → Auslagen & Vorschüsse → Vorschüsse → Vorschuss ausgeben*: Person, Betrag, Bank- oder Kassakonto, Tag (in einer offenen Periode,
 die daneben steht, wie bei *Abrechnen*) und Zweck. Die Person reicht die Belege gegen den Vorschuss ein (im Portal oder
 zentral); jeder freigegebene Beleg senkt, was **offen** ist:
 

@@ -592,8 +592,8 @@ erstellen Sie den Container neu; das Upgrade der Datenbank läuft mit `php artis
 ## Eine Einstellung finden
 
 Jede Einstellungsseite hat oben ein Suchfeld: *Administration → Globale Einstellungen*, *Administration → Organisation*,
-*Administration → E-Mail-Versand*, *Kommunikation → Newsletter*, *Buchhaltung → Rechnungseinstellungen* und
-*Buchhaltung → Buchhaltungseinstellungen*. Tippen Sie ein Wort (z. B. *IBAN* oder *Aufbewahrung*):
+*Administration → E-Mail-Versand*, *Kommunikation → Newsletter*, *Buchhaltung → Einstellungen → Rechnungen* und
+*Buchhaltung → Einstellungen → Buchhaltung*. Tippen Sie ein Wort (z. B. *IBAN* oder *Aufbewahrung*):
 
 1. **Zuerst die offene Seite.** Nur die passenden Einstellungen und Abschnitte bleiben sichtbar; nichts geht an den Server.
 2. **Dann alle Einstellungsseiten** (seit Paket 02e). Passt auf der offenen Seite nichts, zeigt das Feld die Treffer auf den

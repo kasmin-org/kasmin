@@ -32,7 +32,8 @@ what went wrong.
 The bar at the top has the areas **People**, **Events**, **Communication**, **Accounting** and **Administration**; the
 navigation on the left shows the pages of the area that is open. Every page has a link **Help for this page** below its
 title that opens the matching page of this documentation; the pages of the area **Accounting** have a button **Guide** at the
-top right instead.
+top right instead. The area **Accounting** has a menu of its own with ten entries – pages that belong together are tabs – and the
+booking period you work in at its top ([The menu of the accounting](../admin/accounting.md#menu)).
 
 ## 3. Check that mails arrive
 

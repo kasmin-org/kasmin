@@ -6,7 +6,7 @@ billig aussehen. Kasmin führt sie darum in einem **Anlagenverzeichnis** und ver
 der Nutzung – die **Abschreibung**. Ein Zelt um 1.200,00, das fünf Jahre hält, kostet jedes Jahr 240,00, und die Bilanz
 zeigt, was das Zelt noch wert ist.
 
-Wer es nutzen kann: *Buchhaltung → Anlagen* für die Rollen mit dem Recht *Finanzen*; die *Rechnungsprüfung* sieht alles,
+Wer es nutzen kann: *Buchhaltung → Buchungen → Anlagen* für die Rollen mit dem Recht *Finanzen*; die *Rechnungsprüfung* sieht alles,
 ändert aber nichts. Die Buchhaltung muss begonnen haben (eine erste Periode).
 
 ## 1. Was ist eine Anlage?
@@ -21,7 +21,7 @@ ein Aufwandskonto. Klären Sie die für Sie geltenden Grenzen mit Ihrer Steuerbe
 
 ## 2. Eine Anlage erfassen
 
-*Buchhaltung → Anlagen → Anlage erfassen*:
+*Buchhaltung → Buchungen → Anlagen → Anlage erfassen*:
 
 | Feld | Bedeutung |
 |---|---|
@@ -109,7 +109,7 @@ die Ergebnisse der Kostenstellen in der Vorschau enthalten sie schon:
 
 ```
 Periode abschließen
-  0. Anzahlungen der Veranstaltungen       zuerst in die Periode umgebucht (siehe Buchhaltung → Anzahlungen)
+  0. Anzahlungen der Veranstaltungen       zuerst in die Periode umgebucht (siehe Buchhaltung → Buchungen → Anzahlungen)
   1. Abschreibung der Anlagen              gebucht auf die Kostenstelle jeder Anlage
   2. Umlage der umgelegten Kostenstellen   auch die Abschreibung der Verwaltung wird umgelegt
   3. Ergebnisse in die Fonds               Erträge und Aufwände wieder auf 0

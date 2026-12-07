@@ -197,7 +197,7 @@ For files of your own that do not fit the wizard (several tables, values to tran
 
 <a id="invoice-archive"></a>
 
-*Accounting → Invoice archive* keeps old invoices to look them up. They are **read-only**: nothing is sent, reminded or booked for them.
+*Accounting → Invoices → Archive* keeps old invoices to look them up. They are **read-only**: nothing is sent, reminded or booked for them.
 
 **Import invoices** (treasurers and administrators) takes
 

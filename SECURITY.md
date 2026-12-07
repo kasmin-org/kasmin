@@ -13,3 +13,8 @@ an answer as soon as possible; we will coordinate a fix and a release before any
 ## Supported versions
 
 Security fixes are provided for the latest MINOR release. Before 1.0, only the latest release is supported.
+
+## Fixed vulnerabilities
+
+Fixed vulnerabilities are listed in the [CHANGELOG](CHANGELOG.md) under *Security* of the version that fixes them,
+without details that would help to exploit them in installations not yet updated.

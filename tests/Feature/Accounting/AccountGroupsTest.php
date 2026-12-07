@@ -69,6 +69,54 @@ class AccountGroupsTest extends TestCase
         $this->assertSame($groups, AccountGroup::query()->count());
     }
 
+    /**
+     * Review of package 19: the migration on an existing German installation – standard names in German, own accounts (one with
+     * an account number, one with the name of a suggestion), no groups yet. The accounts of Kasmin go into the German standard
+     * groups, own ones into "Allgemein", the order stays, "Use account numbers" is switched on; a second run changes nothing; an
+     * installation without numbers keeps the switch off.
+     */
+    public function test_review_p19_the_migration_on_an_existing_german_installation_and_a_second_run(): void
+    {
+        Settings::set('default_locale', 'de');
+        app()->setLocale('de');
+        AccountingDefaults::rename();
+        Account::query()->update(['account_group_id' => null]);
+        AccountGroup::query()->delete();
+        DB::table('system_meta')->where('key', Chart::NUMBERS)->delete();
+        DB::table('accounts')->insert(['name' => 'Hüttenmiete', 'number' => '7100', 'type' => 'expense', 'sort' => 5, 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('accounts')->insert(['name' => 'Sponsoring', 'type' => 'income', 'sort' => 1000, 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $order = Account::query()->orderBy('sort')->orderBy('id')->pluck('id', 'name')->all();
+        $migration = require base_path('database/migrations/2028_03_20_000100_create_account_groups.php');
+        $migration->up();
+
+        $group = fn (string $name): ?string => Account::query()->where('name', $name)->firstOrFail()->group?->name;
+        $this->assertSame(['Flüssige Mittel', 'Veranstaltungen', 'Allgemein', 'Allgemein'], [$group('Bank'), $group('Unterkunft'), $group('Hüttenmiete'), $group('Sponsoring')]);
+        $this->assertSame(['expense', 'income'], [Account::query()->where('name', 'Hüttenmiete')->firstOrFail()->group?->type, Account::query()->where('name', 'Sponsoring')->firstOrFail()->group?->type]);
+        $this->assertSame(0, Account::query()->whereNull('account_group_id')->count());
+        $this->assertSame(0, Account::query()->join('account_groups', 'account_groups.id', '=', 'accounts.account_group_id')->whereColumn('account_groups.type', '!=', 'accounts.type')->count());
+        $this->assertSame('1', DB::table('system_meta')->where('key', Chart::NUMBERS)->value('value'), 'numbers in use: switched on');
+        $this->assertSame(Account::query()->count(), Account::query()->distinct()->count('sort'), 'numbered through the whole chart');
+        foreach (AccountGroup::query()->get() as $g) {
+            $now = Account::query()->where('account_group_id', $g->id)->orderBy('sort')->pluck('id')->all();
+            $this->assertSame(array_values(array_intersect(array_values($order), $now)), $now, 'the order within '.$g->name.' stays');
+        }
+
+        // A second run changes nothing.
+        $groups = AccountGroup::query()->orderBy('id')->get(['id', 'type', 'name', 'sort'])->toArray();
+        $accounts = Account::query()->orderBy('id')->get(['id', 'account_group_id', 'sort'])->toArray();
+        $migration->up();
+        $this->assertEquals($groups, AccountGroup::query()->orderBy('id')->get(['id', 'type', 'name', 'sort'])->toArray());
+        $this->assertEquals($accounts, Account::query()->orderBy('id')->get(['id', 'account_group_id', 'sort'])->toArray());
+
+        // An installation without account numbers keeps the switch off.
+        DB::table('system_meta')->where('key', Chart::NUMBERS)->delete();
+        Account::query()->update(['number' => null, 'account_group_id' => null]);
+        AccountGroup::query()->delete();
+        $migration->up();
+        $this->assertSame('0', DB::table('system_meta')->where('key', Chart::NUMBERS)->value('value'));
+        $this->assertSame(0, Account::query()->whereNull('account_group_id')->count());
+    }
+
     public function test_a_new_account_goes_to_the_end_of_its_group_or_the_first_group_of_its_type(): void
     {
         $events = AccountGroup::query()->where('type', 'expense')->where('system_key', 'events')->firstOrFail();

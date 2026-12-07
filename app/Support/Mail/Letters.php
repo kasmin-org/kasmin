@@ -51,13 +51,16 @@ class Letters
     public static function perPdf(): int
     {
         $html = new DocumentHtml;
-        $letter = $html->signature(DocumentTemplates::for('letter'), DocumentContext::sample('letter'));
+        $letterTemplate = DocumentTemplates::for('letter');
+        $letter = $html->signature($letterTemplate, DocumentContext::sample('letter'));
         $sample = DocumentContext::sample('invoice');
-        $same = $letter !== null;
+        // A header or footer with the date or the recipient differs between a letter and its invoice in real data, although
+        // the samples share them (review of package 20).
+        $same = $letter !== null && ! DocumentHtml::variesPerDocument($letterTemplate);
         $bottom = false;
         foreach (array_keys(array_filter(DocumentTemplates::PURPOSES, fn (string $kind) => $kind === 'invoice')) as $purpose) {
             $template = DocumentTemplates::for($purpose);
-            $same = $same && $html->signature($template, $sample) === $letter;
+            $same = $same && ! DocumentHtml::variesPerDocument($template) && $html->signature($template, $sample) === $letter;
             $bottom = $bottom || array_intersect(array_column($template->blockList(), 'type'), Blocks::BOTTOM) !== [];
         }
 

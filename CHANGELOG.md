@@ -600,6 +600,11 @@ Templates of invoices and letters with a block editor and a live preview of the 
   in the text beside it. Names and addresses are now written in Latin letters first (`Ivan Petrov`). A payer with an unknown
   country code made the whole bill invalid, so the invoice was printed without payment part; now only the debtor is left out
   ([templates.md](docs/admin/templates.md)).
+- **Letters PDF over 30 s with a dated header.** With the same header or footer on the letter and invoice templates, a PDF held
+  40 letters in one document – but a placeholder of the single document (`{{ document.date }}`, `{{ recipient.name }}` …)
+  differs between a letter and its invoice in real data (not in the samples it was checked with), so every letter and invoice
+  became a document of its own, which takes about three times as long. Such a header or footer now counts as other page
+  settings: 15 letters per PDF ([templates.md](docs/admin/templates.md)).
 
 ## [0.65.1] - 2026-12-06
 

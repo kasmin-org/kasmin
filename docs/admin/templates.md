@@ -314,7 +314,10 @@ curl -H "Authorization: Bearer $TOKEN" "https://camp.example.org/api/v1/document
   invoices stays within 30 seconds and 128 MB (see [Hosting](hosting.md)); when the letter template and the invoice templates
   have different page settings, every letter and every invoice is a DomPDF document of its own, which takes about three times
   as long – a PDF then holds **15 letters** (with a payment part at the bottom **10**), more are printed in parts or in the
-  background. Keep the page settings the same if you print many letters at once.
+  background. Keep the page settings the same if you print many letters at once. A header or footer with a placeholder of
+  the single document – `{{ document.date }}`, `{{ recipient.name }}`, `{{ invoice.… }}`, `{{ letter.subject }}` – counts as
+  different page settings too: the date of a letter is the day it was written, that of its invoice the day it was issued;
+  `{{ organisation.… }}` is the same on every page and does not.
 - **Fonts:** DejaVu Sans, Serif and Sans Mono (embedded, only the characters used). The Swiss payment part uses Helvetica,
   as its style guide asks.
 - **Images:** PNG, JPEG or GIF, at most 1 MB; they are embedded into every PDF, so a large image makes every invoice large.

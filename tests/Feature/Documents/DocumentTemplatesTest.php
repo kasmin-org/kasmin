@@ -338,6 +338,22 @@ class DocumentTemplatesTest extends TestCase
         $this->assertSame(10, Letters::perPdf(), 'a payment part at the bottom is made twice');
     }
 
+    public function test_review_p20_a_header_with_the_date_of_the_document_counts_as_other_page_settings(): void
+    {
+        // The same header on the letter and the invoices: the samples are dated the same day, a real letter and its invoice
+        // mostly not – so they are two documents, and a PDF holds fewer letters, or it would take longer than 30 s.
+        foreach (DocumentTemplate::query()->get() as $template) {
+            $template->update(['page' => ['header' => true, 'header_text' => 'Hilltown, {{ document.date }}'] + (array) $template->page]);
+        }
+        $this->assertSame(15, Letters::perPdf());
+
+        // The name of the organisation is the same on every page: they still share one document.
+        foreach (DocumentTemplate::query()->get() as $template) {
+            $template->update(['page' => ['header_text' => '{{ organisation.name }}'] + (array) $template->page]);
+        }
+        $this->assertSame(40, Letters::perPdf());
+    }
+
     public function test_the_payment_import_recognises_the_qr_reference(): void
     {
         Settings::set('organisation_iban', 'CH4431999123000889012');

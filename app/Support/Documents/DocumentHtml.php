@@ -78,6 +78,23 @@ final class DocumentHtml
         return md5((string) json_encode([$compared, $page['header'] ? $this->header($page, $context) : '', $page['footer'] ? $this->text($page['footer_text'], $context) : '']));
     }
 
+    /**
+     * Whether the header or footer of a template names something of the single document (its recipient, date, invoice or
+     * letter): two documents then never share one DomPDF document, whatever the sample data of signature() say – the date
+     * of a letter is the day it was written, that of its invoice the day the invoice was issued (see Letters::perPdf()).
+     */
+    public static function variesPerDocument(DocumentTemplate $template): bool
+    {
+        $page = $template->pageSettings();
+        foreach (['header' => 'header_text', 'footer' => 'footer_text'] as $on => $text) {
+            if ($page[$on] && preg_match('/\{[{%][^}]*\b(?:recipient|document|invoice|letter)\b/', $page[$text]) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @param Context $context */
     private function content(DocumentTemplate $template, array $context, bool $break): string
     {

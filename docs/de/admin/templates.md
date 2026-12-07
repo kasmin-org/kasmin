@@ -321,7 +321,11 @@ curl -H "Authorization: Bearer $TOKEN" "https://lager.example.org/api/v1/documen
   40 Briefen und ihren Rechnungen bleibt in 30 Sekunden und 128 MB (siehe [Hosting](hosting.md)); haben Brief- und
   Rechnungsvorlagen verschiedene Seiteneinstellungen, ist jeder Brief und jede Rechnung ein eigenes DomPDF-Dokument, was etwa
   dreimal so lange dauert – ein PDF fasst dann **15 Briefe** (mit Zahlteil unten **10**), mehr werden in Teilen oder im
-  Hintergrund gedruckt. Halten Sie die Seiteneinstellungen gleich, wenn Sie viele Briefe auf einmal drucken.
+  Hintergrund gedruckt. Halten Sie die Seiteneinstellungen gleich, wenn Sie viele Briefe auf einmal drucken. Eine Kopf- oder
+  Fußzeile mit einem Platzhalter des einzelnen Dokuments – `{{ document.date }}`, `{{ recipient.name }}`, `{{ invoice.… }}`,
+  `{{ letter.subject }}` – zählt ebenfalls als verschiedene Seiteneinstellung: Das Datum eines Briefs ist der Tag, an dem er
+  geschrieben wurde, das seiner Rechnung der Tag ihrer Ausstellung; `{{ organisation.… }}` ist auf jeder Seite gleich und
+  zählt nicht.
 - **Schriften:** DejaVu Sans, Serif und Sans Mono (eingebettet, nur die verwendeten Zeichen). Der Schweizer Zahlteil
   verwendet Helvetica, wie sein Style Guide es verlangt.
 - **Bilder:** PNG, JPEG oder GIF, höchstens 1 MB; sie werden in jedes PDF eingebettet, ein großes Bild macht also jede

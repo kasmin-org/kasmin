@@ -65,8 +65,21 @@ return [
         'smtp' => 'Mailserver jetzt eintragen (empfohlen) – Kasmin prüft ihn vor der Installation',
         'later' => 'Jetzt keinen Mailserver – ich richte ihn später ein',
         'host' => 'Server (Host)', 'port' => 'Port', 'encryption' => 'Verschlüsselung',
-        'encryptions' => ['ssl' => 'TLS (SSL), meist Port 465', 'tls' => 'STARTTLS, meist Port 587'],
-        'encryption_hint' => 'Kasmin sendet nur verschlüsselt und prüft das Zertifikat des Servers. Ein leerer Port ist 465 bei TLS und 587 bei STARTTLS.',
+        'encryptions' => ['ssl' => 'SSL/TLS, meist Port 465', 'tls' => 'STARTTLS, meist Port 25 oder 587', 'none' => 'keine Verschlüsselung (Mailserver des Hostings auf diesem Server)'],
+        'encryption_hint' => 'Kasmin prüft das Zertifikat des Servers. „Keine Verschlüsselung“ nur für einen Mailserver auf diesem Server oder im internen Netz Ihres Hostings (meist Port 25). Ein leerer Port ist 465 bei SSL/TLS, sonst 25.',
+        // N2: Vorschläge, Warnung, Testmail im Schritt Mailserver.
+        'suggestions' => 'Vorschläge (zum Übernehmen anklicken):',
+        'unencrypted_warning' => 'Verschlüsselung dringend empfohlen: Dieser Server ist nicht dieser Webserver. Ohne Verschlüsselung gehen Passwort und Mails lesbar über das Netz. Wählen Sie SSL/TLS oder STARTTLS – „keine Verschlüsselung“ nur für den Mailserver auf diesem Server (localhost).',
+        'test_to' => 'Testmail senden an (optional)',
+        'test_to_hint' => 'Leer: Kasmin meldet sich nur am Server an. Mit Adresse schickt es zusätzlich eine Testmail dorthin.',
+        'from_address_hint' => 'Vorgeschlagen: kasmin@ und die Domain dieser Installation. Viele Server senden nur mit einer Adresse, die zum Postfach gehört.',
+        'from_name_default' => 'Vorgeschlagen: „Name der Organisation via Kasmin“.',
+        'given_title' => 'Der Mailserver ist schon eingerichtet',
+        'given_text' => 'Server :host, Port :port, Verschlüsselung: :encryption, Absender :from. Kasmin übernimmt ihn so.',
+        'change' => 'Ändern',
+        'keep' => 'So übernehmen',
+        'checked' => 'Der Mailserver hat die Anmeldung angenommen.',
+        'checked_mail' => 'Die Testmail an :to wurde verschickt.',
         'username' => 'Benutzername (oft die Mailadresse)', 'password' => 'Passwort',
         'password_hint' => 'Wird verschlüsselt gespeichert. Nach einem Fehler bitte erneut eingeben.',
         'password_given' => 'Das Setup-Skript hat das Passwort bereits: Lassen Sie das Feld leer, um es zu verwenden, oder geben Sie ein anderes ein.',
@@ -82,7 +95,7 @@ return [
         'failed_login' => 'Der Mailserver hat die Verbindung oder die Anmeldung nicht angenommen: :error – Bitte prüfen Sie Server, Port, Verschlüsselung, Benutzername und Passwort (bitte erneut eingeben). Wenn Sie sicher sind, dass die Daten stimmen, kreuzen Sie „Ohne Prüfung installieren“ an.',
         'failed_send' => 'Die Anmeldung am Mailserver hat geklappt, aber er hat die Testmail an :to abgelehnt: :error – Bitte prüfen Sie die Absenderadresse (viele Server senden nur mit der Adresse des Postfachs) und die Adresse der ersten Person mit Administrationsrechten.',
         'docs' => 'Dokumentation: Installation, Mailserver',
-        'done_passed' => 'Die Testmail an :to wurde verschickt. Die Mail mit Ihrem Anmeldelink nimmt denselben Weg – kommt sie nicht innerhalb weniger Minuten an, sehen Sie bitte im Spam-Ordner nach.',
+        'done_passed' => 'Der Mailserver ist geprüft. Die Mail mit Ihrem Anmeldelink an :to nimmt denselben Weg – kommt sie nicht innerhalb weniger Minuten an, sehen Sie bitte im Spam-Ordner nach.',
         'done_skipped' => 'Der Mailserver wurde ohne Prüfung gespeichert. Kommt die Mail mit Ihrem Anmeldelink an :to nicht innerhalb weniger Minuten an (sehen Sie auch im Spam-Ordner nach), zeigt die Dokumentation zur Installation, wie Sie den Mailserver ohne Anmeldung korrigieren.',
         'done_none' => 'Es ist kein Mailserver eingerichtet: Auf Webhosting kommt die Mail mit Ihrem Anmeldelink an :to nicht an. Die Dokumentation zur Installation zeigt, wie Sie den Mailserver in der Datei .env eintragen (per FTP); melden Sie sich danach an.',
     ],
@@ -102,5 +115,32 @@ return [
         'left_alone' => 'Kasmin legt seine eigenen Tabellen mit dem Präfix :prefix an und lässt diese unverändert – auch beim Sichern und Wiederherstellen.',
         'conflicting' => 'Die Datenbank hat schon :count Tabellen, die Kasmin anlegen will (Präfix: :prefix): :tables. Die Installation würde bei der ersten davon abbrechen. Wählen Sie einen anderen Präfix oder löschen Sie diese Tabellen in der Datenbank-Verwaltung Ihres Hostings (z. B. phpMyAdmin) – vielleicht sind sie von einer abgebrochenen Installation übrig.',
         'installations' => 'In dieser Datenbank gibt es auch eine andere Installation von Kasmin (Präfix: :prefixes). Sie bleibt unberührt; diese Installation bekommt eigene Tabellen. Ist das die Installation, die Sie verwenden wollen – z. B. wurde DB_PREFIX bei einer Installation von vor 0.66 ergänzt, die keinen Präfix hat –, installieren Sie nicht: Setzen Sie stattdessen DB_PREFIX auf ihren Präfix (für keinen die Zeile entfernen).',
+    ],
+    // N2: der Installationsassistent in Schritten (4–7 nach den Schritten 1–3 des Setup-Skripts).
+    'wizard' => [
+        'docs' => 'Anleitung: Installation',
+        'step4' => 'Organisation', 'step5' => 'Mailserver', 'step6' => 'Erste Person mit Administrationsrechten', 'step7' => 'Standardinhalte und Buchhaltung',
+        'explain4' => 'Name Ihrer Organisation (Verein, Lager, Gruppe) und die Adresse, unter der Kasmin erreichbar ist. Beides erscheint in jeder E-Mail und lässt sich später unter Globale Einstellungen ändern.
+
+Die Sprache gilt für die ganze Installation: Oberfläche, Mails und Dokumente.',
+        'explain5' => 'Kasmin schickt Anmeldelinks, Rechnungen und Erinnerungen per E-Mail. Tragen Sie den Postausgangsserver (SMTP) des Postfachs ein, von dem Kasmin sendet – die Daten nennt Ihr Hosting (oft in der Hilfe für Mailprogramme). Die Vorschläge neben dem Feld passen bei vielen Hostern.
+
+„Prüfen und weiter“ meldet sich am Server an; mit einer Adresse unten schickt es auch eine Testmail.',
+        'explain6' => 'Diese Person verwaltet Kasmin und bekommt gleich nach der Installation den Anmeldelink per E-Mail. Weitere Personen mit Administrationsrechten legen Sie später in Kasmin an.',
+        'explain7' => 'Standardinhalte sind Formulare, Mailvorlagen, Rollen und Automatisierungen für den Start – passend für eine Organisation mit oder ohne Kinder. Alles sind normale Datensätze, die Sie später ändern oder löschen können.
+
+Die Buchhaltung brauchen Sie nur, wenn Kasmin die Bücher führen soll. Ohne sie stellt Kasmin Rechnungen und verbucht Zahlungen; einschalten lässt sie sich jederzeit.',
+        'checked' => 'Server geprüft: PHP :php, :database',
+        'checked_no_db' => 'Server geprüft: PHP :php',
+        'details' => 'Details der Prüfung',
+        'database_line' => 'Datenbank :server – nötig: MariaDB :mariadb oder MySQL :mysql oder neuer, mit der Speicher-Engine InnoDB (Transaktionen, Zeilensperren, Fremdschlüssel).',
+        'install' => 'Installieren',
+        'check_next' => 'Prüfen und weiter',
+        'disclaimer_done' => 'Den Haftungsausschluss haben Sie im Setup-Skript bestätigt; er wird mit der ersten Person mit Administrationsrechten gespeichert.',
+        'with_children' => 'Mit Kindern (Kinder- und Jugendlager)', 'without_children' => 'Ohne Kinder (Verein, Erwachsene)',
+        'defaults_camp' => 'Formulare (u. a. Sicherheitsblatt), Mailvorlagen, Automatisierungen eines Lagers, Rollen und Hilfetexte.',
+        'defaults_club' => 'Ein Formular „Notfallkontakt und Gesundheit“ für Erwachsene, Mailvorlagen, Mitgliedsarten, Rollen und Hilfetexte – ohne Sicherheitsblatt und ohne Kinder.',
+        'accounting_parts' => 'Welche Teile der Buchhaltung? (lassen sich später in den Globalen Einstellungen ein- und ausschalten)',
+        'summary_mail_none' => 'Kein Mailserver – die Mail mit Ihrem Anmeldelink kommt auf Webhosting nicht an.',
     ],
 ];

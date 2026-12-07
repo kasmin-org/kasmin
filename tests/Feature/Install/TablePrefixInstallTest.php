@@ -15,6 +15,8 @@ use Tests\TestCase;
  */
 class TablePrefixInstallTest extends TestCase
 {
+    use OpensWizardSteps;
+
     private string $connection;
 
     private string $prefix;
@@ -78,7 +80,7 @@ class TablePrefixInstallTest extends TestCase
     {
         $this->foreignTable('wp_posts');
         $this->foreignTable('wp_users');
-        $page = $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()
+        $page = $this->wizardStep(7)->assertOk()
             ->assertSeeHtml('data-tables-foreign')
             ->assertSee('The database already contains 2 tables of other applications: wp_posts, wp_users.');
         if (! self::mysql()) {
@@ -96,7 +98,7 @@ class TablePrefixInstallTest extends TestCase
     public function test_a_table_that_kasmin_is_about_to_create_stops_the_installation_before_anything_happens(): void
     {
         $this->foreignTable($this->prefix.'people'); // left over from an installation that stopped half way
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('data-tables-conflicting');
+        $this->wizardStep(7)->assertOk()->assertSeeHtml('data-tables-conflicting');
         $this->post('/install', $this->form())->assertSessionHasErrors('database');
         $this->assertFalse(Schema::hasTable('migrations'), 'nothing was installed');
         $this->assertSame([$this->prefix.'people'], Tables::inDatabase());

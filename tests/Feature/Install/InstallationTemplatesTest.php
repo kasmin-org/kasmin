@@ -30,6 +30,8 @@ use Tests\TestCase;
  */
 class InstallationTemplatesTest extends TestCase
 {
+    use OpensWizardSteps;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -135,7 +137,8 @@ class InstallationTemplatesTest extends TestCase
     public function test_the_web_installer_asks_for_the_template(): void
     {
         $this->withoutMiddleware(ThrottleRequests::class); // the limit of the installer is kept in a file before installing
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Club without children')->assertSee('Children\'s and youth camp');
+        $this->wizardStep(7)->assertOk()->assertSee('Without children (club, adults)')->assertSee('With children (children\'s and youth camp)')
+            ->assertSee('without a safety sheet and without children'); // N2: no safety sheet without children
         $data = ['organisation' => 'Example Club', 'locale' => 'en', 'defaults' => 'en', 'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'disclaimer' => '1'];
         $this->post('/install', ['token' => self::INSTALL_TOKEN] + $data + ['template' => 'school'])->assertSessionHasErrors('template');
         $this->post('/install', ['token' => self::INSTALL_TOKEN] + $data + ['template' => 'club'])->assertOk()->assertSee('Kasmin is installed');

@@ -15,6 +15,8 @@ use Tests\TestCase;
  */
 class DisclaimerAndInnoDbTest extends TestCase
 {
+    use OpensWizardSteps;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -56,9 +58,9 @@ class DisclaimerAndInnoDbTest extends TestCase
 
     public function test_the_web_installer_shows_the_disclaimer_and_needs_the_confirmation(): void
     {
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('data-disclaimer')->assertSee('sections 15 and 16 of the AGPL')
+        $this->wizardStep(7)->assertOk()->assertSeeHtml('data-disclaimer')->assertSee('sections 15 and 16 of the AGPL')
             ->assertSee('There is no claim to support, replacement, damages, warranty or guarantee');
-        $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Haftungsausschluss')->assertSee('Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust.');
+        $this->wizardStep(7, 'de')->assertOk()->assertSee('Haftungsausschluss')->assertSee('Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust.');
 
         $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertSessionHasErrors(['disclaimer' => 'Please confirm the disclaimer.']);
         $this->assertFalse(Schema::hasTable('people'), 'nothing is installed without the confirmation');

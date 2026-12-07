@@ -4,12 +4,18 @@ namespace App\Filament\Resources\MailAccounts\Schemas;
 
 use App\Models\MailAccount;
 use App\Support\Auth\Permissions;
+use App\Support\Install\MailSuggestions;
+use App\Support\Mail\MailEncryption;
+use App\Support\Settings;
+use App\Support\System\PublicUrl;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
 
 class MailAccountForm
 {
@@ -20,8 +26,10 @@ class MailAccountForm
         return $schema->components([
             // The sender is stored next to the account (SenderProfile); the pages read and write it.
             Section::make(__('admin.mail.sender'))->description(__('admin.mail.sender_hint'))->columns(2)->schema([
-                TextInput::make('from_name')->label(__('admin.mail.from_name'))->required()->maxLength(120),
-                TextInput::make('from_address')->label(__('admin.mail.from_address'))->email()->required()->maxLength(254),
+                TextInput::make('from_name')->label(__('admin.mail.from_name'))->required()->maxLength(120)
+                    ->default(fn () => MailSuggestions::senderName(self::text(Settings::get('organisation_name')))),
+                TextInput::make('from_address')->label(__('admin.mail.from_address'))->email()->required()->maxLength(254)
+                    ->default(fn () => MailSuggestions::senderAddress(self::publicUrl())),
                 TextInput::make('reply_to')->label(__('admin.mail.reply_to'))->email()->maxLength(254)->hintIcon(...$hint('reply_to')),
             ]),
             // Feedback round 02e (before: global settings): test mode as a toggle; the address only while it is on, then needed.
@@ -46,10 +54,16 @@ class MailAccountForm
                     TextInput::make('dkim_domain')->label(__('admin.mail.dkim_domain'))->maxLength(253)->helperText(__('admin.mail.dkim_domain_hint')),
                     TextInput::make('dkim_selector')->label(__('admin.mail.dkim_selector'))->alphaDash()->maxLength(63)->helperText(__('admin.mail.dkim_selector_hint')),
                 ]),
+            // N2 (C): the same proposals, defaults and warning as step 5 of the web installer (MailSuggestions, MailEncryption).
             Section::make('SMTP')->columns(2)->visible(fn ($get) => $get('delivery') !== 'direct')->schema([
-                TextInput::make('smtp_host')->label(__('admin.mail.host'))->required(),
-                TextInput::make('smtp_port')->label(__('admin.mail.port'))->numeric()->default(465)->required(),
-                Select::make('smtp_encryption')->label(__('admin.mail.encryption'))->options(['ssl' => 'SSL/TLS (465)', 'tls' => 'STARTTLS (587)'])->default('ssl')->required(),
+                TextInput::make('smtp_host')->label(__('admin.mail.host'))->required()->live(onBlur: true)
+                    ->datalist(fn () => MailSuggestions::hosts(self::publicUrl()))
+                    ->helperText(fn () => ($hosts = MailSuggestions::hosts(self::publicUrl())) === [] ? null : __('install.mail.suggestions').' '.implode(', ', $hosts)),
+                TextInput::make('smtp_port')->label(__('admin.mail.port'))->numeric()->default(MailEncryption::DEFAULT_PORT)->required(),
+                Select::make('smtp_encryption')->label(__('admin.mail.encryption'))->options(fn () => MailEncryption::options())->default('ssl')->required()->live()
+                    ->in(MailEncryption::VALUES)
+                    ->helperText(fn (Get $get) => MailSuggestions::warn(self::text($get('smtp_encryption')), self::text($get('smtp_host')), self::publicUrl())
+                        ? new HtmlString('<span style="display:block;background:#fef3c7;color:#78350f;padding:.4rem .6rem;border-radius:.4rem" data-mail-warning>'.e(__('install.mail.unencrypted_warning')).'</span>') : null),
                 TextInput::make('smtp_username')->label(__('admin.mail.username')),
                 TextInput::make('smtp_password')->label(__('admin.mail.password'))->password()->revealable()->dehydrated(fn ($state) => filled($state)),
             ]),
@@ -66,5 +80,16 @@ class MailAccountForm
                 TextInput::make('rate_per_day')->label(__('admin.mail.per_day'))->numeric()->minValue(1),
             ]),
         ]);
+    }
+
+    /** The public address of this installation (N2: the proposals start from it). */
+    private static function publicUrl(): string
+    {
+        return PublicUrl::get() ?? url('/');
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
     }
 }

@@ -7,6 +7,12 @@ use App\Models\Role;
 use App\Support\LocalTime;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
+use App\Support\Schema\Tables;
+use App\Support\System\CronCommands;
+use App\Support\System\DatabaseEngine;
+use App\Support\System\DatabaseServer;
+use App\Support\System\Disclaimer;
+use App\Support\System\PublicUrl;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -96,6 +102,64 @@ class Installer
         }
 
         // The person is the login (0.34): it logs in with one-time links and codes to this address.
+        return $person;
+    }
+
+    /**
+     * N2 (B): an installation from start to end – the one service of the web installer, `kasmin:install` and the start of a
+     * container (they only collect the answers): requirements and database server, the prefix of the tables (tables of other
+     * applications are left alone, one in the way stops it before anything happens), the installation itself, the public
+     * address, the disclaimer, and what is no longer needed afterwards (the one-time token, the lines of the set-up script in
+     * .env). On web hosting also the token of the web cron (CronCommands). The messages say what to do; nothing is installed then.
+     *
+     * @throws InstallationRefused
+     */
+    public function complete(InstallationRequest $request): Person
+    {
+        if (! $this->databaseAnswers()) {
+            throw new InstallationRefused('database', (string) __('system.schema.text.unreachable'));
+        }
+        if ($this->isInstalled()) {
+            throw new InstallationRefused('installed', 'Kasmin is already installed. Use kasmin:upgrade for upgrades.');
+        }
+        // R26: without InnoDB nothing is installed; 0.46.2: MariaDB/MySQL as new as requirements.json says (N2: one check).
+        if (app(DatabaseEngine::class)->innoDbAvailable() === false) {
+            throw new InstallationRefused('database', (string) __('install.innodb_missing'));
+        }
+        if (($server = app(DatabaseServer::class)->detect()) !== null && ! DatabaseServer::isSupported($server)) {
+            throw new InstallationRefused('database', (string) __('install.database_too_old', ['server' => $server['kind'].' '.$server['version'],
+                'mariadb' => DatabaseServer::minimum('MariaDB'), 'mysql' => DatabaseServer::minimum('MySQL')]));
+        }
+        if (! app(Requirements::class)->passes()) {
+            throw new InstallationRefused('requirements', (string) __('install.requirements_failed'));
+        }
+        // 96A/83A: tables of other applications are left alone; a table that Kasmin is about to create stops the installation
+        // half way – said before anything happens, with the way out.
+        $prefix = $request->prefix ?? Tables::prefix();
+        if (($conflicting = Tables::conflicting($prefix)) !== []) {
+            throw new InstallationRefused('database', (string) __('install.tables.conflicting', [
+                'count' => count($conflicting), 'tables' => implode(', ', array_slice($conflicting, 0, 15)).(count($conflicting) > 15 ? ', …' : ''),
+                'prefix' => $prefix === '' ? __('install.prefix.none') : $prefix,
+            ]));
+        }
+        if ($prefix !== Tables::prefix()) {
+            try {
+                TablePrefix::choose($prefix); // written to .env before the first table is created
+            } catch (RuntimeException $e) {
+                throw new InstallationRefused('database', $e->getMessage());
+            }
+        }
+        $person = $this->install($request->organisation, $request->locale, $request->defaults, $request->adminName, $request->adminEmail, $request->template, $request->accounting, $request->mail);
+        if ($request->publicUrl !== null) {
+            PublicUrl::confirm($request->publicUrl);
+        }
+        if ($request->disclaimer !== null) {
+            app(Disclaimer::class)->accept($request->disclaimer, $request->adminName.' <'.Str::lower($request->adminEmail).'>');
+        }
+        app(InstallToken::class)->forget(); // the token of /install opens nothing any more
+        InstallMail::forgetEnv(); // the data of the set-up script are in the database now
+        CronCommands::ensureToken(); // N2: the address of the web cron is ready on the last page
+
         return $person;
     }
 

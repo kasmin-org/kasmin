@@ -4,6 +4,7 @@ namespace Tests\Feature\Install;
 
 use App\Models\Person;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -14,6 +15,8 @@ use Tests\TestCase;
  */
 class InstallerTest extends TestCase
 {
+    use OpensWizardSteps;
+
     protected function installFromSchemaSnapshot(): bool
     {
         return false;
@@ -23,6 +26,7 @@ class InstallerTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
+        $this->withoutMiddleware(ThrottleRequests::class); // the limit of the installer is kept in a file across the tests of a run
         Schema::dropAllTables();
     }
 
@@ -38,7 +42,7 @@ class InstallerTest extends TestCase
     {
         $this->get('/')->assertRedirect('/install');
         $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Kasmin installieren');
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('No defaults (not recommended)');
+        $this->wizardStep(7)->assertOk()->assertSee('No defaults (not recommended)');
     }
 
     public function test_web_installer_installs_kasmin(): void

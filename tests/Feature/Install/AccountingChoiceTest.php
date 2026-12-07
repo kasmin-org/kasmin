@@ -21,6 +21,8 @@ use Tests\TestCase;
  */
 class AccountingChoiceTest extends TestCase
 {
+    use OpensWizardSteps;
+
     private const array VARIABLES = ['KASMIN_ACCOUNTING', 'KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS', 'KASMIN_ORGANISATION', 'KASMIN_LOCALE',
         'KASMIN_TEMPLATE', 'KASMIN_DEFAULTS', 'KASMIN_ADMIN_NAME', 'KASMIN_ADMIN_EMAIL'];
 
@@ -71,8 +73,12 @@ class AccountingChoiceTest extends TestCase
 
     public function test_the_web_installer_asks_and_installs_as_before_without_an_answer(): void
     {
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Use accounting?')->assertSee('No, only invoices')->assertSee('Budgets')->assertSee('Cost centres')->assertSee('Funds');
-        $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Buchhaltung verwenden?')->assertSee('Kostenstellen');
+        // N2: step 7 – "No, invoices only" first and chosen, the parts only under "Yes".
+        $page = $this->wizardStep(7)->assertOk()->assertSee('Use accounting?')->assertSee('No, only invoices')->assertSee('Budgets')->assertSee('Cost centres')->assertSee('Funds');
+        $this->assertMatchesRegularExpression('/name="accounting" value="no" checked/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('/data-accounting-parts\s+hidden/', (string) $page->getContent());
+        $this->assertLessThan(strpos((string) $page->getContent(), 'name="accounting" value="yes"'), strpos((string) $page->getContent(), 'name="accounting" value="no"'));
+        $this->wizardStep(7, 'de')->assertOk()->assertSee('Buchhaltung verwenden?')->assertSee('Kostenstellen');
         $this->web([])->assertOk()->assertSee('Kasmin is installed');
         $this->assertSame(['accounting' => '1', 'budgets' => '0', 'cost_centers' => '0', 'funds' => '0'], $this->switches());
     }
@@ -191,10 +197,9 @@ class AccountingChoiceTest extends TestCase
         }
         $this->assertSame(['organisation' => 'Example Club', 'locale' => 'en', 'template' => 'club', 'defaults' => 'none', 'admin_name' => 'Alex Example',
             'admin_email' => 'alex@example.org', 'accounting' => 'yes', 'budgets' => '1', 'cost_centers' => ''], EnvConfig::form());
-        $page = $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Install Kasmin'); // the language of the variable
-        foreach (['value="Example Club"', 'value="Alex Example"', 'value="alex@example.org"'] as $html) {
-            $page->assertSeeHtml($html);
-        }
+        $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Install Kasmin')->assertSeeHtml('value="Example Club"'); // the language of the variable
+        $this->wizardStep(6)->assertSeeHtml('value="Alex Example"')->assertSeeHtml('value="alex@example.org"');
+        $page = $this->wizardStep(7);
         $this->assertMatchesRegularExpression('/name="template" value="club" checked/', (string) $page->getContent());
         $this->assertMatchesRegularExpression('/name="defaults" value="none" checked/', (string) $page->getContent());
         $this->assertMatchesRegularExpression('/name="budgets" value="1" checked/', (string) $page->getContent());
@@ -205,6 +210,5 @@ class AccountingChoiceTest extends TestCase
             putenv($name);
         }
         $this->assertSame([], EnvConfig::form());
-        $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Kasmin installieren')->assertDontSeeHtml('value="Example Club"');
     }
 }

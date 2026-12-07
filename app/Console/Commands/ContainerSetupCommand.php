@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Http\Controllers\InstallController;
 use App\Support\Install\EnvConfig;
+use App\Support\Install\InstallationRefused;
+use App\Support\Install\InstallationRequest;
 use App\Support\Install\Installer;
 use App\Support\Install\InstallToken;
 use App\Support\Schema\SchemaGuard;
@@ -80,7 +82,15 @@ class ContainerSetupCommand extends Command
                 return self::SUCCESS;
             }
             $locale = EnvConfig::value('KASMIN_LOCALE') ?? 'en';
-            $installer->install($organisation, $locale, EnvConfig::value('KASMIN_DEFAULTS') ?? $locale, EnvConfig::value('KASMIN_ADMIN_NAME') ?? 'Administrator', $email, EnvConfig::value('KASMIN_TEMPLATE') ?? 'camp', EnvConfig::accounting());
+            // N2 (B): the same service as the web installer and kasmin:install.
+            try {
+                $installer->complete(new InstallationRequest($organisation, $locale, EnvConfig::value('KASMIN_DEFAULTS') ?? $locale, EnvConfig::value('KASMIN_ADMIN_NAME') ?? 'Administrator', $email,
+                    EnvConfig::value('KASMIN_TEMPLATE') ?? 'camp', EnvConfig::accounting(), publicUrl: EnvConfig::value('KASMIN_PUBLIC_URL')));
+            } catch (InstallationRefused $e) {
+                $this->error('[kasmin] '.$e->getMessage());
+
+                return self::FAILURE;
+            }
             $this->line('[kasmin] Installed. The variables were written to the database; from now on only the database counts.');
 
             return self::SUCCESS;

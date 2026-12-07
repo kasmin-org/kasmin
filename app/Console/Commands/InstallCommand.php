@@ -4,11 +4,13 @@ namespace App\Console\Commands;
 
 use App\Http\Controllers\InstallController;
 use App\Support\Install\Defaults;
+use App\Support\Install\InstallationRefused;
+use App\Support\Install\InstallationRequest;
 use App\Support\Install\Installer;
 use App\Support\Install\InstallMail;
-use App\Support\Install\InstallToken;
 use App\Support\Install\Requirements;
 use App\Support\Install\TablePrefix;
+use App\Support\Mail\MailEncryption;
 use App\Support\Mail\SmtpCheckFailed;
 use App\Support\Schema\Tables;
 use App\Support\System\Disclaimer;
@@ -29,8 +31,8 @@ class InstallCommand extends Command
         {--cost-centers= : With the accounting, use cost centres: yes or no; asked if not given, no without a terminal}
         {--funds= : With the accounting, use funds (needs cost centres): yes or no; asked if not given, no without a terminal}
         {--smtp-host= : Mail server (SMTP) for the mails with login links; asked if not given (none without a terminal)}
-        {--smtp-port= : Port of the mail server (default 465 with ssl, 587 with tls)}
-        {--smtp-encryption= : ssl (TLS from the start, port 465) or tls (STARTTLS, port 587); never unencrypted}
+        {--smtp-port= : Port of the mail server (default 465 with ssl, 25 with tls or none)}
+        {--smtp-encryption= : ssl (TLS from the start, usually port 465), tls (STARTTLS, usually 25 or 587) or none (only a mail server of this machine or of the internal network)}
         {--smtp-username= : User name at the mail server}
         {--smtp-password= : Password at the mail server (better: asked, or KASMIN_MAIL_PASSWORD)}
         {--mail-from= : Sender address of the mails}
@@ -132,12 +134,16 @@ class InstallCommand extends Command
             $accepted = true;
         }
 
-        $installer->install($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail === false ? null : $mail);
-        app(InstallToken::class)->forget(); // 0.47.1: as the web installer – the token of /install opens nothing any more
-        InstallMail::forgetEnv();
-        if ($accepted) {
-            app(Disclaimer::class)->accept('cli', $adminName.' <'.mb_strtolower($adminEmail).'>');
-        } else {
+        // N2 (B): the same service as the web installer and the start of a container.
+        try {
+            $installer->complete(new InstallationRequest($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail === false ? null : $mail,
+                disclaimer: $accepted ? 'cli' : null));
+        } catch (InstallationRefused $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+        if (! $accepted) {
             $this->warn('The disclaimer is not confirmed yet: an administrator confirms it on the system page (Administration → System status).');
         }
         if ($mail === false) {
@@ -178,8 +184,8 @@ class InstallCommand extends Command
             if ($interactive) {
                 $input = $this->askMail($input, $adminEmail);
             }
-            if (! in_array($input['smtp_encryption'], ['ssl', 'tls'], true)) {
-                return '--smtp-encryption is ssl (TLS, port 465) or tls (STARTTLS, port 587); Kasmin never sends unencrypted.';
+            if (! in_array($input['smtp_encryption'], MailEncryption::VALUES, true)) {
+                return '--smtp-encryption is ssl (TLS, port 465), tls (STARTTLS, port 25 or 587) or none (a mail server of this machine or of the internal network).';
             }
             if (($input['smtp_host'] ?? '') === '' || ! filter_var($input['mail_from_address'] ?? '', FILTER_VALIDATE_EMAIL)) {
                 return 'The mail server needs --smtp-host and a valid --mail-from (or --no-mail).';
@@ -221,8 +227,8 @@ class InstallCommand extends Command
     {
         $this->line('A login at the mail server and a test mail to '.$adminEmail.' check the data.');
         $input['smtp_host'] = $this->ask('Mail server (host), e.g. smtp.example.org', $input['smtp_host'] ?? null);
-        $encryption = $this->choice('Encryption', ['ssl' => 'TLS from the start, usually port 465', 'tls' => 'STARTTLS, usually port 587'], $input['smtp_encryption'] ?? 'ssl');
-        $input['smtp_encryption'] = $encryption === 'tls' ? 'tls' : 'ssl';
+        $encryption = $this->choice('Encryption', ['ssl' => 'TLS from the start, usually port 465', 'tls' => 'STARTTLS, usually port 25 or 587', 'none' => 'none – only a mail server of this machine or of the internal network'], $input['smtp_encryption'] ?? 'ssl');
+        $input['smtp_encryption'] = MailEncryption::normal($encryption);
         $input['smtp_port'] = $this->ask('Port', (string) ($input['smtp_port'] ?? InstallMail::PORTS[$input['smtp_encryption']]));
         $input['smtp_username'] = $this->ask('User name (often the mail address; empty: none)', $input['smtp_username'] ?? null);
         $password = $this->secret('Password'.(isset(InstallMail::given()['smtp_password_given']) ? ' (empty: the one of the set-up script)' : ''));

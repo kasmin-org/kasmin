@@ -5,6 +5,7 @@ namespace App\Support\Install;
 use App\Models\MailAccount;
 use App\Models\SenderProfile;
 use App\Support\Audit\Audit;
+use App\Support\Mail\MailEncryption;
 use App\Support\Settings;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -147,7 +148,7 @@ class EnvConfig
             $problems[] = 'KASMIN_FUNDS: funds need cost centres (KASMIN_COST_CENTERS=true)';
         }
         $check('KASMIN_AI_PROCESSING', $oneOf(['none', 'non_confidential', 'all']), 'must be none, non_confidential or all');
-        $check('KASMIN_MAIL_ENCRYPTION', $oneOf(['ssl', 'tls']), 'must be ssl or tls (unencrypted delivery is not possible)');
+        $check('KASMIN_MAIL_ENCRYPTION', $oneOf(MailEncryption::VALUES), 'must be ssl, tls or none (none only for a mail server of this machine or of the internal network)');
         $check('KASMIN_DIGEST_TIME', fn (string $v) => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v) === 1, 'must be like 07:00');
         foreach (['KASMIN_ADMIN_EMAIL', 'KASMIN_ORGANISATION_EMAIL', 'KASMIN_MAIL_FROM_ADDRESS', 'KASMIN_MAIL_REPLY_TO'] as $name) {
             $check($name, fn (string $v) => filter_var($v, FILTER_VALIDATE_EMAIL) !== false, 'is not an e-mail address');
@@ -240,7 +241,7 @@ class EnvConfig
             }
         } elseif (isset($mail['smtp_host'])) {
             $account = MailAccount::query()->create($mail + [
-                'name' => 'SMTP', 'delivery' => 'smtp', 'smtp_port' => ($mail['smtp_encryption'] ?? 'ssl') === 'ssl' ? 465 : 587, 'smtp_encryption' => 'ssl', 'is_default' => true,
+                'name' => 'SMTP', 'delivery' => 'smtp', 'smtp_port' => MailEncryption::PORTS[MailEncryption::normal($mail['smtp_encryption'] ?? 'ssl')], 'smtp_encryption' => 'ssl', 'is_default' => true,
             ]);
             Settings::set(self::MAIL_ACCOUNT, (string) $account->id);
             $sender = $this->columns(self::SENDER);

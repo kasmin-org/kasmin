@@ -6127,138 +6127,6 @@ parameters:
 			path: app/Http/Controllers/GuardianController.php
 
 		-
-			message: '#^Binary operation "\." between mixed and '' \<'' results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Cannot access offset ''accounting'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Cannot access offset ''admin_email'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 5
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Cannot access offset ''admin_name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Cannot access offset ''defaults'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Cannot access offset ''locale'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Cannot access offset ''mail'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Cannot access offset ''organisation'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Cannot access offset ''public_url'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Cannot access offset ''template'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 5
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Parameter \#1 \$input of static method App\\Support\\Install\\InstallMail\:\:settings\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Parameter \#1 \$locale of method Illuminate\\Foundation\\Application\:\:setLocale\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Parameter \#1 \$organisation of method App\\Support\\Install\\Installer\:\:install\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Parameter \#1 \$string of function mb_strtolower expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 4
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Parameter \#2 \$locale of method App\\Support\\Install\\Installer\:\:install\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Parameter \#2 \$organisation of static method App\\Support\\Install\\InstallMail\:\:settings\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Parameter \#3 \$defaults of method App\\Support\\Install\\Installer\:\:install\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Parameter \#3 \$locale of method App\\Support\\Install\\InstallMail\:\:test\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Parameter \#4 \$adminName of method App\\Support\\Install\\Installer\:\:install\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Parameter \#5 \$adminEmail of method App\\Support\\Install\\Installer\:\:install\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
-			message: '#^Parameter \#6 \$template of method App\\Support\\Install\\Installer\:\:install\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/InstallController.php
-
-		-
 			message: '#^Cannot access offset ''choice'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -11895,7 +11763,7 @@ parameters:
 		-
 			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
-			count: 2
+			count: 1
 			path: app/Support/System/Updater.php
 
 		-
@@ -11925,7 +11793,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 12
+			count: 7
 			path: app/Support/System/Updater.php
 
 		-

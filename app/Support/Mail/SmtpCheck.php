@@ -13,8 +13,9 @@ use Throwable;
  * Checks the SMTP data of the mail account before it is used (02b, review 0.50 / 1A): logs in to the mail server, then sends
  * a test mail. The installers use it, so that the first administrator gets the mail with the login link on web hosting.
  *
- * Kasmin sends only encrypted, like Sender: "ssl" is TLS from the first byte (usually port 465), "tls" is STARTTLS (usually
- * port 587) without a fallback to an unencrypted connection. The certificate of the server is checked (PHP's default).
+ * Like Sender: "ssl" is TLS from the first byte (usually port 465), "tls" is STARTTLS (usually port 25 or 587) without a
+ * fallback to an unencrypted connection, "none" (N2) no encryption – for a mail server of the hoster on this machine or in its
+ * internal network. The certificate of the server is checked (PHP's default).
  * The set-up script kasmin-setup.php has its own small client: it runs before Kasmin is unpacked.
  */
 class SmtpCheck
@@ -52,11 +53,34 @@ class SmtpCheck
         }
     }
 
+    /**
+     * N2: only connects and logs in (the mail step without a test address).
+     *
+     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp
+     *
+     * @throws SmtpCheckFailed
+     */
+    public function login(array $smtp): void
+    {
+        $transport = $this->transport($smtp);
+        try {
+            $transport->start();
+        } catch (Throwable $e) {
+            throw new SmtpCheckFailed('login', self::clean($e->getMessage(), $smtp));
+        } finally {
+            try {
+                $transport->stop();
+            } catch (Throwable) {
+                // closing the connection is not part of the check
+            }
+        }
+    }
+
     /** @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp */
     protected function transport(array $smtp): EsmtpTransport
     {
         $transport = new EsmtpTransport($smtp['host'], $smtp['port'], $smtp['encryption'] === 'ssl');
-        $transport->setRequireTls(true);
+        MailEncryption::configure($transport, $smtp['encryption']); // N2: "none" only where it was chosen
         if (($smtp['username'] ?? '') !== '') {
             $transport->setUsername((string) $smtp['username']);
             $transport->setPassword((string) ($smtp['password'] ?? ''));

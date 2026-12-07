@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\MailAccount;
+use App\Support\Mail\MailEncryption;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Sender;
 use App\Support\System\PublicUrl;
@@ -53,7 +54,7 @@ class RuntimeSettings
                 config([
                     'mail.default' => 'smtp',
                     'mail.mailers.smtp' => [
-                        'transport' => 'smtp', 'scheme' => $account->smtp_encryption === 'ssl' ? 'smtps' : 'smtp', 'require_tls' => true,
+                        'transport' => 'smtp', 'scheme' => MailEncryption::scheme($account->smtp_encryption), ...MailEncryption::mailerOptions($account->smtp_encryption),
                         'host' => $account->smtp_host, 'port' => $account->smtp_port, 'username' => $account->smtp_username, 'password' => $account->smtp_password,
                     ],
                 ]);

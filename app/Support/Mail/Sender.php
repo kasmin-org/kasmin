@@ -246,12 +246,13 @@ class Sender
         }
 
         return $this->transports[$account->id] ??= Transport::fromDsn(sprintf(
-            '%s://%s:%s@%s:%d?require_tls=true', // STARTTLS without fallback to an unencrypted connection
-            $account->smtp_encryption === 'ssl' ? 'smtps' : 'smtp',
+            '%s://%s:%s@%s:%d?%s', // STARTTLS without fallback to an unencrypted connection; N2: "none" only where it was chosen
+            MailEncryption::scheme($account->smtp_encryption),
             rawurlencode((string) $account->smtp_username),
             rawurlencode((string) $account->smtp_password),
             $account->smtp_host,
             $account->smtp_port,
+            MailEncryption::query($account->smtp_encryption),
         ));
     }
 

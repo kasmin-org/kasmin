@@ -65,8 +65,21 @@ return [
         'smtp' => 'Enter the mail server now (recommended) – Kasmin tests it before installing',
         'later' => 'No mail server now – I set it up later',
         'host' => 'Server (host)', 'port' => 'Port', 'encryption' => 'Encryption',
-        'encryptions' => ['ssl' => 'TLS (SSL), usually port 465', 'tls' => 'STARTTLS, usually port 587'],
-        'encryption_hint' => 'Kasmin sends only encrypted and checks the certificate of the server. An empty port is 465 for TLS and 587 for STARTTLS.',
+        'encryptions' => ['ssl' => 'SSL/TLS, usually port 465', 'tls' => 'STARTTLS, usually port 25 or 587', 'none' => 'no encryption (mail server of the hosting on this server)'],
+        'encryption_hint' => 'Kasmin checks the certificate of the server. "No encryption" only for a mail server on this server or in the internal network of your hosting (usually port 25). An empty port is 465 with SSL/TLS, 25 otherwise.',
+        // N2: proposals, warning, test mail in the step mail server.
+        'suggestions' => 'Proposals (click to take over):',
+        'unencrypted_warning' => 'Encryption strongly recommended: this server is not this web server. Without encryption the password and the mails cross the network readably. Choose SSL/TLS or STARTTLS – "no encryption" only for the mail server on this server (localhost).',
+        'test_to' => 'Send a test mail to (optional)',
+        'test_to_hint' => 'Empty: Kasmin only logs in to the server. With an address it also sends a test mail there.',
+        'from_address_hint' => 'Proposed: kasmin@ and the domain of this installation. Many servers only send with an address that belongs to the mailbox.',
+        'from_name_default' => 'Proposed: "Name of the organisation via Kasmin".',
+        'given_title' => 'The mail server is set up already',
+        'given_text' => 'Server :host, port :port, encryption: :encryption, sender :from. Kasmin takes it like this.',
+        'change' => 'Change',
+        'keep' => 'Take it like this',
+        'checked' => 'The mail server accepted the login.',
+        'checked_mail' => 'The test mail to :to was sent.',
         'username' => 'User name (often the mail address)', 'password' => 'Password',
         'password_hint' => 'Stored encrypted. After an error enter it again.',
         'password_given' => 'The set-up script has the password already: leave the field empty to use it, or enter another one.',
@@ -82,7 +95,7 @@ return [
         'failed_login' => 'The mail server did not accept the connection or the login: :error – Please check the server, the port, the encryption, the user name and the password (enter it again). If you are sure the data are right, tick "Install without the test".',
         'failed_send' => 'The login at the mail server worked, but it refused the test mail to :to: :error – Please check the sender address (many servers only send from the address of the mailbox) and the address of the first administrator.',
         'docs' => 'Documentation: installation, mail server',
-        'done_passed' => 'The test mail to :to was sent. The mail with your login link takes the same way – if it does not arrive within a few minutes, look into the spam folder.',
+        'done_passed' => 'The mail server is checked. The mail with your login link to :to takes the same way – if it does not arrive within a few minutes, please look into the spam folder.',
         'done_skipped' => 'The mail server was stored without the test. If the mail with your login link to :to does not arrive within a few minutes (look into the spam folder too), the documentation on installation shows how to correct the mail server without logging in.',
         'done_none' => 'No mail server is set up: on web hosting the mail with your login link to :to does not arrive. The documentation on installation shows how to enter the mail server in the file .env (via FTP); then log in.',
     ],
@@ -102,5 +115,32 @@ return [
         'left_alone' => 'Kasmin creates its own tables with the prefix :prefix and leaves these alone – also when it makes or restores a backup.',
         'conflicting' => 'The database already has :count tables that Kasmin wants to create (prefix: :prefix): :tables. The installation would stop at the first of them. Choose another prefix, or delete these tables in the database administration of your hoster (e.g. phpMyAdmin) – perhaps they are left over from an installation that stopped half way.',
         'installations' => 'This database also holds another installation of Kasmin (prefix: :prefixes). It is not touched; this installation gets tables of its own. If that is the installation you want to use – e.g. DB_PREFIX was added to an installation from before 0.66, which has no prefix –, do not install: set DB_PREFIX to its prefix (remove the line for none) instead.',
+    ],
+    // N2: the installation wizard in steps (4–7 after the steps 1–3 of the set-up script).
+    'wizard' => [
+        'docs' => 'Guide: installation',
+        'step4' => 'Organisation', 'step5' => 'Mail server', 'step6' => 'First person with administration rights', 'step7' => 'Standard content and accounting',
+        'explain4' => 'The name of your organisation (club, camp, group) and the address at which Kasmin can be reached. Both appear in every e-mail and can be changed later under Global settings.
+
+The language applies to the whole installation: interface, mails and documents.',
+        'explain5' => 'Kasmin sends login links, invoices and reminders by e-mail. Enter the outgoing mail server (SMTP) of the mailbox Kasmin sends from – your hosting names the data (often in the help for mail programs). The proposals next to the field fit many hosters.
+
+"Check and continue" logs in to the server; with an address below it also sends a test mail.',
+        'explain6' => 'This person administers Kasmin and gets the login link by e-mail right after the installation. Further people with administration rights are added later in Kasmin.',
+        'explain7' => 'Standard content means forms, mail templates, roles and automations to start with – for an organisation with or without children. Everything is an ordinary record you can change or delete later.
+
+You only need the accounting if Kasmin is to keep the books. Without it Kasmin issues invoices and records payments; it can be switched on at any time.',
+        'checked' => 'Server checked: PHP :php, :database',
+        'checked_no_db' => 'Server checked: PHP :php',
+        'details' => 'Details of the check',
+        'database_line' => 'Database :server – needed: MariaDB :mariadb or MySQL :mysql or newer, with the storage engine InnoDB (transactions, row locks, foreign keys).',
+        'install' => 'Install',
+        'check_next' => 'Check and continue',
+        'disclaimer_done' => 'You confirmed the disclaimer in the set-up script; it is stored with the first person with administration rights.',
+        'with_children' => "With children (children's and youth camp)", 'without_children' => 'Without children (club, adults)',
+        'defaults_camp' => 'Forms (among them the safety sheet), mail templates, the automations of a camp, roles and help texts.',
+        'defaults_club' => 'A form "Emergency contact and health" for adults, mail templates, membership types, roles and help texts – without a safety sheet and without children.',
+        'accounting_parts' => 'Which parts of the accounting? (can be switched on and off later in the global settings)',
+        'summary_mail_none' => 'No mail server – on web hosting the mail with your login link does not arrive.',
     ],
 ];

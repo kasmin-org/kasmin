@@ -100,7 +100,7 @@ class EnvConfigTest extends TestCase
         $this->assertSame('from-file', EnvConfig::value('KASMIN_MAIL_PASSWORD'));
         unlink($file);
         $this->env('KASMIN_PUBLIC_URL', 'camp.example.org');
-        $this->env('KASMIN_MAIL_ENCRYPTION', 'none');
+        $this->env('KASMIN_MAIL_ENCRYPTION', 'plain');
         $this->env('KASMIN_DIGEST_TIME', '25:00');
         $problems = implode("\n", EnvConfig::problems());
         foreach (['KASMIN_PUBLIC_URL', 'KASMIN_MAIL_ENCRYPTION', 'KASMIN_DIGEST_TIME', 'KASMIN_MAIL_PASSWORD_FILE'] as $name) {

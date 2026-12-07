@@ -21,6 +21,8 @@ use Tests\TestCase;
  */
 class InstallMailTest extends TestCase
 {
+    use OpensWizardSteps;
+
     /** @var list<array{smtp: array<string, mixed>, to: string, subject: string}> */
     public static array $checks = [];
 
@@ -77,30 +79,32 @@ class InstallMailTest extends TestCase
 
     public function test_the_form_asks_for_the_mail_server_and_explains_what_cannot_be_checked(): void
     {
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Mail server (SMTP)')->assertSeeHtml('name="smtp_host"')->assertSeeHtml('name="mail_skip_test"')->assertSee(__('install.mail.direct_hint', [], 'en'))->assertSee('STARTTLS, usually port 587');
-        $this->get('/install?lang=de&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Mailserver (SMTP)')->assertSeeHtml('Ohne Prüfung installieren');
+        // N2: step 5 of the wizard – SSL/TLS, STARTTLS "usually 25 or 587", no encryption; the port starts with 25.
+        $this->wizardStep(5)->assertOk()->assertSee('5 · Mail server')->assertSeeHtml('name="smtp_host"')->assertSeeHtml('name="mail_skip_test"')
+            ->assertSee('STARTTLS, usually port 25 or 587')->assertSee('no encryption')->assertSeeHtml('name="smtp_port" id="smtp_port" inputmode="numeric" maxlength="5" value="25"');
+        $this->wizardStep(5, 'de')->assertOk()->assertSee('5 · Mailserver')->assertSeeHtml('Ohne Prüfung installieren');
     }
 
     public function test_a_tested_mail_server_is_stored_as_the_mail_account_of_the_installation(): void
     {
-        $this->post('/install', $this->form($this->smtp()))->assertOk()->assertSee('Kasmin is installed')->assertSee('The test mail to admin@example.org was sent');
+        $this->post('/install', $this->form($this->smtp()))->assertOk()->assertSee('Kasmin is installed')->assertSee('The mail server is checked. The mail with your login link to admin@example.org');
 
         $this->assertCount(1, self::$checks);
         $this->assertSame('admin@example.org', self::$checks[0]['to']);
         $this->assertSame('Kasmin: test mail of the installation', self::$checks[0]['subject']);
         // The port of STARTTLS when none is given, the sender name of the organisation, the address in lower case.
-        $this->assertSame(['host' => 'smtp.example.org', 'port' => 587, 'encryption' => 'tls', 'username' => 'camp@example.org', 'password' => 'secret-Pass#1',
-            'from_address' => 'camp@example.org', 'from_name' => 'Example Camp Association'], self::$checks[0]['smtp']);
+        $this->assertSame(['host' => 'smtp.example.org', 'port' => 25, 'encryption' => 'tls', 'username' => 'camp@example.org', 'password' => 'secret-Pass#1',
+            'from_address' => 'camp@example.org', 'from_name' => 'Example Camp Association via Kasmin'], self::$checks[0]['smtp']);
 
         $account = MailAccount::main();
         $this->assertNotNull($account);
-        $this->assertSame(['smtp', 'smtp.example.org', 587, 'tls', 'camp@example.org', true], [$account->delivery, $account->smtp_host, $account->smtp_port, $account->smtp_encryption, $account->smtp_username, $account->is_default]);
+        $this->assertSame(['smtp', 'smtp.example.org', 25, 'tls', 'camp@example.org', true], [$account->delivery, $account->smtp_host, $account->smtp_port, $account->smtp_encryption, $account->smtp_username, $account->is_default]);
         $this->assertSame('secret-Pass#1', $account->smtp_password);
         // Encrypted in the database, like the password entered in Settings → Mail.
         $stored = (string) DB::table('mail_accounts')->where('id', $account->id)->value('smtp_password');
         $this->assertStringNotContainsString('secret-Pass#1', $stored);
         $sender = SenderProfile::main();
-        $this->assertSame(['camp@example.org', 'Example Camp Association', $account->id], [$sender?->from_address, $sender?->from_name, $sender?->mail_account_id]);
+        $this->assertSame(['camp@example.org', 'Example Camp Association via Kasmin', $account->id], [$sender?->from_address, $sender?->from_name, $sender?->mail_account_id]);
         // The mails with login links take this way (RuntimeSettings, applied on every request).
         RuntimeSettings::apply();
         $this->assertSame('smtp.example.org', config('mail.mailers.smtp.host'));
@@ -151,7 +155,7 @@ class InstallMailTest extends TestCase
 
     public function test_the_fields_of_the_mail_server_are_validated(): void
     {
-        $this->post('/install', $this->form(['mail' => 'smtp', 'smtp_host' => 'https://smtp.example.org:465', 'smtp_encryption' => 'none', 'smtp_port' => '99999', 'mail_from_address' => 'no']))
+        $this->post('/install', $this->form(['mail' => 'smtp', 'smtp_host' => 'https://smtp.example.org:465', 'smtp_encryption' => 'plain', 'smtp_port' => '99999', 'mail_from_address' => 'no']))
             ->assertSessionHasErrors(['smtp_host', 'smtp_encryption', 'smtp_port', 'mail_from_address']);
         $this->post('/install', $this->form(['mail' => 'smtp']))->assertSessionHasErrors(['smtp_host', 'smtp_encryption', 'mail_from_address']);
         $this->assertSame([], self::$checks);
@@ -166,7 +170,9 @@ class InstallMailTest extends TestCase
         putenv('KASMIN_MAIL_FROM_ADDRESS=camp@example.org');
         putenv('KASMIN_MAIL_PASSWORD=from-setup');
 
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('value="mail.example.org"')
+        // N2: no second question – shown, taken over or changed.
+        $this->wizardStep(5)->assertOk()->assertSeeHtml('data-mail-given')->assertSee('Server mail.example.org, port 465, encryption: SSL/TLS')->assertDontSee('from-setup');
+        $this->get('/install?step=5&change_mail=1&lang=en')->assertOk()->assertSeeHtml('value="mail.example.org"')
             ->assertSee(__('install.mail.password_given', [], 'en'))->assertDontSee('from-setup');
         // An empty password field takes the one of the set-up script.
         $this->post('/install', $this->form(['mail' => 'smtp', 'smtp_host' => 'mail.example.org', 'smtp_encryption' => 'ssl', 'mail_from_address' => 'camp@example.org']))->assertOk();
@@ -209,7 +215,7 @@ class InstallMailTest extends TestCase
         self::$failure = null;
         $this->artisan('kasmin:install', $options + $smtp)->expectsOutputToContain('Test mail sent to admin@example.org')->assertSuccessful(); // @phpstan-ignore method.nonObject
         $account = MailAccount::query()->firstOrFail();
-        $this->assertSame(['smtp.example.org', 587], [$account->smtp_host, $account->smtp_port]);
+        $this->assertSame(['smtp.example.org', 25], [$account->smtp_host, $account->smtp_port]); // N2: STARTTLS is usually 25 or 587
 
         // In a terminal: asked; after a failed test the person corrects the data.
         Schema::dropAllTables();
@@ -218,7 +224,7 @@ class InstallMailTest extends TestCase
         $command = $this->artisan('kasmin:install', $options);
         $command->expectsConfirmation('Set up the mail server (SMTP) for the login mails now? Without it the first administrator gets no login mail on web hosting', 'yes') // @phpstan-ignore method.nonObject
             ->expectsQuestion('Mail server (host), e.g. smtp.example.org', 'smtp.example.org')
-            ->expectsChoice('Encryption', 'ssl', ['ssl' => 'TLS from the start, usually port 465', 'tls' => 'STARTTLS, usually port 587'])
+            ->expectsChoice('Encryption', 'ssl', ['ssl' => 'TLS from the start, usually port 465', 'tls' => 'STARTTLS, usually port 25 or 587', 'none' => 'none – only a mail server of this machine or of the internal network'])
             ->expectsQuestion('Port', '465')
             ->expectsQuestion('User name (often the mail address; empty: none)', 'camp@example.org')
             ->expectsQuestion('Password', 'wrong')
@@ -227,7 +233,7 @@ class InstallMailTest extends TestCase
             ->expectsChoice('What now?', 'correct', ['correct' => 'Correct the data', 'skip' => 'Store them without the test (the login mail may not arrive)', 'none' => 'Install without a mail server']);
         // The server still refuses: stored without the test, as chosen.
         $command->expectsQuestion('Mail server (host), e.g. smtp.example.org', 'smtp.example.org') // @phpstan-ignore method.nonObject
-            ->expectsChoice('Encryption', 'ssl', ['ssl' => 'TLS from the start, usually port 465', 'tls' => 'STARTTLS, usually port 587'])
+            ->expectsChoice('Encryption', 'ssl', ['ssl' => 'TLS from the start, usually port 465', 'tls' => 'STARTTLS, usually port 25 or 587', 'none' => 'none – only a mail server of this machine or of the internal network'])
             ->expectsQuestion('Port', '465')
             ->expectsQuestion('User name (often the mail address; empty: none)', 'camp@example.org')
             ->expectsQuestion('Password', 'right')

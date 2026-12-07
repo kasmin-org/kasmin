@@ -1287,7 +1287,8 @@ Die Seite *Buchhaltung → Bank- und Kassakonten* gibt es seit Paket 19 nicht me
 | der Stand laut Kontoauszug zum Vergleich, die einem Konto zugeordneten Fonds, die ungeklärten Zahlungen | *Buchhaltung → Zahlungen* (Zahlungseingänge), die Seite des **Bankimports**: der Kasten *Bank- und Kassakonten* über der Liste |
 
 Auf der Seite der Zahlungen zeigt der Kasten *Bank- und Kassakonten* je Bank- und Kassakonto den Stand von heute; tippen Sie den
-**Stand laut Kontoauszug** ein, und er sagt, ob er übereinstimmt oder wie groß die Differenz ist. Mit Fonds listet er die Fonds, die
+**Stand laut Kontoauszug** ein (so, wie man Beträge tippt: `5700`, `5.700,00` oder `5,700.00`), und er sagt, ob er übereinstimmt oder wie
+groß die Differenz ist. Mit Fonds listet er die Fonds, die
 dem Konto zugeordnet sind. *Kontoblatt* öffnet alle Zeilen des Kontos mit dem laufenden Stand.
 
 Der Bankimport ordnet die Zeilen des Auszugs den Buchungen zu: Eingänge den Rechnungen, Ausgänge den schon gebuchten Auszahlungen

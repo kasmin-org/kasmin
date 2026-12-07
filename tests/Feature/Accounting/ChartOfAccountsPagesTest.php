@@ -7,6 +7,7 @@ use App\Filament\Pages\AccountingSettingsPage;
 use App\Filament\Resources\Accounts\AccountResource;
 use App\Filament\Resources\Accounts\Pages\ChartOfAccounts;
 use App\Filament\Resources\Accounts\Pages\EditChartOfAccounts;
+use App\Filament\Resources\Payments\Widgets\MoneyAccountsWidget;
 use App\Models\Account;
 use App\Models\AccountGroup;
 use App\Models\ApiToken;
@@ -24,6 +25,7 @@ use App\Support\Install\Defaults;
 use Filament\Actions\Testing\TestAction;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -181,5 +183,16 @@ class ChartOfAccountsPagesTest extends TestCase
         $this->get('/admin/accounting/money')->assertRedirect('/admin/payments');
         $this->get('/admin/payments')->assertOk()->assertSee('Balance on the bank statement')->assertSeeHtml('data-money-account="'.Account::system('bank')->id.'"');
         $this->assertStringNotContainsString('href="'.url('/admin/accounting/money').'"', (string) $this->get('/admin/accounts')->getContent(), 'no longer in the navigation');
+    }
+
+    /** Review of package 19: the balance of the bank statement is read as people type it – 5.700,00 is 5,700.00, not 5.70. */
+    public function test_review_p19_the_statement_balance_is_read_with_thousands_separators(): void
+    {
+        $this->travelTo(Carbon::parse('2027-06-01 10:00'));
+        $this->year();
+        $bank = Account::system('bank')->id;
+        Livewire::test(MoneyAccountsWidget::class)->set('statement.'.$bank, '5.700,00')->assertSee('Matches the bookings.')
+            ->set('statement.'.$bank, '5,700.00')->assertSee('Matches the bookings.')
+            ->set('statement.'.$bank, '5.690')->assertSee('Difference to the bookings: '.Money::format(-1000));
     }
 }

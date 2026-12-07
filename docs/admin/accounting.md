@@ -1249,7 +1249,8 @@ The page *Accounting → Bank and cash accounts* is gone since package 19 (its o
 | the balance on the bank statement to compare, the funds assigned to an account, the unclear payments | *Accounting → Payments* (incoming payments), the page of the **bank import**: the box *Bank and cash accounts* above the list |
 
 On the page of the payments, the box *Bank and cash accounts* shows per bank and cash account the balance today; type in the
-**balance on the bank statement** and it says whether it matches or how much the difference is. With funds it lists the funds
+**balance on the bank statement** (as you type amounts: `5700`, `5.700,00` or `5,700.00`) and it says whether it matches or how
+much the difference is. With funds it lists the funds
 assigned to the account. *Ledger* opens all lines of the account with the running balance.
 
 The bank import matches the lines of the statement with the bookings: incoming money with the invoices, outgoing money with the

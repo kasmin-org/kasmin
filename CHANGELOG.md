@@ -483,6 +483,8 @@ The chart of accounts as an overview with groups, a view to edit it and the open
   bank account turned into an expense account would have booked the bank side of a statement line on it.
 - **Export for the tax adviser:** while *Use account numbers* is off, the hint about accounts without a number says to switch it on
   (the field *Number* is hidden until then) instead of only asking for numbers.
+- **Balance on the bank statement:** the box *Bank and cash accounts* reads the balance as people type it – `5.700,00` was taken as
+  5.70 and showed a wrong difference.
 
 ## [0.65.1] - 2026-12-06
 

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Payments\Widgets;
 
 use App\Filament\Pages\AccountingReportsPage;
+use App\Filament\Pages\OpeningBalancePage;
 use App\Filament\Resources\OutgoingPayments\OutgoingPaymentResource;
 use App\Filament\Resources\Payments\PaymentResource;
 use App\Models\Account;
@@ -49,7 +50,9 @@ class MoneyAccountsWidget extends Widget
             $balance = $balances->account($account, LocalTime::today());
             $funds = Accounting::funds() ? Fund::query()->where('account_id', $account->id)->get()->map(fn (Fund $f) => ['name' => $f->name, 'balance' => $balances->fund($f, LocalTime::today())])->all() : [];
             $typed = $this->statement[$account->id] ?? null;
-            $statement = $typed !== null && $typed !== '' ? (int) round(((float) str_replace(',', '.', $typed)) * 100) : null;
+            // Review of package 19: read as people type amounts (1.234,56 or 1,234.56), as the opening balance sheet does – a float of
+            // "1.234.56" was 1.23.
+            $statement = $typed !== null && trim($typed) !== '' ? OpeningBalancePage::parse($typed) : null;
             $rows[] = ['account' => $account, 'balance' => Money::format($balance), 'difference' => $statement !== null ? Money::format($statement - $balance) : null, 'matches' => $statement === $balance,
                 'funds' => $funds, 'funds_difference' => $funds !== [] ? Money::format($balance - array_sum(array_column($funds, 'balance'))) : null,
                 'ledger' => AccountingReportsPage::getUrl(['report' => 'ledger', 'account' => $account->id])];

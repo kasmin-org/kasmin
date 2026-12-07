@@ -11,7 +11,8 @@
     {{-- N2: the bar of the steps over the set-up script (1–3) and this installer (4–7), the same as in kasmin-setup.php. --}}
     <style>
         .steps { display: flex; list-style: none; padding: 0; margin: 0 0 1.25rem; gap: .25rem; overflow-x: auto; }
-        .steps li { flex: 1 1 0; min-width: 2.2rem; text-align: center; font-size: .8rem; }
+        .steps li { flex: 1 1 0; min-width: 2.2rem; text-align: center; font-size: .75rem; }
+        .steps .l { display: block; overflow-wrap: anywhere; hyphens: auto; line-height: 1.2; margin-top: .15rem; }
         .steps li > * { display: block; padding: .4rem .2rem; border-radius: .5rem; color: #8aa88d; text-decoration: none; border-bottom: 3px solid #e3f4e4; }
         .steps li.done > * { color: #14501C; border-bottom-color: #1DA029; }
         .steps li.current > * { color: #14501C; font-weight: 700; border-bottom-color: #14501C; background: #e3f4e4; }
@@ -109,8 +110,8 @@
                     </label>
                 @endforeach
                 <div class="space-y-3 border-l-2 border-kasmin-100 pl-3" data-smtp @if ($mail === 'later') hidden @endif>
-                    <div class="grid grid-cols-3 gap-3">
-                        <label class="col-span-2 block">
+                    <div style="display:grid;grid-template-columns:minmax(0,1fr) 6.5rem;gap:.75rem">
+                        <label class="block">
                             <span class="mb-1 block text-sm font-medium">{{ __('install.mail.host') }}</span>
                             <input name="smtp_host" id="smtp_host" maxlength="255" autocomplete="off" placeholder="{{ $mailHosts[0] ?? 'smtp.example.org' }}" value="{{ old('smtp_host', $given['smtp_host'] ?? '') }}" class="{{ $input }}">
                         </label>

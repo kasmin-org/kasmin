@@ -2658,7 +2658,8 @@ $runStep = static function () use (&$state, $dir, $target, $scriptFile, $package
     if (! in_array(2, $done, true) || ! $owned || ! $databaseChecked || ! is_array($state['job'] ?? null)) {
         throw new RuntimeException(ks_t('steps.locked', $lang));
     }
-    $lock = fopen($dir.'/'.KASMIN_STATE_FILE, 'r');
+    // A lock file of its own: ks_state_write() locks the state file itself while it writes.
+    $lock = fopen($dir.'/'.KASMIN_WORK_PREFIX.'lock', 'c');
     if ($lock === false || ! flock($lock, LOCK_EX | LOCK_NB)) {
         return ['phase' => 'busy', 'percent' => ks_job_percent($state['job']), 'text' => ks_t('progress.busy', $lang), 'nonce' => (string) $_SESSION['kasmin_nonce']];
     }
@@ -2705,6 +2706,7 @@ $runStep = static function () use (&$state, $dir, $target, $scriptFile, $package
         }
         // The database once more, as it will be used: then .env with the one-time token of /install.
         $token = ks_write_env($target, $state['db'], (string) $state['app_url'], true);
+        @unlink($dir.'/'.KASMIN_WORK_PREFIX.'lock');
         $left = ks_cleanup($dir, $packaged ? $dir.'/'.KASMIN_STATE_FILE : $scriptFile);
 
         return ['phase' => 'done', 'percent' => 100, 'text' => ks_t('progress.done', $lang), 'nonce' => '', 'handover' => ks_handover_form((string) $state['app_url'], $token, $lang), 'left' => $left];
@@ -2784,7 +2786,8 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
         .checks .bad { color: #8a1c1c; font-weight: 600; }
         details summary { cursor: pointer; }
         .steps { display: flex; list-style: none; padding: 0; margin: 0 0 1rem; gap: .25rem; overflow-x: auto; }
-        .steps li { flex: 1 1 0; min-width: 2.2rem; text-align: center; font-size: .8rem; }
+        .steps li { flex: 1 1 0; min-width: 2.2rem; text-align: center; font-size: .75rem; }
+        .steps .l { display: block; overflow-wrap: anywhere; hyphens: auto; line-height: 1.2; margin-top: .15rem; }
         .steps li > * { display: block; padding: .4rem .2rem; border-radius: .5rem; color: #8aa88d; text-decoration: none; border-bottom: 3px solid #e3f4e4; }
         .steps li.done > * { color: #14501C; border-bottom-color: #1DA029; }
         .steps li.current > * { color: #14501C; font-weight: 700; border-bottom-color: #14501C; background: #e3f4e4; }

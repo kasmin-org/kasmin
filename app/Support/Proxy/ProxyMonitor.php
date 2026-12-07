@@ -65,7 +65,7 @@ final readonly class ProxyMonitor
     /** The section of the documentation (an anchor in both languages). */
     public static function docsUrl(?string $locale = null): string
     {
-        return Docs::url('admin/hosting', $locale).'#reverse-proxy';
+        return Docs::url('operations/hosting', $locale).'#reverse-proxy';
     }
 
     /** The page with a configuration of every kind of proxy (package 12c, 35A), linked below the choice in the settings. */

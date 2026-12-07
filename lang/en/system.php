@@ -321,7 +321,7 @@ return [
         'web' => 'Way 2: web cron (cron job settings of the hosting with "address/URL", or a service such as cron-job.org)',
         'web_hint' => 'Let it be called every 5 minutes. The address contains a secret token – give it to the cron service only.',
         'web_no_token' => 'The web cron needs its token: add KASMIN_HOOK_TOKEN with at least 32 characters to the file .env (see the documentation).',
-        'where' => 'Where do I enter this? (guide with the usual hosters)',
+        'where' => 'Where do I enter this? (guide)',
         'copy' => 'Copy', 'copied' => 'Copied ✓',
         'notice_command' => 'Command for the command line: :command – the address for a web cron is under Administration → System status.',
     ],

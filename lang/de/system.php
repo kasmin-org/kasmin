@@ -321,7 +321,7 @@ return [
         'web' => 'Weg 2: Web-Cron (Cronjob-Verwaltung des Hostings mit „Adresse/URL“ oder ein Dienst wie cron-job.org)',
         'web_hint' => 'Alle 5 Minuten aufrufen lassen. Die Adresse enthält ein geheimes Token – geben Sie sie nur dem Cron-Dienst.',
         'web_no_token' => 'Für den Web-Cron fehlt das Token: Tragen Sie in der Datei .env KASMIN_HOOK_TOKEN mit mindestens 32 Zeichen ein (siehe Dokumentation).',
-        'where' => 'Wo trage ich das ein? (Anleitung mit Bildern der üblichen Hoster)',
+        'where' => 'Wo trage ich das ein? (Anleitung)',
         'copy' => 'Kopieren', 'copied' => 'Kopiert ✓',
         'notice_command' => 'Befehl für die Kommandozeile: :command – die Adresse für einen Web-Cron steht unter Administration → Systemstatus.',
     ],

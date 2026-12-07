@@ -362,7 +362,7 @@ class SimpleInstallTest extends TestCase
         // Package 10: the signature of the release follows the package into the job.
         $this->assertStringContainsString("['zip' => \$release['zip'], 'sha' => \$release['sha'], 'sig' => \$release['sig'],", $web);
         // At the end: the files moved, .env with the token, the script and its files deleted, the token handed over in a POST.
-        $this->assertMatchesRegularExpression('/ks_move_unpacked\(\$job\[\'work\'\]\.\'\/unpack\', \$target\);.*?\$token = ks_write_env\(\$target, \$state\[\'db\'\], \(string\) \$state\[\'app_url\'\], true\);\s*\$left = ks_cleanup\(.*?ks_handover_form\(/s', $web);
+        $this->assertMatchesRegularExpression('/ks_move_unpacked\(\$job\[\'work\'\]\.\'\/unpack\', \$target\);.*?\$token = ks_write_env\(\$target, \$state\[\'db\'\], \(string\) \$state\[\'app_url\'\], true\);.*?\$left = ks_cleanup\(.*?ks_handover_form\(/s', $web);
         $this->assertMatchesRegularExpression('/if \(\$result\[\'phase\'\] === \'done\'\) \{.*?\$_SESSION = \[\];\s*session_destroy\(\);/s', $web);
     }
 

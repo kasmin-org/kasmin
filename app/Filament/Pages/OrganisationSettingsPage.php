@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
+use App\Filament\Support\Uploads;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
@@ -75,7 +76,8 @@ class OrganisationSettingsPage extends SettingsPage
                     ->hintIcon(...$hint('legal_footer')),
             ]),
             Section::make(__('admin.settings.mail_layout'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(['md' => 2])->schema([
-                FileUpload::make('mail_logo')->label(__('admin.settings.mail_logo'))->disk('local')->directory(MailImages::DIRECTORY)->visibility('private')->acceptedFileTypes(MailImages::TYPES)->maxSize(1024)
+                // A setting has no record: besides a new upload only the logo saved (security review of the uploads, 12/2026).
+                Uploads::allowStored(FileUpload::make('mail_logo'), fn () => (string) Settings::get('mail_logo'))->label(__('admin.settings.mail_logo'))->disk('local')->directory(MailImages::DIRECTORY)->visibility('private')->acceptedFileTypes(MailImages::TYPES)->maxSize(1024)
                     ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::random(32).'.'.($file->getMimeType() === 'image/png' ? 'png' : ($file->getMimeType() === 'image/gif' ? 'gif' : 'jpg'))),
                 ColorPicker::make('mail_color')->label(__('admin.settings.mail_color'))->helperText(__('admin.settings.mail_color_hint'))->regex('/^#[0-9a-fA-F]{6}$/')->required(),
                 Textarea::make('mail_footer')->label(__('admin.settings.mail_footer'))->rows(3)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('mail_footer')),

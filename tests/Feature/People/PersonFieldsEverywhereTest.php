@@ -29,6 +29,7 @@ use App\Support\People\PersonFields;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -403,15 +404,16 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame('Corporal', app(PersonFields::class)->values(Person::query()->where('first_name', 'Ann')->firstOrFail())[$rank->id]);
 
         // The wizard offers the fields the user may change, guessed by their name.
+        $this->travelBack(); // uploads in tests get no file type in a travelled time
         $admin = $this->user('administrator', 'boss@example.org');
         $this->actingAs($this->user('board', 'board@example.org'));
         Storage::fake('local');
-        Storage::disk('local')->put('imports/list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n");
-        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => ['imports/list.csv']])->call('read');
+        $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n"); // an upload: a stored path in the state is refused
+        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])->call('read');
         $this->assertSame(['rank' => 'rank'], array_filter((array) $page->get('data.mapping.fields')), 'the board may change the rank (settings), not the badge (safety)');
         $this->actingAs($admin);
-        Storage::disk('local')->put('imports/list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n");
-        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => ['imports/list.csv']])->call('read')
+        $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n"); // an upload: a stored path in the state is refused
+        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])->call('read')
             ->assertSet('data.mapping.fields.rank', 'rank')->assertSet('data.mapping.fields.lifeguard_badge_until', 'lifeguard badge until')
             ->call('preview')->assertSet('plan.summary.create', 1)->call('import');
         $this->assertSame([$badge->id => '2029-01-01', $rank->id => 'Private'], app(PersonFields::class)->values(Person::query()->where('first_name', 'Ula')->firstOrFail()));

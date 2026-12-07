@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\PortalPerson;
+use App\Support\Files\StoredFiles;
 use App\Support\Finance\InvoicePdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -42,10 +43,10 @@ class InvoicePdfController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof Person && $user->canViewFinance(), 403);
-        abort_unless($archived->pdf_path !== null && Storage::disk('local')->exists($archived->pdf_path), 404);
+        abort_unless(StoredFiles::usable($archived->pdf_path, ArchivedInvoice::DIRECTORY), 404);
         Audit::record('invoice_archive.downloaded', null, null, ['number' => $archived->number, 'channel' => 'admin']);
 
-        return response((string) Storage::disk('local')->get($archived->pdf_path), 200, [
+        return response((string) Storage::disk('local')->get((string) $archived->pdf_path), 200, [
             'Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',
             'Content-Disposition' => 'inline; filename="'.preg_replace('/[^A-Za-z0-9_.-]+/', '-', $archived->number).'.pdf"',
         ]);

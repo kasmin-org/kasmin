@@ -10,6 +10,7 @@ use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Support\Audit\Audit;
+use App\Support\Files\StoredFiles;
 use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -57,16 +58,7 @@ class Journal
      */
     public static function isReceiptFile(string $path, array $folders = self::RECEIPT_FOLDERS): bool
     {
-        if ($path === '' || str_contains($path, '..') || str_contains($path, '\\') || str_starts_with($path, '/') || str_contains($path, "\0")) {
-            return false;
-        }
-        foreach ($folders as $folder) {
-            if (str_starts_with($path, $folder.'/') && strlen($path) > strlen($folder) + 1) {
-                return true;
-            }
-        }
-
-        return false;
+        return StoredFiles::isIn($path, $folders);
     }
 
     /**

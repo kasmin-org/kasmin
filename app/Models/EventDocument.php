@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Files\StoredFiles;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Document of an event, e.g. a packing list (EE01). The file is private; downloads are checked.
@@ -29,7 +29,7 @@ class EventDocument extends BaseModel
     {
         static::deleted(function (EventDocument $document): void {
             if (! self::query()->where('path', $document->path)->exists()) {
-                Storage::disk('local')->delete($document->path); // copies of an event share the file
+                StoredFiles::delete($document->path, self::DIRECTORY); // copies of an event share the file; only a file of the documents
             }
         });
     }

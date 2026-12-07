@@ -312,6 +312,41 @@ switch of its own and its invoice at once; payment terms per membership type (pa
   REST `null` = the setting of the invoices). Docs: the examples "5 days before" named 27 February and 27 November instead of
   24 February and 26 November.
 
+<!-- package 18 -->
+
+Memberships end when their fee is not paid – some days after the last reminder, always after an approval (package 18).
+
+### Added (package 18)
+
+- **End on non-payment, per membership type:** *End on non-payment after … days after the last reminder* in the section
+  *Membership fee* (1–365; empty or 0 = off; a new type suggests 14, existing types stay off). When an invoice of the fee is still
+  unpaid that many days after its last reminder (the highest level of *Reminders after the due date*; without levels the due date),
+  the membership is proposed for ending ([memberships.md](docs/admin/memberships.md#ending-on-non-payment)).
+- **The last day is the last day of the last period paid:** 31.12. for a yearly fee, the end of the month for a monthly one …;
+  never paid at all, the day before the first day – such a membership never came into effect (it runs on no day, owes no fee and
+  no joining fee, overlaps nothing).
+- **Later unpaid fee invoices are cancelled** with credit notes, the way of *Cancel (credit note)* (booked on the cost centres the
+  lines are on now), with their reminder fees; never paid at all, also the unpaid joining fee invoice.
+- **New standard automation *End memberships on non-payment*** (daily 09:45, active): an approval list like the payment reminders
+  – one click ends all, single ones can be left out; it never runs without an approval (no mode *automatic*, REST/MCP 422). Every
+  entry is computed again under locks when it is executed; with a payment meanwhile it is skipped.
+- **Mails:** the new standard template *Membership ended on non-payment* (group *Membership and groups*, de/en, editable) to the
+  member or its legal guardians, with the new placeholders `membership.member`, `.type`, `.starts_on`, `.ends_on`, `.invoice`,
+  `.cancelled`, `.never_paid`; a summary per run to the administrators (new notification topic *Memberships ended (non-payment)*,
+  at once by default); the audit entry `membership.ended_on_nonpayment`.
+- Not affected (checked): invoices with a payment (also partial, also on a later period), the fee as an instalment of an event or
+  of the joining fee, a moved due date (counts from the new one), cancelled (waived) invoices, single invoices.
+- REST and MCP: `nonpayment_end_days` on the membership types; the list (`POST /automations/membership_nonpayment/preview`, MCP
+  `preview_automation`) and the approval (`POST /automation-runs/{id}/decision` with `excluded`, MCP `decide_approval`) like every
+  automation.
+
+### Changed (package 18)
+
+- A membership that ended on the day before its first day runs in no period: the runs of the fees, the joining fee, the overlap
+  checks and *is member from* leave it out.
+- Migration `2028_03_10_000100` (`membership_types.nonpayment_end_days`, the automation and the mail template for existing
+  installations; nothing switched on).
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

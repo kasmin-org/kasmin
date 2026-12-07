@@ -58,12 +58,19 @@ class ActivePeriodTest extends TestCase
         return [app(Periods::class)->create('2026', '2026-01-01', '2026-12-31'), app(Periods::class)->create('2027', '2027-01-01', '2027-12-31')];
     }
 
-    public function test_the_menu_shows_the_period_of_today(): void
+    /** Follow-up N1 (180): the standard is the earliest period that is not closed – the year still to be finished comes first. */
+    public function test_the_menu_shows_the_earliest_period_not_closed(): void
     {
-        $this->periods();
+        [$old] = $this->periods();
         $this->login('administrator');
+        $this->get('/admin/journal-entries')->assertOk()->assertSeeHtml('data-period-name>2026<')->assertSeeHtml('data-period-past')
+            ->assertSee('To the current period 2027');
+        $old->forceFill(['status' => 'closed'])->save();
         $this->get('/admin/journal-entries')->assertOk()->assertSeeHtml('data-active-period')->assertSee('Booking period')
             ->assertSeeHtml('data-period-name>2027<')->assertDontSeeHtml('data-period-past');
+        // All closed: the latest one.
+        Period::query()->update(['status' => 'closed']);
+        $this->assertSame('2027', ActivePeriod::standard()?->name);
         // Only in the area Accounting.
         $this->get('/admin/people')->assertOk()->assertDontSeeHtml('data-active-period');
     }
@@ -71,6 +78,7 @@ class ActivePeriodTest extends TestCase
     public function test_a_period_in_the_past_is_marked_and_the_pages_open_with_it(): void
     {
         [$old, $current] = $this->periods();
+        $old->forceFill(['status' => 'closed'])->save(); // the standard is 2027 (N1, 180)
         $this->login('treasurer');
         $this->from('/admin/accounts')->post('/admin/accounting/active-period/'.$old->id)->assertRedirect('/admin/accounts');
         $this->assertSame($old->id, session(ActivePeriod::SESSION));
@@ -90,6 +98,7 @@ class ActivePeriodTest extends TestCase
     public function test_only_roles_of_the_finance_switch_the_period(): void
     {
         [$old] = $this->periods();
+        $old->forceFill(['status' => 'closed'])->save(); // not the standard (N1, 180)
         $auditor = $this->person('auditor');
         $this->login('camp_leader');
         $this->post('/admin/accounting/active-period/'.$old->id)->assertForbidden();

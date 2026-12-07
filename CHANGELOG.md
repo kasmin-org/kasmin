@@ -652,6 +652,9 @@ Follow-up package N1: answers to the open questions of packages 18–20 (numbers
   (rows counted and named in the message, result field `ambiguous`), archive import (row skipped with its number), opening
   balance sheet, balance of a bank statement; every amount field of the admin forms takes at most two decimal places, as REST
   does (`12.345` refused, not rounded) ([invoices.md](docs/admin/invoices.md#4-payments-and-bank-import)).
+- **Booking period: the earliest one not closed by default (180).** The booking period at the top of the menu of the accounting
+  starts every session with the earliest period that is not closed (the year still being finished), no longer with the period of
+  today; all closed: the latest one ([accounting.md](docs/admin/accounting.md#booking-period)).
 
 ## [0.65.2] - 2026-12-07
 

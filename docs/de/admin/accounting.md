@@ -92,15 +92,16 @@ arbeiten, steht oben im Menü:
 
 <a id="booking-period"></a>
 
-Oben im Menü steht **Buchungsperiode 2027** – die Periode, in der Sie arbeiten. Voreingestellt ist die Periode von heute, ohne
-eine solche die letzte Periode. Ein Klick zeigt die Perioden (die laufende und die abgeschlossenen sind markiert); die gewählte gilt
-für Ihre Sitzung – andere behalten ihre, und nach dem nächsten Anmelden ist es wieder die Periode von heute. Die **Übersicht**, die
+Oben im Menü steht **Buchungsperiode 2027** – die Periode, in der Sie arbeiten. Voreingestellt ist die **früheste Periode, die
+nicht abgeschlossen ist** (Nachtrag N1, Antwort 180) – das Jahr, das Sie noch buchen und abschließen, kommt zuerst; sind alle
+abgeschlossen, die letzte Periode. Ein Klick zeigt die Perioden (die laufende und die abgeschlossenen sind markiert); die gewählte
+gilt für Ihre Sitzung – andere behalten ihre, und nach dem nächsten Anmelden ist es wieder die Voreinstellung. Die **Übersicht**, die
 **Berichte** (von und bis, der Stichtag der Bilanz) und die Liste der **Buchungen** öffnen mit ihr.
 
 ```text
- Buchungsperiode 2027 ▾          normal: die Periode von heute
+ Buchungsperiode 2027 ▾          normal: 2026 abgeschlossen, 2027 die früheste offene
  ───────────────────────────────────────────────────────────────────
- Buchungsperiode 2026 ▾          gewählt: eine Periode in der Vergangenheit
+ Buchungsperiode 2026 ▾          2026 noch nicht abgeschlossen (Voreinstellung) oder gewählt
  ! Diese Periode ist vorbei (bis 31.12.2026). Übersicht, Berichte und
    Buchungen zeigen sie; gebucht wird immer in der Periode des
    Buchungsdatums.   [Zur aktuellen Periode 2027]
@@ -116,7 +117,11 @@ für Ihre Sitzung – andere behalten ihre, und nach dem nächsten Anmelden ist 
 - **Eine Periode, die noch nicht begonnen hat** (z. B. *2028*, im Dezember 2027 gewählt, um ihr Budget zu planen), hat keine
   Warnung; die Berichte öffnen mit ihrer ganzen Zeit, 01.01.2028 bis 31.12.2028 (bis heute würde enden, bevor sie beginnt). Die
   Periode von heute öffnet bis heute, eine vergangene Periode bis zu ihrem letzten Tag.
-- **Grenzen:** Die Wahl wird nicht bei der Person gespeichert (eine neue Sitzung beginnt mit der Periode von heute); REST und MCP
+- **Warum die früheste offene Periode** (N1): Im Jänner und Februar wird meist noch das alte Jahr fertig gemacht – Belege,
+  Abschreibungen, der Abschluss. Beispiel am 10. Februar 2028, Perioden 2027 (offen) und 2028 (offen): Das Menü beginnt mit *2027*
+  und seiner Warnung *Diese Periode ist vorbei* mit *Zur aktuellen Periode 2028*; sobald 2027 abgeschlossen ist, beginnt jede neue
+  Sitzung mit *2028*.
+- **Grenzen:** Die Wahl wird nicht bei der Person gespeichert (eine neue Sitzung beginnt mit der Voreinstellung); REST und MCP
   haben keine Buchungsperiode – sie nennen in jedem Aufruf die Periode oder die Tage, wie bisher.
 
 ## Buchhaltung verwenden – oder nur Rechnungen

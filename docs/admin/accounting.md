@@ -88,15 +88,16 @@ work in stands at the top of the menu:
 
 <a id="booking-period"></a>
 
-At the top of the menu stands **Booking period 2027** – the period you work in. By default it is the period of today, without one
-the latest period. A click shows the periods (the current and the closed ones are marked); the one you choose holds for your
-session – other people keep theirs, and after logging in again it is the period of today. The **overview**, the **reports** (from
+At the top of the menu stands **Booking period 2027** – the period you work in. By default it is the **earliest period that is not
+closed** (follow-up N1, answer 180) – the year you still book and close comes first; when all are closed, the latest period. A
+click shows the periods (the current and the closed ones are marked); the one you choose holds for your session – other people
+keep theirs, and after logging in again it is the standard again. The **overview**, the **reports** (from
 and to, the day of the balance sheet) and the list of the **bookings** open with it.
 
 ```text
- Booking period 2027 ▾          normal: the period of today
+ Booking period 2027 ▾          normal: 2026 is closed, 2027 the earliest open one
  ───────────────────────────────────────────────────────────────────
- Booking period 2026 ▾          chosen: a period in the past
+ Booking period 2026 ▾          2026 not closed yet (standard), or chosen
  ! This period is over (until 31/12/2026). The overview, the reports
    and the bookings show it; a booking always goes into the period
    of its date.   [To the current period 2027]
@@ -112,7 +113,10 @@ and to, the day of the balance sheet) and the list of the **bookings** open with
 - **A period that has not begun yet** (e.g. *2028* chosen in December 2027 to plan its budget) has no warning; the reports open
   with its whole time, 01/01/2028 to 31/12/2028 (up to today would end before it begins). The period of today opens up to today,
   a period in the past up to its last day.
-- **Limits:** the choice is not stored with the person (a new session starts with the period of today); REST and MCP have no
+- **Why the earliest open period** (N1): in January and February the old year is usually still being finished – receipts,
+  depreciation, the closing. Example on 10 February 2028, periods 2027 (open) and 2028 (open): the menu starts with *2027* and its
+  warning *This period is over* with *To the current period 2028*; once 2027 is closed, every new session starts with *2028*.
+- **Limits:** the choice is not stored with the person (a new session starts with the standard); REST and MCP have no
   booking period – they name the period or the dates in every call, as before.
 
 ## Use accounting, or only invoicing

@@ -25,6 +25,41 @@ class Reports
 {
     public function __construct(private readonly Balances $balances, private readonly Budgets $budgets) {}
 
+    /**
+     * Package 19: the accounts of a type by the groups of the chart – per group a heading, its accounts and its total; groups whose
+     * accounts are all 0 are left out. $amounts gives the amounts of an account (one per column; null leaves the account out);
+     * $columns the number of amount columns. Two spaces in front of a label are one step in (the page indents by them).
+     *
+     * @param  callable(Account): (list<int>|null)  $amounts
+     * @return array{rows: list<list<string>>, totals: list<int>}
+     */
+    public static function grouped(string $type, callable $amounts, int $columns = 1, string $indent = '  '): array
+    {
+        $rows = [];
+        $totals = array_fill(0, $columns, 0);
+        foreach (Chart::groups($type) as $group) {
+            $lines = [];
+            $sum = array_fill(0, $columns, 0);
+            foreach ($group->accounts as $account) {
+                $values = $amounts($account);
+                if ($values === null || array_filter($values, fn (int $v) => $v !== 0) === []) {
+                    continue;
+                }
+                $lines[] = [$indent.'  '.$account->label(), ...array_map(Money::format(...), $values)];
+                $sum = array_map(fn (int $a, int $b) => $a + $b, $sum, $values);
+            }
+            if ($lines === []) {
+                continue;
+            }
+            $rows[] = [$indent.$group->name, ...array_fill(0, $columns, '')];
+            array_push($rows, ...$lines);
+            $rows[] = [$indent.__('chart.overview.total_group', ['group' => $group->name]), ...array_map(Money::format(...), $sum)];
+            $totals = array_map(fn (int $a, int $b) => $a + $b, $totals, $sum);
+        }
+
+        return ['rows' => $rows, 'totals' => $totals];
+    }
+
     /** Assets, liabilities and equity (funds and the result not yet closed) on a day. */
     public function balanceSheet(Carbon $day): ListTable
     {
@@ -32,29 +67,31 @@ class Reports
         $sum = ['asset' => 0, 'liability' => 0, 'equity' => 0];
         foreach (['asset', 'liability'] as $type) {
             $rows[] = [(string) __('accounting.types.'.$type), ''];
-            foreach (Account::query()->where('type', $type)->orderBy('sort')->get() as $account) {
-                $balance = $this->balances->account($account, $day) * ($type === 'asset' ? 1 : -1);
-                if ($balance !== 0) {
-                    $rows[] = ['  '.$account->label(), Money::format($balance)];
-                    $sum[$type] += $balance;
-                }
-            }
+            $grouped = self::grouped($type, fn (Account $account) => [$this->balances->account($account, $day) * ($type === 'asset' ? 1 : -1)]);
+            array_push($rows, ...$grouped['rows']);
+            $sum[$type] = $grouped['totals'][0];
             $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.types.'.$type)]), Money::format($sum[$type])];
         }
         $rows[] = [(string) __('accounting.types.equity'), ''];
-        foreach (Fund::query()->orderByDesc('is_default')->orderBy('sort')->get() as $fund) {
-            $balance = $this->balances->fund($fund, $day);
-            if ($balance !== 0) {
-                $rows[] = ['  '.$fund->name, Money::format($balance)];
-                $sum['equity'] += $balance;
+        // Package 19: the equity by its groups; the equity account of the funds shows the funds one by one.
+        $funds = Fund::query()->orderByDesc('is_default')->orderBy('sort')->get();
+        foreach (Chart::groups('equity') as $group) {
+            $lines = [];
+            $total = 0;
+            foreach ($group->accounts as $account) {
+                $parts = $account->system_key === 'funds' ? $funds->map(fn (Fund $f) => [$f->name, $this->balances->fund($f, $day)])->all()
+                    : [[$account->label(), -$this->balances->account($account, $day)]];
+                foreach ($parts as [$label, $balance]) {
+                    if ($balance !== 0) {
+                        $lines[] = ['    '.$label, Money::format($balance)];
+                        $total += $balance;
+                    }
+                }
             }
-        }
-        // Other equity accounts (e.g. one typed in for an opening): everything but the funds account, which the funds show.
-        foreach (Account::query()->where('type', 'equity')->where(fn ($query) => $query->whereNull('system_key')->orWhere('system_key', '!=', 'funds'))->orderBy('sort')->get() as $account) {
-            $balance = -$this->balances->account($account, $day);
-            if ($balance !== 0) {
-                $rows[] = ['  '.$account->label(), Money::format($balance)];
-                $sum['equity'] += $balance;
+            if ($lines !== []) {
+                array_push($rows, ['  '.$group->name, ''], ...$lines);
+                $rows[] = ['  '.__('chart.overview.total_group', ['group' => $group->name]), Money::format($total)];
+                $sum['equity'] += $total;
             }
         }
         $open = $this->openResult($day);
@@ -77,25 +114,22 @@ class Reports
         return (int) $q->sum('credit_cents') - (int) $q->sum('debit_cents');
     }
 
-    /** Income and expenses per account in a period, optionally of one cost centre; internal allocations separate. */
+    /** Income and expenses per account in a period, by the groups of the chart (package 19), optionally of one cost centre. */
     public function incomeStatement(Period $period, ?CostCenter $center = null): ListTable
     {
         $rows = [];
         $total = 0;
+        $values = JournalLine::query()->when($center !== null, fn ($q) => $q->where('cost_center_id', $center?->id))
+            ->whereHas('entry', fn ($e) => $e->whereBetween('date', [$period->starts_on->toDateString(), $period->ends_on->toDateString()])->where('kind', '!=', 'closing'))
+            ->groupBy('account_id')->selectRaw('account_id, SUM(credit_cents) AS credit, SUM(debit_cents) AS debit')->get()
+            ->mapWithKeys(fn (JournalLine $l) => [$l->account_id => Chart::int($l->getAttribute('credit')) - Chart::int($l->getAttribute('debit'))]);
         foreach (['income', 'expense'] as $type) {
-            $sum = 0;
             $rows[] = [(string) __('accounting.types.'.$type), ''];
-            foreach (Account::query()->where('type', $type)->orderBy('sort')->get() as $account) {
-                $q = JournalLine::query()->where('account_id', $account->id)->when($center !== null, fn ($q) => $q->where('cost_center_id', $center?->id))
-                    ->whereHas('entry', fn ($e) => $e->whereBetween('date', [$period->starts_on->toDateString(), $period->ends_on->toDateString()])->where('kind', '!=', 'closing'));
-                $value = (int) $q->sum('credit_cents') - (int) $q->sum('debit_cents');
-                if ($value !== 0) {
-                    $rows[] = ['  '.$account->label(), Money::format($type === 'income' ? $value : -$value)];
-                    $sum += $value;
-                }
-            }
-            $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.types.'.$type)]), Money::format($type === 'income' ? $sum : -$sum)];
-            $total += $sum;
+            $grouped = self::grouped($type, fn (Account $account) => [($type === 'income' ? 1 : -1) * ($values[$account->id] ?? 0)]);
+            array_push($rows, ...$grouped['rows']);
+            $sum = $grouped['totals'][0];
+            $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.types.'.$type)]), Money::format($sum)];
+            $total += $type === 'income' ? $sum : -$sum;
         }
         $rows[] = [(string) __('accounting.reports.result'), Money::format($total)];
 
@@ -148,7 +182,7 @@ class Reports
         foreach ($this->balances->resultLines($period) as $line) {
             $actual[$line['cost_center_id']][$line['account_id']] = $line['balance'];
         }
-        $accounts = Account::query()->whereIn('type', ['income', 'expense'])->orderBy('sort')->orderBy('name')->get();
+        $groups = Chart::groups();
         $centers = CostCenter::query()->when($only !== null, fn ($query) => $query->whereKey($only?->id))->orderBy('sort')->orderBy('name')->get();
         // Without cost centres there is only the standard one: no heading of its own.
         $indent = Accounting::costCenters() ? '  ' : '';
@@ -167,15 +201,26 @@ class Reports
             $totals = ['income' => [0, 0], 'expense' => [0, 0]];
             foreach (['income', 'expense'] as $type) {
                 $lines = [];
-                foreach ($accounts->where('type', $type) as $account) {
-                    if (! isset($plan[$account->id]) && ! isset($booked[$account->id])) {
+                // Package 19: by the groups of the chart, each with its totals.
+                foreach ($groups->where('type', $type) as $group) {
+                    $groupLines = [];
+                    $groupSum = [0, 0];
+                    foreach ($group->accounts as $account) {
+                        if (! isset($plan[$account->id]) && ! isset($booked[$account->id])) {
+                            continue;
+                        }
+                        $p = $plan[$account->id] ?? 0;
+                        $a = ($booked[$account->id] ?? 0) * ($type === 'income' ? 1 : -1); // credit minus debit: costs are negative
+                        $groupSum = [$groupSum[0] + $p, $groupSum[1] + $a];
+                        $groupLines[] = [$indent.'    '.$account->label(), $amount($p), Money::format($a), $amount($type === 'income' ? $a - $p : $p - $a)];
+                    }
+                    if ($groupLines === []) {
                         continue;
                     }
-                    $p = $plan[$account->id] ?? 0;
-                    $a = ($booked[$account->id] ?? 0) * ($type === 'income' ? 1 : -1); // credit minus debit: costs are negative
-                    $totals[$type][0] += $p;
-                    $totals[$type][1] += $a;
-                    $lines[] = [$indent.'  '.$account->label(), $amount($p), Money::format($a), $amount($type === 'income' ? $a - $p : $p - $a)];
+                    [$p, $a] = $groupSum;
+                    $totals[$type] = [$totals[$type][0] + $p, $totals[$type][1] + $a];
+                    array_push($lines, [$indent.'  '.$group->name, '', '', ''], ...$groupLines);
+                    $lines[] = [$indent.'  '.__('chart.overview.total_group', ['group' => $group->name]), $amount($p), Money::format($a), $amount($type === 'income' ? $a - $p : $p - $a)];
                 }
                 if ($lines === []) {
                     continue;

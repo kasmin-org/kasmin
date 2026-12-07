@@ -421,30 +421,6 @@ parameters:
 			path: app/Filament/Pages/InvoiceSettingsPage.php
 
 		-
-			message: '#^Cannot call method from\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Filament/Pages/MoneyAccountsPage.php
-
-		-
-			message: '#^Cannot call method selectRaw\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Filament/Pages/MoneyAccountsPage.php
-
-		-
-			message: '#^Cannot call method where\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: app/Filament/Pages/MoneyAccountsPage.php
-
-		-
-			message: '#^Cannot call method whereColumn\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Filament/Pages/MoneyAccountsPage.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -509,18 +485,6 @@ parameters:
 			identifier: assign.propertyType
 			count: 1
 			path: app/Filament/Pages/StatisticsPage.php
-
-		-
-			message: '#^Parameter \#1 \$options of method Filament\\Tables\\Filters\\SelectFilter\:\:options\(\) expects array\<array\<string\>\|string\>\|class\-string\|Closure\|Illuminate\\Contracts\\Support\\Arrayable\|null, \(array\|string\) given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Accounts/AccountResource.php
-
-		-
-			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
-			identifier: callable.nonCallable
-			count: 3
-			path: app/Filament/Resources/Accounts/AccountResource.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -3555,24 +3519,12 @@ parameters:
 		-
 			message: '#^Cannot access offset ''type'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/AccountsController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 2
-			path: app/Http/Controllers/Api/AccountsController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Api\\AccountsController\:\:data\(\) should return array\<string, mixed\> but returns array\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/Api/AccountsController.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/AccountsController.php
 

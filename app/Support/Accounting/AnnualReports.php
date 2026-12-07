@@ -35,14 +35,10 @@ class AnnualReports
         $sums = [];
         foreach (['income' => 1, 'expense' => -1] as $type => $sign) {
             $rows[] = [(string) __('statements.cash.'.$type), ''];
-            $sums[$type] = 0;
-            foreach ($accounts->where('type', $type) as $account) {
-                $cents = $sign * ($totals['r:'.$account->id] ?? 0);
-                if ($cents !== 0) {
-                    $rows[] = ['  '.$account->label(), Money::format($cents)];
-                    $sums[$type] += $cents;
-                }
-            }
+            // Package 19: by the groups of the chart, each with its total.
+            $grouped = Reports::grouped($type, fn (Account $account) => [$sign * ($totals['r:'.$account->id] ?? 0)]);
+            array_push($rows, ...$grouped['rows']);
+            $sums[$type] = $grouped['totals'][0];
             $rows[] = [(string) __('statements.cash.total_'.$type), Money::format($sums[$type])];
         }
         $surplus = $sums['income'] - $sums['expense'];
@@ -154,27 +150,16 @@ class AnnualReports
         $zero = array_fill(0, count($days), 0);
         $rows = [];
         $accounts = Account::query()->orderBy('sort')->orderBy('name')->get();
-        $sections = [
-            'money' => $accounts->filter(fn (Account $a) => $a->type === 'asset' && $a->money !== null),
-            'other' => $accounts->filter(fn (Account $a) => $a->type === 'asset' && $a->money === null),
-            'debts' => $accounts->filter(fn (Account $a) => $a->type === 'liability'),
-        ];
-        $sums = ['money' => $zero, 'other' => $zero, 'debts' => $zero];
-        foreach ($sections as $section => $list) {
+        // Package 19: the assets and the debts by the groups of the chart, each group with its total.
+        $sums = [];
+        foreach (['asset' => 'assets', 'liability' => 'debts'] as $type => $section) {
             $rows[] = [(string) __('statements.assets.'.$section), ...array_fill(0, count($days), '')];
-            foreach ($list as $account) {
-                $amounts = [];
-                foreach ($days as $d) {
-                    $amounts[] = $this->balances->account($account, $d) * ($account->type === 'asset' ? 1 : -1);
-                }
-                $sums[$section] = $this->add($rows, '  '.$account->label(), $amounts, $sums[$section]);
-            }
+            $grouped = Reports::grouped($type, fn (Account $account) => array_map(fn (Carbon $d) => $this->balances->account($account, $d) * ($type === 'asset' ? 1 : -1), $days), count($days));
+            array_push($rows, ...$grouped['rows']);
+            $sums[$section] = $grouped['totals'];
             $this->add($rows, (string) __('statements.assets.total_'.$section), $sums[$section], $zero, true);
-            if ($section === 'other') {
-                $this->add($rows, (string) __('statements.assets.total_assets'), $this->plus($sums['money'], $sums['other']), $zero, true);
-            }
         }
-        $net = $this->plus($this->plus($sums['money'], $sums['other']), array_map(fn (int $c) => -$c, $sums['debts']));
+        $net = $this->plus($sums['assets'], array_map(fn (int $c) => -$c, $sums['debts']));
         $this->add($rows, (string) __('statements.assets.net'), $net, $zero, true);
 
         $rows[] = [(string) __('statements.assets.funds'), ...array_fill(0, count($days), '')];

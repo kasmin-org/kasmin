@@ -16,7 +16,7 @@ return [
     ],
     'assets' => [
         'title' => 'Vermögensübersicht am :date', 'compared' => 'im Vergleich mit :date', 'compare' => 'Vergleichen mit',
-        'money' => 'Geld', 'total_money' => 'Summe Geld',
+        'assets' => 'Vermögen', 'money' => 'Geld', 'total_money' => 'Summe Geld',
         'other' => 'Forderungen und sonstiges Vermögen', 'total_other' => 'Summe Forderungen und sonstiges Vermögen', 'total_assets' => 'Summe Vermögen',
         'debts' => 'Schulden', 'total_debts' => 'Summe Schulden', 'net' => 'Reinvermögen (Vermögen − Schulden)',
         'funds' => 'Fonds und Eigenkapital (wofür das Reinvermögen da ist)', 'total_funds' => 'Summe Fonds und Eigenkapital',

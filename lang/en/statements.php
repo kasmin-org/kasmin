@@ -16,7 +16,7 @@ return [
     ],
     'assets' => [
         'title' => 'Statement of assets on :date', 'compared' => 'compared with :date', 'compare' => 'Compare with',
-        'money' => 'Money', 'total_money' => 'Total money',
+        'assets' => 'Assets', 'money' => 'Money', 'total_money' => 'Total money',
         'other' => 'Receivables and other assets', 'total_other' => 'Total receivables and other assets', 'total_assets' => 'Total assets',
         'debts' => 'Debts', 'total_debts' => 'Total debts', 'net' => 'Net assets (assets − debts)',
         'funds' => 'Funds and equity (what the net assets are for)', 'total_funds' => 'Total funds and equity',

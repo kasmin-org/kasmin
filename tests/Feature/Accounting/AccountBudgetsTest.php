@@ -102,12 +102,16 @@ class AccountBudgetsTest extends TestCase
         $this->assertSame([
             ['Summer camp', '', '', ''],
             ['  Income', '', '', ''],
-            ['    Income from events', $f(900000), $f(935000), $f(35000)],
-            ['    Discounts given', $f(0), $f(-15000), $f(-15000)],
+            ['    Events', '', '', ''], // package 19: by the groups of the chart
+            ['      Income from events', $f(900000), $f(935000), $f(35000)],
+            ['      Discounts given', $f(0), $f(-15000), $f(-15000)],
+            ['    Total Events', $f(900000), $f(920000), $f(20000)],
             ['  Total Income', $f(900000), $f(920000), $f(20000)],
             ['  Expenses', '', '', ''],
-            ['    Food', $f(200000), $f(214000), $f(-14000)],
-            ['    Travel', $f(180000), $f(180000), $f(0)],
+            ['    Events', '', '', ''],
+            ['      Food', $f(200000), $f(214000), $f(-14000)],
+            ['      Travel', $f(180000), $f(180000), $f(0)],
+            ['    Total Events', $f(380000), $f(394000), $f(-14000)],
             ['  Total Expenses', $f(380000), $f(394000), $f(-14000)],
             ['  Result', $f(520000), $f(526000), $f(6000)],
         ], $report->rows);
@@ -126,7 +130,8 @@ class AccountBudgetsTest extends TestCase
 
         $f = fn (int $cents) => Money::format($cents);
         $rows = app(Reports::class)->budget($this->period, $admin)->rows;
-        $this->assertSame([['Administration', '', '', ''], ['  Expenses', '', '', ''], ['    Postage', '', $f(28000), ''], ['  Total Expenses', '', $f(28000), ''], ['  Result', $f(-30000), $f(-28000), $f(2000)]], $rows);
+        $this->assertSame([['Administration', '', '', ''], ['  Expenses', '', '', ''], ['    Administration', '', '', ''], ['      Postage', '', $f(28000), ''], ['    Total Administration', '', $f(28000), ''],
+            ['  Total Expenses', '', $f(28000), ''], ['  Result', $f(-30000), $f(-28000), $f(2000)]], $rows);
         $this->assertStringEndsWith(' – Administration', app(Reports::class)->budget($this->period, $admin)->title);
 
         // Account budgets replace the planned result typed in; a different one next to them is refused, the same one is fine.
@@ -163,10 +168,10 @@ class AccountBudgetsTest extends TestCase
 
         $f = fn (int $cents) => Money::format($cents);
         $rows = app(Reports::class)->budget($this->period->refresh())->rows;
-        $this->assertContains(['    Internal allocations', $f(30000), $f(28000), $f(2000)], $rows);
+        $this->assertContains(['      Internal allocations', $f(30000), $f(28000), $f(2000)], $rows);
         $this->assertContains(['  Result', $f(490000), $f(498000), $f(8000)], $rows, '5,260 − 280 allocated');
-        $this->assertContains(['    Postage', $f(30000), $f(28000), $f(2000)], $rows);
-        $this->assertContains(['    Internal allocations', $f(-30000), $f(-28000), $f(-2000)], $rows);
+        $this->assertContains(['      Postage', $f(30000), $f(28000), $f(2000)], $rows);
+        $this->assertContains(['      Internal allocations', $f(-30000), $f(-28000), $f(-2000)], $rows);
         $this->assertContains(['  Result', $f(0), $f(0), $f(0)], $rows, 'an allocated cost centre ends at 0');
     }
 
@@ -249,7 +254,7 @@ class AccountBudgetsTest extends TestCase
         Livewire::test(AccountingReportsPage::class)->set('report', 'budget')->set('period', $this->period->id)->set('costCenter', $this->camp->id)
             ->assertSee('Budget 2027 – Summer camp')->assertSee('Income from events')->assertSee(Money::format(900000));
         Settings::set('use_cost_centers', '0');
-        $this->assertSame(['  Income from events', Money::format(900000), Money::format(0), Money::format(-900000)], app(Reports::class)->budget($this->period)->rows[1] ?? null);
+        $this->assertSame(['    Income from events', Money::format(900000), Money::format(0), Money::format(-900000)], app(Reports::class)->budget($this->period)->rows[2] ?? null);
     }
 
     public function test_budgets_per_account_via_rest_and_mcp(): void
@@ -276,7 +281,7 @@ class AccountBudgetsTest extends TestCase
         // The report through REST and MCP.
         $this->camp();
         $this->withToken($token)->getJson('/api/v1/accounting/reports/budget?period=2027&cost_center=Summer camp')->assertOk()
-            ->assertJsonPath('data.title', 'Budget 2027 – Summer camp')->assertJsonPath('data.rows.2', ['    Income from events', Money::format(900000), Money::format(935000), Money::format(35000)]);
+            ->assertJsonPath('data.title', 'Budget 2027 – Summer camp')->assertJsonPath('data.rows.3', ['      Income from events', Money::format(900000), Money::format(935000), Money::format(35000)]);
         $mcp = ApiToken::issue($this->user, 'assistant', ['finance:read', 'finance:write'], true)['plain'];
         $tool = fn (string $name, array $arguments) => (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk()->json('result.content.0.text'), true);

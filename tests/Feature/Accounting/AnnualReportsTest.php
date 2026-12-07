@@ -4,6 +4,7 @@ namespace Tests\Feature\Accounting;
 
 use App\Filament\Pages\AccountingReportsPage;
 use App\Models\Account;
+use App\Models\AccountGroup;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\CostCenter;
@@ -106,6 +107,16 @@ class AnnualReportsTest extends TestCase
     }
 
     /**
+     * The rows as [label, cents] in their order (package 19: the groups repeat names, e.g. "Events" of income and of expenses).
+     *
+     * @return list<array{0: string, 1: int|null}>
+     */
+    private function pairs(ListTable $table): array
+    {
+        return array_map(fn (array $row) => [trim($row[0]), ($row[1] ?? '') === '' ? null : (int) round(((float) str_replace(['.', ',', ' ', ' ', '€'], ['', '.', '', '', ''], $row[1])) * 100)], $table->rows);
+    }
+
+    /**
      * The rows of a report as label => amount (cents), the labels without indentation.
      *
      * @return array<string, int|null>
@@ -164,23 +175,30 @@ class AnnualReportsTest extends TestCase
         $material = $claims->submit($lead, ['date' => '2027-12-01', 'amount_cents' => 8000, 'purpose' => 'Material', 'account_id' => Account::query()->where('name', 'Material')->value('id')]);
         $claims->approve($material, $this->treasurer);
 
-        $income = $this->rows(app(Reports::class)->incomeStatement($period));
-        $this->assertSame(['Membership fees' => 15000, 'Income from events' => 45000, 'Donations' => 20000, 'Discounts given' => -5000, 'Total Income' => 75000,
-            'Food' => 25000, 'Material' => 8000, 'Insurance' => 12000, 'Total Expenses' => 45000, 'Result' => 30000], array_filter($income, fn ($v) => $v !== null));
+        // Package 19: by the groups of the chart, each with its total.
+        $this->assertSame([
+            ['Income', null], ['Members and donations', null], ['Membership fees', 15000], ['Donations', 20000], ['Total Members and donations', 35000],
+            ['Events', null], ['Income from events', 45000], ['Discounts given', -5000], ['Total Events', 40000], ['Total Income', 75000],
+            ['Expenses', null], ['Events', null], ['Food', 25000], ['Material', 8000], ['Total Events', 33000], ['Administration', null], ['Insurance', 12000],
+            ['Total Administration', 12000], ['Total Expenses', 45000], ['Result', 30000],
+        ], $this->pairs(app(Reports::class)->incomeStatement($period)));
 
         $cash = $this->rows($this->cash($period));
         $this->assertSame([
-            'Membership fees' => 10000, 'Income from events' => 45000, 'Donations' => 20000, 'Discounts given' => -5000, 'Total income' => 70000,
-            'Food' => 25000, 'Insurance' => 12000, 'Total expenditure' => 37000, 'Surplus (+) or deficit (−)' => 33000,
-            'Bank' => 128000, 'Cash' => 5000, 'Total at the start' => 100000, 'Total at the end' => 133000, 'Check (must be 0)' => 0,
-        ], array_filter($cash, fn ($v) => $v !== null));
+            ['Income', null], ['Members and donations', null], ['Membership fees', 10000], ['Donations', 20000], ['Total Members and donations', 30000],
+            ['Events', null], ['Income from events', 45000], ['Discounts given', -5000], ['Total Events', 40000], ['Total income', 70000],
+            ['Expenditure', null], ['Events', null], ['Food', 25000], ['Total Events', 25000], ['Administration', null], ['Insurance', 12000], ['Total Administration', 12000],
+            ['Total expenditure', 37000], ['Surplus (+) or deficit (−)', 33000],
+        ], array_slice($this->pairs($this->cash($period)), 0, 19));
+        $this->assertSame(['Bank' => 128000, 'Cash' => 5000, 'Total at the start' => 100000, 'Total at the end' => 133000, 'Check (must be 0)' => 0],
+            array_intersect_key($cash, array_flip(['Bank', 'Cash', 'Total at the start', 'Total at the end', 'Check (must be 0)'])));
         // The difference: 300.00 − 50.00 (fee not paid yet) + 80.00 (material not paid back yet) = 330.00.
         $this->assertSame(30000 - 5000 + 8000, $cash['Surplus (+) or deficit (−)']);
 
         $assets = $this->rows(app(AnnualReports::class)->assets(Carbon::parse('2027-12-31')));
         $this->assertSame([
-            'Bank' => 128000, 'Cash' => 5000, 'Total money' => 133000, 'Receivables' => 5000, 'Total receivables and other assets' => 5000, 'Total assets' => 138000,
-            'Expenses to pay back' => 8000, 'Total debts' => 8000, 'Net assets (assets − debts)' => 130000,
+            'Bank' => 128000, 'Cash' => 5000, 'Total Cash and bank' => 133000, 'Receivables' => 5000, 'Total Current assets' => 5000, 'Total assets' => 138000,
+            'Expenses to pay back' => 8000, 'Total Current liabilities' => 8000, 'Total debts' => 8000, 'Net assets (assets − debts)' => 130000,
             'General fund' => 100000, 'Result not yet closed' => 30000, 'Total funds and equity' => 130000, 'Check (must be 0)' => 0,
         ], array_filter($assets, fn ($v) => $v !== null));
 
@@ -386,8 +404,8 @@ class AnnualReportsTest extends TestCase
 
         $table = $this->cash($period, $camp);
         $this->assertSame('Income and expenditure account 2027 – Summer camp (provisional, not closed)', $table->title);
-        $this->assertSame(['Income' => null, 'Income from events' => 40000, 'Total income' => 40000, 'Expenditure' => null, 'Food' => 10000, 'Total expenditure' => 10000,
-            'Surplus (+) or deficit (−)' => 30000], $this->rows($table));
+        $this->assertSame([['Income', null], ['Events', null], ['Income from events', 40000], ['Total Events', 40000], ['Total income', 40000],
+            ['Expenditure', null], ['Events', null], ['Food', 10000], ['Total Events', 10000], ['Total expenditure', 10000], ['Surplus (+) or deficit (−)', 30000]], $this->pairs($table));
         $this->assertSame(25000, $this->rows($this->cash($period))['Surplus (+) or deficit (−)'], 'all cost centres: 400 − 100 − 50');
     }
 
@@ -408,7 +426,8 @@ class AnnualReportsTest extends TestCase
     public function test_equipment_stays_a_payment_and_its_depreciation_is_no_expenditure(): void
     {
         $period = $this->year();
-        Account::query()->create(['name' => 'Tents', 'type' => 'asset', 'sort' => 45]); // depreciation on the standard account *Depreciation*
+        // Depreciation on the standard account *Depreciation*; the tents in the group of the fixed assets (package 19).
+        Account::query()->create(['name' => 'Tents', 'type' => 'asset', 'account_group_id' => AccountGroup::query()->where('system_key', 'fixed_assets')->value('id')]);
         $this->book('2027-01-01', ['bank' => 200000, 'funds' => -200000], 'opening');
         $this->book('2027-04-01', ['Tents' => 120000, 'bank' => -120000]);
         $this->book('2027-12-31', ['Depreciation' => 24000, 'Tents' => -24000]);
@@ -416,7 +435,7 @@ class AnnualReportsTest extends TestCase
         $cash = $this->rows($this->cash($period));
         $this->assertSame([-120000, 0, 0], [$cash['Tents'], $cash['Total expenditure'], $cash['Check (must be 0)']]);
         $assets = $this->rows(app(AnnualReports::class)->assets(Carbon::parse('2027-12-31')));
-        $this->assertSame([96000, 80000, 176000], [$assets['Tents'], $assets['Total money'], $assets['Net assets (assets − debts)']]);
+        $this->assertSame([96000, 80000, 176000], [$assets['Tents'], $assets['Total Cash and bank'], $assets['Net assets (assets − debts)']]);
     }
 
     /**

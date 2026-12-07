@@ -781,20 +781,22 @@ slowest process), and the processor of the runner the job got.
 | PHP 8.4, MySQL 8.4 | Intel Xeon Platinum 8370C | 13.7 min | 54.2 min |
 | PHP 8.5, MySQL 8.4 | Intel Xeon Platinum 8573C | 13.7 min | 54.4 min |
 
-The same suite takes 6 to 16 minutes for four reasons, in this order:
+The same suite takes 6 to 16 minutes for these reasons:
 
 1. **MySQL builds the schema slowly.** 56 tests run the real migrations (installer, upgrade, restore and hook tests, and the
    first test of every process): **22.8 of the 54.4 minutes** on MySQL, 5.0 on MariaDB – about 24 seconds per build on MySQL,
    5 on MariaDB. Of the migrations, *merge logins into people* (about 4 s) and *store times in UTC* (about 2 s) are the
    largest; released migrations stay as they are. Server options do not help: without the binary log, without doublewrite and
    with `innodb_flush_method=nosync` a build still took 24–25 s (measured locally, MySQL 8.4 in a tmpfs).
-2. **Coverage** (PHP 8.3, MariaDB 11) about doubles the time of every test that computes much (59 instead of 30–33 minutes).
-3. **The runner.** GitHub hands out different processors: the same job is about 25 % slower on an AMD EPYC 7763 than on an
-   EPYC 9V74 (MariaDB: 8.6 vs 8.4 differ by 10.1 vs 7.5 minutes mostly for this reason). Since the test review every test job
-   writes its processor into the summary.
+2. **The runner.** GitHub hands out different processors, and the same job differs by up to 60 %: in the full run after the
+   test review *PHP 8.5, MySQL 8.4* took 15.7 minutes on an AMD EPYC 7763 and *PHP 8.3, MySQL 8.4* 9.7 minutes on an EPYC
+   9V45; on MariaDB the EPYC 7763 is about 25 % slower than an EPYC 9V74. Since the test review every test job writes its
+   processor into the summary.
+3. **Coverage** (PHP 8.3, MariaDB 11) makes the tests about 1.5 times as slow (on the same processor: 58.8 instead of 39.8
+   minutes).
 4. **The redo log of MySQL** (100 MB) was full about 25 times per job ("Threads are unable to reserve space in redo log"),
-   mostly while several processes built schemas; the writes then waited for the checkpoint. Since the test review it has
-   1 GB.
+   mostly while several processes built schemas. Since the test review it has 1 GB: the warnings are gone (0 in every MySQL
+   job), the time on the same processor did not change measurably (EPYC 9V74: 11.5–12.1 minutes before, 12.2 after).
 
 Not a reason: no test sleeps longer than 1.5 seconds (`EnvFileTest` on purpose), and no test waits for the network – every
 test that takes more than a second takes at least 35 % longer in the slowest of the eight jobs than in the fastest, which a
@@ -814,6 +816,12 @@ The 15 slowest tests of *PHP 8.5, MySQL 8.4* (the test job of a push to `develop
 | `SchemaSnapshotTest` a replayed build is the real build | 26 | 5 | builds the schema for real (that is what it tests) |
 | `TablePrefixInstallTest`, `TablePrefixTest` | 18–25 | 5 | installations with and without prefix |
 | 40 more installer tests (`AccountingChoiceTest`, `InstallationTemplatesTest`, `DisclaimerAndInnoDbTest`, …) | 23–25 each | 4–5 each | one installation each |
+
+**After the split** (7 December 2026): the quick run of a push to `develop` took **13.6 minutes with 5 jobs** (run
+47736144275; its test job 12.2 minutes on an EPYC 9V74), before **17 minutes with 25 jobs**; a full run of `develop` (run
+47736145229) 17 minutes, all green. The job *Webhoster limits* takes 7 instead of 3 minutes on MariaDB (every test migrates a
+database on disk); its operations stay within the limits (the slowest: *Issue and send* of 250 invoices 8 s, an import request
+23 s, the participant list of 400 people 82 MB).
 
 Fetch the JUnit files of a run (artifacts `junit-php<version>-<database>`, 14 days) with
 `gh run download <run> -p 'junit-*'`; every `<testcase>` has its time in `time`.

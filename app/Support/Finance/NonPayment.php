@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Membership;
 use App\Models\MembershipType;
+use App\Models\Payment;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\LocalTime;
@@ -26,8 +27,9 @@ use Illuminate\Support\Facades\DB;
  *   it on the cost centres the lines are on now, package 15), with the reminder fees of these invoices; never paid at all also the
  *   unpaid invoice of the joining fee.
  * - Not affected: an invoice with a payment (a partial payment, also on a later period – a human decides), a fee as an instalment
- *   of an event or of the joining fee (they never start it), an invoice whose due date was moved (it counts from the new one), and
- *   cancelled (waived) invoices – they are not open.
+ *   of an event or of the joining fee (they never start it), an invoice whose due date was moved (it counts from the new one),
+ *   cancelled (waived) invoices – they are not open –, an invoice an unclear payment of the bank import is suggested for, and a
+ *   membership that has ended already (review of package 18).
  *
  * Without reminders after the due date in the settings, the X days count from the due date. An invoice without anybody to send
  * it to gets no reminder and so never ends a membership.
@@ -80,8 +82,10 @@ class NonPayment
         $days = $type->nonpayment_end_days ?? 0;
         $starts = self::day($membership->getAttribute('starts_on'));
         $ends = self::day($membership->getAttribute('ends_on'));
+        // Review of package 18: a membership that has ended already (before today) is not ended again – its last day is not moved
+        // back and its claims stay; a human decides.
         if (! $type instanceof MembershipType || $days <= 0 || $type->validity !== 'year' || ! (bool) $type->getAttribute('pays_fee') || $starts === null
-            || ($ends !== null && $ends < $starts) || $membership->person === null || $membership->person->getAttribute('anonymised_at') !== null) {
+            || ($ends !== null && ($ends < $starts || $ends < $today->toDateString())) || $membership->person === null || $membership->person->getAttribute('anonymised_at') !== null) {
             return null;
         }
         $lines = $this->lines($membership, $starts, $ends);
@@ -138,6 +142,11 @@ class NonPayment
         }
         ksort($cancel);
         ksort($cancelled);
+        // Review of package 18: an unclear payment of the bank import suggested for one of these invoices may be the payment – it
+        // is assigned (or booked elsewhere) first, then the next list shows how it is.
+        if (Payment::query()->whereNull('invoice_id')->whereIn('match', Payment::UNCLEAR)->whereIn('suggested_invoice_id', [$invoice->id, ...array_keys($cancel)])->exists()) {
+            return null;
+        }
         // Other people on these invoices (siblings on the invoice of their legal guardian): their fee is invoiced again.
         $others = InvoiceLine::query()->whereIn('invoice_id', array_keys($cancel))->whereNotNull('person_id')->where('person_id', '!=', $membership->person_id)
             ->with('person')->orderBy('id')->get()->map(fn (InvoiceLine $l) => (string) $l->person?->fullName())->filter(fn (string $name) => $name !== '')->unique()->values()->all();

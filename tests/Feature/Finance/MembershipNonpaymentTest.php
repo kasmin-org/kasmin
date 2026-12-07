@@ -16,6 +16,7 @@ use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\NotificationEvent;
 use App\Models\OutgoingMail;
+use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\Periods;
@@ -424,6 +425,13 @@ class MembershipNonpaymentTest extends TestCase
         $token = ApiToken::issue($user, 'rest', ['automations:read', 'automations:write', 'approvals:decide'])['plain'];
         $this->withToken($token)->patchJson('/api/v1/automations/'.$automation->id, ['mode' => 'automatic'])->assertUnprocessable()->assertJsonValidationErrors('mode');
         $this->withToken($token)->patchJson('/api/v1/automations/'.$automation->id, ['mode' => 'manual'])->assertOk();
+        // Review of package 18: MCP passes the refusal through.
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($user, 'assistant', ['automations:read', 'automations:write', 'approvals:decide'], true)['plain'];
+        $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'update_automation', 'arguments' => ['automation' => (string) $automation->id, 'mode' => 'automatic']]])->assertOk();
+        $this->assertTrue((bool) $answer->json('result.isError'));
+        $this->assertSame('manual', $automation->fresh()?->mode);
     }
 
     public function test_the_credit_note_is_booked_like_every_cancellation(): void
@@ -606,10 +614,112 @@ class MembershipNonpaymentTest extends TestCase
         $new = $this->member('New', $type, '2027-12-20'); // joined in December, entered in January
         $fees = app(MembershipFees::class);
         $keys = $fees->pendingPeriods()->keys()->all();
-        $this->assertContains('2027-12|type:'.$type->id.'|payer:'.$new->person_id, $keys);
-        $this->assertNotContains('2027-12|type:'.$type->id.'|payer:'.$old->person_id, $keys, 'added more than 31 days ago: left to a human');
+        $this->assertContains('2027-12|type:'.$type->id.'|payer:'.$new->person_id.'|late', $keys);
+        $this->assertNotContains('2027-12|type:'.$type->id.'|payer:'.$old->person_id.'|late', $keys, 'added more than 31 days ago: left to a human');
         $this->assertContains('2028-01|type:'.$type->id.'|payer:'.$old->person_id, $keys);
         $this->travelTo(Carbon::parse('2028-02-01 07:00'));
-        $this->assertNotContains('2027-12|type:'.$type->id.'|payer:'.$new->person_id, $fees->pendingPeriods()->keys()->all(), 'only in January');
+        $this->assertNotContains('2027-12|type:'.$type->id.'|payer:'.$new->person_id.'|late', $fees->pendingPeriods()->keys()->all(), 'only in January');
+    }
+
+    /** Review of package 18: a membership that has ended already is not ended again – its claims stay, a human decides. */
+    public function test_review_p18_a_membership_ended_already_is_not_ended_again(): void
+    {
+        $type = $this->type('Member');
+        $kim = $this->member('Kim', $type, '2025-03-01');
+        $lou = $this->member('Lou', $type, '2025-03-01');
+        $this->yearRun(2027);
+        $this->remind($this->invoiceOf($kim, 'membership-2027'));
+        $this->remind($this->invoiceOf($lou, 'membership-2027'));
+        $kim->update(['ends_on' => '2027-01-31']); // resigned at the end of January, the fee of 2027 is still owed
+        $lou->update(['ends_on' => '2027-12-31']); // resigned for the end of the year
+        $this->travelTo(Carbon::parse('2027-02-23 08:00'));
+        $this->assertSame(['Lou 2026-12-31'], $this->names(), 'Kim has ended already: neither moved back nor her invoice cancelled');
+        $this->assertSame('issued', $this->invoiceOf($kim, 'membership-2027')->status);
+    }
+
+    /** Review of package 18: an unclear payment of the bank import suggested for the invoice holds the end until it is cleared. */
+    public function test_review_p18_an_unclear_payment_suggested_for_the_invoice_holds_the_end(): void
+    {
+        $type = $this->type('Member');
+        $kim = $this->member('Kim', $type, '2025-03-01');
+        $this->yearRun(2027);
+        $invoice = $this->invoiceOf($kim, 'membership-2027');
+        $this->remind($invoice);
+        $payment = Payment::query()->create(['amount_cents' => 5000, 'paid_on' => '2027-02-20', 'method' => 'bank', 'reference' => (string) $invoice->number,
+            'match' => 'suggested', 'suggested_invoice_id' => $invoice->id]);
+        $this->travelTo(Carbon::parse('2027-02-23 10:00'));
+        $this->assertSame([], $this->names(), 'the payment may be the fee');
+        // On the list already, then the import brings the payment: the approval ends nothing.
+        $payment->forceFill(['match' => 'unmatched', 'suggested_invoice_id' => null])->save();
+        $engine = app(Engine::class);
+        $engine->tick();
+        $run = AutomationRun::query()->whereHas('automation', fn ($q) => $q->where('key', 'membership_nonpayment'))->sole();
+        $payment->forceFill(['match' => 'suggested', 'suggested_invoice_id' => $invoice->id])->save();
+        $engine->decide($run, $this->board(), true);
+        $this->assertSame(['skipped: changed meanwhile'], array_values($run->fresh()->result ?? []));
+        $this->assertNull($this->endsOn($kim));
+        $this->assertSame('issued', $invoice->fresh()?->status);
+        // Booked elsewhere (not the fee): the next list names Kim again.
+        $payment->forceFill(['match' => 'other', 'suggested_invoice_id' => null])->save();
+        $this->assertSame(['Kim 2026-12-31'], $this->names());
+    }
+
+    /** Review of package 18 (152B): an item left out comes again when it changes – here another child of the paying person. */
+    public function test_review_p18_an_item_left_out_comes_again_when_it_changes(): void
+    {
+        $type = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'start', 'fee_cents' => 1000]);
+        $guardian = $this->person('Gil');
+        $ivy = $this->person('Ivy', '2015-05-01');
+        app(Guardianships::class)->add($ivy, $guardian, 'admin');
+        Memberships::add($ivy, $type, '2027-01-01');
+        $automation = Automation::query()->where('key', 'membership_period_invoices')->firstOrFail();
+        $engine = app(Engine::class);
+        $this->travelTo(Carbon::parse('2027-01-01 07:00'));
+        $engine->tick();
+        $run = AutomationRun::query()->where('automation_id', $automation->id)->where('status', 'pending_approval')->sole();
+        $this->assertSame(['Ivy Example'], array_column($run->plan, 'label'));
+        $engine->decide($run, $this->board(), true, [$run->plan[0]['key']]); // January of Ivy is not invoiced
+        $this->travelTo(Carbon::parse('2027-01-02 07:00'));
+        $engine->tick();
+        $this->assertSame(0, AutomationRun::query()->where('automation_id', $automation->id)->where('status', 'pending_approval')->count(), 'left out: not again');
+
+        // Jon joins: the group of Gil for January is another one now – it is proposed again, with both.
+        $jon = $this->person('Jon', '2017-05-01');
+        app(Guardianships::class)->add($jon, $guardian, 'admin');
+        Memberships::add($jon, $type, '2027-01-02');
+        $this->travelTo(Carbon::parse('2027-01-03 07:00'));
+        $engine->tick();
+        $again = AutomationRun::query()->where('automation_id', $automation->id)->where('status', 'pending_approval')->sole();
+        $this->assertSame(['Ivy Example, Jon Example'], array_column($again->plan, 'label'));
+        $this->assertSame($run->plan[0]['key'], $again->plan[0]['key']);
+    }
+
+    /**
+     * Review of package 18 (153B): the last period of the previous year only for memberships that began in it – members imported
+     * in January (joined years ago) are not invoiced for December, also not with a new member of the same paying person.
+     */
+    public function test_review_p18_in_january_only_memberships_begun_in_the_last_period_of_last_year(): void
+    {
+        $type = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'start', 'fee_cents' => 1000, 'fee_approval' => false]);
+        $this->travelTo(Carbon::parse('2028-01-05 07:00'));
+        $guardian = $this->person('Gil');
+        $children = [];
+        foreach (['Ivy' => '2020-03-01', 'Jon' => '2027-12-20'] as $name => $starts) { // Ivy imported now, Jon joined in December
+            $child = $this->person($name, '2016-05-01');
+            app(Guardianships::class)->add($child, $guardian, 'admin');
+            $children[] = Memberships::add($child, $type, $starts);
+        }
+        $old = $this->member('Old', $type, '2019-01-01'); // imported now
+        $fees = app(MembershipFees::class);
+        $late = $fees->pendingPeriods()->filter(fn ($group, string $key) => str_starts_with($key, '2027-12|'));
+        $this->assertSame(['2027-12|type:'.$type->id.'|payer:'.$guardian->id.'|late'], $late->keys()->all());
+        $this->assertSame(['Jon'], $this->firstNames($late));
+
+        // The automation invoices December for Jon only, January for all three.
+        app(Engine::class)->tick();
+        $december = Invoice::query()->where('installment_key', 'membership-2027-12')->sole();
+        $this->assertSame([$children[1]->person_id], $december->lines()->pluck('person_id')->all());
+        $this->assertSame(3, Invoice::query()->where('installment_key', 'membership-2028-01')->get()->sum(fn (Invoice $i) => $i->lines()->count()));
+        $this->assertSame(0, Invoice::query()->where('installment_key', 'membership-2027-12')->whereHas('lines', fn ($q) => $q->where('person_id', $old->person_id))->count());
     }
 }

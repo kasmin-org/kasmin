@@ -51,11 +51,12 @@ class MembershipFees
 
     /**
      * Package 17: what the types that invoice by themselves owe now – every period whose day of invoicing has come (duePeriods()),
-     * grouped by period, membership type and paying person ("2027-03|type:3|payer:12"). With $payer and $only (a period key) the one group again.
+     * grouped by period, membership type and paying person ("2027-03|type:3|payer:12"). With $payer and $only (a period key) the one group again;
+     * $late: the group of the last period of the previous year (153B, key "2027-12|type:3|payer:12|late").
      *
      * @return Collection<string, Collection<int, Membership>>
      */
-    public function pendingPeriods(?int $payer = null, ?string $only = null, ?Carbon $today = null): Collection
+    public function pendingPeriods(?int $payer = null, ?string $only = null, ?Carbon $today = null, bool $late = false): Collection
     {
         $today ??= LocalTime::today();
         /** @var array<string, Collection<int, Membership>> $groups */
@@ -65,12 +66,14 @@ class MembershipFees
             $periods = $only !== null ? self::approvedPeriod($type, $only, $today) : self::duePeriods($type, $today);
             // 153B (package 18): in January also the last period of the previous year – only for memberships added in the last 31
             // days (joined in December, entered in January), so that a type switched to invoicing by itself never invoices back.
-            $late = $only === null ? self::lastPeriodOfLastYear($type, $today) : null;
-            foreach ($late !== null ? [...$periods, $late] : $periods as $period) {
+            $lastYear = $only === null ? self::lastPeriodOfLastYear($type, $today) : null;
+            foreach ($lastYear !== null ? [...$periods, $lastYear] : $periods as $period) {
+                $isLate = $period === $lastYear || ($only !== null && $late);
                 $memberships = $this->running($period, $payer)->where('membership_type_id', $type->id)
-                    ->when($period === $late, fn ($q) => $q->where('created_at', '>=', LocalTime::now()->subDays(31)->utc()))->get()
+                    ->when($isLate, fn ($q) => self::lateOnly($q, $period, $only !== null))->get()
                     ->filter(fn (Membership $m) => $this->lines($m, $period) !== []);
                 foreach ($this->byPayer($memberships, $period->key().'|') as $key => $group) {
+                    $key = $isLate ? $key.'|late' : $key;
                     $groups[$key] = isset($groups[$key]) ? $groups[$key]->merge($group)->values() : $group;
                 }
             }
@@ -117,6 +120,22 @@ class MembershipFees
         $day = $period->runDay($type);
 
         return $day !== null && $day->lte($today) ? $period : null;
+    }
+
+    /**
+     * 153B, review of package 18: the memberships of the last period of the previous year – added in the last 31 days (when an
+     * approved item is executed, the days of an approval request more) and begun in that period. A membership that began
+     * before it (an import of the members in January, a type switched to invoicing by itself) is never invoiced back by itself.
+     *
+     * @param  Builder<Membership>  $query
+     * @return Builder<Membership>
+     */
+    private static function lateOnly(Builder $query, FeePeriod $period, bool $approved): Builder
+    {
+        $wait = config('kasmin.approval_days', 7);
+        $days = 31 + ($approved ? max(1, is_numeric($wait) ? (int) $wait : 7) : 0);
+
+        return $query->where('created_at', '>=', LocalTime::now()->subDays($days)->utc())->whereDate('starts_on', '>=', $period->start->toDateString());
     }
 
     /**

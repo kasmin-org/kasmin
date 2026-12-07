@@ -43,11 +43,12 @@ class MembershipPeriodInvoices implements Action, ApprovalPerItem, RemembersLeft
 
     public function execute(Automation $automation, array $item, ?Event $event): string
     {
-        // group:2027-03|type:3|payer:12 – only this group is computed again (150B: one invoice per membership type).
-        if (preg_match('/^group:([0-9QH-]+)\|(type:\d+\|)?payer:(\d+)$/', $item['key'], $m) !== 1 || ($period = FeePeriod::fromKey($m[1])) === null) {
+        // group:2027-03|type:3|payer:12 – only this group is computed again (150B: one invoice per membership type); "|late": the
+        // last period of the previous year in January (153B), only for the memberships it was proposed for.
+        if (preg_match('/^group:([0-9QH-]+)\|(type:\d+\|)?payer:(\d+)(\|late)?$/', $item['key'], $m) !== 1 || ($period = FeePeriod::fromKey($m[1])) === null) {
             return 'skipped: unknown item';
         }
-        $group = $this->fees->pendingPeriods((int) $m[3], $m[1])->get(substr($item['key'], 6));
+        $group = $this->fees->pendingPeriods((int) $m[3], $m[1], late: ($m[4] ?? '') !== '')->get(substr($item['key'], 6));
         $draft = $group !== null ? $this->fees->draft($period, $group) : null;
         if ($draft === null) {
             return 'skipped: already invoiced';

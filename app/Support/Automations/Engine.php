@@ -87,15 +87,27 @@ class Engine
         if (! $action instanceof RemembersLeftOut || $plan === []) {
             return $plan;
         }
-        // 152B (package 18): what an approver left out is not proposed again.
-        $left = DB::table('automation_subjects')->where('automation_id', $automation->id)->whereIn('subject', array_map(fn (array $i) => self::LEFT_OUT.$i['key'], $plan))
+        // 152B (package 18): what an approver left out is not proposed again – as long as it reads the same.
+        $left = DB::table('automation_subjects')->where('automation_id', $automation->id)->whereIn('subject', array_map(self::leftOut(...), $plan))
             ->pluck('subject')->all();
 
-        return array_values(array_filter($plan, fn (array $i) => ! in_array(self::LEFT_OUT.$i['key'], $left, true)));
+        return array_values(array_filter($plan, fn (array $i) => ! in_array(self::leftOut($i), $left, true)));
     }
 
     /** Prefix of the remembered items left out of an approval (automation_subjects). */
     public const LEFT_OUT = 'left_out:';
+
+    /**
+     * What is remembered of an item left out (152B): its key with what it says – the names, the period, the last day, the
+     * invoices. An item that changes (another child in the group of a paying person, another invoice to be cancelled) is
+     * another item and is proposed again (review of package 18).
+     *
+     * @param  array{key: string, label: string, details?: string|null}  $item
+     */
+    public static function leftOut(array $item): string
+    {
+        return self::LEFT_OUT.sha1($item['key']."\n".$item['label']."\n".($item['details'] ?? ''));
+    }
 
     /**
      * Starts a run. $by: the person who pressed the button (runs directly if they may approve, after they saw the
@@ -266,9 +278,11 @@ class Engine
         Audit::record($approve ? 'automation.approved' : 'automation.denied', $run->automation, null, ['run' => $run->id, 'excluded' => count($run->excluded ?? []), 'comment' => $run->comment], null, $person->id);
         $this->approvals->informOthers($run, $person);
         if ($approve && $run->excluded !== null && $run->automation !== null && $this->action($run->automation) instanceof RemembersLeftOut) {
-            // 152B (package 18): what was left out is not proposed again.
-            foreach ($run->excluded as $key) {
-                app(Subjects::class)->touch($run->automation, Str::limit(self::LEFT_OUT.$key, 120, ''));
+            // 152B (package 18): what was left out is not proposed again – as it read in the request.
+            foreach ($run->plan as $item) {
+                if (in_array($item['key'], $run->excluded, true)) {
+                    app(Subjects::class)->touch($run->automation, self::leftOut($item));
+                }
             }
         }
         if ($approve) {

@@ -390,7 +390,8 @@ final class Deferrals
 
     /**
      * Package 17: books the moves of membership fees that are due, one booking per first day of a period. Worked out again under
-     * the lock of the numbering of the bookings, so two runs at once move them once.
+     * a lock of the accounting period the move is booked in (taken before the numbering, as a closing does), so two runs at once
+     * move them once.
      *
      * @return int number of bookings made
      */
@@ -400,7 +401,10 @@ final class Deferrals
         foreach ($this->periodMoves() as $planned) {
             try {
                 $made += DB::transaction(function () use ($planned) {
-                    Journal::lockNumbering();
+                    $locked = Period::of($planned['date']);
+                    if ($locked !== null) {
+                        Period::query()->whereKey($locked->id)->lockForUpdate()->first();
+                    }
                     $move = collect($this->periodMoves())->firstWhere('day', $planned['day']);
                     if ($move === null) {
                         return 0;

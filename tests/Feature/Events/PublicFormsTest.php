@@ -8,6 +8,7 @@ use App\Models\Consent;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\Group;
+use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
@@ -155,6 +156,20 @@ class PublicFormsTest extends TestCase
         $this->assertSame([$type->id], $person->memberships()->pluck('membership_type_id')->all());
         $this->assertTrue($person->groups()->whereKey($group->id)->exists());
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $person->id)->where('subject', 'like', 'Welcome%')->count());
+    }
+
+    /** Package 17: with the confirmation of an application the joining fee is invoiced at once (automation "Joining fee invoice"). */
+    public function test_a_confirmed_application_invoices_the_joining_fee_at_once(): void
+    {
+        $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
+        $type->update(['joining_fee_cents' => 2500, 'joining_fee_due_days' => 21]);
+        $form = $this->form('application', ['membership_type_id' => $type->id, 'needs_approval' => false]);
+        $this->send($form);
+        $this->assertSame(0, Invoice::query()->count(), 'nothing before the confirmation');
+        $this->post('/confirm/'.$this->token())->assertOk();
+        $person = Person::query()->where('last_name', 'Example')->sole();
+        $invoice = Invoice::query()->where('installment_key', 'joining-fee')->sole();
+        $this->assertSame([$person->id, 2500, 'issued', '2027-03-22'], [$invoice->payer_id, $invoice->total_cents, $invoice->status, $invoice->due_on?->toDateString()]);
     }
 
     public function test_an_application_of_a_member_whose_membership_still_runs_adds_none(): void

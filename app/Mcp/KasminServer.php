@@ -65,7 +65,7 @@ class KasminServer extends Server
         Tools\ListEventLists::class, Tools\GetEventList::class, Tools\ExportEventList::class, Tools\GetStatistics::class, Tools\GetAgeGroupMembers::class, Tools\GetDashboard::class,
         Tools\DownloadEventCampFolder::class, Tools\StartCampFolder::class, Tools\GetCampFolder::class, Tools\ContinueCampFolder::class, Tools\DownloadCampFolder::class, // 0.49: camp folder in the background; the files over MCP (package 05)
         // Finance
-        Tools\ListInvoices::class, Tools\GetInvoice::class, Tools\DownloadInvoicePdf::class, Tools\CreateInvoice::class, Tools\RecordPayment::class, Tools\IssueInvoice::class, Tools\SendInvoice::class, Tools\CancelInvoice::class,
+        Tools\ListInvoices::class, Tools\GetInvoice::class, Tools\DownloadInvoicePdf::class, Tools\ListDocumentTemplates::class, Tools\GetDocumentTemplate::class, Tools\PreviewDocumentTemplate::class, Tools\CreateInvoice::class, Tools\RecordPayment::class, Tools\IssueInvoice::class, Tools\SendInvoice::class, Tools\CancelInvoice::class,
         Tools\ListPayments::class, Tools\AssignPayment::class, Tools\BookPaymentElsewhere::class, Tools\IgnorePayment::class, Tools\ListRefunds::class, Tools\MarkRefundDone::class, Tools\KeepRefundAsCredit::class, Tools\ListArchivedInvoices::class,
         // Accounting
         Tools\ListAccounts::class, Tools\CreateAccount::class, Tools\UpdateAccount::class, Tools\DeleteAccount::class,

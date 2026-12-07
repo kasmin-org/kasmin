@@ -581,6 +581,12 @@ Scopes `finance:read` / `finance:write`.
   wenn die zahlende Person das Guthaben behält.
   `credit_of` ist die Person, der das Guthaben gehört, wie bei Zahlungen.
 - `GET /invoice-archive` (`search`, `status`) – die Rechnungen aus dem bisherigen System, nur zum Lesen.
+- Vorlagen für Rechnungen und Briefe (Paket 20, [Vorlagen](templates.md#10-rest-api-und-mcp)): `GET /document-templates`
+  listet sie (Id, Name, Art, Designvorlage, `used_for`, `standard`), `GET /document-templates/{id}` liefert eine mit `page`,
+  `blocks` und `problems` (die Hinweise des Editors), `GET /document-templates/{id}/preview` ihr PDF mit Beispieldaten
+  (`variant` = `open`, `paid`, `credit_note`; `currency` = `EUR`, `CHF`) oder mit einer echten Rechnung (`invoice` = ihre Id;
+  protokolliert als `invoice.pdf_downloaded`). Nur lesend (`finance:read`); geändert werden Vorlagen im Editor. MCP:
+  `list_document_templates`, `get_document_template`, `preview_document_template`.
 - Nur in der Verwaltung: der Bankimport aus einer Datei, das Aufteilen einer Zahlung auf mehrere Rechnungen, das Verwenden eines Guthabens für
   eine andere Rechnung und der ermäßigte Preis eines Platzes.
 
@@ -1159,7 +1165,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Listen und Auswertungen | `list_event_lists`, `get_event_list`, `export_event_list` (die Datei: PDF, XLSX oder CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
 | Lagermappe (0.49, die Dateien seit Paket 05) | `download_event_camp_folder` (sofort, bis 30 Teilnehmende oder eine Person), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` und `health:read` |
-| Rechnungen | `list_invoices`, `get_invoice`, `download_invoice_pdf` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
+| Rechnungen | `list_invoices`, `get_invoice`, `download_invoice_pdf`, `list_document_templates`, `get_document_template`, `preview_document_template` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Buchhaltung: Kontenplan mit Gruppen, Eröffnungsbilanz, Kostenstellen, Fonds | `list_accounts`, `list_account_groups`, `get_opening_balance`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_account_group`, `update_account_group`, `delete_account_group`, `set_opening_balance` (zuerst mit `preview`), `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Buchhaltung: Perioden, Schlüssel, Budgets, Abschluss | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
@@ -1252,6 +1258,7 @@ geschrieben, wie bei REST und MCP.
 |---|---|---|---|
 | Dokument einer Veranstaltung | `download_event_document` | `GET /event-documents/{id}/download` | `events:read` |
 | PDF einer Rechnung | `download_invoice_pdf` | `GET /invoices/{id}/pdf` | `finance:read` |
+| PDF einer Vorlage (Beispieldaten oder eine echte Rechnung, Paket 20) | `preview_document_template` | `GET /document-templates/{id}/preview` | `finance:read` |
 | Liste einer Veranstaltung als PDF, XLSX oder CSV | `export_event_list` | `GET /events/{id}/lists/{key}/export` | `events:read` (vertrauliche Listen: `health:read`) |
 | Lagermappe sofort | `download_event_camp_folder` | `GET /events/{id}/camp-folder` | `events:read` und `health:read` |
 | Lagermappe aus dem Hintergrund | `download_camp_folder` | `GET /camp-folder/jobs/{id}/download` | `events:read` und `health:read` |

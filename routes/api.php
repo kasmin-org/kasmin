@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ContactPointsController;
 use App\Http\Controllers\Api\CostCentersController;
 use App\Http\Controllers\Api\DeferralsController;
 use App\Http\Controllers\Api\DivisionsController;
+use App\Http\Controllers\Api\DocumentTemplatesController;
 use App\Http\Controllers\Api\DuplicatesController;
 use App\Http\Controllers\Api\EventListsController;
 use App\Http\Controllers\Api\EventPartsController;
@@ -182,6 +183,11 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/camp-folder/jobs/{job}', [EventListsController::class, 'campFolderJob'])->whereNumber('job');
     Route::post('/camp-folder/jobs/{job}/continue', [EventListsController::class, 'continueCampFolder'])->whereNumber('job');
     Route::get('/camp-folder/jobs/{job}/download', [EventListsController::class, 'downloadCampFolder'])->whereNumber('job');
+
+    // Package 20: templates of invoices and letters (read and preview; changed in the editor of the admin interface).
+    Route::get('/document-templates', [DocumentTemplatesController::class, 'index']);
+    Route::get('/document-templates/{id}', [DocumentTemplatesController::class, 'show'])->whereNumber('id');
+    Route::get('/document-templates/{id}/preview', [DocumentTemplatesController::class, 'preview'])->whereNumber('id');
 
     Route::get('/invoices', [FinanceController::class, 'index']);
     Route::post('/invoices', [FinanceController::class, 'store']);

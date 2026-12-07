@@ -557,6 +557,12 @@ Scopes `finance:read` / `finance:write`.
   when the payer keeps the credit.
   `credit_of` is the person the credit belongs to, as for payments.
 - `GET /invoice-archive` (`search`, `status`) – the invoices of the system used before, read-only.
+- Templates of invoices and letters (package 20, [Templates](templates.md#10-rest-api-and-mcp)): `GET /document-templates`
+  lists them (id, name, kind, design, `used_for`, `standard`), `GET /document-templates/{id}` gives one with `page`,
+  `blocks` and `problems` (what the editor notes), `GET /document-templates/{id}/preview` its PDF with sample data
+  (`variant` = `open`, `paid`, `credit_note`; `currency` = `EUR`, `CHF`) or with a real invoice (`invoice` = its id; logged as
+  `invoice.pdf_downloaded`). Read only (`finance:read`); templates are changed in the editor. MCP: `list_document_templates`,
+  `get_document_template`, `preview_document_template`.
 - Interface only: the bank import from a file, splitting one payment over several invoices, using a credit for
   another invoice and the reduced price of a place.
 
@@ -1112,7 +1118,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `export_event_list` (the file: PDF, XLSX or CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
 | Camp folder (0.49, the files since package 05) | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |
-| Invoices | `list_invoices`, `get_invoice`, `download_invoice_pdf` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
+| Invoices | `list_invoices`, `get_invoice`, `download_invoice_pdf`, `list_document_templates`, `get_document_template`, `preview_document_template` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts with its groups, opening balance sheet, cost centres, funds | `list_accounts`, `list_account_groups`, `get_opening_balance`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_account_group`, `update_account_group`, `delete_account_group`, `set_opening_balance` (with `preview` first), `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Accounting: periods, keys, budgets, closing | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
@@ -1203,6 +1209,7 @@ that participants and legal guardians fetch in the **portal** – that is their 
 |---|---|---|---|
 | Document of an event | `download_event_document` | `GET /event-documents/{id}/download` | `events:read` |
 | PDF of an invoice | `download_invoice_pdf` | `GET /invoices/{id}/pdf` | `finance:read` |
+| PDF of a template (sample data or a real invoice, package 20) | `preview_document_template` | `GET /document-templates/{id}/preview` | `finance:read` |
 | List of an event as PDF, XLSX or CSV | `export_event_list` | `GET /events/{id}/lists/{key}/export` | `events:read` (confidential lists: `health:read`) |
 | Camp folder at once | `download_event_camp_folder` | `GET /events/{id}/camp-folder` | `events:read` and `health:read` |
 | Camp folder from the background | `download_camp_folder` | `GET /camp-folder/jobs/{id}/download` | `events:read` and `health:read` |

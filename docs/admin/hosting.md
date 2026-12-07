@@ -32,9 +32,9 @@ which also holds the framework and the test data – a real request needs less):
 | camp folder in the background: one block of 30 children with safety sheets (300 children: 10 blocks, then joined) | 3 s per block | 49 MB |
 | camp folder in the background: one request with the time budget (six blocks of 30) | 17 s | 49 MB |
 | labels: 200 people | 1 s | 43 MB |
-| attendance list of 400 children as PDF | 4 s | 51 MB |
-| participant list of 400 children as PDF | 7 s | 79 MB |
-| invoice run: 400 children, 250 paying people (drafts) | 12 s | 31 MB |
+| attendance list of 400 participants as PDF | 4 s | 51 MB |
+| participant list of 400 participants as PDF | 7 s | 79 MB |
+| invoice run: 400 participants, 250 paying people (drafts) | 12 s | 31 MB |
 | *Issue and send* of 250 invoices at once | 9 s | 56 MB |
 | one run of the mail queue with invoice PDFs | 20 s (stops then, see below) | 50 MB |
 | 10,000 bookings: journal as PDF (one part, see below) | 16 s | 74 MB |
@@ -51,6 +51,24 @@ accounting ask PHP for 256 MB for their request where the hoster allows it – a
 them** (since 0.49; 0.48 needed them for the camp folder, which is now made in blocks of 30 children – see
 [Lists → Camp folder](lists.md#up-to-30-children-at-once-more-in-the-background-since-049)). Below 128 MB the system status
 warns; from 128 MB it is fine and recommends 256 MB until they are reached.
+
+### How many participants fit into 128 MB
+
+One limit grows with the size of an event: the **attendance list and the participant list as PDF** are made in one request,
+and their memory grows with the number of participants (about 0.13 MB each, the participant list with all its columns being
+the larger one). Measured in December 2026 with 128 MB, PHP 8.3 and MariaDB (test `CampOf400PeopleTest`, children in families,
+the peak of the whole test process):
+
+| Participants of the event | Participant list as PDF | Attendance list as PDF | within 128 MB? |
+|---:|---:|---:|---|
+| 400 | 82 MB | 52 MB | yes – tested in every full run of the CI |
+| 700 | 120 MB | 65 MB | yes, only just |
+| 800 | 132 MB | 70 MB | **no** – the participant list fails |
+
+So with 128 MB these lists work **up to about 650 participants per event** (the measured limit of about 760, less about
+10 % room); the invoice run, *Issue and send* and the mail queue of such an event stay within the limits as well (at 700
+participants: 38, 75 and 54 MB). With **256 MB** (recommended, `public/.user.ini`) there is room for about twice as many.
+For a larger event, choose fewer columns for the PDF or export the list as XLSX or CSV.
 
 ### 256 MB as room: public/.user.ini
 

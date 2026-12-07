@@ -32,9 +32,9 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 | Lagermappe im Hintergrund: ein Block zu 30 Kindern mit Sicherheitsblatt (300 Kinder: 10 Blöcke, dann zusammengefügt) | 3 s je Block | 49 MB |
 | Lagermappe im Hintergrund: eine Anfrage mit dem Zeitbudget (sechs Blöcke zu 30) | 17 s | 49 MB |
 | Etiketten: 200 Personen | 1 s | 43 MB |
-| Anwesenheitsliste von 400 Kindern als PDF | 4 s | 51 MB |
-| Teilnehmendenliste von 400 Kindern als PDF | 7 s | 79 MB |
-| Rechnungslauf: 400 Kinder, 250 zahlende Personen (Entwürfe) | 12 s | 31 MB |
+| Anwesenheitsliste von 400 Teilnehmenden als PDF | 4 s | 51 MB |
+| Teilnehmendenliste von 400 Teilnehmenden als PDF | 7 s | 79 MB |
+| Rechnungslauf: 400 Teilnehmende, 250 zahlende Personen (Entwürfe) | 12 s | 31 MB |
 | *Ausstellen und senden* von 250 Rechnungen auf einmal | 9 s | 56 MB |
 | ein Lauf der Mail-Warteschlange mit Rechnungs-PDFs | 20 s (hört dann auf, siehe unten) | 50 MB |
 | 10.000 Buchungen: Journal als PDF (ein Teil, siehe unten) | 16 s | 74 MB |
@@ -51,6 +51,25 @@ Buchhaltung verlangen für ihre Anfrage 256 MB von PHP, wo der Hoster es erlaubt
 Funktion braucht sie** (seit 0.49; 0.48 brauchte sie für die Lagermappe, die jetzt in Blöcken zu 30 Kindern entsteht – siehe
 [Listen → Lagermappe](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049)). Unter 128 MB warnt der Systemstatus; ab
 128 MB ist alles in Ordnung, und er empfiehlt 256 MB, bis sie erreicht sind.
+
+### Wie viele Teilnehmende in 128 MB passen
+
+Eine Grenze wächst mit der Größe einer Veranstaltung: Die **Anwesenheitsliste und die Teilnehmendenliste als PDF** entstehen in
+einer Anfrage, und ihr Speicher wächst mit der Zahl der Teilnehmenden (etwa 0,13 MB je Person; die Teilnehmendenliste mit
+allen Spalten ist die größere). Gemessen im Dezember 2026 mit 128 MB, PHP 8.3 und MariaDB (Test `CampOf400PeopleTest`, Kinder in
+Familien, Spitze des ganzen Testprozesses):
+
+| Teilnehmende der Veranstaltung | Teilnehmendenliste als PDF | Anwesenheitsliste als PDF | in 128 MB? |
+|---:|---:|---:|---|
+| 400 | 82 MB | 52 MB | ja – in jedem vollen Lauf der CI getestet |
+| 700 | 120 MB | 65 MB | ja, knapp |
+| 800 | 132 MB | 70 MB | **nein** – die Teilnehmendenliste scheitert |
+
+Mit 128 MB gehen diese Listen also **bis etwa 650 Teilnehmende je Veranstaltung** (die gemessene Grenze von etwa 760, abzüglich
+etwa 10 % Reserve); Rechnungslauf, *Ausstellen und senden* und die Mail-Warteschlange einer solchen Veranstaltung bleiben
+ebenfalls in den Grenzen (bei 700 Teilnehmenden: 38, 75 und 54 MB). Mit **256 MB** (empfohlen, `public/.user.ini`) ist Platz
+für etwa doppelt so viele. Für eine größere Veranstaltung wählen Sie für das PDF weniger Spalten oder exportieren die Liste als
+XLSX oder CSV.
 
 ### 256 MB als Reserve: public/.user.ini
 

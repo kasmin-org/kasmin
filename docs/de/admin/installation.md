@@ -14,7 +14,9 @@ keine Bedingung.
 >
 > - **PHP 8.3** oder neuer (8.3–8.6; 8.6 ist noch experimentell) mit den üblichen Erweiterungen
 > - **`memory_limit` 128 MB** – **256 MB empfohlen** als Reserve (die mitgelieferte `public/.user.ini` verlangt sie); seit 0.49
->   arbeitet jede Funktion mit 128 MB, auch die Lagermappe (in Blöcken) – automatisch getestet
+>   arbeitet jede Funktion mit 128 MB, auch die Lagermappe (in Blöcken) – automatisch getestet; die Anwesenheits- und die
+>   Teilnehmendenliste einer Veranstaltung als PDF bis etwa **650 Teilnehmende**
+>   ([gemessen](hosting.md#wie-viele-teilnehmende-in-128-mb-passen))
 > - **`max_execution_time` 30 Sekunden** – lange Aufgaben (Importe, Nummern, die Mail-Warteschlange) arbeiten in Blöcken zu
 >   20 Sekunden
 > - **MariaDB 10.11 oder MySQL 8.4** oder neuer mit **InnoDB** (der Standard beider; die Installer lehnen einen älteren

@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -53,6 +55,22 @@ class JournalEntry extends BaseModel
     public function reversal(): HasOne
     {
         return $this->hasOne(self::class, 'reverses_id');
+    }
+
+    /**
+     * The document the booking comes from (an invoice, a payment, an expense claim …), null for a typed-in booking (package 19b).
+     *
+     * @return MorphTo<Model, $this>
+     */
+    public function source(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    /** @return HasOne<FixedAsset, $this> the fixed asset whose purchase this typed-in booking is (package 19b: its origin) */
+    public function acquiredAsset(): HasOne
+    {
+        return $this->hasOne(FixedAsset::class, 'acquisition_entry_id');
     }
 
     public function totalCents(): int

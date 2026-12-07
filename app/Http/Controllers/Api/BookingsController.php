@@ -12,6 +12,7 @@ use App\Models\Organisation;
 use App\Models\Period;
 use App\Models\Person;
 use App\Support\Accounting\Journal;
+use App\Support\Accounting\Origins;
 use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Amount;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,15 +29,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class BookingsController extends AccountingController
 {
     /**
-     * Bookings, newest first, with their lines. Filter by date (from, to), period, account (bookings with a line on
-     * it), cost_center, event (public id: bookings with a line for it), kind and search (in the text). In pages.
+     * Bookings, newest first, with their lines, their origin, the document behind them and the accounts on each side (package
+     * 19b). Filter by date (from, to), period, account (bookings with a line on it), cost_center, event (public id: bookings with
+     * a line for it), kind, origin (manual, invoice, payment, refund, expense, advance, supplier_invoice, bank, asset, deferral,
+     * opening, closing) and search (in the text and the receipt number). In pages.
      */
     public function index(Request $request): JsonResponse
     {
         $this->scope('finance:read');
         $data = $request->validate([
             'from' => ['sometimes', 'nullable', 'date'], 'to' => ['sometimes', 'nullable', 'date'], 'period' => ['sometimes', 'nullable'], 'account' => ['sometimes', 'nullable'],
-            'cost_center' => ['sometimes', 'nullable'], 'kind' => ['sometimes', 'nullable', Rule::in(JournalEntry::KINDS)], 'search' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'cost_center' => ['sometimes', 'nullable'], 'kind' => ['sometimes', 'nullable', Rule::in(JournalEntry::KINDS)],
+            'origin' => ['sometimes', 'nullable', Rule::in(array_keys(Origins::KINDS))], 'search' => ['sometimes', 'nullable', 'string', 'max:100'],
             'event' => ['sometimes', 'nullable', 'string', 'max:40'],
         ]);
         $event = filled($data['event'] ?? null) ? $this->lineEvent($data['event'], 'event') : null;
@@ -51,7 +55,8 @@ class BookingsController extends AccountingController
             ->when($center, fn (Builder $q, CostCenter $c) => $q->whereHas('lines', fn ($l) => $l->where('cost_center_id', $c->id)))
             ->when($event, fn (Builder $q, Event $e) => $q->whereHas('lines', fn ($l) => $l->where('event_id', $e->id)))
             ->when($data['kind'] ?? null, fn (Builder $q, $kind) => $q->where('kind', $kind))
-            ->when($data['search'] ?? null, fn (Builder $q, $search) => $q->where('text', 'like', '%'.$search.'%'))
+            ->when(is_string($origin = $request->input('origin')) ? $origin : null, fn (Builder $q, string $origin) => Origins::filter($q, $origin))
+            ->when(is_string($data['search'] ?? null) ? $data['search'] : null, fn (Builder $q, string $search) => $q->where(fn (Builder $s) => $s->where('text', 'like', '%'.$search.'%')->orWhere('receipt', 'like', '%'.$search.'%')))
             ->orderByDesc('number')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (JournalEntry $e) => AccountingPresenter::booking($e))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);

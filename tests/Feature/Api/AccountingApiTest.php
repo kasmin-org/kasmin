@@ -7,6 +7,7 @@ use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\CostCenter;
 use App\Models\Fund;
+use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Models\Person;
@@ -385,6 +386,31 @@ class AccountingApiTest extends TestCase
         $this->withToken($token)->postJson($this->url('/bookings/'.$entry->id.'/reverse'))->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.not_reversible'));
         $this->assertFalse(Journal::reversible($entry));
         $this->assertSame(1, JournalEntry::query()->count());
+    }
+
+    /** Package 19b: every booking names its origin, the document behind it and the accounts on each side; the list filters by origin. */
+    public function test_bookings_name_their_origin_document_and_accounts(): void
+    {
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $token = $this->token(['finance:read']);
+        $invoice = Invoice::query()->create(['payer_name' => 'Alex Ash', 'total_cents' => 5000, 'number' => 'R-1', 'status' => 'issued', 'issued_on' => '2027-03-01']);
+        $fromInvoice = app(Journal::class)->post(['date' => '2027-03-01', 'text' => 'Invoice R-1', 'kind' => 'invoice', 'source' => $invoice, 'receipt' => 'R-1'], [
+            ['account' => Account::system('bank')->id, 'debit' => 5000], ['account' => Account::system('donations')->id, 'credit' => 5000],
+        ]);
+        $typed = app(Journal::class)->post(['date' => '2027-03-02', 'text' => 'Shop'], [
+            ['account' => Account::query()->where('name', 'Food')->firstOrFail(), 'debit' => 3000], ['account' => Account::query()->where('name', 'Material')->firstOrFail(), 'debit' => 1000],
+            ['account' => Account::system('cash')->id, 'credit' => 4000],
+        ]);
+        $this->withToken($token)->getJson($this->url('/bookings/'.$fromInvoice->id))->assertOk()
+            ->assertJsonPath('data.origin', 'invoice')->assertJsonPath('data.source', ['type' => 'invoice', 'id' => $invoice->id])
+            ->assertJsonPath('data.debit_accounts.0.name', 'Bank')->assertJsonPath('data.credit_accounts.0.id', Account::system('donations')->id);
+        $shop = $this->withToken($token)->getJson($this->url('/bookings/'.$typed->id))->assertOk()->assertJsonPath('data.origin', 'manual')->assertJsonPath('data.source', null);
+        $this->assertSame(['Food', 'Material'], array_column((array) $shop->json('data.debit_accounts'), 'name'));
+        $this->assertSame([$typed->id], array_column((array) $this->withToken($token)->getJson($this->url('/bookings?origin=manual'))->assertOk()->json('data'), 'id'));
+        $this->assertSame([$fromInvoice->id], array_column((array) $this->withToken($token)->getJson($this->url('/bookings?origin=invoice'))->json('data'), 'id'));
+        // The search finds the receipt number as well.
+        $this->assertSame([$fromInvoice->id], array_column((array) $this->withToken($token)->getJson($this->url('/bookings?search=R-1'))->json('data'), 'id'));
+        $this->withToken($token)->getJson($this->url('/bookings?origin=nothing'))->assertUnprocessable()->assertJsonValidationErrors('origin');
     }
 
     public function test_a_booking_with_an_idempotency_key_is_booked_once(): void

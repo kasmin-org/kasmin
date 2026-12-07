@@ -13,7 +13,9 @@ use App\Models\Period;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Chart;
 use App\Support\Accounting\CostCenters;
+use App\Support\Accounting\Origins;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Plain arrays of the accounting (E1) for the REST API and MCP. Amounts are decimals in the currency of the
@@ -22,7 +24,7 @@ use Illuminate\Support\Carbon;
 final class AccountingPresenter
 {
     /** What booking() shows, to load with the bookings. */
-    public const array BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.organisation', 'lines.event', 'lines.deferredAccount', 'reversal'];
+    public const array BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.organisation', 'lines.event', 'lines.deferredAccount', 'reversal', 'source', 'acquiredAsset'];
 
     /** @return array{id: int, name: string}|null */
     public static function ref(Account|CostCenter|Fund|Period|null $model): ?array
@@ -110,6 +112,9 @@ final class AccountingPresenter
             'id' => $e->id, 'number' => $e->number, 'date' => $e->date->toDateString(), 'text' => $e->text, 'receipt' => $e->receipt,
             'has_receipt_file' => $e->receipt_path !== null, 'receipt_file_deleted_at' => $e->receipt_deleted_at?->toIso8601String(), 'kind' => $e->kind, 'automatic' => $e->isAutomatic(), 'total' => self::amount($e->totalCents()),
             'reverses' => $e->reverses_id, 'reversed_by' => $e->reversal?->id,
+            // Package 19b: where it comes from, the document behind it, and the accounts on each side, as the list of the bookings shows them.
+            'origin' => Origins::of($e), 'source' => self::source($e),
+            'debit_accounts' => self::side($e, 'debit'), 'credit_accounts' => self::side($e, 'credit'),
             'lines' => $e->lines->map(fn (JournalLine $l) => [
                 'account' => self::ref($l->account), 'debit' => self::amount($l->debit_cents), 'credit' => self::amount($l->credit_cents),
                 'cost_center' => self::ref($l->costCenter), 'fund' => self::ref($l->fund),
@@ -126,6 +131,43 @@ final class AccountingPresenter
         }
 
         return $data;
+    }
+
+    /**
+     * The document a booking comes from: its type (invoice, payment, refund, expense_claim, advance, supplier_invoice, supplier_payment,
+     * fixed_asset – also the purchase of an asset booked from its form –, event, outgoing_payment) and its id – for an event its
+     * public id. Null for a typed-in booking or a closing.
+     *
+     * @return array{type: string, id: int|string}|null
+     */
+    private static function source(JournalEntry $e): ?array
+    {
+        $source = $e->source_type !== null && $e->source_id !== null && class_exists($e->source_type) ? $e->source : $e->acquiredAsset;
+        if ($source === null) {
+            return null;
+        }
+
+        $key = $source->getKey();
+
+        return ['type' => Str::snake(class_basename($source)), 'id' => $source instanceof Event ? $source->public_id : (is_numeric($key) ? (int) $key : 0)];
+    }
+
+    /**
+     * The accounts with an amount on one side of a booking, each once.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    private static function side(JournalEntry $e, string $side): array
+    {
+        $accounts = [];
+        foreach ($e->lines as $line) {
+            $cents = $side === 'debit' ? $line->debit_cents : $line->credit_cents;
+            if ($cents > 0 && $line->account !== null) {
+                $accounts[$line->account->id] = ['id' => $line->account->id, 'name' => $line->account->name];
+            }
+        }
+
+        return array_values($accounts);
     }
 
     /**

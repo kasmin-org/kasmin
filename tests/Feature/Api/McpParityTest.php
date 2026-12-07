@@ -859,6 +859,15 @@ class McpParityTest extends TestCase
             ['account' => 'Bank', 'debit' => 10], ['account' => 'Donations', 'credit' => 9],
         ]], 'debit and credit must be equal'));
         $this->assertSame(1, $this->tool($reader, 'list_bookings', ['account' => 'Donations'])['meta']['total'] ?? null);
+        // Package 19b: origin and the accounts of each side, filtered by origin – as over REST.
+        $typed = $this->tool($reader, 'list_bookings', ['origin' => 'manual']);
+        $first = is_array($typed['data'] ?? null) && is_array($typed['data'][0] ?? null) ? $typed['data'][0] : [];
+        $meta = is_array($typed['meta'] ?? null) ? $typed['meta'] : [];
+        $names = fn (mixed $accounts): array => is_array($accounts) ? array_map(fn (mixed $a) => is_array($a) ? ($a['name'] ?? null) : null, $accounts) : [];
+        $this->assertSame([1, 'manual', null, ['Bank'], ['Donations']], [$meta['total'] ?? null, $first['origin'] ?? null, array_key_exists('source', $first) ? $first['source'] : 'none',
+            $names($first['debit_accounts'] ?? null), $names($first['credit_accounts'] ?? null)]);
+        $invoices = $this->tool($reader, 'list_bookings', ['origin' => 'invoice']);
+        $this->assertSame(0, is_array($invoices['meta'] ?? null) ? ($invoices['meta']['total'] ?? null) : null);
         $this->assertSame('Donation', $this->tool($reader, 'get_booking', ['id' => $booked['data']['id']])['data']['text'] ?? null);
         $this->assertSame(1, $this->tool($writer, 'update_period', ['period' => '2027', 'ends_on' => '2027-03-31', 'dry_run' => true])['moved'] ?? null);
         $this->assertSame('2027-12-31', Period::query()->findOrFail($period)->ends_on->toDateString());

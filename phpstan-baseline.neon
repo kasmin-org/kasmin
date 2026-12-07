@@ -3625,12 +3625,6 @@ parameters:
 			path: app/Http/Controllers/Api/AutomationsController.php
 
 		-
-			message: '#^Binary operation "\." between ''%%'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Http/Controllers/Api/BookingsController.php
-
-		-
 			message: '#^Cannot access offset ''account'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 5

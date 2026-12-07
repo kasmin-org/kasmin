@@ -50,6 +50,7 @@ Every run shows its plan and, after execution, the result per action.
 | Status of a registration changes | to one of the chosen statuses, optionally only a series and roles |
 | Person joins or leaves a group | the chosen group |
 | New person, field of a person changes | not for imports and demo data |
+| New membership | a membership is added (person page, REST/MCP, confirmed application form; not imports and demo data) – package 17 |
 | When a place becomes free | after a cancellation, a declined or expired offer |
 
 The scheduler (cron job, see [Hosting](hosting.md)) checks the automations every hour (`kasmin:automations:run`).
@@ -124,7 +125,9 @@ visible on the dashboard and under *Events → Automations → Runs and approval
 ## Standard automations
 
 Installed with the standard content, **switched off** except *Payment reminders*,
-*Correct invoices* and *Registration rounds* (they only propose, nothing is sent without approval) – review the settings and activate what you need.
+*Correct invoices*, *Registration rounds* and *Membership fees per period* (they only propose, nothing is sent without approval) and
+*Joining fee invoice* (package 17: it invoices the joining fee at once, as the switch of the membership type promises) – review the
+settings and activate what you need. *Membership fees per period* only has something to do once a membership type invoices by itself.
 
 | Automation | Action | Default trigger and mode |
 |---|---|---|
@@ -137,7 +140,9 @@ Installed with the standard content, **switched off** except *Payment reminders*
 | Payment reminders | reminders before and after the due date as set under *Invoice settings* ([Invoices](invoices.md)); **active** | daily · approval |
 | Correct invoices | credit note and new invoice where an issued invoice no longer fits; **active** | daily · approval |
 | Release places of unpaid invoices | cancels places still unpaid some days (default 14) after the last reminder | daily · approval |
-| Membership fees | yearly membership fees per paying person | by button · approval |
+| Membership fees | the yearly membership fees of a chosen year per paying person ([Memberships](memberships.md#membership-types-and-fees)) | by button · approval |
+| Membership fees per period | the invoices of the periods (month, quarter, half year, year) of the membership types that invoice by themselves – on the first day of the period or some days before –, one per paying person and period (package 17); **active** | daily 06:30 · approval |
+| Joining fee invoice | the invoice of the joining fee (with instalments: the first one) at once when somebody joins – person page, REST/MCP, confirmed application form (package 17); **active** | new membership · automatic |
 | Safety sheet reminders | participants (or their legal guardians) with a missing or unconfirmed safety sheet, every 7 days, at most 4 times, for events in the next 60 days; then a "still missing" notification to the team | daily 18:00 · approval |
 | Information before the event | template *Event information* to all participants (or their legal guardians) | 14 days before · approval |
 | Close the event | registered participants become "attended" | 1 day after · approval |

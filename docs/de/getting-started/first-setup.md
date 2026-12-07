@@ -17,7 +17,7 @@ Beide fassen Personen zusammen, aber für verschiedene Zwecke:
 |---|---|---|
 | Was es ist | eine **rechtliche Mitgliedschaft** in Ihrer Organisation | eine **Zusammenfassung von Personen** |
 | Beispiele | *Ordentliches Mitglied*, *Förderndes Mitglied*, *Außerordentliches Mitglied (Veranstaltung)* | *Team*, *Vorstand*, *Küche*, *Kinder 8–12*, *Mitglieder mit Mitgliedsnummer* |
-| Hat | einen ersten und letzten Tag, einen **Jahresbeitrag** (oder einen Beitrag je Veranstaltung), eine Beitrittsgebühr | Mitglieder von Hand oder nach **Regeln** (Alter, Mitgliedschaft, Rolle, Stammdatenfeld …) |
+| Hat | einen ersten und letzten Tag, einen **Beitrag** je Monat, Quartal, Halbjahr oder Jahr (oder einen Beitrag je Veranstaltung), eine Beitrittsgebühr | Mitglieder von Hand oder nach **Regeln** (Alter, Mitgliedschaft, Rolle, Stammdatenfeld …) |
 | Eine Person hat | je Art eine laufende Mitgliedschaft (Mitgliedschaften derselben Art überschneiden sich nie) – meist nur eine | **beliebig viele** Gruppen zugleich |
 | Wofür | wer Mitglied ist, die Rechnungen über den Jahresbeitrag, die Mitgliedsnummer | Aussendungen, Rechte in der Verwaltung, Formulare und Felder nur für manche Personen, Listen, Anmelderunden |
 

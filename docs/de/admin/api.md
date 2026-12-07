@@ -282,7 +282,10 @@ Scopes `people:read` / `people:write`.
   `fee`, `revenue_account` und `cost_center`: worauf der Beitrag in der Buchhaltung gebucht wird, die ID oder der genaue Name.
   `revenue_account` ist **Pflicht** (seit Paket 16): Eine ohne es angelegte Art bekommt *Mitgliedsbeiträge*, `null` oder ein
   leerer Wert antwortet 422; `null` leert `cost_center`; `joining_fee`, `joining_fee_installments`, `first_year` =
-  `full`, `cutoff` oder `monthly`, `first_year_from` = `MM-TT`, `first_year_percent`).
+  `full`, `cutoff`, `monthly` oder `none`, `first_year_from` = `MM-TT`, `first_year_percent`; Paket 17: `fee_interval` =
+  `month`, `quarter`, `half_year` oder `year`, `fee_run` = `manual` (nur `year`), `start` oder `before` mit `fee_run_days` (1–365),
+  `fee_due_days` und `joining_fee_due_days` (0–365, `null` = Einstellung der Rechnungen); ein kürzeres Intervall ohne `fee_run`
+  wird am 1. des Zeitraums verrechnet, `manual` dazu antwortet 422). Siehe [Mitgliedschaften](memberships.md#das-beitragsintervall).
 - Newsletter einer Person: `GET|PUT /people/{id}/newsletter` (`subscribed`), siehe [Newsletter](newsletter.md).
 - Stammdatenfelder ([Stammdatenfelder](person-fields.md)): `GET /person-fields` führt die Felder mit ihren
   Einstellungen an, mit den Scopes, die ihre Werte brauchen, und dem Platzhalter für Mails; `POST /person-fields`,

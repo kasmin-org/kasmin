@@ -1008,6 +1008,32 @@ account. Nothing is typed in on the two system accounts – Kasmin keeps them.
   (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` with `date` and `reason` (`write_off_deferrals`; also needs `approvals:decide`, 0.42); every line of a
   booking has `real_account`; the closing preview has `deferrals` with `moved` and `carried`.
 
+### Membership fees for a later period
+
+Since package 17 a membership fee names its period (a month, quarter, half year or year, see
+[Memberships](memberships.md#the-fee-interval)). An invoice made **before its period**, whose period lies in a **later accounting
+period** than the day of the invoice, is deferred the same way – without an event: the income goes on **Deferred income** with the
+first day of the fee period, and Kasmin moves it to the income account of the membership type (and its cost centre) on the **first
+day of the accounting period** of that day, one booking per day, kind *Deposit moved*, text *Membership fees for the period from
+01/01/2028 moved into its accounting period 2028*. The nightly run, *Book missing documents* and the closing move them, as for events.
+
+```text
+ periods are calendar years; monthly fee 10.00, invoiced 5 days before the month
+
+ 27.12.2027  invoice "Membership fee January 2028"   Receivables 10.00 to Deferred income 10.00 (→ Membership fees, from 01.01.2028)
+ 27.11.2027  invoice "Membership fee December 2027"  Receivables 10.00 to Membership fees 10.00   (same accounting period: income at once)
+ 31.12.2027  closing 2027: the January fee is on the balance sheet (Deferred income 10.00), not in the result of 2027
+ 01.01.2028  Kasmin moves it                         Deferred income 10.00 to Membership fees 10.00
+```
+
+- Nothing is deferred when the fee period lies in the accounting period of the invoice – with periods from October to September a
+  January fee invoiced in December is income of that period at once.
+- A **credit note** before the move is deferred on the same day and takes the deferral back; after the move it takes the income
+  back in the period of the fee.
+- The move waits while the accounting period of the fee does not exist (create it in time); the joining fee and invoices of
+  membership fees from before package 17 (a whole year without days) are never deferred.
+- The page *Deposits* lists events only; the deferred membership fees are in the balance of *Deferred income* and in the journal.
+
 ## Closing
 
 *Periods → Close* first shows a preview: per cost centre the result, the allocation and the result after it; per fund the value

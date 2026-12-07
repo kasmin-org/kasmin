@@ -181,27 +181,33 @@ person into the group with the first hourly run on 1 January.
 
 ## Membership types and fees
 
-*People → Membership types*: the name (unique), the **duration**, whether members of the type pay a fee (**Membership fee**), the
-**yearly fee**, what it is booked on (the **income account** and the cost centre, see [Accounting](accounting.md)), the **fee in
-the year of joining** and the **joining fee**.
-The automation *Membership fees* (*Events → Automations*, run by hand with a confirmation) makes one invoice per paying
-person (for a child its legal guardian, see [Families](families.md), otherwise the member) for a year with every fee
-that is due and not invoiced yet – two children of the same legal guardian are on one invoice. It can be run again
-at any time during the year: it only invoices what is still missing (e.g. members who joined since the last run).
+*People → Membership types*: the name (unique), the **duration**, whether members of the type pay a fee (**Membership fee**) with
+its **fee interval**, the **fee** of one period, **when the invoices are made** and the **payment term**, what it is booked on (the
+**income account** and the cost centre, see [Accounting](accounting.md)), the **fee in the year of joining** and the **joining
+fee** with its own switch and payment term.
+
+Every invoice of membership fees goes to the paying person (for a child its legal guardian, see [Families](families.md),
+otherwise the member) – two children of the same legal guardian are on one invoice. Kasmin makes them in one of two ways
+(package 17):
+
+| Way | For | How |
+|---|---|---|
+| **By hand for a chosen year** | yearly types | the automation *Membership fees* (*Events → Automations*, by button with a confirmation; setting *Year*, empty = the current year) – e.g. in January, or in autumn as a prepayment of the next year. It can be run again at any time: it only invoices what is still missing (e.g. members who joined since the last run). |
+| **By Kasmin on a day** | types whose invoices are made *on the first day of the period* or *some days before* | the automation *Membership fees per period* (daily 06:30, **with approval**, active): every day it lists the periods whose day has come, the approvers decide as for the payment reminders; in the mode *automatic* it invoices without asking. |
 
 The **duration** of a type is *open-ended* or *for the duration of an event* (since package 16; until then the field was called
 *Valid for*, with the options *a calendar year* and *the duration of an event* – the types and their memberships stay as they
 were). An **open-ended** membership runs until it is ended (everything in this section); with *Membership fee* on, one fee per
-calendar year is charged in the yearly run of the fees. Members of a type **for the duration of an event** (since 0.38) come only
-from registrations, for the days of one event, never in the yearly run and without a joining fee – see
+period is charged. Members of a type **for the duration of an event** (since 0.38) come only from registrations, for the days of
+one event, never in the runs of the fees and without a joining fee – see
 [Membership for the duration of an event](event-memberships.md). The duration cannot be changed once the type has memberships.
 The filter *Membership* of the list of people can leave them out (*Kind of membership*: *open-ended only*).
 
 **Membership fee** (since package 16; until then *Pays a fee*): members of the type pay a fee – for an open-ended type one per
-calendar year in the yearly run, for a type for the duration of an event one per event. Who does not pay **stays a member**:
-Kasmin reminds as with every invoice ([Invoices](invoices.md)), but does not end the membership by itself. End it by hand – on
-the person page under *Memberships*, for several people with the bulk action *End membership on …* of the list of people (see
-above) –, best at the end of the last year paid: paid for 2026 but not for 2027, *End membership on 31.12.2026*.
+period, for a type for the duration of an event one per event. Who does not pay **stays a member**: Kasmin reminds as with every
+invoice ([Invoices](invoices.md)), but does not end the membership by itself. End it by hand – on the person page under
+*Memberships*, for several people with the bulk action *End membership on …* of the list of people (see above) –, best at the end
+of the last period paid: paid for 2026 but not for 2027, *End membership on 31.12.2026*.
 
 The **income account** is required (since package 16): a new type has *Membership fees* preselected, and an empty income account
 is not accepted – in the admin interface and by REST (422); MCP leaves an empty value out, so the account stays. A type created
@@ -209,79 +215,202 @@ over REST or MCP without `revenue_account` gets *Membership fees*. The update to
 account (or with one that no longer exists) to *Membership fees*; such types were booked on *Membership fees* before as well, so
 the bookings do not change. Deleting an income account later (only one without bookings can be deleted) does the same for the
 types that used it: they get *Membership fees* again. Example: the type *Supporting member* books on the account *Supporting
-members*; that account is deleted before anything was booked on it → the type books on *Membership fees* from then on.
+members*; that account is deleted before anything was booked on it → the type books on *Membership fees* from then on. The joining
+fee is booked on the same account – the field is also shown for a type that has only a joining fee.
+
+### The fee interval
+
+Since package 17 every open-ended type has a **fee interval**: *monthly*, *quarterly*, *half-yearly* or *yearly* (the default;
+every type from before stays yearly). The **fee of the type is the fee of one period** (the field is called *Monthly fee*, *Fee per
+quarter*, *Fee per half year* or *Yearly fee*), and **every period has an invoice of its own**. The periods follow the calendar,
+whatever day somebody joined:
+
+```text
+monthly       Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov | Dec
+quarterly     Q1 Jan–Mar      | Q2 Apr–Jun      | Q3 Jul–Sep      | Q4 Oct–Dec
+half-yearly   H1 Jan–Jun                        | H2 Jul–Dec
+yearly        the calendar year Jan–Dec
+```
+
+The invoice line names the period: *Membership fee March 2027 – Kim Example*, *Membership fee quarter 2 2027 – …* (German
+*2. Quartal 2027*), *Membership fee half year 2 2027 – …*, *Membership fee 2027 – …*. Due date, reminders and dunning work as for
+every invoice ([Invoices](invoices.md)) and count from the due date of the invoice of the period.
+
+**Which periods a membership owes:** every period in which it runs on at least one day – Kasmin counts the period in which the
+membership runs, never the day of the run. The last day changes nothing: a fee is per started period (leaving on 10 April with a
+monthly fee: April is owed in full, May no longer).
+
+### When the invoices are made
+
+The field *Make the invoices* of the type:
+
+| Setting | When | For |
+|---|---|---|
+| *by hand for a chosen year* | when you start the automation *Membership fees* for a year | yearly only (the default) |
+| *by itself on the first day of the period* | on the first day of the period, e.g. 1 April for the second quarter | every interval |
+| *by itself some days before* | the number of days (1–365) before the first day, e.g. 14 days before: 18 March for the second quarter | every interval |
+
+With *by itself*, the automation *Membership fees per period* makes the invoices. It looks at the periods of the **current
+calendar year** whose day has come, and at the next ones whose day lies before them ("30 days before 1 January" invoices the next
+year on 2 December) – never at the years before: a type switched to *by itself* in November does not invoice the past years. A
+period whose invoice exists is never invoiced again; a member who joins later in a period is in the next day's run.
+
+```text
+Type "Member monthly", fee 10.00, by itself 5 days before; automation with approval
+
+ 27 Feb  run: March for 38 members ──▶ approval request (list of 38 paying people)
+ 27 Feb  the board approves          ──▶ 38 invoices "Membership fee March 2027", sent, due after the payment term
+ 03 Mar  Lou joins (first day 3 Mar) ──▶ the next run lists Lou for March: 10.00 (a fee per started month)
+ 27 Mar  run: April                  ──▶ approval request …
+```
+
+With approval (the default) nothing is invoiced before an approver decides; each paying person is an item that can be left out.
+The automation can be set to *automatic* (*Events → Automations → Membership fees per period → Mode*) – then it invoices without
+asking, as soon as the day has come (up to *Maximum actions without approval* invoices per run; a longer list asks for approval). It is one setting for all types;
+whether a type is invoiced by itself at all is the setting of the type.
+
+A **yearly** type can still be run **by hand for a chosen year** in addition – for a prepayment in autumn or after an
+interruption: what one way invoiced, the other does not invoice again.
+
+### Joining in the middle of a period
+
+For the **yearly** interval the rule of the type for the year of joining applies (next section). For a **shorter** interval the
+first period is charged **by months from the month of joining** – the month of joining counts in full:
+
+| Interval, fee | First day | First invoice |
+|---|---|---|
+| monthly, 10.00 | 20 March | March: 10.00 (the whole month) |
+| quarterly, 30.00 | 15 May | quarter 2 (April–June): 2 of 3 months = 20.00, *Membership fee quarter 2 2027 – Bea Example (2 of 3 months)* |
+| quarterly, 30.00 | 1 April | quarter 2: 30.00 |
+| half-yearly, 60.00 | 1 September | half year 2 (July–December): 4 of 6 months = 40.00 |
+
+All further periods are charged in full. Amounts are rounded to the cent (quarterly 25.00, 2 of 3 months: 16.67).
+
+### Never twice
+
+A day is paid once at most. A period only owes its months that are **not covered** yet:
+
+- by a valid invoice of a membership fee of the person – of any type and interval, also a yearly fee invoiced before package 17
+  and the fee as an instalment of an event (a cancelled invoice no longer covers: its period is due again);
+- by a membership of the person **that began earlier** and runs in a period of its own interval – the membership that began first
+  pays, as "one yearly fee per person and year" did before.
+
+```text
+Alex: Member (yearly) until 31 March 2028, Junior (monthly) from 1 April 2028
+  2028   Member pays the year 2028 ──▶ Junior's months April–December 2028 are covered, nothing to pay
+  2029   Junior: January 2029, February 2029, …
+
+Cleo: Junior (monthly, 5.00) until 15 May 2029, Member (yearly, 60.00) from 16 May 2029
+  2029   Junior: January–May 2029 (5 invoices) ──▶ Member owes the months left: 7 of 12 = 35.00
+         "Membership fee 2029 – Cleo Example (7 of 12 months)"
+```
+
+Changing the **interval of a type** works the same way: a type that was yearly and paid for 2027 becomes monthly in March – the
+months of 2027 are covered, the first monthly invoice is January 2028. Best change the interval at the turn of the year.
 
 ### The fee in the year of joining
 
-The rule of the type decides what somebody pays for the year in which the membership **begins** (its first day). All later years
-pay the full yearly fee. The last day of a membership does not change the fee: a fee is per started year.
+Only for the **yearly** interval (the field is shown only then). The rule of the type decides what somebody pays for the year in
+which the membership **begins** (its first day). All later years pay the full yearly fee. The last day of a membership does not
+change the fee: a fee is per started year.
 
 | Rule | In the year of joining | Example: yearly fee 60.00 |
 |---|---|---|
 | full fee | the whole fee | joining on 20 November: 60.00 |
 | a part from a day of the year | from that day on the share in percent, before it the full fee | *50 % from 01.07*: joining on 30 June: 60.00 · on 1 July: 30.00 · on 15 December: 30.00 |
-| by months | the months from the month of joining to December | joining on 20 January: 12/12 = 60.00 · on 15 March: 10/12 = 50.00 · on 1 December: 1/12 = 5.00 |
+| by months (from the day of joining) | the months from the month of joining to December, the month of joining in full | joining on 20 January: 12/12 = 60.00 · on 15 March: 10/12 = 50.00 · on 1 December: 1/12 = 5.00 |
+| no fee in the year of joining (from the next full year) | nothing; the first fee is the one of the next year (since package 17) | joining on 15 March 2027: nothing for 2027, 60.00 for 2028 |
+
+*By months* explained once more, because the name alone says little: Kasmin counts the calendar months from the month of the first
+day up to December, and the month of joining counts as a whole month. Joining on 15 March: March, April, …, December = 10 months
+→ 10/12 of the yearly fee. Joining on 31 March gives the same 10 months; joining on 1 April gives 9.
 
 The share from a day can also be 0 %: *0 % from 01.10* means that whoever joins in the last quarter pays nothing for that year.
 Amounts are rounded to the cent: a yearly fee of 50.00 by months from March is 10/12 × 50.00 = 41.67. The invoice line names
 the share: *Membership fee 2027 – Kim Example (50 % from 1 July)* or *(10 of 12 months)*.
 
-**Months or a day?** Monthly is the fairest and needs no decision about a day; a day (often "half from 1 July") is easier to
-explain at the general assembly and is what many statutes say. Both can be chosen per type.
+**Months, a day or nothing?** Monthly is the fairest and needs no decision about a day; a day (often "half from 1 July") is easier
+to explain at the general assembly and is what many statutes say; *no fee in the year of joining* suits statutes that charge
+from the next full year. Each can be chosen per type.
 
 ### The joining fee
 
-A type can have a **joining fee**: an amount charged once when somebody joins, **in one or in up to 20 yearly instalments**. The
-instalments are equal; the cents that do not divide go into the first one:
+A type can have a **joining fee** – with its own switch *Charge a joining fee*, **independent of the membership fee** (since
+package 17; a type without membership fee can have one as well). Its fields (amount, instalments, payment term) are shown only
+when the switch is on; switched off the joining fee is 0. It is charged once when somebody joins, **in one or in up to 20
+instalments**; the instalments are equal, the cents that do not divide go into the first one.
 
+**The invoice comes at once** (since package 17): the standard automation *Joining fee invoice* (trigger *New membership*, mode
+*automatic*, active) makes an invoice of its own for the joining fee as soon as the membership is added – on the person page, by
+REST/MCP, or when an application form is confirmed (the link in the mail). With instalments it is the first one; every further
+instalment comes with the first invoice of the membership fees of each following year:
+
+```text
+joining fee 2,500.00 in 3 instalments, monthly fee 10.00, first day of the membership: 1 April 2027
+
+  1 Apr 2027  membership added ──▶ invoice "Joining fee – Kim Example (instalment 1 of 3)" 833.34, due after its payment term
+  1 Apr 2027  run of April     ──▶ Membership fee April 2027 ........................ 10.00
+  1 Jan 2028  run of January   ──▶ Membership fee January 2028 ...................... 10.00
+                                   Joining fee – Kim Example (instalment 2 of 3) ...... 833.33
+  1 Jan 2029  run of January   ──▶ Membership fee January 2029 ...................... 10.00
+                                   Joining fee – Kim Example (instalment 3 of 3) ...... 833.33   (paid off: 2,500.00)
 ```
-joining fee 2,500.00 in 3 yearly instalments (first day of the membership: 1 April 2027)
 
-  yearly run 2027 ──▶ Membership fee 2027 ................  60.00
-                      Joining fee (instalment 1 of 3) .... 833.34
-  yearly run 2028 ──▶ Membership fee 2028 ................  60.00
-                      Joining fee (instalment 2 of 3) .... 833.33
-  yearly run 2029 ──▶ Membership fee 2029 ................  60.00
-                      Joining fee (instalment 3 of 3) .... 833.33
-  yearly run 2030 ──▶ Membership fee 2030 ................  60.00      (joining fee paid off: 2,500.00)
-```
-
-- The joining fee is a **line of its own** on the invoice of the membership fees (kind *joining fee*), booked on the income
-  account and the cost centre of the type – the same as the yearly fee. A joining fee without a yearly fee (yearly fee 0) works
-  as well: the invoice then has only the joining fee.
-- **At most one instalment per year.** If the run of a year was skipped, the next run charges the next instalment – nothing is
+- The joining fee is booked on the income account and the cost centre of the type – the same as the fee – as a line of the kind
+  *joining fee*. A type with only a joining fee (no membership fee) gets an invoice with only the joining fee, and its further
+  instalments come with the run of a year by hand.
+- **At most one instalment per year.** If the runs of a year were skipped, the next run charges the next instalment – nothing is
   lost, it only takes a year longer. A cancelled invoice (credit note) makes its instalment due again.
+- **Switched off** (*Events → Automations → Joining fee invoice*): the first instalment comes with the first invoice of the
+  membership fees, as before package 17. Started by its button, the automation lists every membership whose first instalment is
+  not invoiced yet and invoices them after the confirmation.
 - **What a membership owes is fixed when it is added**: the membership takes the joining fee and the number of instalments of its
   type as they are that day. Changing the type later changes nothing for existing memberships. On *Add membership* (and in the
   API) the amount can be changed for this membership or set to 0, e.g. for somebody who joins again or for an honorary member.
   A [change of the type](#a-change-of-the-type) owes none.
-- **Memberships from before version 0.34 and imported memberships owe no joining fee** – they joined before. A type without fee
-  (*Membership fee* off) charges no joining fee either.
-- Somebody who leaves before all instalments are invoiced does not get the remaining instalments automatically: the run of a
-  year invoices the memberships that run on at least one day of that year – the year of leaving still gets its instalment, the
-  years after it none. Charge the rest with a single invoice if the statutes say so.
+- **Memberships from before version 0.34 and imported memberships owe no joining fee** – they joined before. The update to package
+  17 sets the joining fee of types without membership fee to 0: they never charged one before.
+- Somebody who leaves before all instalments are invoiced does not get the remaining instalments automatically: the year of leaving
+  still gets its instalment, the years after it none. Charge the rest with a single invoice if the statutes say so.
+
+### Payment terms per type
+
+*Payment term of the membership fee* and *Payment term of the joining fee* (days until the invoice is due, 0–365) are set per type
+and preset from the setting of the invoices (*Accounting → Invoice settings*, *Payment term (days)*); empty means that setting.
+Reminders and dunning count from the due date ([Invoices](invoices.md)). Example: membership fee 14 days, joining fee 30 days –
+joining on 1 April: the joining fee invoice is due on 1 May, the April fee on 15 April. An invoice with the fees of several types
+(two children of one legal guardian) takes the longest term among them.
+
+### The fees in the accounting
+
+With the accounting on, a fee is income of the **accounting period of its fee period**: an invoice made before its period
+whose period lies in a later accounting period – the January fee invoiced on 27 December, the yearly fee of 2028 invoiced in
+autumn 2027 – books the income on *Deferred income* and moves it onto the income account on the first day of that accounting
+period, like a deposit for a later event (see [Accounting](accounting.md#membership-fees-for-a-later-period)). Fees whose period lies
+in the same accounting period as the invoice are booked as income at once.
 
 ### Example of a whole year
 
-Type *Member*: yearly fee 40.00, *50 % from 01.07*, joining fee 30.00 in one instalment. The run of 2027 in October finds:
+Type *Member*: yearly fee 40.00, *50 % from 01.07*, joining fee 30.00 in one instalment, the yearly run by hand. The run of 2027 in
+October finds:
 
-| Person | First day | Lines of the invoice 2027 |
+| Person | First day | Invoices |
 |---|---|---|
 | Alex (member since 2019) | 2019-03-01 | Membership fee 2027: 40.00 |
-| Bo (joined in spring) | 2027-04-15 | Membership fee 2027: 40.00 · Joining fee: 30.00 |
-| Cleo (joined in summer) | 2027-08-01 | Membership fee 2027 (50 % from 1 July): 20.00 · Joining fee: 30.00 |
-| Dana (joins next year) | 2028-01-01 | – (the membership has not begun in 2027) |
+| Bo (joined in spring) | 2027-04-15 | joining fee 30.00 at once on 15 April · in October: Membership fee 2027: 40.00 |
+| Cleo (joined in summer) | 2027-08-01 | joining fee 30.00 at once on 1 August · in October: Membership fee 2027 (50 % from 1 July): 20.00 |
+| Dana (joins next year) | 2028-01-01 | joining fee at once when the membership is added · no fee for 2027 (the membership has not begun in 2027) |
 
-In 2028 all four pay 40.00, Dana also the joining fee of 30.00.
+In 2028 all four pay 40.00.
 
 ### Limits
 
-- The fees of a year count **one yearly fee per person**: the one of the membership that began first among those whose type has
-  a yearly fee. Somebody who changes from *Child* to *Member* in the middle of the year pays the fee of the first type for that
-  year, and the new type from the next year on. A membership without a yearly fee (e.g. *paid for life*) never hides the fee of
-  another type. A **joining fee** is owed by each membership that has one, also by a second membership of the year.
-- The fee as an instalment of an event (*kind: membership fee* in the instalments of an event) is always the full yearly fee; the
-  rule of the first year and the joining fee belong to the yearly run.
+- Joining in the middle of a shorter period is charged by months from the month of joining; there is no setting for it (yet).
+- A change between intervals or types in the middle of a year can leave months unpaid but never charges a day twice: in the
+  example above Cleo pays 7/12 for the rest of the year; if the yearly membership had begun first, the monthly one would pay nothing
+  for that year. Charge the difference with a single invoice where the statutes want more.
+- The fee as an instalment of an event (*kind: membership fee* in the instalments of an event) is always the full yearly fee of a
+  **yearly** type (only those are offered); the rule of the first year and the joining fee belong to the runs of the fees.
 - Kasmin does not end memberships by itself (e.g. after an unpaid fee) – only a [change of the type](#a-change-of-the-type) ends
   the running membership; use *End membership on …*.
 
@@ -300,8 +429,16 @@ Scopes `people:read` / `people:write`:
   mistake).
 - `POST /memberships/end` (`people` = list of person ids, `ends_on`, optional `type`): *End membership on …*; the answer counts
   `ended`, `later` and `people`.
-- Membership types: `joining_fee`, `joining_fee_installments`, `first_year` (`full`, `cutoff`, `monthly`), `first_year_from`
-  (`MM-DD`, e.g. `07-01`) and `first_year_percent` in `GET|POST /membership-types` and `PATCH /membership-types/{type}`.
+- Membership types: `joining_fee`, `joining_fee_installments`, `first_year` (`full`, `cutoff`, `monthly`, `none`), `first_year_from`
+  (`MM-DD`, e.g. `07-01`) and `first_year_percent` in `GET|POST /membership-types` and `PATCH /membership-types/{type}`; since
+  package 17 `fee_interval` (`month`, `quarter`, `half_year`, `year`), `fee_run` (`manual` – only yearly –, `start`, `before`),
+  `fee_run_days`, `fee_due_days` and `joining_fee_due_days` (`null` = the setting of the invoices). `fee_run` `manual` with a
+  shorter interval answers 422 (field `fee_run`), `before` without days 422 (field `fee_run_days`). Example:
+  `PATCH /membership-types/Member` with `{"fee_interval": "quarter", "fee": 30, "fee_run": "before", "fee_run_days": 14,
+  "fee_due_days": 21}` – a fee of 30.00 per quarter, invoiced 14 days before each quarter, due after 21 days.
+- Automations (scope `automations:write`): the standard automations *Membership fees per period* (`membership_period_invoices`,
+  setting `send`) and *Joining fee invoice* (`joining_fee_invoices`, trigger `on_membership_added`, setting `send`) are changed and
+  started like every other ([Automations](automations.md)).
 - MCP: `list_memberships`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships`,
   `list_membership_types`, `create_membership_type`, `update_membership_type`.
 

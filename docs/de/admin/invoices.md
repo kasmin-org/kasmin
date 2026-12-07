@@ -118,11 +118,31 @@ und bis wie viele Tage vor dem Beginn. Erziehungsberechtigte sehen, was heute gi
 stornieren. Administratorinnen und Administratoren stornieren in der Liste der Teilnehmenden und geben einen Grund an. Die Stornogebühr wird einmal
 verrechnet, wenn eine erstattbare Rate erstattet wird.
 
-### Mitgliedsbeiträge pro Jahr
+### Mitgliedsbeiträge je Zeitraum
 
-*Personen → Mitgliedsarten* enthält den Namen (eindeutig) und den Jahresbeitrag pro Art. Die Automatisierung *Mitgliedsbeiträge* erstellt eine Rechnung
-pro zahlender Person (für ein Kind seine erziehungsberechtigte Person, sonst das Mitglied); Beiträge, die schon als Rate
-einer Veranstaltung desselben Jahres verrechnet wurden, werden übersprungen.
+*Personen → Mitgliedsarten* enthält den Namen (eindeutig), den Beitrag und sein **Intervall** pro Art: monatlich, vierteljährlich,
+halbjährlich oder jährlich (Paket 17; Arten von früher sind jährlich). Jeder Zeitraum bekommt eine eigene Rechnung pro zahlender
+Person (für ein Kind seine erziehungsberechtigte Person, sonst das Mitglied); Beiträge, die schon als Rate einer Veranstaltung
+desselben Jahres verrechnet wurden, werden übersprungen, und kein Tag wird doppelt verrechnet. Zwei Automatisierungen erstellen sie
+([Mitgliedschaften](memberships.md#mitgliedsarten-und-beiträge)):
+
+| Automatisierung | Was | Auslöser und Modus |
+|---|---|---|
+| *Mitgliedsbeiträge* | die Jahresbeiträge eines gewählten Jahres (Einstellung *Jahr*), z. B. im Jänner oder im Herbst als Vorauszahlung | per Schaltfläche · Freigabe |
+| *Mitgliedsbeiträge je Zeitraum* | die Zeiträume der Arten, die selbst verrechnen, am 1. des Zeitraums oder einige Tage vorher | täglich 06:30 · Freigabe (aktiv) |
+| *Rechnung Beitrittsgebühr* | die Beitrittsgebühr (ihre erste Rate) sofort beim Eintritt | neue Mitgliedschaft · automatisch (aktiv) |
+
+**Fälligkeit:** das Zahlungsziel der Art – *Zahlungsziel Mitgliedsbeitrag* oder *Zahlungsziel Beitrittsgebühr*, vorbelegt aus
+*Zahlungsziel (Tage)* oben; leer = diese Einstellung. Erinnerungen und Mahnungen rechnen ab dieser Fälligkeit wie bei jeder Rechnung
+(Abschnitt 5). Beispiel: Monatsbeitrag, am 27. Februar für März verrechnet, Zahlungsziel 14 Tage → fällig am 13. März; die erste
+Mahnung danach folgt der Einstellung *Mahnungen nach … Tagen*.
+
+```text
+ 27. Feb  Rechnung „Mitgliedsbeitrag März 2027“   ausgestellt, versendet   fällig 13. März (Zahlungsziel 14 Tage)
+ 13. Mär  Fälligkeit
+ 20. Mär  Mahnung 1 (7 Tage danach)               Zahlungserinnerungen (Freigabe)
+ 03. Apr  Mahnung 2 (21 Tage danach)
+```
 
 ## 3. Rechnungslauf
 

@@ -271,7 +271,10 @@ Scopes `people:read` / `people:write`.
   `revenue_account` and `cost_center`: what the fee is booked on in the accounting, the id or the exact name.
   `revenue_account` is **required** (since package 16): a type created without it gets *Membership fees*, `null` or an
   empty value answers 422; `null` empties `cost_center`; `joining_fee`, `joining_fee_installments`, `first_year` =
-  `full`, `cutoff` or `monthly`, `first_year_from` = `MM-DD`, `first_year_percent`).
+  `full`, `cutoff`, `monthly` or `none`, `first_year_from` = `MM-DD`, `first_year_percent`; package 17: `fee_interval` =
+  `month`, `quarter`, `half_year` or `year`, `fee_run` = `manual` (only `year`), `start` or `before` with `fee_run_days` (1–365),
+  `fee_due_days` and `joining_fee_due_days` (0–365, `null` = the setting of the invoices); a shorter interval without `fee_run` is
+  invoiced on the first day of the period, `manual` with it answers 422). See [Memberships](memberships.md#the-fee-interval).
 - Newsletter of a person: `GET|PUT /people/{id}/newsletter` (`subscribed`), see [Newsletter](newsletter.md).
 - Custom fields ([Custom fields](person-fields.md)): `GET /person-fields` lists the fields with their settings, the
   scopes their values need and the placeholder for mails; `POST /person-fields`, `PATCH /person-fields/{field}` and

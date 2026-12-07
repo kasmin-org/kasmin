@@ -50,6 +50,7 @@ Jeder Lauf zeigt seinen Plan und nach der Ausführung das Ergebnis pro Aktion.
 | Status einer Anmeldung ändert sich | auf einen der gewählten Status, auf Wunsch nur eine Reihe und bestimmte Rollen |
 | Person kommt in eine Gruppe oder verlässt sie | die gewählte Gruppe |
 | Neue Person, Feld einer Person ändert sich | nicht bei Importen und Demodaten |
+| Neue Mitgliedschaft | eine Mitgliedschaft wird hinzugefügt (Personenseite, REST/MCP, bestätigtes Beitrittsformular; nicht Importe und Demodaten) – Paket 17 |
 | Wenn ein Platz frei wird | nach einer Stornierung, einem abgesagten oder abgelaufenen Angebot |
 
 Der Scheduler (Cronjob, siehe [Hosting](hosting.md)) prüft die Automatisierungen jede Stunde (`kasmin:automations:run`).
@@ -125,7 +126,10 @@ auf dem Dashboard und unter *Veranstaltungen → Automatisierungen → Läufe un
 ## Standard-Automatisierungen
 
 Sie werden mit den Standardinhalten angelegt und sind **ausgeschaltet**, außer *Zahlungserinnerungen*,
-*Rechnungen korrigieren* und *Anmelderunden* (diese schlagen nur vor, nichts wird ohne Freigabe gesendet). Prüfen Sie die Einstellungen und schalten Sie ein, was Sie brauchen.
+*Rechnungen korrigieren*, *Anmelderunden* und *Mitgliedsbeiträge je Zeitraum* (diese schlagen nur vor, nichts wird ohne Freigabe
+gesendet) und *Rechnung Beitrittsgebühr* (Paket 17: sie verrechnet die Beitrittsgebühr sofort, wie es der Schalter der Mitgliedsart
+verspricht). Prüfen Sie die Einstellungen und schalten Sie ein, was Sie brauchen. *Mitgliedsbeiträge je Zeitraum* hat erst etwas zu
+tun, wenn eine Mitgliedsart selbst verrechnet.
 
 | Automatisierung | Aktion | Voreingestellter Auslöser und Modus |
 |---|---|---|
@@ -138,7 +142,9 @@ Sie werden mit den Standardinhalten angelegt und sind **ausgeschaltet**, außer 
 | Zahlungserinnerungen | Erinnerungen vor und Mahnungen nach der Fälligkeit, wie unter *Rechnungseinstellungen* eingestellt ([Rechnungen](invoices.md)); **aktiv** | täglich · Freigabe |
 | Rechnungen korrigieren | Gutschrift und neue Rechnung, wo eine ausgestellte Rechnung nicht mehr passt; **aktiv** | täglich · Freigabe |
 | Plätze unbezahlter Rechnungen freigeben | storniert Plätze, die einige Tage (Voreinstellung 14) nach der letzten Mahnung noch unbezahlt sind | täglich · Freigabe |
-| Mitgliedsbeiträge | jährliche Mitgliedsbeiträge pro zahlender Person | per Schaltfläche · Freigabe |
+| Mitgliedsbeiträge | die Jahresbeiträge eines gewählten Jahres pro zahlender Person ([Mitgliedschaften](memberships.md#mitgliedsarten-und-beiträge)) | per Schaltfläche · Freigabe |
+| Mitgliedsbeiträge je Zeitraum | die Rechnungen der Zeiträume (Monat, Quartal, Halbjahr, Jahr) der Mitgliedsarten, die selbst verrechnen – am 1. des Zeitraums oder einige Tage vorher –, eine je zahlender Person und Zeitraum (Paket 17); **aktiv** | täglich 06:30 · Freigabe |
+| Rechnung Beitrittsgebühr | die Rechnung über die Beitrittsgebühr (bei Raten die erste) sofort beim Eintritt – Personenseite, REST/MCP, bestätigtes Beitrittsformular (Paket 17); **aktiv** | neue Mitgliedschaft · automatisch |
 | Erinnerungen Sicherheitsblatt | Teilnehmende (bzw. ihre Erziehungsberechtigten) mit fehlendem oder nicht bestätigtem Sicherheitsblatt, alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach eine Benachrichtigung „fehlt noch“ an das Team | täglich 18:00 · Freigabe |
 | Informationen vor der Veranstaltung | Vorlage *Informationen zur Veranstaltung* an alle Teilnehmenden (bzw. ihre Erziehungsberechtigten) | 14 Tage davor · Freigabe |
 | Veranstaltung abschließen | angemeldete Teilnehmende werden zu „Teilgenommen“ | 1 Tag danach · Freigabe |

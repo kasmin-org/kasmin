@@ -187,28 +187,34 @@ Mitgliedschaft ab 1. Jänner bringt die Person mit dem ersten stündlichen Lauf 
 ## Mitgliedsarten und Beiträge
 
 *Personen → Mitgliedsarten*: der Name (eindeutig), die **Dauer**, ob Mitglieder dieser Art einen Beitrag zahlen
-(**Mitgliedsbeitrag**), der **Jahresbeitrag**, worauf er gebucht wird (das **Ertragskonto** und die Kostenstelle, siehe
-[Buchhaltung](accounting.md)), der **Beitrag im Eintrittsjahr** und die **Beitrittsgebühr**. Die Automation
-*Mitgliedsbeiträge* (*Veranstaltungen → Automationen*, von Hand mit Bestätigung gestartet) erstellt für ein Jahr je
-zahlender Person (für ein Kind seine erziehungsberechtigte Person, siehe [Familien](families.md), sonst das Mitglied) eine Rechnung mit allem, was fällig und noch nicht verrechnet ist – zwei Kinder derselben
-erziehungsberechtigten Person stehen auf einer Rechnung. Sie lässt sich im Lauf des Jahres beliebig oft wieder starten: Sie
-verrechnet nur, was noch fehlt (z. B. wer seit dem letzten Lauf eingetreten ist).
+(**Mitgliedsbeitrag**) mit seinem **Beitragsintervall**, der **Beitrag** eines Zeitraums, **wann die Rechnungen entstehen** und das
+**Zahlungsziel**, worauf er gebucht wird (das **Ertragskonto** und die Kostenstelle, siehe [Buchhaltung](accounting.md)), der
+**Beitrag im Eintrittsjahr** und die **Beitrittsgebühr** mit eigenem Schalter und Zahlungsziel.
+
+Jede Rechnung über Mitgliedsbeiträge geht an die zahlende Person (für ein Kind seine erziehungsberechtigte Person, siehe
+[Familien](families.md), sonst das Mitglied) – zwei Kinder derselben erziehungsberechtigten Person stehen auf einer Rechnung. Kasmin
+erstellt sie auf einem von zwei Wegen (Paket 17):
+
+| Weg | Für | Wie |
+|---|---|---|
+| **Von Hand für ein gewähltes Jahr** | jährliche Arten | die Automation *Mitgliedsbeiträge* (*Veranstaltungen → Automationen*, per Schaltfläche mit Bestätigung; Einstellung *Jahr*, leer = aktuelles Jahr) – z. B. im Jänner oder im Herbst als Vorauszahlung für das nächste Jahr. Sie lässt sich beliebig oft wieder starten: Sie verrechnet nur, was noch fehlt (z. B. wer seit dem letzten Lauf eingetreten ist). |
+| **Von Kasmin an einem Tag** | Arten, deren Rechnungen *am 1. des Zeitraums* oder *einige Tage vorher* entstehen | die Automation *Mitgliedsbeiträge je Zeitraum* (täglich 06:30, **mit Freigabe**, aktiv): Sie listet jeden Tag die Zeiträume, deren Tag gekommen ist, die Freigebenden entscheiden wie bei den Zahlungserinnerungen; im Modus *Automatisch* verrechnet sie ohne Rückfrage. |
 
 Die **Dauer** einer Art ist *unbefristet* oder *für die Dauer einer Veranstaltung* (seit Paket 16; davor hieß das Feld *Gilt
 für*, mit *ein Kalenderjahr* und *die Dauer einer Veranstaltung* – die Arten und ihre Mitgliedschaften bleiben, wie sie waren).
 Eine **unbefristete** Mitgliedschaft läuft, bis sie beendet wird (alles in diesem Abschnitt); mit *Mitgliedsbeitrag* wird je
-Kalenderjahr ein Beitrag verrechnet (Beitragslauf). Mitglieder einer Art **für die Dauer einer Veranstaltung** (seit 0.38)
-entstehen nur durch Anmeldungen, für die Tage einer Veranstaltung, nie im Jahreslauf und ohne Beitrittsgebühr – siehe
+Zeitraum ein Beitrag verrechnet. Mitglieder einer Art **für die Dauer einer Veranstaltung** (seit 0.38) entstehen nur durch
+Anmeldungen, für die Tage einer Veranstaltung, nie in den Beitragsläufen und ohne Beitrittsgebühr – siehe
 [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md). Die Dauer lässt sich nicht mehr ändern, sobald die Art
 Mitgliedschaften hat. Der Filter *Mitgliedschaft* der Personenliste kann sie ausblenden (*Art der Mitgliedschaft*: *nur
 unbefristete*).
 
 **Mitgliedsbeitrag** (seit Paket 16; davor *Zahlt Beitrag*): Mitglieder dieser Art zahlen einen Beitrag – bei einer unbefristeten
-Art je Kalenderjahr im Beitragslauf, bei einer Art für die Dauer einer Veranstaltung je Veranstaltung. Wer nicht zahlt, **bleibt
-Mitglied**: Kasmin erinnert und mahnt wie bei jeder Rechnung ([Rechnungen](invoices.md)), beendet die Mitgliedschaft aber nicht
-von selbst. Beenden Sie sie dann von Hand – auf der Personenseite unter *Mitgliedschaften*, für mehrere Personen mit der
-Sammelaktion *Mitgliedschaft beenden zum …* der Personenliste (siehe oben) –, am besten zum Ende des letzten bezahlten Jahres:
-2026 bezahlt, 2027 nicht, *Mitgliedschaft beenden zum 31.12.2026*.
+Art je Zeitraum, bei einer Art für die Dauer einer Veranstaltung je Veranstaltung. Wer nicht zahlt, **bleibt Mitglied**: Kasmin
+erinnert und mahnt wie bei jeder Rechnung ([Rechnungen](invoices.md)), beendet die Mitgliedschaft aber nicht von selbst. Beenden
+Sie sie dann von Hand – auf der Personenseite unter *Mitgliedschaften*, für mehrere Personen mit der Sammelaktion *Mitgliedschaft
+beenden zum …* der Personenliste (siehe oben) –, am besten zum Ende des letzten bezahlten Zeitraums: 2026 bezahlt, 2027 nicht,
+*Mitgliedschaft beenden zum 31.12.2026*.
 
 Das **Ertragskonto** ist Pflicht (seit Paket 16): Eine neue Art hat *Mitgliedsbeiträge* vorausgewählt, ein leeres Ertragskonto
 wird nicht angenommen – in der Verwaltung und über REST (422); MCP lässt einen leeren Wert weg, das Konto bleibt. Eine Art, die
@@ -217,81 +223,211 @@ Ertragskonto (oder mit einem, das es nicht mehr gibt) auf *Mitgliedsbeiträge*; 
 *Mitgliedsbeiträge* gebucht, die Buchungen ändern sich also nicht. Wird später ein Ertragskonto gelöscht (das geht nur ohne
 Buchungen), gilt dasselbe für die Arten, die es verwendet haben: Sie bekommen wieder *Mitgliedsbeiträge*. Beispiel: Die Art
 *Fördermitglied* bucht auf das Konto *Fördermitglieder*; dieses wird gelöscht, bevor darauf gebucht wurde → die Art bucht ab dann
-auf *Mitgliedsbeiträge*.
+auf *Mitgliedsbeiträge*. Die Beitrittsgebühr wird auf dasselbe Konto gebucht – das Feld steht deshalb auch bei einer Art, die nur
+eine Beitrittsgebühr hat.
+
+### Das Beitragsintervall
+
+Seit Paket 17 hat jede unbefristete Art ein **Beitragsintervall**: *monatlich*, *vierteljährlich*, *halbjährlich* oder *jährlich*
+(Voreinstellung; jede Art von früher bleibt jährlich). Der **Beitrag der Art gilt je Zeitraum** (das Feld heißt *Monatsbeitrag*,
+*Beitrag je Quartal*, *Beitrag je Halbjahr* oder *Jahresbeitrag*), und **jeder Zeitraum bekommt eine eigene Rechnung**. Die
+Zeiträume folgen dem Kalender, egal an welchem Tag jemand eingetreten ist:
+
+```text
+monatlich        Jän | Feb | Mär | Apr | Mai | Jun | Jul | Aug | Sep | Okt | Nov | Dez
+vierteljährlich  Q1 Jän–Mär      | Q2 Apr–Jun      | Q3 Jul–Sep      | Q4 Okt–Dez
+halbjährlich     H1 Jän–Jun                        | H2 Jul–Dez
+jährlich         das Kalenderjahr Jän–Dez
+```
+
+Die Rechnungszeile nennt den Zeitraum: *Mitgliedsbeitrag März 2027 – Kim Beispiel*, *Mitgliedsbeitrag 2. Quartal 2027 – …*,
+*Mitgliedsbeitrag 2. Halbjahr 2027 – …*, *Mitgliedsbeitrag 2027 – …*. Fälligkeit, Erinnerungen und Mahnungen gehen wie bei jeder
+Rechnung ([Rechnungen](invoices.md)) und rechnen ab der Fälligkeit der Rechnung des Zeitraums.
+
+**Welche Zeiträume eine Mitgliedschaft schuldet:** jeden Zeitraum, in dem sie an mindestens einem Tag läuft – Kasmin rechnet nach
+dem Zeitraum, in dem die Mitgliedschaft läuft, nie nach dem Tag des Laufs. Der letzte Tag ändert nichts: Ein Beitrag gilt je
+begonnenem Zeitraum (Austritt am 10. April bei Monatsbeitrag: April ist ganz geschuldet, Mai nicht mehr).
+
+### Wann die Rechnungen entstehen
+
+Das Feld *Rechnungen erstellen* der Art:
+
+| Einstellung | Wann | Für |
+|---|---|---|
+| *von Hand für ein gewähltes Jahr* | wenn Sie die Automation *Mitgliedsbeiträge* für ein Jahr starten | nur jährlich (Voreinstellung) |
+| *automatisch am 1. des Zeitraums* | am ersten Tag des Zeitraums, z. B. am 1. April für das 2. Quartal | jedes Intervall |
+| *automatisch einige Tage vorher* | so viele Tage (1–365) vor dem ersten Tag, z. B. 14 Tage vorher: am 18. März für das 2. Quartal | jedes Intervall |
+
+Bei *automatisch* erstellt die Automation *Mitgliedsbeiträge je Zeitraum* die Rechnungen. Sie betrachtet die Zeiträume des
+**laufenden Kalenderjahres**, deren Tag gekommen ist, und die nächsten, deren Tag vor ihnen liegt („30 Tage vor dem 1. Jänner“
+verrechnet das nächste Jahr am 2. Dezember) – nie die Jahre davor: Eine Art, die im November auf *automatisch* umgestellt wird,
+verrechnet keine vergangenen Jahre. Ein Zeitraum mit Rechnung wird nie noch einmal verrechnet; wer später im Zeitraum eintritt,
+steht im Lauf des nächsten Tages.
+
+```text
+Art „Mitglied monatlich“, Beitrag 10,00, automatisch 5 Tage vorher; Automation mit Freigabe
+
+ 27. Feb  Lauf: März für 38 Mitglieder  ──▶ Freigabe-Anfrage (Liste der 38 zahlenden Personen)
+ 27. Feb  der Vorstand gibt frei        ──▶ 38 Rechnungen „Mitgliedsbeitrag März 2027“, versendet, fällig nach dem Zahlungsziel
+ 03. Mär  Lou tritt ein (erster Tag 3.3.) ──▶ der nächste Lauf listet Lou für März: 10,00 (ein Beitrag je begonnenem Monat)
+ 27. Mär  Lauf: April                   ──▶ Freigabe-Anfrage …
+```
+
+Mit Freigabe (Voreinstellung) wird nichts verrechnet, bevor jemand freigibt; jede zahlende Person ist ein Eintrag, der sich
+abwählen lässt. Die Automation lässt sich auf *Automatisch* stellen (*Veranstaltungen → Automationen → Mitgliedsbeiträge je
+Zeitraum → Modus*) – dann verrechnet sie ohne Rückfrage, sobald der Tag gekommen ist (bis zu *Höchstens … Aktionen ohne Freigabe*
+Rechnungen je Lauf; eine längere Liste fragt nach Freigabe). Das ist eine Einstellung für alle Arten; ob eine Art überhaupt
+automatisch verrechnet wird, ist die Einstellung der Art.
+
+Eine **jährliche** Art lässt sich zusätzlich weiterhin **von Hand für ein gewähltes Jahr** verrechnen – für eine Vorauszahlung im
+Herbst oder nach einer Unterbrechung: Was ein Weg verrechnet hat, verrechnet der andere nicht noch einmal.
+
+### Eintritt mitten im Zeitraum
+
+Beim **jährlichen** Intervall gilt die Regel der Art für das Eintrittsjahr (nächster Abschnitt). Bei einem **kürzeren** Intervall
+wird der erste Zeitraum **nach Monaten ab dem Eintrittsmonat** verrechnet – der Eintrittsmonat zählt ganz:
+
+| Intervall, Beitrag | Erster Tag | Erste Rechnung |
+|---|---|---|
+| monatlich, 10,00 | 20. März | März: 10,00 (der ganze Monat) |
+| vierteljährlich, 30,00 | 15. Mai | 2. Quartal (April–Juni): 2 von 3 Monaten = 20,00, *Mitgliedsbeitrag 2. Quartal 2027 – Bea Beispiel (2 von 3 Monaten)* |
+| vierteljährlich, 30,00 | 1. April | 2. Quartal: 30,00 |
+| halbjährlich, 60,00 | 1. September | 2. Halbjahr (Juli–Dezember): 4 von 6 Monaten = 40,00 |
+
+Alle weiteren Zeiträume werden voll verrechnet. Beträge werden auf den Cent gerundet (vierteljährlich 25,00, 2 von 3 Monaten: 16,67).
+
+### Nie doppelt
+
+Ein Tag wird höchstens einmal bezahlt. Ein Zeitraum schuldet nur seine Monate, die noch **nicht gedeckt** sind:
+
+- durch eine gültige Rechnung über einen Mitgliedsbeitrag der Person – jeder Art und jedes Intervalls, auch ein Jahresbeitrag von
+  vor Paket 17 und der Beitrag als Rate einer Veranstaltung (eine stornierte Rechnung deckt nicht mehr: ihr Zeitraum ist wieder
+  fällig);
+- durch eine Mitgliedschaft der Person, **die früher begonnen hat** und in einem Zeitraum ihres eigenen Intervalls läuft – es zahlt
+  die Mitgliedschaft, die zuerst begonnen hat, wie bisher „ein Jahresbeitrag je Person und Jahr“.
+
+```text
+Alex: Mitglied (jährlich) bis 31. März 2028, Jugend (monatlich) ab 1. April 2028
+  2028   Mitglied zahlt das Jahr 2028 ──▶ die Monate April–Dezember 2028 von Jugend sind gedeckt, nichts zu zahlen
+  2029   Jugend: Jänner 2029, Februar 2029, …
+
+Cleo: Jugend (monatlich, 5,00) bis 15. Mai 2029, Mitglied (jährlich, 60,00) ab 16. Mai 2029
+  2029   Jugend: Jänner–Mai 2029 (5 Rechnungen) ──▶ Mitglied schuldet die restlichen Monate: 7 von 12 = 35,00
+         „Mitgliedsbeitrag 2029 – Cleo Beispiel (7 von 12 Monaten)“
+```
+
+Eine Änderung des **Intervalls einer Art** wirkt genauso: Eine Art, die jährlich war und 2027 bezahlt hat, wird im März monatlich –
+die Monate 2027 sind gedeckt, die erste Monatsrechnung ist Jänner 2028. Ändern Sie das Intervall am besten zum Jahreswechsel.
 
 ### Der Beitrag im Eintrittsjahr
 
-Die Regel der Art entscheidet, was jemand für das Jahr zahlt, in dem die Mitgliedschaft **beginnt** (ihr erster Tag). Alle späteren
-Jahre zahlen den vollen Jahresbeitrag. Der letzte Tag einer Mitgliedschaft ändert den Beitrag nicht: Ein Beitrag gilt je
-begonnenem Jahr.
+Nur beim **jährlichen** Intervall (das Feld steht nur dann). Die Regel der Art entscheidet, was jemand für das Jahr zahlt, in dem
+die Mitgliedschaft **beginnt** (ihr erster Tag). Alle späteren Jahre zahlen den vollen Jahresbeitrag. Der letzte Tag einer
+Mitgliedschaft ändert den Beitrag nicht: Ein Beitrag gilt je begonnenem Jahr.
 
 | Regel | Im Eintrittsjahr | Beispiel: Jahresbeitrag 60,00 |
 |---|---|---|
 | voller Beitrag | der ganze Beitrag | Eintritt am 20. November: 60,00 |
 | ein Anteil ab einem Tag im Jahr | ab diesem Tag der Anteil in Prozent, davor der volle Beitrag | *50 % ab 01.07*: Eintritt am 30. Juni: 60,00 · am 1. Juli: 30,00 · am 15. Dezember: 30,00 |
-| nach Monaten | die Monate vom Eintrittsmonat bis Dezember | Eintritt am 20. Jänner: 12/12 = 60,00 · am 15. März: 10/12 = 50,00 · am 1. Dezember: 1/12 = 5,00 |
+| nach Monaten (ab dem Eintrittsdatum) | die Monate vom Eintrittsmonat bis Dezember, der Eintrittsmonat ganz | Eintritt am 20. Jänner: 12/12 = 60,00 · am 15. März: 10/12 = 50,00 · am 1. Dezember: 1/12 = 5,00 |
+| kein Beitrag im Eintrittsjahr (erst ab dem nächsten vollen Jahr) | nichts; der erste Beitrag ist der des nächsten Jahres (seit Paket 17) | Eintritt am 15. März 2027: nichts für 2027, 60,00 für 2028 |
+
+*Nach Monaten* noch einmal erklärt, weil der Name allein wenig sagt: Kasmin zählt die Kalendermonate vom Monat des ersten Tages bis
+Dezember, und der Eintrittsmonat zählt als ganzer Monat. Eintritt am 15. März: März, April, …, Dezember = 10 Monate → 10/12 des
+Jahresbeitrags. Eintritt am 31. März ergibt dieselben 10 Monate, Eintritt am 1. April 9.
 
 Der Anteil ab einem Tag kann auch 0 % sein: *0 % ab 01.10* heißt, wer im letzten Quartal eintritt, zahlt für dieses Jahr nichts.
 Beträge werden auf den Cent gerundet: Ein Jahresbeitrag von 50,00 nach Monaten ab März ist 10/12 × 50,00 = 41,67. Die
 Rechnungszeile nennt den Anteil: *Mitgliedsbeitrag 2027 – Kim Beispiel (50 % ab 1. Juli)* oder *(10 von 12 Monaten)*.
 
-**Monate oder ein Tag?** Nach Monaten ist am gerechtesten und braucht keine Entscheidung über einen Tag; ein Tag (oft „halber
-Beitrag ab 1. Juli“) ist bei der Generalversammlung leichter zu erklären und steht so in vielen Statuten. Beides lässt sich je Art
-wählen.
+**Monate, ein Tag oder nichts?** Nach Monaten ist am gerechtesten und braucht keine Entscheidung über einen Tag; ein Tag (oft
+„halber Beitrag ab 1. Juli“) ist bei der Generalversammlung leichter zu erklären und steht so in vielen Statuten; *kein Beitrag im
+Eintrittsjahr* passt zu Statuten, die ab dem nächsten vollen Jahr verrechnen. Alles lässt sich je Art wählen.
 
 ### Die Beitrittsgebühr
 
-Eine Art kann eine **Beitrittsgebühr** haben: einen Betrag, der beim Eintritt einmal verrechnet wird, **in einer oder in bis zu 20
-Jahresraten**. Die Raten sind gleich groß; Cent, die sich nicht teilen lassen, kommen in die erste Rate:
+Eine Art kann eine **Beitrittsgebühr** haben – mit eigenem Schalter *Beitrittsgebühr verrechnen*, **unabhängig vom
+Mitgliedsbeitrag** (seit Paket 17; auch eine Art ohne Mitgliedsbeitrag kann eine haben). Ihre Felder (Betrag, Raten,
+Zahlungsziel) erscheinen erst, wenn der Schalter an ist; ausgeschaltet ist die Beitrittsgebühr 0. Sie wird beim Eintritt einmal
+verrechnet, **in einer oder in bis zu 20 Raten**; die Raten sind gleich groß, Cent, die sich nicht teilen lassen, kommen in die
+erste Rate.
 
+**Die Rechnung kommt sofort** (seit Paket 17): Die Standard-Automation *Rechnung Beitrittsgebühr* (Auslöser *Neue Mitgliedschaft*,
+Modus *Automatisch*, aktiv) erstellt eine eigene Rechnung über die Beitrittsgebühr, sobald die Mitgliedschaft hinzugefügt wird –
+auf der Personenseite, über REST/MCP oder wenn ein Beitrittsformular bestätigt wird (der Link in der Mail). Bei Raten ist es die
+erste; jede weitere kommt mit der ersten Rechnung über Mitgliedsbeiträge jedes folgenden Jahres:
+
+```text
+Beitrittsgebühr 2.500,00 in 3 Raten, Monatsbeitrag 10,00, erster Tag der Mitgliedschaft: 1. April 2027
+
+  1. Apr 2027  Mitgliedschaft hinzugefügt ──▶ Rechnung „Beitrittsgebühr – Kim Beispiel (Rate 1 von 3)“ 833,34, fällig nach ihrem Zahlungsziel
+  1. Apr 2027  Lauf April      ──▶ Mitgliedsbeitrag April 2027 ........................ 10,00
+  1. Jän 2028  Lauf Jänner     ──▶ Mitgliedsbeitrag Jänner 2028 ....................... 10,00
+                                   Beitrittsgebühr – Kim Beispiel (Rate 2 von 3) ...... 833,33
+  1. Jän 2029  Lauf Jänner     ──▶ Mitgliedsbeitrag Jänner 2029 ....................... 10,00
+                                   Beitrittsgebühr – Kim Beispiel (Rate 3 von 3) ...... 833,33   (bezahlt: 2.500,00)
 ```
-Beitrittsgebühr 2.500,00 in 3 Jahresraten (erster Tag der Mitgliedschaft: 1. April 2027)
 
-  Jahreslauf 2027 ──▶ Mitgliedsbeitrag 2027 ...............  60,00
-                      Beitrittsgebühr (Rate 1 von 3) ...... 833,34
-  Jahreslauf 2028 ──▶ Mitgliedsbeitrag 2028 ...............  60,00
-                      Beitrittsgebühr (Rate 2 von 3) ...... 833,33
-  Jahreslauf 2029 ──▶ Mitgliedsbeitrag 2029 ...............  60,00
-                      Beitrittsgebühr (Rate 3 von 3) ...... 833,33
-  Jahreslauf 2030 ──▶ Mitgliedsbeitrag 2030 ...............  60,00      (Beitrittsgebühr bezahlt: 2.500,00)
-```
-
-- Die Beitrittsgebühr ist eine **eigene Zeile** auf der Rechnung der Mitgliedsbeiträge (Art *Beitrittsgebühr*), gebucht auf das
-  Ertragskonto und die Kostenstelle der Mitgliedsart – wie der Jahresbeitrag. Eine Beitrittsgebühr ohne Jahresbeitrag
-  (Jahresbeitrag 0) geht auch: Die Rechnung hat dann nur die Beitrittsgebühr.
-- **Höchstens eine Rate pro Jahr.** Wurde der Lauf eines Jahres ausgelassen, verrechnet der nächste Lauf die nächste Rate – es geht
-  nichts verloren, es dauert nur ein Jahr länger. Eine stornierte Rechnung (Gutschrift) macht ihre Rate wieder fällig.
+- Die Beitrittsgebühr wird auf das Ertragskonto und die Kostenstelle der Art gebucht – wie der Beitrag –, als Zeile der Art
+  *Beitrittsgebühr*. Eine Art nur mit Beitrittsgebühr (ohne Mitgliedsbeitrag) bekommt eine Rechnung nur mit der Beitrittsgebühr;
+  ihre weiteren Raten kommen mit dem Jahreslauf von Hand.
+- **Höchstens eine Rate pro Jahr.** Wurden die Läufe eines Jahres ausgelassen, verrechnet der nächste Lauf die nächste Rate – es
+  geht nichts verloren, es dauert nur ein Jahr länger. Eine stornierte Rechnung (Gutschrift) macht ihre Rate wieder fällig.
+- **Ausgeschaltet** (*Veranstaltungen → Automationen → Rechnung Beitrittsgebühr*): Die erste Rate kommt mit der ersten Rechnung über
+  Mitgliedsbeiträge, wie vor Paket 17. Per Schaltfläche gestartet, listet die Automation jede Mitgliedschaft, deren erste Rate noch
+  nicht verrechnet ist, und verrechnet sie nach der Bestätigung.
 - **Was eine Mitgliedschaft schuldet, steht beim Hinzufügen fest**: Die Mitgliedschaft übernimmt Beitrittsgebühr und Ratenzahl
   ihrer Art, wie sie an diesem Tag sind. Wird die Art später geändert, ändert das bestehende Mitgliedschaften nicht. Bei
   *Mitgliedschaft hinzufügen* (und in der API) lässt sich der Betrag für diese Mitgliedschaft ändern oder auf 0 setzen, z. B. bei
   einem Wiedereintritt oder einem Ehrenmitglied. Ein [Wechsel der Art](#ein-wechsel-der-art) schuldet keine.
 - **Mitgliedschaften von vor Version 0.34 und importierte Mitgliedschaften schulden keine Beitrittsgebühr** – sie sind früher
-  eingetreten. Eine Art ohne Beitrag (*Mitgliedsbeitrag* aus) verrechnet auch keine Beitrittsgebühr.
-- Wer austritt, bevor alle Raten verrechnet sind, bekommt die restlichen Raten nicht automatisch: Der Lauf eines Jahres verrechnet
-  die Mitgliedschaften, die an mindestens einem Tag dieses Jahres laufen – das Jahr des Austritts bekommt noch seine Rate, die
-  Jahre danach keine. Wenn die Statuten es vorsehen, den Rest mit einer Einzelrechnung verrechnen.
+  eingetreten. Das Update auf Paket 17 setzt die Beitrittsgebühr von Arten ohne Mitgliedsbeitrag auf 0: Sie haben bisher keine
+  verrechnet.
+- Wer austritt, bevor alle Raten verrechnet sind, bekommt die restlichen Raten nicht automatisch: Das Jahr des Austritts bekommt
+  noch seine Rate, die Jahre danach keine. Wenn die Statuten es vorsehen, den Rest mit einer Einzelrechnung verrechnen.
+
+### Zahlungsziel je Art
+
+*Zahlungsziel Mitgliedsbeitrag* und *Zahlungsziel Beitrittsgebühr* (Tage bis zur Fälligkeit, 0–365) stehen je Art und sind aus der
+Einstellung der Rechnungen vorbelegt (*Buchhaltung → Rechnungseinstellungen*, *Zahlungsziel (Tage)*); leer heißt diese
+Einstellung. Erinnerungen und Mahnungen rechnen ab der Fälligkeit ([Rechnungen](invoices.md)). Beispiel: Mitgliedsbeitrag 14 Tage,
+Beitrittsgebühr 30 Tage – Eintritt am 1. April: Die Rechnung der Beitrittsgebühr ist am 1. Mai fällig, der Beitrag für April am
+15. April. Eine Rechnung mit Beiträgen mehrerer Arten (zwei Kinder einer erziehungsberechtigten Person) nimmt das längste dieser
+Zahlungsziele.
+
+### Die Beiträge in der Buchhaltung
+
+Mit Buchhaltung ist ein Beitrag Ertrag der **Buchungsperiode seines Beitragszeitraums**: Eine Rechnung, die vor ihrem Zeitraum
+entsteht und deren Zeitraum in einer späteren Buchungsperiode liegt – der Jänner-Beitrag, am 27. Dezember verrechnet, der
+Jahresbeitrag 2028, im Herbst 2027 verrechnet –, bucht den Ertrag auf *Erhaltene Anzahlungen* und bucht ihn am ersten Tag
+dieser Buchungsperiode auf das Ertragskonto um, wie eine Anzahlung für eine spätere Veranstaltung (siehe
+[Buchhaltung](accounting.md#mitgliedsbeiträge-für-eine-spätere-periode)). Beiträge, deren Zeitraum in derselben Buchungsperiode
+liegt wie die Rechnung, sind sofort Ertrag.
 
 ### Beispiel eines ganzen Jahres
 
-Art *Mitglied*: Jahresbeitrag 40,00, *50 % ab 01.07*, Beitrittsgebühr 30,00 in einer Rate. Der Lauf 2027 im Oktober findet:
+Art *Mitglied*: Jahresbeitrag 40,00, *50 % ab 01.07*, Beitrittsgebühr 30,00 in einer Rate, Jahreslauf von Hand. Der Lauf 2027 im
+Oktober findet:
 
-| Person | Erster Tag | Zeilen der Rechnung 2027 |
+| Person | Erster Tag | Rechnungen |
 |---|---|---|
 | Alex (Mitglied seit 2019) | 2019-03-01 | Mitgliedsbeitrag 2027: 40,00 |
-| Bo (im Frühling eingetreten) | 2027-04-15 | Mitgliedsbeitrag 2027: 40,00 · Beitrittsgebühr: 30,00 |
-| Cleo (im Sommer eingetreten) | 2027-08-01 | Mitgliedsbeitrag 2027 (50 % ab 1. Juli): 20,00 · Beitrittsgebühr: 30,00 |
-| Dana (tritt nächstes Jahr ein) | 2028-01-01 | – (die Mitgliedschaft hat 2027 noch nicht begonnen) |
+| Bo (im Frühling eingetreten) | 2027-04-15 | Beitrittsgebühr 30,00 sofort am 15. April · im Oktober: Mitgliedsbeitrag 2027: 40,00 |
+| Cleo (im Sommer eingetreten) | 2027-08-01 | Beitrittsgebühr 30,00 sofort am 1. August · im Oktober: Mitgliedsbeitrag 2027 (50 % ab 1. Juli): 20,00 |
+| Dana (tritt nächstes Jahr ein) | 2028-01-01 | Beitrittsgebühr sofort beim Hinzufügen der Mitgliedschaft · kein Beitrag für 2027 (die Mitgliedschaft hat 2027 noch nicht begonnen) |
 
-2028 zahlen alle vier 40,00, Dana zusätzlich die Beitrittsgebühr von 30,00.
+2028 zahlen alle vier 40,00.
 
 ### Grenzen
 
-- Die Beiträge eines Jahres zählen **einen Jahresbeitrag je Person**: den der Mitgliedschaft, die unter denen mit Jahresbeitrag
-  zuerst begonnen hat. Wer mitten im Jahr von *Kind* zu *Mitglied* wechselt, zahlt für dieses Jahr den Beitrag der ersten Art und
-  ab dem nächsten Jahr den der neuen. Eine Mitgliedschaft ohne Jahresbeitrag (z. B. *auf Lebenszeit bezahlt*) verdeckt nie den
-  Beitrag einer anderen Art. Eine **Beitrittsgebühr** schuldet jede Mitgliedschaft, die eine hat, auch eine zweite im selben Jahr.
+- Ein Eintritt mitten in einem kürzeren Zeitraum wird nach Monaten ab dem Eintrittsmonat verrechnet; eine Einstellung dafür gibt es
+  (noch) nicht.
+- Ein Wechsel zwischen Intervallen oder Arten mitten im Jahr kann Monate unbezahlt lassen, verrechnet aber nie einen Tag doppelt: Im
+  Beispiel oben zahlt Cleo 7/12 für den Rest des Jahres; hätte die jährliche Mitgliedschaft zuerst begonnen, zahlte die monatliche
+  für dieses Jahr nichts. Wo die Statuten mehr verlangen, den Unterschied mit einer Einzelrechnung verrechnen.
 - Der Beitrag als Rate einer Veranstaltung (*Art: Mitgliedsbeitrag* in den Raten einer Veranstaltung) ist immer der volle
-  Jahresbeitrag; Regel des Eintrittsjahres und Beitrittsgebühr gehören zum Jahreslauf.
+  Jahresbeitrag einer **jährlichen** Art (nur solche werden angeboten); Regel des Eintrittsjahres und Beitrittsgebühr gehören zu
+  den Beitragsläufen.
 - Kasmin beendet Mitgliedschaften nicht von selbst (z. B. nach einem nicht bezahlten Beitrag) – nur ein
   [Wechsel der Art](#ein-wechsel-der-art) beendet die laufende Mitgliedschaft; dafür gibt es *Mitgliedschaft beenden zum …*.
 
@@ -310,8 +446,16 @@ Scopes `people:read` / `people:write`:
   (eine irrtümlich eingetragene Mitgliedschaft).
 - `POST /memberships/end` (`people` = Liste von Personen-IDs, `ends_on`, optional `type`): *Mitgliedschaft beenden zum …*; die
   Antwort zählt `ended`, `later` und `people`.
-- Mitgliedsarten: `joining_fee`, `joining_fee_installments`, `first_year` (`full`, `cutoff`, `monthly`), `first_year_from` (`MM-TT`,
-  z. B. `07-01`) und `first_year_percent` in `GET|POST /membership-types` und `PATCH /membership-types/{type}`.
+- Mitgliedsarten: `joining_fee`, `joining_fee_installments`, `first_year` (`full`, `cutoff`, `monthly`, `none`), `first_year_from`
+  (`MM-TT`, z. B. `07-01`) und `first_year_percent` in `GET|POST /membership-types` und `PATCH /membership-types/{type}`; seit Paket 17
+  `fee_interval` (`month`, `quarter`, `half_year`, `year`), `fee_run` (`manual` – nur jährlich –, `start`, `before`),
+  `fee_run_days`, `fee_due_days` und `joining_fee_due_days` (`null` = Einstellung der Rechnungen). `fee_run` `manual` bei einem
+  kürzeren Intervall antwortet 422 (Feld `fee_run`), `before` ohne Tage 422 (Feld `fee_run_days`). Beispiel:
+  `PATCH /membership-types/Mitglied` mit `{"fee_interval": "quarter", "fee": 30, "fee_run": "before", "fee_run_days": 14,
+  "fee_due_days": 21}` – 30,00 je Quartal, 14 Tage vor jedem Quartal verrechnet, fällig nach 21 Tagen.
+- Automationen (Scope `automations:write`): Die Standard-Automationen *Mitgliedsbeiträge je Zeitraum* (`membership_period_invoices`,
+  Einstellung `send`) und *Rechnung Beitrittsgebühr* (`joining_fee_invoices`, Auslöser `on_membership_added`, Einstellung `send`)
+  werden wie jede andere geändert und gestartet ([Automationen](automations.md)).
 - MCP: `list_memberships`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships`,
   `list_membership_types`, `create_membership_type`, `update_membership_type`.
 

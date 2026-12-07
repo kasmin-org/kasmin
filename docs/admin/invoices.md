@@ -116,11 +116,30 @@ and until how many days before the start. Legal guardians see what applies today
 portal. Administrators cancel in the list of participants and enter a reason. The cancellation fee is charged once, when
 a refundable instalment is refunded.
 
-### Membership fees per year
+### Membership fees per period
 
-*People → Membership types* holds the name (unique) and the yearly fee per type. The automation *Membership fees* creates one invoice
-per paying person (for a child its legal guardian, otherwise the member); fees already invoiced as an instalment of an
-event of the same year are skipped.
+*People → Membership types* holds the name (unique), the fee and its **interval** per type: monthly, quarterly, half-yearly or
+yearly (package 17; types from before are yearly). Every period has an invoice of its own per paying person (for a child its legal
+guardian, otherwise the member); fees already invoiced as an instalment of an event of the same year are skipped, and no day is
+invoiced twice. Two automations make them ([Memberships](memberships.md#membership-types-and-fees)):
+
+| Automation | What | Trigger and mode |
+|---|---|---|
+| *Membership fees* | the yearly fees of a chosen year (setting *Year*), e.g. in January or in autumn as a prepayment | by button · approval |
+| *Membership fees per period* | the periods of the types that invoice by themselves, on the first day of the period or some days before | daily 06:30 · approval (active) |
+| *Joining fee invoice* | the joining fee (its first instalment) at once when somebody joins | new membership · automatic (active) |
+
+**Due date:** the payment term of the type – *Payment term of the membership fee* or *Payment term of the joining fee*, preset
+from *Payment term (days)* above; empty = that setting. Reminders and dunning count from that due date like for every invoice
+(section 5). Example: monthly fee, invoiced on 27 February for March with a payment term of 14 days → due on 13 March; the first
+reminder after it follows the setting *Reminders after … days*.
+
+```text
+ 27 Feb  invoice "Membership fee March 2027"   issued, sent        due 13 Mar (payment term 14 days)
+ 13 Mar  due date
+ 20 Mar  reminder 1 (7 days after)              Payment reminders (approval)
+ 03 Apr  reminder 2 (21 days after)
+```
 
 ## 3. Invoice run
 

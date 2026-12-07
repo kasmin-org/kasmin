@@ -15,7 +15,7 @@ Both put people together, but for different purposes:
 |---|---|---|
 | What it is | a **legal membership** of your organisation | a **set of people** |
 | Examples | *Regular member*, *Supporting member*, *Associate member (event)* | *Team*, *Board*, *Kitchen*, *Children 8–12*, *Members with a member number* |
-| Has | a first and a last day, a **yearly fee** (or a fee per event), a joining fee | members by hand, or by **rules** (age, membership, role, custom field …) |
+| Has | a first and a last day, a **fee** per month, quarter, half year or year (or a fee per event), a joining fee | members by hand, or by **rules** (age, membership, role, custom field …) |
 | A person has | one running membership of a type at a time (memberships of the same type never overlap) – usually just one | **any number** of groups at the same time |
 | Used for | who is a member, the yearly fee invoices, the member number | mailings, rights in the administration, forms and fields for some people only, lists, registration rounds |
 

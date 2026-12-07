@@ -1046,6 +1046,34 @@ Konto zurück. Auf den beiden Systemkonten wird nichts eingegeben – Kasmin fü
   (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` mit `date` und `reason` (`write_off_deferrals`; braucht zusätzlich `approvals:decide`, 0.42); jede Zeile einer
   Buchung hat `real_account`; die Abschlussvorschau hat `deferrals` mit `moved` und `carried`.
 
+### Mitgliedsbeiträge für eine spätere Periode
+
+Seit Paket 17 nennt ein Mitgliedsbeitrag seinen Zeitraum (Monat, Quartal, Halbjahr oder Jahr, siehe
+[Mitgliedschaften](memberships.md#das-beitragsintervall)). Eine Rechnung, die **vor ihrem Zeitraum** entsteht und deren Zeitraum in
+einer **späteren Buchungsperiode** liegt als der Tag der Rechnung, wird genauso abgegrenzt – ohne Veranstaltung: Der Ertrag geht auf
+**Erhaltene Anzahlungen** mit dem ersten Tag des Beitragszeitraums, und Kasmin bucht ihn am **ersten Tag der Buchungsperiode**
+dieses Tages auf das Ertragskonto der Mitgliedsart (und ihre Kostenstelle) um, eine Buchung je Tag, Art *Anzahlung umgebucht*,
+Text *Mitgliedsbeiträge für den Zeitraum ab 01.01.2028 in ihre Buchungsperiode 2028 umgebucht*. Der nächtliche Lauf, *Fehlende
+Belege buchen* und der Abschluss buchen sie um, wie bei Veranstaltungen.
+
+```text
+ Perioden sind Kalenderjahre; Monatsbeitrag 10,00, 5 Tage vor dem Monat verrechnet
+
+ 27.12.2027  Rechnung „Mitgliedsbeitrag Jänner 2028“    Forderungen 10,00 an Erhaltene Anzahlungen 10,00 (→ Mitgliedsbeiträge, ab 01.01.2028)
+ 27.11.2027  Rechnung „Mitgliedsbeitrag Dezember 2027“  Forderungen 10,00 an Mitgliedsbeiträge 10,00   (gleiche Buchungsperiode: sofort Ertrag)
+ 31.12.2027  Abschluss 2027: der Jänner-Beitrag steht in der Bilanz (Erhaltene Anzahlungen 10,00), nicht im Ergebnis 2027
+ 01.01.2028  Kasmin bucht um                            Erhaltene Anzahlungen 10,00 an Mitgliedsbeiträge 10,00
+```
+
+- Nichts wird abgegrenzt, wenn der Beitragszeitraum in der Buchungsperiode der Rechnung liegt – mit Perioden von Oktober bis
+  September ist ein im Dezember verrechneter Jänner-Beitrag sofort Ertrag dieser Periode.
+- Eine **Gutschrift** vor dem Umbuchen wird mit demselben Tag abgegrenzt und hebt die Abgrenzung auf; nach dem Umbuchen nimmt sie den
+  Ertrag in der Periode des Beitrags zurück.
+- Das Umbuchen wartet, solange es die Buchungsperiode des Beitrags nicht gibt (rechtzeitig anlegen); die Beitrittsgebühr und
+  Rechnungen über Mitgliedsbeiträge von vor Paket 17 (ein ganzes Jahr ohne Tage) werden nie abgegrenzt.
+- Die Seite *Anzahlungen* listet nur Veranstaltungen; die abgegrenzten Mitgliedsbeiträge stehen im Saldo von *Erhaltene
+  Anzahlungen* und im Journal.
+
 ## Abschluss
 
 *Buchungsperioden → Abschließen* zeigt zuerst eine Vorschau: je Kostenstelle das Ergebnis, die Umlage und das Ergebnis danach; je Fonds

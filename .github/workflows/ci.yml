@@ -234,15 +234,26 @@ jobs:
         run: |
           # shellcheck disable=SC2016 # the backticks quote SQL names, not a shell command
           php -r '(new PDO("mysql:host=127.0.0.1;port=3306", "root", "root"))->exec("GRANT ALL PRIVILEGES ON `kasmin\\_test\\_%`.* TO `kasmin`@`%`");'
+      # The runner the job got (the speed of the runners differs) and the time of every test (JUnit, artifact
+      # junit-php<version>-<database>): the slowest tests and the spread between runs, docs/development/ci.md.
+      - name: Runner
+        id: runner
+        env: { PHP: "${{ matrix.php }}", DB: "${{ matrix.db }}" }
+        run: |
+          echo "junit=junit-php${PHP}-${DB//:/-}" >> "$GITHUB_OUTPUT"
+          echo "Runner: $(nproc) cores, $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs), $(free -g | awk '/Mem:/ {print $2}') GB" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Run tests
         if: ${{ !(matrix.php == '8.3' && matrix.db == 'mariadb:11') }}
-        run: php artisan test --parallel --processes="$TEST_PROCESSES"
+        run: php artisan test --parallel --processes="$TEST_PROCESSES" --log-junit=junit.xml
       - name: Run tests with coverage
         if: ${{ matrix.php == '8.3' && matrix.db == 'mariadb:11' }}
-        run: php artisan test --parallel --processes="$TEST_PROCESSES" --coverage-clover=coverage/clover.xml
+        run: php artisan test --parallel --processes="$TEST_PROCESSES" --log-junit=junit.xml --coverage-clover=coverage/clover.xml
       - uses: actions/upload-artifact@v7
         if: ${{ matrix.php == '8.3' && matrix.db == 'mariadb:11' }}
         with: { name: coverage, path: coverage/clover.xml }
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: "${{ steps.runner.outputs.junit }}", path: junit.xml, retention-days: 14, if-no-files-found: ignore }
 
   replay:
     name: Replay of two camp years
@@ -281,11 +292,20 @@ jobs:
       # as at every hoster (otherwise the compiled code counts towards the limit); one database file. Each test asserts the
       # peak memory and the time of every operation. See docs/development/ci.md.
       - name: Heavy operations within 128 MB and 30 s
-        run: touch database/webhoster.sqlite && php -d opcache.enable_cli=1 -d memory_limit=128M vendor/bin/phpunit -c phpunit.webhoster.xml
+        run: touch database/webhoster.sqlite && php -d opcache.enable_cli=1 -d memory_limit=128M vendor/bin/phpunit -c phpunit.webhoster.xml --log-junit=junit.xml
         env: { DB_CONNECTION: sqlite, DB_DATABASE: "${{ github.workspace }}/database/webhoster.sqlite" }
       - name: Measured time and memory
         if: ${{ always() }}
         run: cat storage/logs/webhoster-limits.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: junit-webhoster
+          path: |
+            junit.xml
+            storage/logs/webhoster-limits.md
+          retention-days: 14
+          if-no-files-found: ignore
 
   installer:
     name: Installer (bootstrap script + web installer)

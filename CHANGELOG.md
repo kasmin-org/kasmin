@@ -126,6 +126,16 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
   locking the series and the invoice, as *Cancel the rest* does; the credit note of an invoice locks the invoice first.
 - The documentation of package 15 named 0.67 instead of 0.66.
 
+<!-- test review -->
+
+Test review: when the CI runs what, and the jobs that failed now and then (developers and CI only).
+
+### CI and tests (test review)
+
+- The test jobs write the time of every test as JUnit (`--log-junit`, artifact `junit-php<version>-<database>`, 14 days) and
+  name the runner they got (cores, processor) in the summary; the job *Webhoster limits* keeps its JUnit file and measurements
+  as well ([ci.md](docs/development/ci.md)).
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

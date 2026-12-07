@@ -229,7 +229,9 @@ membership type with *Duration*, *Membership fee* and a required income account 
   `X-Forwarded-Host`). Robots that scan the internet call the address of the server with that address as the host – on a
   server reachable past Cloudflare they would have raised the warning *Requests come directly instead of through Cloudflare*
   every night for an installation nobody used. The address of the server itself is also recognised mapped to IPv6
-  (`::ffff:192.0.2.80`) ([hosting.md](docs/admin/hosting.md#does-the-setting-fit-the-checks)).
+  (`::ffff:192.0.2.80`), and Kasmin's own check of its address (user agent `kasmin-self-check`) never counts as direct – at a
+  webhoster it may come back from another address than the one of the server
+  ([hosting.md](docs/admin/hosting.md#does-the-setting-fit-the-checks)).
 - **Membership type: a deleted income account** (only one without bookings can be deleted, in the admin interface or by REST)
   hands the types that used it back to *Membership fees* – the required account is never missing afterwards
   ([memberships.md](docs/admin/memberships.md#membership-types-and-fees)).

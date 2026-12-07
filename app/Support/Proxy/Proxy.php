@@ -53,6 +53,13 @@ final class Proxy
     public const array LOCAL = ['127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '100.64.0.0/10', '0.0.0.0/8',
         '::1/128', '::/128', 'fc00::/7', 'fe80::/10'];
 
+    /**
+     * Review of package 16: the user agent of Kasmin's own requests to its public address (WebProtection). On a webhoster they
+     * may leave through another address than the one of the server and come back directly (its DNS knows its own domains) –
+     * never "directly from outside". Through Cloudflare they count: they show that the address still leads there.
+     */
+    public const string SELF_CHECK = 'kasmin-self-check';
+
     /** At most this many addresses or ranges in the setting. */
     public const int MAX_ADDRESSES = 50;
 
@@ -152,7 +159,7 @@ final class Proxy
         $remote = (string) $request->server->get('REMOTE_ADDR', '');
         // Package 16: decided before the headers are normalised (that removes the X-Forwarded-For of a request past Cloudflare).
         $counted = $type === 'cloudflare' && $config['cloudflare'] !== [] && ! $request->is(...self::NOT_COUNTED);
-        $direct = $counted && self::direct($request, $config['cloudflare'], $env);
+        $direct = $counted && $request->headers->get('User-Agent') !== self::SELF_CHECK && self::direct($request, $config['cloudflare'], $env);
         if ($trusted !== [] && $remote !== '' && IpUtils::checkIp($remote, $trusted)) {
             $this->normalise($request, $type, $config['cloudflare']);
         }
@@ -204,7 +211,13 @@ final class Proxy
      */
     private static function forThisSite(Request $request, bool $behindOwnProxy): bool
     {
-        $own = array_filter(array_map(fn (mixed $url): ?string => self::hostOf((string) $url), [config('app.url'), config('kasmin.app_url')]));
+        $own = [];
+        foreach ([config('app.url'), config('kasmin.app_url')] as $url) {
+            $host = is_string($url) ? self::hostOf($url) : null;
+            if ($host !== null) {
+                $own[] = $host;
+            }
+        }
         $names = [$request->headers->get('Host')];
         if ($behindOwnProxy) {
             $forwarded = explode(',', (string) $request->headers->get('X-Forwarded-Host'));

@@ -830,7 +830,9 @@ next to the compiled settings, touched at most once an hour:
   name the **host of the installation** (of the public address or of `APP_URL`, e.g. `camp.example.org`; behind a proxy of
   `KASMIN_TRUSTED_PROXIES` also its last `X-Forwarded-Host`): robots that scan the internet call every address of a server and
   name that address (`198.51.100.7`) or another name as the host – they would warn an installation that nobody uses every
-  night, although nothing is wrong.
+  night, although nothing is wrong. Kasmin's own check of its address (*Files outside public/*, user agent
+  `kasmin-self-check`) never counts as direct either: at a webhoster it may leave through another address than the one of the
+  server and come back past Cloudflare. Through Cloudflare it does count – it shows that the address still leads there.
 
 **The cron job never counts** – neither through Cloudflare nor directly: calls of `/system/cron`, of the hooks
 (`/system/hooks/…`) and of the second step of the self-update are left out, because a cron service often calls the address of

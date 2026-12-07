@@ -2,6 +2,7 @@
 
 namespace App\Support\System;
 
+use App\Support\Proxy\Proxy;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Http\Client\Response;
@@ -203,7 +204,7 @@ class WebProtection
     {
         $host = self::site((string) parse_url($url, PHP_URL_HOST));
         for ($redirects = 0; ; $redirects++) {
-            $response = Http::connectTimeout(3)->timeout(5)->withoutRedirecting()->withHeaders(['User-Agent' => 'kasmin-self-check'])->get($url);
+            $response = Http::connectTimeout(3)->timeout(5)->withoutRedirecting()->withHeaders(['User-Agent' => Proxy::SELF_CHECK])->get($url);
             $location = trim((string) $response->header('Location'));
             if (! $response->redirect() || $location === '' || $redirects >= 3) {
                 return $response;

@@ -866,7 +866,10 @@ als Uhrzeit einer kleinen Datei neben den kompilierten Einstellungen, höchstens
   `X-Forwarded-For` angehängt hat). Und die Anfrage muss den **Host der Installation** nennen (der öffentlichen Adresse oder von
   `APP_URL`, z. B. `lager.example.org`; hinter einem Proxy aus `KASMIN_TRUSTED_PROXIES` auch dessen letzten `X-Forwarded-Host`):
   Roboter, die das Internet absuchen, rufen jede Adresse eines Servers auf und nennen diese Adresse (`198.51.100.7`) oder einen
-  anderen Namen als Host – sie würden eine Installation, die niemand nutzt, jede Nacht warnen, obwohl nichts falsch ist.
+  anderen Namen als Host – sie würden eine Installation, die niemand nutzt, jede Nacht warnen, obwohl nichts falsch ist. Auch
+  Kasmins eigene Prüfung seiner Adresse (*Dateien außerhalb von public/*, User-Agent `kasmin-self-check`) zählt nie als direkt: Bei
+  einem Webhoster geht sie womöglich über eine andere Adresse als die des Servers hinaus und kommt an Cloudflare vorbei zurück.
+  Über Cloudflare zählt sie – sie zeigt, dass die Adresse noch dorthin führt.
 
 **Der Cronjob zählt nie** – weder über Cloudflare noch direkt: Aufrufe von `/system/cron`, der Hooks (`/system/hooks/…`) und
 des zweiten Schritts der Selbstaktualisierung bleiben außen vor, weil ein Cron-Dienst die Adresse des Servers oft absichtlich an

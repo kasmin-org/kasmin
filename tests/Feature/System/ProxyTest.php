@@ -528,6 +528,10 @@ class ProxyTest extends TestCase
         $from('::ffff:192.0.2.80', 'https://camp.example.org/proxy-probe', ['SERVER_ADDR' => '192.0.2.80']);
         $this->assertFileDoesNotExist($cache.'.direct');
 
+        // Kasmin's own check of its address (WebProtection), back from another address of a webhoster: not directly from outside.
+        $from('192.0.2.81', 'https://camp.example.org/proxy-probe', [], ['User-Agent' => Proxy::SELF_CHECK]);
+        $this->assertFileDoesNotExist($cache.'.direct');
+
         // A browser past Cloudflare names the host of the website (any case, a port, a dot at the end).
         $from('192.0.2.44', 'https://Camp.Example.org.:8443/proxy-probe');
         $this->assertFileExists($cache.'.direct');

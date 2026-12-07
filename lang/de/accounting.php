@@ -28,6 +28,9 @@ return [
     ],
     'reversal_of' => 'Storno von Nr. :number: :text',
     'errors' => [
+        'opening_balance_closed' => 'Die Eröffnungsbilanz lässt sich nur ändern, solange die erste Periode offen ist. Öffnen Sie sie zuerst wieder.',
+        'opening_balance_row' => 'Keine Zeile der Eröffnungsbilanz: :key.',
+        'opening_balance_automatic' => '„:account“ kommt aus den Belegen (offene Posten): Es wird über diese korrigiert, nicht hier.',
         'cost_center_bookings' => 'Die Kostenstelle hat Buchungen: Verschieben Sie sie in eine andere Kostenstelle oder löschen Sie sie (nur bei eingegebenen Buchungen möglich).',
         'confirmation' => 'Der Bestätigungssatz stimmt nicht.',
         'cost_center_documents' => 'Belege, die noch buchen, nennen diese Kostenstelle (:what): Verschieben Sie sie mit den Buchungen auf eine andere Kostenstelle, oder schließen Sie sie zuerst ab.',
@@ -223,6 +226,7 @@ return [
         'outgoing' => '{1} Ein Ausgang des Kontoauszugs ist noch nicht zugeordnet (er ist im Bankstand, auf Ungeklärte Zahlungen).|[2,*] :count Ausgänge des Kontoauszugs sind noch nicht zugeordnet (sie sind im Bankstand, auf Ungeklärte Zahlungen).',
         'outgoing_link' => 'Zahlungsausgänge',
     ],
+    'money_compare_hint' => 'Vergleichen Sie die Stände der Buchhaltung mit dem Kontoauszug: Tragen Sie den Stand laut Kontoauszug ein. Die Stände aller Konten zeigt der Kontenplan.',
     'statement_balance' => 'Stand laut Kontoauszug', 'statement_matches' => 'Stimmt mit den Buchungen überein.', 'statement_difference' => 'Differenz zu den Buchungen: :amount',
     'cost_centers' => [
         'plural' => 'Kostenstellen', 'standard' => 'Standard-Kostenstelle', 'kind' => 'Art',
@@ -393,6 +397,7 @@ return [
     ],
     'settings' => ['page' => 'Buchhaltungseinstellungen'],
     'deferrals' => [
+        'fees_row' => 'Mitgliedsbeiträge ab :date', 'fees_hint' => 'Mitgliedsbeiträge für einen Zeitraum in einer späteren Buchungsperiode: Sie warten auf „Erhaltene Anzahlungen“ und gehen am ersten Tag dieser Periode in das Ergebnis.',
         'page' => 'Anzahlungen', 'title' => 'Anzahlungen für spätere Veranstaltungen',
         'intro' => 'Erträge und Aufwände, die für eine Veranstaltung in einer späteren Periode gebucht werden, warten hier – Aufwände auf „Geleistete Anzahlungen“, Erträge auf „Erhaltene Anzahlungen“ –, damit das Jahr der Zahlung sein Ergebnis behält. Kasmin bucht sie am ersten Tag der Periode der Veranstaltung auf ihr Konto und ihre Kostenstelle um, sobald es diese Periode gibt.',
         'event' => 'Veranstaltung', 'starts' => 'Beginn', 'prepaid' => 'Geleistete Anzahlungen', 'deferred_income' => 'Erhaltene Anzahlungen', 'moves_on' => 'Umgebucht am',

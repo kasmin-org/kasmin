@@ -8,6 +8,7 @@ use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Support\Audit\Audit;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -107,6 +108,7 @@ class Periods
         $period = DB::transaction(function () use ($name, $start, $end, $last, $first, $earliest, $copyBudgets) {
             if ($first !== null && $earliest) {
                 app(Opening::class)->forget(); // the accounting starts earlier: the opening is made anew for the new start
+                self::moveOpeningBalance($first->starts_on, $start); // package 19: the opening balance sheet is that of the start day
             }
             $period = Period::query()->create(['name' => trim($name), 'starts_on' => $start->toDateString(), 'ends_on' => $end->toDateString(), 'status' => 'open']);
             $previous = $last !== null && $start->greaterThan($last->ends_on) ? $last : null;
@@ -156,7 +158,7 @@ class Periods
         // The opening and what Kasmin booked from the start states do not count: they are made anew for the new start.
         $opening = app(Opening::class);
         $orphans = ($before === null && $start->gt($period->starts_on) && JournalEntry::query()->whereDate('date', '>=', $period->starts_on->toDateString())->whereDate('date', '<', $start->toDateString())
-            ->whereNot(fn ($query) => $opening->derived($query))->exists())
+            ->whereNot(fn ($query) => $opening->derived($query))->whereNot(fn ($query) => self::openingBalance($query, $period->starts_on))->exists())
             || ($after === null && $end->lt($period->ends_on) && JournalEntry::query()->whereDate('date', '>', $end->toDateString())->whereDate('date', '<=', $period->ends_on->toDateString())->exists());
         if ($orphans) {
             throw AccountingException::because('period_orphans');
@@ -177,6 +179,7 @@ class Periods
         DB::transaction(function () use ($period, $start, $end, $before, $after, $restart, $opening) {
             if ($restart) {
                 $opening->forget();
+                self::moveOpeningBalance($period->starts_on, $start);
             }
             $old = [$period->starts_on->toDateString(), $period->ends_on->toDateString()];
             // Free the unique dates first, then set them in an order that never overlaps.
@@ -195,6 +198,34 @@ class Periods
         }
 
         return ['moved' => $moved];
+    }
+
+    /**
+     * Package 19: the opening balance sheet – the opening bookings typed in on the start day (OpeningBalance, or by hand), not
+     * those Kasmin makes from the documents (Opening::derived()).
+     *
+     * @param  Builder<JournalEntry>  $query
+     * @return Builder<JournalEntry>
+     */
+    public static function openingBalance(Builder $query, Carbon $start): Builder
+    {
+        return $query->where('kind', 'opening')->whereNull('source_type')->whereDate('date', $start->toDateString());
+    }
+
+    /**
+     * Package 19: when the start of the accounting moves, the opening balance sheet moves with it – it holds what was there on
+     * the first day. The opening bookings typed in on the old start day get the new one (in the audit log).
+     */
+    private static function moveOpeningBalance(Carbon $from, Carbon $to): void
+    {
+        if ($from->isSameDay($to)) {
+            return;
+        }
+        $ids = self::openingBalance(JournalEntry::query(), $from)->lockForUpdate()->pluck('id')->all();
+        if ($ids !== []) {
+            JournalEntry::query()->whereIn('id', $ids)->update(['date' => $to->toDateString(), 'updated_at' => now()]);
+            Audit::record('accounting.opening_balance_moved', null, null, ['bookings' => $ids, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
+        }
     }
 
     /**

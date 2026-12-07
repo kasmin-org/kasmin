@@ -28,6 +28,9 @@ return [
     ],
     'reversal_of' => 'Reversal of no. :number: :text',
     'errors' => [
+        'opening_balance_closed' => 'The opening balance sheet can be changed only while the first period is open. Reopen it first.',
+        'opening_balance_row' => 'Not a line of the opening balance sheet: :key.',
+        'opening_balance_automatic' => '“:account” comes from the documents (open items): it is corrected through them, not here.',
         'cost_center_bookings' => 'The cost centre has bookings: move them to another cost centre, or delete them (only possible for typed-in bookings).',
         'confirmation' => 'The confirmation sentence does not match.',
         'cost_center_documents' => 'Documents that still book name this cost centre (:what): move them to another cost centre with the bookings, or finish them first.',
@@ -223,6 +226,7 @@ return [
         'outgoing' => '{1} One outgoing payment of the statement is not matched yet (it is in the bank balance, on Unclear payments).|[2,*] :count outgoing payments of the statement are not matched yet (they are in the bank balance, on Unclear payments).',
         'outgoing_link' => 'Outgoing payments',
     ],
+    'money_compare_hint' => 'Compare the balances of the bookings with the bank statement: type in the balance of the statement. The balances of all accounts are in the chart of accounts.',
     'statement_balance' => 'Balance on the bank statement', 'statement_matches' => 'Matches the bookings.', 'statement_difference' => 'Difference to the bookings: :amount',
     'cost_centers' => [
         'plural' => 'Cost centres', 'standard' => 'Standard cost centre', 'kind' => 'Kind',
@@ -393,6 +397,7 @@ return [
     ],
     'settings' => ['page' => 'Accounting settings'],
     'deferrals' => [
+        'fees_row' => 'Membership fees from :date', 'fees_hint' => 'Membership fees for a period in a later accounting period: they wait on “Deferred income” and are moved into the result on the first day of that period.',
         'page' => 'Deposits', 'title' => 'Deposits for later events',
         'intro' => 'Income and expenses booked for an event in a later period wait here – expenses on “Prepaid expenses”, income on “Deferred income” – so that the year of the payment keeps its result. Kasmin moves them to their account and cost centre on the first day of the period of the event, as soon as that period exists.',
         'event' => 'Event', 'starts' => 'Starts', 'prepaid' => 'Prepaid expenses', 'deferred_income' => 'Deferred income', 'moves_on' => 'Moved on',

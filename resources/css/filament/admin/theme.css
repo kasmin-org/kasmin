@@ -126,3 +126,28 @@
     padding: 0.45rem 0.6rem;
     opacity: 0.7;
 }
+
+/*
+ * Package 19b: "Print" on a list (e.g. the bookings) prints the table as shown – without the menu, the top bar, the buttons, the
+ * tabs and the search and filter bar; the open lists of several accounts stay open.
+ */
+@media print {
+    .fi-sidebar,
+    .fi-topbar,
+    .fi-header-actions-ctn,
+    .fi-page-header-main-ctn .fi-ac,
+    [data-finance-tabs],
+    [data-guide-button],
+    .fi-ta-header-toolbar,
+    .fi-ta-actions,
+    .fi-pagination {
+        display: none !important;
+    }
+
+    .fi-main-ctn,
+    .fi-main {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: none !important;
+    }
+}

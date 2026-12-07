@@ -7,9 +7,12 @@ use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Filament\Support\AccountingFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\BookingDate;
+use App\Filament\Support\BookingLinks;
+use App\Filament\Support\ExportableColumn;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
+use App\Models\Advance;
 use App\Models\CostCenter;
 use App\Models\Fund;
 use App\Models\JournalEntry;
@@ -17,10 +20,13 @@ use App\Models\JournalLine;
 use App\Models\Organisation;
 use App\Models\Period;
 use App\Models\Person;
+use App\Models\SupplierPayment;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\ActivePeriod;
 use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
+use App\Support\Accounting\Origins;
 use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -32,17 +38,22 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Text;
+use Filament\Support\Enums\IconSize;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\HtmlString;
 
 /**
  * The journal (E1): every booking with its lines. Typed-in bookings have any number of lines (split bookings);
- * bookings are never changed, only reversed.
+ * bookings are never changed, only reversed. Package 19b: the central list of the accounting – debit and credit per booking, the
+ * origin as a symbol that opens the document, the booking period of the menu as its filter; "Record a booking" offers every
+ * kind of booking at one place.
  */
 class JournalEntryResource extends Resource
 {
@@ -130,37 +141,106 @@ class JournalEntryResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('number', 'desc')->modifyQueryUsing(fn (Builder $query) => $query->with('lines.account'))->columns([
-            TextColumn::make('number')->label(__('accounting.number_short'))->sortable(),
-            TextColumn::make('date')->label(__('accounting.date'))->date()->sortable(),
-            TextColumn::make('text')->label(__('accounting.text'))->searchable()->wrap()
-                ->description(fn (JournalEntry $record) => $record->lines->map(fn (JournalLine $l) => ($l->debit_cents > 0 ? '' : '  ← ').$l->account?->name)->implode(' · ')),
-            TextColumn::make('kind')->label(__('accounting.kind'))->badge()->formatStateUsing(fn (string $state) => __('accounting.kinds.'.$state)),
-            TextColumn::make('total')->label(__('accounting.amount'))->alignEnd()->state(fn (JournalEntry $record) => Money::format($record->totalCents())),
-        ])->filters([
-            SelectFilter::make('kind')->label(__('accounting.kind'))->options(__('accounting.kinds')),
-            SelectFilter::make('for_event')->label(__('accounting.event'))->options(fn () => AccountingFields::bookedEvents())->searchable()
-                ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('event_id', (int) $data['value'])) : $query),
-            SelectFilter::make('in_period')->searchable()->label(__('accounting.period'))->options(fn () => Period::query()->latest('starts_on')->pluck('name', 'id')->all())
-                ->query(fn (Builder $query, array $data) => ($p = Period::query()->whereKey((int) ($data['value'] ?? 0))->first()) !== null ? $query->whereBetween('date', [$p->starts_on->toDateString(), $p->ends_on->toDateString()]) : $query),
-            SelectFilter::make('on_account')->searchable()->label(__('accounting.account'))->options(fn () => Account::query()->orderBy('sort')->pluck('name', 'id')->all())
-                ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('account_id', $data['value'])) : $query),
-        ])->recordActions([
-            Action::make('lines')->label(__('accounting.show'))->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)
-                ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.organisation', 'lines.event', 'lines.deferredAccount'),
-                    'by' => Person::query()->find($record->created_by_id)])->render())),
-            // Auditors too: the receipt belongs to the booking (the view is logged).
-            Action::make('receipt')->label(__('statements.receipt.show'))->icon('heroicon-o-paper-clip')->color('gray')
-                ->visible(fn (JournalEntry $record) => $record->receipt_path !== null)
-                ->url(fn (JournalEntry $record) => route('admin.journal-entries.receipt', $record->id))->openUrlInNewTab(),
-            Action::make('reverse')->label(__('accounting.reverse'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
-                ->modalDescription(__('accounting.reverse_hint'))->modalSubmitActionLabel(__('accounting.reverse'))
-                ->visible(fn (JournalEntry $record) => self::canCreate() && Journal::reversible($record))
-                // The day of the booking while its period is open, else today.
-                ->fillForm(fn (JournalEntry $record) => ['date' => (Period::of($record->date)?->isClosed() === false ? $record->date : LocalTime::today())->toDateString()])
-                ->schema([BookingDate::make('date', __('accounting.date'))->required()])
-                ->action(fn (JournalEntry $record, array $data) => CostCenterResource::attempt(fn () => app(Journal::class)->reverse($record, null, $data['date'] ?? null))),
-        ]);
+        // Package 19b: the central list of the bookings – who booked what on which accounts, where it comes from, with links to the
+        // ledgers and the documents; columns to choose, search, sort, export and print.
+        return $table->defaultSort('number', 'desc')
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['lines.account', 'acquiredAsset'])
+                ->with(['source' => fn (Relation $source) => $source instanceof MorphTo ? $source->morphWith([Advance::class => ['person'], SupplierPayment::class => ['invoice']]) : $source])
+                ->withSum('lines as total_cents', 'debit_cents'))
+            ->recordAction('lines')
+            ->columns([
+                ExportableColumn::make('origin')->label(__('bookings.origin'))->state(fn (JournalEntry $record) => Origins::of($record))->html()
+                    ->formatStateUsing(fn (string $state) => new HtmlString(\Filament\Support\generate_icon_html(Origins::ICONS[$state] ?? 'heroicon-o-question-mark-circle', size: IconSize::Medium)?->toHtml()
+                        .'<span class="sr-only">'.e(Origins::label($state)).'</span>'))
+                    ->url(fn (JournalEntry $record) => BookingLinks::document($record)['url'] ?? null)
+                    ->tooltip(fn (JournalEntry $record) => BookingLinks::document($record)['label'] ?? Origins::label(Origins::of($record)))
+                    ->exportUsing(fn (JournalEntry $record) => Origins::label(Origins::of($record)))->toggleable(),
+                TextColumn::make('number')->label(__('accounting.number_short'))->sortable()->toggleable(),
+                TextColumn::make('date')->label(__('accounting.date'))->date()->sortable()->toggleable(),
+                TextColumn::make('text')->label(__('accounting.text'))->wrap()
+                    ->searchable(query: fn (Builder $query, string $search) => self::search($query, $search)),
+                TextColumn::make('receipt')->label(__('accounting.receipt'))->placeholder('–')->sortable()->toggleable(),
+                TextColumn::make('total_cents')->label(__('bookings.amount'))->alignEnd()->sortable()->toggleable()
+                    ->formatStateUsing(fn ($state) => Money::format(is_numeric($state) ? (int) $state : 0)),
+                self::sideColumn('debit'),
+                self::sideColumn('credit'),
+                TextColumn::make('kind')->label(__('accounting.kind'))->badge()->formatStateUsing(fn (string $state) => __('accounting.kinds.'.$state))
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])->filters([
+                // The booking period chosen at the top of the menu (ActivePeriod); a booking of another period is still found by its link.
+                SelectFilter::make('in_period')->searchable()->label(__('accounting.period'))->options(fn () => Period::query()->latest('starts_on')->pluck('name', 'id')->all())
+                    ->default(fn () => ActivePeriod::get()?->id)->excludeWhenResolvingRecord()
+                    ->query(fn (Builder $query, array $data) => ($p = Period::query()->whereKey((int) ($data['value'] ?? 0))->first()) !== null ? $query->whereBetween('date', [$p->starts_on->toDateString(), $p->ends_on->toDateString()]) : $query),
+                SelectFilter::make('origin')->label(__('bookings.origin'))->options(fn () => Origins::options())
+                    ->query(fn (Builder $query, array $data) => is_string($data['value'] ?? null) && $data['value'] !== '' ? Origins::filter($query, $data['value']) : $query),
+                SelectFilter::make('kind')->label(__('accounting.kind'))->options(__('accounting.kinds')),
+                SelectFilter::make('for_event')->label(__('accounting.event'))->options(fn () => AccountingFields::bookedEvents())->searchable()
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('event_id', (int) $data['value'])) : $query),
+                SelectFilter::make('on_account')->searchable()->label(__('accounting.account'))->options(fn () => Account::query()->orderBy('sort')->pluck('name', 'id')->all())
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('account_id', $data['value'])) : $query),
+            ])->recordActions([
+                Action::make('lines')->label(__('accounting.show'))->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)
+                    ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.organisation', 'lines.event', 'lines.deferredAccount'),
+                        'by' => Person::query()->find($record->created_by_id)])->render())),
+                // Auditors too: the receipt belongs to the booking (the view is logged).
+                Action::make('receipt')->label(__('statements.receipt.show'))->icon('heroicon-o-paper-clip')->color('gray')
+                    ->visible(fn (JournalEntry $record) => $record->receipt_path !== null)
+                    ->url(fn (JournalEntry $record) => route('admin.journal-entries.receipt', $record->id))->openUrlInNewTab(),
+                Action::make('reverse')->label(__('accounting.reverse'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
+                    ->modalDescription(__('accounting.reverse_hint'))->modalSubmitActionLabel(__('accounting.reverse'))
+                    ->visible(fn (JournalEntry $record) => self::canCreate() && Journal::reversible($record))
+                    // The day of the booking while its period is open, else today.
+                    ->fillForm(fn (JournalEntry $record) => ['date' => (Period::of($record->date)?->isClosed() === false ? $record->date : LocalTime::today())->toDateString()])
+                    ->schema([BookingDate::make('date', __('accounting.date'))->required()])
+                    ->action(fn (JournalEntry $record, array $data) => CostCenterResource::attempt(fn () => app(Journal::class)->reverse($record, null, $data['date'] ?? null))),
+            ]);
+    }
+
+    /**
+     * The accounts on one side of a booking (package 19b): one account as a link to its ledger; several as "several (3)", unfolded
+     * with a click into the accounts with their amounts. The export has the names, separated by commas.
+     */
+    private static function sideColumn(string $side): ExportableColumn
+    {
+        $cents = fn (JournalLine $l): int => $side === 'debit' ? $l->debit_cents : $l->credit_cents;
+        $lines = fn (JournalEntry $record) => $record->lines->filter(fn (JournalLine $l) => $cents($l) > 0)->values();
+
+        // Not a click on the row (its details): the links and the list to unfold are the content of the cell.
+        return ExportableColumn::make($side.'_accounts')->label(__('bookings.'.$side.'_accounts'))->html()->toggleable()->disabledClick()
+            ->state(fn (JournalEntry $record) => $lines($record)->count())
+            ->formatStateUsing(function (JournalEntry $record) use ($lines, $cents) {
+                $link = fn (JournalLine $l) => $l->account !== null && ($url = BookingLinks::ledger($l->account, $record->date)) !== null
+                    ? '<a href="'.e($url).'" class="underline decoration-gray-400 underline-offset-2 hover:decoration-current" title="'.e(__('bookings.ledger_of', ['account' => $l->account->label()])).'">'.e($l->account->label()).'</a>'
+                    : e($l->account?->label() ?? '–');
+                $mine = $lines($record);
+                $only = $mine->count() === 1 ? $mine->first() : null;
+                if ($only !== null) {
+                    return new HtmlString($link($only));
+                }
+                $items = $mine->map(fn (JournalLine $l) => '<li class="flex justify-between gap-3"><span>'.$link($l).'</span><span class="whitespace-nowrap tabular-nums">'
+                    .e(Money::format($cents($l))).'</span></li>')->implode('');
+
+                return new HtmlString('<details data-several><summary class="cursor-pointer" title="'.e(__('bookings.several_hint')).'">'
+                    .e(__('bookings.several', ['count' => $mine->count()])).'</summary><ul class="mt-1 space-y-0.5">'.$items.'</ul></details>');
+            })
+            ->exportUsing(fn (JournalEntry $record) => $lines($record)->map(fn (JournalLine $l) => $l->account?->label())->filter()->unique()->implode(', '));
+    }
+
+    /**
+     * The search of the list: in the text, the receipt number, the number of the booking, the texts of its lines and the names (and
+     * numbers) of its accounts.
+     *
+     * @param  Builder<JournalEntry>  $query
+     * @return Builder<JournalEntry>
+     */
+    private static function search(Builder $query, string $search): Builder
+    {
+        $like = '%'.$search.'%';
+
+        return $query->where(fn (Builder $q) => $q->where('text', 'like', $like)->orWhere('receipt', 'like', $like)
+            ->when(ctype_digit($search), fn (Builder $n) => $n->orWhere('number', (int) $search))
+            ->orWhereHas('lines', fn (Builder $l) => $l->where('text', 'like', $like)
+                ->orWhereHas('account', fn (Builder $a) => $a->where('name', 'like', $like)->orWhere('number', 'like', $like))));
     }
 
     public static function getPages(): array

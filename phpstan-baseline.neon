@@ -511,56 +511,20 @@ parameters:
 			path: app/Filament/Resources/Advances/AdvanceResource.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 6
+			count: 4
 			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
-			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\Advances\\Pages\\ManageAdvances\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
 
 		-
 			message: '#^Parameter \#5 \$purpose of method App\\Support\\Accounting\\Advances\:\:handOut\(\) expects string\|null, mixed given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
 
@@ -643,54 +607,6 @@ parameters:
 			path: app/Filament/Resources/AuditEvents/AuditEventResource.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/AuditEvents/Pages/ListAuditEvents.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/AuditEvents/Pages/ListAuditEvents.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/AuditEvents/Pages/ListAuditEvents.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\AuditEvents\\Pages\\ListAuditEvents\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/AuditEvents/Pages/ListAuditEvents.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/AuditEvents/Pages/ListAuditEvents.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/AuditEvents/Pages/ListAuditEvents.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/AuditEvents/Pages/ListAuditEvents.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/AuditEvents/Pages/ListAuditEvents.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -767,54 +683,6 @@ parameters:
 			identifier: method.childReturnType
 			count: 1
 			path: app/Filament/Resources/BadAddresses/BadAddressResource.php
-
-		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/Consents/Pages/ListConsents.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/Consents/Pages/ListConsents.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/Consents/Pages/ListConsents.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\Consents\\Pages\\ListConsents\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/Consents/Pages/ListConsents.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/Consents/Pages/ListConsents.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Consents/Pages/ListConsents.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Consents/Pages/ListConsents.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Consents/Pages/ListConsents.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -955,51 +823,15 @@ parameters:
 			path: app/Filament/Resources/Events/Pages/EventRecurrencePage.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/Events/Pages/ListEvents.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 3
+			count: 1
 			path: app/Filament/Resources/Events/Pages/ListEvents.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 5
-			path: app/Filament/Resources/Events/Pages/ListEvents.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\Events\\Pages\\ListEvents\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/Events/Pages/ListEvents.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/Events/Pages/ListEvents.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Events/Pages/ListEvents.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Events/Pages/ListEvents.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
+			count: 2
 			path: app/Filament/Resources/Events/Pages/ListEvents.php
 
 		-
@@ -1207,33 +1039,15 @@ parameters:
 			path: app/Filament/Resources/ExpenseClaims/ExpenseClaimResource.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 7
+			count: 5
 			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 6
-			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\ExpenseClaims\\Pages\\ManageExpenseClaims\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
+			count: 3
 			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
 
 		-
@@ -1243,26 +1057,8 @@ parameters:
 			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
 
 		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
-
-		-
 			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, array\{date\: string, amount_cents\: int\|null, purpose\: mixed, account_id\: mixed, event_id\: mixed, cost_center_id\: mixed, advance_id\: mixed, waived\: bool, \.\.\.\} given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
 
@@ -1291,56 +1087,14 @@ parameters:
 			path: app/Filament/Resources/FixedAssets/FixedAssetResource.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/FixedAssets/Pages/ManageFixedAssets.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/FixedAssets/Pages/ManageFixedAssets.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
-			path: app/Filament/Resources/FixedAssets/Pages/ManageFixedAssets.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\FixedAssets\\Pages\\ManageFixedAssets\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/FixedAssets/Pages/ManageFixedAssets.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
 			count: 1
 			path: app/Filament/Resources/FixedAssets/Pages/ManageFixedAssets.php
 
 		-
 			message: '#^Parameter \#1 \$data of static method App\\Filament\\Resources\\FixedAssets\\FixedAssetResource\:\:values\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/FixedAssets/Pages/ManageFixedAssets.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/FixedAssets/Pages/ManageFixedAssets.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/FixedAssets/Pages/ManageFixedAssets.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: app/Filament/Resources/FixedAssets/Pages/ManageFixedAssets.php
 
@@ -1433,54 +1187,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/Funds/FundResource.php
-
-		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/Groups/Pages/ListGroups.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/Groups/Pages/ListGroups.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/Groups/Pages/ListGroups.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\Groups\\Pages\\ListGroups\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/Groups/Pages/ListGroups.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/Groups/Pages/ListGroups.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Groups/Pages/ListGroups.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Groups/Pages/ListGroups.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Groups/Pages/ListGroups.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -1609,32 +1315,14 @@ parameters:
 			path: app/Filament/Resources/Invoices/InvoiceResource.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 13
+			count: 11
 			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
-			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\Invoices\\Pages\\ListInvoices\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
 			count: 1
 			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
 
@@ -1647,24 +1335,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$data of static method App\\Filament\\Resources\\Organisations\\OrganisationResource\:\:values\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: app/Filament/Resources/Invoices/Pages/ListInvoices.php
 
@@ -1969,54 +1639,6 @@ parameters:
 			path: app/Filament/Resources/MailTemplates/TemplateInserts.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/Mailings/Pages/ListMailings.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/Mailings/Pages/ListMailings.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/Mailings/Pages/ListMailings.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\Mailings\\Pages\\ListMailings\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/Mailings/Pages/ListMailings.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/Mailings/Pages/ListMailings.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Mailings/Pages/ListMailings.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Mailings/Pages/ListMailings.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Mailings/Pages/ListMailings.php
-
-		-
 			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
 			identifier: arrayFilter.strict
 			count: 1
@@ -2095,54 +1717,6 @@ parameters:
 			path: app/Filament/Resources/MembershipTypes/MembershipTypeResource.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/MembershipTypes/Pages/ManageMembershipTypes.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/MembershipTypes/Pages/ManageMembershipTypes.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/MembershipTypes/Pages/ManageMembershipTypes.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\MembershipTypes\\Pages\\ManageMembershipTypes\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/MembershipTypes/Pages/ManageMembershipTypes.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/MembershipTypes/Pages/ManageMembershipTypes.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/MembershipTypes/Pages/ManageMembershipTypes.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/MembershipTypes/Pages/ManageMembershipTypes.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/MembershipTypes/Pages/ManageMembershipTypes.php
-
-		-
 			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
 			identifier: arrayFilter.strict
 			count: 1
@@ -2167,56 +1741,8 @@ parameters:
 			path: app/Filament/Resources/Organisations/OrganisationResource.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/Organisations/Pages/ManageOrganisations.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/Organisations/Pages/ManageOrganisations.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/Organisations/Pages/ManageOrganisations.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\Organisations\\Pages\\ManageOrganisations\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/Organisations/Pages/ManageOrganisations.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/Organisations/Pages/ManageOrganisations.php
-
-		-
 			message: '#^Parameter \#1 \$data of static method App\\Filament\\Resources\\Organisations\\OrganisationResource\:\:values\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Organisations/Pages/ManageOrganisations.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Organisations/Pages/ManageOrganisations.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Organisations/Pages/ManageOrganisations.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: app/Filament/Resources/Organisations/Pages/ManageOrganisations.php
 
@@ -2225,54 +1751,6 @@ parameters:
 			identifier: binaryOp.invalid
 			count: 1
 			path: app/Filament/Resources/OutgoingMails/OutgoingMailResource.php
-
-		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/OutgoingMails/Pages/ListOutgoingMails.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/OutgoingMails/Pages/ListOutgoingMails.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/OutgoingMails/Pages/ListOutgoingMails.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\OutgoingMails\\Pages\\ListOutgoingMails\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/OutgoingMails/Pages/ListOutgoingMails.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/OutgoingMails/Pages/ListOutgoingMails.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/OutgoingMails/Pages/ListOutgoingMails.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/OutgoingMails/Pages/ListOutgoingMails.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/OutgoingMails/Pages/ListOutgoingMails.php
 
 		-
 			message: '#^Binary operation "\." between ''admin\.mail\.kinds\.'' and mixed results in an error\.$#'
@@ -2321,102 +1799,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/OutgoingPayments/OutgoingPaymentResource.php
-
-		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/OutgoingPayments/Pages/ManageOutgoingPayments.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/OutgoingPayments/Pages/ManageOutgoingPayments.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/OutgoingPayments/Pages/ManageOutgoingPayments.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\OutgoingPayments\\Pages\\ManageOutgoingPayments\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/OutgoingPayments/Pages/ManageOutgoingPayments.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/OutgoingPayments/Pages/ManageOutgoingPayments.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/OutgoingPayments/Pages/ManageOutgoingPayments.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/OutgoingPayments/Pages/ManageOutgoingPayments.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/OutgoingPayments/Pages/ManageOutgoingPayments.php
-
-		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/Payments/Pages/ListPayments.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/Payments/Pages/ListPayments.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/Payments/Pages/ListPayments.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\Payments\\Pages\\ListPayments\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/Payments/Pages/ListPayments.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/Payments/Pages/ListPayments.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Payments/Pages/ListPayments.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Payments/Pages/ListPayments.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Payments/Pages/ListPayments.php
 
 		-
 			message: '#^Cannot access offset ''amount'' on mixed\.$#'
@@ -2471,54 +1853,6 @@ parameters:
 			identifier: callable.nonCallable
 			count: 1
 			path: app/Filament/Resources/Payments/PaymentResource.php
-
-		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/People/Pages/ListPeople.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/People/Pages/ListPeople.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/People/Pages/ListPeople.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\People\\Pages\\ListPeople\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/People/Pages/ListPeople.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/People/Pages/ListPeople.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/People/Pages/ListPeople.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/People/Pages/ListPeople.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/People/Pages/ListPeople.php
 
 		-
 			message: '#^Return type \(Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\Person\>\) of method App\\Filament\\Resources\\People\\PersonResource\:\:getEloquentQuery\(\) should be compatible with return type \(Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\) of method Filament\\Resources\\Resource\<Illuminate\\Database\\Eloquent\\Model,Filament\\Resources\\ResourceConfiguration\>\:\:getEloquentQuery\(\)$#'
@@ -2965,54 +2299,6 @@ parameters:
 			path: app/Filament/Resources/PublicSubmissions/PublicSubmissionResource.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/Refunds/Pages/ListRefunds.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Resources/Refunds/Pages/ListRefunds.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/Refunds/Pages/ListRefunds.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\Refunds\\Pages\\ListRefunds\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/Refunds/Pages/ListRefunds.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/Refunds/Pages/ListRefunds.php
-
-		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Refunds/Pages/ListRefunds.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Refunds/Pages/ListRefunds.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/Refunds/Pages/ListRefunds.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -3031,33 +2317,15 @@ parameters:
 			path: app/Filament/Resources/Roles/RoleResource.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/SupplierInvoices/Pages/ManageSupplierInvoices.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 5
+			count: 3
 			path: app/Filament/Resources/SupplierInvoices/Pages/ManageSupplierInvoices.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 6
-			path: app/Filament/Resources/SupplierInvoices/Pages/ManageSupplierInvoices.php
-
-		-
-			message: '#^Method App\\Filament\\Resources\\SupplierInvoices\\Pages\\ManageSupplierInvoices\:\:deletableViews\(\) should return array\<int, string\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/SupplierInvoices/Pages/ManageSupplierInvoices.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
+			count: 3
 			path: app/Filament/Resources/SupplierInvoices/Pages/ManageSupplierInvoices.php
 
 		-
@@ -3067,26 +2335,8 @@ parameters:
 			path: app/Filament/Resources/SupplierInvoices/Pages/ManageSupplierInvoices.php
 
 		-
-			message: '#^Parameter \#1 \$state of method Filament\\Schemas\\Schema\:\:fill\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/SupplierInvoices/Pages/ManageSupplierInvoices.php
-
-		-
 			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\SupplierInvoices\:\:enter\(\) expects array\{number\?\: string\|null, issued_on\: DateTimeInterface\|string, due_on\?\: DateTimeInterface\|string\|null, amount_cents\?\: int\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, event_id\?\: int\|string\|null, text\?\: string\|null, \.\.\.\}, array\{number\: string, issued_on\: string, due_on\: mixed, amount_cents\: int, account_id\: mixed, cost_center_id\: mixed, event_id\: mixed, text\: string, \.\.\.\} given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/SupplierInvoices/Pages/ManageSupplierInvoices.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableDeferredFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Resources/SupplierInvoices/Pages/ManageSupplierInvoices.php
-
-		-
-			message: '#^Property Filament\\Resources\\Pages\\ListRecords\:\:\$tableFilters \(array\<string, mixed\>\|null\) does not accept array\<mixed, mixed\>\|null\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: app/Filament/Resources/SupplierInvoices/Pages/ManageSupplierInvoices.php
 

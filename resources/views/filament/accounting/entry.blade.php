@@ -1,6 +1,9 @@
 @php($money = fn (int $c) => \App\Support\Accounting\Money::format($c))
 <div class="space-y-3 text-sm" data-entry>
     <p><strong>{{ __('accounting.number_short') }} {{ $entry->number }}</strong> · {{ $entry->date->isoFormat('L') }} · {{ $entry->text }}@if ($entry->receipt) · {{ __('accounting.receipt') }}: {{ $entry->receipt }}@endif</p>
+    {{-- Package 19b: where the booking comes from, with a link to the document. --}}
+    @php($document = \App\Filament\Support\BookingLinks::document($entry))
+    <p data-origin>{{ __('bookings.origin') }}: {{ \App\Support\Accounting\Origins::label(\App\Support\Accounting\Origins::of($entry)) }}@if ($document) · <a class="underline" href="{{ $document['url'] }}">{{ $document['label'] }}</a>@endif</p>
     @php($created = $entry->getAttribute('created_at'))
     @if ($created)<p class="text-gray-500">{{ ($by ?? null) ? __('statements.receipt.booked_by', ['date' => $created->isoFormat('LLL'), 'name' => $by->fullName()]) : __('statements.receipt.booked_on', ['date' => $created->isoFormat('LLL')]) }}@if ($entry->receipt_path) · <a class="underline" href="{{ route('admin.journal-entries.receipt', $entry->id) }}" target="_blank" rel="noopener">{{ __('statements.receipt.show') }}</a>@endif</p>@endif
     @if ($entry->receipt_deleted_at)<p class="text-gray-500" data-receipt-deleted>{{ __('accounting.retention.deleted', ['date' => $entry->receipt_deleted_at->isoFormat('L')]) }}</p>@endif

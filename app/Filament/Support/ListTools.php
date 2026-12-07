@@ -47,11 +47,14 @@ trait ListTools
                         TextInput::make('name')->label(__('lists.name'))->required()->maxLength(80),
                         Toggle::make('shared')->label(__('lists.share_view')),
                     ])
-                    ->action(fn (array $data) => $this->saveView((string) $data['name'], (bool) ($data['shared'] ?? false))),
+                    ->action(fn (array $data) => $this->saveView(is_scalar($data['name'] ?? null) ? (string) $data['name'] : '', (bool) ($data['shared'] ?? false))),
                 Action::make('delete_view')->label(__('lists.delete_view'))->icon('heroicon-o-trash')->color('danger')
                     ->visible(fn () => $this->deletableViews() !== [])
                     ->schema([Select::make('view')->label(__('lists.view'))->options(fn () => $this->deletableViews())->required()])
-                    ->action(fn (array $data) => SavedView::query()->whereKey(array_key_exists((int) $data['view'], $this->deletableViews()) ? (int) $data['view'] : 0)->delete()),
+                    ->action(function (array $data) {
+                        $id = is_numeric($data['view'] ?? null) ? (int) $data['view'] : 0;
+                        SavedView::query()->whereKey(array_key_exists($id, $this->deletableViews()) ? $id : 0)->delete();
+                    }),
             ])->label(__('lists.views'))->icon('heroicon-o-bookmark')->color('gray')->button(),
             ActionGroup::make(array_map(
                 fn (string $format) => Action::make('export_'.$format)->label(strtoupper($format))->action(fn () => $this->exportTable($format)),
@@ -84,7 +87,14 @@ trait ListTools
         $person = $this->viewUser();
         $admin = $person->isAdministrator();
 
-        return SavedView::visibleTo($person, $this->viewPage())->get()->filter(fn (SavedView $v) => $v->person_id === $person->id || $admin)->pluck('name', 'id')->all();
+        $views = [];
+        foreach (SavedView::visibleTo($person, $this->viewPage())->get() as $view) {
+            if ($view->person_id === $person->id || $admin) {
+                $views[$view->id] = $view->name;
+            }
+        }
+
+        return $views;
     }
 
     private function saveView(string $name, bool $shared): void
@@ -107,14 +117,22 @@ trait ListTools
             return;
         }
         $state = $view->state;
-        $this->tableFilters = is_array($state['filters'] ?? null) ? $state['filters'] : null;
-        $this->tableDeferredFilters = $this->tableFilters;
-        $this->getTableFiltersForm()->fill($this->tableFilters);
+        $filters = null;
+        if (is_array($state['filters'] ?? null)) {
+            $filters = [];
+            foreach ($state['filters'] as $key => $value) {
+                $filters[(string) $key] = $value;
+            }
+        }
+        $this->tableFilters = $filters;
+        $this->tableDeferredFilters = $filters;
+        $this->getTableFiltersForm()->fill($filters);
         $this->tableSort = is_string($state['sort'] ?? null) ? $state['sort'] : null;
         $this->tableSearch = is_string($state['search'] ?? null) ? $state['search'] : '';
+        $columns = is_array($state['columns'] ?? null) ? $state['columns'] : [];
         foreach ($this->tableColumns as $i => $column) {
-            if ($column['isToggleable'] && array_key_exists($column['name'], (array) ($state['columns'] ?? []))) {
-                $this->tableColumns[$i]['isToggled'] = (bool) $state['columns'][$column['name']];
+            if ($column['isToggleable'] && array_key_exists($column['name'], $columns)) {
+                $this->tableColumns[$i]['isToggled'] = (bool) $columns[$column['name']];
             }
         }
         $this->resetPage();
@@ -153,7 +171,9 @@ trait ListTools
     /** The area of the permissions of a resource (AreaAccess), for the category of an export in the audit log (Q6). */
     private static function areaOf(string $resource): ?string
     {
-        return method_exists($resource, 'area') ? (string) $resource::area() : null;
+        $area = method_exists($resource, 'area') ? $resource::area() : null;
+
+        return is_string($area) ? $area : null;
     }
 
     private static function plain(string|Htmlable|null $text): string
@@ -161,18 +181,31 @@ trait ListTools
         return trim(html_entity_decode(strip_tags($text instanceof Htmlable ? $text->toHtml() : (string) $text), ENT_QUOTES));
     }
 
+    /** A value of a cell as text: a string, a number, HTML as its text; anything else is empty. */
+    private static function text(mixed $value): string
+    {
+        return match (true) {
+            $value instanceof Htmlable => $value->toHtml(),
+            is_scalar($value), $value instanceof \Stringable => (string) $value,
+            default => '',
+        };
+    }
+
     private function exportValue(Column $column, Model $record): string
     {
+        if ($column instanceof ExportableColumn && ($plain = $column->exportValue($record)) !== null) {
+            return $plain; // package 19b: plain text instead of the links shown on the page
+        }
         $column->record($record);
         $column->clearCachedState();
         $state = $column->getState();
         if ($column instanceof IconColumn) {
-            return (string) __($state ? 'forms.yes' : 'forms.no');
+            return (string) __((bool) $state ? 'forms.yes' : 'forms.no');
         }
         $values = [];
         foreach (is_iterable($state) ? $state : [$state] as $item) {
             if ($item !== null && $item !== '') {
-                $values[] = html_entity_decode(strip_tags((string) ($column instanceof TextColumn ? $column->formatState($item) : $item)), ENT_QUOTES);
+                $values[] = html_entity_decode(strip_tags(self::text($column instanceof TextColumn ? $column->formatState($item) : $item)), ENT_QUOTES);
             }
         }
 

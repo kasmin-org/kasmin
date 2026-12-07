@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.65.2] - 2026-12-07
+
 <!-- security review of the uploads -->
 
 Security review of all ways to upload a file (12/2026).
@@ -3804,7 +3806,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.2...develop
+[0.65.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.2
 [0.65.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.1
 [0.65.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.0
 [0.64.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.64.2

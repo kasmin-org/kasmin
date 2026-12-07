@@ -16,6 +16,7 @@ use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\Closing;
 use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\Periods;
 use App\Support\Automations\Engine;
@@ -364,6 +365,42 @@ class MembershipFeeIntervalsTest extends TestCase
         $this->assertEqualsCanonicalizing([[$deferred->id, 1000, 0], [$fees->id, 0, 1000]], $move->lines->map(fn (JournalLine $l) => [$l->account_id, $l->debit_cents, $l->credit_cents])->all());
         $this->assertSame(0, $deferrals->run(), 'once');
         $this->assertSame([], $deferrals->periodBalances()->all());
+    }
+
+    /** 154B (package 19): deferred membership fees are a row of their own on the page "Deposits", in the closing and in REST. */
+    public function test_154b_deferred_fees_show_on_the_page_deposits_in_the_closing_and_in_rest(): void
+    {
+        Settings::set('use_accounting', '1');
+        $periods = app(Periods::class);
+        $year = $periods->create('2027', '2027-01-01', '2027-12-31');
+        $monthly = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'before', 'fee_run_days' => 10, 'fee_cents' => 1000]);
+        $this->member('Ola', $monthly, '2027-11-01');
+        $this->travelTo(Carbon::parse('2027-12-25 08:00'));
+        $this->periodRun(); // November, December and January 2028: January waits on "Deferred income"
+
+        $rows = app(Deferrals::class)->feeOverview();
+        $this->assertCount(1, $rows);
+        $this->assertSame(['2028-01-01', null, 0, 1000], [$rows[0]['day']->toDateString(), $rows[0]['due'], $rows[0]['prepaid'], $rows[0]['deferred_income']]);
+        // The closing of 2027 carries them into the next year.
+        $preview = app(Closing::class)->preview($year);
+        $this->assertSame(1000, $preview['deferrals']['fees'][0]['deferred_income'] ?? null);
+        $this->assertStringContainsString('Membership fees from 01/01/2028', view('filament.accounting.closing-preview', ['preview' => $preview])->render());
+
+        $admin = Person::factory()->create(['locale' => 'en']);
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->get('/admin/accounting/deposits')->assertOk()->assertSee('Membership fees from 01/01/2028')->assertSeeHtml('data-deferred-fees="2028-01-01"');
+
+        // REST (and MCP through it): the fees next to the events.
+        $token = ApiToken::issue($admin, 'test', ['finance:read'])['plain'];
+        $this->withToken($token)->getJson('/api/v1/accounting/deferrals')->assertOk()
+            ->assertJsonPath('membership_fees.0.period_starts_on', '2028-01-01')->assertJsonPath('membership_fees.0.moves_on', null)
+            ->assertJsonPath('membership_fees.0.deferred_income', 10);
+        // Once the period 2028 exists, the row names the day they are moved.
+        $periods->create('2028', '2028-01-01', '2028-12-31');
+        $this->assertSame('2028-01-01', app(Deferrals::class)->feeOverview()[0]['due']?->toDateString());
+        $this->withToken($token)->getJson('/api/v1/accounting/periods/2027/closing')->assertOk()->assertJsonPath('data.deferrals.membership_fees.0.moves_on', '2028-01-01');
     }
 
     public function test_a_credit_note_before_the_period_takes_the_deferral_back(): void

@@ -30,7 +30,7 @@ class Closing
      *   allocations: array<int, array{cost: int, amounts: array<int, int>, cut: array<int, array{0: int, 1: int}>}>,
      *   funds: list<array{fund: Fund, before: int, result: int, after: int}>,
      *   depreciation: list<array{asset: FixedAsset, cents: int, account_id: int, asset_account_id: int, cost_center_id: int}>,
-     *   deferrals: array{moved: list<array{event: Event, date: Carbon, account_id: int, cost_center_id: int|null, cents: int, booked: bool}>, carried: list<array{event: Event, held: bool, due: Carbon|null, prepaid: int, deferred_income: int}>},
+     *   deferrals: array{moved: list<array{event: Event, date: Carbon, account_id: int, cost_center_id: int|null, cents: int, booked: bool}>, carried: list<array{event: Event, held: bool, due: Carbon|null, prepaid: int, deferred_income: int}>, fees: list<array{day: Carbon, due: Carbon|null, prepaid: int, deferred_income: int}>},
      *   errors: list<string>, warnings: list<string>
      * }
      */
@@ -133,7 +133,7 @@ class Closing
         }
 
         return ['rows' => $rows, 'allocations' => $allocations, 'funds' => $funds, 'depreciation' => $depreciation,
-            'deferrals' => ['moved' => $deferrals['moved'], 'carried' => $deferrals['carried']], 'errors' => array_values(array_unique($errors)), 'warnings' => $warnings];
+            'deferrals' => ['moved' => $deferrals['moved'], 'carried' => $deferrals['carried'], 'fees' => $deferrals['fees']], 'errors' => array_values(array_unique($errors)), 'warnings' => $warnings];
     }
 
     /**

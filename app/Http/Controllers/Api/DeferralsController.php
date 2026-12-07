@@ -18,13 +18,16 @@ class DeferralsController extends AccountingController
 {
     /**
      * Every event with something deferred: its amounts per account and cost centre (lines), the day they are moved
-     * (moves_on, null while the period of the event does not exist) and whether they are held.
+     * (moves_on, null while the period of the event does not exist) and whether they are held. 154B (package 19): in
+     * `membership_fees` the membership fees for a period in a later accounting period, one per first day of the period of the fee.
      */
     public function index(): JsonResponse
     {
         $this->scope('finance:read');
+        $deferrals = app(Deferrals::class);
 
-        return response()->json(['data' => array_map(AccountingPresenter::deferral(...), app(Deferrals::class)->overview())]);
+        return response()->json(['data' => array_map(AccountingPresenter::deferral(...), $deferrals->overview()),
+            'membership_fees' => array_map(AccountingPresenter::feeDeferral(...), $deferrals->feeOverview())]);
     }
 
     /**

@@ -30,8 +30,20 @@
                         @endif
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="py-2 text-gray-500">{{ __('accounting.deferrals.none') }}</td></tr>
+                    @if ($fees === [])
+                        <tr><td colspan="5" class="py-2 text-gray-500">{{ __('accounting.deferrals.none') }}</td></tr>
+                    @endif
                 @endforelse
+                {{-- 154B (package 19): the membership fees for a later period, one row per first day of their period. --}}
+                @foreach ($fees as $fee)
+                    <tr class="border-t border-gray-200 dark:border-white/10" data-deferred-fees="{{ $fee['day']->toDateString() }}">
+                        <td class="py-1">{{ __('accounting.deferrals.fees_row', ['date' => $fee['day']->isoFormat('L')]) }}<br><span class="text-gray-500">{{ __('accounting.deferrals.fees_hint') }}</span></td>
+                        <td class="py-1">{{ $fee['due'] === null ? __('accounting.deferrals.waits') : ($fee['due']->isFuture() ? $fee['due']->isoFormat('L') : __('accounting.deferrals.due')) }}</td>
+                        <td class="py-1" style="text-align:end;white-space:nowrap">{{ $fee['prepaid'] !== 0 ? $money($fee['prepaid']) : '' }}</td>
+                        <td class="py-1" style="text-align:end;white-space:nowrap">{{ $fee['deferred_income'] !== 0 ? $money($fee['deferred_income']) : '' }}</td>
+                        @if ($edit)<td class="py-1"></td>@endif
+                    </tr>
+                @endforeach
                 </tbody>
             </table>
         </div>

@@ -326,7 +326,7 @@ final class Deferrals
      *
      * @return Collection<array-key, list<array{deferral_id: int, account_id: int, cost_center_id: int|null, balance: int, last: string}>> day (YYYY-MM-DD) => keys
      */
-    public function periodBalances(): Collection
+    public function periodBalances(?Carbon $upTo = null): Collection
     {
         /** @var array<string, list<array{deferral_id: int, account_id: int, cost_center_id: int|null, balance: int, last: string}>> $result */
         $result = [];
@@ -336,6 +336,7 @@ final class Deferrals
         }
         $rows = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
             ->whereIn('journal_lines.account_id', $ids)->whereNull('journal_lines.event_id')->whereNotNull('journal_lines.deferred_until')->whereNotNull('journal_lines.deferred_account_id')
+            ->when($upTo !== null, fn ($query) => $query->whereDate('journal_entries.date', '<=', $upTo?->toDateString()))
             ->groupBy('journal_lines.deferred_until', 'journal_lines.account_id', 'journal_lines.deferred_account_id', 'journal_lines.cost_center_id')
             // Sums before the difference: the columns are unsigned (MariaDB refuses a negative difference of two of them).
             ->selectRaw(Tables::sql('{journal_lines.deferred_until}, {journal_lines.account_id}, {journal_lines.deferred_account_id}, {journal_lines.cost_center_id},
@@ -351,6 +352,26 @@ final class Deferrals
         }
 
         return collect($result);
+    }
+
+    /**
+     * 154B (package 19): the membership fees deferred into a later period, one row per first day of the period of the fee – for
+     * the page "Deposits", the closing and REST: the day they are moved (null while that accounting period does not exist), what
+     * is on "Prepaid expenses" and on "Deferred income". $upTo: as on that day (the end of a period that is closed).
+     *
+     * @return list<array{day: Carbon, due: Carbon|null, prepaid: int, deferred_income: int}>
+     */
+    public function feeOverview(?Carbon $upTo = null): array
+    {
+        $prepaid = Account::query()->where('system_key', self::ACCOUNTS['expense'])->value('id');
+        $rows = [];
+        foreach ($this->periodBalances($upTo) as $day => $keys) {
+            $sum = fn (bool $isPrepaid): int => array_sum(array_map(fn (array $k) => ($k['deferral_id'] === $prepaid) === $isPrepaid ? $k['balance'] : 0, $keys));
+            $date = Carbon::parse((string) $day)->startOfDay();
+            $rows[] = ['day' => $date, 'due' => self::dueDayOf($date), 'prepaid' => $sum(true), 'deferred_income' => -$sum(false)];
+        }
+
+        return $rows;
     }
 
     /**
@@ -560,7 +581,7 @@ final class Deferrals
      * For the closing preview of a period: the moves into the period – booked already, or due and booked by the closing –
      * and what stays deferred into later periods at its end.
      *
-     * @return array{moved: list<array{event: Event, date: Carbon, account_id: int, cost_center_id: int|null, cents: int, booked: bool}>, carried: list<array{event: Event, held: bool, due: Carbon|null, prepaid: int, deferred_income: int}>, pending: list<Move>, warnings: list<string>}
+     * @return array{moved: list<array{event: Event, date: Carbon, account_id: int, cost_center_id: int|null, cents: int, booked: bool}>, carried: list<array{event: Event, held: bool, due: Carbon|null, prepaid: int, deferred_income: int}>, fees: list<array{day: Carbon, due: Carbon|null, prepaid: int, deferred_income: int}>, pending: list<Move>, warnings: list<string>}
      */
     public function forClosing(Period $period): array
     {
@@ -597,7 +618,10 @@ final class Deferrals
             }
         }
 
-        return ['moved' => $moved, 'carried' => $carried, 'pending' => $pending, 'warnings' => $warnings];
+        // 154B (package 19): the membership fees that stay deferred at the end of the period – moved only in a later one.
+        $fees = array_values(array_filter($this->feeOverview($period->ends_on->copy()), fn (array $row) => $row['due'] === null || $row['due']->gt($period->ends_on)));
+
+        return ['moved' => $moved, 'carried' => $carried, 'fees' => $fees, 'pending' => $pending, 'warnings' => $warnings];
     }
 
     /**

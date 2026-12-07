@@ -10,12 +10,12 @@ Abschreibungen](fixed-assets.md). Zahlungsausgänge des Kontoauszugs zuordnen: s
 Rückzahlung war falsch: siehe [Fehler korrigieren](correcting-mistakes.md).
 
 **Der Knopf *Anleitung* (seit Paket 16).** Jede Seite des Bereichs Buchhaltung – Rechnungen, Zahlungen, Rückzahlungen, das
-Rechnungsarchiv, Buchungen, Auslagen, Vorschüsse, Eingangsrechnungen, das Adressbuch, Anlagen, Bank- und Kassakonten,
-Anzahlungen, Berichte, der Kontenplan, Kostenstellen, Fonds, Perioden (mit dem Budget) und die Rechnungs- und
+Rechnungsarchiv, Buchungen, Auslagen, Vorschüsse, Eingangsrechnungen, das Adressbuch, Anlagen,
+Anzahlungen, Berichte, der Kontenplan, die Eröffnungsbilanz, Kostenstellen, Fonds, Perioden (mit dem Budget) und die Rechnungs- und
 Buchhaltungseinstellungen – hat oben rechts einen Knopf **Anleitung**. Er öffnet den passenden Abschnitt dieser Dokumentation in
 einem neuen Tab, in der Sprache der Installation (Deutsch oder Englisch) und für die installierte Version: *Buchhaltung →
-Perioden* öffnet [Perioden](#periods), *Buchhaltung → Kontenplan* öffnet [Grundbegriffe](#chart-of-accounts), *Bank- und
-Kassakonten* öffnet [Bank- und Kassakonten](#money-accounts). Diese Seiten haben unter der Überschrift keinen Link *Hilfe zu
+Perioden* öffnet [Perioden](#periods), *Buchhaltung → Kontenplan* öffnet [Kontenplan](#chart-of-accounts), *Eröffnungsbilanz
+bearbeiten* öffnet [Eröffnungsbilanz](#opening-balance). Diese Seiten haben unter der Überschrift keinen Link *Hilfe zu
 dieser Seite* (seit Dezember 2026): Ein Weg zur Dokumentation genügt, und der Knopf führt gleich zum passenden Abschnitt,
 während der Link nur an den Anfang der Seite der Dokumentation führen würde. Alle anderen Seiten der Verwaltung behalten den
 Link.
@@ -65,8 +65,6 @@ mit `409` und dem Grund.
 
 ## Grundbegriffe
 
-<a id="chart-of-accounts"></a>
-
 | Begriff | Beantwortet | Beispiel |
 |---|---|---|
 | **Konto** | *was* gebucht wurde | Verpflegung, Bank, Mitgliedsbeiträge |
@@ -94,6 +92,134 @@ mit seinen Buchungen – z. B. ein eigenes Vermögenskonto *Geleistete Anzahlung
 gibt, legt Kasmin das Konto in der Sprache der Installation an (mit einer Nummer, wenn ein Konto anderer Art den Namen hat, z. B.
 *Erhaltene Anzahlungen 2*). Das Konto *Guthaben* hieß bis 0.33 *Guthaben von Familien*; eine bestehende Installation behält den
 Namen, bis Sie ihn ändern. Guthaben gehören der zahlenden Person (siehe [Familien](families.md#wer-zahlt)).
+
+## Kontenplan
+
+<a id="chart-of-accounts"></a>
+
+*Buchhaltung → Einstellungen → Kontenplan* (seit Paket 19) zeigt die Konten so, wie Vereine sie aus ihrer Buchhaltung kennen:
+**zwei Spalten nebeneinander**, für die oben gewählte Periode (zuerst die laufende).
+
+- **Erfolgsrechnung:** links *Aufwände*, rechts *Erträge* – was in der Periode herein- und hinausging (ohne den Abschluss). Unter
+  beiden das **Ergebnis**: *Überschuss* oder *Fehlbetrag*.
+- **Bilanz:** links *Vermögen* (Aktiva), rechts *Verbindlichkeiten* und *Eigenkapital* mit den Fonds (Passiva) – die Stände am letzten
+  Tag der Periode, mit dem noch nicht abgeschlossenen Ergebnis als eigener Zeile und den Summen *Summe Aktiva* und *Summe Passiva*,
+  die immer gleich sind (eine rote Zeile *Differenz* zeigte einen Fehler).
+
+Unter jeder der fünf festen Arten stehen die Konten in **Gruppen**, eine Ebene tief, jede mit ihrer Summe – zum Beispiel:
+
+```text
+ Erfolgsrechnung 2027
+ Aufwände                              │ Erträge
+   Veranstaltungen                     │   Mitglieder und Spenden
+     Unterkunft             4.200,00   │     Mitgliedsbeiträge      3.000,00
+     Verpflegung            1.300,00   │     Spenden                1.000,00
+     Bus                    1.500,00   │   Summe Mitglieder u. Sp.  4.000,00
+   Summe Veranstaltungen    7.000,00   │   Veranstaltungen
+   Verwaltung                          │     Einnahmen aus Veranst. 6.000,00
+     Versicherungen           400,00   │   Summe Veranstaltungen    6.000,00
+   Summe Verwaltung           400,00   │
+ Summe Aufwände             7.400,00   │ Summe Erträge             10.000,00
+ Überschuss: 2.600,00
+
+ Bilanz am 31.12.2027
+ Aktiva                                │ Passiva
+   Flüssige Mittel                     │   Kurzfristige Verbindlichkeiten
+     Bank                   6.700,00   │     Verbindlichkeiten      1.000,00
+     Kasse                    200,00   │   Summe Kurzfr. Verb.      1.000,00
+   Summe Flüssige Mittel    6.900,00   │   Fonds und Eigenkapital
+   Anlagevermögen                      │     Fonds (Eigenkapital)   4.500,00
+     Zelte                  1.200,00   │       davon Allg. Fonds    2.500,00
+   Summe Anlagevermögen     1.200,00   │       davon Zeltfonds      2.000,00
+                                       │   Summe Fonds und EK       4.500,00
+                                       │   Nicht abgeschl. Ergebnis 2.600,00
+ Summe Aktiva               8.100,00   │ Summe Passiva              8.100,00   ← immer gleich
+```
+
+Ein Klick auf ein Konto öffnet sein **Kontoblatt** für die Periode (*Berichte → Kontoblatt* mit den Tagen der Periode). Inaktive
+Konten fehlen, solange sie keinen Stand haben. Die Seite **Bank- und Kassakonten** gibt es nicht mehr (Paket 19): Die Stände der
+Bank- und Kassakonten stehen in der Gruppe *Flüssige Mittel* der Aktiva, ihr Kontoblatt ist einen Klick entfernt, und der Vergleich
+mit dem Kontoauszug steht auf der Seite des Bankimports – siehe [Stände von Bank und Kasse](#money-accounts).
+
+### Gruppen
+
+Jedes Konto gehört zu genau einer Gruppe seiner Art; eine Gruppe gehört für immer zu einer Art. Eine neue Installation hat diese
+Gruppen (Namen in der Sprache der Installation; alle lassen sich umbenennen, sortieren, ergänzen und leer löschen):
+
+| Art | Gruppen und die Konten von Kasmin darin |
+|---|---|
+| Vermögen | **Flüssige Mittel** (Bank, Kasse) · **Umlaufvermögen** (Forderungen, Vorschüsse, Sonstige Forderungen, Geleistete Anzahlungen) · **Anlagevermögen** (Ausstattung) |
+| Verbindlichkeiten | **Kurzfristige Verbindlichkeiten** (Verbindlichkeiten aus Lieferungen, Verbindlichkeiten, Offene Auslagen, Guthaben) · **Abgrenzungen und ungeklärte Posten** (Erhaltene Anzahlungen, Ungeklärte Zahlungen) |
+| Eigenkapital | **Fonds und Eigenkapital** (Fonds (Eigenkapital)) |
+| Erträge | **Mitglieder und Spenden** (Mitgliedsbeiträge, Spenden) · **Veranstaltungen** (Einnahmen aus Veranstaltungen, Stornogebühren, Gewährte Ermäßigungen) · **Weitere Erträge** (Mahngebühren, Zinsen, Sonstige Einnahmen, Erlöse aus Anlagenverkäufen) |
+| Aufwände | **Veranstaltungen** (Unterkunft, Verpflegung, Fahrtkosten, Material, Programm und Aktivitäten, Team) · **Verwaltung** (Werbung, Versicherungen, Software und Website, Porto, Bankspesen, Sonstige Ausgaben) · **Abschreibungen und Umlagen** (Abschreibungen, Buchwert ausgeschiedener Anlagen, Interne Umlagen) |
+
+Der Name einer Gruppe ist innerhalb ihrer Art eindeutig – *Veranstaltungen* kann eine Gruppe der Erträge und eine der Aufwände
+sein. **Das Update auf Paket 19** ordnet jedes Konto einer bestehenden Installation einer Gruppe zu: die Konten von Kasmin (über
+ihren internen Schlüssel oder ihren Standardnamen auf Deutsch oder Englisch) den Gruppen oben, eigene Konten einer Gruppe
+**Allgemein** ihrer Art – verschieben Sie sie danach. Die Reihenfolge der Konten bleibt.
+
+Die Berichte folgen den Gruppen: **Erfolgsrechnung**, **Bilanz**, **Einnahmen-Ausgaben-Rechnung**, **Vermögensübersicht** und
+**Budget** zeigen jede Gruppe mit ihren Konten und einer Zeile *Summe &lt;Gruppe&gt;*; Gruppen, deren Konten alle 0 sind, fehlen.
+
+**Fonds.** Die Fonds (Töpfe des Eigenkapitals, siehe [Fonds](#funds)) sind keine Konten: Sie stehen einzeln unter dem Konto
+*Fonds (Eigenkapital)* (*davon Allgemeiner Fonds …*), nicht als eigene Gruppen. Ein Verein mit vielen Fonds trennt sie über die
+Fonds selbst; Gruppen des Eigenkapitals sind für andere Eigenkapitalkonten (z. B. eines für eine Rücklage).
+
+### Kontenplan bearbeiten
+
+*Kontenplan → Kontenplan bearbeiten* (Rollen, die *Finanzen* bearbeiten dürfen) listet je Art ihre Gruppen mit ihren Konten:
+
+```text
+ Aufwände                                                         [+ Gruppe]
+ ⠿ Veranstaltungen                                ↑ ↓  ✎  🗑
+   ⠿ Unterkunft         12 Buchungen   [✓] Aktiv   ↑ ↓  ✎
+   ⠿ Verpflegung        31 Buchungen   [✓] Aktiv   ↑ ↓  ✎
+   ⠿ Bus                 0 Buchungen   [ ] Aktiv   ↑ ↓  ✎  🗑
+   + Konto erstellen
+ ⠿ Verwaltung                                     ↑ ↓  ✎
+   …
+```
+
+- **Sortieren per Drag & Drop:** Ziehen Sie eine Gruppe oder ein Konto am Griff ⠿ – ein Konto auch in eine andere Gruppe **derselben
+  Art** (in eine Gruppe einer anderen Art geht es nicht). Mit der Tastatur oder am kleinen Bildschirm tun die Pfeile ↑ ↓ dasselbe,
+  Schritt für Schritt: Oben in einer Gruppe schiebt ↑ das Konto ans Ende der Gruppe davor, unten ↓ an den Anfang der Gruppe danach.
+  Das Feld *Sortierung* früherer Versionen gibt es nicht mehr: Die Reihenfolge kommt von hier.
+- **Aktiv:** Das Häkchen schaltet ein Konto ein und aus. Inaktive Konten sind in der Übersicht (solange sie keinen Stand haben) und
+  in jeder Auswahl eines Kontos (Buchungen, Auslagen, Mitgliedsarten …) ausgeblendet; ihre Buchungen bleiben. *Nur aktive Konten
+  anzeigen* blendet sie auch hier aus.
+- **Buchungen** zeigt, wie viele Buchungen ein Konto hat. Ein Konto mit Buchungen oder ein Systemkonto lässt sich nicht löschen –
+  schalten Sie es stattdessen inaktiv; den Mistkübel gibt es nur, wo Löschen geht.
+- **Konto erstellen** am Ende einer Gruppe fragt nur den **Namen** (und die Nummer, wenn Nummern verwendet werden): Die Art ist die
+  der Gruppe, das Konto steht am Ende der Gruppe und ist aktiv. **+ Gruppe** fügt einer Art eine Gruppe hinzu, an ihrem Ende.
+- **✎** bei einem Konto ändert Namen, Nummer, Gruppe (eine Gruppe einer anderen Art ändert die Art), Geldkonto und IBAN (Vermögen),
+  die Standard-Kostenstelle (Erträge und Aufwände) und aktiv. ✎ bei einer Gruppe benennt sie um; gelöscht wird eine Gruppe nur, solange
+  sie leer und nicht die letzte ihrer Art ist.
+
+**Die Art eines Kontos bleibt** (seit 145B), solange es ein Systemkonto ist, Buchungen hat, oder eine Mitgliedsart, eine Rate einer
+Veranstaltung, eine Pauschale, ein Budget oder ein noch nicht gebuchter Beleg es nennt – sie würden auf ein Konto der falschen Art
+buchen. Das Formular bietet dann nur die Gruppen derselben Art an und sagt, warum; REST antwortet `422` mit dem Grund, z. B. *Die Art
+lässt sich nicht ändern, solange Mitgliedsarten ihre Beiträge auf dieses Konto buchen (Jugend). Wählen Sie dort zuerst ein anderes
+Ertragskonto.*
+
+### Kontonummern
+
+*Buchhaltung → Einstellungen → Buchhaltungseinstellungen → Kontonummern verwenden* ist in einer neuen Installation **aus**: Der
+Kontenplan arbeitet nur mit Namen – kein Feld *Nummer*, keine Nummer vor dem Namen. Schalten Sie es ein, wenn Ihre Steuerberatung
+die Buchungen in eine Buchhaltungssoftware übernimmt (der [Export](#export-für-die-steuerberatung) im Aufbau *BMD/DATEV* braucht die
+Kontonummern aus deren Kontenplan); dann hat jedes Konto das Feld *Nummer*, die Listen zeigen sie vor dem Namen, und die Übersicht
+kann innerhalb jeder Gruppe **nach Kontonummer sortieren**. Eingetragene Nummern bleiben gespeichert, solange es aus ist. Das Update
+auf Paket 19 schaltet es ein, wo Konten schon Nummern haben.
+
+### Grenzen
+
+- Eine Ebene Gruppen – keine Gruppen in Gruppen; die fünf Arten sind fest.
+- Fonds werden nicht gruppiert (siehe oben).
+- Die Übersicht zeigt eine Periode; für einen Tag dazwischen gibt es die Berichte *Bilanz* und *Vermögensübersicht*.
+
+REST und MCP: `GET /accounting/account-groups` (`list_account_groups`, mit `period` auch Stände und Summen),
+`POST|PATCH|DELETE /accounting/account-groups` (`create_account_group`, `update_account_group` – Name, `sort`, `accounts` in ihrer
+neuen Reihenfolge –, `delete_account_group`), das Konto mit `group` – siehe [API](api.md).
 
 ## Perioden
 
@@ -229,15 +355,66 @@ Starttag noch **offen** ist, bucht Kasmin selbst als eine **Eröffnungsbuchung**
 
 Die Gegenzeile ist der **Allgemeine Fonds** (das freie Eigenkapital). Jede Zeile nennt die Belege, aus denen sie kommt, z. B.
 *Rechnung R12, Zahlung 15.09.2026 Alex Ash*. Nicht in der Eröffnung: die Stände der Bank- und Kassakonten, die Fonds und alles, wofür
-Kasmin keine Belege hat – geben Sie sie selbst als Buchung am Starttag ein (z. B. *Bank* 6.000,00 an *Fonds (Eigenkapital)* 6.000,00).
-Ebenfalls nicht darin, obwohl Kasmin sie kennt: was von [Eingangsrechnungen](supplier-invoices.md) von vor dem Start noch offen ist,
-und der Buchwert zu Beginn der [Anlagen](fixed-assets.md) – geben Sie auch sie als Buchung am Starttag ein (z. B. *Fonds
-(Eigenkapital)* mit dem *Allgemeinen Fonds* an *Verbindlichkeiten aus Lieferungen* mit der Lieferant:in in der Zeile; *Ausstattung (Anlagen)* an *Fonds (Eigenkapital)*).
+Kasmin keine Belege hat – tragen Sie sie in die [Eröffnungsbilanz](#opening-balance) ein (seit Paket 19; davor als Buchung am
+Starttag). Ebenfalls nicht darin, obwohl Kasmin sie kennt: was von [Eingangsrechnungen](supplier-invoices.md) von vor dem Start noch
+offen ist, und der Buchwert zu Beginn der [Anlagen](fixed-assets.md) – tragen Sie auch sie in die Eröffnungsbilanz ein
+(*Verbindlichkeiten aus Lieferungen*, *Ausstattung (Anlagen)*).
 Auslagen gegen einen Vorschuss sind nicht in der Eröffnung (der Vorschuss rechnet sie ab).
 
 **Wann:** gleich beim Anlegen der ersten Periode, wenn ihr Starttag gekommen ist; bei einer ersten Periode, die in der Zukunft
 beginnt, am Starttag (durch den Nachtlauf, *Fehlende Belege buchen* oder die nächste Buchung). Die Eröffnung wird über die Belege
 korrigiert, nie in der Buchungsliste storniert.
+
+### Eröffnungsbilanz
+
+<a id="opening-balance"></a>
+
+Was der Verein **am Starttag hatte und schuldete** – die Stände von Bank und Kasse, Ausstattung, Schulden, die Fonds – wird in
+**einem Formular** eingetragen: *Kontenplan → Eröffnungsbilanz bearbeiten* (seit Paket 19, 118; auch von den Perioden aus). Meist
+sind das die Schlusszahlen der bisherigen Buchhaltung, z. B. ihre Vermögensübersicht des Vorjahres.
+
+```text
+ Eröffnungsbilanz am 01.01.2027
+ Aktiva                                │ Passiva
+   Bank                 [ 6.000,00 ]   │   Verbindlichkeiten aus Lieferungen [   300,00 ]
+   Kasse                [   200,00 ]   │   Verbindlichkeiten          [ 1.000,00 ]
+   Ausstattung          [ 1.500,00 ]   │   Guthaben (aus den Belegen)       80,00
+   Forderungen (aus den Belegen) 120,00│   Allgemeiner Fonds          [ 5.000,00 ]
+                                       │   Zeltfonds                  [ 1.500,00 ]
+ Summe Aktiva             7.820,00     │ Summe Passiva                 7.880,00
+ → Aktiva und Passiva unterscheiden sich um −60,00. Die Differenz geht auf den Allgemeinen Fonds: Er hat dann 4.940,00.
+```
+
+- Ein Feld je Konto der **Aktiva** und der **Passiva** in der Reihenfolge des Kontenplans und eines je **Fonds** (nur der Allgemeine
+  Fonds, solange *Fonds verwenden* aus ist). Beträge so, wie man sie tippt: `6000`, `6.000,00`, `6,000.00`; negativ mit Minus.
+- Die Seite rechnet **beim Tippen** mit und sagt, ob es aufgeht. Wenn nicht, geht die **Differenz auf den Allgemeinen Fonds** – der
+  Hinweis sagt, wie viel er dann hat. Im Beispiel ist der eingetragene Allgemeine Fonds um 60,00 zu hoch: Er wird mit 4.940,00 gebucht.
+- Zeilen mit **aus den Belegen** sind die offenen Posten, die Kasmin am Starttag selbst findet (Forderungen, Guthaben, Ungeklärte
+  Zahlungen, Offene Auslagen, Vorschüsse, siehe oben): nur angezeigt, korrigiert über ihre Belege. Anzahlungen für spätere
+  Veranstaltungen (*Geleistete Anzahlungen*, *Erhaltene Anzahlungen*) werden hier nicht eingetragen.
+- **Eröffnungsbilanz buchen** bucht nur, was sich gegenüber dem, was die Eröffnung schon enthält, **geändert** hat – als **eine
+  Buchung der Art *Eröffnung*** am Starttag, Text *Eröffnungsbilanz 01.01.2027*, mit der Person, die gebucht hat, und einem Eintrag im
+  Protokoll (jede Zeile alt → neu). Unverändert noch einmal gespeichert, wird nichts gebucht. Eine spätere Korrektur bucht nur ihre
+  Differenz, so bleibt jede Änderung im Journal – nie wird still überschrieben:
+
+```text
+ 1. Speichern  Bank 6.000 · Kasse 200 · Ausstattung 1.500 | Verb. a. L. 300 · Verbindlichkeiten 1.000 · Allg. Fonds 4.940 · Zeltfonds 1.500
+ 2. Speichern  die Bank hatte 6.500,00, sonst alles gleich:
+               Bank 500,00 an Fonds (Eigenkapital) / Allgemeiner Fonds 500,00    → der Allgemeine Fonds hat 5.440,00
+```
+
+- **Änderbar, solange die erste Periode offen ist.** Danach zeigt die Seite die Eröffnungsbilanz nur noch an (öffnen Sie die erste
+  Periode wieder, um sie zu korrigieren). Ohne Buchhaltung (*nur Rechnungen*) gibt es die Seite nicht.
+- **Die Eröffnung enthält** jede Buchung der Art *Eröffnung* am Starttag: die Eröffnung aus den Belegen, die hier gemachten Buchungen
+  und Eröffnungsbuchungen, die in früheren Versionen von Hand eingegeben wurden.
+- **Der Start verschiebt sich:** Bekommt die erste Periode einen anderen ersten Tag (nur, solange nichts abgeschlossen ist), wandern die
+  am alten Starttag eingegebenen Eröffnungsbuchungen auf den neuen (Protokoll *Eröffnungsbilanz verschoben*) – die Eröffnungsbilanz
+  ist immer die des ersten Tags; die Eröffnung aus den Belegen wird neu gemacht.
+- Verbindlichkeiten aus Lieferungen, die hier eingetragen werden, sind ein Betrag; um sie je Lieferant:in zu führen (Bericht *Offene
+  Posten*), buchen Sie sie stattdessen als Buchung der Art *Eröffnung* am Starttag mit der Lieferant:in in jeder Zeile.
+
+REST und MCP: `GET /accounting/opening-balance` (`get_opening_balance`), `PUT /accounting/opening-balance` mit `values` (Schlüssel
+einer Zeile → Betrag) und auf Wunsch `preview: true` (`set_opening_balance`) – siehe [API](api.md).
 
 ### Spätere Änderungen werden vom Startstand aus gebucht
 
@@ -1073,8 +1250,9 @@ Belege buchen* und der Abschluss buchen sie um, wie bei Veranstaltungen.
   Ertrag in der Periode des Beitrags zurück.
 - Das Umbuchen wartet, solange es die Buchungsperiode des Beitrags nicht gibt (rechtzeitig anlegen); die Beitrittsgebühr und
   Rechnungen über Mitgliedsbeiträge von vor Paket 17 (ein ganzes Jahr ohne Tage) werden nie abgegrenzt.
-- Die Seite *Anzahlungen* listet nur Veranstaltungen; die abgegrenzten Mitgliedsbeiträge stehen im Saldo von *Erhaltene
-  Anzahlungen* und im Journal.
+- Die Seite *Anzahlungen* und die Vorschau des Abschlusses zeigen die abgegrenzten Mitgliedsbeiträge als eigene Zeile je erstem Tag
+  ihres Zeitraums – *Mitgliedsbeiträge ab 01.01.2028*, mit dem Tag der Umbuchung (seit 154B, Paket 19); REST: `membership_fees` in
+  `GET /accounting/deferrals` und in der Vorschau des Abschlusses.
 
 ## Abschluss
 
@@ -1091,21 +1269,29 @@ Eine Buchung, die dazwischen kommt – von einer anderen Person, einem Import od
 umgelegt und in den Fonds übertragen. Während ein Abschluss läuft, warten Buchungen in die Periode auf ihn und werden dann abgelehnt
 (die Periode ist abgeschlossen); ein Abschluss wartet auf die Buchungen, die gerade laufen.
 
-## Bank- und Kassakonten
+## Stände von Bank und Kasse
 
 <a id="money-accounts"></a>
 
-*Buchhaltung → Bank- und Kassakonten* zeigt den Stand jedes Geldkontos. Tippen Sie den Stand laut Kontoauszug ein, um zu vergleichen, und
-sehen Sie die Fonds, die dem Konto zugeordnet sind. *Kontoblatt* öffnet alle Zeilen des Kontos mit dem laufenden Stand.
+Die Seite *Buchhaltung → Bank- und Kassakonten* gibt es seit Paket 19 nicht mehr (ihre alte Adresse führt zur Seite des Bankimports):
+
+| Früher auf *Bank- und Kassakonten* | Jetzt |
+|---|---|
+| der Stand jedes Bank- und Kassakontos | [Kontenplan](#chart-of-accounts), Bilanz, Gruppe *Flüssige Mittel* der Aktiva |
+| das Kontoblatt eines Kontos | ein Klick auf das Konto im Kontenplan |
+| der Stand laut Kontoauszug zum Vergleich, die einem Konto zugeordneten Fonds, die ungeklärten Zahlungen | *Buchhaltung → Zahlungen* (Zahlungseingänge), die Seite des **Bankimports**: der Kasten *Bank- und Kassakonten* über der Liste |
+
+Auf der Seite der Zahlungen zeigt der Kasten *Bank- und Kassakonten* je Bank- und Kassakonto den Stand von heute; tippen Sie den
+**Stand laut Kontoauszug** ein, und er sagt, ob er übereinstimmt oder wie groß die Differenz ist. Mit Fonds listet er die Fonds, die
+dem Konto zugeordnet sind. *Kontoblatt* öffnet alle Zeilen des Kontos mit dem laufenden Stand.
 
 Der Bankimport ordnet die Zeilen des Auszugs den Buchungen zu: Eingänge den Rechnungen, Ausgänge den schon gebuchten Auszahlungen
 (*Buchhaltung → Zahlungsausgänge*) – siehe [Bankabgleich](bank-reconciliation.md).
 
 Der Stand eines Bankkontos stimmt auch dann mit dem Auszug überein, wenn Zahlungen noch nicht zugeordnet sind: Jede importierte
 Zahlung wird am Tag der Zahlung gebucht, die noch nicht zugeordneten gegen das Systemkonto **Ungeklärte Zahlungen** (siehe
-[Rechnungen und Zahlungen → Ungeklärte Zahlungen](invoices.md#ungeklärte-zahlungen)). Unter den Konten zeigt die Seite, wie viel noch
-ungeklärt ist und wie viele Zahlungen warten, mit einem Link zu den Zahlungen. Auf *Ungeklärte Zahlungen* wird nichts von Hand
-eingegeben.
+[Rechnungen und Zahlungen → Ungeklärte Zahlungen](invoices.md#ungeklärte-zahlungen)). Unter den Konten zeigt der Kasten, wie viel
+noch ungeklärt ist und wie viele Zahlungen warten. Auf *Ungeklärte Zahlungen* wird nichts von Hand eingegeben.
 
 ## Berichte
 
@@ -1115,10 +1301,10 @@ eingegeben.
 
 | Bericht | Zeigt | Für |
 |---|---|---|
-| Bilanz | Vermögen, Verbindlichkeiten und Eigenkapital (Fonds und noch nicht abgeschlossenes Ergebnis) | einen Tag |
-| Erfolgsrechnung | Erträge und Aufwände je Konto, auf Wunsch einer Kostenstelle | eine Periode |
+| Bilanz | Vermögen, Verbindlichkeiten und Eigenkapital (Fonds und noch nicht abgeschlossenes Ergebnis), nach den Gruppen des Kontenplans | einen Tag |
+| Erfolgsrechnung | Erträge und Aufwände je Konto nach den Gruppen des Kontenplans, auf Wunsch einer Kostenstelle | eine Periode |
 | **Einnahmen-Ausgaben-Rechnung** | Geld, das herein- und hinausging, nach dem, wofür es war (nach Zahlung) – siehe unten | eine Periode |
-| **Vermögensübersicht** | Geld, Forderungen und sonstiges Vermögen, Schulden, Reinvermögen und die Fonds – siehe unten | einen Tag, auf Wunsch im Vergleich mit einem zweiten Tag |
+| **Vermögensübersicht** | Vermögen und Schulden nach den Gruppen des Kontenplans, Reinvermögen und die Fonds – siehe unten | einen Tag, auf Wunsch im Vergleich mit einem zweiten Tag |
 | Kostenstellen | Erträge, Aufwände, Umlage, Ergebnis – mit [Budgets](#budgets-verwenden) auch Budget und Differenz | eine Periode |
 | **Budget (Plan und Ist)** – nur mit [Budgets](#budgets-verwenden) | Plan, Ist und Differenz je Ertrags- und Aufwandskonto, die Summen und das Ergebnis je Kostenstelle, auf Wunsch nur einer – siehe [Plan und Ist](#plan-und-ist) | eine Periode |
 | Fondsspiegel | Anfang, Ergebnis, Umbuchungen, Ende – vorläufig, solange die Periode offen ist | eine Periode |
@@ -1126,6 +1312,21 @@ eingegeben.
 | Offene Posten | was Personen schulden und was ihnen geschuldet wird, je Person (vertraulich), mit den ungeklärten Zahlungen als *noch nicht zugeordnet* | einen Tag |
 | **Offene Vorschüsse** | jeder bis zum Tag ausgegebene Vorschuss mit dem, was an dem Tag davon noch offen ist: Person (vertraulich), ausgegeben am, Zweck, Betrag, offen, und die Summe – aus den Büchern (Belege, Rückzahlungen und Ausbuchungen bis zum Tag) | ein Tag |
 | **Journal** | jede Buchung der Periode mit ihren Zeilen (vertraulich) | eine Periode |
+
+**Nach den Gruppen des Kontenplans (Paket 19).** Bilanz, Erfolgsrechnung, Einnahmen-Ausgaben-Rechnung, Vermögensübersicht und Budget
+zeigen die Konten unter ihren [Gruppen](#gruppen), jede Gruppe mit einer Zeile *Summe &lt;Gruppe&gt;*, danach die Summe der Art:
+
+```text
+ Aufwände
+   Veranstaltungen
+     Unterkunft                    4.200,00
+     Verpflegung                   1.300,00
+   Summe Veranstaltungen           5.500,00
+   Verwaltung
+     Versicherungen                  400,00
+   Summe Verwaltung                  400,00
+ Summe Aufwände                    5.900,00
+```
 
 Jeder Bericht lässt sich als Excel, CSV oder PDF herunterladen; jeder Download wird im Protokoll vermerkt. Das Journal kommt als PDF in
 ausgerichteten Spalten aus reinem Text statt als Tabelle: Ein Jahr hat einige Tausend Zeilen, und als Tabelle bräuchte das PDF mehr
@@ -1531,8 +1732,8 @@ Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);B
 - Es ist **nicht** das DATEV-Format mit Kopfzeile (*EXTF*) und festen Spalten, das die Nummern der Steuerberatung und der Mandantin
   bzw. des Mandanten braucht. Beide Programme importieren eine CSV-Datei mit einer **Feldzuordnung**, die die Steuerberatung einmal mit der
   Tabelle oben einrichtet.
-- Der Import braucht die **Kontonummern aus dem Kontenplan Ihrer Steuerberatung**. Geben Sie Ihren Konten diese Nummern (*Buchhaltung →
-  Einstellungen → Kontenplan → Nummer*); ein Konto ohne Nummer erscheint mit seinem Namen, und der Import lehnt die Zeile ab. Das
+- Der Import braucht die **Kontonummern aus dem Kontenplan Ihrer Steuerberatung**. Geben Sie Ihren Konten diese Nummern (schalten Sie *Kontonummern
+  verwenden* in den Buchhaltungseinstellungen ein, dann *Kontenplan → Kontenplan bearbeiten → ✎ → Nummer*); ein Konto ohne Nummer erscheint mit seinem Namen, und der Import lehnt die Zeile ab. Das
   Exportfenster sagt, wie viele Konten der Periode keine Nummer haben.
 - **Keine Umsatzsteuer:** Der Steuercode bleibt leer. Ist die Organisation umsatzsteuerpflichtig, ergänzt ihn die Steuerberatung.
 - **Kostenstellen** gehen mit ihrem Namen; ein Programm, das Nummern erwartet, braucht entsprechend benannte Kostenstellen oder eine
@@ -1565,6 +1766,7 @@ in den Rechnungseinstellungen.
 | Einstellung | Bedeutung |
 |---|---|
 | Buchhaltung verwenden | ein; aus = nur Rechnungen – siehe [Buchhaltung verwenden – oder nur Rechnungen](#buchhaltung-verwenden--oder-nur-rechnungen). Solange sie aus ist, zeigt die Seite nur diesen Schalter |
+| Kontonummern verwenden | aus: der Kontenplan arbeitet nur mit Namen; ein: jedes Konto hat eine Nummer, vor seinem Namen angezeigt – für den Export in eine Buchhaltungssoftware. Siehe [Kontonummern](#kontonummern) |
 | Freigabe durch eine zweite Person | das Vier-Augen-Prinzip der Auslagen, einschaltbar nur, solange mindestens zwei Personen freigeben können – siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip) |
 | Belegdateien nach einer Frist löschen | ein, **7 Jahre** – siehe unten |
 | IBAN-Kopien ausbezahlter Auslagen löschen | ein: sobald der Kontoauszug die Auszahlung bestätigt, **spätestens nach 60 Tagen** – siehe unten |

@@ -598,10 +598,29 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   die ID. Beträge sind Dezimalzahlen in der Währung der Installation. Was die Verwaltung ablehnt (eine abgeschlossene Periode, Soll
   und Haben nicht gleich, eine inaktive Kostenstelle …), antwortet mit `422` und derselben `message`.
 - **Kontenplan:** `GET|POST /accounting/accounts` (Filter `type`, `money` = `bank`, `cash` oder `any`, `active`),
-  `PATCH|DELETE /accounting/accounts/{id}` mit `name`, `number`, `type`, `money`, `iban`, `default_cost_center`, `active` und
-  `sort`. Die Liste enthält den Stand von heute, Bank- und Kassakonten auch die Fonds darauf und die Differenz, wie auf der Seite
-  *Bank- und Kassakonten*. Systemkonten behalten ihre Art, ebenso Konten mit Buchungen; nur eigene Konten ohne Buchungen können
-  gelöscht werden (die anderen schalten Sie mit `active` `false` ab).
+  `PATCH|DELETE /accounting/accounts/{id}` mit `name`, `number`, `type`, `group`, `money`, `iban`, `default_cost_center`, `active` und
+  `sort` (der Platz in seiner Gruppe; Paket 19: der Kontenplan wird danach in Zehnerschritten neu nummeriert). Paket 19: Jedes Konto
+  ist in einer `group` seiner Art (`{id, name}` in der Antwort); `group` (ID oder genauer Name – mit `type`, wo zwei Arten eine Gruppe
+  dieses Namens haben) legt es dorthin und gibt ihm die Art der Gruppe, ein `type`, der nicht zur Gruppe passt, antwortet mit `422`;
+  ein neues Konto ohne Gruppe kommt in die erste Gruppe seiner Art. Die Liste enthält den Stand von heute, Bank- und Kassakonten auch
+  die Fonds darauf und die Differenz, wie im Kasten *Bank- und Kassakonten* auf der Seite der Zahlungen. Systemkonten behalten ihre
+  Art, ebenso Konten mit Buchungen oder solche, die eine Mitgliedsart, eine Rate, eine Pauschale, ein Budget oder ein offener Beleg
+  nennt (145B, `type_locked`); nur eigene Konten ohne Buchungen können gelöscht werden (die anderen schalten Sie mit `active`
+  `false` ab).
+- **Gruppen des Kontenplans (Paket 19):** `GET /accounting/account-groups` (Filter `type`; mit `period` – ID oder Name – auch der
+  `balance` jedes Kontos und die `total` jeder Gruppe für diese Periode, wie die Übersicht des Kontenplans sie zeigt),
+  `POST /accounting/account-groups` (`type`, `name` eindeutig innerhalb der Art, `sort`), `PATCH /accounting/account-groups/{id}`
+  (`name`, `sort` = ihr Platz unter den Gruppen der Art, `accounts` = alle Konten der Gruppe in ihrer neuen Reihenfolge – ein Konto
+  einer anderen Gruppe derselben Art wandert hinein, eines einer anderen Art antwortet mit `422`; die Art ändert sich nie),
+  `DELETE /accounting/account-groups/{id}` (nur eine leere Gruppe, die nicht die letzte ihrer Art ist, sonst `422`).
+- **Eröffnungsbilanz (Paket 19):** `GET /accounting/opening-balance`: `start`, `editable` (die erste Periode ist offen), die
+  `lines` (`key`, `side` = `assets` oder `liabilities`, `label`, `account`, `fund`, `amount`, `automatic` = ein offener Posten aus
+  den Belegen, nur lesbar) und `assets`, `liabilities`, `difference`, `general_fund`. `PUT /accounting/opening-balance` mit
+  `values` (`key` → Betrag am Starttag; nicht geschickte Zeilen behalten ihren) bucht die Änderung als eine Buchung der Art
+  `opening` am Starttag und antwortet mit der Eröffnungsbilanz und `booking` (`id`, `number`; `null`, wenn sich nichts geändert hat);
+  eine Differenz zwischen den Seiten geht auf den Allgemeinen Fonds. Mit `preview` `true` wird nichts gebucht (`finance:read`
+  genügt). Abgelehnt mit `422`, sobald die erste Periode abgeschlossen ist, für eine `automatic`-Zeile mit anderem Betrag und für
+  einen unbekannten Schlüssel.
 - **Kostenstellen:** `GET|POST /accounting/cost-centers` (`name`, `kind` = `carries` (trägt ihr Ergebnis) oder `allocated`
   (wird umgelegt), `fund`, `sort`; eine neue ist in allen offenen Perioden aktiv), `PATCH /accounting/cost-centers/{id}` (`name`,
   `fund`, `sort`), `POST /accounting/cost-centers/{id}/kind` (`kind`, `fund`), `PUT /accounting/cost-centers/{id}/periods/{period}`
@@ -695,7 +714,8 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   antworten alle Endpunkte unter `/accounting/` und die der Auslagen, Vorschüsse, Pauschalen und `POST /payments/{id}/book-elsewhere`
   mit **`409`** und dem Grund (MCP: der Fehler `HTTP 409`); Rechnungen, Zahlungen, Rückzahlungen und das Rechnungsarchiv gehen wie
   gewohnt.
-- **Schalter:** `use_cost_centers`, `use_funds` und `use_budgets` in `GET|PATCH /settings` (`settings:write`, MCP
+- **Schalter:** `use_cost_centers`, `use_funds`, `use_budgets` und `use_account_numbers` (Paket 19, auch mit `finance:write`; aus,
+  bleiben die Kontonummern gespeichert, werden aber nicht angezeigt) in `GET|PATCH /settings` (`settings:write`, MCP
   `update_settings`), mit den Regeln der globalen Einstellungen (seit 0.42 antwortet `use_cost_centers` `true` mit `422`, solange eine
   Reihe keine Kostenstelle hat oder eine Buchungszeile umzubuchen wäre – einschalten mit `POST /accounting/cost-centers/switch-on`;
   `use_budgets` lässt sich immer ändern; mit altem und neuem Wert im
@@ -843,6 +863,9 @@ Veranstaltungen über ihre öffentliche ID.
 - `GET /accounting/deferrals`: jede Veranstaltung mit Abgrenzungen – `event` (`id`, `title`, `starts_on`), `held`, `moves_on` (der
   erste Tag der Periode der Veranstaltung; `null`, solange es diese Periode nicht gibt), `period`, `prepaid_expenses`,
   `deferred_income` und `lines` (`account`, `real_account`, `cost_center`, `amount`).
+  Neben `data` steht `membership_fees` (154B, Paket 19): die Mitgliedsbeiträge für einen Zeitraum in einer späteren
+  Buchungsperiode, einer je erstem Tag des Zeitraums – `period_starts_on`, `moves_on`, `period`, `prepaid_expenses`,
+  `deferred_income`; dasselbe in `deferrals.membership_fees` der Vorschau des Abschlusses.
 - `POST /accounting/deferrals/{event}/hold` mit `hold` = `true` (Kasmin bucht sie nicht mehr um, z. B. weil die Veranstaltung
   abgesagt ist) oder `false` (sofort umgebucht, wenn die Periode der Veranstaltung begonnen hat).
 - `POST /accounting/deferrals/{event}/write-off` mit `reason` und `date` (in einer offenen Periode, Vorschlag heute, nicht vor der
@@ -1131,7 +1154,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Lagermappe (0.49, die Dateien seit Paket 05) | `download_event_camp_folder` (sofort, bis 30 Teilnehmende oder eine Person), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` und `health:read` |
 | Rechnungen | `list_invoices`, `get_invoice`, `download_invoice_pdf` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
-| Buchhaltung: Kontenplan, Kostenstellen, Fonds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
+| Buchhaltung: Kontenplan mit Gruppen, Eröffnungsbilanz, Kostenstellen, Fonds | `list_accounts`, `list_account_groups`, `get_opening_balance`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_account_group`, `update_account_group`, `delete_account_group`, `set_opening_balance` (zuerst mit `preview`), `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Buchhaltung: Perioden, Schlüssel, Budgets, Abschluss | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `download_receipt` (die Belegdatei), `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
 | Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `cancel_expense_claim_approval`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `cancel_cash_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |

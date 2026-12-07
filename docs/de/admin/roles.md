@@ -160,7 +160,7 @@ die ganze Buchhaltung und ändert nichts:
 | jede Buchung mit ihren Zeilen, wer sie wann gebucht hat, und ihre **Belegdatei** (Foto oder PDF) | *Buchhaltung → Buchungen* (*Anzeigen*, *Beleg*) |
 | die Perioden: Daten, Stand, abgeschlossen am und von, Grund der letzten Wiedereröffnung, aktive Kostenstellen, Umlageschlüssel und – solange eine Periode offen ist – was ein Abschluss jetzt buchen würde | *Buchhaltung → Einstellungen → Buchungsperioden → Details* |
 | jeden Bericht als Excel, CSV oder PDF, das **Berichtspaket** und den **Export für die Steuerberatung** | *Buchhaltung → Berichte* |
-| Auslagen mit ihren Belegen, Vorschüsse, Bank- und Kassakonten, Kontenplan, Kostenstellen, Fonds | *Buchhaltung* |
+| Auslagen mit ihren Belegen, Vorschüsse, Kontenplan (mit den Ständen der Bank- und Kassakonten und der Eröffnungsbilanz), Kostenstellen, Fonds | *Buchhaltung* |
 | Rechnungen (auch als PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv | *Buchhaltung* |
 | Veranstaltungen mit Preisen, Raten und Teilnehmenden, um sie mit den Rechnungen zu vergleichen | *Veranstaltungen* |
 

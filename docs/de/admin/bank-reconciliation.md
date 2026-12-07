@@ -80,8 +80,8 @@ Buchung, die sie bestätigt (die Auszahlung, die Zahlung, die aus der Zeile gema
 
 In Zahlen: ein Auszug mit −12,40 Bankspesen und −45,00 für eine Lastschrift, beide beim Import nicht zugeordnet. Gleich
 nach dem Import ist die Bank in Kasmin um 57,40 niedriger, und *Ungeklärte Zahlungen* zeigt −57,40 unter *Ausgänge des
-Kontoauszugs, noch nicht zugeordnet* (Bericht *Offene Posten*; auf *Bank- und Kassakonten* mit der Zahl der Zeilen und
-einem Link). Werden die Spesen auf *Bankspesen* und die Lastschrift als Zahlung der Eingangsrechnung gebucht, bucht Kasmin
+Kontoauszugs, noch nicht zugeordnet* (Bericht *Offene Posten*; im Kasten *Bank- und Kassakonten* auf der Seite der Zahlungen mit der Zahl der
+Zeilen und einem Link). Werden die Spesen auf *Bankspesen* und die Lastschrift als Zahlung der Eingangsrechnung gebucht, bucht Kasmin
 beide von *Ungeklärte Zahlungen* zurück: Die Bank bleibt um 57,40 niedriger, *Ungeklärte Zahlungen* ist 0, die Aufwände
 stehen auf ihren Konten.
 

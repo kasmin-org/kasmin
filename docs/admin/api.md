@@ -574,10 +574,28 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   currency of the installation. What the admin interface refuses (a closed period, debit and credit not equal, an
   inactive cost centre …) answers `422` with the same `message`.
 - **Chart of accounts:** `GET|POST /accounting/accounts` (filter `type`, `money` = `bank`, `cash` or `any`, `active`),
-  `PATCH|DELETE /accounting/accounts/{id}` with `name`, `number`, `type`, `money`, `iban`, `default_cost_center`, `active`
-  and `sort`. The list has the balance today; bank and cash accounts also the funds on them and the difference, as on the page
-  *Bank and cash accounts*. System accounts keep their type, and so does an account with bookings; only own accounts without
-  bookings can be deleted (switch the others off with `active` `false`).
+  `PATCH|DELETE /accounting/accounts/{id}` with `name`, `number`, `type`, `group`, `money`, `iban`, `default_cost_center`, `active`
+  and `sort` (the place within its group; package 19: the chart is numbered again in steps of 10 afterwards). Package 19: every
+  account is in a `group` of its type (`{id, name}` in the answer); `group` (id, or exact name – with `type` where two types have a
+  group of that name) puts it there and gives it the type of the group, a `type` that does not match the group answers `422`; a new
+  account without a group goes into the first group of its type. The list has the balance today; bank and cash accounts also the
+  funds on them and the difference, as in the box *Bank and cash accounts* of the page of the payments. System accounts keep their
+  type, and so does an account with bookings or one that a membership type, an instalment, a flat rate, a budget or an open
+  document names (145B, `type_locked`); only own accounts without bookings can be deleted (switch the others off with `active`
+  `false`).
+- **Groups of the chart (package 19):** `GET /accounting/account-groups` (filter `type`; with `period` – id or name – also the
+  `balance` of every account and the `total` of every group for that period, as the overview of the chart shows them),
+  `POST /accounting/account-groups` (`type`, `name` unique within the type, `sort`), `PATCH /accounting/account-groups/{id}`
+  (`name`, `sort` = its place among the groups of the type, `accounts` = all accounts of the group in their new order – an
+  account of another group of the same type moves into it, one of another type answers `422`; the type never changes),
+  `DELETE /accounting/account-groups/{id}` (only an empty group that is not the last of its type, else `422`).
+- **Opening balance sheet (package 19):** `GET /accounting/opening-balance`: `start`, `editable` (the first period is open), the
+  `lines` (`key`, `side` = `assets` or `liabilities`, `label`, `account`, `fund`, `amount`, `automatic` = an open item from the
+  documents, read only) and `assets`, `liabilities`, `difference`, `general_fund`. `PUT /accounting/opening-balance` with `values`
+  (`key` → amount on the start day; lines not sent keep theirs) books the change as one booking of the kind `opening` on the start
+  day and answers the opening balance sheet and `booking` (`id`, `number`; `null` when nothing changed); a difference between the
+  sides goes to the general fund. With `preview` `true` nothing is booked (`finance:read` is enough). Refused with `422` once the
+  first period is closed, for an `automatic` line with another amount and for an unknown key.
 - **Cost centres:** `GET|POST /accounting/cost-centers` (`name`, `kind` = `carries` or `allocated`, `fund`, `sort`; a new one
   is active in all open periods), `PATCH /accounting/cost-centers/{id}` (`name`, `fund`, `sort`),
   `POST /accounting/cost-centers/{id}/kind` (`kind`, `fund`), `PUT /accounting/cost-centers/{id}/periods/{period}` with
@@ -662,7 +680,8 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   expense claim or supplier invoice is open, else `422` with the reason. While it is off, every endpoint under `/accounting/` and
   those of expense claims, advances, flat rates and `POST /payments/{id}/book-elsewhere` answer **`409`** with the reason (MCP: the
   error `HTTP 409`); invoices, payments, refunds and the invoice archive work as usual.
-- **Switches:** `use_cost_centers`, `use_funds` and `use_budgets` in `GET|PATCH /settings` (`settings:write`, MCP
+- **Switches:** `use_cost_centers`, `use_funds`, `use_budgets` and `use_account_numbers` (package 19, also with `finance:write`;
+  off, the numbers of the accounts are kept but not shown) in `GET|PATCH /settings` (`settings:write`, MCP
   `update_settings`), with the rules of the global settings (since 0.42 `use_cost_centers` `true` answers `422` while a series has
   no cost centre or a booking line would move – switch them on with `POST /accounting/cost-centers/switch-on`) (`use_budgets` can always be changed; with the old and the new value
   in the audit log); `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
@@ -805,6 +824,9 @@ Events by their public id.
 - `GET /accounting/deferrals`: every event with something deferred – `event` (`id`, `title`, `starts_on`), `held`, `moves_on` (the
   first day of the period of the event; `null` while that period does not exist), `period`, `prepaid_expenses`, `deferred_income`
   and `lines` (`account`, `real_account`, `cost_center`, `amount`).
+  Next to `data`, `membership_fees` (154B, package 19): the membership fees for a period in a later accounting period, one per
+  first day of the period of the fee – `period_starts_on`, `moves_on`, `period`, `prepaid_expenses`, `deferred_income`; the same
+  in `deferrals.membership_fees` of the preview of the closing.
 - `POST /accounting/deferrals/{event}/hold` with `hold` = `true` (Kasmin no longer moves them, e.g. the event is cancelled) or
   `false` (moved at once if the period of the event has begun).
 - `POST /accounting/deferrals/{event}/write-off` with `reason` and `date` (in an open period, default today, not before the latest
@@ -1085,7 +1107,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Camp folder (0.49, the files since package 05) | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |
 | Invoices | `list_invoices`, `get_invoice`, `download_invoice_pdf` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
-| Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
+| Accounting: chart of accounts with its groups, opening balance sheet, cost centres, funds | `list_accounts`, `list_account_groups`, `get_opening_balance`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_account_group`, `update_account_group`, `delete_account_group`, `set_opening_balance` (with `preview` first), `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Accounting: periods, keys, budgets, closing | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `download_receipt` (the receipt file), `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
 | Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `cancel_expense_claim_approval`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `cancel_cash_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |

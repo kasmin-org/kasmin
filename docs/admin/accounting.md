@@ -10,12 +10,12 @@ depreciation](fixed-assets.md). Matching the outgoing lines of the bank statemen
 return that was wrong: see [Correcting mistakes](correcting-mistakes.md).
 
 **The button *Guide* (since package 16).** Every page of the area Accounting – invoices, payments, refunds, the invoice
-archive, bookings, expense claims, advances, supplier invoices, the address book, fixed assets, bank and cash accounts,
-deposits, reports, the chart of accounts, cost centres, funds, periods (with the budget) and the invoice and accounting settings
-– has a button **Guide** at the top right. It opens the matching section of this documentation in a new tab, in the language
-of the installation (German or English), and for the version installed: *Accounting → Periods* opens
-[Periods](#periods), *Accounting → Chart of accounts* opens [Basic terms](#chart-of-accounts), *Bank and cash accounts* opens
-[Bank and cash accounts](#money-accounts). These pages have no link *Help for this page* under the heading (since December
+archive, bookings, expense claims, advances, supplier invoices, the address book, fixed assets,
+deposits, reports, the chart of accounts, the opening balance sheet, cost centres, funds, periods (with the budget) and the invoice
+and accounting settings – has a button **Guide** at the top right. It opens the matching section of this documentation in a new
+tab, in the language of the installation (German or English), and for the version installed: *Accounting → Periods* opens
+[Periods](#periods), *Accounting → Chart of accounts* opens [Chart of accounts](#chart-of-accounts), *Edit opening balance sheet*
+opens [Opening balance sheet](#opening-balance). These pages have no link *Help for this page* under the heading (since December
 2026): one way to the documentation is enough, and the button leads straight to the section that fits, whereas the link would
 only lead to the top of the page of the documentation. All other pages of the admin interface keep the link.
 
@@ -63,8 +63,6 @@ entered before stay stored and come back when the accounting is switched on. The
 
 ## Basic terms
 
-<a id="chart-of-accounts"></a>
-
 | Term | Answers | Example |
 |---|---|---|
 | **Account** | *what* was booked | Food, Bank, Membership fees |
@@ -93,6 +91,134 @@ account *Prepaid expenses* of an earlier version. Only when there is none, Kasmi
 installation (with a number if the name is taken by an account of another type, e.g. *Deferred income 2*). The account *Credits*
 was called *Credits of families* up to 0.33; an existing installation keeps its name until you change it. Credits belong to the
 paying person (see [Families](families.md#who-pays)).
+
+## Chart of accounts
+
+<a id="chart-of-accounts"></a>
+
+*Accounting → Settings → Chart of accounts* (since package 19) shows the accounts the way organisations know them from their
+bookkeeping: **two columns side by side**, for the period chosen at the top (the current one first).
+
+- **Income statement:** *Expenses* on the left, *Income* on the right – what came in and went out in the period (without the
+  closing). Below both, the **result**: *Surplus* or *Deficit*.
+- **Balance sheet:** *Assets* on the left, *Liabilities* and *Equity* (with the funds) on the right – the balances on the last day
+  of the period, with the result not closed yet as a line of its own and the totals *Total assets* and *Total liabilities and
+  equity*, which are always equal (a red line *Difference* would show an error).
+
+Under each of the five fixed types the accounts are in **groups**, one level deep, each with its total – for example:
+
+```text
+ Income statement 2027
+ Expenses                              │ Income
+   Events                              │   Members and donations
+     Accommodation          4,200.00   │     Membership fees        3,000.00
+     Food                   1,300.00   │     Donations              1,000.00
+     Bus                    1,500.00   │   Total Members and don.   4,000.00
+   Total Events             7,000.00   │   Events
+   Administration                      │     Income from events     6,000.00
+     Insurance                400.00   │   Total Events             6,000.00
+   Total Administration       400.00   │
+ Total Expenses             7,400.00   │ Total Income              10,000.00
+ Surplus: 2,600.00
+
+ Balance sheet on 31/12/2027
+ Assets                                │ Liabilities · Equity
+   Cash and bank                       │   Current liabilities
+     Bank                   6,700.00   │     Liabilities            1,000.00
+     Cash                     200.00   │   Total Current liab.      1,000.00
+   Total Cash and bank      6,900.00   │   Funds and equity
+   Fixed assets                        │     Funds (equity)         4,500.00
+     Tents                  1,200.00   │       of it General fund   2,500.00
+   Total Fixed assets       1,200.00   │       of it Tents fund     2,000.00
+                                       │   Total Funds and equity   4,500.00
+                                       │   Result not closed yet    2,600.00
+ Total assets               8,100.00   │ Total liabilities and eq.  8,100.00   ← always equal
+```
+
+Click an account to open its **ledger** for the period (*Reports → Ledger* with the dates of the period). Inactive accounts are
+left out while they have no balance. The page **Bank and cash accounts** is gone (package 19): the balances of the bank and cash
+accounts are in the group *Cash and bank* of the assets, their ledger is a click away, and the comparison with the bank statement
+is on the page of the bank import – see [Balances of bank and cash](#money-accounts).
+
+### Groups
+
+Every account belongs to exactly one group of its type; a group belongs to one type for good. A new installation has these
+groups (names in the language of the installation, all of them can be renamed, sorted, added to and deleted when empty):
+
+| Type | Groups and the accounts of Kasmin in them |
+|---|---|
+| Assets | **Cash and bank** (Bank, Cash) · **Current assets** (Receivables, Advances, Other receivables, Prepaid expenses) · **Fixed assets** (Equipment) |
+| Liabilities | **Current liabilities** (Payables to suppliers, Liabilities, Expenses to pay back, Credits) · **Deferrals and unclear items** (Deferred income, Unclear payments) |
+| Equity | **Funds and equity** (Funds (equity)) |
+| Income | **Members and donations** (Membership fees, Donations) · **Events** (Income from events, Cancellation fees, Discounts given) · **Further income** (Reminder fees, Interest, Other income, Income from the sale of assets) |
+| Expenses | **Events** (Accommodation, Food, Travel, Material, Activities, Team) · **Administration** (Advertising, Insurance, Software and website, Postage, Bank fees, Other expenses) · **Depreciation and allocations** (Depreciation, Book value of disposed assets, Internal allocations) |
+
+The name of a group is unique within its type – *Events* can be a group of the income and one of the expenses. **The update to
+package 19** puts every account of an existing installation into a group: the accounts of Kasmin (by their internal key, or by
+their standard name in German or English) into the groups above, own accounts into a group **General** of their type – move them
+afterwards. The order of the accounts stays as it was.
+
+The reports follow the groups: the **income statement**, the **balance sheet**, the **income and expenditure account**, the
+**statement of assets** and the **budget** list every group with its accounts and a line *Total &lt;group&gt;*; groups whose accounts
+are all 0 are left out.
+
+**Funds.** The funds (pots of the equity, see [Funds](#funds)) are not accounts: they are shown one by one under the account
+*Funds (equity)* (*of it General fund …*), not as groups of their own. An organisation with many funds keeps them apart with the
+funds themselves; groups of the equity are for other equity accounts (e.g. one typed in for a reserve).
+
+### Editing the chart of accounts
+
+*Chart of accounts → Edit chart of accounts* (roles that may edit *Finance*) lists per type its groups with their accounts:
+
+```text
+ Expenses                                                         [+ Group]
+ ⠿ Events                                         ↑ ↓  ✎  🗑
+   ⠿ Accommodation      12 bookings   [✓] Active   ↑ ↓  ✎
+   ⠿ Food               31 bookings   [✓] Active   ↑ ↓  ✎
+   ⠿ Bus                 0 bookings   [ ] Active   ↑ ↓  ✎  🗑
+   + Create account
+ ⠿ Administration                                 ↑ ↓  ✎
+   …
+```
+
+- **Sorting by drag and drop:** drag a group or an account at its handle ⠿ – an account also into another group of **the same
+  type** (into a group of another type it does not go). With the keyboard or on a small screen the arrows ↑ ↓ do the same, one
+  step at a time: at the top of a group ↑ moves the account to the end of the group before, at the bottom ↓ to the start of the
+  group after. The field *Order* of earlier versions is gone: the order comes from here.
+- **Active:** the tick switches an account on and off. Inactive accounts are hidden in the overview (while they have no balance)
+  and in every choice of an account (bookings, expense claims, membership types …); their bookings stay. *Show only active
+  accounts* hides them here as well.
+- **Bookings** shows how many bookings an account has. An account with bookings or a system account cannot be deleted – switch it
+  off instead; the bin is only offered where deleting is possible.
+- **Create account** at the end of a group asks only for the **name** (and the number, while numbers are used): the type is that
+  of the group, the account comes last in the group and is active. **+ Group** adds a group to a type, at its end.
+- **✎** of an account changes the name, the number, the group (a group of another type changes its type), money account and
+  IBAN (assets), the standard cost centre (income and expenses) and active. ✎ of a group renames it; a group is deleted only
+  while it is empty and not the last of its type.
+
+**The type of an account stays** (since 145B) while it is a system account, has bookings, or a membership type, an instalment of
+an event, a flat rate, a budget or a document not booked yet names it – they would book on an account of the wrong type. The
+form then offers only the groups of the same type and says why; REST answers `422` with the reason, e.g. *The type cannot change
+while membership types book their fees on this account (Youth). Choose another income account for them first.*
+
+### Account numbers
+
+*Accounting → Settings → Accounting settings → Use account numbers* is **off** in a new installation: the chart works with names
+only – no field *Number*, no number in front of the name. Switch it on when your tax adviser takes the bookings into accounting
+software (the [export](#export-for-the-tax-adviser) in the layout *BMD/DATEV* needs the account numbers of their chart of
+accounts); then every account has the field *Number*, the lists show it in front of the name and the overview can **sort by
+account number** within each group. Numbers typed in are kept while it is off. The update to package 19 switches it on where
+accounts have numbers already.
+
+### Limits
+
+- One level of groups – no groups within groups; the five types are fixed.
+- Funds are not grouped (see above).
+- The overview shows a period; for a day in between use the reports *Balance sheet* and *Statement of assets*.
+
+REST and MCP: `GET /accounting/account-groups` (`list_account_groups`, with `period` also balances and totals),
+`POST|PATCH|DELETE /accounting/account-groups` (`create_account_group`, `update_account_group` – name, `sort`, `accounts` in their
+new order –, `delete_account_group`), the account with `group` – see [API](api.md).
 
 ## Periods
 
@@ -225,15 +351,67 @@ made by the system (no person), of the kind *Opening*:
 
 The counter line is the **General fund** (the free equity). Each line names the documents it comes from, e.g. *Invoice R12,
 Payment 15.09.2026 Alex Ash*. Not in the opening: the balances of bank and cash accounts, the funds and anything else Kasmin has
-no documents for – type them in yourself as a booking on the start day (e.g. *Bank* 6,000.00 to *Funds (equity)* 6,000.00).
-Not in it either, although Kasmin knows them: what is still open of [supplier invoices](supplier-invoices.md) from before the
-start and the book value at the start of [fixed assets](fixed-assets.md) – type them in on the start day as well (e.g. *Funds
-(equity)* with the *General fund* to *Payables to suppliers* with the supplier on the line; *Equipment (fixed assets)* to *Funds (equity)*). Expense claims
+no documents for – type them into the [opening balance sheet](#opening-balance) (since package 19; before, they were typed in as a
+booking on the start day). Not in it either, although Kasmin knows them: what is still open of [supplier invoices](supplier-invoices.md)
+from before the start and the book value at the start of [fixed assets](fixed-assets.md) – type them into the opening balance
+sheet as well (*Payables to suppliers*, *Equipment (fixed assets)*). Expense claims
 against an advance are not in the opening (the advance settles them).
 
 **When:** right when the first period is created, if its start day has come; for a first period that starts in the future, on
 the start day (by the nightly run, *Book missing documents* or the next booking). The opening is corrected through the documents,
 never reversed in the journal.
+
+### Opening balance sheet
+
+<a id="opening-balance"></a>
+
+What the organisation **had and owed on the start day** – the balances of the bank and the cash box, equipment, debts, the funds –
+is typed in as **one form**: *Chart of accounts → Edit opening balance sheet* (since package 19, 118; also reached from the
+periods). Usually these are the closing figures of the bookkeeping used before, e.g. its statement of assets of the last year.
+
+```text
+ Opening balance sheet on 01/01/2027
+ Assets                                │ Liabilities, funds and equity
+   Bank                 [ 6,000.00 ]   │   Payables to suppliers      [   300.00 ]
+   Cash                 [   200.00 ]   │   Liabilities                [ 1,000.00 ]
+   Equipment            [ 1,500.00 ]   │   Credits (from the documents)    80.00
+   Receivables (from the documents) 120.00   General fund            [ 5,000.00 ]
+                                       │   Tents fund                 [ 1,500.00 ]
+ Total assets             7,820.00     │ Total liabilities, funds and equity 7,880.00
+ → Assets and liabilities differ by −60.00. The difference goes to the general fund: it will hold 4,940.00.
+```
+
+- One field per account of the **assets** and the **liabilities** in the order of the chart, and one per **fund** (only the
+  general fund while *Use funds* is off). Amounts as people type them: `6000`, `6.000,00`, `6,000.00`; negative with a minus.
+- The page adds up **while you type** and says whether it adds up. If not, the **difference goes to the general fund** – the hint
+  says how much the general fund will hold then. In the example the general fund typed in is 60.00 too high: it is booked with
+  4,940.00.
+- Lines marked **from the documents** are the open items Kasmin finds itself on the start day (receivables, credits, unclear
+  payments, expenses to pay back, advances, see above): only shown, corrected through their documents. Deposits for later events
+  (*Prepaid expenses*, *Deferred income*) are not typed in here.
+- **Book opening balance sheet** books only what **changed** against what the opening holds already – as **one booking of the
+  kind *Opening*** on the start day, text *Opening balance sheet 01/01/2027*, with the person who booked it and an entry in the
+  audit log (each line old → new). Saved again unchanged, nothing is booked. A correction later books only its difference, so every
+  change stays in the journal – nothing is ever overwritten silently:
+
+```text
+ 1st save   Bank 6,000 · Cash 200 · Equipment 1,500 | Payables 300 · Liabilities 1,000 · General fund 4,940 · Tents fund 1,500
+ 2nd save   the bank had 6,500.00, everything else unchanged:
+            Bank 500.00 to Funds (equity) / General fund 500.00      → the general fund holds 5,440.00
+```
+
+- **Changeable while the first period is open.** Once it is closed, the page only shows the opening balance sheet (reopen the
+  first period to correct it). Without the accounting (*only invoicing*) the page is not there.
+- **The opening holds** every booking of the kind *Opening* on the start day: the opening from the documents, the bookings made
+  here and opening bookings typed in by hand in earlier versions.
+- **The start moves:** when the first period gets another first day (only while nothing is closed), the opening bookings typed in
+  on the old start day move to the new one (audit log *opening balance moved*) – the opening balance sheet is always that of the
+  first day; the opening from the documents is made anew.
+- Payables to suppliers typed in here are one amount; to keep them per supplier (report *Open items*), book them as a booking of
+  the kind *Opening* on the start day with the supplier on each line instead.
+
+REST and MCP: `GET /accounting/opening-balance` (`get_opening_balance`), `PUT /accounting/opening-balance` with `values` (key of a
+line → amount) and optionally `preview: true` (`set_opening_balance`) – see [API](api.md).
 
 ### Later changes are booked from the start state
 
@@ -1033,7 +1211,9 @@ day of the accounting period** of that day, one booking per day, kind *Deposit m
   back in the period of the fee.
 - The move waits while the accounting period of the fee does not exist (create it in time); the joining fee and invoices of
   membership fees from before package 17 (a whole year without days) are never deferred.
-- The page *Deposits* lists events only; the deferred membership fees are in the balance of *Deferred income* and in the journal.
+- The page *Deposits* and the preview of the closing show the deferred membership fees as a row of their own per first day of their
+  period – *Membership fees from 01/01/2028*, with the day they are moved (since 154B, package 19); REST: `membership_fees` in
+  `GET /accounting/deferrals` and in the preview of the closing.
 
 ## Closing
 
@@ -1050,20 +1230,29 @@ between – by another person, an import or the nightly run – is depreciated, 
 While a closing runs, bookings into the period wait for it and are then refused (the period is closed); a closing waits for the bookings
 in progress.
 
-## Bank and cash accounts
+## Balances of bank and cash
 
 <a id="money-accounts"></a>
 
-*Accounting → Bank and cash accounts* shows the balance of every money account. Type in the balance of the bank statement to compare,
-and see the funds assigned to the account. *Ledger* opens all lines of the account with the running balance.
+The page *Accounting → Bank and cash accounts* is gone since package 19 (its old address leads to the page of the bank import):
+
+| Before on *Bank and cash accounts* | Now |
+|---|---|
+| the balance of every bank and cash account | [chart of accounts](#chart-of-accounts), balance sheet, group *Cash and bank* of the assets |
+| the ledger of an account | a click on the account in the chart of accounts |
+| the balance on the bank statement to compare, the funds assigned to an account, the unclear payments | *Accounting → Payments* (incoming payments), the page of the **bank import**: the box *Bank and cash accounts* above the list |
+
+On the page of the payments, the box *Bank and cash accounts* shows per bank and cash account the balance today; type in the
+**balance on the bank statement** and it says whether it matches or how much the difference is. With funds it lists the funds
+assigned to the account. *Ledger* opens all lines of the account with the running balance.
 
 The bank import matches the lines of the statement with the bookings: incoming money with the invoices, outgoing money with the
 payouts already booked (*Accounting → Outgoing payments*) – see [Bank reconciliation](bank-reconciliation.md).
 
 The balance of a bank account matches the statement also while payments are not assigned yet: every imported payment is booked
 on the day it was paid, the ones nobody has assigned yet against the system account **Unclear payments** (see
-[Invoices and payments → Unclear payments](invoices.md#unclear-payments)). Below the accounts the page shows how much is still
-unclear and how many payments wait, with a link to the payments. Nothing is typed in on *Unclear payments* by hand.
+[Invoices and payments → Unclear payments](invoices.md#unclear-payments)). Below the accounts the box shows how much is still
+unclear and how many payments wait. Nothing is typed in on *Unclear payments* by hand.
 
 ## Reports
 
@@ -1073,10 +1262,10 @@ unclear and how many payments wait, with a link to the payments. Nothing is type
 
 | Report | Shows | Of |
 |---|---|---|
-| Balance sheet | assets, liabilities and equity (funds and the result not closed yet) | a day |
-| Income statement | income and expenses per account, optionally of one cost centre | a period |
+| Balance sheet | assets, liabilities and equity (funds and the result not closed yet), by the groups of the chart | a day |
+| Income statement | income and expenses per account by the groups of the chart, optionally of one cost centre | a period |
 | **Income and expenditure account** | money that came in and went out, by what it was for (cash basis) – see below | a period |
-| **Statement of assets** | money, receivables and other assets, debts, net assets and the funds – see below | a day, optionally compared with a second day |
+| **Statement of assets** | assets and debts by the groups of the chart, net assets and the funds – see below | a day, optionally compared with a second day |
 | Cost centres | income, expenses, allocation, result – with [budgets](#use-budgets) also budget and difference | a period |
 | **Budget (plan and actual)** – only with [budgets](#use-budgets) | plan, actual and difference per income and expense account, the totals and the result per cost centre, optionally of one cost centre – see [Plan and actual](#plan-and-actual) | a period |
 | Statement of funds | opening, result, transfers, end – provisional while the period is open | a period |
@@ -1084,6 +1273,22 @@ unclear and how many payments wait, with a link to the payments. Nothing is type
 | Open items | what people owe and what is owed to them, per person (confidential), with the unclear payments as *not assigned yet* | a day |
 | **Open advances** | every advance handed out by the day with what is still open of it on that day: person (confidential), handed out on, purpose, amount, open, and the total – from the books (receipts, returns and write-offs up to the day) | a day |
 | **Journal** | every booking of the period with its lines (confidential) | a period |
+
+**By the groups of the chart (package 19).** Balance sheet, income statement, income and expenditure account, statement of
+assets and budget list the accounts under their [groups](#groups), each group with a line *Total &lt;group&gt;*, then the total of
+the type:
+
+```text
+ Expenses
+   Events
+     Accommodation                 4,200.00
+     Food                          1,300.00
+   Total Events                    5,500.00
+   Administration
+     Insurance                       400.00
+   Total Administration              400.00
+ Total Expenses                    5,900.00
+```
 
 Every report can be downloaded as Excel, CSV or PDF; every download is recorded in the audit log. The journal comes as a PDF in
 aligned columns of plain text instead of a table: a year has a few thousand lines, and as a table the PDF would need more memory
@@ -1483,7 +1688,7 @@ Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);B
 - It is **not** the DATEV format with its header line (*EXTF*) and fixed columns, which needs the numbers of the tax adviser and the
   client. Both programs import a CSV file with a **field assignment** that the tax adviser sets up once with the table above.
 - The import needs the **account numbers of the chart of accounts of your tax adviser**. Give your accounts these numbers
-  (*Accounting → Settings → Chart of accounts → Number*); an account without a number appears with its name and the import will
+  (switch on *Use account numbers* in the accounting settings, then *Chart of accounts → Edit chart of accounts → ✎ → Number*); an account without a number appears with its name and the import will
   refuse the row. The export window says how many accounts of the period have no number.
 - **No VAT:** the tax code stays empty. If the organisation is liable for VAT, the tax adviser adds it.
 - **Cost centres** go by their name; a program that expects numbers needs them named that way or a mapping.
@@ -1512,6 +1717,7 @@ settings, the bank account, numbers and reminders of invoices in the invoice set
 | Setting | Meaning |
 |---|---|
 | Use accounting | on; off = only invoicing – see [Use accounting, or only invoicing](#use-accounting-or-only-invoicing). While it is off, the page shows only this switch |
+| Use account numbers | off: the chart works with names only; on: every account has a number, shown in front of its name – for the export to accounting software. See [Account numbers](#account-numbers) |
 | Approval by a second person | the four-eyes principle of expense claims, switched on only while at least two people can approve – see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle) |
 | Delete receipt files after a period | on, **7 years** – see below |
 | Delete IBAN copies of paid expense claims | on: as soon as the bank statement confirms the payout, **at the latest after 60 days** – see below |

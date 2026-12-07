@@ -420,6 +420,57 @@ CI and documentation: faster installer tests, the security scan on MariaDB, one 
 - **The dynamic security scan (OWASP ZAP) runs on MariaDB 11** (138B) instead of a SQLite file – the database type of a real
   installation; the replay stays on SQLite in memory ([setup.md](docs/development/setup.md#dynamic-security-scan-ci-job-dast)).
 
+<!-- package 19a -->
+
+The chart of accounts as an overview with groups, a view to edit it and the opening balance sheet (package 19, part A).
+
+### Added (package 19a)
+
+- **Overview of the chart of accounts:** *Accounting → Settings → Chart of accounts* shows the chosen period in two columns side
+  by side – income statement (expenses | income, the surplus or deficit below) and balance sheet on the last day of the period
+  (assets | liabilities, funds and equity, with the result not closed yet; both totals always equal). A click on an account
+  opens its ledger for the period ([accounting.md](docs/admin/accounting.md#chart-of-accounts)).
+- **Groups of accounts:** one level under the five fixed types (e.g. Expenses → *Events* → Accommodation, Food, Bus), freely
+  named, sorted and added, each with its total in the overview and in the reports. New installations get standard groups
+  (*Cash and bank*, *Current assets*, *Fixed assets*, *Current liabilities*, *Members and donations*, *Events*, *Administration* …).
+  The funds are shown one by one under the account *Funds (equity)*, not as groups.
+- **Editing the chart of accounts:** per type its groups with their accounts; **drag and drop** of groups and accounts (an account
+  also into another group of the same type) and, for keyboard and phone, the arrows up and down (at the edge of a group into the
+  group before or after); per account the tick *active*, the number of bookings, edit and – only without bookings – delete;
+  *Create account* at the end of every group asks only for the name (the type is that of the group); *+ Group* per type; the
+  filter *Show only active accounts*.
+- **Use account numbers** (accounting settings): off by default, explained at the switch (the export for accounting software of
+  the tax adviser needs the numbers of their chart); on, every account has the field *Number*, the lists show it and the overview
+  sorts by it on request ([accounting.md](docs/admin/accounting.md#account-numbers)).
+- **Opening balance sheet (118):** *Chart of accounts → Edit opening balance sheet* – one form with every account of the assets and
+  liabilities and every fund on the first day of the accounting, adding up while typing; a difference goes to the general fund
+  (with a hint how much it will hold). Every save books only the difference as a booking of the kind *Opening* on the start day
+  (in the journal and the audit log, never a silent change); the open items from the documents are read only; changeable while the
+  first period is open. Opening bookings typed in on the start day move with it when the start of the accounting moves
+  ([accounting.md](docs/admin/accounting.md#opening-balance)).
+- **Deferred membership fees as rows (154B):** the page *Deposits* and the preview of the closing show the membership fees for a
+  later accounting period as a row of their own per first day of their period (*Membership fees from 01/01/2028*).
+- REST and MCP: `GET|POST /accounting/account-groups`, `PATCH|DELETE /accounting/account-groups/{group}` (`list_account_groups`,
+  `create_account_group`, `update_account_group`, `delete_account_group`), the account with `group`, `GET|PUT
+  /accounting/opening-balance` with `preview` (`get_opening_balance`, `set_opening_balance`), `use_account_numbers` in the settings,
+  `membership_fees` in `GET /accounting/deferrals` and in the preview of the closing ([api.md](docs/admin/api.md)).
+
+### Changed (package 19a)
+
+- **BREAKING: the page *Bank and cash accounts* is gone.** The balances are in the overview of the chart (group *Cash and bank*),
+  the ledger is a click on the account, and the comparison with the bank statement, the funds of an account and the unclear
+  payments are in the box *Bank and cash accounts* on the page of the payments (bank import). The old address leads there
+  ([accounting.md](docs/admin/accounting.md#money-accounts)).
+- **Reports by groups:** balance sheet, income statement, income and expenditure account, statement of assets and budget list the
+  accounts under their groups with a total per group. **BREAKING:** the statement of assets has the groups of the assets instead of
+  the sections *Money* and *Receivables and other assets*; REST answers the rows the same way.
+- **The field *Order* of an account is gone** in the admin interface: the order comes from the view to edit the chart. REST keeps
+  `sort` as the place within the group; the whole chart is numbered again in steps of 10 after every change.
+- **The type of an account stays (145B)** while a membership type, an instalment of an event, a flat rate, a budget or a document
+  not booked yet names it (before only for system accounts and accounts with bookings); REST answers `422` with the reason.
+- The update puts every account into a group: the accounts of Kasmin into the standard groups, own accounts into a group *General*
+  of their type; *Use account numbers* is switched on where accounts have numbers already.
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

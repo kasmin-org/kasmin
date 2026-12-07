@@ -78,7 +78,7 @@ payout, the payment, the booking made from the line). **Reset** a line, or rever
 
 In numbers: a statement with −12.40 bank fees and −45.00 for a direct debit, neither matched at the import. Right after
 the import the bank in Kasmin is 57.40 lower and *Unclear payments* shows −57.40 under *outgoing payments of the statement
-not matched yet* (report *Open items*; on *Bank and cash accounts* with the number of lines and a link). Booking the fees
+not matched yet* (report *Open items*; in the box *Bank and cash accounts* on the page of the payments with the number of lines and a link). Booking the fees
 on *Bank fees* and the direct debit as the payment of the supplier invoice books both back from *Unclear payments*: the
 bank stays 57.40 lower, *Unclear payments* is 0, the expenses are on their accounts.
 

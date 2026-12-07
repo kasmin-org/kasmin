@@ -88,19 +88,39 @@ class Reminders
         return $position === false ? 0 : (int) round(((float) str_replace(',', '.', $fees[$position] ?? '0')) * 100);
     }
 
+    /**
+     * The fee of a reminder of the invoice in cents: none on a fee, and none for a level whose fee was invoiced already – after
+     * *Extend deadline* the reminders are sent again (N1, 162B), their fees are not owed twice.
+     */
+    public function feeCentsFor(Invoice $invoice, int $days): int
+    {
+        if ($invoice->fee_for_id !== null) {
+            return 0;
+        }
+        $cents = $this->feeCents(abs($days));
+
+        return $cents > 0 && Invoice::query()->where('fee_for_id', $invoice->id)->where('installment_key', self::feeKey($days))->whereNotIn('status', ['cancelled', 'corrected'])->exists() ? 0 : $cents;
+    }
+
+    /** The level a reminder fee is for, kept on its invoice. */
+    private static function feeKey(int $days): string
+    {
+        return 'reminder-fee-'.abs($days);
+    }
+
     /** Issued invoices never change, so the fee is an own invoice; there is no fee on a fee. */
     private function fee(Invoice $invoice, int $days): ?Invoice
     {
-        $cents = $invoice->fee_for_id === null ? $this->feeCents($days) : 0;
+        $cents = $this->feeCentsFor($invoice, $days);
         if ($cents <= 0) {
             return null;
         }
         $locale = $invoice->payer->locale ?? app()->getLocale();
 
-        return DB::transaction(function () use ($invoice, $cents, $locale) {
+        return DB::transaction(function () use ($invoice, $cents, $locale, $days) {
             $fee = Invoice::query()->create([
                 'payer_id' => $invoice->payer_id, 'currency' => $invoice->currency, 'total_cents' => $cents,
-                'payer_name' => $invoice->payer_name, 'payer_address' => $invoice->payer_address, 'fee_for_id' => $invoice->id, 'created_by_id' => auth()->id(),
+                'payer_name' => $invoice->payer_name, 'payer_address' => $invoice->payer_address, 'fee_for_id' => $invoice->id, 'installment_key' => self::feeKey($days), 'created_by_id' => auth()->id(),
                 'organisation_id' => $invoice->organisation_id, 'payer_vat_id' => $invoice->payer_vat_id,
             ]);
             $fee->lines()->create(['description' => trans('finance.reminder_fee', ['number' => $invoice->number], $locale), 'amount_cents' => $cents, 'discount_cents' => 0, 'sort' => 0]);

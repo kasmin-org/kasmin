@@ -485,8 +485,10 @@ Zeitleiste (Jahresbeitrag 60,00, Mahnungen nach 7 und 21 Tagen, *Bei Nichtzahlun
 **Ab wann.** Die Tage zählen ab dem Tag, an dem die **letzte Mahnung** verschickt wurde – die Mahnung der höchsten Stufe von
 *Mahnungen nach der Fälligkeit* in den Rechnungseinstellungen ([Rechnungen](invoices.md#5-erinnerungen-fristen-gutschriften)). Gibt
 es in den Einstellungen keine Mahnungen, zählen sie ab der Fälligkeit. Ein später gelegtes Fälligkeitsdatum (*Frist verlängern*, z. B.
-für eine vereinbarte Ratenzahlung) zählt: Die letzte Mahnung gilt dann nie früher als ihr Tag nach der neuen Fälligkeit – Fälligkeit
-auf den 31. März verlegt, Mahnungen nach 7 und 21 Tagen, 14 Tage → nicht vor dem 5. Mai. Eine Rechnung, die nicht zugestellt werden
+für eine vereinbarte Ratenzahlung) setzt die Mahnungen nach der Fälligkeit zurück (Nachtrag N1): Es endet nichts, bis die letzte
+Mahnung nach der neuen Fälligkeit **erneut** verschickt wurde, und die Tage zählen ab dieser neuen Mahnung – Fälligkeit auf den
+31. März verlegt, Mahnungen nach 7 und 21 Tagen, 14 Tage → letzte Mahnung am 21. April, nicht vor dem 5. Mai. Die letzte Mahnung
+zählt nie früher als ihr Tag nach der Fälligkeit. Eine Rechnung, die nicht zugestellt werden
 kann (keine E-Mail-Adresse und keine Briefe), bekommt keine Mahnung und beendet daher nie eine Mitgliedschaft.
 
 **Der letzte Tag** ist der letzte Tag des **letzten bezahlten Zeitraums** – der Tag vor Beginn des unbezahlten Zeitraums:

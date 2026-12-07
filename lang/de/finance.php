@@ -8,7 +8,7 @@ return [
     'not_unclear' => 'Nur eine Zahlung, die noch nicht zugeordnet ist, lässt sich auf ein anderes Konto buchen oder ignorieren.', 'elsewhere_account' => 'Auf dieses Konto lässt sich keine Zahlung buchen: Wählen Sie ein Ertrags-, Aufwands-, Verbindlichkeits- oder sonstiges Vermögenskonto oder ein anderes eigenes Bank- oder Kassakonto.',
     'already_assigned' => 'Diese Zahlung wurde inzwischen einer Rechnung zugeordnet.',
     'returned_payment' => 'Diese Zahlung ist das Geld einer Auszahlung einer Auslage, die zurückkam (Rückläufer): Sie gehört zu deren Rückbuchung und lässt sich nicht zuordnen.',
-    'not_open' => 'Nur offene Rechnungen können bezahlt werden.', 'overpaid' => 'Überzahlte Rechnung :number', 'split_invalid' => 'Die Teile sind mehr als die Zahlung.',
+    'extend_not_open' => 'Nur bei einer offenen Rechnung lässt sich die Fälligkeit ändern.', 'not_open' => 'Nur offene Rechnungen können bezahlt werden.', 'overpaid' => 'Überzahlte Rechnung :number', 'split_invalid' => 'Die Teile sind mehr als die Zahlung.',
     'correction_reason' => 'Korrigiert wegen geänderter Anmeldungen oder Preise', 'refunds' => 'Rückzahlungen', 'refund' => 'Rückzahlung',
     'refund_status' => ['proposed' => 'Vorgeschlagen', 'done' => 'Zurückgezahlt', 'declined' => 'Als Guthaben behalten'],
     'invoice' => 'Rechnung',

@@ -13,11 +13,13 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Api\Presenter;
+use App\Support\Audit\Audit;
 use App\Support\LocalTime;
 use App\Support\People\EventMemberships;
 use App\Support\People\Families;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -312,6 +314,31 @@ class Invoices
             $this->release($locked, $proposeRefund ? $reason : null);
 
             return $credit;
+        });
+    }
+
+    /**
+     * Extend deadline: the new due date of an open invoice. Follow-up N1 (162B): a due date moved later resets the reminders after
+     * the due date – they are sent again from the new date, and ending a membership on non-payment counts from a real new last
+     * reminder. Reminder fees already invoiced are not invoiced twice (Reminders::feeCentsFor()). An earlier date keeps them.
+     */
+    public function extendDue(Invoice $invoice, string $dueOn): Invoice
+    {
+        return DB::transaction(function () use ($invoice, $dueOn) {
+            $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            if ($locked->type !== 'invoice' || ! in_array($locked->status, ['issued', 'partially_paid'], true)) {
+                throw new RuntimeException((string) __('finance.extend_not_open'));
+            }
+            $was = $locked->due_on?->toDateString();
+            $new = Carbon::parse($dueOn)->toDateString();
+            $locked->forceFill(['due_on' => $new])->save();
+            $reset = $was !== null && $new > $was
+                ? DB::table('invoice_reminders')->where('invoice_id', $locked->id)->where('kind', 'overdue')->delete()
+                : 0;
+            Audit::record('invoice.due_extended', $locked, ['due_on' => [$was, $new]], ['reminders_reset' => $reset]);
+            $invoice->setRawAttributes($locked->getAttributes(), true);
+
+            return $invoice;
         });
     }
 

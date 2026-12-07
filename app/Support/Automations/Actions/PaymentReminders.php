@@ -27,7 +27,7 @@ class PaymentReminders implements Action
 
     private function feeText(Invoice $invoice, string $kind, int $days): string
     {
-        $fee = $kind === 'overdue' && $invoice->fee_for_id === null ? $this->reminders->feeCents($days) : 0;
+        $fee = $kind === 'overdue' ? $this->reminders->feeCentsFor($invoice, $days) : 0;
 
         return $fee > 0 ? ' · '.__('automations.items.reminder_fee', ['amount' => Invoice::money($fee, $invoice->currency)]) : '';
     }

@@ -329,7 +329,11 @@ invoice after all, *Assign* books *Donations* 120.00 to *Receivables* 120.00 on 
   invoices of that and later periods are cancelled with credit notes (with their reminder fees). Invoices with a payment – also a
   partial one – are never affected; a moved due date (*Extend deadline*) counts from the new date. Always after approval; details
   in [Memberships](memberships.md#ending-on-non-payment).
-- **Extend deadline** changes the due date of a single invoice.
+- **Extend deadline** changes the due date of a single open invoice. A later due date **resets the reminders after the due
+  date**: they are sent again, counted from the new date, and ending a membership on non-payment counts from the new last
+  reminder. A reminder fee invoiced already is not invoiced again for the same level. Example: due 19 January, reminders after 7
+  and 21 days (fee 0 and 5.00) sent on 26 January and 9 February; extended to 31 March → reminders again on 7 and 21 April,
+  without a second fee of 5.00. An earlier due date keeps the reminders sent. Every change is in the audit log.
 - **Cancel (credit note)** creates a credit note with its own number and the negative amount; the invoice stays for
   traceability with status *cancelled*. What was already paid becomes a credit with a refund proposal. The credit note
   mirrors the invoice line by line, see below.

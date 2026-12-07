@@ -39,6 +39,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
@@ -721,5 +722,46 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertSame([$children[1]->person_id], $december->lines()->pluck('person_id')->all());
         $this->assertSame(3, Invoice::query()->where('installment_key', 'membership-2028-01')->get()->sum(fn (Invoice $i) => $i->lines()->count()));
         $this->assertSame(0, Invoice::query()->where('installment_key', 'membership-2027-12')->whereHas('lines', fn ($q) => $q->where('person_id', $old->person_id))->count());
+    }
+
+    /**
+     * Follow-up N1 (162B): *Extend deadline* resets the reminders after the due date – they come again from the new date, ending
+     * counts from a real new last reminder, and a reminder fee invoiced already is not invoiced twice.
+     */
+    public function test_n1_extending_the_due_date_resets_the_reminders(): void
+    {
+        Settings::set('invoice_overdue_fees', '0;5');
+        $type = $this->type('Member');
+        $ben = $this->member('Ben', $type, '2025-01-01');
+        $this->yearRun(2027);
+        $invoice = $this->invoiceOf($ben, 'membership-2027');
+        $this->remind($invoice, 7);
+        $this->remind($invoice, 21);
+        $fees = fn () => Invoice::query()->where('fee_for_id', $invoice->id)->count();
+        $this->assertSame(1, $fees(), 'the fee of the second reminder');
+
+        $was = $invoice->due_on?->toDateString();
+        app(Invoices::class)->extendDue($invoice, '2027-03-31');
+        $this->assertSame(0, DB::table('invoice_reminders')->where('invoice_id', $invoice->id)->where('kind', 'overdue')->count());
+        $this->assertSame([$was, '2027-03-31'], AuditEvent::query()->where('action', 'invoice.due_extended')->sole()->changes['due_on'] ?? null);
+        // Without a new last reminder nothing ends – also long after the new due date + 21 + 14 days.
+        $this->travelTo(Carbon::parse('2027-05-10 08:00'));
+        $this->assertSame([], $this->names());
+        // The reminders come again from the new due date; the fee of the second one is not invoiced twice.
+        $this->travelTo(Carbon::parse('2027-04-07 08:00'));
+        $pending = array_filter(app(Reminders::class)->pending(), fn (array $r) => $r['invoice']->id === $invoice->id);
+        $this->assertSame([['overdue', -7]], array_values(array_map(fn (array $r) => [$r['kind'], $r['days']], $pending)));
+        $this->remind($invoice->refresh(), 7);
+        $this->remind($invoice, 21);
+        $this->assertSame(1, $fees());
+        $this->travelTo(Carbon::parse('2027-05-05 08:00'));
+        $this->assertSame(['Ben 2026-12-31'], $this->names(), '21 April + 14 days');
+
+        // An earlier date keeps the reminders; a paid or cancelled invoice cannot be changed.
+        app(Invoices::class)->extendDue($invoice, '2027-03-30');
+        $this->assertSame(2, DB::table('invoice_reminders')->where('invoice_id', $invoice->id)->where('kind', 'overdue')->count());
+        app(Invoices::class)->cancel($invoice, 'waived', proposeRefund: false);
+        $this->expectException(RuntimeException::class);
+        app(Invoices::class)->extendDue($invoice->refresh(), '2027-06-30');
     }
 }

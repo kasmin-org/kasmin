@@ -469,8 +469,9 @@ Timeline (yearly fee 60.00, reminders after the due date after 7 and 21 days, *E
 **From when.** The days count from the day the **last reminder** was sent – the reminder of the highest level of *Reminders after
 the due date* in the invoice settings ([Invoices](invoices.md#5-reminders-deadlines-credit-notes)). Without reminders after the due
 date in the settings they count from the due date. A due date moved later (*Extend deadline*, e.g. for an agreed instalment plan)
-counts: the last reminder is then never earlier than its day after the new due date – due date moved to 31 March, reminders after 7
-and 21 days, 14 days → not before 5 May. An invoice that cannot be sent (no e-mail address and no letters) gets no reminder and so
+resets the reminders after the due date (follow-up N1): nothing ends until the last reminder was sent **again** after the new due
+date, and the days count from that new reminder – due date moved to 31 March, reminders after 7 and 21 days, 14 days → last
+reminder on 21 April, not before 5 May. The last reminder never counts earlier than its day after the due date. An invoice that cannot be sent (no e-mail address and no letters) gets no reminder and so
 never ends a membership.
 
 **The last day** is the last day of the **last period paid** – the day before the unpaid period begins:

@@ -619,6 +619,18 @@ Templates of invoices and letters with a block editor and a live preview of the 
 - **Duplicating a template with a long name failed on MariaDB/MySQL:** the name of the copy (" (copy)", " (2)") is now
   shortened to the 120 characters of the column.
 
+<!-- follow-up N1 -->
+
+Follow-up package N1: answers to the open questions of packages 18–20 (numbers of the answers in brackets).
+
+### Changed (follow-up N1)
+
+- **Extend deadline resets the reminders (162B).** A due date moved later deletes the reminders after the due date sent so far:
+  they come again from the new date, and ending a membership on non-payment counts from the new last reminder, not from the old
+  one. A reminder fee of a level invoiced already is not invoiced twice (fee invoices now remember their level). Every change of
+  the due date is in the audit log (`invoice.due_extended`) ([invoices.md](docs/admin/invoices.md),
+  [memberships.md](docs/admin/memberships.md#ending-on-non-payment)).
+
 ## [0.65.2] - 2026-12-07
 
 <!-- security review of the uploads -->

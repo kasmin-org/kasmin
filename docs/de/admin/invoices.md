@@ -334,7 +334,12 @@ Die Bank zeigt vom ersten Tag an 500,00, genau wie der Auszug. Stellt sich herau
   ihren Mahnspesen). Rechnungen mit einer Zahlung – auch einer Teilzahlung – sind nie betroffen; eine verlegte Fälligkeit (*Frist
   verlängern*) zählt ab dem neuen Datum. Immer nach Freigabe; Einzelheiten unter
   [Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung).
-- **Frist verlängern** ändert das Fälligkeitsdatum einer einzelnen Rechnung.
+- **Frist verlängern** ändert das Fälligkeitsdatum einer einzelnen offenen Rechnung. Eine spätere Fälligkeit **setzt die
+  Mahnungen nach der Fälligkeit zurück**: Sie werden ab dem neuen Datum erneut verschickt, und das Beenden einer Mitgliedschaft bei
+  Nichtzahlung zählt ab der neuen letzten Mahnung. Mahnspesen, die schon verrechnet wurden, werden für dieselbe Stufe nicht noch
+  einmal verrechnet. Beispiel: fällig am 19. Jänner, Mahnungen nach 7 und 21 Tagen (Spesen 0 und 5,00) am 26. Jänner und 9. Februar
+  verschickt; verlängert auf den 31. März → Mahnungen wieder am 7. und 21. April, ohne zweite Spesen von 5,00. Eine frühere
+  Fälligkeit lässt die verschickten Mahnungen stehen. Jede Änderung steht im Audit-Protokoll.
 - **Stornieren (Gutschrift)** erstellt eine Gutschrift mit eigener Nummer und dem negativen Betrag; die Rechnung bleibt zur
   Nachvollziehbarkeit mit dem Status *Storniert* erhalten. Was schon bezahlt war, wird ein Guthaben mit einem Vorschlag zur Rückzahlung.
   Die Gutschrift spiegelt die Rechnung Zeile für Zeile, siehe unten.

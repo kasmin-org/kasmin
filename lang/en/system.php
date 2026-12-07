@@ -3,7 +3,7 @@
 return [
     'status' => [
         'backup' => 'Backup', 'backup_none' => 'There is no backup yet.', 'backup_last' => 'Last backup :time (:size MB)',
-        'title' => 'System status', 'checks' => 'Checks', 'docs' => 'Guide', 'more' => 'Learn more', 'dismiss' => 'Dismiss',
+        'title' => 'System status', 'checks' => 'Checks', 'docs' => 'Guide', 'dismiss' => 'Dismiss',
         'levels' => ['ok' => 'OK', 'warning' => 'Warning', 'error' => 'Error', 'info' => 'Info'],
         'php_eol' => 'security updates until :date', 'php_unknown' => 'end of support unknown',
         'requirements' => 'PHP extensions, functions and write permissions', 'missing' => 'missing',
@@ -289,5 +289,22 @@ return [
         'notification' => 'The public URL of this installation is not set, yet every link in a mail depends on it. Until it is confirmed, links use the proposal :proposal. Check it in the global settings, section System, and save.',
         'notification_invalid' => 'The public URL :url cannot be used: :problem Correct it in the global settings, section System.',
         'proposed' => 'Proposed from the address used so far – please check it and save the page to confirm it.',
+    ],
+    // Package 16: the buttons of the system notifications name their goal (NotificationTargets); dismissed notifications can be shown again.
+    'notification_actions' => [
+        'proxy_settings' => 'Open the proxy settings', 'public_url' => 'Check the public URL', 'key_backup' => 'Save the key',
+        'system_status' => 'Open the system status', 'accounting_settings' => 'Open the accounting settings', 'periods' => 'Open the periods',
+        'forms' => 'Open the forms', 'overlapping_people' => 'Show the people concerned', 'update' => 'Open the update',
+        'guide' => 'Guide', 'guide_open' => 'Open the guide', 'public_forms' => 'Open the public forms', 'events' => 'Open the events',
+        'people' => 'Open the people', 'open' => 'Open',
+    ],
+    'notifications' => [
+        'title' => 'System notifications',
+        'intro' => 'All open notifications. "Dismiss" is only for you: the notification stays open until its cause is fixed and is no longer shown as a card at the top of the pages. "Show again" shows it to you again.',
+        'none' => 'No open system notifications.',
+        'hidden' => '{1} 1 dismissed notification is still open|[2,*] :count dismissed notifications are still open',
+        'show' => 'show', 'hide_list' => 'hide',
+        'restore' => 'Show again', 'dismiss' => 'Dismiss', 'is_hidden' => 'dismissed',
+        'badge' => '{1} 1 dismissed system notification is still open|[2,*] :count dismissed system notifications are still open',
     ],
 ];

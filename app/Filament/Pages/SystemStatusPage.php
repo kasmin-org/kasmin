@@ -40,6 +40,27 @@ class SystemStatusPage extends Page
         return __('system.status.title');
     }
 
+    /** Package 16: how many open notifications the person has dismissed – they are still open (counter at the menu item). */
+    public static function getNavigationBadge(): ?string
+    {
+        $person = auth()->user();
+        $count = $person instanceof Person ? app(SystemNotifications::class)->hiddenCount($person) : 0;
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        $count = (int) static::getNavigationBadge();
+
+        return $count > 0 ? trans_choice('system.notifications.badge', $count, ['count' => $count]) : null;
+    }
+
     public static function canAccess(): bool
     {
         $person = auth()->user();
@@ -57,11 +78,40 @@ class SystemStatusPage extends Page
             'checks' => $status->checks(),
             'dns' => app(MailDns::class)->report(),
             'notifications' => SystemNotification::query()->whereNull('resolved_at')->orderByDesc('id')->get(),
+            'dismissed' => $this->dismissedIds(),
             'cronDocs' => SystemStatus::docsUrl('admin/hosting'),
             'aboutDocs' => SystemStatus::docsUrl('admin/installation'),
             'disclaimer' => app(Disclaimer::class)->accepted(),
             'cronBudget' => CronBudget::report(),
         ];
+    }
+
+    /** Package 16: "Dismiss" on this page – hides the card for the person itself; the notification stays open. */
+    public function dismissNotification(int $id): void
+    {
+        abort_unless(self::canAccess(), 403);
+        $person = auth()->user();
+        if ($person instanceof Person) {
+            app(SystemNotifications::class)->dismiss(SystemNotification::query()->findOrFail($id), $person);
+        }
+    }
+
+    /** Package 16: "Show again" – a normal card for the person itself again. */
+    public function restoreNotification(int $id): void
+    {
+        abort_unless(self::canAccess(), 403);
+        $person = auth()->user();
+        if ($person instanceof Person) {
+            app(SystemNotifications::class)->restore(SystemNotification::query()->findOrFail($id), $person);
+        }
+    }
+
+    /** @return list<int> the open notifications the person has dismissed */
+    private function dismissedIds(): array
+    {
+        $person = auth()->user();
+
+        return $person instanceof Person ? array_values(array_map(fn (SystemNotification $n): int => $n->id, app(SystemNotifications::class)->hiddenFor($person)->all())) : [];
     }
 
     /** "Measure now" (0.48): the next call of the cron job measures how long the hoster lets it run. */

@@ -32,6 +32,7 @@ return [
     'joining_fee_waived' => 'Wechsel der Art: keine Beitrittsgebühr – die Person war am Tag davor schon Mitglied.',
     'one_at_a_time_hint' => 'Eine Person hat an jedem Tag eine Mitgliedschaft. Eine laufende Mitgliedschaft einer anderen Art endet am Tag vor diesem ersten Tag (Wechsel der Art).',
     'overlaps' => [
+        'filter' => 'Gleichzeitige Mitgliedschaften',
         'label' => 'Gleichzeitige Mitgliedschaften',
         'detail' => '{1} Eine Person hat gleichzeitige Mitgliedschaften – eine Person hat an jedem Tag nur eine Mitgliedschaft. Bitte korrigieren: eine am Tag vor dem Beginn der anderen beenden oder eine irrtümlich erfasste löschen.|[2,*] :count Personen haben gleichzeitige Mitgliedschaften – eine Person hat an jedem Tag nur eine Mitgliedschaft. Bitte korrigieren: eine am Tag vor dem Beginn der anderen beenden oder eine irrtümlich erfasste löschen.',
         'at_upgrade' => 'Das Update am :date hat :count gefunden.',

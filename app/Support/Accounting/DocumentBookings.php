@@ -869,8 +869,7 @@ class DocumentBookings
             app(SystemNotifications::class)->raise(self::NOTIFICATION, 'warning',
                 ['de' => (string) trans('accounting.bookings.failed_title', [], 'de'), 'en' => (string) trans('accounting.bookings.failed_title', [], 'en')],
                 ['de' => trans('accounting.bookings.not_booked', ['document' => $short('de'), 'error' => $reason('de')], 'de').' '.trans('accounting.bookings.not_booked_name', [], 'de'),
-                    'en' => trans('accounting.bookings.not_booked', ['document' => $short('en'), 'error' => $reason('en')], 'en').' '.trans('accounting.bookings.not_booked_name', [], 'en')],
-                url('/admin/periods'));
+                    'en' => trans('accounting.bookings.not_booked', ['document' => $short('en'), 'error' => $reason('en')], 'en').' '.trans('accounting.bookings.not_booked_name', [], 'en')]);
         } catch (Throwable $notify) {
             report($notify);
         }

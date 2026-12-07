@@ -3,7 +3,7 @@
 return [
     'status' => [
         'backup' => 'Datensicherung', 'backup_none' => 'Es gibt noch keine Sicherung.', 'backup_last' => 'Letzte Sicherung :time (:size MB)',
-        'title' => 'Systemstatus', 'checks' => 'Prüfungen', 'docs' => 'Anleitung', 'more' => 'Mehr erfahren', 'dismiss' => 'Ausblenden',
+        'title' => 'Systemstatus', 'checks' => 'Prüfungen', 'docs' => 'Anleitung', 'dismiss' => 'Ausblenden',
         'levels' => ['ok' => 'OK', 'warning' => 'Warnung', 'error' => 'Fehler', 'info' => 'Info'],
         'php_eol' => 'Sicherheitsupdates bis :date', 'php_unknown' => 'Supportende unbekannt',
         'requirements' => 'PHP-Erweiterungen, Funktionen und Schreibrechte', 'missing' => 'fehlt',
@@ -289,5 +289,22 @@ return [
         'notification' => 'Die öffentliche Adresse dieser Installation ist nicht eingetragen, dabei hängt jeder Link in einer E-Mail von ihr ab. Bis sie bestätigt ist, verwenden Links den Vorschlag :proposal. Prüfen Sie ihn in den globalen Einstellungen, Abschnitt System, und speichern Sie.',
         'notification_invalid' => 'Die öffentliche Adresse :url ist so nicht verwendbar: :problem Korrigieren Sie sie in den globalen Einstellungen, Abschnitt System.',
         'proposed' => 'Vorgeschlagen aus der bisher verwendeten Adresse – bitte prüfen und die Seite speichern, um sie zu bestätigen.',
+    ],
+    // Paket 16: Knöpfe der Systemmeldungen nennen ihr Ziel (NotificationTargets); ausgeblendete Meldungen wieder einblenden.
+    'notification_actions' => [
+        'proxy_settings' => 'Proxy-Einstellungen öffnen', 'public_url' => 'Öffentliche Adresse prüfen', 'key_backup' => 'Schlüssel sichern',
+        'system_status' => 'Systemstatus öffnen', 'accounting_settings' => 'Buchhaltungs-Einstellungen öffnen', 'periods' => 'Perioden öffnen',
+        'forms' => 'Formulare öffnen', 'overlapping_people' => 'Betroffene Personen anzeigen', 'update' => 'Aktualisierung öffnen',
+        'guide' => 'Anleitung', 'guide_open' => 'Anleitung öffnen', 'public_forms' => 'Öffentliche Formulare öffnen', 'events' => 'Veranstaltungen öffnen',
+        'people' => 'Personen öffnen', 'open' => 'Öffnen',
+    ],
+    'notifications' => [
+        'title' => 'Systemmeldungen',
+        'intro' => 'Alle offenen Meldungen. „Ausblenden“ gilt nur für Sie: Die Meldung bleibt offen, bis ihre Ursache behoben ist, und erscheint nicht mehr als Karte oben auf den Seiten. „Einblenden“ zeigt sie Ihnen wieder.',
+        'none' => 'Keine offenen Systemmeldungen.',
+        'hidden' => '{1} 1 ausgeblendete Meldung ist noch offen|[2,*] :count ausgeblendete Meldungen sind noch offen',
+        'show' => 'anzeigen', 'hide_list' => 'verbergen',
+        'restore' => 'Einblenden', 'dismiss' => 'Ausblenden', 'is_hidden' => 'ausgeblendet',
+        'badge' => '{1} 1 ausgeblendete Systemmeldung ist noch offen|[2,*] :count ausgeblendete Systemmeldungen sind noch offen',
     ],
 ];

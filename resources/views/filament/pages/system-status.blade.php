@@ -2,6 +2,29 @@
     $badge = fn ($s) => match ($s) { 'ok' => 'background:#dcf1dd;color:#14501c', 'warning' => 'background:#fdf0d5;color:#7a4b00', 'error' => 'background:#fde2e2;color:#8a1c1c', default => 'background:#e8eef6;color:#1f3b63' };
 @endphp
 <x-filament-panels::page>
+    {{-- Package 16: every open notification, with its button and "Dismiss" / "Show again" for the person itself. --}}
+    <x-filament::section :heading="__('system.notifications.title')" :description="__('system.notifications.intro')" id="system-notifications">
+        <div class="divide-y divide-gray-200 dark:divide-white/10" data-status-notifications>
+            @forelse ($notifications as $n)
+                @php $isHidden = in_array($n->id, $dismissed, true); @endphp
+                <div wire:key="status-sn-{{ $n->id }}" class="flex flex-wrap items-start justify-between gap-3 py-3" data-status-notification="{{ $n->key }}" @if ($isHidden) style="opacity:.75" @endif>
+                    <div class="min-w-0">
+                        <p class="font-medium">{{ $n->text('title') }}@if ($isHidden) <span class="text-sm font-normal text-gray-500">({{ __('system.notifications.is_hidden') }})</span>@endif</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-300" style="white-space:pre-line">{{ $n->text('message') }}</p>
+                        <div class="text-sm">@include('livewire.system-notification-links', ['notification' => $n])</div>
+                    </div>
+                    @if ($isHidden)
+                        <x-filament::button size="sm" color="gray" wire:click="restoreNotification({{ $n->id }})" wire:loading.attr="disabled" data-status-restore>{{ __('system.notifications.restore') }}</x-filament::button>
+                    @else
+                        <x-filament::button size="sm" color="gray" wire:click="dismissNotification({{ $n->id }})" wire:loading.attr="disabled" data-status-dismiss>{{ __('system.notifications.dismiss') }}</x-filament::button>
+                    @endif
+                </div>
+            @empty
+                <p class="text-sm">{{ __('system.notifications.none') }}</p>
+            @endforelse
+        </div>
+    </x-filament::section>
+
     <x-filament::section :heading="__('system.status.checks')">
         <div class="divide-y divide-gray-200 dark:divide-white/10">
             @foreach ($checks as $check)

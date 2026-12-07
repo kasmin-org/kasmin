@@ -263,6 +263,24 @@ final readonly class ProxyMonitor
         return SystemNotification::query()->whereIn('key', [self::UNSET, self::DIRECT, self::STALE])->whereNull('resolved_at')->orderBy('id')->get();
     }
 
+    /**
+     * The warnings of the yellow band on the pages of the admin interface. Package 16: on the dashboard without those the person
+     * sees there as a card (not dismissed) – the same message twice; on the other pages the band stays.
+     *
+     * @return Collection<int, SystemNotification>
+     */
+    public static function band(bool $dashboard): Collection
+    {
+        $open = self::open();
+        $person = auth()->user();
+        if (! $dashboard || ! $person instanceof Person || $open->isEmpty()) {
+            return $open;
+        }
+        $cards = app(SystemNotifications::class)->openFor($person)->pluck('id');
+
+        return $open->reject(fn (SystemNotification $warning) => $cards->contains($warning->id))->values();
+    }
+
     private function raiseUnset(int $count): void
     {
         $this->raise(self::UNSET, 'unset', ['count' => $count]);
@@ -273,8 +291,7 @@ final readonly class ProxyMonitor
     {
         $this->notifications->raise($key, 'warning',
             ['de' => (string) __('proxy.warning.'.$text.'_title', $replace, 'de'), 'en' => (string) __('proxy.warning.'.$text.'_title', $replace, 'en')],
-            ['de' => (string) __('proxy.warning.'.$text, $replace, 'de'), 'en' => (string) __('proxy.warning.'.$text, $replace, 'en')],
-            self::settingsUrl());
+            ['de' => (string) __('proxy.warning.'.$text, $replace, 'de'), 'en' => (string) __('proxy.warning.'.$text, $replace, 'en')]);
     }
 
     /**
@@ -323,7 +340,8 @@ final readonly class ProxyMonitor
                 'detail' => __('proxy.status.past_cloudflare', ['time' => Proxy::directSeenAt()?->diffForHumans() ?? '–']), 'url' => self::docsUrl()];
         }
         foreach (self::open() as $warning) {
-            $checks[] = ['key' => 'proxy_warning', 'label' => $warning->text('title'), 'status' => 'warning', 'detail' => $warning->text('message'), 'url' => self::settingsUrl()];
+            $checks[] = ['key' => 'proxy_warning', 'label' => $warning->text('title'), 'status' => 'warning', 'detail' => $warning->text('message'), 'url' => self::docsUrl(),
+                'page' => ['url' => self::settingsUrl(), 'label' => __('proxy.warning_link')]];
         }
 
         return $checks;

@@ -460,10 +460,11 @@ class ProxyTest extends TestCase
         $this->assertNotNull(Proxy::directSeenAt());
         $monitor->nightly();
         $warning = SystemNotification::query()->where('key', ProxyMonitor::DIRECT)->whereNull('resolved_at')->sole();
-        $this->assertSame('warning', $warning->level);
+        $this->assertSame(['warning', 'proxy_settings'], [$warning->level, $warning->action]);
         $this->assertStringContainsString('Requests come directly instead of through Cloudflare – is the website no longer behind Cloudflare?', $warning->text('message', 'en'));
         $this->assertStringContainsString('liegt die Website nicht mehr hinter Cloudflare?', $warning->text('message', 'de'));
         $this->assertStringContainsString('#proxy', (string) $warning->url);
+        $this->assertSame(ProxyMonitor::docsUrl(), $warning->second_url);
         $this->assertSame(1, ProxyMonitor::open()->count(), 'on the yellow band of the pages');
 
         // A request through Cloudflare settles it; requests both ways are only a quiet hint in the system status.
@@ -496,6 +497,15 @@ class ProxyTest extends TestCase
         $this->proxy('nginx', '10.0.0.5');
         $this->probe('192.0.2.44', []);
         $this->assertFileDoesNotExist($cache.'.direct');
+    }
+
+    public function test_the_update_resolves_the_old_warning_about_no_request_through_cloudflare(): void
+    {
+        $this->administrator();
+        DB::table('system_notifications')->insert(['key' => ProxyMonitor::UNUSED, 'level' => 'warning', 'title' => '{"de":"x","en":"No request through Cloudflare"}',
+            'message' => '{"de":"x","en":"x"}', 'url' => 'http://localhost/admin/settings/global#proxy', 'created_at' => now(), 'updated_at' => now()]);
+        (require database_path('migrations/2028_02_20_000100_name_the_goal_of_system_notifications.php'))->up(); // @phpstan-ignore method.nonObject
+        $this->assertNotNull(SystemNotification::query()->where('key', ProxyMonitor::UNUSED)->sole()->resolved_at);
     }
 
     public function test_the_login_of_an_administrator_through_cloudflare_is_checked_at_once(): void

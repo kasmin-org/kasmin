@@ -101,7 +101,6 @@ final class FieldLabels
         $forms = implode(', ', array_map(fn (array $f) => $f['form']->label(), $found));
         $notifications->raise(self::NOTIFICATION, 'warning',
             ['de' => (string) trans('forms.duplicate_labels_title', [], 'de'), 'en' => (string) trans('forms.duplicate_labels_title', [], 'en')],
-            ['de' => (string) trans('forms.duplicate_labels_notice', ['forms' => $forms], 'de'), 'en' => (string) trans('forms.duplicate_labels_notice', ['forms' => $forms], 'en')],
-            url('/admin/forms'));
+            ['de' => (string) trans('forms.duplicate_labels_notice', ['forms' => $forms], 'de'), 'en' => (string) trans('forms.duplicate_labels_notice', ['forms' => $forms], 'en')]);
     }
 }

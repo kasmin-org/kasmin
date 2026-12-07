@@ -32,6 +32,7 @@ return [
     'joining_fee_waived' => 'Change of the type: no joining fee – the person was already a member on the day before.',
     'one_at_a_time_hint' => 'A person has one membership on any day. A running membership of another type ends the day before this first day (change of the type).',
     'overlaps' => [
+        'filter' => 'Memberships at the same time',
         'label' => 'Memberships at the same time',
         'detail' => '{1} One person has memberships at the same time – a person has only one membership on any day. Please correct them: end one the day before the other begins, or delete one entered by mistake.|[2,*] :count people have memberships at the same time – a person has only one membership on any day. Please correct them: end one the day before the other begins, or delete one entered by mistake.',
         'at_upgrade' => 'The update on :date found :count.',

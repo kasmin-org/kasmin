@@ -138,7 +138,7 @@ final class FourEyes
             $text = fn (string $key, string $locale) => (string) trans_choice('accounting.four_eyes.'.$key, $approvers->count(), ['count' => $approvers->count(), 'names' => self::names($approvers, $locale)], $locale);
             $notifications->raise(self::NOTIFICATION, 'warning',
                 ['de' => $text('notification_title', 'de'), 'en' => $text('notification_title', 'en')],
-                ['de' => $text('notification', 'de'), 'en' => $text('notification', 'en')], url('/admin/settings/accounting'));
+                ['de' => $text('notification', 'de'), 'en' => $text('notification', 'en')]);
         } catch (Throwable $e) {
             report($e); // a notification must never stop the change of a role or a login
         }

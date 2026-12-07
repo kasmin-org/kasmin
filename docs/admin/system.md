@@ -191,10 +191,67 @@ sent **once** by e-mail:
 - the key of the installation has never been saved (until it is; the notification links to the page *Backups*, see
   [Saving the key](#saving-the-key))
 - tables of the database do not use InnoDB (see [InnoDB](#innodb-the-storage-engine-of-the-tables))
-- the proxy setting does not fit the requests (since 02g): *Requests come through Cloudflare*, *No request through Cloudflare*,
+- the proxy setting does not fit the requests (since 02g): *Requests come through Cloudflare*, *Requests come directly instead of through Cloudflare* (since package 16; before: *No request through Cloudflare*),
   *No address list of Cloudflare* / *Address list of Cloudflare outdated*. These also stay as a **yellow notice on every page**
   of the admin interface for administrators until they are fixed, and resolve themselves – see
   [Hosting → Does the setting fit?](hosting.md#does-the-setting-fit-the-checks)
+
+<a id="buttons-of-the-notifications"></a>
+
+### Buttons: where a notification leads (since package 16)
+
+Every notification has a **button that names its goal** – the setting or the page in Kasmin where the cause is fixed – instead
+of *Learn more*. The documentation is at most a small second link *Guide*. Where nothing can be fixed in Kasmin itself (the
+hosting has to act), the button is *Open the guide* and the second link *Open the system status*. The mail to the
+administrators has the same links with the same labels.
+
+| Notification | Button | Second link |
+|---|---|---|
+| proxy setting (all three: through Cloudflare, directly instead of through Cloudflare, address list) | *Open the proxy settings* | *Guide* |
+| no (valid) public address | *Check the public address* | *Guide* |
+| the key of the installation was never saved | *Save the key* (page *Backups*) | *Guide* |
+| tables without InnoDB | *Open the system status* (button *Convert the tables to InnoDB* there) | *Guide* |
+| fewer than two approvers with the four-eyes principle; retention of receipts not chosen | *Open the accounting settings* | *Guide* |
+| a receipt could not be booked | *Open the periods* | *Guide* |
+| a form with a label twice | *Open the forms* | *Guide* |
+| memberships at the same time | *Show the people concerned* – the list of people with the filter *Memberships at the same time* | *Open the system status* (the list with the memberships) |
+| a new version of Kasmin | *Open the update* – the page *Update* in Kasmin (before: the release on GitHub) | – |
+| cron job missing or stopped too early, PHP too old, APP_DEBUG on, database server too old, files that can be downloaded | *Open the guide* | *Open the system status* |
+
+Notifications that were open when the update to package 16 ran get their button at once (the update converts the address
+stored with them); the old warning *No request through Cloudflare* is resolved then.
+
+<a id="dismissed-notifications"></a>
+
+### Dismissing and showing again (since package 16)
+
+**Dismiss** on a card is only for **you**: the notification stays open for the other administrators and in the system status
+until its cause is fixed. So that a dismissed notification is not forgotten:
+
+- the **dashboard** says *2 dismissed notifications are still open – show*. *show* lists them below, dimmed, each with its
+  buttons and **Show again**: that undoes the dismissal for you – it is a normal card again, on every page;
+- the menu item **System status** has a **counter** with the number of open notifications you dismissed (tooltip: *2 dismissed
+  system notifications are still open*);
+- the page **System status** lists **every** open notification at the top, with its buttons and **Dismiss** or **Show again**
+  (a dismissed one is dimmed and marked *dismissed*). The cards at the top of the pages are not shown there, so nothing is
+  listed twice.
+
+What does not change: a notification that is **resolved** (its cause fixed) disappears for everybody; one that **comes again**
+later (raised anew after it was resolved) is a card for everybody again, also for those who dismissed it before. A notification
+is mailed once; showing it again sends no second mail.
+
+```
+ cron job missing ─► card for Ada and Ben, mail to both
+ Ada: Dismiss      ─► Ada: no card; dashboard "1 dismissed notification is still open – show"; counter 1 at System status
+                      Ben: card as before
+ Ada: Show again   ─► Ada: card again (no mail)
+ cron job runs     ─► resolved: gone for both, counter 0
+ cron job missing  ─► a card for both again (and a mail)
+```
+
+**Dashboard and the yellow band.** The warnings about the proxy setting are also a yellow band on every page. On the
+**dashboard** the band is left out while the same notification stands there as a card (not dismissed) – it would say the same
+twice. On every other page, and on the dashboard after you dismissed the card, the band stays until the setting is fixed.
 
 ## Saving the key
 

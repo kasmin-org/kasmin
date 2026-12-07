@@ -23,6 +23,9 @@ class MembershipOverlaps
 {
     public const NOTIFICATION = 'membership_overlaps';
 
+    /** The filter of the list of people (package 16). */
+    public const string FILTER = 'membership_overlaps';
+
     /** At most this many people are listed; the count says how many there are. */
     public const LISTED = 50;
 
@@ -39,6 +42,15 @@ class MembershipOverlaps
             // DATE(): SQLite keeps "2020-01-01" and "2020-01-01 00:00:00" side by side; MariaDB/MySQL have real dates.
             ->whereRaw(Tables::sql("DATE({a.starts_on}) <= COALESCE(DATE({b.ends_on}), '9999-12-31') AND DATE({b.starts_on}) <= COALESCE(DATE({a.ends_on}), '9999-12-31')"))
             ->distinct()->orderBy('a.person_id')->pluck('a.person_id')->map(fn ($id) => (int) $id)->unique()->all());
+    }
+
+    /**
+     * Package 16: the list of people filtered to those with overlapping memberships (the filter "Overlapping memberships" of
+     * PeopleTable) – the button of the notification.
+     */
+    public static function peopleUrl(): string
+    {
+        return url('/admin/people').'?'.http_build_query(['filters' => [self::FILTER => ['isActive' => 'true']]]);
     }
 
     /**
@@ -116,7 +128,6 @@ class MembershipOverlaps
         }
         $notifications->raise(self::NOTIFICATION, 'warning',
             ['de' => (string) trans('memberships.overlaps.notification_title', [], 'de'), 'en' => (string) trans('memberships.overlaps.notification_title', [], 'en')],
-            ['de' => (string) trans_choice('memberships.overlaps.notification', $count, ['count' => $count], 'de'), 'en' => (string) trans_choice('memberships.overlaps.notification', $count, ['count' => $count], 'en')],
-            url('/admin/system'));
+            ['de' => (string) trans_choice('memberships.overlaps.notification', $count, ['count' => $count], 'de'), 'en' => (string) trans_choice('memberships.overlaps.notification', $count, ['count' => $count], 'en')]);
     }
 }

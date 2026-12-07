@@ -77,9 +77,12 @@ class AdminPanelProvider extends PanelProvider
                     ->visible(fn () => NotificationsPage::canAccess()),
             ])
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Sender::testAddress() !== null ? view('filament.test-mode', ['address' => Sender::testAddress()]) : '')
-            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Livewire::mount(SystemNotificationsPopup::class))
-            // 02g: a proxy setting that does not fit the requests stays visible for administrators until it is fixed.
-            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Permissions::administrator() && ($warnings = ProxyMonitor::open())->isNotEmpty()
+            // Package 16: not on the system status page – it lists every open notification itself, with "Dismiss" / "Show again".
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => request()->routeIs('filament.admin.pages.system') ? ''
+                : Livewire::mount(SystemNotificationsPopup::class, ['dashboard' => request()->routeIs('filament.admin.pages.dashboard')]))
+            // 02g: a proxy setting that does not fit the requests stays visible for administrators until it is fixed. Package 16: not on
+            // the dashboard while the same notification stands there as a card.
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Permissions::administrator() && ($warnings = ProxyMonitor::band(request()->routeIs('filament.admin.pages.dashboard')))->isNotEmpty()
                 ? view('filament.proxy-warning', ['warnings' => $warnings, 'url' => ProxyMonitor::settingsUrl()]) : '')
             // 0.46: the bell with the notifications for the person itself (a letters PDF is ready), polling while one is made.
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => Livewire::mount(NotificationBell::class))

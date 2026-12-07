@@ -12661,18 +12661,6 @@ parameters:
 			path: app/Support/System/Releases.php
 
 		-
-			message: '#^Method App\\Support\\System\\SystemNotifications\:\:openFor\(\) should return Illuminate\\Support\\Collection\<int, App\\Models\\SystemNotification\> but returns Illuminate\\Support\\Collection\<\(int\|string\), mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/System/SystemNotifications.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, string\|null given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Support/System/SystemNotifications.php
-
-		-
 			message: '#^Binary operation "\." between ''Kasmin '' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1

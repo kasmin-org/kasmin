@@ -195,10 +195,69 @@ und werden **einmal** per E-Mail gesendet:
 - der Schlüssel der Installation wurde noch nie gesichert (bis er es ist; die Benachrichtigung verlinkt auf die Seite
   *Datensicherungen*, siehe [Schlüssel sichern](#schlüssel-sichern))
 - Tabellen der Datenbank verwenden nicht InnoDB (siehe [InnoDB](#innodb-die-speicher-engine-der-tabellen))
-- die Proxy-Einstellung passt nicht zu den Anfragen (seit 02g): *Anfragen kommen über Cloudflare*, *Keine Anfrage über
-  Cloudflare*, *Keine Adressliste von Cloudflare* / *Adressliste von Cloudflare veraltet*. Sie bleiben außerdem als **gelber
+- die Proxy-Einstellung passt nicht zu den Anfragen (seit 02g): *Anfragen kommen über Cloudflare*, *Anfragen kommen direkt
+  statt über Cloudflare* (seit Paket 16; davor: *Keine Anfrage über Cloudflare*), *Keine Adressliste von Cloudflare* / *Adressliste von Cloudflare veraltet*. Sie bleiben außerdem als **gelber
   Hinweis auf jeder Seite** der Verwaltung für Administrator:innen, bis sie behoben sind, und erledigen sich von selbst – siehe
   [Hosting → Passt die Einstellung?](hosting.md#passt-die-einstellung-die-prüfungen)
+
+<a id="buttons-of-the-notifications"></a>
+
+### Knöpfe: wohin eine Meldung führt (seit Paket 16)
+
+Jede Meldung hat einen **Knopf, der ihr Ziel nennt** – die Einstellung oder Seite in Kasmin, wo die Ursache behoben wird –
+statt *Mehr erfahren*. Die Dokumentation ist höchstens ein kleiner zweiter Link *Anleitung*. Wo sich in Kasmin selbst nichts
+beheben lässt (das Hosting muss handeln), heißt der Knopf *Anleitung öffnen* und der zweite Link *Systemstatus öffnen*. Die Mail
+an die Administrator:innen hat dieselben Links mit denselben Beschriftungen.
+
+| Meldung | Knopf | Zweiter Link |
+|---|---|---|
+| Proxy-Einstellung (alle drei: über Cloudflare, direkt statt über Cloudflare, Adressliste) | *Proxy-Einstellungen öffnen* | *Anleitung* |
+| keine (gültige) öffentliche Adresse | *Öffentliche Adresse prüfen* | *Anleitung* |
+| der Schlüssel der Installation wurde nie gesichert | *Schlüssel sichern* (Seite *Datensicherungen*) | *Anleitung* |
+| Tabellen ohne InnoDB | *Systemstatus öffnen* (dort der Knopf *Tabellen auf InnoDB umstellen*) | *Anleitung* |
+| weniger als zwei Freigebende beim Vier-Augen-Prinzip; Aufbewahrung der Belege nicht gewählt | *Buchhaltungs-Einstellungen öffnen* | *Anleitung* |
+| ein Beleg konnte nicht gebucht werden | *Perioden öffnen* | *Anleitung* |
+| ein Formular mit einer Bezeichnung doppelt | *Formulare öffnen* | *Anleitung* |
+| gleichzeitige Mitgliedschaften | *Betroffene Personen anzeigen* – die Personenliste mit dem Filter *Gleichzeitige Mitgliedschaften* | *Systemstatus öffnen* (die Liste mit den Mitgliedschaften) |
+| eine neue Version von Kasmin | *Aktualisierung öffnen* – die Seite *Aktualisierung* in Kasmin (davor: das Release auf GitHub) | – |
+| Cronjob fehlt oder wird zu früh abgebrochen, PHP zu alt, APP_DEBUG an, Datenbankserver zu alt, herunterladbare Dateien | *Anleitung öffnen* | *Systemstatus öffnen* |
+
+Meldungen, die beim Update auf Paket 16 offen waren, bekommen ihren Knopf sofort (das Update stellt die mit ihnen gespeicherte
+Adresse um); die alte Warnung *Keine Anfrage über Cloudflare* erledigt sich dabei.
+
+<a id="dismissed-notifications"></a>
+
+### Ausblenden und wieder einblenden (seit Paket 16)
+
+**Ausblenden** auf einer Karte gilt nur für **Sie**: Die Meldung bleibt für die anderen Administrator:innen und im Systemstatus
+offen, bis ihre Ursache behoben ist. Damit eine ausgeblendete Meldung nicht vergessen wird:
+
+- das **Dashboard** sagt *2 ausgeblendete Meldungen sind noch offen – anzeigen*. *anzeigen* listet sie darunter auf, gedämpft
+  dargestellt, jede mit ihren Knöpfen und **Einblenden**: Das hebt das Ausblenden für Sie auf – sie ist wieder eine normale
+  Karte, auf jeder Seite;
+- der Menüpunkt **Systemstatus** hat einen **Zähler** mit der Zahl der offenen Meldungen, die Sie ausgeblendet haben (Tooltip:
+  *2 ausgeblendete Systemmeldungen sind noch offen*);
+- die Seite **Systemstatus** listet oben **alle** offenen Meldungen, mit ihren Knöpfen und **Ausblenden** bzw. **Einblenden**
+  (eine ausgeblendete ist gedämpft und mit *ausgeblendet* markiert). Die Karten oben auf den Seiten erscheinen dort nicht, damit
+  nichts doppelt steht.
+
+Was gleich bleibt: Eine **erledigte** Meldung (Ursache behoben) verschwindet für alle; eine Meldung, die später **wieder
+auftritt** (nach dem Erledigen neu erkannt), ist wieder für alle eine Karte, auch für die, die sie vorher ausgeblendet hatten. Eine
+Meldung wird einmal gemailt; das Einblenden schickt keine zweite Mail.
+
+```
+ Cronjob fehlt     ─► Karte für Ada und Ben, Mail an beide
+ Ada: Ausblenden   ─► Ada: keine Karte; Dashboard „1 ausgeblendete Meldung ist noch offen – anzeigen“; Zähler 1 bei Systemstatus
+                      Ben: Karte wie bisher
+ Ada: Einblenden   ─► Ada: wieder eine Karte (keine Mail)
+ Cronjob läuft     ─► erledigt: für beide weg, Zähler 0
+ Cronjob fehlt     ─► wieder eine Karte für beide (und eine Mail)
+```
+
+**Dashboard und das gelbe Band.** Die Warnungen zur Proxy-Einstellung stehen außerdem als gelbes Band auf jeder Seite. Auf dem
+**Dashboard** entfällt das Band, solange dieselbe Meldung dort als Karte steht (nicht ausgeblendet) – es würde dasselbe zweimal
+sagen. Auf jeder anderen Seite, und auf dem Dashboard, nachdem Sie die Karte ausgeblendet haben, bleibt das Band, bis die
+Einstellung behoben ist.
 
 ## Schlüssel sichern
 

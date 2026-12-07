@@ -11,6 +11,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\LocalTime;
 use App\Support\People\Children;
+use App\Support\People\MembershipOverlaps;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -49,6 +50,11 @@ class PeopleTable
                 Filter::make('guardians')->label(__('admin.person.filter_guardians'))->visible(fn () => Children::used())
                     ->query(fn (Builder $query) => $query->whereHas('wards')),
                 MembershipColumns::filter(), // V2
+                // Package 16: the button of the system notification about overlapping memberships opens the list with this filter;
+                // offered while there are any (or while it is on).
+                Filter::make(MembershipOverlaps::FILTER)->label(__('memberships.overlaps.filter'))
+                    ->visible(fn ($livewire) => once(fn () => MembershipOverlaps::personIds()) !== [] || (bool) data_get($livewire, 'tableFilters.'.MembershipOverlaps::FILTER.'.isActive'))
+                    ->query(fn (Builder $query) => $query->whereIn('id', MembershipOverlaps::personIds())),
                 PostalActions::filter(), // V10
                 // Age at a date (AD11), e.g. "14 to 15 at the start of the camp".
                 Filter::make('age')->schema([

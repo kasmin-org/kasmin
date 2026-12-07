@@ -20,14 +20,21 @@ use Throwable;
 class SystemNotifications
 {
     /**
+     * Raises (or updates) a notification. Its button and second link come from NotificationTargets by the key (package 16);
+     * $url only counts for a key that has no target there.
+     *
      * @param  array{de: string, en: string}  $title
      * @param  array{de: string, en: string}  $message
      */
     public function raise(string $key, string $level, array $title, array $message, ?string $url = null): SystemNotification
     {
+        $links = NotificationTargets::for($key);
+        if ($links['url'] === null) {
+            $links['url'] = $url;
+        }
         $notification = SystemNotification::query()->firstOrNew(['key' => $key]);
         $isNew = ! $notification->exists || $notification->resolved_at !== null;
-        $notification->fill(['level' => $level, 'title' => $title, 'message' => $message, 'url' => $url, 'resolved_at' => null])->save();
+        $notification->fill(['level' => $level, 'title' => $title, 'message' => $message, ...$links, 'resolved_at' => null])->save();
         if ($isNew) {
             DB::table('system_notification_person')->where('system_notification_id', $notification->id)->delete();
         }
@@ -55,12 +62,29 @@ class SystemNotifications
     /** @return Collection<int, SystemNotification> notifications the person has not dismissed yet */
     public function openFor(Person $person): Collection
     {
-        if ($this->administrators()->doesntContain('id', $person->id)) {
-            return collect();
-        }
-        $dismissed = DB::table('system_notification_person')->where('person_id', $person->id)->whereNotNull('dismissed_at')->pluck('system_notification_id');
+        return SystemNotification::query()->whereNull('resolved_at')->whereNotIn('id', $this->dismissedIds($person))
+            ->when(! $this->isAdministrator($person), fn ($q) => $q->whereRaw('1 = 0'))->orderByDesc('id')->get();
+    }
 
-        return SystemNotification::query()->whereNull('resolved_at')->whereNotIn('id', $dismissed)->orderByDesc('id')->get();
+    /**
+     * Package 16: the open notifications the person has dismissed – still open, only hidden for this person.
+     *
+     * @return Collection<int, SystemNotification>
+     */
+    public function hiddenFor(Person $person): Collection
+    {
+        return SystemNotification::query()->whereNull('resolved_at')->whereIn('id', $this->dismissedIds($person))
+            ->when(! $this->isAdministrator($person), fn ($q) => $q->whereRaw('1 = 0'))->orderByDesc('id')->get();
+    }
+
+    /** Package 16: how many open notifications the person has dismissed (the counter at the menu item System status). */
+    public function hiddenCount(Person $person): int
+    {
+        if (! $this->isAdministrator($person)) {
+            return 0;
+        }
+
+        return SystemNotification::query()->whereNull('resolved_at')->whereIn('id', $this->dismissedIds($person))->count();
     }
 
     public function dismiss(SystemNotification $notification, Person $person): void
@@ -71,6 +95,27 @@ class SystemNotifications
         );
     }
 
+    /**
+     * Package 16: "Show again" – undoes the dismissal for this person only; the notification is a normal card for it again. When
+     * it was mailed already, that stays noted (no second mail).
+     */
+    public function restore(SystemNotification $notification, Person $person): void
+    {
+        DB::table('system_notification_person')->where('system_notification_id', $notification->id)->where('person_id', $person->id)
+            ->whereNotNull('dismissed_at')->update(['dismissed_at' => null]);
+    }
+
+    private function isAdministrator(Person $person): bool
+    {
+        return $this->administrators()->contains('id', $person->id);
+    }
+
+    /** @return Collection<int, mixed> */
+    private function dismissedIds(Person $person): Collection
+    {
+        return DB::table('system_notification_person')->where('person_id', $person->id)->whereNotNull('dismissed_at')->pluck('system_notification_id');
+    }
+
     private function mailOnce(SystemNotification $notification): void
     {
         foreach ($this->administrators() as $admin) {
@@ -79,7 +124,9 @@ class SystemNotifications
                 continue;
             }
             $locale = $admin->locale;
-            $html = '<p>'.e($notification->text('message', $locale)).'</p>'.($notification->url ? '<p><a href="'.e($notification->url).'">'.e($notification->url).'</a></p>' : '');
+            // Package 16: the links with the label that names their goal, as on the card ("Open the proxy settings: …").
+            $links = array_map(fn (array $link) => '<p>'.e($link['label']).': <a href="'.e($link['url']).'">'.e($link['url']).'</a></p>', $notification->links($locale));
+            $html = '<p>'.nl2br(e($notification->text('message', $locale))).'</p>'.implode('', $links);
             $email = $admin->loginEmail();
             if ($email === null) {
                 continue;

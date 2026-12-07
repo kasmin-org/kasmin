@@ -240,12 +240,11 @@ class SystemStatus
      */
     public function notify(SystemNotifications $notifications): void
     {
-        $docs = self::docsUrl('admin/hosting');
         if ($this->cronMissing()) {
             $notifications->raise('cron_missing', 'danger',
                 ['de' => 'Cronjob nicht eingerichtet', 'en' => 'Cron job not configured'],
                 ['de' => 'Kasmin braucht einen Cronjob, der alle 5 Minuten läuft (Mailversand, Erinnerungen, Automatisierungen). Seit über '.self::CRON_STALE_MINUTES.' Minuten wurde keiner ausgeführt. Die Dokumentation zeigt, wie Sie ihn einrichten.',
-                    'en' => 'Kasmin needs a cron job running every 5 minutes (sending mails, reminders, automations). None has run for more than '.self::CRON_STALE_MINUTES.' minutes. The documentation shows how to set it up.'], $docs);
+                    'en' => 'Kasmin needs a cron job running every 5 minutes (sending mails, reminders, automations). None has run for more than '.self::CRON_STALE_MINUTES.' minutes. The documentation shows how to set it up.']);
         } else {
             $notifications->resolve('cron_missing');
         }
@@ -255,7 +254,7 @@ class SystemStatus
             $notifications->raise('cron_too_short', 'danger',
                 ['de' => (string) __('system.cron_budget.notification_title', ['seconds' => $short], 'de'), 'en' => (string) __('system.cron_budget.notification_title', ['seconds' => $short], 'en')],
                 ['de' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS], 'de')."\n\n".self::hosterText($short, 'de'),
-                    'en' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS], 'en')."\n\n".self::hosterText($short, 'en')], $docs);
+                    'en' => __('system.cron_budget.too_short', ['seconds' => $short, 'minimum' => CronBudget::MINIMUM_SECONDS], 'en')."\n\n".self::hosterText($short, 'en')]);
         } else {
             $notifications->resolve('cron_too_short');
         }
@@ -267,8 +266,7 @@ class SystemStatus
             $notifications->raise('php_lowest:'.$branch, $this->php->isUnsupported() ? 'danger' : 'warning',
                 ['de' => "PHP {$branch} bitte aktualisieren", 'en' => "Please update PHP {$branch}"],
                 ['de' => "PHP {$branch} ist die älteste noch unterstützte PHP-Version und erhält nur bis {$date} Sicherheitsupdates. Bitte stellen Sie bei Ihrem Hosting auf eine neuere PHP-Version um – neuere Kasmin-Versionen werden PHP {$branch} bald nicht mehr unterstützen.",
-                    'en' => "PHP {$branch} is the oldest PHP version still supported and receives security updates only until {$date}. Please switch to a newer PHP version at your hosting – newer Kasmin versions will soon no longer support PHP {$branch}."],
-                self::docsUrl('development/versioning'));
+                    'en' => "PHP {$branch} is the oldest PHP version still supported and receives security updates only until {$date}. Please switch to a newer PHP version at your hosting – newer Kasmin versions will soon no longer support PHP {$branch}."]);
         } else {
             $notifications->resolve('php_lowest:');
         }
@@ -277,8 +275,7 @@ class SystemStatus
         if (self::debugExposed()) {
             $notifications->raise('app_debug', 'danger',
                 ['de' => (string) __('system.debug.notification_title', [], 'de'), 'en' => (string) __('system.debug.notification_title', [], 'en')],
-                ['de' => (string) __('system.debug.on', [], 'de'), 'en' => (string) __('system.debug.on', [], 'en')],
-                self::docsUrl('admin/system'));
+                ['de' => (string) __('system.debug.on', [], 'de'), 'en' => (string) __('system.debug.on', [], 'en')]);
         } else {
             $notifications->resolve('app_debug');
         }
@@ -289,8 +286,7 @@ class SystemStatus
         if ($server !== null && ! DatabaseServer::isSupported($server)) {
             $notifications->raise('database_version', 'danger',
                 ['de' => (string) __('system.database_version.notification_title', [], 'de'), 'en' => (string) __('system.database_version.notification_title', [], 'en')],
-                ['de' => DatabaseServer::tooOldMessage($server, [], 'de'), 'en' => DatabaseServer::tooOldMessage($server, [], 'en')],
-                self::docsUrl('admin/hosting'));
+                ['de' => DatabaseServer::tooOldMessage($server, [], 'de'), 'en' => DatabaseServer::tooOldMessage($server, [], 'en')]);
         } elseif ($server !== null) {
             $notifications->resolve('database_version');
         }
@@ -303,7 +299,7 @@ class SystemStatus
                 : __('system.public_url.notification_invalid', ['url' => (string) PublicUrl::get(), 'problem' => (string) PublicUrl::problem((string) PublicUrl::get(), $locale)], $locale);
             $notifications->raise('public_url_missing', 'danger',
                 ['de' => (string) __('system.public_url.notification_title', [], 'de'), 'en' => (string) __('system.public_url.notification_title', [], 'en')],
-                ['de' => (string) $text('de'), 'en' => (string) $text('en')], PublicUrl::settingsUrl());
+                ['de' => (string) $text('de'), 'en' => (string) $text('en')]);
         } else {
             $notifications->resolve('public_url_missing');
         }
@@ -314,8 +310,7 @@ class SystemStatus
         } else {
             $notifications->raise('app_key_not_saved', 'warning',
                 ['de' => (string) __('system.key_backup.notification_title', [], 'de'), 'en' => (string) __('system.key_backup.notification_title', [], 'en')],
-                ['de' => (string) __('system.key_backup.notification', [], 'de'), 'en' => (string) __('system.key_backup.notification', [], 'en')],
-                KeyBackup::pageUrl());
+                ['de' => (string) __('system.key_backup.notification', [], 'de'), 'en' => (string) __('system.key_backup.notification', [], 'en')]);
         }
 
         // P02 (0.46.2): files that the web server delivers although it must not.
@@ -324,8 +319,7 @@ class SystemStatus
             $files = implode(', ', $exposed);
             $notifications->raise('files_exposed', 'danger',
                 ['de' => (string) __('system.web_protection.notification_title', [], 'de'), 'en' => (string) __('system.web_protection.notification_title', [], 'en')],
-                ['de' => (string) __('system.web_protection.ignored', ['files' => $files], 'de'), 'en' => (string) __('system.web_protection.ignored', ['files' => $files], 'en')],
-                self::docsUrl('admin/hosting'));
+                ['de' => (string) __('system.web_protection.ignored', ['files' => $files], 'de'), 'en' => (string) __('system.web_protection.ignored', ['files' => $files], 'en')]);
         } elseif ($exposed === []) {
             $notifications->resolve('files_exposed');
         }
@@ -334,8 +328,7 @@ class SystemStatus
         if ($other !== null && $other !== []) {
             $notifications->raise('database_engine', 'danger',
                 ['de' => (string) __('system.engine.notification_title', [], 'de'), 'en' => (string) __('system.engine.notification_title', [], 'en')],
-                ['de' => (string) __('system.engine.notification', ['count' => count($other), 'tables' => self::tableList($other)], 'de'), 'en' => (string) __('system.engine.notification', ['count' => count($other), 'tables' => self::tableList($other)], 'en')],
-                url('/admin/system'));
+                ['de' => (string) __('system.engine.notification', ['count' => count($other), 'tables' => self::tableList($other)], 'de'), 'en' => (string) __('system.engine.notification', ['count' => count($other), 'tables' => self::tableList($other)], 'en')]);
         } elseif ($other !== null) {
             $notifications->resolve('database_engine');
         }
@@ -344,9 +337,8 @@ class SystemStatus
         if ($latest !== null && $this->releases->updateAvailable()) {
             $notifications->raise('kasmin_update:'.$latest['version'], 'info',
                 ['de' => "Kasmin {$latest['version']} ist verfügbar", 'en' => "Kasmin {$latest['version']} is available"],
-                ['de' => "Eine neue Kasmin-Version ist verfügbar ({$latest['version']}, installiert: ".config('kasmin.version').'). Die Aktualisierung starten Sie auf der Systemseite.',
-                    'en' => "A new Kasmin version is available ({$latest['version']}, installed: ".config('kasmin.version').'). Start the update on the system page.'],
-                $latest['url']);
+                ['de' => "Eine neue Kasmin-Version ist verfügbar ({$latest['version']}, installiert: ".config('kasmin.version').'). Die Aktualisierung starten Sie in Kasmin auf der Seite „Aktualisierung“ (Verwaltung → System).',
+                    'en' => "A new Kasmin version is available ({$latest['version']}, installed: ".config('kasmin.version').'). Start the update in Kasmin on the page "Update" (Administration → System).']);
         }
         FieldLabels::notify($notifications); // R14
         MembershipOverlaps::notify($notifications); // 02b

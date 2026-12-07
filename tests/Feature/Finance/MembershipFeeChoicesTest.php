@@ -73,6 +73,8 @@ class MembershipFeeChoicesTest extends TestCase
             $invoice = app(Invoices::class)->issue($fees->draft($period, $group) ?? throw new RuntimeException('nothing owed'));
             $issued[] = [$period->key(), $invoice->total_cents];
         }
+        // The groups come by their key – "type:10" before "type:9" on MariaDB/MySQL, whose ids go on from test to test.
+        sort($issued);
 
         return $issued;
     }

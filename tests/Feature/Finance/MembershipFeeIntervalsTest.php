@@ -87,6 +87,8 @@ class MembershipFeeIntervalsTest extends TestCase
                 $lines[] = [$period->key(), $line->amount_cents, $line->description];
             }
         }
+        // The groups come by their key – "payer:10" before "payer:9" on MariaDB/MySQL, whose ids go on from test to test.
+        sort($lines);
 
         return $lines;
     }

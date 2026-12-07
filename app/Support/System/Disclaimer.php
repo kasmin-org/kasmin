@@ -22,7 +22,7 @@ class Disclaimer
     public const KEY = 'disclaimer_accepted';
 
     /** Where it was confirmed. */
-    public const VIA = ['web', 'cli', 'admin'];
+    public const VIA = ['web', 'cli', 'admin', 'setup'];
 
     public static function text(?string $locale = null): string
     {

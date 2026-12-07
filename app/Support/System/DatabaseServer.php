@@ -2,6 +2,7 @@
 
 namespace App\Support\System;
 
+use App\Support\Install\Requirements;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -15,10 +16,6 @@ use Throwable;
  */
 class DatabaseServer
 {
-    public const MIN_MARIADB = '10.11';
-
-    public const MIN_MYSQL = '8.4';
-
     /**
      * Kind and version of the connected server, or null on SQLite or when the database cannot be reached.
      *
@@ -46,17 +43,16 @@ class DatabaseServer
      */
     public static function parse(string $version): array
     {
-        if (preg_match('/(?:^|-)(\d+\.\d+\.\d+)-MariaDB/i', $version, $m) === 1 || (stripos($version, 'mariadb') !== false && preg_match('/(\d+\.\d+\.\d+)/', $version, $m) === 1)) {
-            return ['kind' => 'MariaDB', 'version' => $m[1]];
-        }
-        preg_match('/(\d+\.\d+(?:\.\d+)?)/', $version, $m);
+        // N2 (4): the same reading as the set-up script (ks_database_version()) – one implementation.
+        SetupFunctions::load();
+        [$kind, $number] = \ks_database_version($version);
 
-        return ['kind' => 'MySQL', 'version' => $m[1] ?? $version];
+        return ['kind' => $kind, 'version' => $number === '0' ? $version : $number];
     }
 
     public static function minimum(string $kind): string
     {
-        return $kind === 'MariaDB' ? self::MIN_MARIADB : self::MIN_MYSQL;
+        return Requirements::spec()['database'][$kind === 'MariaDB' ? 'mariadb' : 'mysql']; // N2: requirements.json
     }
 
     /** @param  array{kind: string, version: string}  $server */
@@ -85,8 +81,8 @@ class DatabaseServer
      */
     public static function tooOldMessage(array $server, array $minimums = [], ?string $locale = null): string
     {
-        $mariadb = $minimums['mariadb'] ?? self::MIN_MARIADB;
-        $mysql = $minimums['mysql'] ?? self::MIN_MYSQL;
+        $mariadb = $minimums['mariadb'] ?? self::minimum('MariaDB');
+        $mysql = $minimums['mysql'] ?? self::minimum('MySQL');
         $values = ['server' => $server['kind'].' '.$server['version'], 'product' => $server['kind'], 'branch' => implode('.', array_slice(explode('.', $server['version']), 0, 2)),
             'mariadb' => $mariadb, 'mysql' => $mysql];
         $parts = [__('system.database_version.too_old', $values, $locale), __('system.database_version.why_security', $values, $locale)];
@@ -104,6 +100,6 @@ class DatabaseServer
     {
         $server = $this->detect();
 
-        return $server === null ? null : (string) __('install.database_version', ['server' => $server['kind'].' '.$server['version'], 'mariadb' => self::MIN_MARIADB, 'mysql' => self::MIN_MYSQL]);
+        return $server === null ? null : (string) __('install.database_version', ['server' => $server['kind'].' '.$server['version'], 'mariadb' => self::minimum('MariaDB'), 'mysql' => self::minimum('MySQL')]);
     }
 }

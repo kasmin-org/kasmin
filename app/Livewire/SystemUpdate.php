@@ -62,6 +62,10 @@ class SystemUpdate extends Component
         $this->precheck = app(Updater::class)->precheck($this->target);
     }
 
+    /**
+     * N2 (3): the update runs in stages, one per request of the page (wire:poll), with a progress bar – the download in pieces
+     * of 5 MB, the check, the unpacking in blocks, then the swap. A stopped request or a closed page goes on where it stopped.
+     */
     public function update(): void
     {
         $this->authorizeAdmin();
@@ -70,17 +74,79 @@ class SystemUpdate extends Component
         }
         Audit::record('system.update_started', null, null, ['from' => config('kasmin.version'), 'to' => $this->target]);
         try {
-            $this->redirect(app(Updater::class)->run($this->target));
+            $updater = app(Updater::class);
+            $updater->begin($updater->checked($this->target));
+            $this->progress = ['phase' => 'download', 'percent' => 0, 'text' => ''];
         } catch (Throwable $e) {
-            $this->error = $e->getMessage();
-            Audit::record('system.update_failed', null, null, ['error' => $e->getMessage()]);
+            $this->failed($e);
         }
+    }
+
+    /** @var array{phase: string, percent: int, text: string}|null the running update (N2) */
+    public ?array $progress = null;
+
+    /** The next stage of the running update (called by the page while $progress is set). */
+    public function advance(): void
+    {
+        $this->authorizeAdmin();
+        $updater = app(Updater::class);
+        try {
+            $job = $updater->advance();
+            if ($job['phase'] === 'unpacked') {
+                $this->progress = ['phase' => 'unpacked', 'percent' => 100, 'text' => (string) __('system.update.progress.unpacked')];
+                $this->redirect($updater->install());
+
+                return;
+            }
+            $this->progress = ['phase' => is_string($job['phase']) ? $job['phase'] : '', 'percent' => is_int($job['percent']) ? $job['percent'] : 0, 'text' => self::progressText($job)];
+        } catch (Throwable $e) {
+            $this->progress = null;
+            $this->failed($e);
+        }
+    }
+
+    /** Goes on with an update that was started and not finished (N2). */
+    public function resume(): void
+    {
+        $this->authorizeAdmin();
+        $job = app(Updater::class)->job();
+        $this->progress = $job === null ? null : ['phase' => is_string($job['phase']) ? $job['phase'] : '', 'percent' => 0, 'text' => self::progressText($job)];
+    }
+
+    public function discard(): void
+    {
+        $this->authorizeAdmin();
+        app(Updater::class)->forgetJob();
+        $this->progress = null;
+    }
+
+    /** @param  array<string, mixed>  $job */
+    public static function progressText(array $job): string
+    {
+        $mb = fn (mixed $bytes): string => number_format((is_numeric($bytes) ? (float) $bytes : 0.0) / 1048576, 1).' MB';
+        $count = fn (mixed $n): int => is_numeric($n) ? (int) $n : 0;
+
+        return match ($job['phase']) {
+            'download' => (string) __('system.update.progress.download', ['done' => $mb($job['offset'] ?? 0), 'total' => $mb($job['total'] ?? 0)]),
+            'verify' => (string) __('system.update.progress.verify'),
+            'extract' => (string) __('system.update.progress.extract', ['done' => $count($job['index'] ?? 0), 'total' => $count($job['count'] ?? 0)]),
+            default => (string) __('system.update.progress.unpacked'),
+        };
+    }
+
+    private function failed(Throwable $e): void
+    {
+        $this->error = $e->getMessage();
+        Audit::record('system.update_failed', null, null, ['error' => $e->getMessage()]);
     }
 
     public function render(): View
     {
+        $job = $this->progress === null ? app(Updater::class)->job() : null;
+
         return view('livewire.system-update', [
             'current' => config('kasmin.version'),
+            'pending' => $job === null ? null : ['version' => is_array($job['release']) && is_scalar($job['release']['version'] ?? null) ? (string) $job['release']['version'] : '?', 'percent' => app(Updater::class)->percent($job)],
             // Everything between the installed and the chosen version, read from the changelog of the chosen one.
             'changes' => $this->precheck !== null && $this->target !== null ? app(Releases::class)->changes($this->target) : '',
         ]);

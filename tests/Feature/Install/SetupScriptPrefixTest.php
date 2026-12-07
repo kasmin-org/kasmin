@@ -149,14 +149,15 @@ class SetupScriptPrefixTest extends TestCase
     {
         $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
         $web = substr($script, (int) strpos($script, '// Web'));
-        $this->assertStringContainsString('name="db_prefix" value="<?= $old(\'db_prefix\', KASMIN_DEFAULT_PREFIX) ?>"', $web);
+        $this->assertStringContainsString('<input id="db_prefix" name="db_prefix" value="<?= $h($db[\'prefix\']) ?>"', $web);
         $this->assertStringContainsString('data-tables-notice', $web);
         $this->assertStringContainsString('name="tables_ack"', $web);
-        // The note comes before ks_install(): nothing is downloaded or unpacked until it was seen (the second click).
+        // N2: the note is part of step 2 ("Check and continue"): nothing is downloaded or unpacked until it was seen (the second click).
         $notice = (int) strpos($web, 'throw new KasminTablesNotice($notice, $ack);');
         $this->assertGreaterThan(0, $notice);
-        $this->assertLessThan((int) strpos($web, '$token = ks_install('), $notice);
-        $this->assertStringContainsString("'prefix' => trim((string) (\$_POST['db_prefix'] ?? KASMIN_DEFAULT_PREFIX))", $web);
+        $this->assertLessThan((int) strpos($web, "header('Location: ?step=3', true, 303);"), $notice);
+        $this->assertLessThan((int) strpos($web, '$job = ks_job_new('), $notice);
+        $this->assertStringContainsString("'prefix' => trim((string) (\$post['db_prefix'] ?? KASMIN_DEFAULT_PREFIX))", $script);
         // The command line: --db-prefix, kasmin_ when it is left out, and the note.
         $cli = substr($script, (int) strpos($script, '// Command line'), (int) strpos($script, '// Web') - (int) strpos($script, '// Command line'));
         $this->assertStringContainsString("'db-prefix:'", $cli);

@@ -2,7 +2,23 @@
     <p>{{ __('system.update.installed', ['version' => $current]) }}</p>
     @if ($error)<p class="rounded-lg p-3" style="background:#fde2e2;color:#8a1c1c" role="alert">{{ $error }}</p>@endif
     @if ($notice)<p class="rounded-lg p-3" style="background:#fef3c7;color:#78350f" role="status" data-update-github-limit>{{ $notice }}</p>@endif
-    @if ($precheck === null)
+    @if ($progress !== null)
+        {{-- N2 (3): one stage per request – the page asks for the next one until the files are swapped. --}}
+        <div wire:poll.750ms="advance" data-update-progress style="max-width:32rem">
+            <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress['percent'] }}" style="height:1rem;border-radius:.5rem;background:rgba(128,128,128,.2);overflow:hidden">
+                <div style="height:100%;width:{{ $progress['percent'] }}%;background:#1DA029;transition:width .3s"></div>
+            </div>
+            <p class="mt-1" role="status">{{ $progress['text'] }}</p>
+        </div>
+    @elseif ($pending !== null)
+        <div class="rounded-lg p-3" style="background:#fef3c7;color:#78350f;max-width:48rem" data-update-pending>
+            <p>{{ __('system.update.resume', ['version' => $pending['version'], 'percent' => $pending['percent']]) }}</p>
+            <div class="mt-2 flex gap-2">
+                <x-filament::button wire:click="resume">{{ __('system.update.resume_button') }}</x-filament::button>
+                <x-filament::button color="gray" wire:click="discard">{{ __('system.update.discard') }}</x-filament::button>
+            </div>
+        </div>
+    @elseif ($precheck === null)
         <x-filament::button wire:click="check">{{ __('system.update.check') }}</x-filament::button>
     @elseif ($versions === [])
         <p data-update-none>{{ __('system.update.up_to_date') }}</p>

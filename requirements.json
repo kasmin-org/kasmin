@@ -1,0 +1,8 @@
+{
+    "php": "8.3.0",
+    "extensions": ["pdo_mysql", "intl", "mbstring", "openssl", "zip", "gd", "bcmath", "fileinfo", "tokenizer", "xml", "dom", "xmlreader", "ctype", "json", "iconv", "zlib"],
+    "recommended_extensions": ["curl", "sodium"],
+    "memory_mb": 128,
+    "recommended_memory_mb": 256,
+    "database": {"mariadb": "10.11", "mysql": "8.4"}
+}

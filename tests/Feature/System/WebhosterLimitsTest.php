@@ -217,7 +217,7 @@ class WebhosterLimitsTest extends TestCase
         Artisan::call('kasmin:requirements');
         $json = (array) json_decode(Artisan::output(), true);
         $this->assertSame([128, 256], [$json['memory_mb'] ?? null, $json['recommended_memory_mb'] ?? null]);
-        $this->assertSame([128, 256], [Requirements::MEMORY_MB, Requirements::RECOMMENDED_MEMORY_MB]);
+        $this->assertSame([128, 256], [Requirements::memoryMb(), Requirements::recommendedMemoryMb()]);
     }
 
     public function test_without_javascript_the_admin_interface_is_covered_by_a_notice_the_portal_is_not(): void

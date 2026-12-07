@@ -307,7 +307,7 @@ class SimpleInstallTest extends TestCase
         touch($target.'/.kasmin-setup-0123456789abcdef', time() - 3600);
         try {
             \ks_install('https://example.org/never.zip', 'x', $target, ['driver' => 'mariadb', 'host' => '127.0.0.1', 'port' => '1', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'],
-                'https://camp.example.org', null, true, ['kasmin-setup.php']);
+                'https://camp.example.org', ['kasmin-setup.php']);
             $this->fail('installed without a database');
         } catch (\Throwable) {
             // expected: no database on port 1
@@ -341,27 +341,29 @@ class SimpleInstallTest extends TestCase
     {
         $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
         $web = substr($script, (int) strpos($script, '// Web'));
-        $this->assertStringContainsString('$target = __DIR__;', $web);
+        $this->assertStringContainsString('$target = $packaged ? (string) KASMIN_SETUP_TARGET : __DIR__;', $web);
         $this->assertStringNotContainsString("\$_POST['target']", $web, 'no other target folder in the browser');
         $this->assertStringNotContainsString('install?token=', $web, 'the token is never shown or put into an address');
         $this->assertStringContainsString('<meta name="referrer" content="no-referrer">', $web);
-        // The database is checked before anything else of the installation, also before the list of GitHub is used.
+        // N2: step 2 checks the database ("Check and continue"); step 3 – the list of GitHub, the download – only after it.
         $locality = (int) strpos($web, 'ks_database_locality($db[\'host\'], ks_own_addresses($_SERVER))');
         $this->assertGreaterThan(0, $locality);
-        // 5B: without the code the database answers before the list of GitHub is loaded and used.
-        $tested = (int) strpos($web, 'ks_test_database($db, $address);');
+        $tested = (int) strpos($web, '$server = ks_test_database($db, $address);');
         // 86B: counted (and refused when used up) before the database is asked.
-        $this->assertLessThan($tested, (int) strpos($web, '$until = ks_database_test_allowed(__DIR__, ks_client_address($_SERVER, __DIR__), $accessCode);'));
-        $loaded = (int) strpos($web, '[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode, null, null, true);');
+        $this->assertLessThan($tested, (int) strpos($web, '$until = ks_database_test_allowed($dir, ks_client_address($_SERVER, $dir), $accessCode);'));
         $this->assertGreaterThan($locality, $tested);
+        $loaded = (int) strpos($web, '[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode, null, null, $databaseChecked);');
         $this->assertGreaterThan($tested, $loaded);
-        $this->assertLessThan((int) strpos($web, 'ks_pick_release(ks_release_list($development, null, $githubReleases), $tag)'), $loaded);
-        $this->assertLessThan((int) strpos($web, 'ks_install('), $locality);
+        $this->assertLessThan((int) strpos($web, '$job = ks_job_new('), $loaded);
         $this->assertStringContainsString('$locality = $unlocked ? null :', $web);
-        // Package 10: the signature of the release follows the address.
-        $this->assertStringContainsString("ks_install(\$release['zip'], \$release['sha'], \$target, \$db, \$appUrl, \$mail, \$mailTest === 'passed', [basename(__FILE__)], \$address,\n                \$release['sig'], ", $web);
         $this->assertStringContainsString("\$address = \$locality !== null && \$locality['kind'] === 'name' ? (string) array_key_first(\$locality['addresses']) : null;", $web);
-        $this->assertMatchesRegularExpression('/ks_install\(.*?\$left = ks_cleanup\(__DIR__, __FILE__\);\s*\$handover = ks_handover_form\(\$appUrl, \$token, \$lang\);\s*\$_SESSION = \[\];\s*session_destroy\(\);/s', $web);
+        // Step 3 only for the browser that checked the database (its state file), and only after it answered.
+        $this->assertStringContainsString("if (! \$databaseChecked || ! \$owned) {\n            throw new RuntimeException(ks_t('steps.locked', \$lang));", $web);
+        // Package 10: the signature of the release follows the package into the job.
+        $this->assertStringContainsString("['zip' => \$release['zip'], 'sha' => \$release['sha'], 'sig' => \$release['sig'],", $web);
+        // At the end: the files moved, .env with the token, the script and its files deleted, the token handed over in a POST.
+        $this->assertMatchesRegularExpression('/ks_move_unpacked\(\$job\[\'work\'\]\.\'\/unpack\', \$target\);.*?\$token = ks_write_env\(\$target, \$state\[\'db\'\], \(string\) \$state\[\'app_url\'\], true\);\s*\$left = ks_cleanup\(.*?ks_handover_form\(/s', $web);
+        $this->assertMatchesRegularExpression('/if \(\$result\[\'phase\'\] === \'done\'\) \{.*?\$_SESSION = \[\];\s*session_destroy\(\);/s', $web);
     }
 
     public function test_the_page_warns_about_a_subfolder_and_servers_that_ignore_htaccess(): void
@@ -425,63 +427,51 @@ class SimpleInstallTest extends TestCase
     }
 
     /**
-     * The page in the 60 minutes after the upload (5B), served by the development server of PHP: it offers "Newest version"
-     * without asking GitHub, and a database that does not answer is refused before GitHub is asked (this test has no access
-     * to GitHub: a request would show "GitHub is not reachable").
+     * The page in the 60 minutes after the upload (5B), served by the development server of PHP – N2: in steps. Step 1 shows the
+     * requirements and the disclaimer, step 2 the database; a database that does not answer is refused before GitHub is asked
+     * (this test has no access to GitHub: a request would show "GitHub is not reachable"), and step 3 cannot be opened.
      */
     public function test_the_page_checks_the_database_before_it_asks_github(): void
     {
         $site = $this->dir.'/site';
         File::ensureDirectoryExists($site);
-        copy(base_path('installer/kasmin-setup.php'), $site.'/kasmin-setup.php');
+        self::build($site.'/kasmin-setup.php'); // N2 (D): the script of a release, with its texts built in
         [$server, $port] = $this->serve($site);
         try {
-            $url = 'http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en';
-            $page = '';
-            $headers = [];
-            for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners answer late
-                if ($i > 0) {
-                    Sleep::usleep(100_000);
-                }
-                // The headers from the meta data of the stream: $http_response_header is deprecated since PHP 8.5.
-                $stream = @fopen($url, 'r');
-                if ($stream !== false) {
-                    $page = (string) stream_get_contents($stream);
-                    $headers = array_filter((array) (stream_get_meta_data($stream)['wrapper_data'] ?? []), is_string(...));
-                    fclose($stream);
-                }
-            }
-            $this->assertStringContainsString('data-newest', $page, $this->serverOutput($server));
-            $this->assertStringContainsString('data-releases-after-database', $page);
-            $this->assertStringContainsString('name="db_host"', $page);
-            $this->assertStringNotContainsString('GitHub is not reachable', $page);
-            // Test review (December 2026): no development mode while GitHub lists no development build (there is none since dev-develop).
-            $this->assertStringNotContainsString('name="development"', $page);
-            $cookie = '';
-            foreach ($headers as $header) {
-                if (preg_match('/^Set-Cookie:\s*(kasmin_setup=[^;]+)/i', $header, $m) === 1) {
-                    $cookie = $m[1];
-                }
-            }
+            $url = 'http://127.0.0.1:'.$port.'/kasmin-setup.php';
+            [$page, $cookie] = $this->open($url.'?lang=en');
+            $this->assertStringContainsString('data-requirements', $page, $this->serverOutput($server));
+            $this->assertStringContainsString('data-disclaimer', $page, 'N2: the disclaimer in the very first installer');
+            $this->assertStringNotContainsString('name="db_host"', $page, 'step 2 comes after step 1');
             $this->assertNotSame('', $cookie);
             $this->assertSame(1, preg_match('/name="csrf" value="([0-9a-f]+)"/', $page, $csrf));
+            $send = fn (array $fields, string $query = '?step=1'): string => (string) @file_get_contents($url.$query, false, stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
+                'header' => "Content-Type: application/x-www-form-urlencoded\r\nCookie: {$cookie}\r\n", 'content' => http_build_query(['csrf' => $csrf[1] ?? '', 'action' => 'next', ...$fields])]]));
+            $get = fn (string $query): string => (string) @file_get_contents($url.$query, false, stream_context_create(['http' => ['header' => "Cookie: {$cookie}\r\n"]]));
 
-            $post = http_build_query(['csrf' => $csrf[1] ?? '', 'step' => 'install', 'release' => '', 'db_driver' => 'mariadb', 'db_host' => '127.0.0.1', 'db_port' => '1',
-                'db_name' => 'kasmin', 'db_user' => 'kasmin', 'db_password' => 'wrong', 'app_url' => 'https://camp.example.org']);
-            $answer = (string) @file_get_contents($url, false, stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
-                'header' => "Content-Type: application/x-www-form-urlencoded\r\nCookie: {$cookie}\r\n", 'content' => $post]]));
+            $this->assertStringNotContainsString('name="db_host"', $get('?step=2'), 'a step that is not unlocked cannot be opened');
+            $this->assertStringContainsString('Please confirm the disclaimer', $send(['step' => '1', 'server_configured' => '1']));
+            $send(['step' => '1', 'server_configured' => '1', 'disclaimer' => '1']);
+            $step2 = $get('?step=2');
+            $this->assertStringContainsString('name="db_host"', $step2);
+            $this->assertStringContainsString('data-db-tls', $step2, 'N2: encryption of the connection');
+            $this->assertMatchesRegularExpression('/<div id="db_ca_box" data-db-ca\s+hidden>/', $step2, 'the CA field only with TLS');
+            $this->assertStringContainsString('Check and continue', $step2);
+            $this->assertStringNotContainsString('data-code-needed', $step2, 'no access code for a local database in the 60 minutes');
+
+            $post = ['step' => '2', 'db_driver' => 'mariadb', 'db_host' => '127.0.0.1', 'db_port' => '1', 'db_name' => 'kasmin', 'db_user' => 'kasmin', 'db_password' => 'wrong'];
+            $answer = $send($post, '?step=2');
             $this->assertStringContainsString('class="error"', $answer);
-            $this->assertStringNotContainsString('GitHub', (string) preg_replace('/<small data-releases-after-database>.*?<\/small>/s', '', $answer), 'GitHub was not asked');
-            $this->assertStringContainsString('data-newest', $answer, 'still no list');
+            $this->assertStringNotContainsString('GitHub', $answer, 'GitHub was not asked');
+            $this->assertStringContainsString('name="db_host"', $answer, 'still step 2');
+            $this->assertStringNotContainsString('name="release"', $get('?step=3'), 'no version without a database that answered');
             $this->assertFileDoesNotExist($site.'/.env');
 
             // 86B: 10 tests of the database in 5 minutes per address – the 11th is refused before the database is asked.
-            $send = fn (): string => (string) @file_get_contents($url, false, stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
-                'header' => "Content-Type: application/x-www-form-urlencoded\r\nCookie: {$cookie}\r\n", 'content' => $post]]));
             for ($i = 2; $i <= 10; $i++) {
-                $this->assertStringNotContainsString('Too many tests of the database', $send(), "test {$i}");
+                $this->assertStringNotContainsString('Too many tests of the database', $send($post, '?step=2'), "test {$i}");
             }
-            $refused = $send();
+            $refused = $send($post, '?step=2');
             $this->assertStringContainsString('Too many tests of the database: at most 10 within 5 minutes without the access code', $refused);
             $this->assertMatchesRegularExpression('/try again from \d\d:\d\d \(in [1-5] min\.\)/', $refused);
             $this->assertFileExists($site.'/kasmin-setup-dbtests.php');
@@ -489,6 +479,43 @@ class SimpleInstallTest extends TestCase
         } finally {
             $server->stop();
         }
+    }
+
+    /** N2 (D): the set-up script as the release builds it (installer/build-setup.php): its requirements and texts built in. */
+    private static function build(string $file): void
+    {
+        (new Process([PHP_BINARY, base_path('installer/build-setup.php'), $file]))->mustRun();
+    }
+
+    /**
+     * The page and the session cookie of the script, waiting up to 15 s for the server (slow CI runners answer late).
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function open(string $url): array
+    {
+        $page = '';
+        $headers = [];
+        for ($i = 0; $i < 150 && $page === ''; $i++) {
+            if ($i > 0) {
+                Sleep::usleep(100_000);
+            }
+            // The headers from the meta data of the stream: $http_response_header is deprecated since PHP 8.5.
+            $stream = @fopen($url, 'r');
+            if ($stream !== false) {
+                $page = (string) stream_get_contents($stream);
+                $headers = array_filter((array) (stream_get_meta_data($stream)['wrapper_data'] ?? []), is_string(...));
+                fclose($stream);
+            }
+        }
+        $cookie = '';
+        foreach ($headers as $header) {
+            if (preg_match('/^Set-Cookie:\s*(kasmin_setup=[^;]+)/i', $header, $m) === 1) {
+                $cookie = $m[1];
+            }
+        }
+
+        return [$page, $cookie];
     }
 
     /**
@@ -554,30 +581,31 @@ class SimpleInstallTest extends TestCase
         $this->assertStringContainsString('(30 von allen Adressen zusammen)', \ks_database_tests_message($now + 300, 'de', $now + 60));
     }
 
-    /**
-     * The page itself, served by the development server of PHP: after the 60 minutes it asks for the access code and says why;
-     * GitHub is not asked.
-     */
     public function test_after_the_60_minutes_the_page_asks_for_the_code_and_says_why(): void
     {
         $site = $this->dir.'/site';
         File::ensureDirectoryExists($site);
-        copy(base_path('installer/kasmin-setup.php'), $site.'/kasmin-setup.php');
+        self::build($site.'/kasmin-setup.php'); // N2 (D): the script of a release, with its texts built in
         touch($site.'/kasmin-setup.php', time() - 7200);
         [$server, $port] = $this->serve($site);
         try {
-            $page = '';
-            for ($i = 0; $i < 150 && $page === ''; $i++) { // up to 15 s: slow CI runners answer late
-                if ($i > 0) {
-                    Sleep::usleep(100_000);
-                }
-                $page = (string) @file_get_contents('http://127.0.0.1:'.$port.'/kasmin-setup.php?lang=en');
-            }
-            $this->assertStringContainsString('This script was uploaded more than 60 minutes ago', $page, $this->serverOutput($server));
-            $this->assertStringContainsString('name="step" value="code"', $page);
-            $this->assertStringNotContainsString('name="db_host"', $page, 'no form without the code');
+            $url = 'http://127.0.0.1:'.$port.'/kasmin-setup.php';
+            [$page, $cookie] = $this->open($url.'?lang=en');
             $this->assertStringContainsString('ignores .htaccess files', $page, 'the development server of PHP reads no .htaccess');
+            $this->assertSame(1, preg_match('/name="csrf" value="([0-9a-f]+)"/', $page, $csrf));
+            @file_get_contents($url.'?step=1', false, stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
+                'header' => "Content-Type: application/x-www-form-urlencoded\r\nCookie: {$cookie}\r\n", 'content' => http_build_query(['csrf' => $csrf[1] ?? '', 'step' => '1', 'action' => 'next', 'disclaimer' => '1', 'server_configured' => '1'])]]));
+            $step2 = (string) @file_get_contents($url.'?step=2', false, stream_context_create(['http' => ['header' => "Cookie: {$cookie}\r\n"]]));
+            // N2: the banner of step 2 says where the code is and that the file is fetched via FTP.
+            $this->assertStringContainsString('data-code-needed', $step2, $this->serverOutput($server));
+            $this->assertStringContainsString('This script was uploaded more than 60 minutes ago', $step2);
+            $this->assertStringContainsString('download the file kasmin-setup-code.php and open it with a text editor', $step2);
+            $this->assertMatchesRegularExpression('/<input id="code" name="code" autocomplete="off" required>/', $step2);
             $this->assertFileExists($site.'/kasmin-setup-code.php');
+            // N2: the code file opened in the browser says that it can only be read via FTP – never the code.
+            $file = (string) @file_get_contents('http://127.0.0.1:'.$port.'/kasmin-setup-code.php', false, stream_context_create(['http' => ['ignore_errors' => true]]));
+            $this->assertStringContainsString('This file can only be read via FTP.', $file);
+            $this->assertStringNotContainsString(\ks_access_code($site)['code'], $file);
         } finally {
             $server->stop();
         }

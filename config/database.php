@@ -67,12 +67,14 @@ return [
             // Package 11: the session works in UTC, like PHP – times are stored in UTC, whatever zone the server has.
             'timezone' => '+00:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // N2: DB_SSL=tls – an encrypted connection with the certificate of the server checked (the CA file of
+                // MYSQL_ATTR_SSL_CA, else the certificates of the system); the set-up script writes both.
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA') ?? (env('DB_SSL') === 'tls' ? (openssl_get_cert_locations()['default_cafile'] ?? null) : null),
                 // 0.46.2: TIMESTAMP columns as the migrations define them on every server. Before MariaDB 10.10 (and where
                 // a hoster sets it) explicit_defaults_for_timestamp is off: the first NOT NULL TIMESTAMP of a table then
                 // silently gets DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP and changes on every update.
                 Mysql::ATTR_INIT_COMMAND => 'SET SESSION explicit_defaults_for_timestamp = 1',
-            ]) : [],
+            ]) + (env('DB_SSL') === 'tls' && is_int($verify = constant(Mysql::class.'::ATTR_SSL_VERIFY_SERVER_CERT')) ? [$verify => true] : []) : [],
         ],
 
         'mariadb' => [
@@ -96,12 +98,14 @@ return [
             // Package 11: the session works in UTC, like PHP – times are stored in UTC, whatever zone the server has.
             'timezone' => '+00:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // N2: DB_SSL=tls – an encrypted connection with the certificate of the server checked (the CA file of
+                // MYSQL_ATTR_SSL_CA, else the certificates of the system); the set-up script writes both.
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA') ?? (env('DB_SSL') === 'tls' ? (openssl_get_cert_locations()['default_cafile'] ?? null) : null),
                 // 0.46.2: TIMESTAMP columns as the migrations define them on every server. Before MariaDB 10.10 (and where
                 // a hoster sets it) explicit_defaults_for_timestamp is off: the first NOT NULL TIMESTAMP of a table then
                 // silently gets DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP and changes on every update.
                 Mysql::ATTR_INIT_COMMAND => 'SET SESSION explicit_defaults_for_timestamp = 1',
-            ]) : [],
+            ]) + (env('DB_SSL') === 'tls' && is_int($verify = constant(Mysql::class.'::ATTR_SSL_VERIFY_SERVER_CERT')) ? [$verify => true] : []) : [],
         ],
 
         'pgsql' => [

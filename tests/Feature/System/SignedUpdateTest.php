@@ -29,7 +29,23 @@ class SignedUpdateTest extends TestCase
 
     private const string BASE = 'https://github.com/kasmin-org/kasmin/releases/download/v1.2.0/';
 
-    private const string PACKAGE = 'the files of Kasmin 1.2.0';
+    private static ?string $zip = null;
+
+    /** N2: a real package – the self-update unpacks it (in stages) before the backup that marks "accepted". */
+    private static function package(): string
+    {
+        if (self::$zip === null) {
+            $file = tempnam(sys_get_temp_dir(), 'kspkg');
+            $archive = new \ZipArchive;
+            $archive->open((string) $file, \ZipArchive::OVERWRITE);
+            $archive->addFromString('VERSION', "1.2.0\n");
+            $archive->close();
+            self::$zip = (string) file_get_contents((string) $file);
+            @unlink((string) $file);
+        }
+
+        return self::$zip;
+    }
 
     /** @var array{secret: non-empty-string, public: string, id: string, id_bytes: string} */
     private array $key;
@@ -61,8 +77,8 @@ class SignedUpdateTest extends TestCase
         }
         Http::fake([
             'api.github.com/repos/kasmin-org/kasmin/releases?*' => Http::response([['tag_name' => 'v1.2.0', 'html_url' => 'https://example.org/1.2.0', 'published_at' => '2027-02-01T10:00:00Z', 'assets' => $assets]]),
-            self::BASE.'kasmin-v1.2.0.zip' => Http::response(self::PACKAGE),
-            self::BASE.'kasmin-v1.2.0.zip.sha256' => Http::response(hash('sha256', self::PACKAGE).'  kasmin-v1.2.0.zip'),
+            self::BASE.'kasmin-v1.2.0.zip' => Http::response(self::package()),
+            self::BASE.'kasmin-v1.2.0.zip.sha256' => Http::response(hash('sha256', self::package()).'  kasmin-v1.2.0.zip'),
             self::BASE.'kasmin-v1.2.0.zip.minisig' => Http::response((string) $minisig),
         ]);
         $this->assertTrue(app(Releases::class)->check(Releases::BY_HOOK)); // asks every time
@@ -111,9 +127,9 @@ class SignedUpdateTest extends TestCase
         $other = Minisign::keyPair();
         foreach ([
             'invalid' => Minisign::sign($this->key, 'another package', 'file:kasmin-v1.2.0.zip'),
-            'unknown_key' => Minisign::sign($other, self::PACKAGE, 'file:kasmin-v1.2.0.zip'),
-            'file' => Minisign::sign($this->key, self::PACKAGE, 'file:kasmin-v1.1.0.zip'),
-            'comment' => Minisign::withComment(Minisign::sign($this->key, self::PACKAGE, 'file:kasmin-v1.1.0.zip'), 'file:kasmin-v1.2.0.zip'),
+            'unknown_key' => Minisign::sign($other, self::package(), 'file:kasmin-v1.2.0.zip'),
+            'file' => Minisign::sign($this->key, self::package(), 'file:kasmin-v1.1.0.zip'),
+            'comment' => Minisign::withComment(Minisign::sign($this->key, self::package(), 'file:kasmin-v1.1.0.zip'), 'file:kasmin-v1.2.0.zip'),
             'format' => 'not a signature',
         ] as $reason => $minisig) {
             Http::swap(new Factory);
@@ -132,7 +148,7 @@ class SignedUpdateTest extends TestCase
     public function test_with_a_public_key_a_correctly_signed_package_is_installed(): void
     {
         config(['kasmin.release_keys' => [$this->key['id'] => $this->key['public']]]);
-        $this->release(Minisign::sign($this->key, self::PACKAGE, "timestamp:1767711627\tfile:kasmin-v1.2.0.zip\thashed"));
+        $this->release(Minisign::sign($this->key, self::package(), "timestamp:1767711627\tfile:kasmin-v1.2.0.zip\thashed"));
         $this->assertSame([], array_values(array_filter(app(Updater::class)->precheck('1.2.0')['checks'], fn (array $c) => ! $c['ok'])));
         $this->assertSame('package accepted', $this->failure());
         $this->assertSame(0, AuditEvent::query()->where('action', 'system.update_signature_failed')->count());
@@ -146,11 +162,11 @@ class SignedUpdateTest extends TestCase
     public function test_only_one_update_runs_at_a_time_and_each_run_keeps_its_own_package(): void
     {
         config(['kasmin.release_keys' => [$this->key['id'] => $this->key['public']]]);
-        $this->release(Minisign::sign($this->key, self::PACKAGE, 'file:kasmin-v1.2.0.zip'));
+        $this->release(Minisign::sign($this->key, self::package(), 'file:kasmin-v1.2.0.zip'));
         $backup = Mockery::mock(DatabaseBackup::class);
-        // Right after the checks (checksum and signature) and before the package is unpacked: a second run starts.
+        // Right after the checks (checksum and signature) and the unpacking into the folder of the run: a second run starts.
         $backup->shouldReceive('create')->andReturnUsing(function () {
-            $packages = self::files('app/updates/run-*/kasmin-v1.2.0.zip');
+            $packages = self::files('app/updates/run-*/package.zip'); // N2: the stages of the set-up script (ks_job_step())
             $this->assertCount(1, $packages, 'the package lies in the folder of this run');
             $this->assertNotSame(storage_path('app/updates/kasmin-v1.2.0.zip'), $packages[0]);
             try {
@@ -159,7 +175,7 @@ class SignedUpdateTest extends TestCase
             } catch (RuntimeException $e) {
                 $this->assertSame((string) __('system.update.running'), $e->getMessage());
             }
-            $this->assertSame(self::PACKAGE, file_get_contents($packages[0]), 'the verified package is unchanged');
+            $this->assertSame(self::package(), file_get_contents($packages[0]), 'the verified package is unchanged');
             throw new RuntimeException('package accepted');
         });
         $this->app->instance(DatabaseBackup::class, $backup);

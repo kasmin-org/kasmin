@@ -6,27 +6,66 @@ use App\Support\System\DatabaseEngine;
 use App\Support\System\DatabaseServer;
 
 /**
- * Checks the server before installation.
+ * Checks the server before installation. N2 (2): what this version needs comes from one source, requirements.json in the
+ * root of the code – read here, built into the set-up script of a release (installer/build-setup.php), published with every
+ * release (and signed) for the set-up script and the self-update of older installations.
  */
 class Requirements
 {
-    public const MIN_PHP = '8.3.0';
+    /** @var array{php: string, extensions: list<string>, recommended_extensions: list<string>, memory_mb: int, recommended_memory_mb: int, database: array{mariadb: string, mysql: string}}|null */
+    private static ?array $spec = null;
 
-    public const EXTENSIONS = ['pdo_mysql', 'intl', 'mbstring', 'openssl', 'zip', 'gd', 'bcmath', 'fileinfo', 'tokenizer', 'xml', 'dom', 'xmlreader', 'ctype', 'json', 'iconv', 'zlib'];
+    /**
+     * requirements.json of this version.
+     *
+     * @return array{php: string, extensions: list<string>, recommended_extensions: list<string>, memory_mb: int, recommended_memory_mb: int, database: array{mariadb: string, mysql: string}}
+     */
+    public static function spec(): array
+    {
+        if (self::$spec === null) {
+            $data = json_decode((string) file_get_contents(base_path('requirements.json')), true, 8, JSON_THROW_ON_ERROR);
+            if (! is_array($data)) {
+                throw new \RuntimeException('requirements.json cannot be read.');
+            }
+            $text = fn (mixed $v): string => is_scalar($v) ? (string) $v : '';
+            $list = fn (string $key): array => array_values(array_map($text, (array) ($data[$key] ?? [])));
+            $database = is_array($data['database'] ?? null) ? $data['database'] : [];
+            self::$spec = ['php' => $text($data['php'] ?? ''), 'extensions' => $list('extensions'), 'recommended_extensions' => $list('recommended_extensions'),
+                'memory_mb' => is_numeric($data['memory_mb'] ?? null) ? (int) $data['memory_mb'] : 128, 'recommended_memory_mb' => is_numeric($data['recommended_memory_mb'] ?? null) ? (int) $data['recommended_memory_mb'] : 256,
+                'database' => ['mariadb' => $text($database['mariadb'] ?? ''), 'mysql' => $text($database['mysql'] ?? '')]];
+        }
 
-    /** Useful, but Kasmin works without them (what is lost is told in the system status). */
-    public const RECOMMENDED_EXTENSIONS = ['curl', 'sodium'];
+        return self::$spec;
+    }
+
+    /** The oldest PHP version. */
+    public static function minPhp(): string
+    {
+        return self::spec()['php'];
+    }
+
+    /** @return list<string> the PHP extensions Kasmin needs */
+    public static function extensions(): array
+    {
+        return self::spec()['extensions'];
+    }
+
+    /** memory_limit Kasmin needs: every heavy operation fits into it (CI job "Webhoster limits", 0.45). */
+    public static function memoryMb(): int
+    {
+        return self::spec()['memory_mb'];
+    }
+
+    /** Recommended: room for large exports and reports and for the next versions (0.49: no function needs it any more). */
+    public static function recommendedMemoryMb(): int
+    {
+        return self::spec()['recommended_memory_mb'];
+    }
 
     /** PHP functions that some hosters switch off. */
     public const RECOMMENDED_FUNCTIONS = ['proc_open', 'set_time_limit', 'dns_get_record'];
 
     public const DIRECTORIES = ['storage', 'bootstrap/cache'];
-
-    /** memory_limit Kasmin needs: every heavy operation fits into it (CI job "Webhoster limits", 0.45). */
-    public const MEMORY_MB = 128;
-
-    /** Recommended: room for large exports and reports and for the next versions (0.49: no function needs it any more). */
-    public const RECOMMENDED_MEMORY_MB = 256;
 
     /**
      * Everything Kasmin needs from the server, one by one, with what it is used for (system status, documentation).
@@ -35,11 +74,11 @@ class Requirements
      */
     public function details(): array
     {
-        $items = [['kind' => 'php', 'name' => 'PHP '.self::MIN_PHP.'+', 'ok' => version_compare(PHP_VERSION, self::MIN_PHP, '>='), 'required' => true, 'purpose' => (string) __('system.requirements.php', ['version' => PHP_VERSION])]];
-        foreach (self::EXTENSIONS as $extension) {
+        $items = [['kind' => 'php', 'name' => 'PHP '.self::minPhp().'+', 'ok' => version_compare(PHP_VERSION, self::minPhp(), '>='), 'required' => true, 'purpose' => (string) __('system.requirements.php', ['version' => PHP_VERSION])]];
+        foreach (self::extensions() as $extension) {
             $items[] = ['kind' => 'extension', 'name' => $extension, 'ok' => extension_loaded($extension), 'required' => true, 'purpose' => (string) __('system.requirements.extensions.'.$extension)];
         }
-        foreach (self::RECOMMENDED_EXTENSIONS as $extension) {
+        foreach (self::spec()['recommended_extensions'] as $extension) {
             $items[] = ['kind' => 'extension', 'name' => $extension, 'ok' => extension_loaded($extension), 'required' => false, 'purpose' => (string) __('system.requirements.extensions.'.$extension)];
         }
         $disabled = array_map(trim(...), explode(',', (string) ini_get('disable_functions')));
@@ -83,8 +122,8 @@ class Requirements
     {
         return match (true) {
             $mb === null => ['ok', 'system.requirements.memory_unlimited'],
-            $mb < self::MEMORY_MB => ['warning', 'system.requirements.memory_low'],
-            $mb < self::RECOMMENDED_MEMORY_MB => ['ok', 'system.requirements.memory_recommended_room'],
+            $mb < self::memoryMb() => ['warning', 'system.requirements.memory_low'],
+            $mb < self::recommendedMemoryMb() => ['ok', 'system.requirements.memory_recommended_room'],
             default => ['ok', 'system.requirements.memory_ok'],
         };
     }
@@ -115,8 +154,8 @@ class Requirements
      */
     public function check(bool $databaseVersion = true): array
     {
-        $checks = [['label' => 'PHP >= '.self::MIN_PHP.' ('.PHP_VERSION.')', 'ok' => version_compare(PHP_VERSION, self::MIN_PHP, '>=')]];
-        foreach (self::EXTENSIONS as $extension) {
+        $checks = [['label' => 'PHP >= '.self::minPhp().' ('.PHP_VERSION.')', 'ok' => version_compare(PHP_VERSION, self::minPhp(), '>=')]];
+        foreach (self::extensions() as $extension) {
             $checks[] = ['label' => 'PHP extension '.$extension, 'ok' => extension_loaded($extension)];
         }
         foreach (['storage', 'bootstrap/cache'] as $dir) {

@@ -24,14 +24,17 @@ use ZipArchive;
  *
  * 1. precheck(): requirements of the target version (PHP, extensions, functions, writable directories, disk space)
  * 2. run(): download with SHA-256 check and – once a public key is configured (package 10) – the signature, database and
- *    code backup, replace the files (rollback on error), empty OPcache
+ *    code backup, replace the files (rollback on error), empty OPcache. N2 (3): download, check and unpacking are the stages of
+ *    the set-up script (ks_job_step() in installer/kasmin-setup.php, one implementation): run() does them one after the other;
+ *    the update page does one stage per request with a progress bar (begin(), advance(), install()) and goes on after a
+ *    stopped request or a closed browser where it stopped (the state in storage/app/updates/job.json).
  * 3. finish(): runs in a new request with the new code – OPcache emptied once more, .env (EnvUpgrade), database migrations
  *    via kasmin:upgrade
  */
 class Updater
 {
     /** Directories and files that are replaced by an update; everything else (.env, storage) stays. */
-    private const array REPLACE = ['app', 'bootstrap/app.php', 'bootstrap/providers.php', 'config', 'database', 'installer', 'lang', 'public', 'resources', 'routes', 'vendor', 'artisan', 'composer.json', 'composer.lock', 'VERSION', 'CHANGELOG.md', 'LICENSE', 'README.md'];
+    private const array REPLACE = ['app', 'bootstrap/app.php', 'bootstrap/providers.php', 'config', 'database', 'installer', 'lang', 'public', 'resources', 'routes', 'vendor', 'artisan', 'composer.json', 'composer.lock', 'requirements.json', 'VERSION', 'CHANGELOG.md', 'LICENSE', 'README.md'];
 
     public const MIN_FREE_BYTES = 400 * 1024 * 1024;
 
@@ -103,6 +106,36 @@ class Updater
     {
         @set_time_limit(600);
         Requirements::moreMemory(); // where the server allows it; the update also fits into 128 MB
+        $release = $this->checked($version);
+        // Review after 0.63: one update at a time. Two runs (the automatic update, the hook of a pipeline that retries after a
+        // timeout, a click on the update page) would replace the files at the same time – and, while both used the same file
+        // for the package, the second download overwrote the package the first run had already verified (checksum and
+        // signature), before the first one unpacked it. Each run now has a folder of its own as well.
+        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+        if ($lock->get() !== true) {
+            throw new RuntimeException((string) __('system.update.running'));
+        }
+        try {
+            $this->begin($release);
+            while ($this->advance(locked: true)['phase'] !== 'unpacked') {
+                // one stage after the other in this request (the automatic update, the hook of a pipeline)
+            }
+
+            return $this->install(locked: true);
+        } finally {
+            $this->forgetJob();
+            $lock->release();
+        }
+    }
+
+    /**
+     * The release of $version (the latest one without) when the server can run it and it is newer than this version; otherwise
+     * the message why not.
+     *
+     * @return array<string, mixed>
+     */
+    public function checked(?string $version = null): array
+    {
         $pre = $this->precheck($version);
         if (! $pre['passes'] || $pre['release'] === null) {
             // The automatic update mails this text, the hook answers with it: an old database server says why and who solves it.
@@ -112,74 +145,182 @@ class Updater
         if (! version_compare((string) $release['version'], (string) preg_replace('/[-+].*$/', '', (string) config('kasmin.version')), '>')) {
             throw new RuntimeException((string) __('system.update.up_to_date')); // Kasmin only goes forward
         }
-        // Review after 0.63: one update at a time. Two runs (the automatic update, the hook of a pipeline that retries after a
-        // timeout, a click on the update page) would replace the files at the same time – and, while both used the same file
-        // for the package, the second download overwrote the package the first run had already verified (checksum and
-        // signature), before the first one unpacked it. Each run now has a folder of its own as well.
-        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
-        if ($lock->get() !== true) {
-            throw new RuntimeException((string) __('system.update.running'));
-        }
-        $dir = storage_path('app/updates');
-        $run = $dir.'/run-'.Str::random(16);
-        try {
-            File::ensureDirectoryExists($dir, 0700);
-            File::ensureDirectoryExists($run, 0700);
 
-            return $this->install($release, $dir, $run);
+        return $release;
+    }
+
+    /**
+     * N2 (3): starts the stages of an update to $release (a release of precheck()): a working folder of its own, the state in
+     * storage/app/updates/job.json. A job of before is dropped.
+     *
+     * @param  array<string, mixed>  $release
+     */
+    public function begin(array $release): void
+    {
+        SetupFunctions::load();
+        // Only from the releases of the Kasmin repository, over HTTPS (also every redirect) – as the set-up script (after 0.46.2).
+        $minisig = is_string($release['minisig'] ?? null) ? $release['minisig'] : '';
+        foreach ([self::text($release['zip'] ?? null), self::text($release['sha256'] ?? null), ...(ReleaseSignature::required() ? [$minisig] : [])] as $url) {
+            if (! Releases::isDownload($url, self::text($release['tag'] ?? null))) {
+                throw new RuntimeException((string) __('system.update.precheck_failed'));
+            }
+        }
+        $this->forgetJob();
+        $dir = storage_path('app/updates');
+        File::ensureDirectoryExists($dir, 0700);
+        // Review after 0.63: each run has a folder of its own, so that the file that was verified is the file that is unpacked.
+        $job = \ks_job_new($dir.'/run-'.Str::random(16), ['zip' => self::text($release['zip'] ?? null), 'sha' => self::text($release['sha256'] ?? null), 'sig' => $minisig,
+            'name' => 'kasmin-'.self::text($release['tag'] ?? null).'.zip', 'allow_unsigned' => false]);
+        File::put(self::jobFile(), (string) json_encode($job + ['release' => $release], JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * The update that was started and is not installed yet (N2: the update page offers to go on), or null.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function job(): ?array
+    {
+        $job = is_file(self::jobFile()) ? json_decode((string) file_get_contents(self::jobFile()), true) : null;
+        if (! is_array($job) || ! is_array($job['release'] ?? null)) {
+            return null;
+        }
+        $typed = [];
+        foreach ($job as $key => $value) {
+            $typed[(string) $key] = $value;
+        }
+
+        return $typed;
+    }
+
+    /**
+     * N2 (3): one stage of the started update – a piece of 5 MB of the download, the check of checksum and signature, or a block
+     * of the unpacking. Returns the job with its phase (download, verify, extract, unpacked) and percent.
+     *
+     * @return array<string, mixed>
+     */
+    public function advance(bool $locked = false): array
+    {
+        SetupFunctions::load();
+        $job = $this->job() ?? throw new RuntimeException((string) __('system.update.no_job'));
+        $lock = $locked ? null : Cache::lock(self::LOCK, 60);
+        if ($lock !== null && $lock->get() !== true) {
+            return $job + ['percent' => \ks_job_percent($job), 'busy' => true];
+        }
+        try {
+            @set_time_limit(120);
+            /** @var array<string, mixed> $release */
+            $release = $job['release'];
+            $http = fn () => Http::timeout(60)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin']);
+            $range = function (string $url, int $from, int $to) use ($http): array {
+                $response = $http()->withHeaders(['Range' => 'bytes='.$from.'-'.$to])->get($url);
+                $total = preg_match('#/(\d+)\s*$#', $response->header('Content-Range'), $m) === 1 ? (int) $m[1] : ($response->status() === 200 ? strlen($response->body()) : null);
+
+                return [$response->status(), $response->body(), $total];
+            };
+            $verify = function (string $zip) use ($http, $release): void {
+                $expected = strtolower((string) strtok(trim($http()->timeout(30)->get(self::text($release['sha256'] ?? null))->throw()->body()), " \t"));
+                if (! hash_equals($expected, (string) hash_file('sha256', $zip))) {
+                    @unlink($zip);
+                    throw new RuntimeException((string) __('system.update.checksum'));
+                }
+                if (ReleaseSignature::required()) {
+                    // The trusted comment names the file (kasmin-<tag>.zip, as the release workflow calls it): the signed package of
+                    // another version is refused under this name.
+                    $named = dirname($zip).'/kasmin-'.self::text($release['tag'] ?? null).'.zip';
+                    rename($zip, $named);
+                    try {
+                        $this->verifySignature($named, self::text($release['minisig'] ?? null), $release['version'] ?? null);
+                    } finally {
+                        if (is_file($named)) {
+                            rename($named, $zip);
+                        }
+                    }
+                }
+            };
+            try {
+                $job = \ks_job_step($job, $range, null, $verify);
+            } catch (Throwable $e) {
+                $this->forgetJob(); // a damaged download starts again
+                throw $e instanceof RuntimeException ? $e : new RuntimeException($e->getMessage(), 0, $e);
+            }
+            File::put(self::jobFile(), (string) json_encode($job, JSON_UNESCAPED_SLASHES));
+
+            return $job + ['percent' => \ks_job_percent($job)];
         } finally {
-            File::deleteDirectory($run);
-            $lock->release();
+            $lock?->release();
         }
     }
 
     /**
-     * Downloads, verifies and installs the files of $release (run()): the package goes to the folder $run of this run only, so
-     * that the file that was verified is the file that is unpacked.
+     * How far a job is, 0–100.
+     *
+     * @param  array<string, mixed>  $job
+     */
+    public function percent(array $job): int
+    {
+        SetupFunctions::load();
+
+        return \ks_job_percent($job);
+    }
+
+    /** Drops a started update: its working folder and its state. */
+    public function forgetJob(): void
+    {
+        $job = $this->job();
+        if ($job !== null && str_starts_with(self::text($job['work'] ?? null), storage_path('app/updates/run-'))) {
+            File::deleteDirectory(self::text($job['work']));
+        }
+        @unlink(self::jobFile());
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    private static function jobFile(): string
+    {
+        return storage_path('app/updates/job.json');
+    }
+
+    /**
+     * N2 (3): installs the unpacked files of the started update (advance() reached "unpacked"): database and code backup, the
+     * files swapped (rollback on error), OPcache emptied. Returns the URL that finishes the update (database migrations) in a
+     * new request.
+     */
+    public function install(bool $locked = false): string
+    {
+        $job = $this->job();
+        if ($job === null || $job['phase'] !== 'unpacked') {
+            throw new RuntimeException((string) __('system.update.no_job'));
+        }
+        $lock = $locked ? null : Cache::lock(self::LOCK, self::LOCK_SECONDS);
+        if ($lock !== null && $lock->get() !== true) {
+            throw new RuntimeException((string) __('system.update.running'));
+        }
+        try {
+            @set_time_limit(600);
+            /** @var array<string, mixed> $release */
+            $release = $job['release'];
+            $dir = storage_path('app/updates');
+
+            return $this->swap($release, $dir, self::text($job['work']).'/unpack');
+        } finally {
+            $this->forgetJob();
+            $lock?->release();
+        }
+    }
+
+    /**
+     * Replaces the files with the unpacked ones of $release in $staging, with a backup of the database and the code before.
      *
      * @param  array<string, mixed>  $release
      */
-    private function install(array $release, string $dir, string $run): string
+    private function swap(array $release, string $dir, string $staging): string
     {
-        // Only from the releases of the Kasmin repository, over HTTPS (also every redirect) – as the set-up script (after 0.46.2).
-        $signed = ReleaseSignature::required();
-        $minisig = is_string($release['minisig'] ?? null) ? $release['minisig'] : '';
-        foreach ([(string) $release['zip'], (string) $release['sha256'], ...($signed ? [$minisig] : [])] as $url) {
-            if (! Releases::isDownload($url, (string) $release['tag'])) {
-                throw new RuntimeException((string) __('system.update.precheck_failed'));
-            }
-        }
-        // The name of the release workflow (kasmin-<tag>.zip): the signature must name it.
-        $zip = $run.'/kasmin-'.$release['tag'].'.zip';
-        // Written to the file while it arrives: the package is larger than the memory PHP may use on many servers.
-        Http::timeout(300)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->sink($zip)->get((string) $release['zip'])->throw();
-        $expected = strtolower((string) strtok(trim(Http::timeout(30)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->get((string) $release['sha256'])->throw()->body()), " \t"));
-        if (! hash_equals($expected, (string) hash_file('sha256', $zip))) {
-            @unlink($zip);
-            throw new RuntimeException((string) __('system.update.checksum'));
-        }
-        if ($signed) {
-            // The trusted comment names the file (kasmin-<tag>.zip, as the release workflow calls it): the signed package of
-            // another version is refused under this name.
-            $this->verifySignature($zip, $minisig, $release['version']);
-        }
-
         app(DatabaseBackup::class)->create('before-update-'.$release['version']);
         $backup = $this->backupCode($dir.'/code-before-'.$release['version'].'-'.LocalTime::now()->format('YmdHis').'.zip');
-
-        $staging = $run.'/new';
-        $archive = new ZipArchive;
-        if ($archive->open($zip) !== true) {
-            throw new RuntimeException('The package cannot be opened.');
-        }
-        for ($i = 0; $i < $archive->numFiles; $i++) {
-            $name = (string) $archive->getNameIndex($i);
-            if (str_contains($name, '..') || str_starts_with($name, '/')) {
-                throw new RuntimeException('The package contains an unsafe path.');
-            }
-        }
-        $archive->extractTo($staging);
-        $archive->close();
 
         // While the files are swapped nobody gets a page built from half of the old and half of the new version.
         $maintenance = storage_path('framework/maintenance.php');
@@ -214,7 +355,6 @@ class Updater
         } finally {
             @unlink($maintenance);
             File::deleteDirectory($staging);
-            @unlink($zip);
         }
 
         $token = Str::random(48);
@@ -269,7 +409,7 @@ class Updater
      */
     private function targetRequirements(?array $release): array
     {
-        $fallback = ['php' => Requirements::MIN_PHP, 'extensions' => Requirements::EXTENSIONS, 'database' => []];
+        $fallback = ['php' => Requirements::minPhp(), 'extensions' => Requirements::extensions(), 'database' => []];
         if (empty($release['requirements']) || ! Releases::isDownload((string) $release['requirements'], (string) ($release['tag'] ?? ''))) {
             return $fallback;
         }

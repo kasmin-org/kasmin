@@ -28,6 +28,10 @@ return [
         'how' => 'Steps: check requirements, download and verify the package, back up database and files, replace the files (rolled back on error), then update the database.',
         'precheck_failed' => 'The server does not meet the requirements of the new version – see the list.', 'up_to_date' => 'Kasmin is up to date.',
         'running' => 'Another update is running right now – try again in a few minutes.',
+        // N2 (3): the update in stages with a progress bar; after a stop it goes on.
+        'no_job' => 'No update was started (or it was cancelled). Please start it again.',
+        'progress' => ['download' => 'Downloading: :done of :total', 'verify' => 'Checking the checksum and the signature …', 'extract' => 'Unpacking: :done of :total files', 'unpacked' => 'Swapping the files …'],
+        'resume' => 'An update to :version was started and not finished (:percent %).', 'resume_button' => 'Go on', 'discard' => 'Discard',
         'checksum' => 'Checksum mismatch – the package was not installed.', 'rolled_back' => 'Error while replacing the files, previous state restored: :error',
         'signature' => 'Signature invalid – the package was not installed: :reason.',
         'docker' => 'This installation runs in Docker. Please update the container image (e.g. ghcr.io/kasmin-org/kasmin:latest) instead of updating inside the running container.',
@@ -197,7 +201,7 @@ return [
         'text' => 'Kasmin is free software under the GNU Affero General Public License v3.0 (AGPL-3.0): everybody may use, change and pass it on under the terms of this licence. Kasmin comes as it is, without any warranty (sections 15 and 16 of the AGPL). There is no claim to support, replacement, damages, warranty or guarantee – neither against the developers nor against anybody who contributes to Kasmin. You use Kasmin at your own risk, also in case of data loss. Regular backups kept outside the server, and keeping the key of the installation safe, are the responsibility of whoever runs the installation. What cannot be excluded by law (for example liability for intent or gross negligence) remains unaffected.',
         'licence' => 'Licence (AGPL-3.0)',
         'accepted' => 'Confirmed on :date by :name (:via).', 'not_accepted' => 'Not confirmed yet for this installation.',
-        'via' => ['web' => 'web installer', 'cli' => 'installation on the command line', 'admin' => 'system page'],
+        'via' => ['web' => 'web installer', 'cli' => 'installation on the command line', 'admin' => 'system page', 'setup' => 'set-up script (step 1 of the installation)'],
         'accept' => 'I have read the disclaimer and accept it', 'confirm' => 'Confirm the disclaimer', 'confirmed' => 'The disclaimer is confirmed.',
     ],
     'about' => [

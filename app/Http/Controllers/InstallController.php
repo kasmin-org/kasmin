@@ -194,7 +194,7 @@ class InstallController extends Controller
     {
         $server = app(DatabaseServer::class)->detect();
 
-        return (string) __('install.database_too_old', ['server' => $server === null ? '?' : $server['kind'].' '.$server['version'], 'mariadb' => DatabaseServer::MIN_MARIADB, 'mysql' => DatabaseServer::MIN_MYSQL]);
+        return (string) __('install.database_too_old', ['server' => $server === null ? '?' : $server['kind'].' '.$server['version'], 'mariadb' => DatabaseServer::minimum('MariaDB'), 'mysql' => DatabaseServer::minimum('MySQL')]);
     }
 
     /** The token of the form, or the one /install?token=… put into the session. */

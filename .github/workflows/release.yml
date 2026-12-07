@@ -12,7 +12,9 @@ name: Release packages
 # 97B: only a stable release (a tag vX.Y.Z, which "Check the release tag" requires to be on main) is signed, without a
 # click to approve it. Pre-releases (vX.Y.Z-suffix) are published unsigned by a job without the environment: code that no
 # pull request to main tested never gets a valid signature. 101B: the set-up script of the stable release is attached
-# with its own signature (kasmin-setup.php, kasmin-setup.php.minisig).
+# with its own signature (kasmin-setup.php, kasmin-setup.php.minisig). N2: the set-up script is built with the requirements and
+# texts of the release (installer/build-setup.php), requirements.json is signed as well (requirements.json.minisig), and the
+# package holds installer/files.sha256 for the ZIP way. The newest stable script: releases/latest/download/kasmin-setup.php.
 # Jobs: "package" builds with third-party code (Composer, npm, Vite, artisan) and has neither the environment nor write
 # access; "publish" (stable releases) signs and publishes in a fresh runner that runs no dependency of Kasmin – code of the
 # build could otherwise read the secret key (e.g. through $GITHUB_ENV or a program put on the PATH for the following
@@ -102,6 +104,11 @@ jobs:
           for f in .htaccess app/.htaccess bootstrap/.htaccess config/.htaccess database/.htaccess storage/.htaccess vendor/.htaccess public/.user.ini; do
             unzip -l "/tmp/pkg/${name}.zip" "$f" > /dev/null || { echo "::error::$f is missing in the package"; exit 1; }
           done
+          # N2 (A): the list of checksums of every file, for the set-up script of the ZIP way (public/setup.php checks an
+          # unpacked package against it, 500 files per request).
+          rm -rf /tmp/unpacked && mkdir /tmp/unpacked && unzip -q "/tmp/pkg/${name}.zip" -d /tmp/unpacked
+          (cd /tmp/unpacked && find . -type f ! -path ./installer/files.sha256 -print0 | sort -z | xargs -0 sha256sum > installer/files.sha256 \
+            && zip -q "/tmp/pkg/${name}.zip" installer/files.sha256)
           php artisan kasmin:requirements > /tmp/pkg/requirements.json || echo '{}' > /tmp/pkg/requirements.json
           cp public/api/openapi.json /tmp/pkg/openapi.json
           cd /tmp/pkg && sha256sum "${name}.zip" > "${name}.zip.sha256"
@@ -155,13 +162,16 @@ jobs:
         run: |
           name="kasmin-${TAG}"
           rm -f /tmp/pkg/*.minisig
-          cp installer/kasmin-setup.php /tmp/pkg/kasmin-setup.php
+          # N2 (D): the set-up script with the requirements and the texts of this version built in, and requirements.json –
+          # both made here from the checkout of the tag (plain PHP of the repository, no dependency), never taken from the artifact.
+          php installer/build-setup.php /tmp/pkg/kasmin-setup.php
+          php -r '$r = json_decode(file_get_contents("requirements.json"), true, 8, JSON_THROW_ON_ERROR); echo json_encode(["version" => $argv[1]] + $r, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), "\n";' "$PKG_VERSION" > /tmp/pkg/requirements.json
           if [ -n "$KASMIN_SIGNING_KEY" ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq minisign > /dev/null
             key=$(umask 077 && mktemp)
             trap 'rm -f "$key"' EXIT
             printf '%s\n' "$KASMIN_SIGNING_KEY" > "$key"
-            for file in "${name}.zip" "${name}.zip.sha256" kasmin-setup.php; do
+            for file in "${name}.zip" "${name}.zip.sha256" kasmin-setup.php requirements.json; do
               # minisign reads the password from standard input; a key without a password does not ask for one.
               printf '%s\n' "$KASMIN_SIGNING_KEY_PASSWORD" | minisign -S -s "$key" -m "/tmp/pkg/${file}" -t "timestamp:$(date +%s) file:${file} tag:${TAG}"
             done
@@ -177,7 +187,7 @@ jobs:
             define("KASMIN_SETUP_FUNCTIONS_ONLY", true);
             require "installer/kasmin-setup.php";
             if (KASMIN_RELEASE_KEYS === []) { echo "No public key in the code yet: nothing to verify.\n"; exit(0); }
-            foreach ([ks_package_name($argv[1]), "kasmin-setup.php"] as $name) {
+            foreach ([ks_package_name($argv[1]), "kasmin-setup.php", "requirements.json"] as $name) {
               $file = "/tmp/pkg/".$name;
               echo $name, ": signature valid (key ", ks_minisign_verify($file, (string) @file_get_contents($file.".minisig"), $name), ").\n";
             }
@@ -193,7 +203,7 @@ jobs:
           # Only the files of a release (review after 0.63): nothing else the job package may have put into the artifact.
           files=()
           for f in "kasmin-${TAG}.zip" "kasmin-${TAG}.zip.sha256" "kasmin-${TAG}.zip.minisig" "kasmin-${TAG}.zip.sha256.minisig" \
-                   kasmin-setup.php kasmin-setup.php.minisig requirements.json openapi.json; do
+                   kasmin-setup.php kasmin-setup.php.minisig requirements.json requirements.json.minisig openapi.json; do
             [ -f "/tmp/pkg/$f" ] && files+=("/tmp/pkg/$f")
           done
           gh release create "$TAG" "${files[@]}" --title "$TAG" --notes-file /tmp/notes.md --verify-tag

@@ -28,6 +28,10 @@ return [
         'how' => 'Ablauf: Voraussetzungen prüfen, Paket laden und Prüfsumme prüfen, Datenbank und Dateien sichern, Dateien ersetzen (bei Fehler zurück), danach Datenbank aktualisieren.',
         'precheck_failed' => 'Der Server erfüllt die Voraussetzungen der neuen Version nicht – siehe Liste.', 'up_to_date' => 'Kasmin ist aktuell.',
         'running' => 'Gerade läuft schon ein Update – bitte in ein paar Minuten noch einmal versuchen.',
+        // N2 (3): das Update in Etappen mit Fortschrittsbalken; nach einem Abbruch geht es weiter.
+        'no_job' => 'Es ist kein Update begonnen (oder es wurde abgebrochen). Bitte starten Sie es neu.',
+        'progress' => ['download' => 'Herunterladen: :done von :total', 'verify' => 'Prüfsumme und Signatur werden geprüft …', 'extract' => 'Entpacken: :done von :total Dateien', 'unpacked' => 'Dateien werden ausgetauscht …'],
+        'resume' => 'Ein Update auf :version wurde begonnen und nicht beendet (:percent %).', 'resume_button' => 'Weitermachen', 'discard' => 'Verwerfen',
         'checksum' => 'Prüfsumme falsch – das Paket wurde nicht installiert.', 'rolled_back' => 'Fehler beim Ersetzen der Dateien, alter Stand wiederhergestellt: :error',
         'signature' => 'Signatur ungültig – das Paket wurde nicht installiert: :reason.',
         'docker' => 'Diese Installation läuft in Docker. Bitte aktualisieren Sie das Container-Image (z. B. ghcr.io/kasmin-org/kasmin:latest) statt einer Aktualisierung im laufenden Container.',
@@ -197,7 +201,7 @@ return [
         'text' => 'Kasmin ist freie Software unter der GNU Affero General Public License v3.0 (AGPL-3.0): Alle dürfen Kasmin nach den Bedingungen dieser Lizenz verwenden, ändern und weitergeben. Kasmin wird so bereitgestellt, wie es ist, ohne jede Gewährleistung (Abschnitte 15 und 16 der AGPL). Es besteht kein Anspruch auf Support, Ersatz, Schadenersatz, Gewährleistung oder Garantie – weder gegenüber den Entwickler:innen noch gegenüber allen, die an Kasmin mitwirken. Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust. Regelmäßige Backups, die außerhalb des Servers aufbewahrt werden, und die sichere Aufbewahrung des Schlüssels der Installation sind Sache der Betreiber:innen. Was gesetzlich nicht ausgeschlossen werden kann (z. B. die Haftung für Vorsatz oder grobe Fahrlässigkeit), bleibt unberührt.',
         'licence' => 'Lizenz (AGPL-3.0)',
         'accepted' => 'Bestätigt am :date von :name (:via).', 'not_accepted' => 'Für diese Installation noch nicht bestätigt.',
-        'via' => ['web' => 'Web-Installer', 'cli' => 'Installation auf der Kommandozeile', 'admin' => 'Systemseite'],
+        'via' => ['web' => 'Web-Installer', 'cli' => 'Installation auf der Kommandozeile', 'admin' => 'Systemseite', 'setup' => 'Setup-Skript (Schritt 1 der Installation)'],
         'accept' => 'Ich habe den Haftungsausschluss gelesen und akzeptiere ihn', 'confirm' => 'Haftungsausschluss bestätigen', 'confirmed' => 'Der Haftungsausschluss ist bestätigt.',
     ],
     'about' => [

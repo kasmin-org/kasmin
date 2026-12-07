@@ -126,7 +126,11 @@ class ChooseUpdateTest extends TestCase
         $this->actingAs($this->admin());
         $updater = Mockery::mock(Updater::class)->makePartial();
         $updater->shouldReceive('precheck')->andReturnUsing(fn (?string $version = null) => ['release' => app(Releases::class)->find((string) $version), 'checks' => [['label' => 'PHP', 'ok' => true]], 'passes' => true]);
-        $updater->shouldReceive('run')->once()->with('1.1.1')->andReturn('https://kasmin.test/system/update/finish?token=x');
+        // N2 (3): the page runs the stages one per request (begin, advance …, install) with a progress bar.
+        $updater->shouldReceive('checked')->once()->with('1.1.1')->andReturn(['version' => '1.1.1', 'tag' => 'v1.1.1']);
+        $updater->shouldReceive('begin')->once();
+        $updater->shouldReceive('advance')->twice()->andReturn(['phase' => 'download', 'offset' => 5242880, 'total' => 20971520, 'percent' => 15], ['phase' => 'unpacked', 'percent' => 100]);
+        $updater->shouldReceive('install')->once()->andReturn('https://kasmin.test/system/update/finish?token=x');
         $this->app->instance(Updater::class, $updater);
 
         $page = Livewire::test(SystemUpdate::class)->assertSee('Check for updates')->call('check')
@@ -134,7 +138,9 @@ class ChooseUpdateTest extends TestCase
             ->assertSee('What changes from 1.0.0 to 1.2.0')->assertSee('Reminder mails were sent twice.')->assertSee('Bus lists')->assertSee('Update to 1.2.0 now');
         $page->set('target', '1.1.1')->assertSee('What changes from 1.0.0 to 1.1.1')->assertSee('Reminder mails were sent twice.')->assertDontSee('Bus lists')->assertSee('Update to 1.1.1 now');
         $page->set('target', '0.9.0')->assertSet('target', '1.2.0'); // only what is offered can be chosen
-        $page->set('target', '1.1.1')->call('update')->assertRedirect('https://kasmin.test/system/update/finish?token=x');
+        $page->set('target', '1.1.1')->call('update')->assertSet('progress.phase', 'download')->assertSeeHtml('data-update-progress')
+            ->call('advance')->assertSet('progress.percent', 15)->assertSee('Downloading: 5.0 MB of 20.0 MB')
+            ->call('advance')->assertRedirect('https://kasmin.test/system/update/finish?token=x');
         $this->assertSame('1.1.1', AuditEvent::query()->where('action', 'system.update_started')->latest('id')->firstOrFail()->meta['to'] ?? null);
 
         auth()->forgetUser();

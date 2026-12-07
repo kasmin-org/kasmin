@@ -102,7 +102,7 @@ class SystemStatus
         [$memoryStatus, $memoryText] = Requirements::memoryStatus($memory); // 0.45: below 128 MB a warning, 256 MB recommended
         $checks[] = [
             'key' => 'memory', 'label' => __('system.requirements.memory'), 'url' => self::docsUrl('admin/hosting'), 'status' => $memoryStatus,
-            'detail' => __($memoryText, ['mb' => $memory, 'needed' => Requirements::MEMORY_MB, 'recommended' => Requirements::RECOMMENDED_MEMORY_MB])
+            'detail' => __($memoryText, ['mb' => $memory, 'needed' => Requirements::memoryMb(), 'recommended' => Requirements::recommendedMemoryMb()])
                 // 0.49: no function needs more than 128 MB any more (the camp folder is made in blocks); more is room only.
                 .' '.__(Requirements::moreMemory() ? 'system.requirements.memory_more' : 'system.requirements.memory_kept'),
         ];

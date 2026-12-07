@@ -241,7 +241,7 @@ class SystemStatusTest extends TestCase
         }
         $this->assertMatchesRegularExpression('/(MariaDB|MySQL|SQLite) \d+\.\d+/', $checks['database']['detail']);
         $this->assertArrayHasKey('memory', $checks);
-        $this->assertGreaterThanOrEqual(128, Requirements::MEMORY_MB);
+        $this->assertGreaterThanOrEqual(128, Requirements::memoryMb());
 
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs($this->user('administrator', 'admin@example.org'))->withSession(['two_factor_passed' => true])->get('/admin/system')->assertOk()->assertSeeHtml('data-requirements')->assertSee('pdo_mysql')->assertSee('exact amounts of money')->assertSeeHtml(route('admin.phpinfo'));

@@ -16,7 +16,7 @@
 
 The **installation** sets up the account and the sender already: `/install`, `kasmin:install` and optionally the set-up script
 ask for the SMTP data, log in to the server and send a test mail to the first administrator before anything is installed, so
-that the mail with the first login link arrives – see [Installation → Mail server](installation.md#mail-server). Whatever was
+that the mail with the first login link arrives – see [Installation → Mail server](../operations/installation.md#mail-server). Whatever was
 entered there is shown and changed on this page like anything entered here.
 
 Why two parts on one page: the account is the technical connection (server, user, password), the sender is what

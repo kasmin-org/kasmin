@@ -4,12 +4,12 @@ Ein **Reverse-Proxy** nimmt die Anfragen der Browser entgegen und reicht sie an 
 (nginx, Apache, Caddy, Traefik, HAProxy) oder beides hintereinander. Diese Seite zeigt für jede Art von Proxy, die Kasmin kennt,
 **was in Kasmin einzustellen ist** und **eine Konfiguration des Proxys** zum Ausgehen; der längste Abschnitt ist der häufige Fall
 **Cloudflare → eigenes nginx → Kasmin** (Paket 12c, 35A). Warum die Einstellungen wichtig sind, wie Kasmin die Kopfzeilen liest und
-welche Prüfungen laufen, steht unter [Hosting → Reverse-Proxys und Cloudflare](hosting.md#reverse-proxy); der Container unter
+welche Prüfungen laufen, steht unter [Hosting → Reverse-Proxys und Cloudflare](../operations/hosting.md#reverse-proxy); der Container unter
 [Docker → Hinter einem Reverse Proxy](docker.md#hinter-einem-reverse-proxy).
 
 ## Was in Kasmin einzustellen ist
 
-Zwei Stellen, die zusammenwirken ([Einzelheiten](hosting.md#kasmin_trusted_proxies-und-die-einstellung)):
+Zwei Stellen, die zusammenwirken ([Einzelheiten](../operations/hosting.md#kasmin_trusted_proxies-und-die-einstellung)):
 
 - **Die Einstellung** *Administration → Globale Einstellungen → Proxy* (Administrator:innen): *Betrieb hinter einem Proxy?*, die
   **Art** des Proxys und – bei jeder Art außer Cloudflare – die **Adressen**, von denen aus der Proxy verbindet. Die Art entscheidet,
@@ -194,7 +194,7 @@ dem erfahren, was Cloudflare gesagt hat, und nie von jemandem, der nginx an Clou
 
 Damit nimmt Kasmin `CF-Connecting-IP` aus einer Anfrage von nginx **nur**, wenn die Adresse, von der nginx die Anfrage bekommen hat –
 die letzte in `X-Forwarded-For` –, eine von Cloudflare ist. Es weiß auch, dass die Anfrage über Cloudflare kam: Der Cronjob über seine
-Webadresse antwortet dann innerhalb von 90 Sekunden ([Cloudflare bricht nach 100 ab](hosting.md#hinter-cloudflare-100-sekunden)), und
+Webadresse antwortet dann innerhalb von 90 Sekunden ([Cloudflare bricht nach 100 ab](../operations/hosting.md#hinter-cloudflare-100-sekunden)), und
 die Prüfungen *Anfragen kommen über Cloudflare* / *Anfragen kommen direkt statt über Cloudflare* funktionieren.
 
 ### In nginx
@@ -327,7 +327,7 @@ Reverse-Proxy   ok   Cloudflare: 22 Adressbereiche vom 05.12.2026; vertraute Kop
 - *KASMIN_TRUSTED_PROXIES enthält Einträge, die keine Adressen sind* (Warnung) – ein Tippfehler in der Variable.
 - Die Warnungen *Anfragen kommen über Cloudflare* und *Anfragen kommen direkt statt über Cloudflare* erscheinen darunter, wenn die
   Einstellung nicht zu den Anfragen des letzten Tages passt; *An Cloudflare vorbei erreichbar* (Info) sagt nur, dass Anfragen auf
-  beiden Wegen kamen ([die Prüfungen](hosting.md#passt-die-einstellung-die-prüfungen)).
+  beiden Wegen kamen ([die Prüfungen](../operations/hosting.md#passt-die-einstellung-die-prüfungen)).
 
 Prüfen Sie dann eine Anfrage: Melden Sie sich an (oder ab und wieder an) und öffnen Sie *Administration → Audit-Protokoll*, Aktion
 `login.succeeded`, und seine Details (oder blenden Sie die Spalte *IP* ein). Die IP-Adresse muss **Ihre** Adresse sein, wie sie eine

@@ -9,7 +9,7 @@ With the standard content two forms are installed:
   like to tell us* (carried over). Applies **until the age of 16** (configurable) and has to be **confirmed every year**.
 - **General information** – T-shirt size and "I need new T-shirts".
 
-With the [template](installation.md#templates) *Club without children* the form **Emergency contact and health** is
+With the [template](../operations/installation.md#templates) *Club without children* the form **Emergency contact and health** is
 installed instead: insurance, diet, intolerances, allergies, permanent medication (one free text), special medical needs and
 other important information, for adults, confirmed every year.
 

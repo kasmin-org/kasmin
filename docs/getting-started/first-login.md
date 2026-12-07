@@ -23,7 +23,7 @@ Administrators always log in with a fresh link (they are never remembered on a d
 administrative role is reported to all administrators by mail. The details: [Login](../admin/login.md).
 
 **No mail?** Look into the spam folder. If nothing arrives within a few minutes, the mail server is wrong: on web hosting
-check the `MAIL_` lines in `.env` ([step 6](web-hosting.md#6-enter-the-mail-server-in-env)), in Docker the `KASMIN_MAIL_`
+check the `MAIL_` lines in `.env` ([step 6](web-hosting.md#5-mail-server)), in Docker the `KASMIN_MAIL_`
 variables and `docker logs kasmin`. The login page says the same for every address on purpose, so it cannot tell you
 what went wrong.
 

@@ -19,7 +19,7 @@
  */
 
 /** The sections of the documentation that must exist in English and German (rule 2, as DocsGermanTest). */
-const DOCS_BOTH_LANGUAGES = ['admin', 'data-migration', 'getting-started', 'portal'];
+const DOCS_BOTH_LANGUAGES = ['admin', 'data-migration', 'getting-started', 'operations', 'portal'];
 
 $root = rtrim(realpath($argv[1] ?? dirname(__DIR__, 2)) ?: '.', '/');
 $github = getenv('GITHUB_ACTIONS') === 'true';

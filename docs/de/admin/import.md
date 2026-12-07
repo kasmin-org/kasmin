@@ -43,7 +43,7 @@ Import 2.000 Zeilen ─▶ Anfrage 1: Zeilen    1–425  (20 s)  „425 von 2000
 - **Lassen Sie die Seite offen**, dann ist der Import schnell fertig (2.000 Personen: etwa 2 Minuten). Die Seite zeigt, wie
   weit er ist.
 - **Seite geschlossen?** Der Cronjob macht weiter – solange das Budget eines Aufrufs reicht (seit 0.48 mit den anderen Aufgaben
-  des Aufrufs geteilt und beim Hoster gemessen; bis dahin 25 s, siehe [Hosting](hosting.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben-seit-048)):
+  des Aufrufs geteilt und beim Hoster gemessen; bis dahin 25 s, siehe [Hosting](../operations/cron.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben-seit-048)):
   mit einem Cronjob alle 5 Minuten etwa 20 Minuten für den Rest von 2.000 Personen, jede Minute etwa 4. *Import → Importe* zeigt *Läuft* und
   „1250 von 2000 Zeilen importiert“.
 - **Die Zeilen warten verschlüsselt** im Import, solange er läuft (die Verschlüsselung der vertraulichen Daten), und werden mit

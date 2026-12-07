@@ -1236,7 +1236,7 @@ These examples are tests of Kasmin.
 
 *Administration → Global settings → Accounting → Use budgets* switches the budgets on and off – next to *Use cost centres* and
 *Use funds*, and like them only shown while the [accounting is used](#use-accounting-or-only-invoicing). A new installation has
-them **off** unless the box *Budgets* was ticked in the [installer](installation.md#accounting); an installation of an earlier
+them **off** unless the box *Budgets* was ticked in the [installer](../operations/installation.md#accounting); an installation of an earlier
 version that has budgets keeps them **on** after the update, one without budgets has them off.
 
 **Why a switch:** many organisations never plan a budget in Kasmin – they keep it in a spreadsheet or not at all. For them the

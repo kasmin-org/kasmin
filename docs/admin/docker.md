@@ -26,7 +26,7 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
   `KASMIN_ORGANISATION` and `KASMIN_ADMIN_EMAIL` automatically, otherwise when you finish `/install` in the browser – with
   its one-time token (since 0.46.2): the log shows the address, `docker logs kasmin` →
   `[kasmin] Not installed yet: open https://…/install?token=… in the browser`, or set `KASMIN_INSTALL_TOKEN` yourself
-  (see [Installation → The one-time token](installation.md#the-one-time-token-of-install)). There the
+  (see [Installation → The one-time token](../operations/installation.md#the-one-time-token-of-install)). There the
   variables of the set-up (organisation, language, template, standard content, administrator, accounting) fill the form; what
   you change in the form counts.
 - **Afterwards only the database counts.** A new container with an existing database never overwrites anything.
@@ -42,8 +42,8 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 | `KASMIN_PUBLIC_URL` | address of the installation, e.g. `https://camp.example.org`: links in mails, redirect, certificate |
 | `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | name of the organisation, first administrator |
 | `KASMIN_LOCALE` (`de`/`en`), `KASMIN_DEFAULTS` | the language of the installation; `KASMIN_DEFAULTS=none` installs no standard content, any other value installs it in this language |
-| `KASMIN_TEMPLATE` (`camp`/`club`) | the [template](installation.md#templates) of the standard content: children's and youth camp (default) or club without children |
-| `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | the [accounting](installation.md#accounting): used (default `true`), with budgets, cost centres and funds (default `false`; funds need cost centres). With `KASMIN_ACCOUNTING=false`, or once the accounting is switched off, the three others are ignored – no warning |
+| `KASMIN_TEMPLATE` (`camp`/`club`) | the [template](../operations/installation.md#templates) of the standard content: children's and youth camp (default) or club without children |
+| `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | the [accounting](../operations/installation.md#accounting): used (default `true`), with budgets, cost centres and funds (default `false`; funds need cost centres). With `KASMIN_ACCOUNTING=false`, or once the accounting is switched off, the three others are ignored – no warning |
 | `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_LEGAL_FOOTER` | data on invoices |
 | `KASMIN_INVOICE_NUMBER_FORMAT`, `KASMIN_INVOICE_DUE_DAYS`, `KASMIN_INVOICE_ATTACH_PAID`, `KASMIN_INVOICE_REMINDER_DAYS_BEFORE`, `KASMIN_INVOICE_OVERDUE_DAYS` | [invoices](invoices.md) |
 | `KASMIN_RETENTION_SAFETY_YEARS`, `KASMIN_RETENTION_INVOICE_YEARS` | [retention](privacy.md) |
@@ -63,7 +63,7 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 
 The default mail account in the database is also used for login mails. When the installation is done in the browser
 (`/install`), its mail server fields show these variables (the password only as *given*), and the mail server is
-[tested](installation.md#mail-server) – a login and a test mail to the first administrator – before anything is installed; what
+[tested](../operations/installation.md#mail-server) – a login and a test mail to the first administrator – before anything is installed; what
 the form does not ask for (IMAP, limits, reply-to) comes from the variables. An installation without the browser (the container
 installs itself) takes the variables as they are, untested.
 
@@ -116,7 +116,7 @@ System* and restart the container.
 
 The image has **no web server of its own in front of PHP**: Apache with `mod_php` answers directly on ports 80 and 443, without
 `mod_remoteip`. PHP sees the address of the connection, and only Kasmin decides which forwarded headers it believes – the same
-rules as on any server ([Hosting → Reverse proxies and Cloudflare](hosting.md#reverse-proxy)). The access log of Apache (the
+rules as on any server ([Hosting → Reverse proxies and Cloudflare](../operations/hosting.md#reverse-proxy)). The access log of Apache (the
 output of the container) therefore shows the address of the connection, the audit log of Kasmin the visitor.
 
 ```

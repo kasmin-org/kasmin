@@ -1,4 +1,4 @@
-# Installing Kasmin
+# Installation – technical details
 
 > **⚠️ Kasmin is under development and should not be used yet.** A first version that is suitable for tests and for
 > real use is planned for January 2027 at the latest; the [README](https://github.com/kasmin-org/kasmin#readme) will
@@ -19,7 +19,7 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 > - **MariaDB 10.11 or MySQL 8.4** or newer with **InnoDB** (the standard of both; the installers refuse an older server and
 >   a server without InnoDB – [why](hosting.md#database-versions-since-0462))
 > - a **cron job – mandatory**: every 5 minutes (every minute is faster), as a command or as a web address; without it no mail
->   leaves Kasmin ([what fails](hosting.md#without-a-cron-job-kasmin-does-not-work))
+>   leaves Kasmin ([what fails](cron.md#without-a-cron-job-kasmin-does-not-work))
 > - **JavaScript** in the browser for the administration, and in the portal and the public forms for self-registration, e-mail
 >   fields and some field types ([which](hosting.md#javascript)); the rest of the portal works without
 >
@@ -28,114 +28,128 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 
 ## On ordinary web hosting (recommended way)
 
-> Step by step, with the first login and the first setup: [Getting started](../getting-started/overview.md).
+The short guide with every click is [Installation on web hosting](../getting-started/web-hosting.md). This section explains
+how the installation works underneath – the wizard, its seven steps, why each one is built this way and where its limits are.
 
-Since package 02f the set-up script needs nothing but an empty folder: **upload it into the empty folder of your domain, open
-it within 60 minutes, done.** No FTP access code, no second folder, no change of the document root.
+### One wizard, two parts
+
+The installation is **one wizard with one bar of seven steps**. Steps 1–3 run in the set-up script `kasmin-setup.php`,
+because there is no Kasmin yet that could show them; steps 4–7 run in the web installer `/install` of the Kasmin that was just
+unpacked. Every answer is asked **once**.
 
 ```text
-your web space (FTP)                         browser
-─────────────────────────────────────        ──────────────────────────────────────────────────────
-kasmin/        ← empty, the domain
-│                kasmin.example.org
-│                points here
-└─ kasmin-setup.php   ← 1. upload
-                                             2. within 60 minutes:
-                                                https://kasmin.example.org/kasmin-setup.php
-                                                version, database (localhost), mail server
-                                                → "Download, verify and unpack"
-kasmin/        ← 3. Kasmin is in the same folder
-├─ .htaccess        passes every request to public/
-├─ .env             configuration – never delivered
-├─ app/ config/ storage/ vendor/ …
-└─ public/          index.php, styles, scripts
-   (kasmin-setup.php and kasmin-setup-code.php are deleted)
-                                             4. /install opens by itself:
-                                                organisation, first administrator
-                                                → login link by mail
+ kasmin-setup.php                               /install (Kasmin)
+ ┌────────────────┬──────────────┬─────────┐    ┌──────────────┬─────────────┬───────────────┬─────────────────────┐
+ │ 1 Requirements │ 2 Database   │ 3 Version│ ─▶ │ 4 Organisation│ 5 Mail server│ 6 Administrator│ 7 Content, accounting│
+ │  + disclaimer  │  + access    │  download│    │  name, public │  proposals,  │  name, e-mail  │  with/without        │
+ │                │    code      │  in parts│    │  address      │  login check │                │  children; "No"      │
+ └────────────────┴──────────────┴─────────┘    └──────────────┴─────────────┴───────────────┴─────────────────────┘
+                     writes .env + one-time token ──▶ POST /install/handover
 ```
 
-1. Create an empty MariaDB/MySQL database in the control panel of your hosting and note its host (on web hosting almost
-   always `localhost`), name, user and password. Best a database of its own; if your package has only one, Kasmin shares
-   it with the other applications thanks to the prefix of its tables ([Database](database.md)).
-2. Let the domain or subdomain for Kasmin (e.g. `kasmin.example.org`) point to a **new, empty folder** (e.g. `kasmin/`).
-   Kasmin needs a domain or subdomain of its own; it does not run in a subfolder of another website.
-3. Download `installer/kasmin-setup.php` from the repository – or, since 0.65, `kasmin-setup.php` from the newest release on
-   GitHub, where it comes with its signature ([check it](#check-the-set-up-script-optional), optional) – and upload it into
-   this folder (FTP, FTPS or the file manager of your hoster).
-4. Open `https://kasmin.example.org/kasmin-setup.php` in the browser **within 60 minutes after the upload**. With a
-   database on the web server itself or in the internal network of your hoster (`localhost` and the like) no access code is
-   needed. Later, or with a database somewhere else, the script asks for an access code from a file on your web space and
-   says why – see [Common installation problems](installation-problems.md#the-access-code-when-the-script-asks-for-it).
-5. Choose a version (the latest 10 releases are listed with date and changelog). The box *development mode* (a development
-   build of a branch, for testing only) appears only while the project publishes such a build – since the test review of
-   December 2026 it publishes none (`develop` is tried out on a demo instance instead). Without the access
-   code (in the 60 minutes after the upload) the page shows *Newest version* at first: it loads the list from GitHub only once
-   the database has answered (see [below](#the-release-list-and-the-limit-of-github)); after that the list is there.
-6. Enter the database data. The script checks the database (InnoDB, **MariaDB 10.11 or MySQL 8.4** or newer), downloads
-   the package **over HTTPS only and only from the releases of Kasmin on GitHub**, **verifies its SHA-256 checksum** (a
-   package without a checksum is never installed) and – from the first signed release on – **its signature** with the public
-   key built into the script ([below](#the-signature-of-the-package)), unpacks it **into the same folder** and writes the configuration file
-   `.env`. The folder's `.htaccess` passes every request to the subfolder `public/` inside – no address of Kasmin
-   contains `/public`. Then the script **deletes itself** and its code file `kasmin-setup-code.php`.
-   Every character is allowed in the database data (a password like `a\b$c"d#e` is written so that Kasmin reads it back
-   exactly) – except what Kasmin would read differently from `.env`: line breaks and other control characters, the words
-   `true`, `false`, `empty` and `null` (also in brackets, in any case) and a value in matching quotes (`'secret'`). The
-   script refuses them before it connects to the database (since 0.47.2; before, the database check passed and Kasmin then
-   could not connect – error 500), and since 0.48 its message says what to do:
-   - **password:** change the password of the database at your hoster – in the **database administration of the panel of
-     your web hosting** (at all-inkl.com: KAS → *Datenbanken* → the pencil at the database; elsewhere usually
-     *Databases* or *MySQL*) – to one without line breaks, other than `true`, `false`, `empty` and `null` and not in
-     quotes; then run the setup again and enter the new password. A password manager that makes 20 or more random letters
-     and digits is a good choice.
-   - **user name or name of the database:** create a database (or a user) with another name there, and run the setup again
-     with it.
+- **Forward only after a valid step, back at any time.** A step whose steps before are not done is no link in the bar and
+  cannot be opened by its address either (the script checks it in the session, the web installer in its session).
+- **Each step explains itself** (a short text in German or English) and links to this documentation.
+- The set-up script deletes itself at the end and hands the **one-time token** over to `/install` in a POST request; from then
+  on the bar shows steps 1–3 as done, without links (the script is gone).
 
-   The field **Prefix of the tables** has `kasmin_` filled in (since 0.66): every table of Kasmin starts with it, so that
-   Kasmin can share the database with other applications (many hosting packages offer only one). Keep it; leave it empty
-   only for a database of its own, if you prefer plain names. It cannot be changed later. If the database has tables
-   already, the script lists them in a note before it unpacks anything – click once more to go on. See
-   [Database](database.md).
+### Step 1: requirements and disclaimer
 
-   Optionally enter the **mail server (SMTP)** here already: the script tests it (a login and a test mail to your address)
-   before it downloads anything and writes it to `.env` for the next step – see [Mail server](#mail-server). Left empty,
-   `/install` asks for it.
+The list is compact: **PHP with its version**, the **PHP extensions** (one line "17 of 17 available", the details open with a
+click, open by themselves when one is missing) and the **permission to write** to the folder. Below it the **disclaimer** is
+confirmed – already in the very first installer; `/install` stores the confirmation with the first person with administration
+rights (the line `KASMIN_DISCLAIMER_ACCEPTED` in `.env` carries it over and is removed afterwards).
 
-   The field **Public address of the installation (URL)** is filled in with the address of the page (e.g.
-   `https://kasmin.example.org` – the browser corrects it behind a proxy such as Cloudflare); check it and change it only if
-   Kasmin is to be reached at another address. It is required and must start with `https://` (`http://` only for
-   `localhost`); the script writes it to `.env` as `APP_URL` (since package 02e; before, an empty field meant the address of
-   the page). See [System → Public address](system.md#public-address).
-7. The **installation wizard `/install` opens by itself**: the script hands its [one-time token](#the-one-time-token-of-install)
-   over in the background – you never see or copy it. Enter the
-   organisation name, **language** (German or English – the one language of the installation, see
-   [System](system.md#language)), the [**template**](#templates) (*Children's and youth camp* or *Club without
-   children*), **standard content** in this language (or none – not recommended), whether the [**accounting**](#accounting)
-   is used – with it the boxes *Budgets*, *Cost centres* and *Funds* –, the first administrator and the
-   [**mail server**](#mail-server) (filled in with what you entered in the script), which it tests before it installs
-   anything: you log in with a link or code by mail.
-   The **public address** comes once more, filled in with the address `/install` was opened with, only for confirmation:
-   Kasmin stores it as the public address of the installation – every link in a mail leads there (since package 02e).
-   Confirm the [disclaimer](#disclaimer) below the form; without the confirmation nothing is installed.
-   The installer also checks that the database offers InnoDB and stops with a clear message if it does not.
-8. **Set up the cron job** (mandatory): without it no mail of the queue goes out (reminders, invoices, mailings); only the
-   mails with login links and codes go at once. Without SSH: put
-   `KASMIN_HOOK_TOKEN` (at least 32 random characters) into `.env` and let the cron job of your hosting call
-   `https://<your domain>/system/cron?token=<token>` every 5 minutes (or every minute) – see
-   [Hosting → The cron job](hosting.md#the-cron-job-required), with the typical errors.
-9. After the first login: **save the key of the installation** (*Administration → System → Backups → Save the
-   key*; the system status and a reminder link there). It is not part of any backup; without it, safety sheets and IBANs cannot be read after a loss of the server –
-   see [System → Saving the key](system.md#saving-the-key). Kasmin reminds the administrators until it is done.
+**One source for the requirements:** `requirements.json` in the root of the code (PHP version, extensions, memory, the oldest
+MariaDB and MySQL). Kasmin reads it (`App\Support\Install\Requirements`), `php artisan kasmin:requirements` prints it, and
+the release workflow **builds it into the set-up script** of the release (`installer/build-setup.php`, together with the texts
+of the pages from `lang/*/setup.php`). That solves the chicken-and-egg problem: the script checks step 1 with the requirements
+of its own version before it has downloaded anything. When a **different version** is chosen in step 3, the script loads the
+`requirements.json` of that release (signed like the package) and checks again.
 
-**Experts: the document root on `public/`.** Pointing the domain to the subfolder `public/` instead (as before 02f, and the
-way for nginx) keeps working: install as above, then change the folder of the domain to `kasmin/public` – nothing else
-changes, the addresses stay the same. See [Hosting → The folder of the domain](hosting.md#the-folder-of-the-domain-public).
+### Step 2: database, encryption and access code
+
+Server and **port next to each other**, name, user, password, the prefix of the tables – and the **encryption of the
+connection**: a dropdown *none* / *encrypted connection (TLS)*. Only with TLS the optional field for a **CA certificate**
+appears (the full path of a file on the server). With TLS the certificate of the database server is always checked – with the
+CA file, or else with the certificates of the system – and the script asks the server whether the session is really encrypted
+(`Ssl_cipher`); a server without TLS is refused instead of being used unencrypted. `.env` gets `DB_SSL=tls` (and
+`MYSQL_ATTR_SSL_CA`), which `config/database.php` reads.
+
+**Check and continue** logs in to the database and checks the **storage engine InnoDB** and the **version** – the same function
+Kasmin uses (`ks_check_database_server()` and `ks_database_version()` in `installer/kasmin-setup.php`, loaded by
+`App\Support\System\SetupFunctions`). Only then does the page ask GitHub for the list of versions: nobody without valid
+database data uses up the 60 requests per hour that GitHub allows the address of a shared server.
+
+The **access code** is asked here when it is needed: after the first 60 minutes after the upload, or for a database that is not
+local. The banner says that the file `kasmin-setup-code.php` is downloaded **via FTP** (or the file manager of the hoster) and
+opened with a text editor. Opened in the browser, the file only says *"This file can only be read via FTP"* with a link to this
+documentation – never the code (status 403). Details: [the access code](#the-access-code-of-the-set-up-script).
+
+### Step 3: version – downloaded, checked and unpacked in stages
+
+The list of versions comes only after step 2. The newest one is chosen; a version whose `requirements.json` does not fit the
+server (PHP, extensions, or the database server known from step 2) is shown **red with the reason**, and an older one can be
+chosen. Then the package is installed **in stages, each a short request of its own** – web hosting stops a request after
+30 seconds, a package of about 40 MB and 20,000 files does not fit into one:
+
+| Stage | Per request | Why |
+|---|---|---|
+| download | 5 MB (HTTP Range request), appended to the file | resumes at the size of the file after a stop |
+| check | SHA-256 checksum and minisign signature | a damaged or changed package is deleted and downloaded again |
+| unpack | 500 entries of the ZIP file (several blocks while 8 s are left) | 128 MB and 30 s are enough |
+| move | the top folders into the folder of the domain (renames) | `.htaccess` first, so nothing outside `public/` is ever delivered |
+
+The page drives the stages with JavaScript (`fetch`, a progress bar, the token of the form and a lock on the state file, so that
+two tabs never work at the same time). **Without JavaScript** the page reloads itself for every stage (a one-time value in the
+address). The state is kept in `kasmin-setup-state.php` next to the script – a PHP file that ends at its start, so the web
+server shows nothing of it; it holds the database data of step 2 and the job, and it belongs to the browser that checked the
+database. **Closing the browser or a stopped request loses nothing:** opening step 3 again goes on where it stopped. *Cancel*
+deletes the started download.
+
+The **self-update** of Kasmin uses the same stages (one implementation: `ks_job_step()`): the update page shows a progress bar
+and offers to go on with an update that was started and not finished.
+
+### The ZIP way: the package unpacked by hand
+
+Whoever uploads the unpacked package (or unpacks it in the file manager of the hoster) opens
+`https://<domain>/setup.php`: the package contains the script as `public/setup.php`. It **finds Kasmin in the folder**, shows
+its version and – instead of downloading – **checks every file against the list of checksums of the package**
+(`installer/files.sha256`, 500 files per request): an incomplete upload is noticed and named. Then the same step 2 (database)
+and the hand-over to `/install`. Once `.env` exists – after the set-up, in an installed Kasmin, in a container – `setup.php`
+opens nothing any more (status 403), also after updates bring the file back.
+
+### Steps 4–7 in /install
+
+- **4 Organisation:** the name and the public address (filled in with the address of the page, to be confirmed) and the language.
+  A compact line shows the check of the server once more (PHP, extensions, folders, database with version and InnoDB; the
+  details open with a click).
+- **5 Mail server:** see [Mail server](#mail-server) – port next to the server (25 to begin with), proposals to click, a yellow
+  warning without encryption, the sender proposed. *Check and continue* logs in at the server; with an address in *Send a
+  test mail to* it also sends a test mail. A mail server that the set-up script or a container already gave is only shown
+  (*Take it like this* / *Change*), never asked again.
+- **6 Administrator:** name and e-mail address of the first person with administration rights – asked once.
+- **7 Standard content and accounting:** *with children* (children's and youth camp) or *without children* (club; **no safety
+  sheet** in the standard content), the standard content yes/no, and the accounting: **"No, invoices only" is chosen to begin
+  with**; budgets, cost centres and funds only open under *Yes*. Then *Install*.
+
+**One installation service:** the web installer, `php artisan kasmin:install` and the start of a container only collect the
+answers; `App\Support\Install\Installer::complete()` checks the requirements and the database server, the tables in the way,
+installs, stores the public address and the disclaimer, removes the one-time token and the lines of the set-up script from
+`.env` and – on web hosting – creates the token of the web cron. The last page shows the **ready commands of the cron job** of
+this installation with a copy button ([Cron job](cron.md#the-ready-commands-of-this-installation)).
+
+### The newest version of the set-up script
+
+The script of the newest stable release always has the same address:
+`https://github.com/kasmin-org/kasmin/releases/latest/download/kasmin-setup.php` (its signature:
+`…/latest/download/kasmin-setup.php.minisig`). Pre-releases are never "latest".
 
 ### The access code of the set-up script
 
 Since 02f the script asks for the code only in two cases: **more than 60 minutes after the upload**, or with a **database that
 is not local** – the rules and what the page then says are in
-[Common installation problems](installation-problems.md#the-access-code-when-the-script-asks-for-it). Without the code a
+[Common installation problems](../admin/installation-problems.md#the-access-code-when-the-script-asks-for-it). Without the code a
 stranger who finds the page could unpack Kasmin into your folder with a database of their own.
 
 Since 0.46.2 the code is in a **PHP file** (`kasmin-setup-code.php`) that ends right at its start: when someone calls it
@@ -283,11 +297,26 @@ the right token the form opens; the token stays valid until the installation is 
 
 ### Mail server
 
+**Since N2** (step 5 of the wizard, and the same in *Settings → Mail*):
+
+- **Port next to the server**, 25 to begin with; changing the encryption sets the usual port as long as the field holds one.
+- **Encryption:** *SSL/TLS* (usually port 465), *STARTTLS* (usually 25 or 587, never falls back to unencrypted) or **no
+  encryption** – only for a mail server of the hoster on the same machine or in its internal network (e.g. port 25 on
+  `localhost`), where there is no certificate to check.
+- **Proposals to click** next to the field: `mail.<domain>` (the registrable domain of the public address – `lager.verein.or.at`
+  gives `verein.or.at`; a list of the common second-level suffixes such as `.co.at`, `.or.at`, `.co.uk` decides) and the **name
+  of the address of this installation in the DNS backwards** (PTR) – at many hosters the name of the server that also sends
+  mail. Only the own public address is ever looked up, once a day, never a name somebody typed.
+- A **yellow warning** "Encryption strongly recommended" when *no encryption* is chosen for a server that is not this one
+  (not `localhost`, `127.0.0.1`, `::1`, the public name, its PTR name or an address of this server).
+- **Sender proposed:** `kasmin@<domain>` and *"Organisation via Kasmin"*.
+
+
 You log in to Kasmin with a link or a code by mail – the first administrator too, right after the installation. On web
 hosting this mail needs the **outgoing mail server (SMTP)** of a mailbox; your hoster or mail provider names its data (often
 in the help for mail programs). So `/install` asks for it (the set-up script optionally as well),
 **tests it before anything is installed** and stores it as the mail account of the installation – the same as
-*Administration → E-mail sending* ([Mail](mail.md#sending-mail-account-and-sender)), the password encrypted with the key of
+*Administration → E-mail sending* ([Mail](../admin/mail.md#sending-mail-account-and-sender)), the password encrypted with the key of
 the installation.
 
 | Field | Example | Note |
@@ -381,7 +410,7 @@ ways, from the smallest:
    unpacks into an **empty** folder, and `/install` only installs into an **empty** database. Delete all files of the folder of
    Kasmin by FTP and all tables of Kasmin in its database (phpMyAdmin: select the tables → *Drop*; in a database shared with other
    applications **only those with Kasmin's prefix**, e.g. `kasmin_…` – never the tables of the others, see
-   [Database](database.md)), upload `kasmin-setup.php` again and enter
+   [Database](../admin/database.md)), upload `kasmin-setup.php` again and enter
    the mail server there – the script checks it (login and a test mail) before it downloads anything.
 
 ```text
@@ -391,7 +420,7 @@ login link does not arrive ──► mail server stored "without the test"
    └─ nothing stored yet ──► empty folder + empty database ──► kasmin-setup.php again (it tests the mail server)
 ```
 
-With a command line (e.g. the [container](docker.md)) `php artisan kasmin:login-link admin@example.org` prints a login link
+With a command line (e.g. the [container](../admin/docker.md)) `php artisan kasmin:login-link admin@example.org` prints a login link
 without any mail, and the mail server is corrected under *E-mail sending* after the login.
 
 ## With Docker
@@ -401,7 +430,7 @@ installs all available security updates. `bash` and `vim` are included for maint
 
 Images: `ghcr.io/kasmin-org/kasmin:<version>` (and `latest` for the newest release; `<branch>` (for
 feature branches from their pull request; `branch-<branch>` when the name of the branch is also a tag of a release image, e.g.
-`latest`) and `sha-<commit>` (commits of `develop` and `main`) for test builds). Everything can be set with environment variables, including the certificate: see [Docker](docker.md).
+`latest`) and `sha-<commit>` (commits of `develop` and `main`) for test builds). Everything can be set with environment variables, including the certificate: see [Docker](../admin/docker.md).
 
 ## On the command line
 
@@ -411,10 +440,10 @@ cd /srv/kasmin && php artisan kasmin:install
 ```
 
 The target folder must be empty or not exist yet. Point the domain to it (its `.htaccess` passes every request to `public/`)
-or, on nginx, to its subfolder `public/` ([why](installation-problems.md#servers-that-ignore-htaccess-nginx)). On the command
+or, on nginx, to its subfolder `public/` ([why](../admin/installation-problems.md#servers-that-ignore-htaccess-nginx)). On the command
 line no access code is needed: whoever can run it has the web space anyway. `--db-host` also takes a Unix socket as a path
 (`--db-host=/run/mysqld/mysqld.sock`; written to `.env` as `DB_SOCKET`). `--db-prefix` sets the
-[prefix of the tables](database.md) (`kasmin_` when left out, `--db-prefix=` for none); a database with tables in it is
+[prefix of the tables](../admin/database.md) (`kasmin_` when left out, `--db-prefix=` for none); a database with tables in it is
 used all the same, with a note that lists them. `kasmin:install` lists them too and stops if a table it is about to create
 exists already.
 
@@ -444,7 +473,7 @@ it has one, it checks the signature (`kasmin-v1.2.0.zip.minisig`) after the chec
 signed, the signature of another version, or a signature with an unknown key are refused with *Signature invalid – …* and
 nothing is installed. The checksum finds a damaged download; the signature makes sure that the package comes unchanged from
 the Kasmin project, even if somebody replaced files of a release on GitHub. More: [Upgrading → Signature of the
-packages](upgrading.md#signature-of-the-packages).
+packages](../admin/upgrading.md#signature-of-the-packages).
 
 - The check needs the PHP extension **sodium** (part of every PHP since 7.2; some hosters switch it off). The list of
   requirements of the script names it; without it nothing is installed – ask your hoster to switch it on.
@@ -497,7 +526,7 @@ could carry a key of somebody else and then accept their package.
 the release on GitHub (or from the repository) – it then checks the **package** with its built-in key in any case. The page
 of the script shows nothing about its own signature; a script cannot check itself.
 
-Upgrades: see [upgrading.md](upgrading.md).
+Upgrades: see [upgrading.md](../admin/upgrading.md).
 
 ## Templates
 
@@ -506,7 +535,7 @@ installer asks what the standard content is made for:
 
 | | Children's and youth camp | Club without children |
 |---|---|---|
-| Children and legal guardians | on | **off** ([switch](families.md#switch-use-children-and-legal-guardians)) |
+| Children and legal guardians | on | **off** ([switch](../admin/families.md#switch-use-children-and-legal-guardians)) |
 | Person forms | *Safety sheet* (for everybody until 16, filled in by the legal guardians) and *General information* | *Emergency contact and health* (for adults, filled in by the person itself, confirmed every year) |
 | Custom fields | – | *Member number* (`M-0001`, with the first open-ended membership, shown in the portal) and *Member since* |
 | Membership types | Child (associate member), Junior counsellor, Regular member (team, board), Former member | Regular member, Supporting member, Honorary member, Former member |
@@ -524,10 +553,10 @@ With *No defaults* the template only sets the switch for children. The demo data
   age*, or create a new form; create the custom fields you need (*People → Custom fields*); switch off the automations for
   children; event types and membership types can be renamed or deleted.
 - *From club to camp:* switch children and legal guardians on (always possible); create a form *For: children* (e.g. a
-  safety sheet imported as a file from another installation, see [Forms](forms.md#export-and-import)); add the roles
+  safety sheet imported as a file from another installation, see [Forms](../admin/forms.md#export-and-import)); add the roles
   *Child* and *Junior counsellor* and the sibling discount to the event types.
 
-The template is stored with the installation (`installed_template`, `KASMIN_TEMPLATE` in a [container](docker.md)).
+The template is stored with the installation (`installed_template`, `KASMIN_TEMPLATE` in a [container](../admin/docker.md)).
 
 ## Accounting
 
@@ -535,10 +564,10 @@ The installers ask whether Kasmin keeps the books, and what of the accounting is
 
 | Question | Default | Off means | Later |
 |---|---|---|---|
-| **Use accounting?** | yes | Kasmin only invoices: invoices, payments, refunds; no periods, bookings, expense claims, reports ([details](accounting.md#use-accounting-or-only-invoicing)) | *Accounting → Settings → Accounting* |
-| **Budgets** (only with the accounting) | off | no budget dialog, no report *Budget (plan and actual)*, no budget columns ([details](accounting.md#use-budgets)) | *Administration → Global settings* |
-| **Cost centres** (only with the accounting) | off | everything is booked on the standard cost centre, the field is not shown ([details](accounting.md#cost-centres)) | *Administration → Global settings* |
-| **Funds** (only with cost centres) | off | all results go to the general fund ([details](accounting.md#funds)) | *Administration → Global settings* |
+| **Use accounting?** | yes | Kasmin only invoices: invoices, payments, refunds; no periods, bookings, expense claims, reports ([details](../admin/accounting.md#use-accounting-or-only-invoicing)) | *Accounting → Settings → Accounting* |
+| **Budgets** (only with the accounting) | off | no budget dialog, no report *Budget (plan and actual)*, no budget columns ([details](../admin/accounting.md#use-budgets)) | *Administration → Global settings* |
+| **Cost centres** (only with the accounting) | off | everything is booked on the standard cost centre, the field is not shown ([details](../admin/accounting.md#cost-centres)) | *Administration → Global settings* |
+| **Funds** (only with cost centres) | off | all results go to the general fund ([details](../admin/accounting.md#funds)) | *Administration → Global settings* |
 
 ```text
  Use accounting? ── no ──► only invoices (budgets, cost centres and funds stay off)
@@ -563,7 +592,7 @@ php artisan kasmin:install --organisation="Example Camp" --locale=en --template=
 ```
 
 A script **without a terminal** that leaves them out gets the defaults – accounting on, budgets, cost centres and funds off – as
-Kasmin was installed before. In a [container](docker.md) the variables `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`,
+Kasmin was installed before. In a [container](../admin/docker.md) the variables `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`,
 `KASMIN_COST_CENTERS` and `KASMIN_FUNDS` (`true`/`false`) answer them.
 
 ## Disclaimer
@@ -579,9 +608,9 @@ Kasmin was installed before. In a [container](docker.md) the variables `KASMIN_A
 Where it appears: here, in the [README](https://github.com/kasmin-org/kasmin#disclaimer), in the set-up script, in the
 web installer (confirmed before installing, and the confirmation is stored with the installation) and in the admin
 interface under *Administration → System → System status → About Kasmin*, which also shows who confirmed it and when
-(see [System](system.md#about-kasmin-and-the-disclaimer)). The licence itself already excludes warranty and liability
+(see [System](../admin/system.md#about-kasmin-and-the-disclaimer)). The licence itself already excludes warranty and liability
 as far as the law allows; this text says it plainly once more. It is not legal advice – if you need certainty, have it
 checked by a lawyer.
 
-What running Kasmin means in practice: set up the [backup outside the server](upgrading.md#a-copy-outside-the-server),
-[save the key](system.md#saving-the-key), keep PHP and Kasmin up to date, and try a restore once.
+What running Kasmin means in practice: set up the [backup outside the server](../admin/upgrading.md#a-copy-outside-the-server),
+[save the key](../admin/system.md#saving-the-key), keep PHP and Kasmin up to date, and try a restore once.

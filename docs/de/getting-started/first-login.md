@@ -25,7 +25,7 @@ Anmeldung mit einer Verwaltungsrolle wird allen Administrierenden per Mail gemel
 [Anmeldung](../admin/login.md).
 
 **Keine Mail?** Sehen Sie im Spam-Ordner nach. Kommt in einigen Minuten nichts, stimmt der Mailserver nicht: beim
-Webhosting die Zeilen `MAIL_` in `.env` prüfen ([Schritt 6](web-hosting.md#6-den-mailserver-in-env-eintragen)), bei
+Webhosting die Zeilen `MAIL_` in `.env` prüfen ([Schritt 6](web-hosting.md#5-mailserver)), bei
 Docker die Variablen `KASMIN_MAIL_` und `docker logs kasmin`. Die Anmeldeseite antwortet absichtlich bei jeder Adresse
 gleich, darum kann sie nicht sagen, was schiefging.
 

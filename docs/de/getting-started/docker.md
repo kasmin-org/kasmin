@@ -167,7 +167,7 @@ Mit `Strg+C` verlassen Sie das Protokoll (der Container läuft weiter).
 Öffnen Sie die Adresse **mit dem Token** aus dem Protokoll. Die Seite *Kasmin installieren* fragt nach dem Namen der
 Organisation, der Sprache, der Vorlage, den Standardinhalten, der Buchhaltung und **Ihnen als erster Person mit
 Administrationsrechten** (Name und E-Mail-Adresse) – dasselbe Formular wie beim Webhosting, siehe
-[Installation auf Webhosting → Im Browser installieren](web-hosting.md#7-im-browser-installieren). Haken Sie den
+[Installation auf Webhosting → Im Browser installieren](web-hosting.md#7-standardinhalte-und-buchhaltung). Haken Sie den
 Haftungsausschluss an und tippen Sie auf **Installieren**.
 
 Das Token steht bei jedem Start im Protokoll, solange Kasmin nicht installiert ist. Sie können es auch mit der Variable

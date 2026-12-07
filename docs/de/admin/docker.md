@@ -26,7 +26,7 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
   `KASMIN_ORGANISATION` und `KASMIN_ADMIN_EMAIL` automatisch, sonst wenn Sie `/install` im Browser abschließen – mit seinem
   Einmal-Token (seit 0.46.2): Das Protokoll zeigt die Adresse, `docker logs kasmin` →
   `[kasmin] Not installed yet: open https://…/install?token=… in the browser`, oder setzen Sie `KASMIN_INSTALL_TOKEN` selbst
-  (siehe [Installation → Das Einmal-Token](installation.md#das-einmal-token-von-install)).
+  (siehe [Installation → Das Einmal-Token](../operations/installation.md#das-einmal-token-von-install)).
   Dort füllen die Variablen der Einrichtung (Organisation, Sprache, Vorlage, Standardinhalte, Administration, Buchhaltung) das
   Formular vor; was Sie im Formular ändern, gilt.
 - **Danach zählt nur die Datenbank.** Ein neuer Container mit einer bestehenden Datenbank überschreibt nie etwas.
@@ -42,8 +42,8 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 | `KASMIN_PUBLIC_URL` | Adresse der Installation, z. B. `https://camp.example.org`: Links in Mails, Weiterleitung, Zertifikat |
 | `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | Name der Organisation, erste Person mit Administrationsrechten |
 | `KASMIN_LOCALE` (`de`/`en`), `KASMIN_DEFAULTS` | die Sprache der Installation; `KASMIN_DEFAULTS=none` legt keine Standardinhalte an, jeder andere Wert legt sie in dieser Sprache an |
-| `KASMIN_TEMPLATE` (`camp`/`club`) | die [Vorlage](installation.md#vorlagen) der Standardinhalte: Kinder- und Jugendlager (Voreinstellung) oder Verein ohne Kinder |
-| `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | die [Buchhaltung](installation.md#buchhaltung): verwendet (Voreinstellung `true`), mit Budgets, Kostenstellen und Fonds (Voreinstellung `false`; Fonds brauchen Kostenstellen). Mit `KASMIN_ACCOUNTING=false` oder sobald die Buchhaltung ausgeschaltet ist, werden die drei anderen ignoriert – ohne Warnung |
+| `KASMIN_TEMPLATE` (`camp`/`club`) | die [Vorlage](../operations/installation.md#vorlagen) der Standardinhalte: Kinder- und Jugendlager (Voreinstellung) oder Verein ohne Kinder |
+| `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | die [Buchhaltung](../operations/installation.md#buchhaltung): verwendet (Voreinstellung `true`), mit Budgets, Kostenstellen und Fonds (Voreinstellung `false`; Fonds brauchen Kostenstellen). Mit `KASMIN_ACCOUNTING=false` oder sobald die Buchhaltung ausgeschaltet ist, werden die drei anderen ignoriert – ohne Warnung |
 | `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_LEGAL_FOOTER` | Daten auf Rechnungen |
 | `KASMIN_INVOICE_NUMBER_FORMAT`, `KASMIN_INVOICE_DUE_DAYS`, `KASMIN_INVOICE_ATTACH_PAID`, `KASMIN_INVOICE_REMINDER_DAYS_BEFORE`, `KASMIN_INVOICE_OVERDUE_DAYS` | [Rechnungen](invoices.md) |
 | `KASMIN_RETENTION_SAFETY_YEARS`, `KASMIN_RETENTION_INVOICE_YEARS` | [Aufbewahrung](privacy.md) |
@@ -63,7 +63,7 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 
 Das Standardkonto für Mail in der Datenbank wird auch für die Mails zur Anmeldung verwendet. Wird im Browser installiert
 (`/install`), zeigen seine Felder zum Mailserver diese Variablen (das Passwort nur als *vorhanden*), und der Mailserver wird
-[geprüft](installation.md#mailserver) – Anmeldung und Testmail an die erste Person mit Administrationsrechten –, bevor etwas
+[geprüft](../operations/installation.md#mailserver) – Anmeldung und Testmail an die erste Person mit Administrationsrechten –, bevor etwas
 installiert wird; was das Formular nicht fragt (IMAP, Grenzen, Antwortadresse), kommt aus den Variablen. Eine Installation ohne
 Browser (der Container installiert sich selbst) übernimmt die Variablen wie sie sind, ungeprüft.
 
@@ -116,7 +116,7 @@ System* und starten Sie den Container neu.
 
 Das Image hat **keinen eigenen Webserver vor PHP**: Apache mit `mod_php` antwortet direkt auf den Ports 80 und 443, ohne
 `mod_remoteip`. PHP sieht die Adresse der Verbindung, und nur Kasmin entscheidet, welchen weitergeleiteten Kopfzeilen es glaubt –
-nach denselben Regeln wie auf jedem Server ([Hosting → Reverse-Proxys und Cloudflare](hosting.md#reverse-proxy)). Das
+nach denselben Regeln wie auf jedem Server ([Hosting → Reverse-Proxys und Cloudflare](../operations/hosting.md#reverse-proxy)). Das
 Zugriffsprotokoll von Apache (die Ausgabe des Containers) zeigt daher die Adresse der Verbindung, das Audit-Log von Kasmin die
 Besucher:innen.
 

@@ -53,7 +53,7 @@ which also holds the framework and the test data – a real request needs less):
 **Why 256 MB are recommended anyway:** room for what grows with your organisation – large exports and reports of the
 accounting ask PHP for 256 MB for their request where the hoster allows it – and for the next versions. **No function needs
 them** (since 0.49; 0.48 needed them for the camp folder, which is now made in blocks of 30 children – see
-[Lists → Camp folder](lists.md#up-to-30-children-at-once-more-in-the-background-since-049)). Below 128 MB the system status
+[Lists → Camp folder](../admin/lists.md#up-to-30-children-at-once-more-in-the-background-since-049)). Below 128 MB the system status
 warns; from 128 MB it is fine and recommends 256 MB until they are reached.
 
 ### How many participants fit into 128 MB
@@ -102,14 +102,14 @@ made in the background in blocks of 30, each block about 3 seconds and 50 MB of 
 No request of Kasmin should run into the time limit of the hoster. A task that can take longer works in **blocks** for
 about two thirds of `max_execution_time` – **20 seconds** at the usual 30, never more than 20 – and goes on with the next
 request or the next run of the cron job. In a call of the cron job, all tasks share the **budget of the call** instead (since
-0.48, measured at the hoster; [below](#one-call-one-time-budget-for-all-tasks-since-048)):
+0.48, measured at the hoster; [below](cron.md#one-call-one-time-budget-for-all-tasks-since-048)):
 
 | Task | Block | Goes on with |
 |---|---|---|
 | import of people | 25 rows per transaction; about 400 rows per request | the import page (it asks for the next block itself and shows "1,250 of 2,000 rows imported"), `POST /imports/{number}/continue`, the cron job |
 | numbers of an automatic field | 100 people per transaction | the next click or API call, the cron job |
 | mail queue | up to 100 mails per run, stops when the budget of the call is used up | the next run of the cron job |
-| bank import | stops after a line when the time is used up | the same file uploaded again (see [Bank reconciliation](bank-reconciliation.md)) |
+| bank import | stops after a line when the time is used up | the same file uploaded again (see [Bank reconciliation](../admin/bank-reconciliation.md)) |
 | journal as PDF | a part has at most about 12,000 printed lines (about 3,000 bookings) | the next part, chosen on the reports page (*Part*) or with `?part=` |
 | letters PDF and labels of letters (since 0.46) | 40 letters (labels: whole sheets of at most 200); another block only if it fits into the time and the memory left; joined into one file at the end | the page *To print* (it asks by itself every 5 seconds), `POST /letters/jobs/{number}/continue`, the cron job |
 | camp folder of more than 30 children (since 0.49) | 30 children (pages); another block only if it fits into the time and the memory left; joined into one file at the end | the page *Lists* (it asks by itself every 5 seconds), `POST /camp-folder/jobs/{number}/continue`, the cron job |
@@ -121,7 +121,7 @@ longer (the measured budget) needs fewer calls. The rows still to import wait in
 and are deleted with the last block; a running import can be rolled back at any time (*Import → Imports*).
 
 **Example – letters PDF:** a print of more than 40 letters is made in the background in blocks of 40 and joined into one file
-(see [Letters](letters.md#2a-more-than-40-letters-in-the-background-since-046)). 120 letters with their invoices = **3 blocks of
+(see [Letters](../admin/letters.md#2a-more-than-40-letters-in-the-background-since-046)). 120 letters with their invoices = **3 blocks of
 40**, about 8 seconds each on the test server:
 
 ```text
@@ -140,270 +140,7 @@ administration tells who started the PDF when it is ready. Each block stays far 
 **Example – camp folder:** 300 children with safety sheets = **10 blocks of 30**, about 3 seconds each on the test server. The
 click on *Make camp folder* makes six of them within its 20 seconds, the open lists page the other four with its next
 question – ready after about 30 seconds; with the page closed the next run of the cron job finishes it. Each block stays far
-below the limits (3 s, 49 MB of 128); see [Lists → Camp folder](lists.md#up-to-30-children-at-once-more-in-the-background-since-049).
-
-## The cron job (required)
-
-Kasmin needs **one cron job that runs every 5 minutes** (every minute also works and is faster). It is **mandatory** – see
-[below](#without-a-cron-job-kasmin-does-not-work) what fails without it.
-
-### Without a cron job Kasmin does not work
-
-Kasmin does nothing by itself between two clicks: everything that has to happen later, regularly or in the background is done
-by the cron job. Without it:
-
-- **no mail leaves Kasmin** – not the login codes of the portal (nobody can log in who is not logged in already), not the
-  confirmations of registrations, invoices, reminders, newsletters or the mails of automations; they all wait in the queue;
-- **long work stops half way:** an import of people whose page was closed, letters PDFs of more than 40 letters, camp folders
-  of more than 30 children, numbers of an automatic field for many people;
-- **nothing happens on time:** registrations do not open or close by themselves (status of events), groups with rules stay as
-  they are, automations and reminders do not run, replies and bounces are not fetched, webhooks are not delivered;
-- **no daily backup**, no deletion of data whose time is up (retention), no booking of documents;
-- **no automatic update** and no notice of a new version (GitHub is not asked).
-
-The system status shows an error and administrators get the notification **"Cron job not configured"** after 15 minutes
-without a call (see *Heartbeat* below).
-
-### What it does: every task
-
-Every call runs Kasmin's own runner once. It looks at the clock and starts what is due:
-
-| Task | What for | When |
-|---|---|---|
-| `kasmin-release-check` | asks GitHub for new versions (one request; never while GitHub's limit is reached, [why](upgrading.md#checking-for-new-versions-since-0471)) | daily, a few minutes before the time of the automatic update (05:00: between 4:40 and 4:54, fixed per installation); a failure once more an hour later |
-| `kasmin-auto-update` | the automatic update (when switched on), and finishing one that replaced the files | every call, when one is due (from its time of day – right after the check of GitHub) |
-| `kasmin:mail:send` | sends the mail queue: login codes, confirmations, invoices with their PDFs, newsletters (up to 100 mails per call, within the budget) | every call |
-| `kasmin:mail:fetch` | fetches replies and bounces from the mailbox (bad addresses are marked) | every 5 minutes |
-| `kasmin:notifications:digest` | the daily summary of notifications by mail | daily at its time (7:00) |
-| `kasmin:system:check` | system check: PHP version, the stored list of versions, cron job, debug mode, database version (system notifications) | hourly |
-| `kasmin:backup` | the daily backup of the database (and the copy outside the server, if set up) | daily from 2:30 |
-| `kasmin:groups:update` | groups with rules: who belongs to them now (changes count at once since 0.50; this run is for dates and the safety net) | hourly; at the next call when a request handed people over ([Groups](groups.md#when-groups-with-rules-are-recalculated)) |
-| `kasmin:events:status` | status of events: registration opens, closes, the event ends | every call |
-| `kasmin:book-documents` | books documents that are due (accounting) | daily from 3:15 |
-| `kasmin:automations:run` | automations whose time has come (reminders before an event, …) | hourly |
-| `kasmin:webhooks:deliver` | delivers the webhooks that wait | every call |
-| `kasmin:continue` | long work in blocks: imports of people, numbers of automatic fields, letters PDFs and camp folders (0.49); deletes their files after 24 hours | every call, within the budget (at least one block) |
-| `kasmin:privacy:retention` | deletes or anonymises data whose time of retention is up | daily from 3:30 |
-| `kasmin:accounting:retention` | retention of accounting data and receipts | daily from 3:40 |
-| `kasmin:person-fields:remind` | reminders of dates of custom fields (e.g. a certificate that expires) | daily from 6:45 |
-| `kasmin:proxy:check` | the address list of Cloudflare (once a day; after a failure again an hour later) and the compiled proxy settings; at night whether the [proxy setting](#reverse-proxy) fits the requests of the last day | hourly; the check from 04:20 |
-
-Every call also notes its time (the **heartbeat**). A daily or hourly task runs once at the first call after its time, so a
-call that comes a few minutes late does no harm, and a task that waits for the next call (see below) loses nothing. Each task
-runs at most once at a time (a call that comes while the one before still works on it skips it). If the hoster stops a call in
-the middle, the lock of the task that was running is not removed; it ends by itself – after **10 minutes** for the mail queue
-and the long work in blocks, after an hour for the other tasks of every call or hour, after a day for the backup, the
-booking of documents and the retention of accounting data.
-
-**Heartbeat:** the system status shows *Cron job: last run 3 minutes ago*; after **15 minutes** without a call, administrators
-get the notification **"Cron job not configured"** and the system status shows an error, until the next call.
-
-### One call: one time budget for all tasks (since 0.48)
-
-All tasks of a call share **one time budget**. Before 0.48 each task had 20 seconds of its own, so a call took the sum – 40 to
-50 seconds –, longer than many hosters allow. Now:
-
-```text
-call of the cron job (every 5 minutes)
- │
- ├─ heartbeat, time between the calls, result of the last measurement
- ├─ budget of this call: measured at the hoster (25 s until the first measurement)
- │
- ├─ 1. kasmin-release-check, kasmin-auto-update        always first
- ├─ 2. the other tasks, in turns                       a task starts only while 5 s of the budget are left;
- │      kasmin:continue (12 s)  ← started first,        a task that works in blocks stops after the block in
- │      kasmin:mail:send (6 s)    it had to wait        which the budget ran out
- │      kasmin:events:status …
- │      kasmin:webhooks:deliver ✗ not started: less than 5 s left → the next call starts with it
- │
- └─ 3. once a day, in a quiet call: the measurement (below)
-```
-
-- **In turns:** the next call starts with the task the call before could not start any more, then the others follow; no task
-  waits for ever. The check of GitHub and the automatic update always come first (an update that still has to be finished must
-  not meet tasks that need the new database); when the automatic update has just replaced the files, the other tasks run in the
-  next call, with the new code. While an upgrade of the database waits (files of a new version uploaded, upgrade not run yet),
-  only these two run; the others wait until the upgrade is done ([system.md](system.md#the-change-to-utc-update-to-package-11)).
-- **Within the budget:** the mail queue, the imports, the numbers and the PDFs in the background (letters, camp folders) work as long as the budget lasts and stop
-  after the mail or the block in which it ran out; a block that has started is finished (an import block takes 1–2 s, a block
-  of 40 letters about 8 s). That is what the 10 % of the measurement are for.
-
-**Example (budget 29 s, every 5 minutes):** an import of 2,000 people with the page closed and 100 mails waiting. A call sends
-mails for about 6 s, imports blocks of 25 people until the budget is used up (about 500 rows), and leaves the webhooks to the
-next call. With the old 20 s per task the call took 40 s and the hoster stopped it at 30 s.
-
-### How Kasmin measures the budget
-
-How long a hoster lets a request run is nowhere to read: `max_execution_time` counts on Linux only the time PHP computes, and
-the web server or PHP-FPM stop a request by the clock. So Kasmin measures it:
-
-1. Once a day, in the first **quiet** call (no mails, imports, numbers or PDFs in the background waiting – otherwise the next day), the call
-   goes on after its tasks and **only waits**, without any load on the server, noting the time **every second**.
-2. If the hoster stops it, the next call reads the last time noted: **that is how long a call may run**. The budget is that time
-   **minus 10 %, rounded down** to whole seconds – but never less than **20 seconds** (since 0.51; before: 10): a probe that
-   something else ended just after it began (a restart of PHP-FPM or of the server) would otherwise leave a budget of a few
-   seconds until the next measurement. A hoster that really stops calls before 20 seconds does not meet the minimum
-   requirements (30 seconds per request): the system status shows it in red ([below](#a-hoster-that-stops-calls-before-20-seconds)).
-3. The waiting stops by itself at the **cap: 80 % of the time between two calls** (Kasmin sees it from the calls), never more than
-   5 minutes – so a call always ends before the next one starts. If the hoster lets it wait until then, the cap is the budget.
-4. Until the first measurement the budget is **25 seconds**. Where PHP's own `max_execution_time` cannot be lifted
-   (`set_time_limit()` switched off), the budget also stays 10 % below it.
-5. Measured again: every day; **at once** when a call ended without finishing (the hoster stopped it unexpectedly – its mark was
-   still there and it gave no sign of life for 90 seconds, [see below](#only-real-stops-count); not if the last measurement is
-   younger than an hour); and when an administrator clicks **Measure now** on the
-   system page (with the next call, also when it is not quiet). Every measurement waits until Kasmin has seen four calls and
-   knows the time between them – otherwise the cap would not be known. Only **one** measurement runs at a time: calls that
-   overlap it (a second cron service, a service that asks again after its own timeout) do not start another one.
-
-With the web address, the measurement waits **after** the answer: the cron service gets its `"ok":true` at once (PHP-FPM sends
-the answer and goes on; Apache with `mod_php` gets the length of the answer and `Connection: close`, so the cron service also
-has the whole answer at once – checked with `php:8.3-apache`: 0.2 s instead of the whole wait).
-
-| Hoster | Cron job | Measured | Budget | The system status says |
-|---|---|---|---|---|
-| stops requests after 30 s | every 5 minutes | stopped after 33 s | 29 s | "the hoster stops a call after 33 s → budget 29 s" |
-| stops requests after 120 s | every minute | not stopped up to 48 s (80 % of 60 s) | 48 s | "no stop measured up to the cap – the cron job runs every 1 min., so a call ends after 48 s" |
-| no limit (command line, own server) | every 5 minutes | not stopped up to 240 s | 240 s | "… every 5 min., so a call ends after 240 s" |
-| `max_execution_time` 30 s, `set_time_limit()` switched off | every 5 minutes | not stopped up to 240 s | 27 s | "max_execution_time is 30 s and cannot be lifted … → budget 27 s" |
-| not measured yet (new installation, first calls) | – | – | 25 s | "not measured yet – start value 25 s" |
-
-*Administration → System → System status* shows in the section **Cron job: time budget** where the budget comes from (the
-sentences of the table), the time between the calls and the cap, `max_execution_time` as the cron call sees it, how the tasks
-run (below), the last ten measurements and the button **Measure now** (administrators). Every change of the budget is written
-to the audit log (category System), with the measurement it comes from.
-
-#### Only real stops count
-
-Every call leaves a mark while it runs and removes it at its end. A mark that is still there long after its budget means: the
-hoster (or PHP, or the memory) stopped the call in the middle. Up to 0.50 a call that was simply busy – one task that took
-longer than the budget plus 90 seconds, for example a large import block on a slow server – looked the same and started a new
-measurement. Since 0.51 a working call gives **signs of life**: every 10 seconds while a task runs as its own PHP command, and
-whenever a task in the call itself asks how much of its budget is left (between its blocks). A call counts as stopped only when
-its budget has ended **and** its last sign of life is older than 90 seconds.
-
-```
-  call A starts 10:00:00, budget 29 s ── task "import" runs as its own command ──────────────► ends 10:04:10
-           marks: alive 10:00:10, 10:00:20, … 10:04:00                                          mark removed
-  call B   10:05:00 ── A's mark is gone: nothing to do
-  call B'  10:02:00 (while A still works) ── A's budget is over, but A was alive at 10:01:50 → A is busy, not stopped
-
-  call C starts 11:00:00 ── the hoster kills it at 11:00:31 (no more signs of life after 11:00:30)
-  call D   11:05:00 ── C's budget ended 11:00:29, last sign of life 11:00:30 + 90 s < 11:05:00 → stopped: measure again
-```
-
-#### A hoster that stops calls before 20 seconds
-
-The minimum requirement is 30 seconds per request. If **two measurements in a row** find that the hoster stops a call of the cron
-job **before 20 seconds** (or PHP's `max_execution_time` is below 20 seconds and cannot be lifted), Kasmin still works with a budget
-of 20 seconds – a smaller one would hardly let a task start –, but such calls are often stopped in the middle of their work, and
-mails, imports and PDFs only go on in very small steps. The system status then shows a red line **Cron job: the hoster stops
-calls too early**, and every administrator gets a system notification (bell and mail). Both contain a text to forward to the
-hoster, for example:
-
-> Hello, our web application Kasmin calls the address https://camp.example.org/system/cron every 5 minutes as a cron job (HTTP
-> GET). The server stops these requests after about 14 seconds. The application requires at least 30 seconds per request
-> (max_execution_time of PHP and the time limit of the web server or of PHP-FPM, e.g. request_terminate_timeout). Could you
-> please raise the limit for this address to at least 30 seconds, or tell us which package offers it? Thank you.
-
-The address in the text never contains the token. When a later measurement finds 20 seconds or more, the line disappears and the
-notification is resolved.
-
-**One short measurement is measured again (since decision 9B).** A single measurement below 20 seconds is not trusted at once:
-something else may have ended the probe (a restart of PHP-FPM or of the server). Kasmin then measures again **one hour later**
-(not earlier, also not by the daily measurement); until then the line *Cron job: time budget* says so, without red and
-without a mail, e.g. *One measurement ended after 12 s, below the 20 s Kasmin needs at least. Kasmin measures again at 11:00 …*.
-The audit log records *system.cron_budget_short_once*. Only when the second measurement is below 20 seconds too does the red line
-come, with the notification and its mail:
-
-```text
-10:00  measurement: stopped after 12 s  → budget 20 s, "Kasmin measures again at 11:00", no red, no mail
-11:00  measurement: stopped after 13 s  → red line "the hoster stops calls too early", notification + mail
-       (or: not stopped up to 240 s     → budget 240 s, nothing red – the first one was an accident)
-```
-
-A single short measurement from **before the update to 0.61** (it was red then) is measured again the same way, an hour after
-it; until then the line names that time.
-
-### With or without `proc_open()`
-
-Where PHP may start processes – the function `proc_open()` and a PHP for the command line –, every command runs as **its own
-PHP command** with fresh memory. Some hosters switch `proc_open()` off. Since 0.48 the tasks then run **one after the other in the
-call itself**, within the same budget (before, only the heartbeat ran: the cron job looked fine, but no mail went out). Every
-task stays within 128 MB on its own, and the CI job *Webhoster limits* runs such a call with 128 MB: an import of 2,000 people
-and 100 mails waiting, budget 20 s – the call took 20.3 s and 36 MB. The system status says which way the last call took
-("Every task runs as its own PHP command." or "Without proc_open() … all tasks run one after the other in the call itself.").
-`KASMIN_CRON_MODE=in_process` in `.env` chooses the second way on purpose. In the call itself, a task that fails does not stop
-the others (a transaction it left open is rolled back), and once **half of `memory_limit`** is used, the tasks after the first
-wait for the next call, which starts with them in fresh memory.
-
-**The wrong PHP for the command line (since 0.51).** To start a command, Kasmin needs the PHP for the command line. In a web
-request PHP does not know its own command-line program and takes the first `php` it finds on the server – at some hosters an
-old version (PHP 7.4 next to the PHP 8.3 of the domain) or `php-cgi`. Up to 0.50 every task then failed, and the cron job
-looked fine. Since 0.51 Kasmin asks that `php` once a day (and whenever its path or the PHP of the domain changes) for its kind
-and version: it must be the PHP **for the command line** (`cli`) with the **same major and minor version** as the call itself.
-If not, or if it does not answer within 15 seconds, the tasks run in the call itself (as without `proc_open()`), and the system
-status shows a yellow line **Cron job: PHP for the command line**, for example: "The PHP for the command line that the server
-finds (/usr/bin/php) is PHP 7.4 (cgi-fcgi), not PHP 8.3 for the command line like the call itself …". The fix: ask the hoster
-for the path of the right PHP (often `/usr/bin/php8.3` or `/usr/local/bin/php83`) and enter it in `.env` as
-`PHP_BINARY=/usr/bin/php8.3`; the next check (at the latest a day later, at once when the path changed) finds it, and the
-commands run as their own processes again. A `PHP_BINARY` that is no program (a typo in the path) is named in the yellow line
-as a PHP that does not answer. A PHP that did not answer at all (under heavy load, for example) is asked again after an hour.
-When the tasks run in the call itself for another reason (no `proc_open()`, `KASMIN_CRON_MODE=in_process`), the line
-disappears.
-
-### Web address or command line
-
-| | Command line (crontab) | Web address (`/system/cron`) |
-|---|---|---|
-| needs | SSH or a cron job that runs commands | `KASMIN_HOOK_TOKEN` in `.env`; a cron job that calls web addresses |
-| typical for | own or virtual server | shared web hosting without SSH (most hosters) |
-| limits | those of PHP on the command line (often no time limit) | the request runs with the limits of the web server; each due task is started from it as its own PHP command – or, without the PHP function `proc_open()`, run in the request itself (since 0.48) |
-
-Kasmin's tasks share the measured budget of a call in both ways, so either works. The difference is mostly what your hoster
-offers.
-
-**Command line** (`crontab -e` as the user that owns the Kasmin files):
-
-```
-*/5 * * * * cd /path/to/kasmin && php artisan schedule:run >> /dev/null 2>&1
-```
-
-**Docker:** not needed, the container runs the scheduler itself every minute.
-
-**Web address:** set `KASMIN_HOOK_TOKEN` in `.env` (at least 32 random characters, for example from a password
-manager) and create a cron job that calls this address every 5 minutes:
-
-```
-https://your-kasmin-domain.example/system/cron?token=YOUR_TOKEN
-```
-
-At all-inkl.com, for example: KAS → *Tools* → *Cronjobs* → *Neuen Cronjob anlegen*: protocol `https`, the URL above
-(without `https://`), a description such as "Kasmin scheduler", every 5 minutes (`*/5` for the minute, `*` for hour, day,
-month and weekday; some packages refuse "every minute"). The answer of the address is a short JSON text with `"ok":true`
-and what the call did: `mode` (`processes` or `in_process`), `budget` and `source` (seconds and where they come from), `ran`,
-`failed` and `deferred` (the tasks; deferred ones start the next call) and `probe` (whether it measures after the answer). Kasmin finishes a call even when the cron service stops waiting for the answer.
-
-### Every 5 minutes or every minute
-
-Every 5 minutes is enough for everything Kasmin does on its own. Every minute is faster where you wait for something:
-mails (a login code arrives within a minute instead of up to five), long imports with the page closed (one block per
-minute instead of per five minutes), and letters PDFs of more than 40 letters or camp folders of more than 30 children with the page closed. If your package allows it, choose
-every minute; nothing runs twice.
-
-### Typical errors
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| notification "Cron job not configured", the cron service shows **404 Not Found** | wrong or missing token, or `KASMIN_HOOK_TOKEN` is empty or shorter than 32 characters (then the address is switched off) | copy the token from `.env` into the address exactly (`?token=…`, no spaces); set one with at least 32 characters |
-| the cron service shows **301/302** and "ok" never appears | the address starts with `http://` and the server redirects to `https://` (many cron services do not follow redirects, or lose the token on the way) | call `https://…` directly |
-| the cron service shows **200**, but the answer is an HTML page (the login page) | the address is wrong (e.g. `/admin/system/cron` or a missing `/system/`), or a redirect leads to the login | use exactly `https://<domain>/system/cron?token=…`; the right answer is JSON with `"ok":true` |
-| timeouts or **500/504** in the log of the cron service, mails go out late | the hoster or the cron service stops calls after a few seconds, or the server is slow | a call keeps to its budget and finishes even when the caller gives up; if the hoster cuts the PHP process itself, Kasmin notices it with the next call and measures again (the budget becomes shorter); a task stopped this way goes on after at most 10 minutes (mails, imports) or an hour. *System status → Cron job: time budget* shows what was measured |
-| system status: last run hours or days ago | the cron job is switched off or paused (some hosters pause it after errors or when the package changes) | switch it on again in the panel of the hoster; check the address with the browser once |
-| "Not installed." (503) or the answer of another site | the address names another domain or subdomain than this installation (e.g. the old domain after a move) | use the domain under which Kasmin runs |
-| the heartbeat is fine, but mails stay in the queue (before 0.48) | the PHP function `proc_open()` is switched off: the scheduler could not start its tasks | update to 0.48 or later: the tasks then run in the call itself; the system status says "Without proc_open() … in the call itself" |
-
-To test it once, open the address in the browser: the answer must be JSON with `"ok":true`. The token is a password: do
-not put it into tickets, screenshots or chats.
+below the limits (3 s, 49 MB of 128); see [Lists → Camp folder](../admin/lists.md#up-to-30-children-at-once-more-in-the-background-since-049).
 
 ## JavaScript
 
@@ -417,7 +154,7 @@ instead of built a second time without it):
 
 | What | Why | Without JavaScript |
 |---|---|---|
-| **self-registration** and every public form or portal form with an **e-mail field** | a small calculation in the browser against spam (proof of work, [Registration](registration.md)) | the form cannot be sent while the protection is switched on (`KASMIN_PROOF_OF_WORK=false` switches it off) |
+| **self-registration** and every public form or portal form with an **e-mail field** | a small calculation in the browser against spam (proof of work, [Registration](../admin/registration.md)) | the form cannot be sent while the protection is switched on (`KASMIN_PROOF_OF_WORK=false` switches it off) |
 | fields of the kind **None / text** (e.g. allergies: "None" or a description) | the text box appears only when the text is chosen | the text that was typed is lost |
 | fields of the kind **Person** with the choice **Another person** | the field for the name of the other person appears only with this choice | the name field stays hidden; the name cannot be given |
 
@@ -431,13 +168,13 @@ Everything else – logging in with a code, the overview, invoices, the other fo
 |---|---|
 | PHP 8.3 or newer (8.3–8.6) | see the README for the versions that are supported |
 | **MariaDB 10.11** or **MySQL 8.4** or newer ([why](#database-versions-since-0462)) | the data. The installers refuse an older server; an existing installation gets a red error and a notification in the system status |
-| one database – **best a database of its own**; a database shared with other applications works too (since 0.66) | the prefix of the tables (`kasmin_`, proposed by the installers) keeps Kasmin's tables apart; backups and restores touch only them – [Database](database.md) |
-| MariaDB or MySQL with the storage engine **InnoDB** | the data. InnoDB is the standard of both; Kasmin needs its transactions, row locks and foreign keys. The installers refuse a server without InnoDB, and the system status reports tables that are not InnoDB (see [System → InnoDB](system.md#innodb-the-storage-engine-of-the-tables)) |
+| one database – **best a database of its own**; a database shared with other applications works too (since 0.66) | the prefix of the tables (`kasmin_`, proposed by the installers) keeps Kasmin's tables apart; backups and restores touch only them – [Database](../admin/database.md) |
+| MariaDB or MySQL with the storage engine **InnoDB** | the data. InnoDB is the standard of both; Kasmin needs its transactions, row locks and foreign keys. The installers refuse a server without InnoDB, and the system status reports tables that are not InnoDB (see [System → InnoDB](../admin/system.md#innodb-the-storage-engine-of-the-tables)) |
 | **128 MB** memory for PHP (`memory_limit`), **256 MB recommended** | enough for every page and every heavy operation (see [above](#why-128-mb-and-30-seconds-are-enough)); since 0.49 without exception – the camp folder is made in blocks. The shipped `public/.user.ini` asks for 256 MB as room ([details](#256-mb-as-room-publicuserini)). |
-| **30 seconds** per request (`max_execution_time`) | long tasks work in blocks of 20 seconds; the cron job measures how long a call may run ([above](#how-kasmin-measures-the-budget)) |
-| a cron job, every minute or every 5 minutes (**mandatory**) | mail queue, reminders, automations, backups, automatic updates, long tasks in blocks ([above](#the-cron-job-required)) |
+| **30 seconds** per request (`max_execution_time`) | long tasks work in blocks of 20 seconds; the cron job measures how long a call may run ([above](cron.md#how-kasmin-measures-the-budget)) |
+| a cron job, every minute or every 5 minutes (**mandatory**) | mail queue, reminders, automations, backups, automatic updates, long tasks in blocks ([above](cron.md)) |
 | JavaScript in the browser of administrators | the administration ([above](#javascript)) |
-| any time zone of the server, PHP or database | nothing: Kasmin works in UTC on every connection and stores times in UTC (package 11); times are shown in the time zone of the settings ([System → Time zone](system.md#time-zone)) |
+| any time zone of the server, PHP or database | nothing: Kasmin works in UTC on every connection and stores times in UTC (package 11); times are shown in the time zone of the settings ([System → Time zone](../admin/system.md#time-zone)) |
 
 Required PHP extensions:
 
@@ -462,8 +199,8 @@ Recommended (Kasmin works without them, with the limits named):
 | Item | Without it |
 |---|---|
 | extension `curl` | the search for new versions, the backup copy outside the server and webhooks may not work |
-| extension `sodium` | the key of the installation can only be shown, not downloaded as an encrypted file ([Saving the key](system.md#saving-the-key)); part of PHP since 7.2, almost every hoster has it |
-| function `proc_open()` | the cron job starts every task as its own PHP command, with fresh memory for each – with the command line as with the web address; without it (since 0.48) all tasks run one after the other in the call itself, within the shared budget ([details](#with-or-without-proc_open)) |
+| extension `sodium` | the key of the installation can only be shown, not downloaded as an encrypted file ([Saving the key](../admin/system.md#saving-the-key)); part of PHP since 7.2, almost every hoster has it |
+| function `proc_open()` | the cron job starts every task as its own PHP command, with fresh memory for each – with the command line as with the web address; without it (since 0.48) all tasks run one after the other in the call itself, within the shared budget ([details](cron.md#with-or-without-proc_open)) |
 | function `set_time_limit()` | a long upgrade or a big import can run into the time limit of the server |
 | function `dns_get_record()` | the DNS records for mail (SPF, DKIM, DMARC) cannot be checked |
 
@@ -482,8 +219,8 @@ characters). The token is sent as `Authorization: Bearer <token>`; services that
 | Hook | Purpose |
 |---|---|
 | `POST /system/hooks/upgrade` | Runs the upgrade (`kasmin:upgrade`, with backup) – call it after uploading a new release |
-| `POST /system/hooks/update` | The installation updates itself, like *Update* on the system page: downloads and verifies the release, backs up, replaces the files. `version=1.2.3` names the version, without it the latest one; it always asks GitHub for the list (counted; since 0.47.2 every call, before at most once a minute – a release published a minute ago is found), not while GitHub's limit is reached: then the list of the last check is used and the answer says so in `github` – since 0.48 also every other failed check (HTTP error, no answer, an answer that is no list; [details](upgrading.md#checking-for-new-versions-since-0471)). The answer (JSON) holds `finish`: call this address next, it updates the database with the new files. `updated: false` means there was nothing newer. Not in Docker. |
-| `GET or POST /system/cron` | Runs the scheduler once (mail queue, automations, reminders, long tasks in blocks) – call it every 5 minutes or every minute from the hosting's cron job function ([The cron job](#the-cron-job-required)) |
+| `POST /system/hooks/update` | The installation updates itself, like *Update* on the system page: downloads and verifies the release, backs up, replaces the files. `version=1.2.3` names the version, without it the latest one; it always asks GitHub for the list (counted; since 0.47.2 every call, before at most once a minute – a release published a minute ago is found), not while GitHub's limit is reached: then the list of the last check is used and the answer says so in `github` – since 0.48 also every other failed check (HTTP error, no answer, an answer that is no list; [details](../admin/upgrading.md#checking-for-new-versions-since-0471)). The answer (JSON) holds `finish`: call this address next, it updates the database with the new files. `updated: false` means there was nothing newer. Not in Docker. |
+| `GET or POST /system/cron` | Runs the scheduler once (mail queue, automations, reminders, long tasks in blocks) – call it every 5 minutes or every minute from the hosting's cron job function ([The cron job](cron.md)) |
 | `POST /system/hooks/demo` | Demo instances only (`APP_ENV=demo`): installs Kasmin with fictitious demo data if the database is empty |
 
 Use HTTPS only. A wrong or missing token answers "404 Not Found", so the hooks cannot be discovered.
@@ -516,7 +253,7 @@ What Kasmin does about it:
   text: at the bell, and by mail once. It is resolved by itself at the next hourly check after the database has moved to a
   newer server. Ask your hoster to move the database to a
   newer server (most offer MariaDB 10.11 or 11.x); a backup made by Kasmin can be restored there
-  ([Upgrading → Restoring a backup](upgrading.md)).
+  ([Upgrading → Restoring a backup](../admin/upgrading.md)).
   **Updates stop there:** the self-update checks the database server a newer version needs (its `requirements.json`;
   without one, what the installed version needs – a newer one never needs less) and refuses to start – the list of checks
   shows e.g. *MariaDB 10.6.28 >= 10.11* as not met – until the database is on a newer server. The update to 0.46.2 itself
@@ -616,14 +353,14 @@ Since 0.46.2 Kasmin protects the folder for Apache (the web server of most share
   and `storage/` were delivered – then the domain must point to `public/`.
 - **nginx ignores `.htaccess` files** (and Apache with `AllowOverride None`). There the domain must point to `public/`; the
   configuration for nginx and what the set-up script says on such a server are in
-  [Common installation problems](installation-problems.md#servers-that-ignore-htaccess-nginx).
+  [Common installation problems](../admin/installation-problems.md#servers-that-ignore-htaccess-nginx).
 
 **The system status checks it** (*Files outside public/*): about once an hour Kasmin asks its own address for
 `/.env`, `/composer.json`, `/vendor/composer/installed.json` and a test file it puts into `storage/` for the moment. If one
 of them comes back – also after a redirect of the server itself, e.g. from `http://` to `https://` or to `www.` (since
 0.46.3; a redirect to another host is not followed) – the status shows an **error** and the administrators get a notification: *The web server delivers
 files that must never be public: /.env, /storage/… It ignores the .htaccess files of Kasmin (for example nginx …)* – since
-02f with what to do and a link to [Common installation problems](installation-problems.md#servers-that-ignore-htaccess-nginx).
+02f with what to do and a link to [Common installation problems](../admin/installation-problems.md#servers-that-ignore-htaccess-nginx).
 Then point the domain to `public/` at once (or add the rules for nginx) and, because the key and
 the database password may have been read, create a new database password at your hoster (and put it into `.env`). The
 check is skipped in the official Docker image (it serves `public/` only) and for an address on the server itself
@@ -636,7 +373,7 @@ check is skipped in the official Docker image (it serves `public/` only) and for
 A **reverse proxy** takes the requests of the browsers and passes them on to Kasmin: a web server of your own in front of it
 (nginx, Apache, Caddy, Traefik, HAProxy), the front server of a hoster, or **Cloudflare** (since 02g also in front of kasmin.org
 and the demos). Kasmin then sees every connection coming from the proxy, not from the visitor. Without a setting this has
-consequences (complete configurations of every kind, step by step: [Proxy configurations](proxies.md)):
+consequences (complete configurations of every kind, step by step: [Proxy configurations](../admin/proxies.md)):
 
 - **Limits per address** count for all visitors together: sending login codes (5 per minute), entering codes and opening login
   links (10 per minute each), public forms and registrations (5 per minute), the installer, the second factor, the REST API
@@ -755,7 +492,7 @@ Traefik needs nothing for Kasmin; the setting gets the address of the Traefik co
 
 ### KASMIN_TRUSTED_PROXIES and the setting
 
-The environment variable `KASMIN_TRUSTED_PROXIES` (comma-separated, for the [container](docker.md#behind-a-reverse-proxy) or a
+The environment variable `KASMIN_TRUSTED_PROXIES` (comma-separated, for the [container](../admin/docker.md#behind-a-reverse-proxy) or a
 server of your own) works as before and is **combined** with the setting:
 
 | Setting | `KASMIN_TRUSTED_PROXIES` | Trusted addresses | Trusted headers |
@@ -772,7 +509,7 @@ So the setting decides the **headers**, the variable only adds **addresses**. Th
 range); entries that are no addresses are ignored and named in the system status (warning).
 
 **Cloudflare in front of a proxy of your own** (Cloudflare → nginx or Traefik → Kasmin) – two ways (a complete nginx configuration
-for both: [Proxy configurations → Cloudflare → own nginx → Kasmin](proxies.md#cloudflare--own-nginx--kasmin)):
+for both: [Proxy configurations → Cloudflare → own nginx → Kasmin](../admin/proxies.md#cloudflare--own-nginx--kasmin)):
 
 - Choose **Cloudflare** and put the address of your own proxy into `KASMIN_TRUSTED_PROXIES`: it passes `CF-Connecting-IP`
   on unchanged and adds the address it got the request from to `X-Forwarded-For` (Traefik and Caddy do; nginx with
@@ -800,7 +537,7 @@ hour) asks `https://api.cloudflare.com/client/v4/ips` for them:
   The system status says so (warning).
 
 The list is fetched also when Cloudflare is not chosen – it is needed for the check below. That is one request a day to
-Cloudflare, which sees the address of the server (as GitHub does for the [check for new versions](upgrading.md#checking-for-new-versions-since-0471)).
+Cloudflare, which sees the address of the server (as GitHub does for the [check for new versions](../admin/upgrading.md#checking-for-new-versions-since-0471)).
 The server must reach `api.cloudflare.com` over HTTPS.
 
 ### Does the setting fit? The checks
@@ -815,9 +552,9 @@ checks the address of its own request at once.
 | setting "Cloudflare"; during the last day requests came **directly** from outside, but **none through Cloudflare** (since package 16) | **Requests come directly instead of through Cloudflare – is the website no longer behind Cloudflare?** – headers of Cloudflare are trusted needlessly, or the server is reachable past Cloudflare | a request or the login of an administrator through Cloudflare, a day without direct requests, or another kind chosen |
 | setting "Cloudflare", list missing or older than 3 days | **No address list of Cloudflare** / **Address list of Cloudflare outdated** | a new list is fetched, or another kind chosen |
 
-A warning is a **system notification** (mailed **once** to the administrators, [system notifications](system.md#system-notifications)),
+A warning is a **system notification** (mailed **once** to the administrators, [system notifications](../admin/system.md#system-notifications)),
 a **yellow notice on every page** of the admin interface for administrators (on the dashboard only while the notification is not
-shown there as a card already) and a line in the [system status](system.md#system-status) – from the moment it is found until
+shown there as a card already) and a line in the [system status](../admin/system.md#system-status) – from the moment it is found until
 it is fixed, with the button *Open the proxy settings*. It resolves itself.
 
 **Through Cloudflare or directly (since package 16).** Until package 16 a day without any request through Cloudflare was a
@@ -873,10 +610,10 @@ writable, or before the installation) every request asks the database once inste
 ### Behind Cloudflare: 100 seconds
 
 Cloudflare ends a request that has had no answer after **100 seconds** (error 524). Pages of Kasmin answer within 30 seconds.
-The **cron job by its web address** runs its tasks before it answers, within its [budget](#one-call-one-time-budget-for-all-tasks-since-048)
+The **cron job by its web address** runs its tasks before it answers, within its [budget](cron.md#one-call-one-time-budget-for-all-tasks-since-048)
 – up to 240 seconds where the hoster does not stop it. Kasmin adapts by itself: a call that comes **through Cloudflare** (from an
 address of its list, or with Cloudflare chosen through your own proxy) gets **at most 90 seconds** (100 minus 10 %, like a
-measured stop of a hoster); its answer says `"source":"proxy"`. The [measurement of the budget](#how-kasmin-measures-the-budget)
+measured stop of a hoster); its answer says `"source":"proxy"`. The [measurement of the budget](cron.md#how-kasmin-measures-the-budget)
 waits after the answer and is not affected, so a call that comes directly (the cron service calls the address of the server,
 past Cloudflare, or the command line) keeps the full budget.
 

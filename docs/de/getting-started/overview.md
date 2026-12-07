@@ -34,7 +34,7 @@ Kasmin läuft auf gewöhnlichem Webhosting ohne Kommandozeile oder in Docker. Es
   funktionieren.
 - Beim Webhosting: **FTP-Zugang** (oder den Dateimanager Ihres Hosters) und die **Cronjob**-Funktion der
   Hosting-Verwaltung. Der Cronjob ist Pflicht – ohne ihn verlässt keine Mail Kasmin
-  ([warum](../admin/hosting.md#ohne-cronjob-funktioniert-kasmin-nicht)).
+  ([warum](../operations/cron.md#ohne-cronjob-funktioniert-kasmin-nicht)).
 - Einen Browser mit **JavaScript** für die Verwaltung.
 
 ## Die drei Schritte

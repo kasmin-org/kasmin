@@ -1,7 +1,7 @@
 # Common installation problems
 
 The usual installation on web hosting is short: upload `kasmin-setup.php` into the empty folder of the domain, open it
-within 60 minutes, done ([Installing Kasmin](installation.md#on-ordinary-web-hosting-recommended-way)). This page explains
+within 60 minutes, done ([Installing Kasmin](../operations/installation.md#on-ordinary-web-hosting-recommended-way)). This page explains
 what happens when it does not go that way – with the messages you then see and what to do about them.
 
 ## Overview
@@ -138,7 +138,7 @@ Access code: K7QD-M3XA-9PWR
 ```
 
 Enter the code in the field the page shows (upper and lower case and dashes do not matter). A wrong code is answered only
-after a few seconds; details in [Installing Kasmin → The access code](installation.md#the-access-code-of-the-set-up-script).
+after a few seconds; details in [Installing Kasmin → The access code](../operations/installation.md#the-access-code-of-the-set-up-script).
 With the right code the page stays open for 30 minutes, also after the 60 minutes are over.
 
 ## Servers that ignore .htaccess (nginx)
@@ -250,7 +250,7 @@ in the PHP settings of the control panel; otherwise ask the hoster. What each on
 Kasmin needs a `memory_limit` of **128 MB**; 256 MB are recommended as room. The shipped `public/.user.ini` asks for 256 MB –
 hosters that ignore it keep their own value. Too little memory shows as *Allowed memory size of … bytes exhausted* in the log
 or as a white page. Raise the limit in the PHP settings of your hoster; details:
-[Hosting → 256 MB as room](hosting.md#256-mb-as-room-publicuserini).
+[Hosting → 256 MB as room](../operations/hosting.md#256-mb-as-room-publicuserini).
 
 ## Database version and `explicit_defaults_for_timestamp`
 
@@ -265,7 +265,7 @@ Older servers do not only miss security updates: before MariaDB 10.10 the option
 default, and then time columns change by themselves on every change of a row (waiting lists get mixed up, login links expire
 again and again). Kasmin sets the option for every connection itself, so a hoster that switched it off is no problem – but
 it does not install on a server that is too old. Ask your hoster for a database on a newer server (most offer MariaDB 10.11
-or 11.x); details: [Hosting → Database versions](hosting.md#database-versions-since-0462).
+or 11.x); details: [Hosting → Database versions](../operations/hosting.md#database-versions-since-0462).
 
 ## The test of the mail server fails
 
@@ -281,14 +281,14 @@ installed. Typical answers:
 | *is the certificate valid for …?* | the certificate is made for another name | use the host name of the certificate (often the one of the hoster, e.g. `smtp.webhost.example`) |
 
 If you are sure the data are right, tick *Continue without the test*; `/install` tests again. Everything about the mail
-server: [Installing Kasmin → Mail server](installation.md#mail-server).
+server: [Installing Kasmin → Mail server](../operations/installation.md#mail-server).
 
 ## /install asks for the token
 
 The script hands the one-time token over to `/install` by itself. If `/install` still asks for it – the browser blocks
 cookies, or JavaScript is switched off and the button *Continue to the installation* was not pressed –, the token is in the
 file `.env` of the folder of Kasmin as `KASMIN_INSTALL_TOKEN=…` (read it via FTP); type it into the field of the page. More:
-[Installing Kasmin → The one-time token](installation.md#the-one-time-token-of-install).
+[Installing Kasmin → The one-time token](../operations/installation.md#the-one-time-token-of-install).
 
 ## Database currently not reachable
 

@@ -86,7 +86,7 @@ it came only from the repository or the website – whoever could change the web
 own. Since 0.65 the job *publish* attaches `kasmin-setup.php` of the tag (from the checkout of the tag, never from the artifact
 of the job *package*) and its signature `kasmin-setup.php.minisig` (trusted comment `file:kasmin-setup.php tag:v1.2.0`) to every
 stable release, and verifies it like the package before anything is published. Administrators can check the script before they
-upload it ([Installation → Check the set-up script](../admin/installation.md#check-the-set-up-script-optional)):
+upload it ([Installation → Check the set-up script](../operations/installation.md#check-the-set-up-script-optional)):
 
 ```sh
 minisign -Vm kasmin-setup.php -P <public key of the project>

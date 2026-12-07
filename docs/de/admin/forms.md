@@ -10,7 +10,7 @@ Mit den Standardinhalten werden zwei Formulare angelegt:
   bestätigt** werden.
 - **Allgemeine Angaben** – T-Shirt-Größe und „Ich brauche neue T-Shirts“.
 
-Mit der [Vorlage](installation.md#vorlagen) *Verein ohne Kinder* wird stattdessen das Formular **Notfallkontakt und
+Mit der [Vorlage](../operations/installation.md#vorlagen) *Verein ohne Kinder* wird stattdessen das Formular **Notfallkontakt und
 Gesundheit** angelegt: Versicherung, Ernährung, Unverträglichkeiten, Allergien, dauerhafte Medikation (ein Freitext), besondere
 medizinische Bedürfnisse und sonstige wichtige Informationen, für Erwachsene, jedes Jahr zu bestätigen.
 

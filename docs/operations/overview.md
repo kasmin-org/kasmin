@@ -1,0 +1,21 @@
+# Operations & technology
+
+The pages of *Getting started* and *Administration* are short and say what to do. This section has the rest for whoever runs
+Kasmin or wants to know why it works the way it does: backgrounds, measurements, limits and every option.
+
+## The pages
+
+| Page | What it covers |
+|---|---|
+| [Installation](installation.md) | the wizard in seven steps, the download in stages, the ZIP way, the access code, the one-time token, the command line, signatures |
+| [Hosting](hosting.md) | why 128 MB and 30 seconds are enough, what the server must offer, the folder of the domain, reverse proxies and Cloudflare |
+| [Cron job](cron.md) | the ready commands, what the cron job does, the time budget of a call, web address or command line, typical errors |
+
+More pages follow step by step (database, backups, updates, signatures, Docker).
+
+## Three levels
+
+```text
+ Getting started / Administration     →   Operations & technology       →   Development
+ the task first, short, ready commands     backgrounds, numbers, limits      code, tests, releases
+```

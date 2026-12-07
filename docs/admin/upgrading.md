@@ -23,7 +23,7 @@ new link or code. No command line is needed.
 wrote, and names it in its report (the page at the end of the update, the mail of the automatic update, the audit log):
 `LOG_STACK=single` → `daily` and `LOG_LEVEL=debug` → `warning` in production, only these exact old values
 ([System → Error details and the log](system.md#error-details-and-the-log)), and the line `KASMIN_INSTALL_TOKEN`, which has
-had no use since the installation ([Installation → The one-time token](installation.md#the-one-time-token-of-install)).
+had no use since the installation ([Installation → The one-time token](../operations/installation.md#the-one-time-token-of-install)).
 Every other line stays as it is. From then on GitHub is asked for new versions at most once per hour
 ([below](#checking-for-new-versions-since-0471)); right after the update the list of versions is empty until the cron job
 has asked once (within a minute).
@@ -32,12 +32,12 @@ has asked once (within a minute).
 few minutes before the time of the automatic update ([below](#checking-for-new-versions-since-0471)). That time is now
 **05:00 for new installations**; an existing installation keeps the time it had (04:00, unless you chose another one) – you
 can change it in *Global settings → Automatic updates*. An old database server is now a red error with a notification
-([Hosting → Database versions](hosting.md#database-versions-since-0462)).
+([Hosting → Database versions](../operations/hosting.md#database-versions-since-0462)).
 
 **Upgrade to 0.49.** Nothing to do. The camp folder of more than 30 participants is now made in the background in blocks
 ([Lists → Camp folder](lists.md#up-to-30-children-at-once-more-in-the-background-since-049)) and no longer needs 256 MB: its
 button is never greyed out any more, and the line *Camp folder* of the system status is gone. `public/.user.ini` stays as room
-for large exports ([why](hosting.md#256-mb-as-room-publicuserini)). **BREAKING** for scripts: `GET /events/{id}/camp-folder`
+for large exports ([why](../operations/hosting.md#256-mb-as-room-publicuserini)). **BREAKING** for scripts: `GET /events/{id}/camp-folder`
 of a camp of more than 30 participants answers `422` (`"error": "too_large"`) – start it with
 `POST /events/{id}/camp-folder/jobs` ([API](api.md#lists-of-an-event)).
 
@@ -49,9 +49,9 @@ would then equal another e-mail address or unique field value
 
 **Upgrade to 0.48.** Nothing to do – the cron job stays as it is (`php artisan schedule:run` or the web address). Its tasks
 now share one time budget per call, which Kasmin measures at your hoster once a day; until the first measurement (after a few
-calls) the budget is 25 seconds ([Hosting → The cron job](hosting.md#one-call-one-time-budget-for-all-tasks-since-048)).
+calls) the budget is 25 seconds ([Hosting → The cron job](../operations/cron.md#one-call-one-time-budget-for-all-tasks-since-048)).
 Without `proc_open()` the tasks now run in the call itself instead of not at all. The package brings `public/.user.ini`
-(`memory_limit = 256M`, for the camp folder until 0.49, since then as room; [why](hosting.md#256-mb-as-room-publicuserini)) – PHP may notice it only after up
+(`memory_limit = 256M`, for the camp folder until 0.49, since then as room; [why](../operations/hosting.md#256-mb-as-room-publicuserini)) – PHP may notice it only after up
 to 5 minutes. An installation that never chose the time of the automatic update moves from 04:00 to **05:00** (a time you
 chose stays).
 
@@ -59,7 +59,7 @@ chose stays).
 installation that exists:
 
 - The database: a migration repairs eight time columns on servers that gave them *"set to now on every change"* (MariaDB
-  before 10.10, see [Hosting → Database versions](hosting.md#database-versions-since-0462)). **BREAKING:** MariaDB before
+  before 10.10, see [Hosting → Database versions](../operations/hosting.md#database-versions-since-0462)). **BREAKING:** MariaDB before
   10.11 and MySQL before 8.4 are no longer supported – such an installation keeps working with a warning in the system
   status, a new installation there is refused.
 - The `.htaccess` files that protect the folders outside `public/` are written by themselves at the first request of the new

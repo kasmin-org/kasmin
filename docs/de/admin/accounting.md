@@ -1274,7 +1274,7 @@ Diese Beispiele sind Tests von Kasmin.
 
 *Administration → Globale Einstellungen → Buchhaltung → Budgets verwenden* schaltet die Budgets ein und aus – neben *Kostenstellen
 verwenden* und *Fonds verwenden* und wie diese nur sichtbar, solange die [Buchhaltung verwendet wird](#buchhaltung-verwenden--oder-nur-rechnungen).
-Eine neue Installation hat sie **aus**, außer beim [Installieren](installation.md#buchhaltung) wurde das Häkchen *Budgets* gesetzt;
+Eine neue Installation hat sie **aus**, außer beim [Installieren](../operations/installation.md#buchhaltung) wurde das Häkchen *Budgets* gesetzt;
 eine Installation einer früheren Version, die Budgets hat, behält sie nach dem Update **ein**, eine ohne Budgets hat sie aus.
 
 **Warum ein Schalter:** Viele Vereine planen nie ein Budget in Kasmin – sie führen es in einer Tabelle oder gar nicht. Für sie sind

@@ -166,7 +166,7 @@ Press `Ctrl+C` to leave the log (the container keeps running).
 Open the address **with the token** from the log. The page *Install Kasmin* asks for the name of the organisation, the
 language, the template, the default content, the accounting and **you as the first administrator** (name and e-mail
 address) – the same form as on web hosting, see
-[Installation on web hosting → Install in the browser](web-hosting.md#7-install-in-the-browser). Tick the disclaimer and
+[Installation on web hosting → Install in the browser](web-hosting.md#7-standard-content-and-accounting). Tick the disclaimer and
 press **Install**.
 
 The token is printed at every start while Kasmin is not installed. You can also choose it yourself with the variable

@@ -16,7 +16,7 @@
 
 Die **Installation** richtet Konto und Absender schon ein: `/install`, `kasmin:install` und optional das Setup-Skript fragen nach
 den SMTP-Daten, melden sich am Server an und schicken eine Testmail an die erste Person mit Administrationsrechten, bevor etwas
-installiert wird – damit die Mail mit dem ersten Anmeldelink ankommt; siehe [Installation → Mailserver](installation.md#mailserver).
+installiert wird – damit die Mail mit dem ersten Anmeldelink ankommt; siehe [Installation → Mailserver](../operations/installation.md#mailserver).
 Was dort eingetragen wurde, zeigt und ändert diese Seite wie alles, was hier eingetragen wird.
 
 Warum zwei Teile auf einer Seite: Das Konto ist die technische Verbindung (Server, Benutzername, Passwort), der Absender ist das, was

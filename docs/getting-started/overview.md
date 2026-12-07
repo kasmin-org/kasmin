@@ -32,7 +32,7 @@ Kasmin runs on ordinary web hosting without a command line, or in Docker. It is 
 - **A mailbox** that Kasmin sends from (SMTP access: server, user name, password). Kasmin has no passwords: everybody
   logs in with a link or code sent by mail, so mail must work before the first login.
 - On web hosting: **FTP access** (or the file manager of your hoster) and the **cron job** function of the hosting panel.
-  The cron job is required – without it no mails leave Kasmin ([why](../admin/hosting.md#without-a-cron-job-kasmin-does-not-work)).
+  The cron job is required – without it no mails leave Kasmin ([why](../operations/cron.md#without-a-cron-job-kasmin-does-not-work)).
 - A browser with **JavaScript** for the administration.
 
 ## The three steps

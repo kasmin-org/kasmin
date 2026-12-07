@@ -4,12 +4,12 @@ A **reverse proxy** takes the requests of the browsers and passes them on to Kas
 (nginx, Apache, Caddy, Traefik, HAProxy) or both one after the other. This page shows, for every kind of proxy Kasmin knows,
 **what to set in Kasmin** and **a configuration of the proxy** to start from; the longest section is the frequent case
 **Cloudflare → own nginx → Kasmin** (package 12c, 35A). Why the settings matter, how Kasmin reads the headers and which checks
-run is in [Hosting → Reverse proxies and Cloudflare](hosting.md#reverse-proxy); the container is in
+run is in [Hosting → Reverse proxies and Cloudflare](../operations/hosting.md#reverse-proxy); the container is in
 [Docker → Behind a reverse proxy](docker.md#behind-a-reverse-proxy).
 
 ## What to set in Kasmin
 
-Two places, which work together ([details](hosting.md#kasmin_trusted_proxies-and-the-setting)):
+Two places, which work together ([details](../operations/hosting.md#kasmin_trusted_proxies-and-the-setting)):
 
 - **The setting** *Administration → Global settings → Proxy* (administrators): *Running behind a proxy?*, the **kind** of proxy
   and – for every kind except Cloudflare – the **addresses** the proxy connects from. The kind decides which headers Kasmin
@@ -192,7 +192,7 @@ Cloudflare said, and never from somebody who reaches nginx past Cloudflare.
 
 With this, Kasmin takes `CF-Connecting-IP` from a request of nginx **only** when the address nginx got the request from – the last
 one in `X-Forwarded-For` – is one of Cloudflare's. It also knows that the request came through Cloudflare: the cron job by its web
-address then answers within 90 seconds ([Cloudflare cuts at 100](hosting.md#behind-cloudflare-100-seconds)), and the checks
+address then answers within 90 seconds ([Cloudflare cuts at 100](../operations/hosting.md#behind-cloudflare-100-seconds)), and the checks
 *Requests come through Cloudflare* / *Requests come directly instead of through Cloudflare* work.
 
 ### In nginx
@@ -321,7 +321,7 @@ Reverse proxy   ok   Cloudflare: 22 address ranges from 05/12/2026; trusted head
 - *Cloudflare is chosen, but Kasmin has no list of its addresses yet* (warning) – the server cannot reach `api.cloudflare.com`.
 - *KASMIN_TRUSTED_PROXIES has entries that are no addresses* (warning) – a typing error in the variable.
 - The warnings *Requests come through Cloudflare* and *Requests come directly instead of through Cloudflare* appear below it when
-  the setting does not fit the requests of the last day; *Reachable past Cloudflare* (info) only says that requests came both ways ([the checks](hosting.md#does-the-setting-fit-the-checks)).
+  the setting does not fit the requests of the last day; *Reachable past Cloudflare* (info) only says that requests came both ways ([the checks](../operations/hosting.md#does-the-setting-fit-the-checks)).
 
 Then check one request: log in (or log out and in again) and open *Administration → Audit log*, action `login.succeeded`, and its
 details (or switch on the column *IP*). Its IP address must be **your** address as a page such as *What is my IP* shows it – not `127.0.0.1` (nginx: the setting or

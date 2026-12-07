@@ -140,7 +140,7 @@ Europe/Vienna nach UTC umgerechnet*).
   ob er vorhanden ist (die ganze Liste: [Hosting](hosting.md#was-der-server-bieten-muss))
 - den Speicher, den PHP verwenden darf: eine **Warnung unter 128 MB**; ab 128 MB in Ordnung, mit **256 MB empfohlen**, bis sie
   erreicht sind, und ob der Server Kasmin für große PDFs 256 MB belegen lässt – nur als Reserve, jede Funktion arbeitet mit
-  128 MB (siehe [Hosting](hosting.md#warum-128-mb-und-30-sekunden-reichen)). Die Zeile *Lagermappe* von 0.48 entfällt mit 0.49:
+  128 MB (siehe [Hosting](../operations/hosting.md#warum-128-mb-und-30-sekunden-reichen)). Die Zeile *Lagermappe* von 0.48 entfällt mit 0.49:
   Die Lagermappe entsteht in Blöcken und braucht keinen zusätzlichen Speicher ([Listen](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049))
 - ob der Cronjob läuft (letzter Lauf des Schedulers; ein **Fehler nach 15 Minuten** ohne Lauf, siehe
   [Hosting → Der Cronjob](hosting.md#der-cronjob-erforderlich))
@@ -150,14 +150,14 @@ Europe/Vienna nach UTC umgerechnet*).
   die Obergrenze, `max_execution_time`, wie der Cron-Aufruf es sieht, ob die Aufgaben als eigene PHP-Befehle oder im Aufruf
   selbst laufen (ohne `proc_open()`), die letzten zehn Messungen und der Knopf **Jetzt messen**: Der nächste Aufruf des Cronjobs
   misst, auch wenn Mails oder Importe warten. Der Knopf steht im Audit-Log, wie jede Änderung des Budgets. Wie die Messung
-  geht: [Hosting → Wie Kasmin das Budget misst](hosting.md#wie-kasmin-das-budget-misst)
+  geht: [Hosting → Wie Kasmin das Budget misst](../operations/cron.md#wie-kasmin-das-budget-misst)
 - alte Mails, die in der Warteschlange warten
 - **Mail-Testmodus**: eine Warnung mit der Adresse, solange jede Mail an eine Testadresse geht – ein- und ausgeschaltet unter
   [E-Mail-Versand → Testmodus](mail.md#testmodus) (seit der Feedback-Runde 02e; vorher in den globalen Einstellungen)
 - Datenbank: Produkt und Version des Servers (zum Beispiel „MariaDB 11.4“) und die Schemaversion; ein **Fehler** (rot, seit
   0.47.2; vorher eine Warnung) bei einem Server älter als MariaDB 10.11 oder MySQL 8.4, mit einer Systembenachrichtigung an
   die Administrator:innen – Kasmin läuft dort weiter, bekommt aber keine Updates mehr, siehe
-  [Hosting → Datenbank-Versionen](hosting.md#datenbank-versionen-seit-0462)
+  [Hosting → Datenbank-Versionen](../operations/hosting.md#datenbank-versionen-seit-0462)
 - **Speicher-Engine der Tabellen** (nur MariaDB/MySQL): ein **Fehler**, wenn eine Tabelle nicht InnoDB verwendet –
   siehe [InnoDB](#innodb-die-speicher-engine-der-tabellen) unten
 - **der Schlüssel der Installation**: eine Warnung, solange er noch nie gesichert wurde, mit dem Link *Sichern auf der
@@ -168,7 +168,7 @@ Europe/Vienna nach UTC umgerechnet*).
   127.0.0.1; vertraute Kopfzeilen: …“, „Cloudflare: 22 Adressbereiche vom 03.12.2026 …“ –, `KASMIN_TRUSTED_PROXIES` und
   Einträge darin, die keine Adressen sind (Warnung), eine **Warnung**, wenn Cloudflare ohne Liste seiner Adressen oder mit
   einer älter als 3 Tage gewählt ist, und jede offene Warnung der Proxy-Einstellung (Anfragen über Cloudflare ohne die
-  Einstellung, Cloudflare gewählt, aber nicht verwendet) – siehe [Hosting → Reverse-Proxys und Cloudflare](hosting.md#reverse-proxy)
+  Einstellung, Cloudflare gewählt, aber nicht verwendet) – siehe [Hosting → Reverse-Proxys und Cloudflare](../operations/hosting.md#reverse-proxy)
 - **DNS-Einträge für Mail** jeder Absenderdomain: SPF und DMARC immer, DKIM nur, wo Kasmin selbst signiert – jeweils mit
   einem konkreten Vorschlag für den DNS-Eintrag. DMARC sollte `p=reject` verwenden; alles Schwächere wird als Warnung
   angezeigt. Die Überschrift nennt das Konto und den Versandweg (*Mailserver des Anbieters*, *SMTP-Relay ohne Signatur*,
@@ -198,7 +198,7 @@ und werden **einmal** per E-Mail gesendet:
 - die Proxy-Einstellung passt nicht zu den Anfragen (seit 02g): *Anfragen kommen über Cloudflare*, *Anfragen kommen direkt
   statt über Cloudflare* (seit Paket 16; davor: *Keine Anfrage über Cloudflare*), *Keine Adressliste von Cloudflare* / *Adressliste von Cloudflare veraltet*. Sie bleiben außerdem als **gelber
   Hinweis auf jeder Seite** der Verwaltung für Administrator:innen, bis sie behoben sind, und erledigen sich von selbst – siehe
-  [Hosting → Passt die Einstellung?](hosting.md#passt-die-einstellung-die-prüfungen)
+  [Hosting → Passt die Einstellung?](../operations/hosting.md#passt-die-einstellung-die-prüfungen)
 
 <a id="buttons-of-the-notifications"></a>
 
@@ -560,7 +560,7 @@ Der Web-Installer verlangt die Bestätigung, bevor er installiert; wer wann wo b
 Kommandozeile, Systemseite), wird mit der Installation gespeichert und hier angezeigt. Eine Installation durch ein
 Skript oder einen Container ohne Bestätigung zeigt *Für diese Installation noch nicht bestätigt* und einen Knopf für
 Administrator:innen. Der Text ist derselbe wie im [README](https://github.com/kasmin-org/kasmin#disclaimer) und auf der
-[Installationsseite](installation.md#haftungsausschluss). Ändert er sich einmal inhaltlich, wird erneut danach gefragt.
+[Installationsseite](../operations/installation.md#haftungsausschluss). Ändert er sich einmal inhaltlich, wird erneut danach gefragt.
 
 ## Aktualisieren
 

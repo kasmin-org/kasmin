@@ -1,7 +1,7 @@
 # Typische Probleme bei der Installation
 
 Die übliche Installation auf Webhosting ist kurz: `kasmin-setup.php` in den leeren Ordner der Domain hochladen, innerhalb von
-60 Minuten öffnen, fertig ([Kasmin installieren](installation.md#auf-gewöhnlichem-webhosting-empfohlener-weg)). Diese Seite
+60 Minuten öffnen, fertig ([Kasmin installieren](../operations/installation.md#auf-gewöhnlichem-webhosting-empfohlener-weg)). Diese Seite
 erklärt, was passiert, wenn es anders läuft – mit den Meldungen, die Sie dann sehen, und was zu tun ist.
 
 ## Überblick
@@ -143,7 +143,7 @@ Access code: K7QD-M3XA-9PWR
 
 Geben Sie den Code in das Feld ein, das die Seite zeigt (Groß- und Kleinschreibung und Bindestriche spielen keine Rolle). Ein
 falscher Code wird erst nach einigen Sekunden beantwortet; Einzelheiten in
-[Kasmin installieren → Der Zugangscode](installation.md#der-zugangscode-des-setup-skripts). Mit dem richtigen Code bleibt die
+[Kasmin installieren → Der Zugangscode](../operations/installation.md#der-zugangscode-des-setup-skripts). Mit dem richtigen Code bleibt die
 Seite 30 Minuten offen, auch nach Ablauf der 60 Minuten.
 
 ## Server, die .htaccess nicht beachten (nginx)
@@ -257,7 +257,7 @@ schalten sie in den PHP-Einstellungen des Kundenmenüs ein; sonst fragen Sie das
 Kasmin braucht ein `memory_limit` von **128 MB**; 256 MB sind als Reserve empfohlen. Die mitgelieferte `public/.user.ini`
 verlangt 256 MB – Hoster, die sie nicht beachten, behalten ihren eigenen Wert. Zu wenig Speicher zeigt sich als *Allowed memory
 size of … bytes exhausted* im Log oder als weiße Seite. Erhöhen Sie die Grenze in den PHP-Einstellungen Ihres Hostings;
-Einzelheiten: [Hosting → 256 MB als Reserve](hosting.md#256-mb-als-reserve-publicuserini).
+Einzelheiten: [Hosting → 256 MB als Reserve](../operations/hosting.md#256-mb-als-reserve-publicuserini).
 
 ## Datenbank-Version und `explicit_defaults_for_timestamp`
 
@@ -274,7 +274,7 @@ standardmäßig aus, und dann ändern sich Zeitspalten bei jeder Änderung einer
 durcheinander, Anmeldelinks laufen immer wieder neu ab). Kasmin setzt die Option bei jeder Verbindung selbst, ein Hoster, der
 sie ausgeschaltet hat, ist also kein Problem – auf einem zu alten Server installiert es aber nicht. Fragen Sie Ihr Hosting nach
 einer Datenbank auf einem neueren Server (die meisten bieten MariaDB 10.11 oder 11.x); Einzelheiten:
-[Hosting → Datenbank-Versionen](hosting.md#datenbank-versionen-seit-0462).
+[Hosting → Datenbank-Versionen](../operations/hosting.md#datenbank-versionen-seit-0462).
 
 ## Der Test des Mailservers schlägt fehl
 
@@ -290,14 +290,14 @@ bevor etwas installiert wird. Typische Antworten:
 | *is the certificate valid for …?* | das Zertifikat gilt für einen anderen Namen | den Hostnamen des Zertifikats verwenden (oft den des Hosters, z. B. `smtp.webhost.example`) |
 
 Sind Sie sicher, dass die Daten stimmen, kreuzen Sie *Ohne Prüfung weiter* an; `/install` prüft erneut. Alles zum Mailserver:
-[Kasmin installieren → Mailserver](installation.md#mailserver).
+[Kasmin installieren → Mailserver](../operations/installation.md#mailserver).
 
 ## /install fragt nach dem Token
 
 Das Skript übergibt das Einmal-Token selbst an `/install`. Fragt `/install` trotzdem danach – der Browser blockiert Cookies, oder
 JavaScript ist aus und die Schaltfläche *Weiter zur Installation* wurde nicht gedrückt –, steht das Token in der Datei `.env`
 des Ordners von Kasmin als `KASMIN_INSTALL_TOKEN=…` (per FTP lesen); tippen Sie es in das Feld der Seite. Mehr:
-[Kasmin installieren → Das Einmal-Token](installation.md#das-einmal-token-von-install).
+[Kasmin installieren → Das Einmal-Token](../operations/installation.md#das-einmal-token-von-install).
 
 ## Datenbank gerade nicht erreichbar
 

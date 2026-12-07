@@ -42,7 +42,7 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
 
 - **Keep the page open** and the import is done quickly (2,000 people: about 2 minutes). The page shows how far it is.
 - **Closed the page?** The cron job goes on with it – as long as the budget of a call lasts (since 0.48 shared with the other
-  tasks of the call and measured at the hoster; 25 s until then, see [Hosting](hosting.md#one-call-one-time-budget-for-all-tasks-since-048)):
+  tasks of the call and measured at the hoster; 25 s until then, see [Hosting](../operations/cron.md#one-call-one-time-budget-for-all-tasks-since-048)):
   with a cron job every 5 minutes about 20 minutes for the rest of 2,000 people, every minute about 4. *Import → Imports* shows *Running* and
   "1,250 of 2,000 rows imported".
 - **The rows wait encrypted** in the import while it runs (the encryption of confidential data) and are deleted with the

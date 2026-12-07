@@ -141,7 +141,7 @@ Test review: when the CI runs what, and the jobs that failed now and then (devel
   ([installation.md](docs/admin/installation.md)).
 - **Documentation: how many participants fit into 128 MB.** The attendance and participant lists of one event as PDF work with
   128 MB up to about 650 participants (measured: 82 MB at 400, 120 MB at 700, 132 MB at 800 – the participant list then fails);
-  with 256 MB about twice as many ([hosting.md](docs/admin/hosting.md#how-many-participants-fit-into-128-mb)).
+  with 256 MB about twice as many ([hosting.md](docs/operations/hosting.md#how-many-participants-fit-into-128-mb)).
 
 ### CI and tests (test review)
 
@@ -209,7 +209,7 @@ membership type with *Duration*, *Membership fee* and a required income account 
   file next to the proxy cache, touched at most once an hour, without the database. The cron job and the hooks never count,
   through Cloudflare or not. At night: through Cloudflare → ok; neither → nothing; only directly → warning *Requests come directly
   instead of through Cloudflare – is the website no longer behind Cloudflare?*; both → only a quiet hint *Reachable past
-  Cloudflare* in the system status ([hosting.md](docs/admin/hosting.md#does-the-setting-fit-the-checks)).
+  Cloudflare* in the system status ([hosting.md](docs/operations/hosting.md#does-the-setting-fit-the-checks)).
 - **Membership type: *Duration* instead of *Valid for*.** The options are *open-ended* (runs until it is ended; with a
   membership fee one fee per calendar year) and *for the duration of an event*. "Calendar year" / "yearly type" as the kind of a
   type is replaced everywhere (admin interface, filter *open-ended only*, setting of automatic numbers *with the first open-ended
@@ -231,7 +231,7 @@ membership type with *Duration*, *Membership fee* and a required income account 
   every night for an installation nobody used. The address of the server itself is also recognised mapped to IPv6
   (`::ffff:192.0.2.80`), and Kasmin's own check of its address (user agent `kasmin-self-check`) never counts as direct – at a
   webhoster it may come back from another address than the one of the server
-  ([hosting.md](docs/admin/hosting.md#does-the-setting-fit-the-checks)).
+  ([hosting.md](docs/operations/hosting.md#does-the-setting-fit-the-checks)).
 - **Membership type: a deleted income account** (only one without bookings can be deleted, in the admin interface or by REST)
   hands the types that used it back to *Membership fees* – the required account is never missing afterwards
   ([memberships.md](docs/admin/memberships.md#membership-types-and-fees)).
@@ -674,6 +674,59 @@ Follow-up package N1: answers to the open questions of packages 18–20 (numbers
   stopped, and shows its output when the page is not as expected. `tests/docker/container.sh` waits for the log of a container
   that should stop (wrong key, wrong mail encryption) instead of a fixed `sleep`.
 
+<!-- package N2 -->
+
+Installer in steps and the documentation pilot "Operations & technology" (package N2).
+
+### Added (package N2)
+
+- **One installation wizard in seven steps** with one bar over the set-up script and the web installer: 1 requirements (compact:
+  PHP, the extensions to open, write permissions) and the **disclaimer**, 2 database (*Check and continue*; the access code where
+  it is needed), 3 version, then in `/install` 4 organisation, 5 mail server, 6 first administrator, 7 standard content and
+  accounting. Forward only after a valid step, back at any time, locked steps are no links; every step explains itself (German and
+  English) and links to the documentation ([web hosting](docs/getting-started/web-hosting.md),
+  [technical details](docs/operations/installation.md#one-wizard-two-parts)).
+- **Download in stages with resume:** the set-up script downloads the package in pieces of 5 MB (Range requests), checks
+  checksum and signature and unpacks 500 entries per request, with a progress bar (`fetch`, the token of the form, a lock), without
+  JavaScript by reloading itself; a stopped request or a closed browser goes on where it stopped (state file
+  `kasmin-setup-state.php`). The **self-update** uses the same stages (`ks_job_step()`), with a progress bar and *Go on* for an
+  update that was started and not finished.
+- **Encrypted connection to the database:** a dropdown *none* / *TLS*, with TLS an optional CA certificate; the certificate is
+  checked and an unencrypted session refused; `.env` gets `DB_SSL` and `MYSQL_ATTR_SSL_CA` (`config/database.php`, `--db-tls`,
+  `--db-ca=` on the command line).
+- **The ZIP way:** the package contains the set-up script as `public/setup.php` and a list of checksums
+  (`installer/files.sha256`): opened after an upload by hand, it finds Kasmin, checks the files (500 per request) and goes on
+  with the database; once `.env` exists it opens nothing (403).
+- **Mail server:** encryption **"none"** (for a mail server of the hoster on the same machine), port next to the server, 25 to
+  begin with, STARTTLS "usually 25 or 587"; **proposals to click** – `mail.<domain>` (registrable domain, common second-level
+  suffixes such as `.or.at`, `.co.uk`) and the **PTR name** of the address of the installation (only the own address, cached a
+  day); a **yellow warning** without encryption for a foreign server; sender `kasmin@<domain>` and "Organisation via Kasmin"
+  proposed. The same in *Settings → Mail* ([details](docs/operations/installation.md#mail-server)).
+- **Cron job with ready commands:** the last page of the installer, the system status (*Set up the cron job*) and the notice
+  *Cron job not configured* show the command line of this installation (real PHP and folder) and the web cron address with its
+  token, with a copy button; the installer creates the token on web hosting ([cron](docs/operations/cron.md#the-ready-commands-of-this-installation)).
+- **Requirements from one source:** `requirements.json` (read by Kasmin and `kasmin:requirements`, built into the set-up script of
+  a release with the texts of `lang/*/setup.php` by `installer/build-setup.php`, published **and signed** with every release); a
+  version that does not fit the server (PHP, extensions, database server) is red with the reason, an older one can be chosen.
+- **Documentation in three levels (pilot):** the new section **Operations & technology** (`docs/operations/`, German and
+  English: overview, installation, hosting, cron job); the task pages *Installation on web hosting*, *Installing Kasmin* and
+  *Hosting* are short and end with "Technical details →". The newest set-up script always at
+  `https://github.com/kasmin-org/kasmin/releases/latest/download/kasmin-setup.php`.
+
+### Changed (package N2)
+
+- **BREAKING:** the set-up script no longer asks for the mail server, the organisation or the administrator – `/install` does
+  (once); the options `--smtp-*`, `--mail-from*`, `--admin-email` and `--skip-mail-test` of its command line are gone (use
+  `kasmin:install`). The web installer always starts at step 4; one form with every field (no `step`) still installs at once.
+- **BREAKING:** `/install` asks in steps; "No, invoices only" is the accounting chosen to begin with (budgets, cost centres and
+  funds only open under "Yes"), the first administrator is asked once, a mail server given by the set-up script or a container
+  is only shown (*Take it like this* / *Change*). The standard content "without children" has no safety sheet (as before); the
+  page says so.
+- **One installation service** for the web installer, `kasmin:install` and the start of a container
+  (`Installer::complete()`); the check of the database server (version, InnoDB) is the function of the set-up script.
+- The empty sender name of an installer is "Organisation via Kasmin"; a STARTTLS server without a port gets 25 (before 587).
+- The file with the access code, opened in the browser, says that it can only be read via FTP (with a link), status 403.
+
 ## [0.65.2] - 2026-12-07
 
 <!-- security review of the uploads -->
@@ -722,7 +775,7 @@ Security, installation, audit log and documentation (package 13).
 - **The set-up script is attached to every stable release with its own signature (101B).** `kasmin-setup.php` and
   `kasmin-setup.php.minisig` (trusted comment `file:kasmin-setup.php` and the tag), taken from the tag, signed and verified in
   the job *publish*. The installation guide shows how to check it with minisign before uploading it – optional without a command
-  line ([installation.md](docs/admin/installation.md#check-the-set-up-script-optional),
+  line ([installation.md](docs/operations/installation.md#check-the-set-up-script-optional),
   [signing.md](docs/development/signing.md#the-set-up-script-is-signed-too-101b-since-065)).
 - **Downloads in the admin interface are in the audit log, too (91B).** The PDF of an invoice, a document of an event and the
   letters PDF (at once and from the background, also labels) were logged only over REST and MCP (15B). The admin interface now
@@ -732,7 +785,7 @@ Security, installation, audit log and documentation (package 13).
   upload the page tests a local database without the code; a stranger could try passwords of the local database server through
   it. Each address now gets 10 tests within 5 minutes (sliding window, counted in `kasmin-setup-dbtests.php` next to the script
   with a hash of the address); the 11th is refused before the database is asked, with a message that says from when it works
-  again. The access code lifts the limit ([installation.md](docs/admin/installation.md#the-access-code-of-the-set-up-script)).
+  again. The access code lifts the limit ([installation.md](docs/operations/installation.md#the-access-code-of-the-set-up-script)).
 
 ### Changed
 
@@ -741,7 +794,7 @@ Security, installation, audit log and documentation (package 13).
   `--allow-unsigned` (or the box in the form). A stable tag `vX.Y.Z` on `main` is signed without an approval click; the job with
   the key checks once more that the tag is on `main`. The environment *release* now only needs the tag pattern `v*`
   ([signing.md](docs/development/signing.md#only-stable-releases-are-signed-97b-since-065),
-  [installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+  [installation.md](docs/operations/installation.md#the-signature-of-the-package)).
 - **Docker: the image is signed in a job of its own (98B).** `id-token: write` only in the new job *Sign the Docker image*,
   which runs after the build, only for published images and never for a pull request; the job *Docker image* no longer has it
   ([signing.md](docs/development/signing.md#docker-images-cosign)).
@@ -779,11 +832,11 @@ Security, installation, audit log and documentation (package 13).
 - **Set-up script: the limit of the tests of the database could be bypassed with many addresses (86B).** Each IPv6 address
   counted on its own – whoever has a `/64` network has 2^64 of them. An IPv6 address now counts by its `/64` network, and all
   addresses together get at most 30 tests within 5 minutes; the access code still lifts the limits
-  ([installation.md](docs/admin/installation.md#the-access-code-of-the-set-up-script)).
+  ([installation.md](docs/operations/installation.md#the-access-code-of-the-set-up-script)).
 - **Set-up script: a release with a suffix without the pre-release flag of GitHub was offered (97B).** Outside the development
   mode the list now takes only stable tags `vX.Y.Z` (as the self-update): a pre-release is not signed and could otherwise be
   installed, unsigned, as the newest version after the warning. To test a pre-release, install its ZIP as a local package
-  ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+  ([installation.md](docs/operations/installation.md#the-signature-of-the-package)).
 
 - **Release workflow: a signature from the artifact of the build could be published (97B, 101B).** The job *publish* took
   the `.minisig` files from the artifact of the job *package* (which runs Composer, npm and Vite) when it signed nothing itself
@@ -846,7 +899,7 @@ Security, installation, audit log and documentation (package 13).
 - **Set-up script: a local package must have the name its signature gives.** With `--source=` the name in the signature
   (`file:kasmin-v1.2.0.zip`) was not checked, so the signed package of an older version, renamed to `kasmin-v1.3.0.zip` (for
   example in a release on GitHub that somebody changed), was installed as 1.3.0. The script now requires the file name of the
-  package, as `kasmin:release:verify` does ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+  package, as `kasmin:release:verify` does ([installation.md](docs/operations/installation.md#the-signature-of-the-package)).
 - **Release workflow: the job *publish* checks what the job *package* hands over.** The name of the release, the version and
   the pre-release flag came from the job that runs third-party code and were pasted into scripts of the job with write access
   as `${{ … }}`. They now reach every script through `env:` only, the job *publish* compares the name with the ref of the run
@@ -913,7 +966,7 @@ zone of the settings, which can now be changed at any time.
   uploaded by hand (or an update that broke off) let mails, reminders, automations and the other tasks write with the new code
   into the database of the old version: times in UTC into existing rows that the UTC conversion then moved by the offset once
   more, on MariaDB/MySQL also into `TIMESTAMP` columns read afterwards in the time zone of the server
-  ([hosting.md](docs/admin/hosting.md#one-call-one-time-budget-for-all-tasks-since-048), [system.md](docs/admin/system.md#the-change-to-utc-update-to-package-11)).
+  ([hosting.md](docs/operations/cron.md#one-call-one-time-budget-for-all-tasks-since-048), [system.md](docs/admin/system.md#the-change-to-utc-update-to-package-11)).
 
 ### For developers (package 11)
 
@@ -941,7 +994,7 @@ zone of the settings, which can now be changed at any time.
   `--allow-unsigned`; a release older than `KASMIN_SIGNED_SINCE` (published before the signatures) only after a warning (box in
   the form), a local package (`--source`) only with `--allow-unsigned`; sodium is listed as a requirement. A release offers only
   the files named after its tag (`kasmin-<tag>.zip`, `.sha256`, `.minisig`), so the signed package of an older version cannot be
-  installed under a newer tag ([installation.md](docs/admin/installation.md#the-signature-of-the-package)).
+  installed under a newer tag ([installation.md](docs/operations/installation.md#the-signature-of-the-package)).
 - **System status *Signature of updates*:** *not checked yet* while the code has no public key (the checksum alone decides, as
   before), green with the key id, red when sodium is missing or the key in the code is broken.
 - **Docker images are signed with cosign** (keyless, GitHub OIDC, Sigstore): every image published from `main`, `develop` or a tag,
@@ -1060,13 +1113,13 @@ zone of the settings, which can now be changed at any time.
   `mail_accounts` and its columns (`smtp_host`, `smtp_port`, `smtp_encryption`, `smtp_username`), the sender in `sender_profiles`,
   what to do with a wrong (encrypted) password, when installing again with the set-up script works (empty folder and empty
   database) and `kasmin:login-link` for a command line
-  ([installation.md](docs/admin/installation.md#a-mail-server-stored-without-the-test-is-wrong)).
+  ([installation.md](docs/operations/installation.md#a-mail-server-stored-without-the-test-is-wrong)).
 - **New page *Proxy configurations* (35A).** For every kind of proxy Kasmin knows (Cloudflare, nginx, Apache, Caddy, Traefik,
   HAProxy, another one): what to set in Kasmin (kind, addresses, `KASMIN_TRUSTED_PROXIES`) and a configuration to start from; in
   detail Cloudflare → own nginx → Kasmin – kind *Cloudflare*, `KASMIN_TRUSTED_PROXIES` with the address of nginx, a complete nginx
   configuration (`real_ip` from `CF-Connecting-IP` only from the ranges of Cloudflare, `X-Forwarded-For` ending with
   `$realip_remote_addr`, `X-Forwarded-Proto`, `Host`/`X-Forwarded-Host`, timeouts, a job that keeps the ranges up to date) and how to
-  check it in the system status and the audit log. Linked from [hosting.md](docs/admin/hosting.md#reverse-proxy) and below the kind
+  check it in the system status and the audit log. Linked from [hosting.md](docs/operations/hosting.md#reverse-proxy) and below the kind
   of proxy in *Global settings → Proxy* ([proxies.md](docs/admin/proxies.md)).
 - **The documentation check is prepared as a required check (69A).** `docs/development/ci.md` lists *Documentation (Markdown lint,
   links, languages)* among the required checks of the rule sets of `main` and `develop` and explains why it reports in every pull
@@ -1105,12 +1158,12 @@ zone of the settings, which can now be changed at any time.
   it answers, InnoDB, version) and only then loads the list – a wrong password or a database that does not answer never leads
   to a request to GitHub, so a stranger cannot use up the 60 requests per hour of the shared IP address. Once the database has
   answered, the session keeps it for the rest of the 60 minutes and shows the full list
-  ([installation.md](docs/admin/installation.md#the-release-list-and-the-limit-of-github)).
+  ([installation.md](docs/operations/installation.md#the-release-list-and-the-limit-of-github)).
 - **One measurement of the cron job below 20 s is measured again an hour later (9B).** Only when the second measurement is below
   20 s too does the system status show the red line *the hoster stops calls too early* and the administrators get the
   notification with its mail; until then the line *Cron job: time budget* names the short measurement and the time of the next
   one (audit `system.cron_budget_short_once`). The daily measurement does not come earlier
-  ([hosting.md](docs/admin/hosting.md#a-hoster-that-stops-calls-before-20-seconds)).
+  ([hosting.md](docs/operations/cron.md#a-hoster-that-stops-calls-before-20-seconds)).
 - **"Log in here instead" only in the browser that asked for the login (19B).** A login link opened where somebody else is logged
   in offers the switch only when the login mail was requested (or the sign-up made) in this very browser; a link asked for in
   another browser, one made by the administration and the long links of other mails (limited logins) never switch – the page says
@@ -1502,7 +1555,7 @@ zone of the settings, which can now be changed at any time.
   global settings are saved; until then links of commands and the web cron job use the proposal. The public address wins
   over `APP_URL`; the system status names `APP_URL` when it differs. The web cron job now makes the links of its mails with
   the public address instead of the address the cron service called ([system.md](docs/admin/system.md#public-address),
-  [installation.md](docs/admin/installation.md#on-ordinary-web-hosting-recommended-way)).
+  [installation.md](docs/operations/installation.md#on-ordinary-web-hosting-recommended-way)).
 - **The dialog *Create token* has no box *Health and safety data* any more** (item 7): the switch of the token is on exactly
   when `health:read` or `health:write` is ticked; the reading of every area with a write or admin scope is added when the
   token is created (e.g. `finance:sepa` alone becomes `finance:read`, `finance:sepa`).
@@ -1798,7 +1851,7 @@ the headers of the chosen kind of proxy, and only from its addresses.
   now read through `config('kasmin.trusted_proxies')` and accepts `PRIVATE_SUBNETS`; entries that are no addresses are ignored
   and named in the system status. The settings are compiled into `storage/framework/kasmin-proxy.php`, so a request needs no
   database query for them.
-- Documentation: new section *Reverse proxies and Cloudflare* in [Hosting](docs/admin/hosting.md#reverse-proxy) (de/en);
+- Documentation: new section *Reverse proxies and Cloudflare* in [Hosting](docs/operations/hosting.md#reverse-proxy) (de/en);
   [Docker](docs/admin/docker.md#behind-a-reverse-proxy): the image has no web server in front of PHP, how to name the proxy;
   [System](docs/admin/system.md#system-status): the new status line and warnings.
 

@@ -136,7 +136,7 @@ Europe/Vienna to UTC*).
   whether it is there (the full list: [Hosting](hosting.md#what-the-server-must-offer))
 - the memory PHP may use: a **warning below 128 MB**; from 128 MB fine, with **256 MB recommended** until they are reached,
   and whether the server lets Kasmin take 256 MB for large PDFs – only room, every function works with 128 MB (see
-  [Hosting](hosting.md#why-128-mb-and-30-seconds-are-enough)). The line *Camp folder* of 0.48 is gone with 0.49: the camp
+  [Hosting](../operations/hosting.md#why-128-mb-and-30-seconds-are-enough)). The line *Camp folder* of 0.48 is gone with 0.49: the camp
   folder is made in blocks and needs no more memory ([Lists](lists.md#up-to-30-children-at-once-more-in-the-background-since-049))
 - whether the cron job runs (last run of the scheduler; an **error after 15 minutes** without a run, see
   [Hosting → The cron job](hosting.md#the-cron-job-required))
@@ -146,14 +146,14 @@ Europe/Vienna to UTC*).
   between the calls and the cap, `max_execution_time` as the cron call sees it, whether the tasks run as their own PHP commands
   or in the call itself (without `proc_open()`), the last ten measurements and the button **Measure now**: the next call of the
   cron job measures, also when mails or imports wait. The button is written to the audit log, as every change of the budget.
-  How the measurement works: [Hosting → How Kasmin measures the budget](hosting.md#how-kasmin-measures-the-budget)
+  How the measurement works: [Hosting → How Kasmin measures the budget](../operations/cron.md#how-kasmin-measures-the-budget)
 - old mails waiting in the queue
 - **Mail test mode**: a warning with the address while every mail goes to one test address – switched on and off under
   [E-mail sending → Test mode](mail.md#test-mode) (since the feedback round 02e; before, in the global settings)
 - database: product and version of the server (for example "MariaDB 11.4") and the schema version; an **error** (red,
   since 0.47.2; a warning before) on a server older than MariaDB 10.11 or MySQL 8.4, with a system notification for the
   administrators – Kasmin keeps working there, but gets no updates any more, see
-  [Hosting → Database versions](hosting.md#database-versions-since-0462)
+  [Hosting → Database versions](../operations/hosting.md#database-versions-since-0462)
 - **storage engine of the tables** (MariaDB/MySQL only): an **error** if a table does not use InnoDB – see
   [InnoDB](#innodb-the-storage-engine-of-the-tables) below
 - **the key of the installation**: a warning while it has never been saved, with the link *Save it on the Backups page*
@@ -164,7 +164,7 @@ Europe/Vienna to UTC*).
   headers: …", "Cloudflare: 22 address ranges from 03.12.2026 …" –, `KASMIN_TRUSTED_PROXIES` and entries of it that are no
   addresses (warning), a **warning** when Cloudflare is chosen without a list of its addresses or with one older than 3 days,
   and every open warning of the proxy setting (requests through Cloudflare without the setting, Cloudflare chosen but not
-  used) – see [Hosting → Reverse proxies and Cloudflare](hosting.md#reverse-proxy)
+  used) – see [Hosting → Reverse proxies and Cloudflare](../operations/hosting.md#reverse-proxy)
 - **mail DNS records** of every sender domain: SPF and DMARC always, DKIM only where Kasmin signs itself – each with a
   concrete suggestion for the DNS record. DMARC should use `p=reject`; anything weaker is shown as a warning. The heading
   names the account and how it sends (*Mail server of the provider*, *SMTP relay without signature*, *Directly to the mail
@@ -194,7 +194,7 @@ sent **once** by e-mail:
 - the proxy setting does not fit the requests (since 02g): *Requests come through Cloudflare*, *Requests come directly instead of through Cloudflare* (since package 16; before: *No request through Cloudflare*),
   *No address list of Cloudflare* / *Address list of Cloudflare outdated*. These also stay as a **yellow notice on every page**
   of the admin interface for administrators until they are fixed, and resolve themselves – see
-  [Hosting → Does the setting fit?](hosting.md#does-the-setting-fit-the-checks)
+  [Hosting → Does the setting fit?](../operations/hosting.md#does-the-setting-fit-the-checks)
 
 <a id="buttons-of-the-notifications"></a>
 
@@ -543,7 +543,7 @@ The web installer asks to confirm it before it installs; who confirmed it, when 
 line, system page) is stored with the installation and shown here. An installation made by a script or a container
 without the confirmation shows *Not confirmed yet for this installation* and a button for administrators. The text is
 the same as in the [README](https://github.com/kasmin-org/kasmin#disclaimer) and on the
-[installation page](installation.md#disclaimer). If it ever changes in substance, it is asked for again.
+[installation page](../operations/installation.md#disclaimer). If it ever changes in substance, it is asked for again.
 
 ## Updating
 

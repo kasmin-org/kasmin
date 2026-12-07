@@ -135,6 +135,23 @@ class JournalExportTest extends TestCase
         $this->assertSame(1, $export->withoutNumber($this->period->starts_on, $this->period->ends_on), 'Material has no number');
     }
 
+    /**
+     * Review of package 19: while "Use account numbers" is off the field Number is hidden – the hint of the export says to switch
+     * it on instead of only asking for numbers that cannot be typed in.
+     */
+    public function test_review_p19_the_export_says_to_switch_on_account_numbers(): void
+    {
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->actingAs(self::loginAddress($admin->id, 'ada@example.org'))->withSession(['two_factor_passed' => true]);
+        Settings::set('use_account_numbers', '0');
+        Livewire::test(AccountingReportsPage::class)->mountAction('tax_export')->fillForm(['period' => $this->period->id])
+            ->assertMountedActionModalSee('Switch on “Use account numbers” in the accounting settings');
+        Settings::set('use_account_numbers', '1');
+        Livewire::test(AccountingReportsPage::class)->mountAction('tax_export')->fillForm(['period' => $this->period->id])
+            ->assertMountedActionModalSee('1 accounts used in this period have no number')->assertMountedActionModalDontSee('Switch on “Use account numbers”');
+    }
+
     public function test_the_export_from_the_page_rest_and_mcp(): void
     {
         Settings::set('ai_processing', 'non_confidential');

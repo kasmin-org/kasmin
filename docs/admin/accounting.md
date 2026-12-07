@@ -1695,7 +1695,8 @@ Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);B
   client. Both programs import a CSV file with a **field assignment** that the tax adviser sets up once with the table above.
 - The import needs the **account numbers of the chart of accounts of your tax adviser**. Give your accounts these numbers
   (switch on *Use account numbers* in the accounting settings, then *Chart of accounts → Edit chart of accounts → ✎ → Number*); an account without a number appears with its name and the import will
-  refuse the row. The export window says how many accounts of the period have no number.
+  refuse the row. The export window says how many accounts of the period have no number – and, while *Use account numbers* is
+  off, that it has to be switched on for them (numbers typed in before go into the export anyway; they are only not shown).
 - **No VAT:** the tax code stays empty. If the organisation is liable for VAT, the tax adviser adds it.
 - **Cost centres** go by their name; a program that expects numbers needs them named that way or a mapping.
 - Texts longer than 60 characters and receipts longer than 36 are cut; characters that Windows-1252 does not have become `?` (the

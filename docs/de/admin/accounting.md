@@ -1739,7 +1739,8 @@ Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);B
   Tabelle oben einrichtet.
 - Der Import braucht die **Kontonummern aus dem Kontenplan Ihrer Steuerberatung**. Geben Sie Ihren Konten diese Nummern (schalten Sie *Kontonummern
   verwenden* in den Buchhaltungseinstellungen ein, dann *Kontenplan → Kontenplan bearbeiten → ✎ → Nummer*); ein Konto ohne Nummer erscheint mit seinem Namen, und der Import lehnt die Zeile ab. Das
-  Exportfenster sagt, wie viele Konten der Periode keine Nummer haben.
+  Exportfenster sagt, wie viele Konten der Periode keine Nummer haben – und, solange *Kontonummern verwenden* aus ist, dass es dafür
+  einzuschalten ist (die Nummern selbst gehen auch dann in den Export, sie werden nur nicht angezeigt).
 - **Keine Umsatzsteuer:** Der Steuercode bleibt leer. Ist die Organisation umsatzsteuerpflichtig, ergänzt ihn die Steuerberatung.
 - **Kostenstellen** gehen mit ihrem Namen; ein Programm, das Nummern erwartet, braucht entsprechend benannte Kostenstellen oder eine
   Zuordnung.

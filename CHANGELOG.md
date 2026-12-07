@@ -481,6 +481,8 @@ The chart of accounts as an overview with groups, a view to edit it and the open
 - **145B without gaps:** the type of an account also stays while an outgoing line of a bank statement not matched yet, a SEPA
   file, an advance, a payment of a supplier invoice or an expense claim (as the account it is paid from) names it – e.g. an own
   bank account turned into an expense account would have booked the bank side of a statement line on it.
+- **Export for the tax adviser:** while *Use account numbers* is off, the hint about accounts without a number says to switch it on
+  (the field *Number* is hidden until then) instead of only asking for numbers.
 
 ## [0.65.1] - 2026-12-06
 

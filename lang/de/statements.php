@@ -58,6 +58,7 @@ return [
         ],
         'names' => 'Mit Namen von Personen', 'names_hint' => 'Ohne: In der Spalte Person steht die öffentliche ID der Person, und die Notizen der Zeilen (z. B. Namen von Teilnehmenden auf Rechnungen) fehlen. Buchungstexte bleiben, wie sie gebucht wurden.',
         'no_number' => ':count Konten, die in dieser Periode vorkommen, haben keine Nummer: Der Aufbau für Buchhaltungsprogramme zeigt dann den Namen. Geben Sie ihnen die Nummern aus dem Kontenplan Ihrer Steuerberatung (Einstellungen → Kontenplan).',
+        'no_number_switch' => ':count Konten, die in dieser Periode vorkommen, haben keine Nummer: Der Aufbau für Buchhaltungsprogramme zeigt dann den Namen. Schalten Sie in den Einstellungen der Buchhaltung „Kontonummern verwenden“ ein und geben Sie den Konten die Nummern aus dem Kontenplan Ihrer Steuerberatung (Kontenplan → Kontenplan bearbeiten).',
         'columns' => [
             'date' => 'Datum', 'number' => 'Buchungsnummer', 'receipt' => 'Beleg', 'account_number' => 'Kontonummer', 'account' => 'Konto',
             'counter_number' => 'Gegenkontonummer', 'counter' => 'Gegenkonto', 'debit' => 'Soll', 'credit' => 'Haben', 'cost_center' => 'Kostenstelle',

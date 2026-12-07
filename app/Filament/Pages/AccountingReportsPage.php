@@ -8,6 +8,7 @@ use App\Models\CostCenter;
 use App\Models\Period;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AnnualReports;
+use App\Support\Accounting\Chart;
 use App\Support\Accounting\JournalExport;
 use App\Support\Accounting\JournalPrint;
 use App\Support\Accounting\ReportPack;
@@ -166,7 +167,8 @@ class AccountingReportsPage extends Page
                         $period = Period::query()->find((int) $get('period'));
                         $missing = $period !== null ? app(JournalExport::class)->withoutNumber($period->starts_on, $period->ends_on) : 0;
 
-                        return $missing > 0 ? __('statements.export.no_number', ['count' => $missing]) : '';
+                        // Review of package 19: while "Use account numbers" is off, the field Number is hidden – say where to switch it on.
+                        return $missing > 0 ? __(Chart::numbers() ? 'statements.export.no_number' : 'statements.export.no_number_switch', ['count' => $missing]) : '';
                     }),
                 ])
                 ->action(function (array $data): StreamedResponse {

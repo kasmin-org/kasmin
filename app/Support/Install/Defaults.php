@@ -96,8 +96,12 @@ class Defaults
     public function install(string $defaults, string $template = 'camp'): void
     {
         $previous = app()->getLocale();
-        if (in_array($defaults, Language::SUPPORTED, true) && Settings::get('default_locale') === null) {
-            app()->setLocale($defaults); // the texts are written in the language in use
+        // The texts are written in the language in use: that of the standard content, unless the installation has another
+        // one. 136A: the installers have just stored the language of the installation – the same as that of the standard
+        // content – so it counts as well (before, this relied on the setting still being unknown to this process).
+        $installation = Settings::get('default_locale');
+        if (in_array($defaults, Language::SUPPORTED, true) && ($installation === null || $installation === $defaults)) {
+            app()->setLocale($defaults);
         }
         try {
             $this->installAll($defaults, in_array($template, self::TEMPLATES, true) ? $template : 'camp');

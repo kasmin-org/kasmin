@@ -18,7 +18,7 @@ return [
     'overview_title' => 'Übersicht',
     'period' => [
         'label' => 'Buchungsperiode',
-        'switch' => 'Buchungsperiode wechseln – gewählt: :name',
+        'switch' => 'wechseln',
         'current' => 'aktuell', 'closed' => 'abgeschlossen',
         'switched' => 'Buchungsperiode :name gewählt: Übersicht, Berichte und Buchungen öffnen mit ihr.',
         'past' => 'Diese Periode ist vorbei (bis :date). Übersicht, Berichte und Buchungen zeigen sie; gebucht wird immer in der Periode des Buchungsdatums.',

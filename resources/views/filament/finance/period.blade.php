@@ -14,11 +14,13 @@
         @php($periods = \App\Models\Period::query()->latest('starts_on')->limit(30)->get())
         <x-filament::dropdown placement="bottom-start" width="xs">
             <x-slot name="trigger">
+                {{-- The name read out starts with the visible text (WCAG 2.5.3): "Booking period 2027 – switch". --}}
                 <button type="button" class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-start hover:bg-gray-100 focus-visible:bg-gray-100 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
-                        aria-label="{{ __('finance_nav.period.switch', ['name' => $active->name]) }}" data-period-trigger>
+                        data-period-trigger>
                     <span>
                         <span class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('finance_nav.period.label') }}</span>
                         <span class="block text-sm font-semibold text-gray-950 dark:text-white" data-period-name>{{ $active->name }}</span>
+                        <span class="sr-only">– {{ __('finance_nav.period.switch') }}</span>
                     </span>
                     {{ \Filament\Support\generate_icon_html('heroicon-m-chevron-down', size: \Filament\Support\Enums\IconSize::Small) }}
                 </button>

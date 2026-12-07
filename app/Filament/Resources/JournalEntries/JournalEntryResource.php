@@ -157,7 +157,8 @@ class JournalEntryResource extends Resource
                     ->exportUsing(fn (JournalEntry $record) => Origins::label(Origins::of($record)))->toggleable(),
                 TextColumn::make('number')->label(__('accounting.number_short'))->sortable()->toggleable(),
                 TextColumn::make('date')->label(__('accounting.date'))->date()->sortable()->toggleable(),
-                TextColumn::make('text')->label(__('accounting.text'))->wrap()
+                // Room for the text: the actions of a row are icons with their name as tooltip (package 19b).
+                TextColumn::make('text')->label(__('accounting.text'))->wrap()->extraCellAttributes(['class' => 'min-w-48'])
                     ->searchable(query: fn (Builder $query, string $search) => self::search($query, $search)),
                 TextColumn::make('receipt')->label(__('accounting.receipt'))->placeholder('–')->sortable()->toggleable(),
                 TextColumn::make('total_cents')->label(__('bookings.amount'))->alignEnd()->sortable()->toggleable()
@@ -179,14 +180,14 @@ class JournalEntryResource extends Resource
                 SelectFilter::make('on_account')->searchable()->label(__('accounting.account'))->options(fn () => Account::query()->orderBy('sort')->pluck('name', 'id')->all())
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('account_id', $data['value'])) : $query),
             ])->recordActions([
-                Action::make('lines')->label(__('accounting.show'))->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)
+                Action::make('lines')->label(__('accounting.show'))->iconButton()->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)
                     ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.organisation', 'lines.event', 'lines.deferredAccount'),
                         'by' => Person::query()->find($record->created_by_id)])->render())),
                 // Auditors too: the receipt belongs to the booking (the view is logged).
-                Action::make('receipt')->label(__('statements.receipt.show'))->icon('heroicon-o-paper-clip')->color('gray')
+                Action::make('receipt')->label(__('statements.receipt.show'))->iconButton()->icon('heroicon-o-paper-clip')->color('gray')
                     ->visible(fn (JournalEntry $record) => $record->receipt_path !== null)
                     ->url(fn (JournalEntry $record) => route('admin.journal-entries.receipt', $record->id))->openUrlInNewTab(),
-                Action::make('reverse')->label(__('accounting.reverse'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
+                Action::make('reverse')->label(__('accounting.reverse'))->iconButton()->icon('heroicon-o-arrow-uturn-left')->color('danger')
                     ->modalDescription(__('accounting.reverse_hint'))->modalSubmitActionLabel(__('accounting.reverse'))
                     ->visible(fn (JournalEntry $record) => self::canCreate() && Journal::reversible($record))
                     // The day of the booking while its period is open, else today.

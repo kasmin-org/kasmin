@@ -18,7 +18,7 @@ return [
     'overview_title' => 'Overview',
     'period' => [
         'label' => 'Booking period',
-        'switch' => 'Switch the booking period – chosen: :name',
+        'switch' => 'switch',
         'current' => 'current', 'closed' => 'closed',
         'switched' => 'Booking period :name chosen: the overview, the reports and the bookings open with it.',
         'past' => 'This period is over (until :date). The overview, the reports and the bookings show it; a booking always goes into the period of its date.',

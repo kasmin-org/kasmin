@@ -122,7 +122,7 @@ class AdminPanelProvider extends PanelProvider
                     ActivePeriod::set($period);
                     Notification::make()->title(__('finance_nav.period.switched', ['name' => $period->name]))->success()->send();
 
-                    return redirect()->back(fallback: FinanceMenu::first() ?? Dashboard::getUrl());
+                    return back(fallback: FinanceMenu::first() ?? Dashboard::getUrl());
                 })->whereNumber('period')->name('accounting.active-period');
             })
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

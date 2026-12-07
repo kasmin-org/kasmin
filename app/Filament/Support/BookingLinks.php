@@ -46,8 +46,8 @@ final class BookingLinks
         $period = Period::of($day);
 
         return AccountingReportsPage::getUrl(['report' => 'ledger', 'account' => $account->id,
-            'from' => ($period !== null ? $period->starts_on : $day->copy()->startOfYear())->toDateString(),
-            'to' => ($period !== null ? $period->ends_on : $day->copy()->endOfYear())->toDateString()]);
+            'from' => ($period->starts_on ?? $day->copy()->startOfYear())->toDateString(),
+            'to' => ($period->ends_on ?? $day->copy()->endOfYear())->toDateString()]);
     }
 
     /**

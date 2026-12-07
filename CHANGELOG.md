@@ -242,6 +242,58 @@ membership type with *Duration*, *Membership fee* and a required income account 
   opacity fell below 4.5:1, in the dark mode far below. Links to the documentation on the cards and the button *Guide* tell
   screen readers that they open a new tab (the button also has a tooltip).
 
+<!-- package 17 -->
+
+Membership fees per month, quarter, half year or year, invoiced by hand for a year or by Kasmin on a day; the joining fee with a
+switch of its own and its invoice at once; payment terms per membership type (package 17).
+
+### Added (package 17)
+
+- **Fee interval per membership type:** *monthly*, *quarterly*, *half-yearly* or *yearly* (default; every existing type stays
+  yearly). The fee of the type is the fee of one period, and every period has an invoice of its own per paying person; the periods
+  follow the calendar (quarters January–March …, half years January–June and July–December). The invoice line names the period
+  (*Membership fee March 2027 – …*, *quarter 2 2027*). A membership owes every period in which it runs on at least one day
+  ([memberships.md](docs/admin/memberships.md#the-fee-interval)).
+- **When the invoices are made, per type:** *by hand for a chosen year* (yearly only – the automation *Membership fees* as
+  before, e.g. in January or as a prepayment in autumn), *by itself on the first day of the period* or *by itself some days
+  before* (1–365). The new standard automation **Membership fees per period** (daily 06:30, with approval like the payment
+  reminders, active) invoices the periods whose day has come; it counts the period, never the day of the run, and never invoices
+  the years before the current one ([memberships.md](docs/admin/memberships.md#when-the-invoices-are-made)).
+- **Joining in the middle of a period** of a shorter interval pays the months from the month of joining (quarter April–June,
+  joining on 15 May: 2 of 3 months) – the proposal of package 17, open for a decision.
+- **Fee in the year of joining:** new rule *no fee in the year of joining (from the next full year)*; the rules are offered only
+  for the yearly interval, with a help text and an example per rule (*by months* now says *from the day of joining* and explains
+  10/12 for 15 March).
+- **Payment terms per type:** *Payment term of the membership fee* and *Payment term of the joining fee* (days, preset from the
+  invoice settings, empty = that setting); the invoices are due after them, reminders count from there
+  ([memberships.md](docs/admin/memberships.md#payment-terms-per-type)).
+- **New trigger *New membership*** (`on_membership_added`) for automations: a membership added on the person page, by REST/MCP or
+  by a confirmed application form (not imports and demo data); own automations can use it with the subject person.
+- **Deferral of membership fees:** with the accounting on, a fee invoiced before its period whose period lies in a later
+  accounting period (January's fee invoiced in December, next year's fee in autumn) is booked on *Deferred income* and moved
+  onto the income account on the first day of that accounting period, like a deposit for a later event – by the nightly run,
+  *Book missing documents* and the closing; a credit note before takes it back
+  ([accounting.md](docs/admin/accounting.md#membership-fees-for-a-later-period)).
+- REST and MCP: `fee_interval`, `fee_run`, `fee_run_days`, `fee_due_days`, `joining_fee_due_days` and `first_year: none` on the
+  membership types (`manual` with a shorter interval → 422); the automations `membership_period_invoices` and
+  `joining_fee_invoices` like every other.
+
+### Changed (package 17)
+
+- **The joining fee has its own switch, independent of the membership fee** (*Charge a joining fee*; its fields only when it is
+  on). **Its invoice comes at once:** the new standard automation *Joining fee invoice* (trigger *New membership*, automatic,
+  active) makes an invoice of its own for the joining fee (with instalments the first one) as soon as somebody joins – also after
+  the confirmation of an application form. Until now it came with the yearly run. Further instalments come with the first fee
+  invoice of each following year; switched off, the first one comes with the fee invoice as before. The update sets the joining
+  fee of types without membership fee to 0 (they never charged one) ([memberships.md](docs/admin/memberships.md#the-joining-fee)).
+- **Never a day twice:** what a period owes are its months that no valid fee invoice of the person (any type and interval, also
+  older yearly invoices) and no membership that began earlier covers – the rule "one yearly fee per person and year" extended to
+  every interval and to changes of the type or the interval in the middle of a year
+  ([memberships.md](docs/admin/memberships.md#never-twice)).
+- The kind *Membership fee* in the payment plan of an event offers only yearly types.
+- Migration `2028_03_01_000100` (columns of `membership_types`, `invoice_lines.period_starts_on`/`period_ends_on`,
+  `journal_lines.deferred_until`; the two automations for existing installations).
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

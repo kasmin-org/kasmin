@@ -312,4 +312,17 @@ return [
         'badge' => '{1} 1 ausgeblendete Systemmeldung ist noch offen|[2,*] :count ausgeblendete Systemmeldungen sind noch offen',
         'new_tab' => '(öffnet in einem neuen Tab)',
     ],
+    // N2: die fertigen Befehle des Cronjobs dieser Installation (Systemstatus, Schluss des Installers, Systemmeldung).
+    'cron_commands' => [
+        'title' => 'Cronjob einrichten',
+        'intro' => 'Kasmin braucht einen Cronjob, der alle 5 Minuten läuft: Er verschickt Mails, Erinnerungen und Automatisierungen. Richten Sie einen der beiden Wege ein – die Befehle sind fertig für diese Installation.',
+        'cli' => 'Weg 1: Cronjob mit Kommandozeile (crontab, Cronjob-Verwaltung des Hostings mit „Befehl“)',
+        'cli_hint' => 'Mit dem PHP und dem Ordner dieser Installation. Steht im Kundenmenü nur ein Feld für den Befehl, lassen Sie „*/5 * * * *“ weg und wählen „alle 5 Minuten“.',
+        'web' => 'Weg 2: Web-Cron (Cronjob-Verwaltung des Hostings mit „Adresse/URL“ oder ein Dienst wie cron-job.org)',
+        'web_hint' => 'Alle 5 Minuten aufrufen lassen. Die Adresse enthält ein geheimes Token – geben Sie sie nur dem Cron-Dienst.',
+        'web_no_token' => 'Für den Web-Cron fehlt das Token: Tragen Sie in der Datei .env KASMIN_HOOK_TOKEN mit mindestens 32 Zeichen ein (siehe Dokumentation).',
+        'where' => 'Wo trage ich das ein? (Anleitung mit Bildern der üblichen Hoster)',
+        'copy' => 'Kopieren', 'copied' => 'Kopiert ✓',
+        'notice_command' => 'Befehl für die Kommandozeile: :command – die Adresse für einen Web-Cron steht unter Administration → Systemstatus.',
+    ],
 ];

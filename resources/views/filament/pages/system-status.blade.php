@@ -40,6 +40,13 @@
                                 <textarea readonly rows="6" aria-label="{{ __('system.cron_budget.forward_show') }}" onclick="this.select()" style="display:block;width:100%;margin-top:.4rem;border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.5rem .75rem;background:transparent">{{ $check['forward'] }}</textarea>
                             </details>
                         @endif
+                        @if ($check['key'] === 'cron' && \App\Support\System\CronCommands::needed())
+                            {{-- N2: the ready commands of this installation with a copy button. --}}
+                            <details class="mt-1" id="cron" @if ($check['status'] !== 'ok') open @endif data-cron-check>
+                                <summary class="cursor-pointer text-sm underline">{{ __('system.cron_commands.title') }}</summary>
+                                <div class="mt-2"><x-cron-commands /></div>
+                            </details>
+                        @endif
                         @if (! empty($check['convert']))
                             <form method="post" action="{{ route('admin.system.tables') }}" class="mt-2" data-convert-tables>@csrf
                                 <x-filament::button type="submit" color="danger" size="sm" onclick="return confirm(@js(__('system.engine.convert_hint')))">{{ __('system.engine.convert') }}</x-filament::button>

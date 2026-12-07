@@ -243,8 +243,9 @@ class SystemStatus
         if ($this->cronMissing()) {
             $notifications->raise('cron_missing', 'danger',
                 ['de' => 'Cronjob nicht eingerichtet', 'en' => 'Cron job not configured'],
-                ['de' => 'Kasmin braucht einen Cronjob, der alle 5 Minuten läuft (Mailversand, Erinnerungen, Automatisierungen). Seit über '.self::CRON_STALE_MINUTES.' Minuten wurde keiner ausgeführt. Die Dokumentation zeigt, wie Sie ihn einrichten.',
-                    'en' => 'Kasmin needs a cron job running every 5 minutes (sending mails, reminders, automations). None has run for more than '.self::CRON_STALE_MINUTES.' minutes. The documentation shows how to set it up.']);
+                // N2: with the ready command of this installation (the address with the token only on the system status page).
+                ['de' => 'Kasmin braucht einen Cronjob, der alle 5 Minuten läuft (Mailversand, Erinnerungen, Automatisierungen). Seit über '.self::CRON_STALE_MINUTES.' Minuten wurde keiner ausgeführt.'."\n".__('system.cron_commands.notice_command', ['command' => CronCommands::commandLine()], 'de'),
+                    'en' => 'Kasmin needs a cron job running every 5 minutes (sending mails, reminders, automations). None has run for more than '.self::CRON_STALE_MINUTES.' minutes.'."\n".__('system.cron_commands.notice_command', ['command' => CronCommands::commandLine()], 'en')]);
         } else {
             $notifications->resolve('cron_missing');
         }

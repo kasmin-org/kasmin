@@ -166,8 +166,9 @@ final class Proxy
 
     /**
      * Package 16: whether a request reached Kasmin directly from outside, past Cloudflare – the address it came from is no
-     * address of Cloudflare and not local (LOCAL, the address of the server itself). Behind a proxy of KASMIN_TRUSTED_PROXIES the
-     * address that proxy saw counts (the last one it added to X-Forwarded-For); without one nothing can be said.
+     * address of Cloudflare and not local (LOCAL, the address of the server itself), and it names the host of the installation
+     * (forThisSite()). Behind a proxy of KASMIN_TRUSTED_PROXIES the address that proxy saw counts (the last one it added to
+     * X-Forwarded-For); without one nothing can be said.
      *
      * @param  list<string>  $cloudflare  the ranges of Cloudflare
      * @param  list<string>  $env  the addresses of KASMIN_TRUSTED_PROXIES
@@ -175,7 +176,8 @@ final class Proxy
     public static function direct(Request $request, array $cloudflare, array $env): bool
     {
         $address = self::connection($request);
-        if ($env !== [] && filter_var($address, FILTER_VALIDATE_IP) !== false && IpUtils::checkIp($address, $env)) {
+        $behindOwnProxy = $env !== [] && filter_var($address, FILTER_VALIDATE_IP) !== false && IpUtils::checkIp($address, $env);
+        if ($behindOwnProxy) {
             $address = self::lastForwarded($request);
         }
         if ($address === null || filter_var($address, FILTER_VALIDATE_IP) === false) {
@@ -184,10 +186,46 @@ final class Proxy
         if (($cloudflare !== [] && IpUtils::checkIp($address, $cloudflare)) || IpUtils::checkIp($address, self::LOCAL)) {
             return false;
         }
-
+        // The server itself, also in another notation (an IPv4 address mapped to IPv6, ::ffff:192.0.2.80, review of package 16).
         $server = $request->server->get('SERVER_ADDR');
+        if (is_string($server) && filter_var($server, FILTER_VALIDATE_IP) !== false && (IpUtils::checkIp($address, $server) || IpUtils::checkIp($server, $address))) {
+            return false;
+        }
 
-        return ! is_string($server) || $address !== $server;
+        return self::forThisSite($request, $behindOwnProxy);
+    }
+
+    /**
+     * Review of package 16: whether a request names the host of the installation (the public address or APP_URL). Robots that
+     * scan the internet call every address of a server and name that address (or nothing) as the host – they say nothing about
+     * Cloudflare and would warn an installation that is seldom used every night. A browser past Cloudflare (the DNS record no
+     * longer proxied) names the host of the website. Behind a proxy of KASMIN_TRUSTED_PROXIES that sets its own host, the last
+     * X-Forwarded-Host counts too.
+     */
+    private static function forThisSite(Request $request, bool $behindOwnProxy): bool
+    {
+        $own = array_filter(array_map(fn (mixed $url): ?string => self::hostOf((string) $url), [config('app.url'), config('kasmin.app_url')]));
+        $names = [$request->headers->get('Host')];
+        if ($behindOwnProxy) {
+            $forwarded = explode(',', (string) $request->headers->get('X-Forwarded-Host'));
+            $names[] = end($forwarded);
+        }
+        foreach ($names as $name) {
+            $host = is_string($name) && trim($name) !== '' ? self::hostOf('http://'.trim($name)) : null;
+            if ($host !== null && in_array($host, $own, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** The host of an address, in lower case and without a dot at the end; null without one. */
+    private static function hostOf(string $url): ?string
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+
+        return is_string($host) && $host !== '' ? rtrim(strtolower($host), '.') : null;
     }
 
     /**

@@ -499,6 +499,48 @@ class ProxyTest extends TestCase
         $this->assertFileDoesNotExist($cache.'.direct');
     }
 
+    /**
+     * Review of package 16: robots that scan the internet call the address of the server and name that address as the host – no
+     * sign that the website is no longer behind Cloudflare. Only a request for the host of the installation counts as direct; the
+     * server itself also in the notation mapped to IPv6.
+     */
+    public function test_review_p16_only_requests_for_the_host_of_the_installation_count_as_direct(): void
+    {
+        $this->administrator();
+        $cache = $this->useCacheFile();
+        $this->travelTo('2027-03-01 10:00');
+        $this->storeCloudflareList();
+        $this->proxy('cloudflare');
+        config(['app.url' => 'https://camp.example.org', 'kasmin.app_url' => 'https://camp.example.org']);
+        $from = fn (string $address, string $url, array $server = [], array $headers = []) => $this->flushHeaders()
+            ->withServerVariables(['REMOTE_ADDR' => $address, ...$server])->withHeaders($headers)->get($url)->assertOk();
+
+        // A scanner: the address of the server (or another name) as the host.
+        $from('192.0.2.44', 'http://198.51.100.7/proxy-probe');
+        $from('192.0.2.45', 'http://other.example.net/proxy-probe');
+        $this->assertFileDoesNotExist($cache.'.direct');
+        $this->travel(25)->hours();
+        app(ProxyMonitor::class)->checkDirect();
+        $this->assertSame(0, SystemNotification::query()->where('key', ProxyMonitor::DIRECT)->count(), 'no warning for scanners');
+
+        // The server itself, its address mapped to IPv6.
+        $from('192.0.2.80', 'https://camp.example.org/proxy-probe', ['SERVER_ADDR' => '::ffff:192.0.2.80']);
+        $from('::ffff:192.0.2.80', 'https://camp.example.org/proxy-probe', ['SERVER_ADDR' => '192.0.2.80']);
+        $this->assertFileDoesNotExist($cache.'.direct');
+
+        // A browser past Cloudflare names the host of the website (any case, a port, a dot at the end).
+        $from('192.0.2.44', 'https://Camp.Example.org.:8443/proxy-probe');
+        $this->assertFileExists($cache.'.direct');
+
+        // Behind a proxy of KASMIN_TRUSTED_PROXIES that sets its own host: the forwarded host counts.
+        unlink($cache.'.direct');
+        config(['kasmin.trusted_proxies' => '10.0.0.9']);
+        $from('10.0.0.9', 'http://app:8000/proxy-probe', [], ['X-Forwarded-For' => '192.0.2.50']);
+        $this->assertFileDoesNotExist($cache.'.direct');
+        $from('10.0.0.9', 'http://app:8000/proxy-probe', [], ['X-Forwarded-For' => '192.0.2.50', 'X-Forwarded-Host' => 'camp.example.org']);
+        $this->assertFileExists($cache.'.direct');
+    }
+
     public function test_the_update_resolves_the_old_warning_about_no_request_through_cloudflare(): void
     {
         $this->administrator();

@@ -222,6 +222,15 @@ membership type with *Duration*, *Membership fee* and a required income account 
   REST or MCP without `revenue_account` gets *Membership fees*. The update sets every type without one (or with a deleted
   account) to *Membership fees* (migration `2028_02_20_000200`) – the account its fees were booked on anyway.
 
+### Fixed (review of package 16)
+
+- **Cloudflare check: scanners are no direct requests.** A request past Cloudflare counts as *directly* only when it names the
+  host of the installation (public address or `APP_URL`; behind a proxy of `KASMIN_TRUSTED_PROXIES` also its last
+  `X-Forwarded-Host`). Robots that scan the internet call the address of the server with that address as the host – on a
+  server reachable past Cloudflare they would have raised the warning *Requests come directly instead of through Cloudflare*
+  every night for an installation nobody used. The address of the server itself is also recognised mapped to IPv6
+  (`::ffff:192.0.2.80`) ([hosting.md](docs/admin/hosting.md#does-the-setting-fit-the-checks)).
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

@@ -863,7 +863,10 @@ als Uhrzeit einer kleinen Datei neben den kompilierten Einstellungen, höchstens
   ist – kein Loopback (`127.0.0.1`, `::1`), kein privates Netz (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`),
   nicht Link-Local, nicht der gemeinsame Bereich der Provider (`100.64.0.0/10`), nicht die Adresse des Servers selbst. Hinter
   einem Proxy aus `KASMIN_TRUSTED_PROXIES` zählt die Adresse, die dieser Proxy gesehen hat (die letzte, die er an
-  `X-Forwarded-For` angehängt hat).
+  `X-Forwarded-For` angehängt hat). Und die Anfrage muss den **Host der Installation** nennen (der öffentlichen Adresse oder von
+  `APP_URL`, z. B. `lager.example.org`; hinter einem Proxy aus `KASMIN_TRUSTED_PROXIES` auch dessen letzten `X-Forwarded-Host`):
+  Roboter, die das Internet absuchen, rufen jede Adresse eines Servers auf und nennen diese Adresse (`198.51.100.7`) oder einen
+  anderen Namen als Host – sie würden eine Installation, die niemand nutzt, jede Nacht warnen, obwohl nichts falsch ist.
 
 **Der Cronjob zählt nie** – weder über Cloudflare noch direkt: Aufrufe von `/system/cron`, der Hooks (`/system/hooks/…`) und
 des zweiten Schritts der Selbstaktualisierung bleiben außen vor, weil ein Cron-Dienst die Adresse des Servers oft absichtlich an

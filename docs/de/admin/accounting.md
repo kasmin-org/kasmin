@@ -197,8 +197,8 @@ Fonds selbst; Gruppen des Eigenkapitals sind für andere Eigenkapitalkonten (z. 
   sie leer und nicht die letzte ihrer Art ist.
 
 **Die Art eines Kontos bleibt** (seit 145B), solange es ein Systemkonto ist, Buchungen hat, oder eine Mitgliedsart, eine Rate einer
-Veranstaltung, eine Pauschale, ein Budget oder ein noch nicht gebuchter Beleg es nennt – sie würden auf ein Konto der falschen Art
-buchen. Das Formular bietet dann nur die Gruppen derselben Art an und sagt, warum; REST antwortet `422` mit dem Grund, z. B. *Die Art
+Veranstaltung, eine Pauschale, ein Budget, ein noch nicht gebuchter Beleg, ein noch nicht zugeordneter Ausgang eines Kontoauszugs,
+eine SEPA-Datei, ein Vorschuss oder die Zahlung einer Eingangsrechnung es nennt – sie würden auf ein Konto der falschen Art buchen. Das Formular bietet dann nur die Gruppen derselben Art an und sagt, warum; REST antwortet `422` mit dem Grund, z. B. *Die Art
 lässt sich nicht ändern, solange Mitgliedsarten ihre Beiträge auf dieses Konto buchen (Jugend). Wählen Sie dort zuerst ein anderes
 Ertragskonto.*
 

@@ -14,6 +14,8 @@ return [
     'uses' => [
         'event_flat_rates' => 'eine Pauschale einer Veranstaltung', 'budgets' => 'ein Budget', 'invoice_lines' => 'eine Rechnungszeile',
         'expense_claims' => 'eine Auslage', 'supplier_invoices' => 'eine Eingangsrechnung', 'fixed_assets' => 'eine Anlage',
+        'outgoing_payments' => 'ein Ausgang eines Kontoauszugs', 'transfer_batches' => 'eine SEPA-Datei', 'advances' => 'ein Vorschuss',
+        'supplier_payments' => 'eine Zahlung einer Eingangsrechnung',
     ],
     'errors' => [
         'group_has_accounts' => '{1} In der Gruppe ist noch ein Konto: Verschieben Sie es zuerst in eine andere Gruppe.|[2,*] In der Gruppe sind noch :count Konten: Verschieben Sie sie zuerst in eine andere Gruppe.',

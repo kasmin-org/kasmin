@@ -478,6 +478,9 @@ The chart of accounts as an overview with groups, a view to edit it and the open
   (the general fund credited and debited at once), and the form showed a general fund the books did not hold. What such accounts
   hold now stays as it is, and a fund that holds something in the opening keeps its field while *Use funds* is off. Two saves at the
   same moment before the opening existed could also end in a database deadlock; the marker row is now made first.
+- **145B without gaps:** the type of an account also stays while an outgoing line of a bank statement not matched yet, a SEPA
+  file, an advance, a payment of a supplier invoice or an expense claim (as the account it is paid from) names it – e.g. an own
+  bank account turned into an expense account would have booked the bank side of a statement line on it.
 
 ## [0.65.1] - 2026-12-06
 

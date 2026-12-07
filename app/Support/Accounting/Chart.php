@@ -258,9 +258,13 @@ final class Chart
         if ($events->isNotEmpty()) {
             return (string) __('chart.errors.type_used_by_installment', ['names' => $events->map(fn (Event $e) => $e->title)->implode(', ')]);
         }
+        // Review of package 19: also the bank or cash account of a line of a bank statement not matched yet, of a SEPA file, an
+        // advance, a payment of a supplier invoice and the account an expense claim is paid from – a bank account turned into an
+        // expense account would book them on the wrong side.
         $uses = [
-            'event_flat_rates' => ['account_id'], 'budgets' => ['account_id'], 'invoice_lines' => ['revenue_account_id'], 'expense_claims' => ['account_id'],
+            'event_flat_rates' => ['account_id'], 'budgets' => ['account_id'], 'invoice_lines' => ['revenue_account_id'], 'expense_claims' => ['account_id', 'paid_from_account_id'],
             'supplier_invoices' => ['account_id'], 'fixed_assets' => ['account_id', 'depreciation_account_id', 'disposal_account_id'],
+            'outgoing_payments' => ['account_id'], 'transfer_batches' => ['account_id'], 'advances' => ['account_id'], 'supplier_payments' => ['account_id'],
         ];
         foreach ($uses as $table => $columns) {
             $query = DB::table($table)->where(function (Builder $query) use ($columns, $account) {

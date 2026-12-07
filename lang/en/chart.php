@@ -14,6 +14,8 @@ return [
     'uses' => [
         'event_flat_rates' => 'a flat rate of an event', 'budgets' => 'a budget', 'invoice_lines' => 'a line of an invoice',
         'expense_claims' => 'an expense claim', 'supplier_invoices' => 'a supplier invoice', 'fixed_assets' => 'a fixed asset',
+        'outgoing_payments' => 'an outgoing line of a bank statement', 'transfer_batches' => 'a SEPA file', 'advances' => 'an advance',
+        'supplier_payments' => 'a payment of a supplier invoice',
     ],
     'errors' => [
         'group_has_accounts' => '{1} The group still holds an account: move it into another group first.|[2,*] The group still holds :count accounts: move them into another group first.',

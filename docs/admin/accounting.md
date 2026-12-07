@@ -197,7 +197,8 @@ funds themselves; groups of the equity are for other equity accounts (e.g. one t
   while it is empty and not the last of its type.
 
 **The type of an account stays** (since 145B) while it is a system account, has bookings, or a membership type, an instalment of
-an event, a flat rate, a budget or a document not booked yet names it – they would book on an account of the wrong type. The
+an event, a flat rate, a budget, a document not booked yet, an outgoing line of a bank statement not matched yet, a SEPA file, an
+advance or a payment of a supplier invoice names it – they would book on an account of the wrong type. The
 form then offers only the groups of the same type and says why; REST answers `422` with the reason, e.g. *The type cannot change
 while membership types book their fees on this account (Youth). Choose another income account for them first.*
 

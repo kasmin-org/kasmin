@@ -168,6 +168,25 @@ class AccountGroupsTest extends TestCase
         $this->assertSame('The type of system accounts and of accounts with bookings cannot change.', Chart::whyTypeLocked(Account::system('bank')));
     }
 
+    /**
+     * Review of package 19 (145B): an own bank account without bookings keeps its type while a line of a bank statement not matched
+     * yet names it – turned into an expense account, matching the line would book the bank side on an expense account.
+     */
+    public function test_review_p19_145b_the_type_stays_while_a_bank_statement_line_names_the_account(): void
+    {
+        $account = Account::query()->create(['name' => 'Second bank', 'type' => 'asset', 'money' => 'bank']);
+        $this->assertNull(Chart::whyTypeLocked($account));
+        DB::table('outgoing_payments')->insert(['account_id' => $account->id, 'booked_on' => '2027-03-01', 'amount_cents' => 2500, 'hash' => str_repeat('a', 64),
+            'status' => 'unmatched', 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertSame('The type cannot change while an outgoing line of a bank statement names this account.', Chart::whyTypeLocked($account));
+        $person = Person::factory()->create(['locale' => 'en']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $token = ApiToken::issue(self::loginAddress($person->id, 'admin@example.org'), 'write', ['finance:read', 'finance:write'])['plain'];
+        $this->withToken($token)->patchJson('/api/v1/accounting/accounts/'.$account->id, ['type' => 'expense'])->assertUnprocessable()
+            ->assertJsonPath('errors.type.0', 'The type cannot change while an outgoing line of a bank statement names this account.');
+        $this->assertSame('asset', $account->refresh()->type);
+    }
+
     public function test_rest_and_mcp_read_create_change_and_delete_groups(): void
     {
         $person = Person::factory()->create(['locale' => 'en']);

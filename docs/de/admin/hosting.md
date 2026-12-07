@@ -31,6 +31,7 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 | Paket 20: Briefe-PDF, wenn Brief- und Rechnungsvorlagen verschiedene Seiteneinstellungen haben – jeder Brief und jede Rechnung ein eigenes Dokument, daher 15 je PDF (40 dauerten 31 s) | etwa 12 s | +26 MB |
 | Paket 20: dasselbe mit Schweizer Zahlteil oder österreichischem Zahlschein auf den Rechnungen (zweimal erstellt) – 10 je PDF (40 dauerten 50 s) | etwa 13 s | +22 MB |
 | Paket 20: ein Rechnungs-PDF oder eine Aktualisierung der Live-Vorschau im Editor | 0,7–1 s | +10 MB |
+| Paket 20: Briefe-PDF mit 40 Briefen und ihren Rechnungen, 1 MB großes Logo im Briefkopf (das Logo geht einmal an DomPDF, nicht 80-mal) | etwa 7 s | +38 MB |
 | Lagermappe: die Seite eines Kindes | 0,6 s | 32 MB |
 | Lagermappe im Hintergrund: ein Block zu 30 Kindern mit Sicherheitsblatt (300 Kinder: 10 Blöcke, dann zusammengefügt) | 3 s je Block | 49 MB |
 | Lagermappe im Hintergrund: eine Anfrage mit dem Zeitbudget (sechs Blöcke zu 30) | 17 s | 49 MB |

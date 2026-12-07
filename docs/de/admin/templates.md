@@ -329,7 +329,9 @@ curl -H "Authorization: Bearer $TOKEN" "https://lager.example.org/api/v1/documen
 - **Schriften:** DejaVu Sans, Serif und Sans Mono (eingebettet, nur die verwendeten Zeichen). Der Schweizer Zahlteil
   verwendet Helvetica, wie sein Style Guide es verlangt.
 - **Bilder:** PNG, JPEG oder GIF, höchstens 1 MB; sie werden in jedes PDF eingebettet, ein großes Bild macht also jede
-  Rechnung groß.
+  Rechnung groß. In einem PDF mit vielen Briefen steht ein Bild einmal, egal wie viele Briefe und Rechnungen es zeigen:
+  Kasmin schreibt jedes Bild des PDFs einmal in einen eigenen temporären Ordner, den einzigen, aus dem DomPDF lesen darf,
+  und löscht ihn danach. 40 Briefe mit einem 1 MB großen Logo bleiben so unter 128 MB (etwa 7 s).
 - **Positionen** sind Millimeter auf A4; *feste* Blöcke stehen auf der ersten Seite des Dokuments.
 - Die **Live-Vorschau** braucht JavaScript; mobile Browser zeigen oft kein PDF in einer Seite – nehmen Sie *In neuem Tab
   öffnen*.

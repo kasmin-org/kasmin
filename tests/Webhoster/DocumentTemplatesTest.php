@@ -11,12 +11,14 @@ use App\Support\Finance\Invoices;
 use App\Support\Mail\Letters;
 use App\Support\Settings;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 /**
  * Package 20: templates within the limits of a web host – the letters PDF when the letter template and the invoice templates
  * cannot share one document (every letter and invoice on its own, a Swiss payment part made twice), with as many letters as
- * Letters::perPdf() allows then, and one refresh of the live preview of the editor.
+ * Letters::perPdf() allows then, and one refresh of the live preview of the editor; 40 letters with a logo of 1 MB in the
+ * letterhead (review of package 20: the logo was in the HTML 80 times, 115 MB).
  */
 class DocumentTemplatesTest extends WebhosterTestCase
 {
@@ -48,5 +50,35 @@ class DocumentTemplatesTest extends WebhosterTestCase
         $page = Livewire::test(EditDocumentTemplate::class, ['record' => $letter->getRouteKey()]);
         $this->measure('Package 20: one refresh of the live preview of the editor', fn () => $page->call('refreshPreview'));
         $this->assertNotSame('', $page->get('previewUrl'));
+    }
+
+    public function test_review_p20_forty_letters_with_a_logo_of_one_mb_in_the_letterhead(): void
+    {
+        // A logo as large as the settings accept (1 MB): a PNG of noise, which does not compress.
+        $image = imagecreatetruecolor(570, 570);
+        for ($x = 0; $x < 570; $x++) {
+            for ($y = 0; $y < 570; $y++) {
+                imagesetpixel($image, $x, $y, random_int(0, 0xFFFFFF));
+            }
+        }
+        ob_start();
+        imagepng($image, null, 9);
+        Storage::disk('local')->put('mail-images/webhoster-logo.png', (string) ob_get_clean());
+        Settings::set('mail_logo', 'mail-images/webhoster-logo.png');
+        $admin = $this->admin();
+        foreach (DocumentTemplate::query()->get() as $template) {
+            $template->update(['blocks' => array_map(fn (array $block) => $block['type'] === 'letterhead' ? ['type' => 'letterhead', 'data' => ['logo' => true] + $block['data']] : $block, $template->blockList())]);
+        }
+        $per = Letters::perPdf();
+        $this->assertSame(40, $per, 'letter and invoices in one document');
+        $ids = $this->people($per, fn (int $n) => ['first_name' => 'Post'.$n, 'last_name' => 'Family'.$n, 'birth_date' => '1980-01-01',
+            'street' => 'Garden lane '.$n, 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT', 'postal_mail' => true]);
+        $invoices = app(Invoices::class);
+        foreach ($ids as $n => $id) {
+            $this->assertTrue($invoices->send($invoices->issue($invoices->single(Person::query()->findOrFail($id), [['description' => 'Membership fee 2027', 'amount_cents' => 4500 + $n]]))));
+        }
+        $token = ApiToken::issue($admin, 'print', ['mail:read'])['plain'];
+        $pdf = $this->measure('Package 20: letters PDF, 40 letters and invoices with a logo of 1 MB in the letterhead (REST)', fn () => $this->withToken($token)->get('/api/v1/letters/pdf')->assertOk());
+        $this->assertSame('40', $pdf->headers->get('X-Letters-Total'));
     }
 }

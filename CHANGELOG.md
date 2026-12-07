@@ -605,6 +605,10 @@ Templates of invoices and letters with a block editor and a live preview of the 
   differs between a letter and its invoice in real data (not in the samples it was checked with), so every letter and invoice
   became a document of its own, which takes about three times as long. Such a header or footer now counts as other page
   settings: 15 letters per PDF ([templates.md](docs/admin/templates.md)).
+- **Letters PDF over 128 MB with a logo in the letterhead.** Every letter and invoice embedded the logo as a data URI: with a
+  logo of 1 MB, 40 letters and their invoices made 115 MB of HTML and stopped with *Allowed memory size exhausted* on a web
+  host. Each image of a PDF is now written once to a temporary folder, the only one DomPDF may read (chroot); measured
+  61 MB peak and 7 s, a new test in the web host job ([templates.md](docs/admin/templates.md)).
 - **Duplicating a template with a long name failed on MariaDB/MySQL:** the name of the copy (" (copy)", " (2)") is now
   shortened to the 120 characters of the column.
 

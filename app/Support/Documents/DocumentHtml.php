@@ -31,8 +31,14 @@ final class DocumentHtml
     /** The Swiss payment part starts here, in mm from the top of the paper (297 − 105). */
     public const float SWISS_TOP = 192;
 
+    /** The source of an image while the HTML is made for a PDF (documentWithImages()): "kasmin-image:" and its key. */
+    public const string IMAGE = 'kasmin-image:';
+
     /** @var list<string> problems found while rendering (missing IBAN …), for the editor */
     public array $problems = [];
+
+    /** @var array<string, string>|null key => data URI of the images of documentWithImages(); null: images inline */
+    private ?array $images = null;
 
     /**
      * A whole HTML document with one or more filled templates that share their page settings (see signature()).
@@ -56,6 +62,36 @@ final class DocumentHtml
 
         return '<!DOCTYPE html>'."\n".'<html lang="'.e($first['locale']).'">'."\n".'<head>'."\n".'<meta charset="utf-8">'."\n".'<title>'.e($title).'</title>'."\n"
             .'<style>'."\n".$this->css($page).'</style>'."\n".'</head>'."\n".'<body>'."\n".$body.'</body>'."\n".'</html>'."\n";
+    }
+
+    /**
+     * The same HTML with every image named once (review of package 20): src="kasmin-image:<key>", the data URIs by key.
+     * A letters PDF of 40 letters and their invoices with a logo of 1 MB in the letterhead held it 80 times – 115 MB of
+     * HTML, more than a web host gives a request (128 MB). DocumentRenderer writes each image once to a file for DomPDF.
+     *
+     * @param  list<array{0: DocumentTemplate, 1: Context}>  $documents
+     * @return array{0: string, 1: array<string, string>}
+     */
+    public function documentWithImages(array $documents, string $title): array
+    {
+        $this->images = [];
+        try {
+            return [$this->document($documents, $title), $this->images];
+        } finally {
+            $this->images = null;
+        }
+    }
+
+    /** The source of an image: its data URI, or its key while documentWithImages() makes the HTML. */
+    private function src(string $dataUri): string
+    {
+        if ($this->images === null) {
+            return $dataUri;
+        }
+        $key = md5($dataUri);
+        $this->images[$key] = $dataUri;
+
+        return self::IMAGE.$key;
     }
 
     /**
@@ -210,7 +246,7 @@ final class DocumentHtml
             'invoice_lines' => $context['invoice'] !== null ? $this->invoiceLines($context['invoice'], $context['paid']) : '',
             'payment' => $context['invoice'] !== null ? $this->payment($data, $context) : '',
             'girocode' => $context['qr'] !== null && $context['invoice'] !== null && ! $context['paid'] && $context['invoice']->type === 'invoice' && $context['invoice']->openCents() > 0
-                ? '<div class="girocode"><img src="'.$context['qr'].'" style="width: '.self::mm(Data::num($data, 'qr_size')).';">'.(Data::flag($data, 'caption') ? '<br><span class="muted">'.e(__('finance.qr_hint')).'</span>' : '').'</div>'."\n" : '',
+                ? '<div class="girocode"><img src="'.$this->src($context['qr']).'" style="width: '.self::mm(Data::num($data, 'qr_size')).';">'.(Data::flag($data, 'caption') ? '<br><span class="muted">'.e(__('finance.qr_hint')).'</span>' : '').'</div>'."\n" : '',
             'letter_body' => $this->letterBody($data, $context),
             'spacer' => '<div style="height: '.self::mm(Data::num($data, 'height')).';"></div>'."\n",
             'divider' => '<div style="border-top: '.self::mm(Data::num($data, 'thickness')).' solid '.Data::str($data, 'color').'; height: 0;"></div>'."\n",
@@ -229,7 +265,7 @@ final class DocumentHtml
     {
         $org = $context['org'];
         $logo = Data::flag($data, 'logo') ? Images::logo() : null;
-        $html = '<div class="org">'.($logo !== null ? '<img src="'.$logo.'" style="width: '.self::mm(Data::num($data, 'logo_width')).';"><br>' : '')
+        $html = '<div class="org">'.($logo !== null ? '<img src="'.$this->src($logo).'" style="width: '.self::mm(Data::num($data, 'logo_width')).';"><br>' : '')
             .'<strong'.(Data::str($data, 'color') !== '#1da029' ? ' style="color: '.Data::str($data, 'color').';"' : '').'>'.e($org['name']).'</strong>'."\n"
             .e($org['address'])."\n"
             .e($org['email']).e($org['website'] !== '' ? ' · '.$org['website'] : '').'</div>'."\n";
@@ -260,7 +296,7 @@ final class DocumentHtml
     {
         $src = Data::str($data, 'source') === 'logo' ? Images::logo() : Images::dataUri(is_string($data['file']) ? $data['file'] : null);
 
-        return $src === null ? '' : '<img src="'.$src.'" style="width: '.self::mm(Data::num($data, 'image_width')).';">'."\n";
+        return $src === null ? '' : '<img src="'.$this->src($src).'" style="width: '.self::mm(Data::num($data, 'image_width')).';">'."\n";
     }
 
     /**
@@ -415,7 +451,7 @@ final class DocumentHtml
                     .'<tr><td>'.e(__('finance.reference')).'</td><td><strong>'.e($invoice->reference).'</strong></td></tr></table>';
             }
             $qr = Data::flag($data, 'girocode') && $context['qr'] !== null
-                ? '<td class="r" style="width: 38mm;"><img src="'.$context['qr'].'" style="width: 34mm;"><br><span class="muted">'.e(__('finance.qr_hint')).'</span></td>' : '';
+                ? '<td class="r" style="width: 38mm;"><img src="'.$this->src($context['qr']).'" style="width: 34mm;"><br><span class="muted">'.e(__('finance.qr_hint')).'</span></td>' : '';
 
             return '<table class="pay"><tr><td>'.$text.'</td>'.$qr.'</tr></table>'."\n";
         }
@@ -512,7 +548,7 @@ final class DocumentHtml
             .'<div class="qr-amount-r"><div class="qr-cur"><h2>'.$t('currency').'</h2><p>'.e((string) $amount?->getCurrency()).'</p></div>'
             .'<div><h2>'.$t('amount').'</h2>'.($value !== null ? '<p>'.e($value).'</p>' : self::corners(30, 10)).'</div></div>'
             .'<div class="qr-accept"><h2>'.$t('acceptancePoint').'</h2></div></div>'
-            .'<div class="qr-payment"><h1>'.$t('paymentPart').'</h1><img class="qr-code" src="'.SwissQr::image($bill).'">'
+            .'<div class="qr-payment"><h1>'.$t('paymentPart').'</h1><img class="qr-code" src="'.$this->src(SwissQr::image($bill)).'">'
             .'<div class="qr-amount"><div class="qr-cur"><h2>'.$t('currency').'</h2><p>'.e((string) $amount?->getCurrency()).'</p></div>'
             .'<div><h2>'.$t('amount').'</h2>'.($value !== null ? '<p>'.e($value).'</p>' : self::corners(40, 15)).'</div></div></div>'
             .'<div class="qr-info">'.$info(false).'</div>'
@@ -579,7 +615,7 @@ final class DocumentHtml
         $logo = $page['header_logo'] ? Images::logo() : null;
 
         return '<div class="header" style="top: '.self::mm(-$page['margin_top'] + 8).'; text-align: '.$page['header_align'].';">'
-            .($logo !== null ? '<img src="'.$logo.'" style="height: '.self::mm(max(5, $page['margin_top'] - 12)).';">'.($page['header_text'] !== '' ? '<br>' : '') : '')
+            .($logo !== null ? '<img src="'.$this->src($logo).'" style="height: '.self::mm(max(5, $page['margin_top'] - 12)).';">'.($page['header_text'] !== '' ? '<br>' : '') : '')
             .$this->text($page['header_text'], $context).'</div>'."\n";
     }
 

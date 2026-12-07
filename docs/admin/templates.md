@@ -321,6 +321,9 @@ curl -H "Authorization: Bearer $TOKEN" "https://camp.example.org/api/v1/document
 - **Fonts:** DejaVu Sans, Serif and Sans Mono (embedded, only the characters used). The Swiss payment part uses Helvetica,
   as its style guide asks.
 - **Images:** PNG, JPEG or GIF, at most 1 MB; they are embedded into every PDF, so a large image makes every invoice large.
+  In a PDF of many letters an image is embedded once, however many letters and invoices show it: Kasmin writes each image
+  of the PDF once into a temporary folder of its own, which is the only folder DomPDF may read from, and deletes it
+  afterwards. 40 letters with a logo of 1 MB therefore stay within 128 MB (about 7 s).
 - **Positions** are millimetres on A4; *fixed* blocks are placed on the first page of the document.
 - The **live preview** needs JavaScript; mobile browsers often show no PDF inside a page – use *Open in a new tab*.
 - Related pages: [Invoices and payments](invoices.md), [Letters for people without e-mail](letters.md).

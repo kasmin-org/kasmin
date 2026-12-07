@@ -175,6 +175,11 @@ Its jobs:
    when it is empty (`/system/hooks/demo`) and upgrade its database (`/system/hooks/upgrade`), and checks that the API document
    names the version of the commit, that the assets are there and that `/mcp` answers 401.
 
+Like every `workflow_run` workflow it runs from the default branch (`main`): demo-dev follows `develop` once the release that
+brings these jobs is on `main`. Until then a manual run on the branch `develop` (*Run workflow*, branch `develop`, *target*
+`demo-dev`) deploys the newest commit of `develop`. The environment *demo-dev* must therefore allow deployments from `main`
+and `develop` (*Deployment branches and tags*: no restriction, or these two).
+
 What a maintainer sets up once (the hosting, the database and the DNS entry come first):
 
 | Where | Name | Value |
@@ -188,8 +193,9 @@ What a maintainer sets up once (the hosting, the database and the DNS entry come
 | | `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` | FTPS access to the folder of the instance (TLS required, certificate checked) |
 
 The names are those of the environments `demo-de` and `demo-en`. HTTPS must work on the host (Let's Encrypt in the hosting
-panel). In the system settings of demo-dev the automatic update should stay **off**: the instance runs a newer code than the
-latest release, and only this workflow brings it the next one.
+panel). The automatic update of demo-dev may stay on (the demo hook sets it to one day, as on every demo): the version
+`X.Y.Z+develop.<commit>` counts as equal to the release `X.Y.Z`, so only a newer release replaces it – which is then the code
+`develop` was fast-forwarded to, until the next push to `develop` brings demo-dev ahead again.
 
 ### Fast path: only documentation changed
 
@@ -757,6 +763,60 @@ class after one of them) – see above; their data cannot be smaller. Three did 
   model (with an entry in the audit log each); the rule only reads the table `people`, the blocks are the same.
 
 The suite of the webhoster limits (`tests/Webhoster`) stays as it is: its data make the limits real.
+
+### Test review (December 2026): where the time of a test job goes
+
+Measured with the JUnit files of the push run of 7 December 2026 (full matrix, run 47731427265): the time of every test,
+summed per job (4 processes run at once, so the wall time of the step is about a quarter of the sum plus the tail of the
+slowest process), and the processor of the runner the job got.
+
+| Job | Runner | Step *Run tests* | Sum of the test times |
+| --- | --- | ---: | ---: |
+| PHP 8.4, MariaDB 11 | AMD EPYC 9V74 | 7.5 min | 29.6 min |
+| PHP 8.5, MariaDB 11 | Intel Xeon Platinum 8573C | 8.3 min | 32.7 min |
+| PHP 8.6, MariaDB 11 | AMD EPYC 7763 | 10.1 min | 39.8 min |
+| PHP 8.3, MariaDB 11 (coverage) | AMD EPYC 7763 | 15.1 min | 58.8 min |
+| PHP 8.6, MySQL 8.4 | AMD EPYC 9V74 | 11.5 min | 45.5 min |
+| PHP 8.3, MySQL 8.4 | AMD EPYC 9V74 | 12.1 min | 47.6 min |
+| PHP 8.4, MySQL 8.4 | Intel Xeon Platinum 8370C | 13.7 min | 54.2 min |
+| PHP 8.5, MySQL 8.4 | Intel Xeon Platinum 8573C | 13.7 min | 54.4 min |
+
+The same suite takes 6 to 16 minutes for four reasons, in this order:
+
+1. **MySQL builds the schema slowly.** 56 tests run the real migrations (installer, upgrade, restore and hook tests, and the
+   first test of every process): **22.8 of the 54.4 minutes** on MySQL, 5.0 on MariaDB – about 24 seconds per build on MySQL,
+   5 on MariaDB. Of the migrations, *merge logins into people* (about 4 s) and *store times in UTC* (about 2 s) are the
+   largest; released migrations stay as they are. Server options do not help: without the binary log, without doublewrite and
+   with `innodb_flush_method=nosync` a build still took 24–25 s (measured locally, MySQL 8.4 in a tmpfs).
+2. **Coverage** (PHP 8.3, MariaDB 11) about doubles the time of every test that computes much (59 instead of 30–33 minutes).
+3. **The runner.** GitHub hands out different processors: the same job is about 25 % slower on an AMD EPYC 7763 than on an
+   EPYC 9V74 (MariaDB: 8.6 vs 8.4 differ by 10.1 vs 7.5 minutes mostly for this reason). Since the test review every test job
+   writes its processor into the summary.
+4. **The redo log of MySQL** (100 MB) was full about 25 times per job ("Threads are unable to reserve space in redo log"),
+   mostly while several processes built schemas; the writes then waited for the checkpoint. Since the test review it has
+   1 GB.
+
+Not a reason: no test sleeps longer than 1.5 seconds (`EnvFileTest` on purpose), and no test waits for the network – every
+test that takes more than a second takes at least 35 % longer in the slowest of the eight jobs than in the fastest, which a
+wait would not. The webhoster suite (`tests/Webhoster`) runs in its own job and is not part of these numbers.
+
+The 15 slowest tests of *PHP 8.5, MySQL 8.4* (the test job of a push to `develop`), in seconds:
+
+| Test | MySQL 8.4 | MariaDB 11 | why |
+| --- | ---: | ---: | --- |
+| `InstallMailTest` the command line installer asks, tests and stores the mail server | 70 | 14 | three installations |
+| `InstallTokenTest` the line of the token in the env file is removed after the installation | 48 | 10 | two installations |
+| `InstallMailTest` without a mail server the done page says that the login mail does not … | 47 | 9 | two installations |
+| `HookTest` demo hook installs demo data once and only in demo environments | 47 | 17 | installation and demo |
+| `MergeLoginsUpgradeTest` (3 tests) | 25–28 | 6–7 | migrations up to an old version, then the upgrade |
+| `AccountingAdminTest` every page opens | 28 | 9 | first test of its process: schema; every page of the accounting |
+| `RestMcpParityTest` every tool decides alike via REST and MCP | 27 | 25 | every MCP tool twice (CPU, not the database) |
+| `SchemaSnapshotTest` a replayed build is the real build | 26 | 5 | builds the schema for real (that is what it tests) |
+| `TablePrefixInstallTest`, `TablePrefixTest` | 18–25 | 5 | installations with and without prefix |
+| 40 more installer tests (`AccountingChoiceTest`, `InstallationTemplatesTest`, `DisclaimerAndInnoDbTest`, …) | 23–25 each | 4–5 each | one installation each |
+
+Fetch the JUnit files of a run (artifacts `junit-php<version>-<database>`, 14 days) with
+`gh run download <run> -p 'junit-*'`; every `<testcase>` has its time in `time`.
 
 ## Running the tests locally
 

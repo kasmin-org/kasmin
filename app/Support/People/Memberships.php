@@ -249,8 +249,14 @@ final class Memberships
      */
     private static function check(Person $person, int $typeId, string $startsOn, ?string $endsOn, ?int $except): void
     {
+        // Follow-up N1 (165B): a membership that exists already may end on the day before its first day – it never came into effect
+        // (end on non-payment) and other changes to it can be saved; nothing earlier, and a new one never.
+        $earliest = $except !== null ? Carbon::parse($startsOn)->subDay()->toDateString() : $startsOn;
+        if ($endsOn !== null && $endsOn < $earliest) {
+            throw ValidationException::withMessages(['ends_on' => [__($except !== null ? 'memberships.end_before_start_edit' : 'memberships.end_before_start')]]);
+        }
         if ($endsOn !== null && $endsOn < $startsOn) {
-            throw ValidationException::withMessages(['ends_on' => [__('memberships.end_before_start')]]);
+            return; // never valid: runs on no day, overlaps nothing (package 18)
         }
         $type = MembershipType::query()->find($typeId);
         foreach (self::overlapping($person, $startsOn, $endsOn, $except)->with('type')->oldest('starts_on')->orderBy('id')->get() as $other) {

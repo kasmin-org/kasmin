@@ -260,7 +260,8 @@ Scopes `people:read` / `people:write`.
 - Memberships of a person: `GET|POST /people/{id}/memberships` (`type` = id or name of a membership type, `starts_on`,
   `ends_on`, `joining_fee`, `joining_fee_installments`; the answer has `status` `running`, `future` or `ended`),
   `PATCH /people/{id}/memberships/{number}` with `ends_on` ends a membership (`null` lets it run again), `starts_on`
-  corrects the first day, `DELETE /people/{id}/memberships/{number}` deletes one entered by mistake. A person has at most
+  corrects the first day (`ends_on` may be the day before `starts_on` at the earliest – the membership never came into effect,
+  follow-up N1), `DELETE /people/{id}/memberships/{number}` deletes one entered by mistake. A person has at most
   one membership on any day: `POST` with a membership of another type running on `starts_on` ends it the day before (change of
   the type, listed in the answer); the same type again, a membership that begins on or after `starts_on`, or a `PATCH` that
   would overlap another membership answers 422 (field `type`). `POST /memberships/end` (`people`, `ends_on`, optional `type`) ends the memberships of

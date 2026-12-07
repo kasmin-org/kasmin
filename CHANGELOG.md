@@ -643,6 +643,9 @@ Follow-up package N1: answers to the open questions of packages 18–20 (numbers
   as a payment: it is never cancelled, and the membership is listed with a hint naming it (*⚠ joining fee … paid – it counts as
   a payment …*); a human approves (never came into effect, the joining fee stays) or leaves it out and decides by hand
   ([memberships.md](docs/admin/memberships.md#ending-on-non-payment)).
+- **A membership that never came into effect can be saved in the form (165B).** Last day = the day before the first day (as the
+  end on non-payment sets it) is allowed when editing a membership, in the form and over REST; nothing earlier, and not for a new
+  membership ([memberships.md](docs/admin/memberships.md#ending-on-non-payment)).
 
 ## [0.65.2] - 2026-12-07
 

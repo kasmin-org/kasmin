@@ -494,6 +494,11 @@ Also cancelled: the reminder fees of these invoices, and for a membership that n
 Example, monthly fee 10.00, 5 days: January paid, February unpaid (last reminder 22 February), the list of 27 February names
 February; March is invoiced on 1 March, the approval comes on 2 March → last day 31 January, February and March are cancelled.
 
+**Never came into effect in the form** (follow-up N1, 165B). A membership ended on the day before its first day can be edited and
+saved as it is – e.g. first day 1 February, last day 31 January. The form allows exactly that day as the earliest last day of an
+existing membership (*The last day can be the day before the first day at the earliest*); a new membership still needs a last day
+on or after its first day. The same over REST (`PATCH /people/{id}/memberships/{number}`).
+
 **Joining fee paid, fee never paid** (follow-up N1, 164B). A joining fee that is paid – in full or in part – counts as a payment: it
 is never cancelled, and the membership is not quietly treated as "never came into effect". It is still listed, with a hint in its
 line: *⚠ joining fee R-2027-0031 paid – it counts as a payment …*. A human decides: approve it (the membership never came into

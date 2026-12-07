@@ -24,6 +24,7 @@ use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -72,7 +73,12 @@ class MembershipsRelationManager extends RelationManager
                     $set('joining_fee_installments', $type->joining_fee_installments ?? 1);
                 }),
             DatePicker::make('starts_on')->label(__('memberships.starts_on'))->required()->default(LocalTime::today())->helperText(fn (?Membership $record) => $record === null ? __('memberships.one_at_a_time_hint') : null),
-            DatePicker::make('ends_on')->label(__('memberships.ends_on'))->afterOrEqual('starts_on')->helperText(__('memberships.end_hint')),
+            // Follow-up N1 (165B): a membership that never came into effect ends on the day before its first day (end on non-payment);
+            // editing it keeps exactly that day – nothing earlier.
+            DatePicker::make('ends_on')->label(__('memberships.ends_on'))
+                ->afterOrEqual(fn (?Membership $record, $get) => $record !== null && filled($get('starts_on')) ? Carbon::parse((string) $get('starts_on'))->subDay()->toDateString() : 'starts_on')
+                ->validationMessages(['after_or_equal' => fn (?Membership $record) => __($record !== null ? 'memberships.end_before_start_edit' : 'memberships.end_before_start')])
+                ->helperText(fn (?Membership $record) => $record !== null ? __('memberships.end_hint').' '.__('memberships.never_valid_hint') : __('memberships.end_hint')),
             Money::input('joining_fee_cents', __('memberships.joining_fee'))->hiddenOn('edit')->helperText(__('memberships.joining_fee_membership_hint')),
             TextInput::make('joining_fee_installments')->label(__('memberships.joining_fee_installments'))->hiddenOn('edit')->numeric()->integer()->minValue(1)->maxValue(20)->default(1),
         ]);

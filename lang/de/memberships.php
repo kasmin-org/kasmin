@@ -7,6 +7,8 @@ return [
     'end_hint' => 'Die Mitgliedschaft gilt bis zum Ende dieses Tages. Gruppen nach Regeln und die Mitgliedsbeiträge richten sich ab dem nächsten Tag danach.',
     'overlap' => 'Die Person hat in diesem Zeitraum schon eine Mitgliedschaft dieser Art. Bitte zuerst beenden oder andere Tage wählen.',
     'end_before_start' => 'Der letzte Tag kann nicht vor dem ersten Tag liegen.',
+    'end_before_start_edit' => 'Der letzte Tag kann frühestens der Tag vor dem ersten Tag sein (die Mitgliedschaft kam nie zustande).',
+    'never_valid_hint' => 'Der Tag vor dem ersten Tag bedeutet: Die Mitgliedschaft kam nie zustande (z. B. bei Nichtzahlung beendet).',
     'ended' => 'Mitgliedschaft beendet.', 'added' => 'Mitgliedschaft hinzugefügt.', 'saved' => 'Mitgliedschaft gespeichert.',
     'history_hint' => 'Alle Mitgliedschaften mit Zeitraum, auch die beendeten. Beenden löscht nichts: Der Verlauf bleibt.',
     'column_type' => 'Mitgliedschaft', 'column_since' => 'Mitglied seit', 'column_until' => 'Mitglied bis',

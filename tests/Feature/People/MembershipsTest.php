@@ -109,6 +109,33 @@ class MembershipsTest extends TestCase
             ->assertSee('Keine Rollen der Gruppe')->assertDontSee('Group Role Assignment');
     }
 
+    /** Follow-up N1 (165B): a membership that never came into effect (last day = day before the first) can be saved – nothing earlier. */
+    public function test_n1_a_membership_never_valid_can_be_saved_in_the_form_and_over_rest(): void
+    {
+        $this->login('board');
+        $ann = $this->person('Ann');
+        $never = Memberships::add($ann, $this->member, '2027-02-01');
+        $never->update(['ends_on' => '2027-01-31']);
+        $page = ['ownerRecord' => $ann, 'pageClass' => ViewPerson::class];
+        Livewire::test(MembershipsRelationManager::class, $page)->callTableAction('edit', $never, data: ['starts_on' => '2027-02-01', 'ends_on' => '2027-01-31'])
+            ->assertHasNoTableActionErrors();
+        Livewire::test(MembershipsRelationManager::class, $page)->callTableAction('edit', $never, data: ['starts_on' => '2027-02-01', 'ends_on' => '2027-01-30'])
+            ->assertHasTableActionErrors(['ends_on']);
+        $this->assertSame('2027-01-31', $never->fresh()?->getAttribute('ends_on')?->toDateString());
+        // A new membership still needs a last day on or after its first day.
+        Livewire::test(MembershipsRelationManager::class, $page)->callTableAction('create', data: ['membership_type_id' => $this->board->id, 'starts_on' => '2027-05-01', 'ends_on' => '2027-04-30'])
+            ->assertHasTableActionErrors(['ends_on']);
+        // The service (REST uses it): exactly the day before, not earlier; it overlaps nothing.
+        Memberships::change($never, '2027-02-01', '2027-01-31');
+        Memberships::add($ann, $this->member, '2027-01-15');
+        try {
+            Memberships::change($never, '2027-02-01', '2027-01-30');
+            $this->fail('two days before the first day');
+        } catch (ValidationException $e) {
+            $this->assertSame([__('memberships.end_before_start_edit')], $e->errors()['ends_on']);
+        }
+    }
+
     public function test_person_page_adds_ends_corrects_and_shows_the_history(): void
     {
         $this->login('board');

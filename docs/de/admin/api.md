@@ -271,7 +271,8 @@ Scopes `people:read` / `people:write`.
 - Mitgliedschaften einer Person: `GET|POST /people/{id}/memberships` (`type` = ID oder Name einer Mitgliedsart, `starts_on`,
   `ends_on`, `joining_fee`, `joining_fee_installments`; die Antwort hat `status` `running`, `future` oder `ended`),
   `PATCH /people/{id}/memberships/{number}` mit `ends_on` beendet eine Mitgliedschaft (`null` lässt sie wieder laufen),
-  `starts_on` korrigiert den ersten Tag, `DELETE /people/{id}/memberships/{number}` löscht eine irrtümlich eingetragene. Eine Person hat
+  `starts_on` korrigiert den ersten Tag (`ends_on` frühestens der Tag vor `starts_on` – die Mitgliedschaft kam nie zustande,
+  Nachtrag N1), `DELETE /people/{id}/memberships/{number}` löscht eine irrtümlich eingetragene. Eine Person hat
   an jedem Tag höchstens eine Mitgliedschaft: `POST` mit einer Mitgliedschaft einer anderen Art, die an `starts_on` läuft, beendet
   diese am Tag davor (Wechsel der Art, in der Antwort gelistet); dieselbe Art noch einmal, eine Mitgliedschaft, die an oder nach
   `starts_on` beginnt, oder ein `PATCH`, der eine andere Mitgliedschaft überschneiden würde, antwortet 422 (Feld `type`). `POST /memberships/end` (`people`, `ends_on`, optional `type`)

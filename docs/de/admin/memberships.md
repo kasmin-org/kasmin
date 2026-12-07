@@ -513,6 +513,12 @@ nie bezahlten Mitgliedschaft die offene Rechnung ihrer Beitrittsgebühr. Beispie
 Februar offen (letzte Mahnung 22. Februar), die Liste vom 27. Februar nennt den Februar; der März wird am 1. März verrechnet, die
 Freigabe kommt am 2. März → letzter Tag 31. Jänner, Februar und März werden storniert.
 
+**Nie zustande gekommen im Formular** (Nachtrag N1, 165B). Eine Mitgliedschaft, die am Tag vor ihrem ersten Tag endet, lässt sich
+bearbeiten und so speichern – z. B. erster Tag 1. Februar, letzter Tag 31. Jänner. Das Formular erlaubt bei einer bestehenden
+Mitgliedschaft genau diesen Tag als frühesten letzten Tag (*Der letzte Tag kann frühestens der Tag vor dem ersten Tag sein*); eine
+neue Mitgliedschaft braucht weiterhin einen letzten Tag am oder nach ihrem ersten Tag. Ebenso über REST
+(`PATCH /people/{id}/memberships/{number}`).
+
 **Beitrittsgebühr bezahlt, Beitrag nie bezahlt** (Nachtrag N1, 164B). Eine bezahlte Beitrittsgebühr – ganz oder teilweise – zählt
 als Zahlung: Sie wird nie storniert, und die Mitgliedschaft gilt nicht stillschweigend als „nie zustande gekommen“. Sie steht
 trotzdem in der Liste, mit einem Hinweis in ihrer Zeile: *⚠ Beitrittsgebühr R-2027-0031 bezahlt – sie zählt als Zahlung …*. Ein

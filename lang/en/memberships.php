@@ -7,6 +7,8 @@ return [
     'end_hint' => 'The membership counts until the end of this day. Groups by rules and the membership fees use it from the next day on.',
     'overlap' => 'The person already has a membership of this type in this period. End it first, or choose other days.',
     'end_before_start' => 'The last day cannot be before the first day.',
+    'end_before_start_edit' => 'The last day can be the day before the first day at the earliest (the membership never came into effect).',
+    'never_valid_hint' => 'The day before the first day means: the membership never came into effect (e.g. ended on non-payment).',
     'ended' => 'Membership ended.', 'added' => 'Membership added.', 'saved' => 'Membership saved.',
     'history_hint' => 'All memberships with their period, also the ended ones. Ending never deletes: the history stays.',
     'column_type' => 'Membership', 'column_since' => 'Member since', 'column_until' => 'Member until',

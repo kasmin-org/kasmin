@@ -33,10 +33,11 @@ Freigebenden erfahren, wer entschieden hat.
   Freigebenden werden informiert (Benachrichtigungsthema *Freigaben*).
 - Solange eine Anfrage offen ist, legt der Scheduler für dieselbe Automatisierung und Veranstaltung keine zweite an.
 - **Abgewählt bleibt abgewählt** (Paket 18, 152B) bei *Mitgliedsbeiträge je Zeitraum* und *Mitgliedschaften bei Nichtzahlung
-  beenden*: Eine bei der Freigabe abgewählte Aktion merkt sich die Automatisierung und schlägt sie nicht Tag für Tag neu vor. Ein
-  Eintrag, der sich ändert, kommt wieder – eine aus der Nichtzahlungs-Liste abgewählte Mitgliedschaft, wenn sich ihr letzter Tag
-  ändern würde (z. B. die offene Rechnung wurde storniert und eine spätere ist offen); ein abgewählter Beitrag mit seinem nächsten
-  Zeitraum. Wer es sich anders überlegt, verrechnet den Beitrag oder beendet die Mitgliedschaft von Hand.
+  beenden*: Eine bei der Freigabe abgewählte Aktion merkt sich die Automatisierung und schlägt sie nicht Tag für Tag neu vor –
+  solange sie gleich lautet (Namen, Zeitraum, Angaben). Ein Eintrag, der sich ändert, kommt wieder: ein abgewählter Beitrag, wenn
+  für diesen Zeitraum ein weiteres Mitglied derselben zahlenden Person dazukommt (dann beide), und mit seinem nächsten Zeitraum;
+  eine aus der Nichtzahlungs-Liste abgewählte Mitgliedschaft, wenn sich ihr letzter Tag ändern würde oder eine weitere Rechnung
+  offen ist oder storniert würde. Wer es sich anders überlegt, verrechnet den Beitrag oder beendet die Mitgliedschaft von Hand.
 - **Freigabe je Eintrag** (Paket 17b, 148B): *Mitgliedsbeiträge je Zeitraum* läuft im Modus *Automatisch* und fragt die
   Freigebenden nur für die Mitgliedsarten mit dem Schalter *Rechnungen vor dem Versand freigeben*; die anderen werden im selben
   Lauf sofort verrechnet ([Mitgliedschaften](memberships.md#wann-die-rechnungen-entstehen)).

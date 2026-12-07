@@ -32,10 +32,11 @@ approvers are told who decided.
   approvers are informed (notification topic *Approvals*).
 - While a request is open, the scheduler does not create a second one for the same automation and event.
 - **Left out stays out** (package 18, 152B) for *Membership fees per period* and *End memberships on non-payment*: an action
-  unticked in an approval is remembered and not proposed again day after day. An item that changes comes back – a membership
-  left out of the non-payment list returns when its last day would change (e.g. the unpaid invoice was cancelled and a later one
-  is unpaid); a fee left out returns with its next period. Invoice the fee by hand, or end the membership by hand, if you change
-  your mind.
+  unticked in an approval is remembered and not proposed again day after day – as long as it reads the same (its names, its
+  period, its details). An item that changes comes back: a fee left out returns when another member joins the group of the same
+  paying person for that period (both are proposed then), and with its next period; a membership left out of the non-payment list
+  returns when its last day would change or a further invoice is unpaid or would be cancelled. Invoice the fee by hand, or end the
+  membership by hand, if you change your mind.
 - **Approval per item** (package 17b, 148B): *Membership fees per period* runs in the mode *automatic* and asks the approvers only
   for the membership types with the switch *Approve the invoices before they are sent*; the others are invoiced at once in the
   same run ([Memberships](memberships.md#when-the-invoices-are-made)).

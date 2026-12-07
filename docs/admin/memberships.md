@@ -287,8 +287,19 @@ Type "Youth" quarterly, approval on · type "Adult" quarterly, approval off · r
 An approval request keeps its periods also after the turn of the year: the list of 28 December with *Membership fee December
 2027*, approved on 3 January, still invoices December (from the previous calendar year at most; a request expires after the days
 of the approvals). Since package 18 (153B) the run in **January** also looks at the **last period of the previous year**, but only
-for memberships **added in the last 31 days** – somebody who joined on 20 December and is entered on 5 January gets December as
-well; memberships added earlier are left to a human (a type switched to *by itself* never invoices back).
+for memberships **added in the last 31 days that began in that period** – somebody who joined on 20 December and is entered on
+5 January gets December as well; memberships added earlier, and memberships that began before that period, are left to a human: a
+type switched to *by itself* never invoices back, and members imported in January (who joined years ago) are not invoiced for
+December – also not a brother of the new member on the same invoice (the item is marked `|late` and invoices only the memberships
+it was proposed for).
+
+```text
+Monthly type, by itself · import on 5 January 2028
+
+ Ivy   joined 01.03.2020, imported 05.01.  ──▶ January 2028 only
+ Jon   joined 20.12.2027, entered 05.01.   ──▶ December 2027 (late) + January 2028
+ both children of Gil: one invoice "December 2027" with Jon, one invoice "January 2028" with Ivy and Jon
+```
 
 A **yearly** type can still be run **by hand for a chosen year** in addition – for a prepayment in autumn or after an
 interruption: what one way invoiced, the other does not invoice again.
@@ -488,14 +499,21 @@ February; March is invoiced on 1 March, the approval comes on 2 March → last d
 - **instalment plans**: the fee as an instalment of an event and the instalments of the joining fee never start it, and an invoice
   whose due date was moved counts from the new due date (above);
 - **waived fees**: a cancelled invoice is not open. Cancelling an invoice of membership fees asks (152B): *invoice again* – the
-  period is owed again and invoiced again – or *waive the fee* – the period counts as paid and is never invoiced or proposed again
-  ([Invoices](invoices.md#credit-notes));
+  period is owed again and invoiced again – or *waive the fee* – the period counts as paid and is never invoiced or proposed again,
+  also not as the instalment *membership fee* of an event ([Invoices](invoices.md#credit-notes));
+- an **unclear payment** of the bank import that is **suggested** for one of these invoices (*Finance → Payments*): it may be the
+  fee. The membership waits until the payment is assigned (then it is paid) or booked elsewhere – the next list shows how it is; on
+  a list already, the approval ends nothing ("skipped: changed meanwhile");
+- a membership that has **ended already** (last day before today, e.g. the member resigned at the end of January and still owes the
+  fee of the year): its last day is not moved back and its invoices are not cancelled – the claim stays, a human decides. A last day
+  in the future (resigned for 31 December) does not hold it;
 - invoices of events and single invoices.
 
 **The approval list.** The automation *End memberships on non-payment* (*Events → Automations*, daily 09:45, active) lists every
 membership with its last day, the unpaid invoice with its open amount, the day it counts from and what is cancelled. The approvers
 decide as for the payment reminders ([Automations](automations.md)): one click ends all of them, single ones can be left out – and
-a membership left out is remembered and not proposed again while its last day stays the same (152B). It
+a membership left out is remembered and not proposed again while the item reads the same – the same last day, the same unpaid
+invoice, the same invoices to cancel (152B). A further unpaid invoice (next year, next month) is another item and comes again. It
 **never runs without an approval** – the mode *automatic* is not offered (REST/MCP: 422 on `mode`). Who may approve and presses *Run
 now* sees the list first and decides with it; started over REST/MCP without the scope `approvals:decide` the run waits for the
 approvers.

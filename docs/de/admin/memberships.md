@@ -297,9 +297,20 @@ Art „Jugend“ vierteljährlich, Freigabe ein · Art „Erwachsene“ viertelj
 Eine Freigabe-Anfrage behält ihre Zeiträume auch über den Jahreswechsel: Die Liste vom 28. Dezember mit *Mitgliedsbeitrag
 Dezember 2027*, freigegeben am 3. Jänner, verrechnet den Dezember trotzdem (höchstens aus dem vorigen Kalenderjahr; eine Anfrage
 läuft nach den Tagen der Freigaben ab). Seit Paket 18 (153B) schaut der Lauf im **Jänner** auch auf den **letzten Zeitraum des
-Vorjahres**, aber nur für Mitgliedschaften, die **in den letzten 31 Tagen angelegt** wurden – wer am 20. Dezember eingetreten ist
-und am 5. Jänner erfasst wird, bekommt den Dezember auch; früher angelegte Mitgliedschaften bleiben einem Menschen überlassen (eine
-auf *automatisch* umgestellte Art verrechnet nie rückwirkend).
+Vorjahres**, aber nur für Mitgliedschaften, die **in den letzten 31 Tagen angelegt** wurden **und in diesem Zeitraum begonnen
+haben** – wer am 20. Dezember eingetreten ist und am 5. Jänner erfasst wird, bekommt den Dezember auch; früher angelegte
+Mitgliedschaften und solche, die vor diesem Zeitraum begonnen haben, bleiben einem Menschen überlassen: Eine auf *automatisch*
+umgestellte Art verrechnet nie rückwirkend, und im Jänner importierte Mitglieder (vor Jahren eingetreten) bekommen keinen Dezember –
+auch nicht das Geschwister des neuen Mitglieds auf derselben Rechnung (der Eintrag trägt `|late` und verrechnet nur die
+Mitgliedschaften, für die er vorgeschlagen wurde).
+
+```text
+Monatliche Art, automatisch · Import am 5. Jänner 2028
+
+ Ivy   eingetreten 01.03.2020, importiert 05.01.  ──▶ nur Jänner 2028
+ Jon   eingetreten 20.12.2027, erfasst 05.01.     ──▶ Dezember 2027 (nachträglich) + Jänner 2028
+ beide Kinder von Gil: eine Rechnung „Dezember 2027“ mit Jon, eine Rechnung „Jänner 2028“ mit Ivy und Jon
+```
 
 Eine **jährliche** Art lässt sich zusätzlich weiterhin **von Hand für ein gewähltes Jahr** verrechnen – für eine Vorauszahlung im
 Herbst oder nach einer Unterbrechung: Was ein Weg verrechnet hat, verrechnet der andere nicht noch einmal.
@@ -508,14 +519,23 @@ Freigabe kommt am 2. März → letzter Tag 31. Jänner, Februar und März werden
   mit verlegter Fälligkeit zählt ab der neuen Fälligkeit (oben);
 - **erlassene Beiträge**: Eine stornierte Rechnung ist nicht offen. Beim Stornieren einer Rechnung über Mitgliedsbeiträge fragt
   Kasmin (152B): *neu verrechnen* – der Zeitraum ist wieder offen und wird neu verrechnet – oder *Beitrag erlassen* – der Zeitraum
-  gilt als bezahlt und wird nie mehr verrechnet oder vorgeschlagen ([Rechnungen](invoices.md#gutschriften));
+  gilt als bezahlt und wird nie mehr verrechnet oder vorgeschlagen, auch nicht als Rate *Mitgliedsbeitrag* einer Veranstaltung
+  ([Rechnungen](invoices.md#gutschriften));
+- eine **ungeklärte Zahlung** aus dem Bankimport, die für eine dieser Rechnungen **vorgeschlagen** ist (*Finanzen → Zahlungen*): Sie
+  kann der Beitrag sein. Die Mitgliedschaft wartet, bis die Zahlung zugeordnet (dann ist sie bezahlt) oder anders verbucht ist – die
+  nächste Liste zeigt den Stand; steht sie schon in einer Liste, beendet die Freigabe nichts („skipped: changed meanwhile“);
+- eine Mitgliedschaft, die **schon geendet hat** (letzter Tag vor heute, z. B. Austritt Ende Jänner, der Beitrag des Jahres ist noch
+  offen): Ihr letzter Tag wird nicht vorverlegt und ihre Rechnungen werden nicht storniert – die Forderung bleibt, ein Mensch
+  entscheidet. Ein letzter Tag in der Zukunft (Austritt zum 31. Dezember) hält sie nicht auf;
 - Rechnungen von Veranstaltungen und Einzelrechnungen.
 
 **Die Freigabeliste.** Die Automatisierung *Mitgliedschaften bei Nichtzahlung beenden* (*Veranstaltungen → Automatisierungen*,
 täglich 09:45, aktiv) listet jede Mitgliedschaft mit ihrem letzten Tag, der offenen Rechnung mit ihrem offenen Betrag, dem Tag, ab dem
 gezählt wurde, und dem, was storniert wird. Die Freigebenden entscheiden wie bei den Zahlungserinnerungen
 ([Automatisierungen](automations.md)): Ein Klick beendet alle, einzelne lassen sich abwählen – eine abgewählte Mitgliedschaft
-merkt sich die Automatisierung und schlägt sie nicht mehr vor, solange ihr letzter Tag gleich bleibt (152B). Sie läuft **nie ohne Freigabe** – den
+merkt sich die Automatisierung und schlägt sie nicht mehr vor, solange der Eintrag gleich lautet – derselbe letzte Tag, dieselbe
+offene Rechnung, dieselben zu stornierenden Rechnungen (152B). Eine weitere offene Rechnung (nächstes Jahr, nächster Monat) ist ein
+anderer Eintrag und kommt wieder. Sie läuft **nie ohne Freigabe** – den
 Modus *automatisch* gibt es für sie nicht (REST/MCP: 422 bei `mode`). Wer freigeben darf und *Jetzt ausführen* drückt, sieht zuerst
 die Liste und entscheidet damit; über REST/MCP ohne den Scope `approvals:decide` gestartet, wartet der Lauf auf die Freigebenden.
 

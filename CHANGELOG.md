@@ -6,6 +6,27 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- security review of the uploads -->
+
+Security review of all ways to upload a file (12/2026).
+
+### Security (uploads)
+
+- **Upload fields accept only their own files.** The administration keeps the path of an uploaded file in the state of the
+  form, which the browser can change. Several upload fields (image and documents of an event, attachments of mail templates
+  and mailings, logo of the mails, receipts of expense claims and supplier invoices, the imports of people, bank statements
+  and archived invoices, the import of forms) took a changed path without a check, so a role that may use such a field could
+  have a file of the private storage of another kind – up to a backup of the database – shown, served, mailed, read by an
+  import or deleted. Every upload field now accepts only a file uploaded just now or a file its record has stored already
+  (one central check for all fields, also for new ones), and shows a preview only of files in its own folder. Saved paths
+  stay valid.
+- **Defence in depth where stored files are used.** The public page of an event, the downloads of event documents (web,
+  REST, MCP), mail attachments, the imports, the receipts and archived invoices read, serve or delete a stored file only
+  when it lies in the folder of its kind (no `..`, no absolute paths, no symbolic link out of the folder); deleting an event
+  document never deletes another file.
+- Rule for developers: uploads only through the central check, stored files only through `StoredFiles`
+  ([guidelines.md](docs/development/guidelines.md#6-security-and-data-protection)).
+
 <!-- package 14 -->
 
 Prefix of the tables and databases shared with other applications (package 14).

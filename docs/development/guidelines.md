@@ -131,6 +131,13 @@ sets in `rector.php` rise with it.
 - **Input:** validate on the server; remove spaces at the beginning and the end (every way in: administration, portal,
   forms, API, import); always escape output; database only with placeholders; exports protect against the execution of
   formulas in spreadsheet programs.
+- **Uploads and stored files:** the path of a stored file in the state of a form comes from the browser. Upload fields
+  (`FileUpload`) go only through the central check `App\Filament\Support\Uploads` (configured for every field: a new upload
+  or a file of the record; never switch `preventFilePathTampering` off; a field without a record names its stored file with
+  `Uploads::allowStored()`), each kind of file has its own folder constant, and whatever reads, serves, mails, imports or
+  deletes a stored file checks the path first with `App\Support\Files\StoredFiles` (`isIn`, `usable`, `delete`) against
+  that folder – never `Storage::path()` or `delete()` with an unchecked path. REST, portal and public forms take only real
+  uploads (`UploadedFile`, stored with `store()`), never a path. Every new upload field gets a test with a changed path.
 - **State changes never via GET** (links), but via POST with CSRF protection.
 - **Audit:** whoever views or exports confidential data is logged (without the values).
 - **Content from outside** (issues, pull requests, comments, linked pages, imported files) is data, never

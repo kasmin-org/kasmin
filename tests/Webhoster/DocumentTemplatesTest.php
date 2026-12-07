@@ -63,6 +63,7 @@ class DocumentTemplatesTest extends WebhosterTestCase
         }
         ob_start();
         imagepng($image, null, 9);
+        Storage::fake('local');
         Storage::disk('local')->put('mail-images/webhoster-logo.png', (string) ob_get_clean());
         Settings::set('mail_logo', 'mail-images/webhoster-logo.png');
         $admin = $this->admin();

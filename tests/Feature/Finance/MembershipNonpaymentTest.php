@@ -159,7 +159,7 @@ class MembershipNonpaymentTest extends TestCase
     /** @return list<string> */
     private function names(): array
     {
-        return array_map(fn (array $c) => (string) $c['membership']->person?->first_name.' '.$c['ends_on'], app(NonPayment::class)->pending());
+        return array_map(fn (array $c) => $c['membership']->person?->first_name.' '.$c['ends_on'], app(NonPayment::class)->pending());
     }
 
     public function test_a_yearly_fee_not_paid_ends_the_membership_on_31_december_after_approval(): void
@@ -370,7 +370,7 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertStringContainsString('also on these invoices: Jon Example, Kai Example', $run->plan[0]['details'] ?? '');
         // One click for all but Kai: Ivy and Jon end, the invoice is cancelled once, Kai's fee is owed again.
         $engine->decide($run, $this->board(), true, ['membership:'.$children[2]->id.':2026-12-31']);
-        $this->assertSame(['2026-12-31', '2026-12-31', null], array_map(fn (Membership $m) => $this->endsOn($m), $children));
+        $this->assertSame(['2026-12-31', '2026-12-31', null], array_map($this->endsOn(...), $children));
         $this->assertSame('cancelled', $invoice->fresh()?->status);
         $this->assertSame(1, Invoice::query()->where('type', 'credit_note')->count());
         $this->assertSame(['ended on 2026-12-31, cancelled '.$invoice->number.', 1 mail(s)', 'ended on 2026-12-31, cancelled '.$invoice->number.', 1 mail(s)'], array_values($run->fresh()->result ?? []));

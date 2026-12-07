@@ -235,6 +235,10 @@ membership type with *Duration*, *Membership fee* and a required income account 
   ([memberships.md](docs/admin/memberships.md#membership-types-and-fees)).
 - The MCP descriptions of `revenue_account` said "empty is refused"; MCP leaves empty values out, so the account stays – the
   descriptions now say so.
+- **Accessibility of the new notification parts:** dismissed cards on the dashboard are dimmed by grey text and a dashed border
+  instead of opacity, and the marker *dismissed* in the system status uses a grey with enough contrast – before, grey text at 75 %
+  opacity fell below 4.5:1, in the dark mode far below. Links to the documentation on the cards and the button *Guide* tell
+  screen readers that they open a new tab (the button also has a tooltip).
 
 ## [0.65.1] - 2026-12-06
 

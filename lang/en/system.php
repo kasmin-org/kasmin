@@ -306,5 +306,6 @@ return [
         'show' => 'show', 'hide_list' => 'hide',
         'restore' => 'Show again', 'dismiss' => 'Dismiss', 'is_hidden' => 'dismissed',
         'badge' => '{1} 1 dismissed system notification is still open|[2,*] :count dismissed system notifications are still open',
+        'new_tab' => '(opens in a new tab)',
     ],
 ];

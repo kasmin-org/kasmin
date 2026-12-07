@@ -7,9 +7,9 @@
         <div class="divide-y divide-gray-200 dark:divide-white/10" data-status-notifications>
             @forelse ($notifications as $n)
                 @php $isHidden = in_array($n->id, $dismissed, true); @endphp
-                <div wire:key="status-sn-{{ $n->id }}" class="flex flex-wrap items-start justify-between gap-3 py-3" data-status-notification="{{ $n->key }}" @if ($isHidden) style="opacity:.75" @endif>
+                <div wire:key="status-sn-{{ $n->id }}" class="flex flex-wrap items-start justify-between gap-3 py-3" data-status-notification="{{ $n->key }}">
                     <div class="min-w-0">
-                        <p class="font-medium">{{ $n->text('title') }}@if ($isHidden) <span class="text-sm font-normal text-gray-500">({{ __('system.notifications.is_hidden') }})</span>@endif</p>
+                        <p class="font-medium">{{ $n->text('title') }}@if ($isHidden) <span class="text-sm font-normal text-gray-600 dark:text-gray-300">({{ __('system.notifications.is_hidden') }})</span>@endif</p>
                         <p class="text-sm text-gray-600 dark:text-gray-300" style="white-space:pre-line">{{ $n->text('message') }}</p>
                         <div class="text-sm">@include('livewire.system-notification-links', ['notification' => $n])</div>
                     </div>

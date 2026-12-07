@@ -306,5 +306,6 @@ return [
         'show' => 'anzeigen', 'hide_list' => 'verbergen',
         'restore' => 'Einblenden', 'dismiss' => 'Ausblenden', 'is_hidden' => 'ausgeblendet',
         'badge' => '{1} 1 ausgeblendete Systemmeldung ist noch offen|[2,*] :count ausgeblendete Systemmeldungen sind noch offen',
+        'new_tab' => '(öffnet in einem neuen Tab)',
     ],
 ];

@@ -17,6 +17,7 @@ use App\Support\Forms\FieldLabels;
 use App\Support\Install\Defaults;
 use App\Support\People\MembershipOverlaps;
 use App\Support\Proxy\ProxyMonitor;
+use App\Support\Settings;
 use App\Support\System\Docs;
 use App\Support\System\NotificationTargets;
 use App\Support\System\Releases;
@@ -239,6 +240,37 @@ class NotificationButtonsTest extends TestCase
         $board = Person::factory()->create();
         $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $this->assertSame([0, 0], [$service->hiddenCount($board), $service->hiddenFor($board)->count()]);
+    }
+
+    /**
+     * Review of package 16 (accessibility): the dismissed cards are dimmed by grey text and a dashed border, not by opacity (the
+     * text keeps its contrast, also in the dark mode); links to the documentation and the button "Guide" tell screen readers that
+     * they open a new tab.
+     */
+    public function test_review_p16_dimmed_cards_keep_their_contrast_and_new_tabs_are_announced(): void
+    {
+        $admin = $this->administrator('ada@example.org');
+        $service = app(SystemNotifications::class);
+        $cron = $service->raise('cron_missing', 'danger', self::text('Cron job not configured'), self::text('No cron job.'));
+        Cache::put('kasmin.system_check', true, 600);
+        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $service->dismiss($cron, $admin);
+
+        $hidden = Livewire::test(SystemNotificationsPopup::class, ['dashboard' => true])->call('toggleHidden')->html();
+        $this->assertStringContainsString('data-hidden-notification="cron_missing"', $hidden);
+        $this->assertStringNotContainsString('opacity', $hidden);
+        $this->assertStringNotContainsString('color:#4b5563', $hidden);
+        $this->assertStringContainsString('dark:text-gray-300', $hidden);
+        // "Open the guide" leads to the documentation (new tab), "Open the system status" stays in Kasmin.
+        $this->assertSame(1, substr_count($hidden, '<span class="sr-only"> (opens in a new tab)</span>'));
+
+        $status = (string) $this->get('/admin/system')->assertOk()->getContent();
+        $this->assertStringNotContainsString('style="opacity:.75"', $status);
+        $this->assertStringContainsString('(opens in a new tab)', $status);
+
+        Settings::set('use_accounting', '1');
+        $this->get('/admin/periods')->assertOk()->assertSeeHtml('data-guide-button')->assertSee('(opens in a new tab)');
+        $this->assertSame('(öffnet in einem neuen Tab)', __('system.notifications.new_tab', [], 'de'));
     }
 
     public function test_the_yellow_band_of_the_proxy_is_left_out_on_the_dashboard_while_the_same_card_stands_there(): void

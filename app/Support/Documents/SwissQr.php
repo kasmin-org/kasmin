@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Support\Documents;
+
+use App\Models\Invoice;
+use App\Support\Finance\Iban;
+use Sprain\SwissQrBill\DataGroup\Element\AdditionalInformation;
+use Sprain\SwissQrBill\DataGroup\Element\CreditorInformation;
+use Sprain\SwissQrBill\DataGroup\Element\PaymentAmountInformation;
+use Sprain\SwissQrBill\DataGroup\Element\PaymentReference;
+use Sprain\SwissQrBill\DataGroup\Element\StructuredAddress;
+use Sprain\SwissQrBill\QrBill;
+use Sprain\SwissQrBill\QrCode\QrCode;
+
+/**
+ * Package 20: the payment part of a Swiss QR-bill (SIX, Implementation Guidelines QR-bill 2.3). The data, its checks and the
+ * QR code with the Swiss cross come from sprain/swiss-qr-bill (MIT licence); Kasmin draws the receipt and the payment part
+ * itself (DomPDF), with the measures of the style guide: 210 × 105 mm at the bottom of an A4 page, receipt 62 mm wide, the
+ * QR code 46 × 46 mm.
+ *
+ * - Account: an IBAN of Switzerland or Liechtenstein. A QR-IBAN (institution identification 30000–31999) needs the
+ *   27-digit QR reference: Kasmin makes it from the id of the invoice (as QrPaymentReferenceGenerator does), and the import of
+ *   payments recognises it. Any other IBAN carries the RF creditor reference of the invoice (SCOR).
+ * - Currency: CHF or EUR only.
+ * - Addresses: structured (type S, required since November 2025): street and number, postal code and town are read from
+ *   the address of the organisation (settings) and of the invoice; a debtor whose address cannot be read is left out (the
+ *   payment part then shows the empty box "Payable by (name/address)").
+ */
+final class SwissQr
+{
+    /** The countries of the IBAN a QR-bill accepts. */
+    public const array COUNTRIES = ['CH', 'LI'];
+
+    /**
+     * The problems of the settings of the organisation for a QR-bill, in plain words; empty when it can be made.
+     *
+     * @param  array{name: string, address: string, iban: string}  $org
+     * @return list<string>
+     */
+    public static function settingProblems(array $org): array
+    {
+        $problems = [];
+        $iban = Iban::normalise($org['iban']);
+        if ($iban === '') {
+            $problems[] = (string) __('documents.problems.iban_missing');
+        } elseif (! in_array(substr($iban, 0, 2), self::COUNTRIES, true)) {
+            $problems[] = (string) __('documents.problems.swiss_iban');
+        }
+        if (self::address($org['name'], $org['address'], $iban !== '' ? substr($iban, 0, 2) : 'CH') === null) {
+            $problems[] = (string) __('documents.problems.swiss_address');
+        }
+
+        return $problems;
+    }
+
+    /** Whether the IBAN is a QR-IBAN (needs a QR reference). */
+    public static function isQrIban(string $iban): bool
+    {
+        $iban = Iban::normalise($iban);
+
+        return in_array(substr($iban, 0, 2), self::COUNTRIES, true) && strlen($iban) === 21 && (int) substr($iban, 4, 5) >= 30000 && (int) substr($iban, 4, 5) <= 31999;
+    }
+
+    /** The 27-digit QR reference of an invoice, made from its id (for a QR-IBAN). */
+    public static function qrReference(Invoice $invoice): string
+    {
+        // 26 digits and the check digit "modulo 10, recursive" – the same as QrPaymentReferenceGenerator::generate(null, id),
+        // without its validator (the import of payments asks this for every open invoice).
+        $digits = str_pad((string) $invoice->id, 26, '0', STR_PAD_LEFT);
+        $carry = 0;
+        foreach (str_split($digits) as $digit) {
+            $carry = [0, 9, 4, 6, 8, 2, 7, 1, 3, 5][($carry + (int) $digit) % 10];
+        }
+
+        return $digits.((10 - $carry) % 10);
+    }
+
+    /**
+     * The QR-bill of an invoice, or the reasons why there is none.
+     *
+     * @param  array{name: string, address: string, iban: string}  $org
+     * @return array{bill: QrBill|null, problems: list<string>}
+     */
+    public static function bill(Invoice $invoice, array $org): array
+    {
+        $problems = self::settingProblems($org);
+        if (! in_array($invoice->currency, ['CHF', 'EUR'], true)) {
+            $problems[] = (string) __('documents.problems.swiss_currency', ['currency' => $invoice->currency]);
+        }
+        if ($invoice->type !== 'invoice' || $invoice->openCents() <= 0) {
+            return ['bill' => null, 'problems' => $problems]; // nothing to pay: no payment part, and nothing to say about it
+        }
+        if ($problems !== []) {
+            return ['bill' => null, 'problems' => $problems];
+        }
+        $iban = Iban::normalise($org['iban']);
+        $country = substr($iban, 0, 2);
+        $bill = QrBill::create();
+        $bill->setCreditorInformation(CreditorInformation::create($iban));
+        $creditor = self::address($org['name'], $org['address'], $country);
+        if ($creditor !== null) {
+            $bill->setCreditor($creditor);
+        }
+        $bill->setPaymentAmountInformation(PaymentAmountInformation::create($invoice->currency, round($invoice->openCents() / 100, 2)));
+        $payerCountry = strtoupper(trim((string) $invoice->payer?->country));
+        $debtorCountry = $payerCountry !== '' ? $payerCountry : $country;
+        $debtor = self::address((string) $invoice->payer_name, (string) $invoice->payer_address, $debtorCountry);
+        if ($debtor !== null) {
+            $bill->setUltimateDebtor($debtor);
+        }
+        if (self::isQrIban($iban)) {
+            $bill->setPaymentReference(PaymentReference::create(PaymentReference::TYPE_QR, self::qrReference($invoice)));
+        } elseif (str_starts_with((string) $invoice->reference, 'RF')) {
+            $bill->setPaymentReference(PaymentReference::create(PaymentReference::TYPE_SCOR, (string) $invoice->reference));
+        } else {
+            $bill->setPaymentReference(PaymentReference::create(PaymentReference::TYPE_NON));
+        }
+        $bill->setAdditionalInformation(AdditionalInformation::create(trim(__('finance.invoice').' '.$invoice->number)));
+        if (! $bill->isValid()) {
+            $messages = [];
+            foreach ($bill->getViolations() as $violation) {
+                $messages[] = $violation->getPropertyPath().': '.$violation->getMessage();
+            }
+
+            return ['bill' => null, 'problems' => [(string) __('documents.problems.swiss_invalid', ['details' => implode('; ', $messages)])]];
+        }
+
+        return ['bill' => $bill, 'problems' => []];
+    }
+
+    /** The QR code (with the Swiss cross) as PNG data URI. */
+    public static function image(QrBill $bill): string
+    {
+        return $bill->getQrCode(QrCode::FILE_FORMAT_PNG)->getDataUri(QrCode::FILE_FORMAT_PNG);
+    }
+
+    /**
+     * A structured address from a name and the lines of an address: the line "8000 Zürich" (postal code and town) and the
+     * street with its number in the line before it. Null when no such lines are found.
+     */
+    public static function address(string $name, string $lines, string $country): ?StructuredAddress
+    {
+        $name = trim($name);
+        $rows = array_values(array_filter(array_map(trim(...), explode("\n", str_replace("\r", '', $lines))), fn (string $l) => $l !== ''));
+        foreach ($rows as $i => $row) {
+            if ($name === '' || preg_match('/^(?:[A-Z]{1,2}-)?(\d{4,5})\s+(.+)$/u', $row, $town) !== 1) {
+                continue;
+            }
+            $street = $i > 0 ? $rows[$i - 1] : '';
+            if ($street !== '' && preg_match('/^(.*?)\s+(\d+\s?[a-zA-Z]?(?:[\/-]\d+[a-zA-Z]?)?)$/u', $street, $parts) === 1) {
+                return StructuredAddress::createWithStreet(mb_substr($name, 0, 70), mb_substr($parts[1], 0, 70), mb_substr($parts[2], 0, 16), $town[1], mb_substr($town[2], 0, 35), $country);
+            }
+
+            return $street !== ''
+                ? StructuredAddress::createWithStreet(mb_substr($name, 0, 70), mb_substr($street, 0, 70), null, $town[1], mb_substr($town[2], 0, 35), $country)
+                : StructuredAddress::createWithoutStreet(mb_substr($name, 0, 70), $town[1], mb_substr($town[2], 0, 35), $country);
+        }
+
+        return null;
+    }
+}

@@ -218,7 +218,7 @@ class LetterResource extends Resource
     {
         return Toggle::make('mark')->label(__('letters.mark_after'))->default(true)
             ->visible(fn () => self::mayMark() && ($count === null || ! PrintJobs::inBackground($count)))
-            ->helperText(fn () => $count === null ? __('letters.jobs.mark_background', ['max' => Letters::$perPdf]) : null);
+            ->helperText(fn () => $count === null ? __('letters.jobs.mark_background', ['max' => Letters::perPdf()]) : null);
     }
 
     /** How many letters of a finished job had no address (they stay in the queue). */
@@ -239,7 +239,7 @@ class LetterResource extends Resource
     {
         $parts = Letters::parts($count, $per);
 
-        return count($parts) > 1 ? [Select::make('part')->label(__('letters.part'))->helperText(__('letters.part_hint', ['max' => $per ?? Letters::$perPdf]))
+        return count($parts) > 1 ? [Select::make('part')->label(__('letters.part'))->helperText(__('letters.part_hint', ['max' => $per ?? Letters::perPdf()]))
             ->options($parts)->default(1)->required()] : [];
     }
 

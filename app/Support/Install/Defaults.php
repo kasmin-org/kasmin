@@ -6,6 +6,7 @@ use App\Models\MembershipType;
 use App\Models\PublicForm;
 use App\Models\Role;
 use App\Support\Accounting\AccountingDefaults;
+use App\Support\Documents\DocumentTemplates;
 use App\Support\Language;
 use App\Support\People\Children;
 use App\Support\Settings;
@@ -117,6 +118,8 @@ class Defaults
         // The chart of accounts was made by the migration before the language was chosen.
         AccountingDefaults::install();
         AccountingDefaults::rename();
+        // Package 20: the standard templates of invoices and letters, in the language just chosen (the migration made them before).
+        DocumentTemplates::installStandard();
         if ($template === 'club') {
             Settings::set(Children::SETTING, '0'); // a normal setting: it can be switched on again
         }

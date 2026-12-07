@@ -95,7 +95,7 @@ class PrintJobs
     /** Whether a selection of letters goes to the background: more than fit in one PDF. */
     public static function inBackground(int $count): bool
     {
-        return $count > Letters::$perPdf;
+        return $count > Letters::perPdf();
     }
 
     /**
@@ -208,7 +208,7 @@ class PrintJobs
             $per = intdiv(Labels::$perPdf, $perSheet) * $perSheet ?: Labels::$perPdf;
             $first = max(1, $per - (min($perSheet, (int) ($options['start'] ?? 1)) - 1));
         } else {
-            $per = $first = max(1, Letters::$perPdf);
+            $per = $first = Letters::perPdf();
         }
         $bounds = [];
         for ($from = 0, $size = $first; $from < $count; $from += $size, $size = $per) {

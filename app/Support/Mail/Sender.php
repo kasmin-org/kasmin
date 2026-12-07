@@ -5,6 +5,7 @@ namespace App\Support\Mail;
 use App\Models\EventDocument;
 use App\Models\Invoice;
 use App\Models\MailAccount;
+use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\SenderProfile;
@@ -159,7 +160,9 @@ class Sender
                 if ($invoice !== null) {
                     $pdf = app(InvoicePdf::class);
                     $paid = (bool) ($attachment['paid'] ?? false);
-                    $email->attach($pdf->render($invoice, $paid), $pdf->fileName($invoice, $paid), 'application/pdf');
+                    // Package 20: the invoice of a payment reminder has the template of reminders, when one is set.
+                    $key = $mail->mail_template_id !== null ? MailTemplate::query()->whereKey($mail->mail_template_id)->value('key') : null;
+                    $email->attach($pdf->render($invoice, $paid, is_string($key) ? $key : null), $pdf->fileName($invoice, $paid), 'application/pdf');
                 }
             }
         }

@@ -31,7 +31,7 @@ class ListLetters extends ListRecords
             Action::make('print_all')->label(__('letters.print_all'))->icon('heroicon-o-printer')->visible(fn () => LetterResource::waiting()->exists())
                 // More than 40: no toggle – the PDF is made in the background and marked with the button next to its download.
                 ->modalDescription(fn () => __('letters.print_all_hint', ['count' => LetterResource::waiting()->count()])
-                    .(LetterResource::waiting()->count() > Letters::$perPdf ? ' '.__('letters.jobs.background_hint', ['max' => Letters::$perPdf]).' '.__('letters.jobs.mark_background', ['max' => Letters::$perPdf]) : ''))
+                    .(LetterResource::waiting()->count() > Letters::perPdf() ? ' '.__('letters.jobs.background_hint', ['max' => Letters::perPdf()]).' '.__('letters.jobs.mark_background', ['max' => Letters::perPdf()]) : ''))
                 ->schema(fn () => [LetterResource::markToggle(LetterResource::waiting()->count())])
                 ->action(fn (array $data) => LetterResource::download(LetterResource::waiting()->with('person', 'organisation')->get(), (bool) ($data['mark'] ?? false), $this)),
             Action::make('labels_all')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->color('gray')->visible(fn () => LetterResource::waiting()->exists())

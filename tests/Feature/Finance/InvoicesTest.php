@@ -134,7 +134,7 @@ class InvoicesTest extends TestCase
         $this->assertSame(trans('finance.discount_sibling', ['position' => 2]), $line->discount_label);
         $this->assertTrue($line->hasOwnDiscountLine());
 
-        $html = view('pdf.invoice', ['invoice' => $balance, 'paid' => false, 'qr' => null, 'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
+        $html = app(InvoicePdf::class)->html($balance);
         $this->assertStringContainsString('<tr class="discount">', $html);
         $this->assertStringContainsString(e((string) $line->discount_label), $html);
         $this->assertStringContainsString('−'.Invoice::money(2000), $html);
@@ -144,7 +144,7 @@ class InvoicesTest extends TestCase
         $old = $balance->replicate(['number', 'reference']);
         $old->save();
         $old->lines()->create(['description' => 'Balance Ben – Sibling discount (2nd child)', 'amount_cents' => 33000, 'discount_cents' => 2000, 'discount_kind' => 'sibling', 'sort' => 0]);
-        $html = view('pdf.invoice', ['invoice' => $old->fresh('lines'), 'paid' => false, 'qr' => null, 'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
+        $html = app(InvoicePdf::class)->html($old->refresh()->load('lines'));
         $this->assertStringNotContainsString('<tr class="discount">', $html);
         $this->assertStringContainsString(e(__('finance.discount')), $html);
 
@@ -152,7 +152,7 @@ class InvoicesTest extends TestCase
         $plain = $balance->replicate(['number', 'reference']);
         $plain->save();
         $plain->lines()->create(['description' => 'Balance Ann', 'amount_cents' => 35000, 'discount_cents' => 0, 'sort' => 0]);
-        $render = fn () => view('pdf.invoice', ['invoice' => $plain->fresh('lines'), 'paid' => false, 'qr' => null, 'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
+        $render = fn () => app(InvoicePdf::class)->html($plain->refresh()->load('lines'));
         $this->assertStringNotContainsString('<th class="r">'.e(__('finance.discount')).'</th>', $render());
         Settings::set('invoice_discount_lines_from', (string) ($plain->id + 1)); // as if the update came after it
         $this->assertStringContainsString('<th class="r">'.e(__('finance.discount')).'</th>', $render());

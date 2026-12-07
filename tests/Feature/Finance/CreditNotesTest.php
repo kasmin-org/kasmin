@@ -80,8 +80,7 @@ class CreditNotesTest extends TestCase
     {
         $invoice = Invoice::query()->with('lines', 'event')->findOrFail($invoice->id);
 
-        return view('pdf.invoice', ['invoice' => $invoice, 'paid' => ! $invoice->isMirroringCreditNote() && $invoice->status === 'paid', 'qr' => null,
-            'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
+        return app(InvoicePdf::class)->html($invoice);
     }
 
     /** @return list<array{0: string, 1: int, 2: int, 3: string|null}> description, amount before the discount, discount position, its text */

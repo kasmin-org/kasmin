@@ -16,6 +16,7 @@ use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
+use App\Support\Documents\SwissQr;
 use App\Support\Input\TrimInput;
 use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
@@ -419,6 +420,9 @@ class Payments
         return count($amounts) > 1 && array_sum($amounts) === $payment->amount_cents ? $amounts : null;
     }
 
+    /** Whether the IBAN of the organisation is a Swiss QR-IBAN (its payments name the QR reference). */
+    private ?bool $qrIban = null;
+
     /** @var array{0: string, 1: string, 2: string}|null the reference of the last payment looked at, as text and compact */
     private ?array $haystacks = null;
 
@@ -430,7 +434,9 @@ class Payments
             $this->haystacks = [$reference, $text, str_replace(' ', '', $text)];
         }
         [, $text, $compact] = $this->haystacks;
-        foreach (array_filter([$invoice->reference, $invoice->number]) as $value) {
+        // Package 20: a Swiss QR-bill to a QR-IBAN carries the 27-digit QR reference made from the invoice instead of the RF one.
+        $this->qrIban ??= SwissQr::isQrIban((string) Settings::get('organisation_iban'));
+        foreach (array_filter([$invoice->reference, $invoice->number, $this->qrIban ? SwissQr::qrReference($invoice) : null]) as $value) {
             $value = Str::upper(str_replace(' ', '', $value));
             // A number that is not in the reference at all (the usual case) needs no pattern; spaces are left out of both.
             if ($value === '' || ! str_contains($compact, $value)) {

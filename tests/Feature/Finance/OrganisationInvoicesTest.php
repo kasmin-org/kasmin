@@ -155,7 +155,7 @@ class OrganisationInvoicesTest extends TestCase
     /** @param  list<string>  $texts */
     private function expectsPdfWith(Invoice $invoice, array $texts): void
     {
-        $html = view('pdf.invoice', ['invoice' => $invoice->load('lines'), 'paid' => false, 'qr' => null, 'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
+        $html = app(InvoicePdf::class)->html($invoice->load('lines'));
         foreach ($texts as $text) {
             $this->assertStringContainsString($text, $html);
         }

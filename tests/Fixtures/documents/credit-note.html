@@ -1,4 +1,10 @@
-    @page { margin: 22mm 20mm 28mm 20mm; }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Credit note R4</title>
+<style>
+@page { margin: 22mm 20mm 28mm 20mm; }
     body { font-family: DejaVu Sans, sans-serif; font-size: 10pt; color: #222; }
     .org { text-align: right; font-size: 9pt; color: #555; white-space: pre-line; }
     .org strong { font-size: 13pt; color: #1da029; }
@@ -17,3 +23,39 @@
     .pay td { vertical-align: top; }
     .stamp { margin-top: 10mm; display: inline-block; border: 3px solid #1da029; color: #1da029; font-size: 20pt; font-weight: bold; padding: 4px 16px; transform: rotate(-6deg); }
     .footer { position: fixed; bottom: -18mm; left: 0; right: 0; font-size: 7.5pt; color: #777; text-align: center; white-space: pre-line; }
+</style>
+</head>
+<body>
+<div class="footer">Summer Club · Register no. 123456789
+Bank: Example Bank</div>
+<div class="org"><strong>Summer Club</strong>
+Club house
+River road 2
+1234 Hilltown
+office@example.org · https://example.org</div>
+
+<div class="address">Kim Krause
+Garden lane 4
+1234 Hilltown</div>
+
+<h1>Credit note R4</h1>
+<table class="meta">
+    <tr><td>Invoice date</td><td>1 March 2027</td></tr>
+                    <tr><td>Cancels invoice</td><td>R3 (1 March 2027)</td></tr>
+                
+    </table>
+
+<table class="lines">
+    <thead><tr><th>Description</th><th class="r">Amount</th></tr></thead>
+    <tbody>
+            <tr>
+            <td>Hike in May (Hike cancelled)</td>
+            <td class="r">-25,00 €</td>
+        </tr>
+                        <tr class="total"><td>Total</td><td class="r">-25,00 €</td></tr>
+        </tbody>
+</table>
+
+    <p>This credit note cancels the invoice stated. Amounts already paid will be refunded or offset.</p>
+</body>
+</html>

@@ -17,7 +17,6 @@ use App\Models\Person;
 use App\Models\PrintJob;
 use App\Models\Role;
 use App\Support\Audit\AuditCategories;
-use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Organisations;
 use App\Support\Finance\Reminders;
@@ -116,8 +115,7 @@ class LettersTest extends TestCase
         $this->assertEquals(['post', 'print', [['invoice_id' => $invoice->id, 'paid' => false]]], [$letter->channel, $letter->status, $letter->attachments]);
         $this->assertSame(['name' => 'Kim Krause', 'lines' => ['Garden lane 4', '1234 Hilltown']], Letters::address($letter), 'the home country is not printed');
 
-        $html = view('pdf.letters', ['letters' => [['mail' => $letter, 'address' => Letters::address($letter), 'body' => Letters::printable($letter->html), 'invoices' => [['invoice' => $invoice->load('lines'), 'paid' => false]], 'enclosures' => ['Invoice-R1.pdf']]],
-            'org' => InvoicePdf::organisation(), 'locale' => 'en', 'pdf' => app(InvoicePdf::class)])->render();
+        $html = app(Letters::class)->html(collect([$letter]));
         foreach (['Kim Krause', 'Garden lane 4', '1234 Hilltown', 'Club house, River road 2, 1234 Hilltown', 'Enclosures:', 'Membership fee 2027', $letter->subject] as $text) {
             $this->assertStringContainsString(e($text), $html);
         }

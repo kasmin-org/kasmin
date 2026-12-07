@@ -3,38 +3,61 @@
 namespace App\Support\Finance;
 
 use App\Models\Invoice;
+use App\Support\Documents\DocumentContext;
+use App\Support\Documents\DocumentRenderer;
+use App\Support\Documents\DocumentTemplates;
 use App\Support\Mail\Placeholders;
 use App\Support\Settings;
-use Barryvdh\DomPDF\Facade\Pdf;
 use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 
 /**
- * Invoice PDF (IN04) with an EPC QR code ("GiroCode", SEPA credit transfer) for open invoices in euro, and a
+ * Invoice PDF (IN04; since package 20 with the templates of App\Support\Documents) with an EPC QR code ("GiroCode", SEPA credit transfer) for open invoices in euro, and a
  * "paid" stamp for the payment confirmation (PY05).
  */
 class InvoicePdf
 {
-    public function render(Invoice $invoice, bool $paid = false): string
+    /**
+     * The PDF of an invoice with its template (package 20): that of a reminder when it goes with a payment reminder
+     * ($mailTemplate), else that of credit notes, membership fees, events or invoices (invoice settings).
+     */
+    public function render(Invoice $invoice, bool $paid = false, ?string $mailTemplate = null): string
+    {
+        return $this->inLocale($invoice, fn (string $locale) => app(DocumentRenderer::class)->one(
+            DocumentTemplates::forInvoice($invoice, $mailTemplate), DocumentContext::invoice($invoice, $paid, $locale), $this->title($invoice)));
+    }
+
+    /** The HTML the PDF is made of (tests, checks). */
+    public function html(Invoice $invoice, bool $paid = false, ?string $mailTemplate = null): string
+    {
+        return $this->inLocale($invoice, fn (string $locale) => app(DocumentRenderer::class)->html(
+            [[DocumentTemplates::forInvoice($invoice, $mailTemplate), DocumentContext::invoice($invoice, $paid, $locale)]], $this->title($invoice)));
+    }
+
+    /**
+     * @template T
+     *
+     * @param  callable(string): T  $render
+     * @return T
+     */
+    private function inLocale(Invoice $invoice, callable $render): mixed
     {
         $invoice->loadMissing('lines', 'event', 'payer');
         $locale = $invoice->payer->locale ?? app()->getLocale();
         $previous = app()->getLocale();
         app()->setLocale($locale);
         try {
-            return Pdf::loadView('pdf.invoice', [
-                'invoice' => $invoice,
-                // A credit note is not paid: it cancels its invoice (R5); those made before keep the stamp they had.
-                'paid' => ! $invoice->isMirroringCreditNote() && ($paid || $invoice->status === 'paid'),
-                'qr' => $paid ? null : $this->qr($invoice),
-                'org' => self::organisation(),
-                'locale' => $locale,
-            ])->setPaper('a4')->output();
+            return $render($locale);
         } finally {
             app()->setLocale($previous);
         }
+    }
+
+    public function title(Invoice $invoice): string
+    {
+        return ($invoice->type === 'credit_note' ? __('finance.credit_note') : __('finance.invoice')).' '.$invoice->number;
     }
 
     public function fileName(Invoice $invoice, bool $paid = false): string

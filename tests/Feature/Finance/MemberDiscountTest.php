@@ -116,7 +116,7 @@ class MemberDiscountTest extends TestCase
         $this->assertSame(['Balance – Ann Ash 32000', 'Balance – Ben Ash 32000', 'sibling discount (child no. 2) −2500', 'Member discount (10 %) −4200'], $this->positions($balance));
         $this->assertSame(32000 + 32000 - 2500 - 4200, $balance->total_cents);
 
-        $html = view('pdf.invoice', ['invoice' => $balance, 'paid' => false, 'qr' => null, 'org' => InvoicePdf::organisation(), 'locale' => 'en'])->render();
+        $html = app(InvoicePdf::class)->html($balance);
         $this->assertStringContainsString('Member discount (10 %)', $html);
         $this->assertStringContainsString('−'.Invoice::money(4200), $html);
 

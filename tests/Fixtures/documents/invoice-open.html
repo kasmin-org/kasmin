@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invoice R1</title>
+<style>
+@page { margin: 22mm 20mm 28mm 20mm; }
+    body { font-family: DejaVu Sans, sans-serif; font-size: 10pt; color: #222; }
+    .org { text-align: right; font-size: 9pt; color: #555; white-space: pre-line; }
+    .org strong { font-size: 13pt; color: #1da029; }
+    .address { margin-top: 18mm; white-space: pre-line; min-height: 30mm; }
+    h1 { font-size: 16pt; margin: 8mm 0 2mm; }
+    table.meta td { padding: 1px 10px 1px 0; }
+    table.lines { width: 100%; border-collapse: collapse; margin-top: 8mm; }
+    table.lines th { text-align: left; border-bottom: 1px solid #999; padding: 4px 2px; }
+    table.lines td { padding: 4px 2px; border-bottom: 1px solid #eee; vertical-align: top; }
+    .r { text-align: right; white-space: nowrap; }
+    .muted { color: #777; font-size: 8.5pt; }
+    tr.total td { font-weight: bold; border-top: 1px solid #222; border-bottom: none; }
+    tr.discount td { color: #555; }
+    tr.discount td:first-child { padding-left: 14px; }
+    .pay { margin-top: 10mm; }
+    .pay td { vertical-align: top; }
+    .stamp { margin-top: 10mm; display: inline-block; border: 3px solid #1da029; color: #1da029; font-size: 20pt; font-weight: bold; padding: 4px 16px; transform: rotate(-6deg); }
+    .footer { position: fixed; bottom: -18mm; left: 0; right: 0; font-size: 7.5pt; color: #777; text-align: center; white-space: pre-line; }
+</style>
+</head>
+<body>
+<div class="footer">Summer Club · Register no. 123456789
+Bank: Example Bank</div>
+<div class="org"><strong>Summer Club</strong>
+Club house
+River road 2
+1234 Hilltown
+office@example.org · https://example.org</div>
+
+<div class="address">Kim Krause
+Garden lane 4
+1234 Hilltown</div>
+
+<h1>Invoice R1</h1>
+<table class="meta">
+    <tr><td>Invoice date</td><td>1 March 2027</td></tr>
+            <tr><td>Due on</td><td>15 March 2027</td></tr>
+                        <tr><td>Event</td><td>Summer camp 2027</td></tr>
+            
+            <tr><td>Reference</td><td>RF59R1</td></tr>
+    </table>
+
+<table class="lines">
+    <thead><tr><th>Description</th><th class="r">Amount</th></tr></thead>
+    <tbody>
+            <tr>
+            <td>Summer camp 2027 – Ann Krause</td>
+            <td class="r">435,00 €</td>
+        </tr>
+                    
+            <tr class="discount">
+                <td>sibling discount (child no. 2)</td>
+                <td class="r">−25,00 €</td>
+            </tr>
+                            
+            <tr class="discount">
+                <td>member discount</td>
+                <td class="r">−10,00 €</td>
+            </tr>
+                    <tr>
+            <td>Summer camp 2027 – Ben Krause</td>
+            <td class="r">375,00 €</td>
+        </tr>
+                        <tr class="total"><td>Total</td><td class="r">775,00 €</td></tr>
+            <tr><td>Already paid</td><td class="r">−100,00 €</td></tr>
+        <tr class="total"><td>Open</td><td class="r">675,00 €</td></tr>
+        </tbody>
+</table>
+
+    <table class="pay"><tr>
+        <td>
+            <p>Please transfer 675,00 € by 15 March 2027. Please always state the reference so we can match your payment.</p>
+                            <table class="meta">
+                    <tr><td>Recipient</td><td>Summer Club</td></tr>
+                    <tr><td>IBAN</td><td>AT61 1904 3002 3457 3201</td></tr>
+                    <tr><td>BIC</td><td>BKAUATWW</td></tr>                    <tr><td>Reference</td><td><strong>RF59R1</strong></td></tr>
+                </table>
+                    </td>
+                    <td class="r" style="width: 38mm;"><img src="data:image/png;base64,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" style="width: 34mm;"><br><span class="muted">Scan with your banking app</span></td>
+            </tr></table>
+</body>
+</html>

@@ -33,6 +33,19 @@ class Account extends BaseModel
         return ['active' => 'boolean'];
     }
 
+    protected static function booted(): void
+    {
+        // Review of package 16 (5b): every membership type has an income account. A deleted account (only one without bookings
+        // can be) hands its types back to Membership fees – where their fees were booked anyway (DocumentBookings).
+        static::deleted(function (Account $account): void {
+            $fees = MembershipType::defaultRevenueAccountId();
+            if ($fees !== null && $fees !== $account->id) {
+                MembershipType::query()->where('revenue_account_id', $account->id)->get()
+                    ->each(fn (MembershipType $type) => $type->update(['revenue_account_id' => $fees]));
+            }
+        });
+    }
+
     /** Income and expense accounts: their lines need a cost centre and are closed at the end of a period. */
     public function isResult(): bool
     {

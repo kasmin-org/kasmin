@@ -204,9 +204,12 @@ the person page under *Memberships*, for several people with the bulk action *En
 above) –, best at the end of the last year paid: paid for 2026 but not for 2027, *End membership on 31.12.2026*.
 
 The **income account** is required (since package 16): a new type has *Membership fees* preselected, and an empty income account
-is not accepted – in the admin interface, by REST (422) and MCP; a type created over REST or MCP without `revenue_account` gets
-*Membership fees*. The update to package 16 sets every type without an income account (or with one that no longer exists) to
-*Membership fees*; such types were booked on *Membership fees* before as well, so the bookings do not change.
+is not accepted – in the admin interface and by REST (422); MCP leaves an empty value out, so the account stays. A type created
+over REST or MCP without `revenue_account` gets *Membership fees*. The update to package 16 sets every type without an income
+account (or with one that no longer exists) to *Membership fees*; such types were booked on *Membership fees* before as well, so
+the bookings do not change. Deleting an income account later (only one without bookings can be deleted) does the same for the
+types that used it: they get *Membership fees* again. Example: the type *Supporting member* books on the account *Supporting
+members*; that account is deleted before anything was booked on it → the type books on *Membership fees* from then on.
 
 ### The fee in the year of joining
 

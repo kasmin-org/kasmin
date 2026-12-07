@@ -211,10 +211,13 @@ Sammelaktion *Mitgliedschaft beenden zum …* der Personenliste (siehe oben) –
 2026 bezahlt, 2027 nicht, *Mitgliedschaft beenden zum 31.12.2026*.
 
 Das **Ertragskonto** ist Pflicht (seit Paket 16): Eine neue Art hat *Mitgliedsbeiträge* vorausgewählt, ein leeres Ertragskonto
-wird nicht angenommen – in der Verwaltung, über REST (422) und MCP; eine Art, die über REST oder MCP ohne `revenue_account`
-angelegt wird, bekommt *Mitgliedsbeiträge*. Das Update auf Paket 16 setzt jede Art ohne Ertragskonto (oder mit einem, das es nicht
-mehr gibt) auf *Mitgliedsbeiträge*; solche Arten wurden schon bisher auf *Mitgliedsbeiträge* gebucht, die Buchungen ändern sich
-also nicht.
+wird nicht angenommen – in der Verwaltung und über REST (422); MCP lässt einen leeren Wert weg, das Konto bleibt. Eine Art, die
+über REST oder MCP ohne `revenue_account` angelegt wird, bekommt *Mitgliedsbeiträge*. Das Update auf Paket 16 setzt jede Art ohne
+Ertragskonto (oder mit einem, das es nicht mehr gibt) auf *Mitgliedsbeiträge*; solche Arten wurden schon bisher auf
+*Mitgliedsbeiträge* gebucht, die Buchungen ändern sich also nicht. Wird später ein Ertragskonto gelöscht (das geht nur ohne
+Buchungen), gilt dasselbe für die Arten, die es verwendet haben: Sie bekommen wieder *Mitgliedsbeiträge*. Beispiel: Die Art
+*Fördermitglied* bucht auf das Konto *Fördermitglieder*; dieses wird gelöscht, bevor darauf gebucht wurde → die Art bucht ab dann
+auf *Mitgliedsbeiträge*.
 
 ### Der Beitrag im Eintrittsjahr
 

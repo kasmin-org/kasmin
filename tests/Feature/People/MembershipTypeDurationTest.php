@@ -130,6 +130,39 @@ class MembershipTypeDurationTest extends TestCase
         $this->assertSame(0, MembershipType::query()->whereNull('revenue_account_id')->count(), 'also the types of the installation');
     }
 
+    /** Review of package 16: MCP leaves empty arguments out – its description says so instead of "empty is refused". */
+    public function test_review_p16_mcp_says_that_an_empty_income_account_is_left_out(): void
+    {
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($this->admin, 'assistant', ['people:read', 'people:write'], true)['plain'];
+        $list = '';
+        $cursor = null;
+        do { // tools/list comes in pages
+            $page = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+                ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => $cursor !== null ? ['cursor' => $cursor] : (object) []])->assertOk();
+            $list .= (string) $page->getContent();
+            $cursor = $page->json('result.nextCursor');
+        } while (is_string($cursor));
+        $this->assertSame(2, substr_count($list, 'it cannot be emptied (an empty value is left out, the account stays)'), 'create and update');
+        $this->assertStringNotContainsString('empty is refused', $list);
+    }
+
+    /**
+     * Review of package 16: a deleted income account (one without bookings) hands its membership types back to Membership fees,
+     * so the required account is never missing afterwards; other types keep theirs.
+     */
+    public function test_review_p16_a_deleted_income_account_hands_its_types_back_to_membership_fees(): void
+    {
+        $gone = Account::query()->create(['name' => 'Supporting members', 'type' => 'income']);
+        $kept = Account::query()->create(['name' => 'Honorary members', 'type' => 'income']);
+        $first = MembershipType::query()->create(['name' => 'Supporter', 'pays_fee' => true, 'revenue_account_id' => $gone->id]);
+        $other = MembershipType::query()->create(['name' => 'Honorary', 'revenue_account_id' => $kept->id]);
+
+        $token = ApiToken::issue($this->admin, 'rest', ['finance:read', 'finance:write'])['plain'];
+        $this->withToken($token)->deleteJson('/api/v1/accounting/accounts/'.$gone->id)->assertOk();
+        $this->assertSame([$this->fees(), $kept->id], [$first->refresh()->revenue_account_id, $other->refresh()->revenue_account_id]);
+    }
+
     public function test_no_text_describes_the_kind_of_a_type_as_a_calendar_year_any_more(): void
     {
         foreach (['de', 'en'] as $locale) {

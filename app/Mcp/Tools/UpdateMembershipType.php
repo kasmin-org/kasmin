@@ -35,7 +35,7 @@ class UpdateMembershipType extends ApiTool
             'name' => $schema->string()->description('new name, unique among the membership types'),
             'pays_fee' => $schema->boolean()->description('membership fee: whether members of this type pay a fee (open-ended types: one per calendar year in the yearly run)'),
             'fee' => $schema->number()->description('yearly fee in the invoice currency'),
-            'revenue_account' => $schema->string()->description('income account the fees are booked on: id or exact name; required – a new type without it gets Membership fees, empty is refused'),
+            'revenue_account' => $schema->string()->description('income account the fees are booked on: id or exact name; every type has one – a new type without it gets Membership fees, and it cannot be emptied (an empty value is left out, the account stays)'),
             'cost_center' => $schema->string()->description('cost centre the fees are booked on, also as an instalment of an event: id or exact name (empty: the one of the event)'),
             'joining_fee' => $schema->number()->description('joining fee new memberships of this type owe, charged with the yearly membership fees; 0 = none'),
             'joining_fee_installments' => $schema->integer()->description('in how many yearly runs the joining fee is charged (1–20, default 1)'),

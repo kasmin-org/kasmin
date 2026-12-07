@@ -230,6 +230,11 @@ membership type with *Duration*, *Membership fee* and a required income account 
   server reachable past Cloudflare they would have raised the warning *Requests come directly instead of through Cloudflare*
   every night for an installation nobody used. The address of the server itself is also recognised mapped to IPv6
   (`::ffff:192.0.2.80`) ([hosting.md](docs/admin/hosting.md#does-the-setting-fit-the-checks)).
+- **Membership type: a deleted income account** (only one without bookings can be deleted, in the admin interface or by REST)
+  hands the types that used it back to *Membership fees* – the required account is never missing afterwards
+  ([memberships.md](docs/admin/memberships.md#membership-types-and-fees)).
+- The MCP descriptions of `revenue_account` said "empty is refused"; MCP leaves empty values out, so the account stays – the
+  descriptions now say so.
 
 ## [0.65.1] - 2026-12-06
 

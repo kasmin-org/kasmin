@@ -58,7 +58,8 @@ class SchemaSnapshotTest extends TestCase
     {
         $this->assertInstanceOf(SnapshotMigrateCommand::class, app(MigrateCommand::class));
         Schema::dropAllTables();
-        SchemaSnapshot::forget(); // the first installation below runs the migrations
+        // The first installation below runs the migrations and keeps the snapshot of the process anew; the others stay.
+        SchemaSnapshot::forget(SchemaSnapshot::key(DB::connection(), array_values(app('migrator')->paths()), []));
         $other = DB::getQueryGrammar()->wrap('other_app_items');
         DB::statement('CREATE TABLE '.$other.' (id INTEGER PRIMARY KEY)');
         DB::statement('INSERT INTO '.$other.' VALUES (7)');

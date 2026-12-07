@@ -69,10 +69,14 @@ final class SchemaSnapshot
         return isset(self::$snapshots[$key]);
     }
 
-    /** Forgets every snapshot of this process (tests of this class). */
-    public static function forget(): void
+    /** Forgets one snapshot of this process, or every one (tests of this class). */
+    public static function forget(?string $key = null): void
     {
-        self::$snapshots = [];
+        if ($key === null) {
+            self::$snapshots = [];
+        } else {
+            unset(self::$snapshots[$key]);
+        }
     }
 
     /** Reads back what the migrations built. Takes nothing when the schema has something the copy cannot repeat. */

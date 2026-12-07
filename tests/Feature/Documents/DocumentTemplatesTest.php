@@ -426,7 +426,7 @@ class DocumentTemplatesTest extends TestCase
         $qr = SwissQr::qrReference($invoice);
         $shown = substr($qr, 0, 2).' '.implode(' ', str_split(substr($qr, 2), 5));
         $this->assertSame($shown, SwissQr::paymentReference($invoice));
-        $this->assertSame($shown, DocumentContext::invoice($invoice, false, 'en')['vars']['invoice']['reference'] ?? null);
+        $this->assertSame($shown, data_get(DocumentContext::invoice($invoice, false, 'en'), 'vars.invoice.reference'));
         $template = DocumentTemplates::create('CH', 'invoice_swiss_qr');
         $html = (new DocumentRenderer)->html([[$template, DocumentContext::invoice($invoice, false, 'en')]], 'x');
         $this->assertStringContainsString(e($shown), $html);
@@ -434,7 +434,7 @@ class DocumentTemplatesTest extends TestCase
         // Another IBAN: the RF reference, as before.
         Settings::set('organisation_iban', 'CH9300762011623852957');
         $this->assertSame('RF59R1', SwissQr::paymentReference($invoice));
-        $this->assertSame('RF59R1', DocumentContext::invoice($invoice, false, 'en')['vars']['invoice']['reference'] ?? null);
+        $this->assertSame('RF59R1', data_get(DocumentContext::invoice($invoice, false, 'en'), 'vars.invoice.reference'));
     }
 
     public function test_the_standard_templates_are_made_in_the_language_of_the_installation(): void

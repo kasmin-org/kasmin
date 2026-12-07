@@ -310,7 +310,7 @@ class MembershipNonpaymentTest extends TestCase
         $this->travelTo(Carbon::parse('2027-02-10 08:00'));
         $this->assertSame(['Noah 2027-01-14'], $this->names(), 'still listed');
         $automation = Automation::query()->where('key', 'membership_nonpayment')->firstOrFail();
-        $details = (string) (app(Engine::class)->preview($automation)[0]['details'] ?? '');
+        $details = app(Engine::class)->preview($automation)[0]['details'] ?? '';
         $this->assertStringContainsString('joining fee '.$joining->number.' paid – it counts as a payment', $details);
         $this->assertStringNotContainsString('cancelled: '.$joining->number, $details);
 

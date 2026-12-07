@@ -19,6 +19,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\TextColumn;
@@ -76,7 +77,7 @@ class MembershipsRelationManager extends RelationManager
             // Follow-up N1 (165B): a membership that never came into effect ends on the day before its first day (end on non-payment);
             // editing it keeps exactly that day – nothing earlier.
             DatePicker::make('ends_on')->label(__('memberships.ends_on'))
-                ->afterOrEqual(fn (?Membership $record, $get) => $record !== null && filled($get('starts_on')) ? Carbon::parse((string) $get('starts_on'))->subDay()->toDateString() : 'starts_on')
+                ->afterOrEqual(fn (?Membership $record, Get $get) => $record !== null && is_string($starts = $get('starts_on')) && $starts !== '' ? Carbon::parse($starts)->subDay()->toDateString() : 'starts_on')
                 ->validationMessages(['after_or_equal' => fn (?Membership $record) => __($record !== null ? 'memberships.end_before_start_edit' : 'memberships.end_before_start')])
                 ->helperText(fn (?Membership $record) => $record !== null ? __('memberships.end_hint').' '.__('memberships.never_valid_hint') : __('memberships.end_hint')),
             Money::input('joining_fee_cents', __('memberships.joining_fee'))->hiddenOn('edit')->helperText(__('memberships.joining_fee_membership_hint')),

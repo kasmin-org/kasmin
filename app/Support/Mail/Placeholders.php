@@ -2,7 +2,6 @@
 
 namespace App\Support\Mail;
 
-use App\Support\Documents\SwissQr;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\FormField;
@@ -13,6 +12,7 @@ use App\Models\Membership;
 use App\Models\Organisation;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Documents\SwissQr;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\People\PersonFields;

@@ -46,7 +46,10 @@ final class AmountText
             if (str_contains($body, '.') && str_contains($body, ',')) {
                 return null;
             }
-            $groups = preg_split('/[.,]/', $body) ?: [];
+            $groups = preg_split('/[.,]/', $body);
+            if ($groups === false) {
+                return null;
+            }
             $first = (string) array_shift($groups);
             if (preg_match('/^\d{1,3}$/', $first) !== 1 || preg_match('/[1-9]/', $first) !== 1 || array_filter($groups, fn (string $g) => preg_match('/^\d{3}$/', $g) !== 1) !== []) {
                 return null;

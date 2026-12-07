@@ -4,8 +4,8 @@ namespace Tests\Feature\Finance;
 
 use App\Filament\Pages\InvoiceSettingsPage;
 use App\Filament\Resources\Events\Pages\EditEvent;
-use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
+use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Filament\Resources\MembershipTypes\Pages\ManageMembershipTypes;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Refunds\Pages\ListRefunds;
@@ -123,10 +123,10 @@ class FinanceAdminTest extends TestCase
         $invoice = $this->issued('deposit');
         Livewire::test(ViewInvoice::class, ['record' => $invoice->id])->callAction('payment', data: ['amount' => '12.345', 'paid_on' => '2027-01-15', 'method' => 'bank'])
             ->assertHasActionErrors(['amount']);
-        $this->assertSame(0, $invoice->fresh()?->paid_cents);
+        $this->assertSame(0, $invoice->refresh()->paid_cents);
         Livewire::test(ViewInvoice::class, ['record' => $invoice->id])->callAction('payment', data: ['amount' => '12.30', 'paid_on' => '2027-01-15', 'method' => 'bank'])
             ->assertHasNoActionErrors();
-        $this->assertSame(1230, $invoice->fresh()?->paid_cents);
+        $this->assertSame(1230, $invoice->refresh()->paid_cents);
     }
 
     public function test_cancelling_needs_a_reason_and_is_not_possible_through_the_status_form(): void

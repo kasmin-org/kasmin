@@ -71,7 +71,7 @@ class ViewInvoice extends ViewRecord
                 ->schema([DatePicker::make('due_on')->label(__('finance.due_on'))->required()->default(fn () => $this->invoice()->due_on)])
                 ->action(function (array $data) {
                     try {
-                        app(Invoices::class)->extendDue($this->invoice(), (string) $data['due_on']); // N1 (162B): resets the reminders
+                        app(Invoices::class)->extendDue($this->invoice(), is_string($due = $data['due_on'] ?? null) ? $due : ''); // N1 (162B): resets the reminders
                     } catch (\RuntimeException $e) {
                         Notification::make()->title($e->getMessage())->danger()->send();
                     }

@@ -121,7 +121,7 @@ class MembershipsTest extends TestCase
             ->assertHasNoTableActionErrors();
         Livewire::test(MembershipsRelationManager::class, $page)->callTableAction('edit', $never, data: ['starts_on' => '2027-02-01', 'ends_on' => '2027-01-30'])
             ->assertHasTableActionErrors(['ends_on']);
-        $this->assertSame('2027-01-31', $never->fresh()?->getAttribute('ends_on')?->toDateString());
+        $this->assertEquals(Carbon::parse('2027-01-31'), $never->refresh()->getAttribute('ends_on'));
         // A new membership still needs a last day on or after its first day.
         Livewire::test(MembershipsRelationManager::class, $page)->callTableAction('create', data: ['membership_type_id' => $this->board->id, 'starts_on' => '2027-05-01', 'ends_on' => '2027-04-30'])
             ->assertHasTableActionErrors(['ends_on']);

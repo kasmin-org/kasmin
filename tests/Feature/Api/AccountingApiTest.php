@@ -101,9 +101,11 @@ class AccountingApiTest extends TestCase
 
         // Follow-up N1 (171): without a group 422 with the groups of the type to choose from; nothing is put anywhere silently.
         $missing = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income'])->assertUnprocessable()
-            ->assertJsonValidationErrors('group')->json();
-        $this->assertSame(AccountGroup::query()->where('type', 'income')->orderBy('sort')->orderBy('id')->pluck('name')->all(), array_column($missing['groups'], 'name'));
-        $this->assertStringStartsWith('The group is missing', $missing['message']);
+            ->assertJsonValidationErrors('group');
+        $this->assertIsArray($groups = $missing->json('groups'));
+        $this->assertSame(AccountGroup::query()->where('type', 'income')->orderBy('sort')->orderBy('id')->pluck('name')->all(), array_column($groups, 'name'));
+        $this->assertIsString($message = $missing->json('message'));
+        $this->assertStringStartsWith('The group is missing', $message);
         $this->assertFalse(Account::query()->where('name', 'Camp shop')->exists());
         $shop = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income', 'group' => AccountGroup::firstOf('income')->id, 'number' => '4900', 'default_cost_center' => 'General'])
             ->assertCreated()->assertJsonPath('data.default_cost_center.name', 'General')->assertJsonPath('data.active', true)->assertJsonPath('data.deletable', true);

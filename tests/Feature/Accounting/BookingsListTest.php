@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Accounting;
 
-use App\Support\Accounting\ActivePeriod;
 use App\Filament\Pages\OpeningBalancePage;
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Filament\Support\BookingLinks;
@@ -13,6 +12,7 @@ use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\ActivePeriod;
 use App\Support\Accounting\FixedAssets;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Origins;

@@ -2,7 +2,6 @@
 
 namespace App\Support\Api;
 
-use App\Support\Documents\SwissQr;
 use App\Models\Account;
 use App\Models\Automation;
 use App\Models\AutomationRun;
@@ -19,6 +18,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Automations\Engine;
+use App\Support\Documents\SwissQr;
 use App\Support\Events\Bus;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;

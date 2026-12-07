@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * Package 16 (4b): the button "Guide" at the top right of every page of the accounting, to the matching section of the
- * documentation in the language of the installation.
+ * documentation in the language of the installation – there instead of the link "Help for this page" (146B).
  */
 class AccountingGuideTest extends TestCase
 {
@@ -63,9 +63,11 @@ class AccountingGuideTest extends TestCase
         $this->actingAs($this->administrator('admin@example.org'))->withSession(['two_factor_passed' => true]);
         foreach (['/admin/periods' => 'admin/accounting/#periods', '/admin/accounts' => 'admin/accounting/#chart-of-accounts', '/admin/settings/accounting' => 'admin/accounting/#accounting-settings',
             '/admin/invoices' => 'admin/invoices/"'] as $path => $target) {
-            $this->get($path)->assertOk()->assertSeeHtml('data-guide-button')->assertSeeHtml($target)->assertSee('Guide');
+            // 146B: the button is the only way to the documentation there – no second link "Help for this page"
+            $this->get($path)->assertOk()->assertSeeHtml('data-guide-button')->assertSeeHtml($target)->assertSee('Guide')
+                ->assertDontSeeHtml('data-help-link')->assertDontSee('Help for this page');
         }
-        $this->get('/admin/people')->assertOk()->assertDontSeeHtml('data-guide-button');
+        $this->get('/admin/people')->assertOk()->assertDontSeeHtml('data-guide-button')->assertSeeHtml('data-help-link')->assertSee('Help for this page');
     }
 
     public function test_the_guide_follows_the_language_of_the_installation(): void

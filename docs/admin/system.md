@@ -610,7 +610,8 @@ browser gets the index of the pages the person may open with the page and search
 ## Help
 
 *Help for this page* under the title of every page of the admin interface opens the matching page of this documentation, in the
-version that is installed and in the language of the interface.
+version that is installed and in the language of the interface. The pages of the area Accounting have the button **Guide** at
+the top right instead, which opens the matching section ([Accounting](accounting.md)).
 
 Every page of the navigation also explains itself: between its title and *Help for this page* stand one to three sentences on
 what the page is for, with two examples from different areas – on *Events → Event series*, for instance: “A series brings

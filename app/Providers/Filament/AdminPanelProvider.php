@@ -90,10 +90,11 @@ class AdminPanelProvider extends PanelProvider
             // 02e: the search field of the settings pages; when the open page has no match, it shows matches on the other ones.
             ->renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, fn (array $scopes) => ($page = SettingsSearch::pageOf($scopes)) !== null
                 ? view('filament.settings-search', ['entries' => SettingsSearch::forBrowser($page), 'search' => $page !== PrivacyPage::class]) : '', scopes: SettingsSearch::PAGES)
-            // 02h: under the heading what the page is for, then the link to its help.
+            // 02h: under the heading what the page is for, then the link to its help – not on the pages of the accounting,
+            // whose button "Guide" leads to the matching section (146B, December 2026: one way to the documentation there).
             ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_AFTER, fn (array $scopes) => view('filament.page-intro', [
                 'explanation' => PageExplanation::forScopes($scopes),
-                'url' => Docs::forRoute(request()->route()?->getName()),
+                'url' => AccountingGuide::forScopes($scopes) === null ? Docs::forRoute(request()->route()?->getName()) : null,
             ]))
             // Package 16 (4b): the button "Guide" at the top right of every page of the area Accounting.
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (array $scopes) => ($guide = AccountingGuide::forScopes($scopes)) !== null

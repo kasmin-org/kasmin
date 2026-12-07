@@ -632,7 +632,8 @@ der Seite und sucht darin, ohne den Server zu fragen.
 ## Hilfe
 
 *Hilfe zu dieser Seite* unter dem Titel jeder Seite der Verwaltung öffnet die passende Seite dieser Dokumentation, in der
-Version, die installiert ist, und in der Sprache der Oberfläche.
+Version, die installiert ist, und in der Sprache der Oberfläche. Die Seiten des Bereichs Buchhaltung haben stattdessen oben
+rechts den Knopf **Anleitung**, der den passenden Abschnitt öffnet ([Buchhaltung](accounting.md)).
 
 Jede Seite der Navigation erklärt sich außerdem selbst: Zwischen ihrem Titel und *Hilfe zu dieser Seite* steht in ein bis drei
 Sätzen, wozu die Seite da ist, mit zwei Beispielen aus verschiedenen Bereichen – auf *Veranstaltungen → Veranstaltungsreihen*

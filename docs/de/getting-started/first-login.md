@@ -33,7 +33,8 @@ gleich, darum kann sie nicht sagen, was schiefging.
 
 Die Leiste oben hat die Bereiche **Personen**, **Veranstaltungen**, **Kommunikation**, **Buchhaltung** und
 **Administration**; die Navigation links zeigt die Seiten des offenen Bereichs. Jede Seite hat unter ihrem Titel einen
-Link **Hilfe zu dieser Seite**, der die passende Seite dieser Dokumentation öffnet.
+Link **Hilfe zu dieser Seite**, der die passende Seite dieser Dokumentation öffnet; die Seiten des Bereichs **Buchhaltung**
+haben stattdessen oben rechts einen Knopf **Anleitung**.
 
 ## 3. Prüfen, dass Mails ankommen
 

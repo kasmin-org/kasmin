@@ -15,8 +15,9 @@ deposits, reports, the chart of accounts, cost centres, funds, periods (with the
 – has a button **Guide** at the top right. It opens the matching section of this documentation in a new tab, in the language
 of the installation (German or English), and for the version installed: *Accounting → Periods* opens
 [Periods](#periods), *Accounting → Chart of accounts* opens [Basic terms](#chart-of-accounts), *Bank and cash accounts* opens
-[Bank and cash accounts](#money-accounts). The small link *Help for this page* under the heading stays; it leads to the top of
-the page of the documentation.
+[Bank and cash accounts](#money-accounts). These pages have no link *Help for this page* under the heading (since December
+2026): one way to the documentation is enough, and the button leads straight to the section that fits, whereas the link would
+only lead to the top of the page of the documentation. All other pages of the admin interface keep the link.
 
 ## Use accounting, or only invoicing
 

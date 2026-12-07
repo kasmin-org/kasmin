@@ -15,8 +15,10 @@ Anzahlungen, Berichte, der Kontenplan, Kostenstellen, Fonds, Perioden (mit dem B
 Buchhaltungseinstellungen – hat oben rechts einen Knopf **Anleitung**. Er öffnet den passenden Abschnitt dieser Dokumentation in
 einem neuen Tab, in der Sprache der Installation (Deutsch oder Englisch) und für die installierte Version: *Buchhaltung →
 Perioden* öffnet [Perioden](#periods), *Buchhaltung → Kontenplan* öffnet [Grundbegriffe](#chart-of-accounts), *Bank- und
-Kassakonten* öffnet [Bank- und Kassakonten](#money-accounts). Der kleine Link *Hilfe zu dieser Seite* unter der Überschrift
-bleibt; er führt an den Anfang der Seite der Dokumentation.
+Kassakonten* öffnet [Bank- und Kassakonten](#money-accounts). Diese Seiten haben unter der Überschrift keinen Link *Hilfe zu
+dieser Seite* (seit Dezember 2026): Ein Weg zur Dokumentation genügt, und der Knopf führt gleich zum passenden Abschnitt,
+während der Link nur an den Anfang der Seite der Dokumentation führen würde. Alle anderen Seiten der Verwaltung behalten den
+Link.
 
 ## Buchhaltung verwenden – oder nur Rechnungen
 

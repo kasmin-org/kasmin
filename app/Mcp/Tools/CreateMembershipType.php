@@ -48,6 +48,8 @@ class CreateMembershipType extends ApiTool
             'fee_due_days' => $schema->integer()->description('days until an invoice of the membership fee is due (0–365); left out: the setting of the invoices'),
             'joining_fee_due_days' => $schema->integer()->description('days until the invoice of the joining fee is due (0–365); left out: the setting of the invoices'),
             'nonpayment_end_days' => $schema->integer()->description('package 18: the membership ends this many days after the last reminder of an unpaid invoice of its fee, always after approval (automation membership_nonpayment); 1–365, 0 or left out = off'),
+            'first_period' => $schema->string()->enum(['months', 'full'])->description('joining in the middle of a shorter period (not yearly): months = by months from the month of joining (default), full = the full first period'),
+            'fee_approval' => $schema->boolean()->description('the invoices Kasmin makes by itself (fee_run start or before) wait for the approvers (default true); false: made and sent at once'),
         ];
     }
 }

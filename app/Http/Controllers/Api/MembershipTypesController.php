@@ -49,6 +49,8 @@ class MembershipTypesController extends ApiController
     #[BodyParameter('fee_run_days', 'With fee_run before: how many days before the first day of the period (1–365).', type: 'integer')]
     #[BodyParameter('fee_due_days', 'Days until an invoice of the membership fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
     #[BodyParameter('joining_fee_due_days', 'Days until the invoice of the joining fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
+    #[BodyParameter('first_period', 'Package 17b (147C): joining in the middle of a shorter period (not yearly) pays months (by months from the month of joining, default) or full (the full first period).', type: 'string')]
+    #[BodyParameter('fee_approval', 'Package 17b (148B): the invoices Kasmin makes by itself (fee_run start or before) wait for the approvers (default true); false: they are made and sent at once.', type: 'boolean')]
     #[BodyParameter('nonpayment_end_days', 'Package 18: the membership ends this many days after the last reminder of an unpaid invoice of its fee (1–365; always after approval, automation membership_nonpayment); null or 0: off (default). Only for open-ended types with a membership fee.', type: 'integer')]
     public function store(Request $request): JsonResponse
     {
@@ -86,6 +88,8 @@ class MembershipTypesController extends ApiController
     #[BodyParameter('fee_run_days', 'With fee_run before: how many days before the first day of the period (1–365).', type: 'integer')]
     #[BodyParameter('fee_due_days', 'Days until an invoice of the membership fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
     #[BodyParameter('joining_fee_due_days', 'Days until the invoice of the joining fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
+    #[BodyParameter('first_period', 'Package 17b (147C): joining in the middle of a shorter period (not yearly) pays months (by months from the month of joining, default) or full (the full first period).', type: 'string')]
+    #[BodyParameter('fee_approval', 'Package 17b (148B): the invoices Kasmin makes by itself (fee_run start or before) wait for the approvers (default true); false: they are made and sent at once.', type: 'boolean')]
     #[BodyParameter('nonpayment_end_days', 'Package 18: the membership ends this many days after the last reminder of an unpaid invoice of its fee (1–365; always after approval, automation membership_nonpayment); null or 0: off (default). Only for open-ended types with a membership fee.', type: 'integer')]
     public function update(Request $request, string $type): JsonResponse
     {
@@ -118,6 +122,8 @@ class MembershipTypesController extends ApiController
             'fee_due_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'], 'joining_fee_due_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
             // Package 18: days after the last reminder until an unpaid fee ends the membership (null or 0 = off)
             'nonpayment_end_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
+            // Package 17b: joining in the middle of a shorter period (147C), approval of the invoices per type (148B)
+            'first_period' => ['sometimes', Rule::in(MembershipType::FIRST_PERIODS)], 'fee_approval' => ['sometimes', 'boolean'],
         ]);
         $data = $this->feeRun(is_array($data) ? $data : [], $model);
         // Review of package 17: the fee as an instalment of an event is a yearly fee – such a type stays yearly while the event runs.
@@ -182,6 +188,7 @@ class MembershipTypesController extends ApiController
             'first_year' => $t->first_year, 'first_year_from' => $t->first_year_from, 'first_year_percent' => $t->first_year_percent,
             'validity' => $t->validity, 'consent_text' => $t->consent_text, 'consent' => $t->validity === 'event' ? $t->consentText() : null,
             'fee_interval' => $t->fee_interval, 'fee_run' => $t->fee_run, 'fee_run_days' => $t->fee_run === 'before' ? $t->fee_run_days : null,
-            'fee_due_days' => $t->fee_due_days, 'joining_fee_due_days' => $t->joining_fee_due_days, 'nonpayment_end_days' => $t->nonpayment_end_days];
+            'fee_due_days' => $t->fee_due_days, 'joining_fee_due_days' => $t->joining_fee_due_days, 'nonpayment_end_days' => $t->nonpayment_end_days,
+            'first_period' => $t->first_period, 'fee_approval' => $t->fee_approval];
     }
 }

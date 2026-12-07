@@ -34,22 +34,25 @@ class MembershipInvoices implements Action
     public function execute(Automation $automation, array $item, ?Event $event): string
     {
         $key = substr($item['key'], 6);
-        // Only the group of this item is computed again (not every member for every item).
-        $payer = preg_match('/^payer:(\d+)$/', $key, $m) === 1 ? (int) $m[1] : null;
-        $group = $this->fees->pending($this->year($automation), $payer)->get($key);
-        if ($group === null) {
-            return 'skipped: already invoiced';
-        }
-        $draft = $this->fees->draft($this->year($automation), $group);
-        if ($draft === null) {
-            return 'skipped: already invoiced';
-        }
-        $invoice = $this->invoices->issue($draft);
-        if ((bool) $automation->setting('send', true)) {
-            $this->invoices->send($invoice);
+        // Only the group of this item is computed again (not every member for every item): "type:3|payer:12" (150B, one invoice
+        // per membership type), or "payer:12" of a request made before package 17b – then every type of that paying person.
+        $payer = preg_match('/(?:^|\|)payer:(\d+)$/', $key, $m) === 1 ? (int) $m[1] : null;
+        $groups = $this->fees->pending($this->year($automation), $payer);
+        $groups = str_starts_with($key, 'type:') ? $groups->only([$key]) : $groups->filter(fn ($g, string $k) => str_ends_with($k, '|'.$key));
+        $numbers = [];
+        foreach ($groups as $group) {
+            $draft = $this->fees->draft($this->year($automation), $group);
+            if ($draft === null) {
+                continue;
+            }
+            $invoice = $this->invoices->issue($draft);
+            if ((bool) $automation->setting('send', true)) {
+                $this->invoices->send($invoice);
+            }
+            $numbers[] = $invoice->number;
         }
 
-        return 'invoice '.$invoice->number;
+        return $numbers === [] ? 'skipped: already invoiced' : 'invoice '.implode(', ', $numbers);
     }
 
     private function year(Automation $automation): int

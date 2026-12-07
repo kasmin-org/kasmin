@@ -13,7 +13,9 @@ use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -80,9 +82,20 @@ class Engine
     public function preview(Automation $automation, ?Event $event = null, ?array $context = null): array
     {
         $automation->context = $context;
+        $action = $this->action($automation);
+        $plan = $action->plan($automation, $event?->loadMissing('roles', 'installments'));
+        if (! $action instanceof RemembersLeftOut || $plan === []) {
+            return $plan;
+        }
+        // 152B (package 18): what an approver left out is not proposed again.
+        $left = DB::table('automation_subjects')->where('automation_id', $automation->id)->whereIn('subject', array_map(fn (array $i) => self::LEFT_OUT.$i['key'], $plan))
+            ->pluck('subject')->all();
 
-        return $this->action($automation)->plan($automation, $event?->loadMissing('roles', 'installments'));
+        return array_values(array_filter($plan, fn (array $i) => ! in_array(self::LEFT_OUT.$i['key'], $left, true)));
     }
+
+    /** Prefix of the remembered items left out of an approval (automation_subjects). */
+    public const LEFT_OUT = 'left_out:';
 
     /**
      * Starts a run. $by: the person who pressed the button (runs directly if they may approve, after they saw the
@@ -98,9 +111,12 @@ class Engine
         if ($dedupe !== null && $automation->runs()->where('dedupe_key', $dedupe)->exists()) {
             return null;
         }
+        $action = $this->action($automation);
+        if ($by === null && $automation->mode === 'automatic' && $action instanceof ApprovalPerItem) {
+            return $this->triggerPerItem($automation, $action, $trigger, $event, $dedupe, $context);
+        }
         // One open request per automation, event and person: the scheduler waits for the decision; a manual run replaces it.
-        $open = $automation->runs()->where('status', 'pending_approval')->where('event_id', $event?->id)->where('expires_at', '>', now())->get()
-            ->filter(fn (AutomationRun $run) => ($run->context['person_id'] ?? null) === ($context['person_id'] ?? null));
+        $open = $this->openRuns($automation, $event, $context);
         if ($open->isNotEmpty()) {
             if ($by === null) {
                 return null;
@@ -111,18 +127,10 @@ class Engine
             }
         }
         $plan = $this->preview($automation, $event, $context);
-        if ($plan === []) {
+        $run = $plan !== [] ? $this->createRun($automation, $trigger, $event, $dedupe, $context, $plan, $by) : null;
+        if ($run === null) {
             return null;
         }
-        try {
-            $run = $automation->runs()->create([
-                'dedupe_key' => $dedupe, 'trigger' => $trigger, 'event_id' => $event?->id, 'context' => $context, 'plan' => $plan, 'status' => 'pending_approval',
-                'expires_at' => now()->addDays(max(1, (int) config('kasmin.approval_days', 7))),
-            ]);
-        } catch (UniqueConstraintViolationException) {
-            return null; // started at the same moment by another process
-        }
-        Audit::record('automation.run_created', $automation, null, ['run' => $run->id, 'trigger' => $trigger, 'items' => count($plan)], $by ? null : 'system');
 
         // $forceApproval: started via API/MCP without the scope approvals:decide – always a draft for humans (X05).
         if ($by !== null && ! $forceApproval && $this->mayApprove($automation, $by)) {
@@ -133,12 +141,76 @@ class Engine
         } elseif ($by === null && $automation->mode === 'automatic' && count($plan) <= $automation->max_items && ! in_array($automation->action, self::CONFIRM_ONLY, true)) {
             $this->execute($run);
         } else {
-            $this->approvals->request($run);
-            app(Webhooks::class)->emit('automation.approval_requested', Presenter::run($run->load('automation', 'event')));
-            app(Notifier::class)->event('approvals', __('automations.notify.approval_needed', ['name' => $automation->label(), 'count' => count($plan)]), url('/admin/automation-runs/'.$run->id));
+            $this->askApprovers($automation, $run);
         }
 
         return $run->refresh();
+    }
+
+    /**
+     * 148B (package 17b): the scheduler in the mode "automatic" for an action that decides per item – the items that need no
+     * approval run at once, the others wait for the approvers in a request of their own (one open request at a time, as always).
+     *
+     * @param  array<string, int>|null  $context
+     */
+    private function triggerPerItem(Automation $automation, ApprovalPerItem $action, string $trigger, ?Event $event, ?string $dedupe, ?array $context): ?AutomationRun
+    {
+        $plan = $this->preview($automation, $event, $context);
+        $confirm = array_values(array_filter($plan, fn (array $item) => $action->needsApproval($automation, $item)));
+        $auto = array_values(array_filter($plan, fn (array $item) => ! $action->needsApproval($automation, $item)));
+        if (count($auto) > $automation->max_items) {
+            [$confirm, $auto] = [$plan, []]; // the safety limit: all of it waits for an approval
+        }
+        $first = null;
+        if ($auto !== [] && ($run = $this->createRun($automation, $trigger, $event, $dedupe, $context, $auto, null)) !== null) {
+            $this->execute($run);
+            $first = $run;
+        }
+        if ($confirm !== [] && $this->openRuns($automation, $event, $context)->isEmpty()
+            && ($run = $this->createRun($automation, $trigger, $event, $dedupe !== null ? $dedupe.'|approval' : null, $context, $confirm, null)) !== null) {
+            $this->askApprovers($automation, $run);
+            $first ??= $run;
+        }
+
+        return $first?->refresh();
+    }
+
+    /**
+     * The open requests of the automation for the event and the person of the context.
+     *
+     * @param  array<string, int>|null  $context
+     * @return Collection<int, AutomationRun>
+     */
+    private function openRuns(Automation $automation, ?Event $event, ?array $context): Collection
+    {
+        return $automation->runs()->where('status', 'pending_approval')->where('event_id', $event?->id)->where('expires_at', '>', now())->get()
+            ->filter(fn (AutomationRun $run) => ($run->context['person_id'] ?? null) === ($context['person_id'] ?? null))->values();
+    }
+
+    /**
+     * @param  array<string, int>|null  $context
+     * @param  list<array{key: string, label: string, details?: string|null}>  $plan
+     */
+    private function createRun(Automation $automation, string $trigger, ?Event $event, ?string $dedupe, ?array $context, array $plan, ?Person $by): ?AutomationRun
+    {
+        try {
+            $run = $automation->runs()->create([
+                'dedupe_key' => $dedupe, 'trigger' => $trigger, 'event_id' => $event?->id, 'context' => $context, 'plan' => $plan, 'status' => 'pending_approval',
+                'expires_at' => now()->addDays(max(1, (int) config('kasmin.approval_days', 7))),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            return null; // started at the same moment by another process
+        }
+        Audit::record('automation.run_created', $automation, null, ['run' => $run->id, 'trigger' => $trigger, 'items' => count($plan)], $by ? null : 'system');
+
+        return $run;
+    }
+
+    private function askApprovers(Automation $automation, AutomationRun $run): void
+    {
+        $this->approvals->request($run);
+        app(Webhooks::class)->emit('automation.approval_requested', Presenter::run($run->load('automation', 'event')));
+        app(Notifier::class)->event('approvals', __('automations.notify.approval_needed', ['name' => $automation->label(), 'count' => count($run->plan)]), url('/admin/automation-runs/'.$run->id));
     }
 
     public function mayApprove(Automation $automation, Person $person): bool
@@ -193,6 +265,12 @@ class Engine
         $run->tokens()->whereNull('used_at')->update(['used_at' => now()]);
         Audit::record($approve ? 'automation.approved' : 'automation.denied', $run->automation, null, ['run' => $run->id, 'excluded' => count($run->excluded ?? []), 'comment' => $run->comment], null, $person->id);
         $this->approvals->informOthers($run, $person);
+        if ($approve && $run->excluded !== null && $run->automation !== null && $this->action($run->automation) instanceof RemembersLeftOut) {
+            // 152B (package 18): what was left out is not proposed again.
+            foreach ($run->excluded as $key) {
+                app(Subjects::class)->touch($run->automation, Str::limit(self::LEFT_OUT.$key, 120, ''));
+            }
+        }
         if ($approve) {
             $this->execute($run);
         }

@@ -168,15 +168,17 @@ class FinanceController extends ApiController
 
     /**
      * Cancels an issued invoice with a credit note; the reason is required and printed on the credit note. Payments
-     * of the invoice become a credit of its payer with a refund proposal. The answer is the credit note.
+     * of the invoice become a credit of its payer with a refund proposal. The answer is the credit note. Package 18 (152B): an
+     * invoice of membership fees can waive the fee with `waive` true – its periods count as paid and are not invoiced again;
+     * without it they are owed again and invoiced again. `waive` on another invoice answers 422.
      */
     public function cancel(Request $request, int $invoice): JsonResponse
     {
         $this->scope('finance:write');
         $model = Invoice::query()->findOrFail($invoice);
-        $data = $request->validate(['reason' => ['required', 'string', 'max:120']]);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:120'], 'waive' => ['sometimes', 'boolean']]);
         try {
-            $credit = app(Invoices::class)->cancel($model, $data['reason']);
+            $credit = app(Invoices::class)->cancel($model, $data['reason'], waive: $request->boolean('waive'));
         } catch (QueryException $e) {
             throw $e; // a failure of the database is not a refusal, and its message is not for the client
         } catch (RuntimeException $e) {

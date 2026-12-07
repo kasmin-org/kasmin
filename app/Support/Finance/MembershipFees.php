@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Membership fees (PR04) of the open-ended types (types for the duration of an event never, V3), one invoice per paying person
- * (P38: a child's legal guardian, else the member) and period. A fee that was already invoiced as the deposit of an event of the
+ * (P38: a child's legal guardian, else the member), membership type (150B, package 17b: each with the payment term of its type)
+ * and period. A fee that was already invoiced as the deposit of an event of the
  * same year is not invoiced again. In the year of joining the yearly fee follows the rule of the membership type; the later
  * instalments of a joining fee are lines of their own (V18, FirstYearFees).
  *
@@ -33,7 +34,7 @@ use Illuminate\Support\Facades\DB;
 class MembershipFees
 {
     /**
-     * What is owed in the year $year by the types with a yearly fee, grouped by the paying person ("payer:12"). With $payer
+     * What is owed in the year $year by the types with a yearly fee, grouped by the membership type and the paying person ("type:3|payer:12", 150B). With $payer
      * only the group of this paying person (the person and the children it may pay for): a run checks each of its items again
      * without computing every member again (N6).
      *
@@ -50,7 +51,7 @@ class MembershipFees
 
     /**
      * Package 17: what the types that invoice by themselves owe now – every period whose day of invoicing has come (duePeriods()),
-     * grouped by period and paying person ("2027-03|payer:12"). With $payer and $only (a period key) the one group again.
+     * grouped by period, membership type and paying person ("2027-03|type:3|payer:12"). With $payer and $only (a period key) the one group again.
      *
      * @return Collection<string, Collection<int, Membership>>
      */
@@ -61,8 +62,13 @@ class MembershipFees
         $groups = [];
         $types = MembershipType::query()->where('validity', 'year')->where('fee_run', '!=', 'manual')->orderBy('sort')->orderBy('id')->get();
         foreach ($types as $type) {
-            foreach ($only !== null ? self::approvedPeriod($type, $only, $today) : self::duePeriods($type, $today) as $period) {
-                $memberships = $this->running($period, $payer)->where('membership_type_id', $type->id)->get()
+            $periods = $only !== null ? self::approvedPeriod($type, $only, $today) : self::duePeriods($type, $today);
+            // 153B (package 18): in January also the last period of the previous year – only for memberships added in the last 31
+            // days (joined in December, entered in January), so that a type switched to invoicing by itself never invoices back.
+            $late = $only === null ? self::lastPeriodOfLastYear($type, $today) : null;
+            foreach ($late !== null ? [...$periods, $late] : $periods as $period) {
+                $memberships = $this->running($period, $payer)->where('membership_type_id', $type->id)
+                    ->when($period === $late, fn ($q) => $q->where('created_at', '>=', LocalTime::now()->subDays(31)->utc()))->get()
                     ->filter(fn (Membership $m) => $this->lines($m, $period) !== []);
                 foreach ($this->byPayer($memberships, $period->key().'|') as $key => $group) {
                     $groups[$key] = isset($groups[$key]) ? $groups[$key]->merge($group)->values() : $group;
@@ -96,6 +102,21 @@ class MembershipFees
         }
 
         return $due;
+    }
+
+    /**
+     * 153B (package 18): in January, the last period of the previous calendar year of a type that invoices by itself, once its day
+     * has come; null in the other months.
+     */
+    private static function lastPeriodOfLastYear(MembershipType $type, Carbon $today): ?FeePeriod
+    {
+        if ($today->month !== 1 || $type->fee_run === 'manual' || ! isset(FeePeriod::INTERVALS[$type->fee_interval])) {
+            return null;
+        }
+        $period = FeePeriod::containing($type->fee_interval, $today->copy()->subYear()->endOfYear());
+        $day = $period->runDay($type);
+
+        return $day !== null && $day->lte($today) ? $period : null;
     }
 
     /**
@@ -215,7 +236,8 @@ class MembershipFees
     /**
      * The fee of the period: the fee of the type for its months that are not covered yet (coveredMonths()) – for the yearly
      * interval in the year of joining by the rule of the type (FirstYearFees), for a shorter one by months from the month of
-     * joining (joining on 15 May in a quarter April–June: 2 of 3 months). Null when nothing is owed.
+     * joining (joining on 15 May in a quarter April–June: 2 of 3 months) or, chosen per type, the full first period (147C). Null
+     * when nothing is owed.
      *
      * @return array{amount: int, description: string}|null
      */
@@ -245,7 +267,10 @@ class MembershipFees
             return ['amount' => $first['amount'], 'description' => (string) ($first['share'] === null ? trans('finance.membership_line', ['year' => $period->year(), 'name' => $name], $locale)
                 : trans('memberships.line_fee_part', ['year' => $period->year(), 'name' => $name, 'share' => $first['share']], $locale))];
         }
-        $months = array_values(array_diff($period->monthKeys($startsOn->gt($period->start) ? $startsOn : null), $covered));
+        // 147C (package 17b): joining in the middle of the period pays by months from the month of joining, or – chosen per type –
+        // the full first period; months another fee covers are never paid twice.
+        $byMonths = $type->first_period !== 'full';
+        $months = array_values(array_diff($period->monthKeys($byMonths && $startsOn->gt($period->start) ? $startsOn : null), $covered));
         if ($months === []) {
             return null;
         }
@@ -276,7 +301,7 @@ class MembershipFees
         $all = $period->monthKeys();
         $covered = [];
         $lines = InvoiceLine::query()->where('person_id', $membership->person_id)->whereNull('kind')->whereNotNull('membership_type_id')
-            ->whereHas('invoice', fn ($q) => $q->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']))
+            ->whereHas('invoice', fn ($q) => self::valid($q))
             ->where(fn ($q) => $q->where(fn ($q) => $q->whereNotNull('period_starts_on')->whereDate('period_starts_on', '<=', $period->end->toDateString())
                 ->whereDate('period_ends_on', '>=', $period->start->toDateString()))
                 ->orWhere(fn ($q) => $q->whereNull('period_starts_on')->whereBetween('period', [$period->start->year, $period->end->year])))
@@ -315,7 +340,7 @@ class MembershipFees
         return InvoiceLine::query()->where('person_id', $person)->where('membership_type_id', $type)
             ->when($fromYear === null, fn ($q) => $q->where('period', $year), fn ($q) => $q->where('period', '>=', $fromYear))
             ->when($kind === null, fn ($q) => $q->whereNull('kind'), fn ($q) => $q->where('kind', $kind))
-            ->whereHas('invoice', fn ($q) => $q->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']))->count();
+            ->whereHas('invoice', fn ($q) => self::valid($q))->count();
     }
 
     /**
@@ -344,7 +369,7 @@ class MembershipFees
     {
         $groups = [];
         foreach ($memberships as $m) {
-            $groups[$prefix.'payer:'.($m->person !== null ? $this->payer($m->person)->id : 'p'.$m->person_id)][] = $m;
+            $groups[$prefix.'type:'.$m->membership_type_id.'|payer:'.($m->person !== null ? $this->payer($m->person)->id : 'p'.$m->person_id)][] = $m;
         }
 
         return collect($groups)->mapWithKeys(fn (array $g, int|string $key) => [(string) $key => collect($g)]);
@@ -390,6 +415,18 @@ class MembershipFees
 
             return $invoice;
         });
+    }
+
+    /**
+     * Invoices that count as invoiced: valid ones, and – 152B (package 18) – cancelled ones whose fee was waived (the period counts
+     * as paid, it is not invoiced again).
+     *
+     * @param  Builder<Invoice>  $query
+     * @return Builder<Invoice>
+     */
+    private static function valid(Builder $query): Builder
+    {
+        return $query->where('type', 'invoice')->where(fn ($q) => $q->whereNotIn('status', ['cancelled', 'corrected'])->orWhere('fee_waived', true));
     }
 
     /** A day of a membership (a date or its text), or null. */

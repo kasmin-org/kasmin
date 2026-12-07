@@ -51,8 +51,8 @@ return [
     'fee_run' => 'Rechnungen erstellen', 'fee_runs' => ['manual' => 'von Hand für ein gewähltes Jahr', 'start' => 'automatisch am 1. des Zeitraums', 'before' => 'automatisch einige Tage vorher'],
     'fee_run_hints' => [
         'manual' => 'Sie starten die Automatisierung „Mitgliedsbeiträge“ für ein Jahr, z. B. im Jänner oder im Herbst als Vorauszahlung für das nächste Jahr.',
-        'start' => 'Kasmin erstellt die Rechnungen eines Zeitraums an seinem ersten Tag selbst (Automatisierung „Mitgliedsbeiträge je Zeitraum“, auf Wunsch mit Freigabe wie bei den Zahlungserinnerungen).',
-        'before' => 'Kasmin erstellt die Rechnungen eines Zeitraums so viele Tage vor seinem ersten Tag selbst (Automatisierung „Mitgliedsbeiträge je Zeitraum“, auf Wunsch mit Freigabe). Verrechnet wird immer der Zeitraum, nicht der Tag des Laufs.',
+        'start' => 'Kasmin erstellt die Rechnungen eines Zeitraums an seinem ersten Tag selbst (Automatisierung „Mitgliedsbeiträge je Zeitraum“; mit Freigabe wie bei den Zahlungserinnerungen, solange „Rechnungen vor dem Versand freigeben“ ein ist).',
+        'before' => 'Kasmin erstellt die Rechnungen eines Zeitraums so viele Tage vor seinem ersten Tag selbst (Automatisierung „Mitgliedsbeiträge je Zeitraum“; mit Freigabe, solange „Rechnungen vor dem Versand freigeben“ ein ist). Verrechnet wird immer der Zeitraum, nicht der Tag des Laufs.',
     ],
     'fee_run_short' => ['manual' => 'von Hand', 'start' => 'am 1. des Zeitraums', 'before' => ':days Tage vorher'],
     'fee_run_days' => 'Tage vor Beginn des Zeitraums', 'fee_due_days' => 'Zahlungsziel Mitgliedsbeitrag', 'joining_fee_due_days' => 'Zahlungsziel Beitrittsgebühr',
@@ -85,4 +85,12 @@ return [
         'summary_line' => ':name (:type) zum :date, storniert: :numbers',
         'summary' => '{1} 1 Mitgliedschaft wegen Nichtzahlung beendet: :list|[2,*] :count Mitgliedschaften wegen Nichtzahlung beendet: :list',
     ],
+    // Package 17b.
+    'first_period' => 'Eintritt mitten im Zeitraum', 'first_periods' => ['months' => 'anteilig nach Monaten', 'full' => 'voller erster Zeitraum'],
+    'first_period_hints' => [
+        'months' => 'Es zählen die Monate ab dem Eintrittsmonat, dieser ganz. Beispiel vierteljährlich 30,00, Eintritt am 15. Mai: Mai und Juni = 2 von 3 Monaten = 20,00.',
+        'full' => 'Der erste Zeitraum wird voll verrechnet, egal an welchem Tag der Eintritt ist. Beispiel vierteljährlich 30,00, Eintritt am 15. Mai: 30,00 für das 2. Quartal.',
+    ],
+    'fee_approval' => 'Rechnungen vor dem Versand freigeben',
+    'fee_approval_hint' => 'Ein: Die Rechnungen, die Kasmin selbst erstellt, warten auf die Freigebenden (wie die Zahlungserinnerungen). Aus: Sie werden sofort erstellt und versendet.',
 ];

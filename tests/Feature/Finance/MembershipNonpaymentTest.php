@@ -3,6 +3,7 @@
 namespace Tests\Feature\Finance;
 
 use App\Filament\Resources\Automations\Pages\EditAutomation;
+use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Filament\Resources\MembershipTypes\Pages\ManageMembershipTypes;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
@@ -524,5 +525,91 @@ class MembershipNonpaymentTest extends TestCase
         $this->travelTo(Carbon::parse('2027-06-01 10:00'));
         app(Engine::class)->tick();
         $this->assertSame(0, AutomationRun::query()->whereHas('automation', fn ($q) => $q->where('key', 'membership_nonpayment'))->count(), 'nothing ends after the update');
+    }
+
+    /** 152B: a membership left out of the list is not proposed again day after day – until something changes. */
+    public function test_a_membership_left_out_is_not_proposed_again(): void
+    {
+        $type = $this->type('Member');
+        $kim = $this->member('Kim', $type, '2025-03-01');
+        $lou = $this->member('Lou', $type, '2025-03-01');
+        $this->yearRun(2027);
+        $this->remind($this->invoiceOf($kim, 'membership-2027'));
+        $this->remind($this->invoiceOf($lou, 'membership-2027'));
+        $this->travelTo(Carbon::parse('2027-02-23 10:00'));
+        $engine = app(Engine::class);
+        $engine->tick();
+        $run = AutomationRun::query()->whereHas('automation', fn ($q) => $q->where('key', 'membership_nonpayment'))->sole();
+        $engine->decide($run, $this->board(), true, ['membership:'.$lou->id.':2026-12-31']);
+        $this->assertNull($this->endsOn($lou));
+        $this->travelTo(Carbon::parse('2027-02-24 10:00'));
+        $engine->tick();
+        $this->assertSame(1, AutomationRun::query()->whereHas('automation', fn ($q) => $q->where('key', 'membership_nonpayment'))->count(), 'Lou is not proposed again');
+        $this->assertSame(['Lou 2026-12-31'], $this->names(), 'the service still knows it; only the automation leaves it out');
+    }
+
+    /** 152B: cancelling an invoice of membership fees invoices the fee again – or waives it, and the period counts as paid. */
+    public function test_cancelling_a_fee_invoice_invoices_it_again_or_waives_it(): void
+    {
+        $type = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'start', 'fee_cents' => 1000, 'fee_approval' => false]);
+        $mia = $this->member('Mia', $type, '2027-01-01');
+        $ned = $this->member('Ned', $type, '2027-01-01');
+        $this->travelTo(Carbon::parse('2027-01-01 07:00'));
+        $fees = app(MembershipFees::class);
+        foreach ($fees->pendingPeriods() as $key => $group) {
+            app(Invoices::class)->issue($fees->draft(FeePeriod::fromKey(explode('|', $key)[0]) ?? throw new RuntimeException('period'), $group) ?? throw new RuntimeException('owed'));
+        }
+        app(Invoices::class)->cancel($this->invoiceOf($mia, 'membership-2027-01'), 'wrong amount');
+        app(Invoices::class)->cancel($this->invoiceOf($ned, 'membership-2027-01'), 'hardship', waive: true);
+        $this->assertSame(['Mia'], $this->firstNames($fees->pendingPeriods()), 'Mia is invoiced again, the January of Ned is waived');
+        $this->assertTrue($this->invoiceOf($ned, 'membership-2027-01')->fee_waived);
+
+        // REST and MCP: waive only an invoice of membership fees.
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $user = self::loginAddress($admin->id, 'admin@example.org');
+        $token = ApiToken::issue($user, 'rest', ['finance:read', 'finance:write'])['plain'];
+        $single = app(Invoices::class)->issue(app(Invoices::class)->single($mia->person ?? throw new RuntimeException('person'), [['description' => 'Book', 'amount_cents' => 500]]));
+        $this->withToken($token)->postJson('/api/v1/invoices/'.$single->id.'/cancel', ['reason' => 'x', 'waive' => true])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/v1/invoices/'.$this->invoiceOf($mia, 'membership-2027-01')->id.'/cancel', ['reason' => 'x'])->assertUnprocessable();
+        $this->travelTo(Carbon::parse('2027-02-01 07:00'));
+        app(Engine::class)->tick();
+        $february = $this->invoiceOf($mia, 'membership-2027-02');
+        $this->withToken($token)->postJson('/api/v1/invoices/'.$february->id.'/cancel', ['reason' => 'moves away', 'waive' => true])->assertCreated()->assertJsonPath('cancelled.fee_waived', true);
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($user, 'assistant', ['finance:read', 'finance:write'], true)['plain'];
+        $this->travelTo(Carbon::parse('2027-03-01 07:00'));
+        app(Engine::class)->tick();
+        $march = $this->invoiceOf($ned, 'membership-2027-03');
+        $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'cancel_invoice', 'arguments' => ['id' => $march->id, 'reason' => 'waived', 'waive' => true]]])->assertOk();
+        $this->assertFalse((bool) $answer->json('result.isError'));
+        $this->assertTrue($march->refresh()->fee_waived);
+        // In the admin interface: the choice only for invoices of membership fees.
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ViewInvoice::class, ['record' => $single->id])->mountAction('cancel')->assertFormFieldHidden('fee');
+        $miaMarch = $this->invoiceOf($mia, 'membership-2027-03');
+        Livewire::test(ViewInvoice::class, ['record' => $miaMarch->id])->mountAction('cancel')->assertFormFieldVisible('fee')
+            ->fillForm(['reason' => 'in the interface', 'fee' => 'waive'])->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame(['cancelled', true], [$miaMarch->refresh()->status, $miaMarch->fee_waived]);
+        $this->assertSame([], $this->firstNames($fees->pendingPeriods()), 'January of Mia invoiced again; the waived months are done');
+    }
+
+    /** 153B: in January the last period of the previous year, for memberships added in the last 31 days only. */
+    public function test_in_january_the_last_period_of_last_year_for_new_memberships(): void
+    {
+        $type = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'start', 'fee_cents' => 1000]);
+        $this->travelTo(Carbon::parse('2027-11-20 10:00'));
+        $old = $this->member('Old', $type, '2027-12-01'); // added in November, its December was due on 1 December
+        $this->travelTo(Carbon::parse('2028-01-05 07:00'));
+        $new = $this->member('New', $type, '2027-12-20'); // joined in December, entered in January
+        $fees = app(MembershipFees::class);
+        $keys = $fees->pendingPeriods()->keys()->all();
+        $this->assertContains('2027-12|type:'.$type->id.'|payer:'.$new->person_id, $keys);
+        $this->assertNotContains('2027-12|type:'.$type->id.'|payer:'.$old->person_id, $keys, 'added more than 31 days ago: left to a human');
+        $this->assertContains('2028-01|type:'.$type->id.'|payer:'.$old->person_id, $keys);
+        $this->travelTo(Carbon::parse('2028-02-01 07:00'));
+        $this->assertNotContains('2027-12|type:'.$type->id.'|payer:'.$new->person_id, $fees->pendingPeriods()->keys()->all(), 'only in January');
     }
 }

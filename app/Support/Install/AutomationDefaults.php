@@ -84,11 +84,12 @@ class AutomationDefaults
                 'description' => ['de' => 'Erstellt und versendet die Rechnungen für den Mitgliedsbeitrag des Jahres pro zahlender Person.', 'en' => 'Creates and sends the invoices for the membership fee of the year per paying person.'],
                 'action' => 'membership_invoices', 'config' => ['send' => true], 'trigger' => 'manual', 'mode' => 'confirm',
             ],
-            // Package 17: the periods of the types that invoice by themselves, after approval – like the payment reminders.
+            // Package 17: the periods of the types that invoice by themselves; 148B (package 17b): whether they wait for an approval
+            // is a switch of each type – the automation runs "automatic" and asks the approvers for those types.
             'membership_period_invoices' => [
                 'name' => ['de' => 'Mitgliedsbeiträge je Zeitraum', 'en' => 'Membership fees per period'],
-                'description' => ['de' => 'Erstellt und versendet die Rechnungen der Mitgliedsarten, deren Rechnungen Kasmin selbst erstellt (monatlich, vierteljährlich, halbjährlich oder jährlich – am 1. des Zeitraums oder einige Tage vorher), nach Freigabe.', 'en' => 'Creates and sends the invoices of the membership types whose invoices Kasmin makes by itself (monthly, quarterly, half-yearly or yearly – on the first day of the period or some days before), after approval.'],
-                'action' => 'membership_period_invoices', 'config' => ['send' => true], 'trigger' => 'daily', 'trigger_config' => ['time' => '06:30'], 'mode' => 'confirm', 'active' => true,
+                'description' => ['de' => 'Erstellt und versendet die Rechnungen der Mitgliedsarten, deren Rechnungen Kasmin selbst erstellt (monatlich, vierteljährlich, halbjährlich oder jährlich – am 1. des Zeitraums oder einige Tage vorher); nach Freigabe, wo die Mitgliedsart das verlangt.', 'en' => 'Creates and sends the invoices of the membership types whose invoices Kasmin makes by itself (monthly, quarterly, half-yearly or yearly – on the first day of the period or some days before); after approval where the membership type asks for it.'],
+                'action' => 'membership_period_invoices', 'config' => ['send' => true], 'trigger' => 'daily', 'trigger_config' => ['time' => '06:30'], 'mode' => 'automatic', 'active' => true,
             ],
             // Package 17: the joining fee at once with the new membership (also after the confirmation of an application).
             'joining_fee_invoices' => [

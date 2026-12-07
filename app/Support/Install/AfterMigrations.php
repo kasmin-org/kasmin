@@ -24,20 +24,34 @@ class AfterMigrations
         }
     }
 
+    /** @var list<string> */
+    private static array $switchedOff = [];
+
     /** Single automations for every installation, also without defaults. */
     public static function automations(string ...$keys): void
     {
         array_push(self::$automations, ...array_values($keys));
     }
 
+    /**
+     * Single automations that an existing installation gets switched off, whatever the standard says (package 17b, 151B: a new
+     * installation gets them as the standard says).
+     */
+    public static function switchedOff(string ...$keys): void
+    {
+        array_push(self::$automations, ...array_values($keys));
+        array_push(self::$switchedOff, ...array_values($keys));
+    }
+
     public static function run(): void
     {
-        [$requested, $automations] = [array_keys(self::$requested), self::$automations];
-        [self::$requested, self::$automations] = [[], []];
+        [$requested, $automations, $off] = [array_keys(self::$requested), self::$automations, self::$switchedOff];
+        [self::$requested, self::$automations, self::$switchedOff] = [[], [], []];
         // Before anything is created here: what was chosen at the installation.
         $locale = Defaults::wanted();
         foreach ($automations as $key) {
-            Automation::query()->firstOrCreate(['key' => $key], AutomationDefaults::definitions()[$key] + ['is_standard' => true, 'active' => false]);
+            $definition = AutomationDefaults::definitions()[$key];
+            Automation::query()->firstOrCreate(['key' => $key], (in_array($key, $off, true) ? ['active' => false] : []) + $definition + ['is_standard' => true, 'active' => false]);
         }
         // Only where the standard content was chosen at the installation.
         foreach ($locale === null ? [] : $requested as $class) {

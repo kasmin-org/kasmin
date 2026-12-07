@@ -51,8 +51,8 @@ return [
     'fee_run' => 'Make the invoices', 'fee_runs' => ['manual' => 'by hand for a chosen year', 'start' => 'by itself on the first day of the period', 'before' => 'by itself some days before'],
     'fee_run_hints' => [
         'manual' => 'You start the automation “Membership fees” for a year, e.g. in January or in autumn as a prepayment of the next year.',
-        'start' => 'Kasmin makes the invoices of a period on its first day by itself (automation “Membership fees per period”, with an approval if you want, as with the payment reminders).',
-        'before' => 'Kasmin makes the invoices of a period this many days before its first day by itself (automation “Membership fees per period”, with an approval if you want). It always invoices the period, not the day of the run.',
+        'start' => 'Kasmin makes the invoices of a period on its first day by itself (automation “Membership fees per period”; with an approval as for the payment reminders while “Approve the invoices before they are sent” is on).',
+        'before' => 'Kasmin makes the invoices of a period this many days before its first day by itself (automation “Membership fees per period”; with an approval while “Approve the invoices before they are sent” is on). It always invoices the period, not the day of the run.',
     ],
     'fee_run_short' => ['manual' => 'by hand', 'start' => 'on the first day of the period', 'before' => ':days days before'],
     'fee_run_days' => 'Days before the period begins', 'fee_due_days' => 'Payment term of the membership fee', 'joining_fee_due_days' => 'Payment term of the joining fee',
@@ -85,4 +85,12 @@ return [
         'summary_line' => ':name (:type) on :date, cancelled: :numbers',
         'summary' => '{1} 1 membership ended on non-payment: :list|[2,*] :count memberships ended on non-payment: :list',
     ],
+    // Package 17b.
+    'first_period' => 'Joining in the middle of a period', 'first_periods' => ['months' => 'by months', 'full' => 'full first period'],
+    'first_period_hints' => [
+        'months' => 'The months from the month of joining count, that month in full. Example quarterly 30.00, joining on 15 May: May and June = 2 of 3 months = 20.00.',
+        'full' => 'The first period is charged in full, whatever the day of joining. Example quarterly 30.00, joining on 15 May: 30.00 for quarter 2.',
+    ],
+    'fee_approval' => 'Approve the invoices before they are sent',
+    'fee_approval_hint' => 'On: the invoices Kasmin makes by itself wait for the approvers (like the payment reminders). Off: they are made and sent at once.',
 ];

@@ -128,6 +128,8 @@ class Presenter
             'payer' => $i->payer_name, 'event' => $i->event?->public_id, 'installment' => $i->installment_id, 'installment_name' => $i->installmentName(),
             // An invoice to an organisation of the address book (V11): its id, and its VAT number as on the invoice.
             'organisation' => $i->organisation_id, 'payer_vat_id' => $i->payer_vat_id,
+            // 152B (package 18): a cancelled invoice of membership fees whose fee was waived (its periods count as paid).
+            'fee_waived' => $i->fee_waived,
         ];
         if ($details) {
             // What a line of a single invoice is booked on (R20); null for lines booked by the rules of events and membership fees.

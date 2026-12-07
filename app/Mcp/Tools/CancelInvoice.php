@@ -31,6 +31,7 @@ class CancelInvoice extends ApiTool
         return [
             'id' => $schema->integer()->description('invoice id')->required(),
             'reason' => $schema->string()->description('reason, printed on the credit note (up to 120 characters)')->required(),
+            'waive' => $schema->boolean()->description('only for an invoice of membership fees: true waives the fee (its periods count as paid and are never invoiced again); left out or false: the fee is owed again and invoiced again'),
         ];
     }
 }

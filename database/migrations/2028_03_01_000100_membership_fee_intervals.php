@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Schema;
  * Existing types stay as they were: yearly, invoiced by hand, due after the days of the invoice settings (null). The joining fee
  * has its own switch now and no longer needs the membership fee: a type without membership fee had no joining fee charged before,
  * so a joining fee left over in such a type is set to 0 – and in its memberships (or no further instalment where some were
- * invoiced while the type still had a membership fee). Existing invoice lines keep their year (no days: the whole year).
+ * invoiced while the type still had a membership fee). Existing invoice lines keep their year (no days: the whole year). The
+ * automation "Joining fee invoice" comes switched off on an existing installation, switched on on a new one (151B).
  * A second run finds everything in place.
  */
 return new class extends Migration
@@ -55,6 +56,10 @@ return new class extends Migration
                 $table->date('deferred_until')->nullable();
             });
         }
-        AfterMigrations::automations('membership_period_invoices', 'joining_fee_invoices');
+        AfterMigrations::automations('membership_period_invoices');
+        // 151B (package 17b): an existing installation – it has people already – gets "Joining fee invoice" switched off, so that
+        // the update changes nothing by itself; a new installation (no people yet while it migrates) gets it switched on.
+        $existing = Schema::hasTable('people') && DB::table('people')->exists();
+        $existing ? AfterMigrations::switchedOff('joining_fee_invoices') : AfterMigrations::automations('joining_fee_invoices');
     }
 };

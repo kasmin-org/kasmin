@@ -187,7 +187,8 @@ class MembershipFeeIntervalsTest extends TestCase
         $monthly = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'start', 'fee_cents' => 1200]);
         $this->member('Gus', $monthly, '2027-02-01');
         $automation = Automation::query()->where('key', 'membership_period_invoices')->firstOrFail();
-        $this->assertSame(['membership_period_invoices', 'daily', 'confirm', true], [$automation->action, $automation->trigger, $automation->mode, $automation->active]);
+        // 148B (package 17b): the automation runs "automatic", the switch of the type asks for the approval (on by default).
+        $this->assertSame(['membership_period_invoices', 'daily', 'automatic', true, true], [$automation->action, $automation->trigger, $automation->mode, $automation->active, $monthly->fresh()?->fee_approval]);
         $board = $this->board();
 
         $engine = app(Engine::class);
@@ -195,7 +196,7 @@ class MembershipFeeIntervalsTest extends TestCase
         $engine->tick();
         $run = AutomationRun::query()->where('automation_id', $automation->id)->sole();
         $this->assertSame('pending_approval', $run->status);
-        $this->assertSame([['key' => 'group:2027-02|payer:'.Membership::query()->sole()->person_id, 'label' => 'Gus Example', 'details' => 'Membership fee February 2027']], $run->plan);
+        $this->assertSame([['key' => 'group:2027-02|type:'.$monthly->id.'|payer:'.Membership::query()->sole()->person_id, 'label' => 'Gus Example', 'details' => 'Membership fee February 2027']], $run->plan);
         $this->assertSame(0, Invoice::query()->count(), 'nothing before the approval');
         $engine->tick();
         $this->assertSame(1, AutomationRun::query()->where('automation_id', $automation->id)->count(), 'one open request');
@@ -207,8 +208,8 @@ class MembershipFeeIntervalsTest extends TestCase
         $this->travelTo(Carbon::parse('2027-02-02 07:00'));
         $engine->tick();
         $this->assertSame(1, AutomationRun::query()->where('automation_id', $automation->id)->count(), 'nothing left to approve');
-        // Automatically: without approval in the mode "automatic".
-        $automation->update(['mode' => 'automatic']);
+        // Without approval: the switch of the type is off (148B).
+        $monthly->update(['fee_approval' => false]);
         $this->travelTo(Carbon::parse('2027-03-01 07:00'));
         $engine->tick();
         $this->assertSame(['membership-2027-02', 'membership-2027-03'], Invoice::query()->orderBy('id')->pluck('installment_key')->all());
@@ -503,7 +504,7 @@ class MembershipFeeIntervalsTest extends TestCase
         $this->member('Xen', $monthly, '2027-12-27'); // joined between the holidays: December is owed
         $engine = app(Engine::class);
         $engine->tick();
-        $key = 'group:2027-12|payer:'.Membership::query()->sole()->person_id;
+        $key = 'group:2027-12|type:'.$monthly->id.'|payer:'.Membership::query()->sole()->person_id;
         $run = AutomationRun::query()->where('status', 'pending_approval')->sole();
         $this->assertSame([$key], array_column($run->plan, 'key'));
 

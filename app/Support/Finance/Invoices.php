@@ -269,16 +269,21 @@ class Invoices
      * Cancels an issued invoice with a credit note (IN10). The credit note mirrors the invoice (R5): every line with its
      * amount before the discount and the reason, then its discount as its own position with the opposite sign – it reads
      * like the invoice, and its total is the total of the invoice, negative. The invoice is locked and checked again, so
-     * that two cancellations at once give one credit note.
+     * that two cancellations at once give one credit note. 152B (package 18): with $waive an invoice of membership fees waives the
+     * fee – its periods (and instalments of a joining fee) count as paid and are never invoiced again; without it they are owed
+     * again and invoiced again.
      */
-    public function cancel(Invoice $invoice, string $reason, string $status = 'cancelled', bool $proposeRefund = true): Invoice
+    public function cancel(Invoice $invoice, string $reason, string $status = 'cancelled', bool $proposeRefund = true, bool $waive = false): Invoice
     {
+        if ($waive && ! self::isMembershipFee($invoice)) {
+            throw new RuntimeException((string) __('finance.waive_only_fees'));
+        }
         $cancellable = fn (Invoice $i) => $i->type === 'invoice' && in_array($i->status, ['issued', 'partially_paid', 'paid'], true);
         if (! $cancellable($invoice)) {
             throw new RuntimeException('Only issued invoices can be cancelled.');
         }
 
-        return DB::transaction(function () use ($invoice, $reason, $status, $proposeRefund, $cancellable) {
+        return DB::transaction(function () use ($invoice, $reason, $status, $proposeRefund, $cancellable, $waive) {
             $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             if (! $cancellable($locked)) {
                 throw new RuntimeException('Only issued invoices can be cancelled.');
@@ -302,12 +307,19 @@ class Invoices
                 ]);
             }
             $this->issue($credit);
-            $locked->forceFill(['status' => $status])->save();
+            $locked->forceFill(['status' => $status] + ($waive ? ['fee_waived' => true] : []))->save();
             $invoice->setRawAttributes($locked->getAttributes(), true);
             $this->release($locked, $proposeRefund ? $reason : null);
 
             return $credit;
         });
+    }
+
+    /** 152B: an invoice of the fee runs (membership-…) or of a joining fee, not of an event. */
+    public static function isMembershipFee(Invoice $invoice): bool
+    {
+        return $invoice->type === 'invoice' && $invoice->event_id === null
+            && ($invoice->installment_key === 'joining-fee' || str_starts_with((string) $invoice->installment_key, 'membership-'));
     }
 
     /** Payments of an invoice that is no longer valid become a credit of its payer (R22), with a refund proposal (RF02). */

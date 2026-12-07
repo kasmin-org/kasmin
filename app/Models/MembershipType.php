@@ -23,6 +23,9 @@ use App\Support\Settings;
  * @property int|null $fee_due_days days until the invoice of the membership fee is due (package 17); null: the setting of the invoices
  * @property int|null $nonpayment_end_days package 18: the membership ends this many days after the last reminder of an unpaid fee
  *                                         invoice (with approval, NonPayment); null = off
+ * @property string $first_period months or full: joining in the middle of a shorter period pays by months from the month of
+ *                                joining, or the full first period (147C, package 17b)
+ * @property bool $fee_approval package 17b (148B): the invoices Kasmin makes by itself for this type wait for the approvers
  * @property string $first_year_from MM-DD, for cutoff
  * @property int $first_year_percent share for cutoff
  * @property string $validity the duration: year (open-ended, a fee per calendar year in the yearly run) or event (the duration of an event, V3)
@@ -36,7 +39,7 @@ class MembershipType extends BaseModel
     protected $guarded = ['id'];
 
     protected $attributes = ['joining_fee_cents' => 0, 'joining_fee_installments' => 1, 'first_year' => 'full', 'first_year_from' => '07-01', 'first_year_percent' => 50, 'validity' => 'year',
-        'fee_interval' => 'year', 'fee_run' => 'manual', 'fee_run_days' => 0];
+        'fee_interval' => 'year', 'fee_run' => 'manual', 'fee_run_days' => 0, 'first_period' => 'months', 'fee_approval' => true];
 
     public const VALIDITIES = ['year', 'event'];
 
@@ -45,6 +48,9 @@ class MembershipType extends BaseModel
 
     /** Package 17: when the invoices of a period are made – by hand (only yearly), on its first day, or some days before. */
     public const RUNS = ['manual', 'start', 'before'];
+
+    /** 147C (package 17b): joining in the middle of a shorter period – by months from the month of joining, or the full period. */
+    public const FIRST_PERIODS = ['months', 'full'];
 
     protected static function booted(): void
     {
@@ -98,7 +104,7 @@ class MembershipType extends BaseModel
 
     protected function casts(): array
     {
-        return ['name' => OneText::class, 'pays_fee' => 'boolean', 'joining_fee_cents' => 'integer', 'joining_fee_installments' => 'integer', 'first_year_percent' => 'integer',
+        return ['name' => OneText::class, 'pays_fee' => 'boolean', 'fee_approval' => 'boolean', 'joining_fee_cents' => 'integer', 'joining_fee_installments' => 'integer', 'first_year_percent' => 'integer',
             'fee_run_days' => 'integer', 'fee_due_days' => 'integer', 'joining_fee_due_days' => 'integer', 'nonpayment_end_days' => 'integer'];
     }
 

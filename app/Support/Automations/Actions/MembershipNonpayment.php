@@ -10,6 +10,7 @@ use App\Models\Membership;
 use App\Models\Person;
 use App\Support\Automations\Action;
 use App\Support\Automations\Finishes;
+use App\Support\Automations\RemembersLeftOut;
 use App\Support\Finance\NonPayment;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Notifier;
@@ -21,7 +22,7 @@ use Illuminate\Support\Carbon;
  * and what is cancelled; one click ends them all, single ones can be left out. The member, or its legal guardians, get the mail
  * "Membership ended on non-payment"; the administrators a summary of the run (notification "Memberships ended").
  */
-class MembershipNonpayment implements Action, Finishes
+class MembershipNonpayment implements Action, Finishes, RemembersLeftOut
 {
     /** @var list<int> invoices cancelled in this run: a second child on the same invoice still ends */
     private array $cancelledNow = [];

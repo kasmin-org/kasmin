@@ -82,4 +82,7 @@ return [
     ],
     'number' => 'Nummer',
     'date' => 'Datum',
+    'waive_only_fees' => 'Erlassen geht nur bei einer Rechnung von Mitgliedsbeiträgen.',
+    'waive' => ['label' => 'Mitgliedsbeitrag', 'options' => ['reinvoice' => 'neu verrechnen', 'waive' => 'Beitrag erlassen'],
+        'hint' => 'Neu verrechnen: Der Zeitraum ist wieder offen, die nächste Rechnung kommt mit dem Beitragslauf. Beitrag erlassen: Der Zeitraum gilt als erledigt und wird nicht mehr verrechnet oder vorgeschlagen.'],
 ];

@@ -82,4 +82,7 @@ return [
     ],
     'number' => 'Number',
     'date' => 'Date',
+    'waive_only_fees' => 'Only an invoice of membership fees can waive the fee.',
+    'waive' => ['label' => 'Membership fee', 'options' => ['reinvoice' => 'invoice again', 'waive' => 'waive the fee'],
+        'hint' => 'Invoice again: the period is open again, the next invoice comes with the run of the fees. Waive the fee: the period counts as done and is no longer invoiced or proposed.'],
 ];

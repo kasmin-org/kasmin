@@ -11,6 +11,7 @@ use App\Support\Finance\Payments;
 use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -74,10 +75,15 @@ class ViewInvoice extends ViewRecord
             Action::make('cancel')->label(__('admin.finance.cancel'))->icon('heroicon-o-x-circle')->color('danger')
                 ->visible(fn () => Money::canManage() && $this->invoice()->type === 'invoice' && in_array($this->invoice()->status, ['issued', 'partially_paid', 'paid'], true))
                 ->requiresConfirmation()->modalDescription(__('admin.finance.cancel_hint'))
-                ->schema([TextInput::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(120)])
+                ->schema([
+                    TextInput::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(120),
+                    // 152B (package 18): an invoice of membership fees – invoice the fee again, or waive it (the period counts as paid).
+                    Radio::make('fee')->label(__('finance.waive.label'))->options(__('finance.waive.options'))->default('reinvoice')->required()
+                        ->visible(fn () => Invoices::isMembershipFee($this->invoice()))->helperText(__('finance.waive.hint')),
+                ])
                 ->action(function (array $data) {
                     try {
-                        $credit = app(Invoices::class)->cancel($this->invoice(), (string) $data['reason']);
+                        $credit = app(Invoices::class)->cancel($this->invoice(), (string) $data['reason'], waive: ($data['fee'] ?? null) === 'waive');
                     } catch (\RuntimeException $e) {
                         // Someone else cancelled it in the meantime: there is one credit note. Any other failure (the
                         // database, a lock that timed out) is not hidden behind that message.

@@ -88,6 +88,13 @@ class MembershipTypeResource extends Resource
                     ->helperText(fn (Get $get) => __('memberships.fee_run_hints.'.(in_array($get('fee_run'), MembershipType::RUNS, true) ? $get('fee_run') : 'manual'))),
                 TextInput::make('fee_run_days')->label(__('memberships.fee_run_days'))->numeric()->integer()->minValue(1)->maxValue(365)->default(30)->suffix(__('memberships.days'))
                     ->visible(fn (Get $get) => $get('validity') !== 'event' && $get('fee_run') === 'before')->required(fn (Get $get) => $get('fee_run') === 'before'),
+                // 147C (package 17b): joining in the middle of a shorter period – by months or the full first period.
+                Select::make('first_period')->label(__('memberships.first_period'))->options(__('memberships.first_periods'))->default('months')->required()->live()
+                    ->visible(fn (Get $get) => $get('validity') !== 'event' && $get('fee_interval') !== 'year')
+                    ->helperText(fn (Get $get) => __('memberships.first_period_hints.'.($get('first_period') === 'full' ? 'full' : 'months'))),
+                // 148B (package 17b): whether the invoices Kasmin makes by itself wait for the approvers.
+                Toggle::make('fee_approval')->label(__('memberships.fee_approval'))->helperText(__('memberships.fee_approval_hint'))->default(true)->inline(false)
+                    ->visible(fn (Get $get) => $get('validity') !== 'event' && in_array($get('fee_run'), ['start', 'before'], true)),
                 TextInput::make('fee_due_days')->label(__('memberships.fee_due_days'))->numeric()->integer()->minValue(0)->maxValue(365)->suffix(__('memberships.days'))
                     ->visible(fn (Get $get) => $get('validity') !== 'event')->default(fn () => Settings::int('invoice_due_days'))->placeholder(fn () => (string) Settings::int('invoice_due_days'))
                     ->helperText(fn () => __('memberships.due_days_hint', ['days' => Settings::int('invoice_due_days')])),

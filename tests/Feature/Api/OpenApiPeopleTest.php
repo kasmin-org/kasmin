@@ -24,7 +24,7 @@ class OpenApiPeopleTest extends TestCase
         foreach ([['/membership-types', 'post'], ['/membership-types/{type}', 'patch']] as [$path, $method]) {
             $this->assertEqualsCanonicalizing(['name', 'pays_fee', 'fee', 'revenue_account', 'cost_center', 'joining_fee', 'joining_fee_installments',
                 'first_year', 'first_year_from', 'first_year_percent', 'validity', 'consent_text',
-                'fee_interval', 'fee_run', 'fee_run_days', 'fee_due_days', 'joining_fee_due_days', 'nonpayment_end_days'], $body($path, $method), "{$method} {$path}");
+                'fee_interval', 'fee_run', 'fee_run_days', 'fee_due_days', 'joining_fee_due_days', 'nonpayment_end_days', 'first_period', 'fee_approval'], $body($path, $method), "{$method} {$path}");
         }
         $this->assertContains('use_children', $body('/settings', 'patch'));
         $this->assertContains('name', (array) ($paths['/person-fields']['post']['requestBody']['content']['application/json']['schema']['required'] ?? []));

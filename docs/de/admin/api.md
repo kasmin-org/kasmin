@@ -604,8 +604,8 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   dieses Namens haben) legt es dorthin und gibt ihm die Art der Gruppe, ein `type`, der nicht zur Gruppe passt, antwortet mit `422`;
   ein neues Konto ohne Gruppe kommt in die erste Gruppe seiner Art. Die Liste enthält den Stand von heute, Bank- und Kassakonten auch
   die Fonds darauf und die Differenz, wie im Kasten *Bank- und Kassakonten* auf der Seite der Zahlungen. Systemkonten behalten ihre
-  Art, ebenso Konten mit Buchungen oder solche, die eine Mitgliedsart, eine Rate, eine Pauschale, ein Budget oder ein offener Beleg
-  nennt (145B, `type_locked`); nur eigene Konten ohne Buchungen können gelöscht werden (die anderen schalten Sie mit `active`
+  Art, ebenso Konten mit Buchungen oder solche, die eine Mitgliedsart, eine Rate, eine Pauschale, ein Budget, ein offener Beleg, ein
+  noch nicht zugeordneter Ausgang eines Kontoauszugs, eine SEPA-Datei oder ein Vorschuss nennt (145B, `type_locked`); nur eigene Konten ohne Buchungen können gelöscht werden (die anderen schalten Sie mit `active`
   `false` ab).
 - **Gruppen des Kontenplans (Paket 19):** `GET /accounting/account-groups` (Filter `type`; mit `period` – ID oder Name – auch der
   `balance` jedes Kontos und die `total` jeder Gruppe für diese Periode, wie die Übersicht des Kontenplans sie zeigt),

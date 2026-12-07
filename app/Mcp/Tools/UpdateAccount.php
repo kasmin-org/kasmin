@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_account')]
-#[Description('Changes an account; only the fields that are sent change. A new group of another type changes the type. System accounts keep their type, and so do accounts with bookings and accounts a membership type, an instalment, a flat rate, a budget or an open document names.')]
+#[Description('Changes an account; only the fields that are sent change. A new group of another type changes the type. System accounts keep their type, and so do accounts with bookings and accounts a membership type, an instalment, a flat rate, a budget, an open document, a bank statement line not matched yet, a SEPA file or an advance names.')]
 class UpdateAccount extends ApiTool
 {
     public const ENDPOINT = ['PATCH', '/accounting/accounts/{account}'];

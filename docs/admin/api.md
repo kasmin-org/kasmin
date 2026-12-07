@@ -580,8 +580,8 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   group of that name) puts it there and gives it the type of the group, a `type` that does not match the group answers `422`; a new
   account without a group goes into the first group of its type. The list has the balance today; bank and cash accounts also the
   funds on them and the difference, as in the box *Bank and cash accounts* of the page of the payments. System accounts keep their
-  type, and so does an account with bookings or one that a membership type, an instalment, a flat rate, a budget or an open
-  document names (145B, `type_locked`); only own accounts without bookings can be deleted (switch the others off with `active`
+  type, and so does an account with bookings or one that a membership type, an instalment, a flat rate, a budget, an open
+  document, a statement line not matched yet, a SEPA file or an advance names (145B, `type_locked`); only own accounts without bookings can be deleted (switch the others off with `active`
   `false`).
 - **Groups of the chart (package 19):** `GET /accounting/account-groups` (filter `type`; with `period` – id or name – also the
   `balance` of every account and the `total` of every group for that period, as the overview of the chart shows them),

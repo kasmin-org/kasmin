@@ -15,8 +15,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * The chart of accounts (E1): what is booked. Scopes: finance:read, finance:write. As in the admin interface, system
  * accounts (bank, receivables, funds …) keep their type, the type of an account with bookings – or one that a membership type,
- * an instalment, a flat rate, a budget or an open document names (145B) – cannot change, and only own accounts without bookings
- * can be deleted. Package 19: every account is in a group of its type (`group`); the type comes from the group when only the
+ * an instalment, a flat rate, a budget, an open document, a bank statement line, a SEPA file or an advance names (145B, Chart::
+ * whyTypeLocked) – cannot change, and only own accounts without bookings can be deleted. Package 19: every account is in a group of its type (`group`); the type comes from the group when only the
  * group is sent.
  */
 class AccountsController extends AccountingController

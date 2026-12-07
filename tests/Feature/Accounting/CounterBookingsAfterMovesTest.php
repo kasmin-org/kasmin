@@ -22,6 +22,7 @@ use App\Support\Accounting\Closing;
 use App\Support\Accounting\CostCenterMoves;
 use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\Accounting\FlatRates;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\SeriesCostCenter;
@@ -444,6 +445,27 @@ class CounterBookingsAfterMovesTest extends TestCase
         $this->assertSame(1, $inserts(fn () => $this->typed('2027-07-12', 100)));
         $this->assertSame(0, $inserts(fn () => $this->typed('2027-07-13', 200)));
         $this->assertSame(2, Journal::lockNumbering());
+    }
+
+    public function test_review_066_a_flat_rate_with_its_own_cost_centre_keeps_it_when_its_approval_is_taken_back(): void
+    {
+        // Review of package 15: Cancel approval forgot the cost centre of every claim of a series with a cost centre (78B), also of
+        // a flat rate with a cost centre of its own (R39) – approved again, it went onto the cost centre of the series.
+        $rate = $this->camp->flatRates()->create(['name' => 'Mileage', 'amount_cents' => 42, 'unit' => 'km', 'cost_center_id' => $this->c->id]);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $claim = app(FlatRates::class)->assign($rate, $kim, 100, $this->toni, date: '2027-07-05');
+        $claims = app(ExpenseClaims::class);
+        if ($claim->status !== 'approved') {
+            $claims->approve($claim, $this->bo);
+        }
+        $this->assertSame($this->c->id, $claim->refresh()->cost_center_id);
+        $this->move($this->b);
+
+        $claims->cancelApproval($claim->refresh(), $this->bo);
+        $this->assertSame($this->c->id, $claim->refresh()->cost_center_id, 'the rate keeps its own cost centre');
+        $claims->approve($claim, $this->bo);
+        $booking = JournalEntry::query()->where('kind', 'expense')->where('source_id', $claim->id)->whereNull('reverses_id')->whereDoesntHave('reversal')->sole();
+        $this->assertSame($this->c->id, $booking->lines()->where('debit_cents', '>', 0)->value('cost_center_id'));
     }
 
     public function test_review_066_changing_the_cost_centre_of_a_series_in_the_form_locks_it_before_anything_is_read(): void

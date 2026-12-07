@@ -179,12 +179,18 @@ class ExpenseClaims
             $id = Event::query()->withoutGlobalScopes()->whereKey($claim->event_id)->value('event_series_id');
             $series = is_numeric($id) && is_numeric($center = EventSeries::query()->whereKey((int) $id)->value('cost_center_id')) ? (int) $center : null;
         }
-        $rate = $claim->event_flat_rate_id !== null ? EventFlatRate::query()->whereKey($claim->event_flat_rate_id)->value('cost_center_id') : null;
-        $own = is_numeric($rate) && (int) $rate === $claim->cost_center_id;
-        $id = $claim->event_id !== null && ! $own ? $series : null;
+        $id = $claim->event_id !== null && ! $this->ownFlatRateCenter($claim) ? $series : null;
         $id ??= $claim->cost_center_id ?? $account?->default_cost_center_id;
 
         return $id !== null && CostCenter::query()->whereKey($id)->exists() ? $id : CostCenter::default()->id;
+    }
+
+    /** A claim of a flat rate with a cost centre of its own (R39), on that one: it keeps it, whatever its series books on. */
+    private function ownFlatRateCenter(ExpenseClaim $claim): bool
+    {
+        $rate = $claim->event_flat_rate_id !== null ? EventFlatRate::query()->whereKey($claim->event_flat_rate_id)->value('cost_center_id') : null;
+
+        return is_numeric($rate) && (int) $rate === $claim->cost_center_id;
     }
 
     /** With "approval by a second person" on, nobody approves a claim they entered or that is their own. */
@@ -294,8 +300,9 @@ class ExpenseClaims
             }
             // 78B (package 12c): a claim of an event forgets the cost centre of the first approval, so the new approval follows the
             // series of the event as it is now (it may have got its own cost centre since, PR2/73B); the account stays. A series
-            // without a cost centre has nothing to follow: the claim keeps the one it was entered or approved on (review 12c).
-            $follow = $event !== null && $series !== null;
+            // without a cost centre has nothing to follow: the claim keeps the one it was entered or approved on (review 12c); so
+            // does the claim of a flat rate with a cost centre of its own (R39, review of package 15).
+            $follow = $event !== null && $series !== null && ! $this->ownFlatRateCenter($claim);
             $claim->forceFill(['status' => 'submitted', 'decided_by_id' => null, 'decided_at' => null] + ($follow ? ['cost_center_id' => null] : []))->save();
 
             return $entry?->number;

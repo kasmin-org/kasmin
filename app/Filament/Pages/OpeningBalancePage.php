@@ -135,7 +135,7 @@ class OpeningBalancePage extends Page
         $wrong = [];
         foreach ($this->values as $key => $value) {
             if (self::parse((string) $value) === null) {
-                $wrong[] = (string) ($labels[$key] ?? $key);
+                $wrong[] = $labels[$key] ?? $key;
             }
         }
 

@@ -369,6 +369,29 @@ Memberships end when their fee is not paid – some days after the last reminder
 - Migration `2028_03_10_000100` (`membership_types.nonpayment_end_days`, `invoices.fee_waived`, the automation and the mail
   template for existing installations; nothing switched on).
 
+### Fixed (review of package 18)
+
+- **January no longer invoices December for imported members.** The look at the last period of the previous year (153B) took
+  every membership added in the last 31 days – also members imported in January who joined years ago (a monthly type invoicing by
+  itself would have charged all of them December, which the old system had charged already), and, on execution, every other
+  membership of the same paying person whose December was open. Now only memberships that **began in that period** count, and the
+  item (`…|payer:12|late`) invoices only them ([memberships.md](docs/admin/memberships.md#when-the-invoices-are-made)).
+- **A membership that has ended already is not ended on non-payment.** A member who resigned at the end of January and still owes
+  the fee of the year was proposed for ending on 31 December of the year before: the last day moved back, the claim cancelled and
+  a mail "we have ended your membership" sent. Memberships whose last day is before today are no longer proposed; a last day in the
+  future still is.
+- **An unclear payment holds the end.** A payment of the bank import that is suggested for the unpaid invoice (or one to be
+  cancelled) may be the fee: the membership is no longer proposed, and an approval meanwhile ends nothing, until the payment is
+  assigned or booked elsewhere.
+- **Left out stays out – until the item changes.** A remembered item was recognised by its key only: when a second child of the
+  same paying person joined, the group of that period kept its key and was never proposed again (the new child was never
+  invoiced); a further unpaid invoice never brought a membership left out back. Now an item is remembered as it read (key, names,
+  details); a changed item comes again.
+- **A waived fee is not charged as the instalment *membership fee* of an event.** The instalment only knew valid invoices of the
+  year, so a waived year was charged again with the next invoice run of an event.
+- MCP `update_automation`: the description of `mode` names that *End memberships on non-payment* is never automatic; a test checks
+  the 422 over MCP.
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

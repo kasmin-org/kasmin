@@ -3,6 +3,7 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
+use App\Models\AccountGroup;
 use App\Models\CostCenter;
 use App\Models\Fund;
 use App\Support\Settings;
@@ -34,6 +35,25 @@ class AccountingDefaults
     ];
 
     /**
+     * The standard groups of the chart (package 19): key => [type, accounts of Kasmin in it], in the order of the chart. Own
+     * accounts that are in none of them go into a group "General" of their type.
+     */
+    public const GROUPS = [
+        'money' => ['asset', ['bank', 'cash']],
+        'current_assets' => ['asset', ['receivables', 'advances', 'other_receivables', 'prepaid_expenses']],
+        'fixed_assets' => ['asset', ['fixed_assets']],
+        'current_liabilities' => ['liability', ['supplier_payables', 'payables', 'open_expenses', 'credits']],
+        'clearing' => ['liability', ['deferred_income', 'suspense']],
+        'equity' => ['equity', ['funds']],
+        'members' => ['income', ['membership_fees', 'donations']],
+        'event_income' => ['income', ['event_income', 'cancellation_fees', 'discounts']],
+        'other_income' => ['income', ['reminder_fees', 'interest', 'other_income', 'asset_sales']],
+        'events' => ['expense', ['accommodation', 'food', 'travel', 'material', 'activities', 'team']],
+        'administration' => ['expense', ['advertising', 'insurance', 'software', 'postage', 'bank_fees', 'other_expenses']],
+        'depreciation' => ['expense', ['depreciation', 'asset_disposals', 'allocations']],
+    ];
+
+    /**
      * Creates what is missing; names in the language of the installation. Safe to call again. In an existing chart a system
      * account that is missing is first looked for among the own accounts: one with its standard name (in either language)
      * and its type becomes the system account (e.g. an own "Prepaid expenses" before 0.33), so no second one is made.
@@ -53,17 +73,113 @@ class AccountingDefaults
             }
             // A new chart gets all suggestions; an existing one only the system accounts it misses.
             $fresh = ! Account::query()->exists();
+            // Package 19: the groups first, so that every new account goes into its standard group.
+            $groups = AccountGroup::ready() ? self::standardGroups() : [];
+            $keyOf = self::groupKeys();
             $sort = 0;
             foreach (self::ACCOUNTS as $key => [$type, $money, $system]) {
                 $sort += 10;
                 if (Account::query()->where('system_key', $key)->exists() || (! $system && ! $fresh) || ($system && ! $fresh && self::adopt($key, $type))) {
                     continue;
                 }
-                Account::query()->create(['name' => self::free(Account::class, __('accounting.defaults.accounts.'.$key)), 'type' => $type, 'money' => $money, 'system_key' => $system ? $key : null, 'sort' => $sort]);
+                Account::query()->create(['name' => self::free(Account::class, __('accounting.defaults.accounts.'.$key)), 'type' => $type, 'money' => $money, 'system_key' => $system ? $key : null, 'sort' => $sort]
+                    + ($groups !== [] ? ['account_group_id' => ($groups[$keyOf[$key] ?? ''] ?? null)?->id] : []));
+            }
+            if (AccountGroup::ready()) {
+                self::groups();
             }
         } finally {
             app()->setLocale($previous);
         }
+    }
+
+    /**
+     * Package 19: the groups of the chart. A type without any group gets the standard groups; every account without a group goes
+     * into the standard group of its key (a system account, or an account of Kasmin by its standard name in either language),
+     * else into a group "General" of its type (an own account of an existing installation). Safe to call again: a type that
+     * has groups gets no new standard ones (a deleted one stays deleted).
+     */
+    public static function groups(): void
+    {
+        $standard = self::standardGroups();
+        $keyOf = self::groupKeys();
+        $names = [];
+        foreach (array_keys(self::ACCOUNTS) as $key) {
+            foreach (['de', 'en'] as $locale) {
+                $names[mb_strtolower(trans('accounting.defaults.accounts.'.$key, [], $locale))] ??= $key;
+            }
+        }
+        foreach (Account::query()->whereNull('account_group_id')->orderBy('sort')->orderBy('id')->get() as $account) {
+            $key = $account->system_key ?? $names[mb_strtolower($account->name)] ?? null;
+            $group = $key !== null && isset($keyOf[$key]) ? ($standard[$keyOf[$key]] ?? null) : null;
+            if ($group === null || $group->type !== $account->type) {
+                $group = AccountGroup::query()->where('type', $account->type)->where('system_key', 'general')->first()
+                    ?? AccountGroup::query()->create(['type' => $account->type, 'name' => self::freeGroupName($account->type, self::groupName('general')),
+                        'sort' => Chart::int(AccountGroup::query()->where('type', $account->type)->max('sort')) + 10, 'system_key' => 'general']);
+            }
+            // Without the hooks of the model: the order of the accounts stays as it was, numbered once at the end.
+            Account::query()->whereKey($account->id)->update(['account_group_id' => $group->id]);
+        }
+        Chart::renumber();
+    }
+
+    /** @return array<string, string> account key => key of its standard group */
+    private static function groupKeys(): array
+    {
+        $keyOf = [];
+        foreach (self::GROUPS as $group => [, $keys]) {
+            foreach ($keys as $key) {
+                $keyOf[$key] = $group;
+            }
+        }
+
+        return $keyOf;
+    }
+
+    /**
+     * The standard groups there are: a type without any group gets all of its standard groups.
+     *
+     * @return array<string, AccountGroup>
+     */
+    private static function standardGroups(): array
+    {
+        $standard = [];
+        foreach (Chart::TYPES as $type) {
+            $fresh = ! AccountGroup::query()->where('type', $type)->exists();
+            $sort = 0;
+            foreach (self::GROUPS as $key => [$groupType]) {
+                if ($groupType !== $type) {
+                    continue;
+                }
+                $sort += 10;
+                $group = AccountGroup::query()->where('type', $type)->where('system_key', $key)->first();
+                if ($group === null && $fresh) {
+                    $group = AccountGroup::query()->create(['type' => $type, 'name' => self::freeGroupName($type, self::groupName($key)), 'sort' => $sort, 'system_key' => $key]);
+                }
+                if ($group !== null) {
+                    $standard[$key] = $group;
+                }
+            }
+        }
+
+        return $standard;
+    }
+
+    /** The standard name of a group in the language shown (install() sets the language of the installation). */
+    public static function groupName(string $key): string
+    {
+        return (string) __('chart.groups.'.$key);
+    }
+
+    /** A name of a group that is not taken yet in its type (names are unique per type). */
+    public static function freeGroupName(string $type, string $name): string
+    {
+        $candidate = $name;
+        for ($n = 2; AccountGroup::query()->where('type', $type)->where('name', $candidate)->exists(); $n++) {
+            $candidate = $name.' '.$n;
+        }
+
+        return $candidate;
     }
 
     /** An own account with the standard name (in either language) and the type becomes the system account; false if none. */
@@ -86,6 +202,13 @@ class AccountingDefaults
             foreach (['de', 'en'] as $from) {
                 $old = trans('accounting.defaults.accounts.'.$key, [], $from);
                 Account::query()->where('name', $old)->where('id', '>', 0)->update(['name' => __('accounting.defaults.accounts.'.$key)]);
+            }
+        }
+        if (AccountGroup::ready()) {
+            foreach ([...array_keys(self::GROUPS), 'general'] as $key) {
+                foreach (['de', 'en'] as $from) {
+                    AccountGroup::query()->where('system_key', $key)->where('name', trans('chart.groups.'.$key, [], $from))->update(['name' => self::groupName($key)]);
+                }
             }
         }
         foreach ([[Fund::class, 'fund'], [CostCenter::class, 'cost_center']] as [$class, $text]) {

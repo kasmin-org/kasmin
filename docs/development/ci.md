@@ -449,6 +449,13 @@ static analysis of them ([quick run](#the-quick-run-of-develop-and-the-nightly-r
 The Docker image no longer waits for the tests (0.47): it starts at once, and the GUI tests, the container test and
 Trivy, which need the image, run while the tests are still running. A failing test still fails the run.
 
+**The database of the other jobs.** Where a job runs a whole installation, it uses the database type of a real one:
+*Webhoster limits* and *GUI tests* MariaDB 11 with the prefix `kasmin_`, *Installer* MariaDB 11 with the prefix the set-up
+script proposes, *Dynamic security scan (OWASP ZAP)* MariaDB 11 (since 138B, December 2026; before a SQLite file), *Upgrade*
+MariaDB 11 (the upgrade from the latest release also on SQLite). SQLite stays where it is the point or the speed counts: the job *Container*
+(the default of the Docker image), one upgrade run, and the replay of two camp years (SQLite in memory, part of every quick
+run of `develop`).
+
 ## Parallel tests
 
 `php artisan test --parallel` runs the tests with [ParaTest](https://github.com/paratestphp/paratest) in several
@@ -663,19 +670,24 @@ checks of foreign keys switched off.
 
 ```
   process 1   first test with RefreshDatabase ── migrate:fresh ── real migrations (MySQL ~26 s) ── snapshot kept in memory
-              InstallerTest ── installs with `migrate` (real) ── drops all tables
+              InstallerTest ── installFromSchemaSnapshot() false ── installs with the real migrations ── drops all tables
+              InstallMailTest ── installs: `migrate` on an empty database ── snapshot replayed (since 136A)
               next class with RefreshDatabase ── migrate:fresh ── snapshot replayed (MySQL ~2.6 s)
               DatabaseRestoreTest ── migrate:fresh before/after ── snapshot replayed
+              WebUpgradeTest ── `migrate` on Kasmin's tables (an upgrade) ── real migrations
               MergeLoginsUpgradeTest ── useSchemaSnapshot() false ── real migrations
 ```
 
 What keeps it exact:
 
-- The **key** of a snapshot is the connection, the database, the options of `migrate:fresh` and the name, size and time of
-  every migration file: other options or other migrations build anew. With `--seed`/`--seeder` the command works as before.
-- **Real migrations stay where they are tested:** the installer, upgrade and hook tests run `migrate` (through the installer
-  or the upgrade), which never uses the snapshot, and a class can switch it off (`useSchemaSnapshot()` returns false – the
-  upgrade test of the merged logins does, it starts from the real build).
+- The **key** of a snapshot is the connection, the database, the prefix of the tables, the language of the application, the
+  options of `migrate:fresh` and the name, size and time of every migration file: other options or other migrations build
+  anew. The prefix is part of every statement of the snapshot; a few migrations write texts of an empty installation in the
+  language of the application (since 136A). With `--seed`/`--seeder` the command works as before.
+- **Real migrations stay where they are tested:** the upgrade tests run `migrate` on Kasmin's tables, which never uses the
+  snapshot; `InstallerTest` (web and command line) installs with the real migrations in every test job; a class can switch
+  the snapshot off (`useSchemaSnapshot()` returns false – the upgrade test of the merged logins does, it starts from the real
+  build – which switches off the one of the installations as well).
 - **Views, triggers and generated columns** are not copied: should a migration ever create one, no snapshot is taken and
   every build runs the migrations (slower, never wrong).
 - `SchemaSnapshotTest` builds the schema for real, changes it, replays it and compares everything – the statement of every
@@ -691,10 +703,76 @@ the database together on 4 cores of the same computer, other work running alongs
 | MySQL 8.4 | 25 min 42 s | 23 min 1 s (−10 %) | ~26 s / ~2.6 s |
 | MariaDB 11 | 11 min 33 s | 10 min 47 s (−7 %) | ~6 s / under 1 s |
 
-The gain is smaller than the 60 builds above suggest: most of them are installations, upgrades and hooks, which must run the
-real migrations (that is what they test), and every process still builds once. The snapshot replaces the builds of the classes
-after them (about 7 per process) and of the restore tests. To win more, the installer tests would need a snapshot of their own –
-deliberately not done, because then they would no longer prove that a fresh installation migrates.
+The gain was smaller than the 60 builds above suggest: most of them were installations, which ran the real migrations until
+136A (below), and every process still builds once. The snapshot replaced the builds of the classes after them (about 7 per
+process) and of the restore tests.
+
+### The installations replay the snapshot too (136A, December 2026)
+
+The test review of December 2026 found that 56 tests building the schema for real took 42 % of the time of the MySQL job –
+mostly the tests of the installers (mail server, choice of the accounting, templates, token, disclaimer, public address,
+prefix, demo hook), each of which installs once or several times and so runs every migration (about 24 s on MySQL, 5 s on
+MariaDB). They test what the installer does around the migrations, not the migrations. Decided by the product owner: they use
+the snapshot as well, without losing what the suite proves.
+
+`tests/TestCase.php` also replaces Laravel's `migrate` with `tests/Support/SnapshotMigrateCommand.php`. It replays the
+snapshot only in exactly the situation of an installation:
+
+- `migrate --force` on the default connection, without any other option (`--path`, `--step`, `--pretend`, `--seed`,
+  `--schema-path`, `--database` … run the real migrations);
+- the database answers and holds **none of Kasmin's tables** (with the prefix in use; tables of other applications may be
+  there) – a `migrate` on Kasmin's tables is an upgrade and always runs the migrations;
+- not within `migrate:fresh` (that command keeps the snapshot itself), and the test class does not switch it off.
+
+A `migrate` on an empty database builds exactly what `migrate:fresh` builds, so both share one snapshot per process: whichever
+comes first runs the real migrations and keeps it. The replay **drops nothing** (unlike `migrate:fresh`): tables of other
+applications in the same database stay with their rows, which the prefix tests rely on.
+
+```text
+  installer test   ─► migrate --force ─► only --force? ─ no ─────────────────────────────► real migrations
+                                              │ yes
+                                              ▼
+                               Kasmin's tables in the database? ─ yes (an upgrade) ───► real migrations
+                                              │ no
+                                              ▼
+                               snapshot of this key in the process? ─ no ─► real migrations, snapshot kept
+                                              │ yes
+                                              ▼
+                               create the tables, insert the rows (nothing dropped) ─► done
+```
+
+**What still proves the migrations:**
+
+- `InstallerTest` (web installer and `kasmin:install`) returns false from `installFromSchemaSnapshot()`: every test job of
+  every database installs with the real migrations at least twice, with and without the prefix.
+- The first build of every test process is real, and so is the first one per prefix and language (the German installations
+  of a process build once more).
+- `SchemaSnapshotTest` compares a replayed installation with the real one (every table, index and row) and checks that the
+  table of another application stays, on SQLite, MariaDB and MySQL.
+- The upgrade tests, the migration tests (`--path`, older schemas) and the CI jobs *Installer* and *Upgrade* (real
+  packages, a real database) never use it.
+
+**What a replay does not repeat:** the side effects of running the migrations within the same PHP process – events, and
+values a migration read into a static cache. One of them was found this way: the standard content took the language of the
+installation only because the migrations had read the still empty setting `default_locale` into the cache of `Settings`;
+`Defaults::install()` no longer relies on it. A test that needs such an effect switches the replay off with
+`installFromSchemaSnapshot()`.
+
+Measured in the CI, quick run of a push to `develop` (PHP 8.5, MySQL 8.4, `DB_PREFIX=kasmin_`, 4 processes):
+
+| | before (run 47782695474) | with 136A (run 47791859551) |
+| --- | ---: | ---: |
+| Whole run | 12.3 min | **10.4 min** |
+| Test job / step *Run tests* | 11.8 / 11.0 min | 10.2 / 9.3 min |
+| Sum of the test times | 43.5 min | 36.8 min |
+| of it: classes that install, migrate or restore | 16.9 min | 7.2 min |
+| Tests of 15 s or more | 49 (16.9 min) | 16 (6.0 min) |
+
+The sum of the test times shrinks by a sixth, the wall time less: four processes share the work, and the slowest one decides
+(the first test of every process still builds for real). A typical installer test took 23–25 s and now takes 2–7 s (the
+command line installer with three installations: 56 s → 9 s); the slowest tests left are the real builds above, the demo hook
+(the German demo builds once more) and `RestMcpParityTest` (CPU). The test of the snapshot itself afterwards forgot only its
+own snapshot instead of all, which saves two more builds per run. Runs on the same processor differ by about ±10 %.
 
 ### Parallel processes
 
@@ -816,6 +894,9 @@ The 15 slowest tests of *PHP 8.5, MySQL 8.4* (the test job of a push to `develop
 | `SchemaSnapshotTest` a replayed build is the real build | 26 | 5 | builds the schema for real (that is what it tests) |
 | `TablePrefixInstallTest`, `TablePrefixTest` | 18–25 | 5 | installations with and without prefix |
 | 40 more installer tests (`AccountingChoiceTest`, `InstallationTemplatesTest`, `DisclaimerAndInnoDbTest`, …) | 23–25 each | 4–5 each | one installation each |
+
+Since 136A the installer tests replay the snapshot of the schema
+([above](#the-installations-replay-the-snapshot-too-136a-december-2026)).
 
 **After the split** (7 December 2026): the quick run of a push to `develop` took **13.6 minutes with 5 jobs** (run
 47736144275; its test job 12.2 minutes on an EPYC 9V74), before **17 minutes with 25 jobs**; a full run of `develop` (run

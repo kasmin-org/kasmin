@@ -392,6 +392,34 @@ Memberships end when their fee is not paid – some days after the last reminder
 - MCP `update_automation`: the description of `mode` names that *End memberships on non-payment* is never automatic; a test checks
   the 422 over MCP.
 
+<!-- small package CI/docs -->
+
+CI and documentation: faster installer tests, the security scan on MariaDB, one way to the documentation in the accounting
+(Felix's decisions 136A, 138B, 146B; developers and CI, apart from the last item).
+
+### Changed (CI and documentation)
+
+- **The pages of the accounting show only the button *Guide*** (146B): the link *Help for this page* under the heading is gone
+  there – the button leads to the matching section, the link only led to the top of the page. All other pages keep the link
+  ([accounting.md](docs/admin/accounting.md)).
+- The standard content takes the language of the installation also when the setting `default_locale` is already known to the
+  process; before, the installers relied on the migrations having cached it while still empty (found by 136A, no change for
+  installations).
+
+### CI and tests (CI and documentation)
+
+- **Installer tests replay the snapshot of the schema** (136A): `migrate` on a database without Kasmin's tables – what the
+  installer, set-up, template, token, mail, prefix and hook tests run – replays the snapshot of the process
+  (`tests/Support/SnapshotMigrateCommand.php`) instead of all migrations (about 24 s on MySQL each); tables of other
+  applications stay. Upgrades (`migrate` on Kasmin's tables), any option besides `--force` and `InstallerTest` (web and
+  command line, switched off with `installFromSchemaSnapshot()`) still run the real migrations, as does the first build of
+  every process. The key of a snapshot also holds the prefix and the language of the application; on SQLite it takes only
+  Kasmin's tables. `SchemaSnapshotTest` compares a replayed installation with the real one. Quick run of a push to `develop`:
+  12.3 → 10.4 minutes, test time of the job 43.5 → 36.8 minutes
+  ([ci.md](docs/development/ci.md#the-installations-replay-the-snapshot-too-136a-december-2026)).
+- **The dynamic security scan (OWASP ZAP) runs on MariaDB 11** (138B) instead of a SQLite file – the database type of a real
+  installation; the replay stays on SQLite in memory ([setup.md](docs/development/setup.md#dynamic-security-scan-ci-job-dast)).
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

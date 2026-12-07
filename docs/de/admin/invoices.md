@@ -321,6 +321,12 @@ Die Bank zeigt vom ersten Tag an 500,00, genau wie der Auszug. Stellt sich herau
 - **Mahnspesen** (optional) sind eine eigene Rechnung, die der Mahnung beiliegt; auf Mahnspesen gibt es keine weiteren Spesen.
 - Die Automatisierung *Plätze unbezahlter Rechnungen freigeben* schlägt vor, Plätze zu stornieren, die einige Tage nach der letzten
   Mahnung noch unbezahlt sind.
+- Die Automatisierung *Mitgliedschaften bei Nichtzahlung beenden* (Paket 18) schlägt vor, eine Mitgliedschaft zu beenden, deren
+  Beitragsrechnung einige Tage nach der letzten Mahnung noch offen ist (Tage je Mitgliedsart): Sie endet mit dem letzten Tag des
+  letzten bezahlten Zeitraums, die offenen Beitragsrechnungen dieses und späterer Zeiträume werden mit Gutschriften storniert (mit
+  ihren Mahnspesen). Rechnungen mit einer Zahlung – auch einer Teilzahlung – sind nie betroffen; eine verlegte Fälligkeit (*Frist
+  verlängern*) zählt ab dem neuen Datum. Immer nach Freigabe; Einzelheiten unter
+  [Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung).
 - **Frist verlängern** ändert das Fälligkeitsdatum einer einzelnen Rechnung.
 - **Stornieren (Gutschrift)** erstellt eine Gutschrift mit eigener Nummer und dem negativen Betrag; die Rechnung bleibt zur
   Nachvollziehbarkeit mit dem Status *Storniert* erhalten. Was schon bezahlt war, wird ein Guthaben mit einem Vorschlag zur Rückzahlung.

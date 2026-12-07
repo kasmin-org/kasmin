@@ -210,11 +210,13 @@ Mitgliedschaften hat. Der Filter *Mitgliedschaft* der Personenliste kann sie aus
 unbefristete*).
 
 **Mitgliedsbeitrag** (seit Paket 16; davor *Zahlt Beitrag*): Mitglieder dieser Art zahlen einen Beitrag – bei einer unbefristeten
-Art je Zeitraum, bei einer Art für die Dauer einer Veranstaltung je Veranstaltung. Wer nicht zahlt, **bleibt Mitglied**: Kasmin
-erinnert und mahnt wie bei jeder Rechnung ([Rechnungen](invoices.md)), beendet die Mitgliedschaft aber nicht von selbst. Beenden
-Sie sie dann von Hand – auf der Personenseite unter *Mitgliedschaften*, für mehrere Personen mit der Sammelaktion *Mitgliedschaft
-beenden zum …* der Personenliste (siehe oben) –, am besten zum Ende des letzten bezahlten Zeitraums: 2026 bezahlt, 2027 nicht,
-*Mitgliedschaft beenden zum 31.12.2026*.
+Art je Zeitraum, bei einer Art für die Dauer einer Veranstaltung je Veranstaltung. Wer nicht zahlt, wird wie bei jeder Rechnung
+erinnert und gemahnt ([Rechnungen](invoices.md)). Mit *Bei Nichtzahlung beenden nach … Tagen* (Paket 18) schlägt Kasmin einige Tage
+nach der letzten Mahnung vor, die Mitgliedschaft zum Ende des letzten bezahlten Zeitraums zu beenden – immer erst nach Freigabe,
+siehe [Beenden bei Nichtzahlung](#beenden-bei-nichtzahlung). Ohne diese Tage **bleibt die Person Mitglied**, bis Sie die
+Mitgliedschaft von Hand beenden – auf der Personenseite unter *Mitgliedschaften*, für mehrere Personen mit der Sammelaktion
+*Mitgliedschaft beenden zum …* der Personenliste (siehe oben) –, am besten zum Ende des letzten bezahlten Zeitraums: 2026 bezahlt,
+2027 nicht, *Mitgliedschaft beenden zum 31.12.2026*.
 
 Das **Ertragskonto** ist Pflicht (seit Paket 16): Eine neue Art hat *Mitgliedsbeiträge* vorausgewählt, ein leeres Ertragskonto
 wird nicht angenommen – in der Verwaltung und über REST (422); MCP lässt einen leeren Wert weg, das Konto bleibt. Eine Art, die
@@ -426,6 +428,100 @@ Oktober findet:
 
 2028 zahlen alle vier 40,00.
 
+### Beenden bei Nichtzahlung
+
+(Paket 18.) Wer nicht zahlt, wird wie bei jeder Rechnung erinnert und gemahnt ([Rechnungen](invoices.md#5-erinnerungen-fristen-gutschriften)).
+Mit **Bei Nichtzahlung beenden nach … Tagen nach der letzten Mahnung** im Abschnitt *Mitgliedsbeitrag* einer Art schlägt Kasmin vor,
+die Mitgliedschaft zu beenden, wenn eine Rechnung ihres Beitrags so viele Tage nach der letzten Mahnung noch offen ist. Leer oder 0 =
+aus. Eine neue Art schlägt 14 Tage vor; die Arten einer Installation von vor Paket 18 sind aus, bis Sie Tage eintragen.
+
+Zeitleiste (Jahresbeitrag 60,00, Mahnungen nach 7 und 21 Tagen, *Bei Nichtzahlung beenden nach 14 Tagen*):
+
+```text
+05.01.2027  Rechnung R17 „Mitgliedsbeitrag 2027“, 60,00, fällig 19.01.2027
+19.01.2027  Fälligkeit
+26.01.2027  Mahnung nach 7 Tagen
+09.02.2027  letzte Mahnung (21 Tage nach der Fälligkeit)          ─┐
+                                                                    │ 14 Tage
+23.02.2027  noch offen → in der Liste der Automatisierung           ─┘
+            „Mitgliedschaften bei Nichtzahlung beenden“ (täglich 09:45)
+            freigegeben → die Mitgliedschaft endet mit 31.12.2026,
+            R17 wird mit einer Gutschrift storniert, Mail an das Mitglied,
+            Zusammenfassung an die Administrator:innen, Eintrag im Protokoll
+```
+
+**Ab wann.** Die Tage zählen ab dem Tag, an dem die **letzte Mahnung** verschickt wurde – die Mahnung der höchsten Stufe von
+*Mahnungen nach der Fälligkeit* in den Rechnungseinstellungen ([Rechnungen](invoices.md#5-erinnerungen-fristen-gutschriften)). Gibt
+es in den Einstellungen keine Mahnungen, zählen sie ab der Fälligkeit. Ein später gelegtes Fälligkeitsdatum (*Frist verlängern*, z. B.
+für eine vereinbarte Ratenzahlung) zählt: Die letzte Mahnung gilt dann nie früher als ihr Tag nach der neuen Fälligkeit – Fälligkeit
+auf den 31. März verlegt, Mahnungen nach 7 und 21 Tagen, 14 Tage → nicht vor dem 5. Mai. Eine Rechnung, die nicht zugestellt werden
+kann (keine E-Mail-Adresse und keine Briefe), bekommt keine Mahnung und beendet daher nie eine Mitgliedschaft.
+
+**Der letzte Tag** ist der letzte Tag des **letzten bezahlten Zeitraums** – der Tag vor Beginn des unbezahlten Zeitraums:
+
+| Intervall | Unbezahlter Zeitraum | Letzter Tag |
+|---|---|---|
+| jährlich | 2027 | 31.12.2026 |
+| halbjährlich | 2. Halbjahr 2027 | 30.06.2027 |
+| vierteljährlich | 2. Quartal 2027 | 31.03.2027 |
+| monatlich | März 2027 | 28.02.2027 |
+| nie bezahlt (Eintritt 15.01.2027, monatlich, Jänner offen) | Jänner 2027 | 14.01.2027 – der Tag vor dem ersten Tag |
+
+Eine Mitgliedschaft, die **nie bezahlt** wurde, endet mit dem Tag vor ihrem ersten Tag: Sie ist nicht zustande gekommen. Sie läuft
+an keinem Tag, kein Beitragslauf und keine Beitrittsgebühr zählt sie, und sie überschneidet sich mit nichts – die Person kann ab
+jedem Tag wieder Mitglied werden. Die Mail sagt das.
+
+**Was storniert wird.** Jede offene Rechnung ihres Mitgliedsbeitrags für den unbezahlten und die späteren Zeiträume wird mit einer
+Gutschrift storniert – auf demselben Weg wie *Stornieren (Gutschrift)* ([Rechnungen](invoices.md#gutschriften)): Die Gutschrift
+spiegelt die Rechnung und wird auf die Kostenstellen gebucht, auf denen ihre Zeilen jetzt stehen; Umbuchungen von Kostenstellen
+dazwischen werden also wie bei jedem Storno berücksichtigt. Ebenfalls storniert: die Mahnspesen dieser Rechnungen und bei einer
+nie bezahlten Mitgliedschaft die offene Rechnung ihrer Beitrittsgebühr. Beispiel Monatsbeitrag 10,00, 5 Tage: Jänner bezahlt,
+Februar offen (letzte Mahnung 22. Februar), die Liste vom 27. Februar nennt den Februar; der März wird am 1. März verrechnet, die
+Freigabe kommt am 2. März → letzter Tag 31. Jänner, Februar und März werden storniert.
+
+**Nicht betroffen** – Kasmin prüft das, solche Mitgliedschaften stehen nie in der Liste:
+
+- eine Rechnung mit einer **Zahlung** – auch einer Teilzahlung, auch auf einen späteren Zeitraum: Das Mitglied zahlt etwas, ein
+  Mensch entscheidet;
+- **Ratenpläne**: Der Beitrag als Rate einer Veranstaltung und die Raten der Beitrittsgebühr lösen nie etwas aus, und eine Rechnung
+  mit verlegter Fälligkeit zählt ab der neuen Fälligkeit (oben);
+- **erlassene Beiträge**: Eine stornierte Rechnung ist nicht offen (Achtung: Ein stornierter Zeitraum ist wieder offen und wird
+  wieder verrechnet, siehe [Nie doppelt](#nie-doppelt));
+- Rechnungen von Veranstaltungen und Einzelrechnungen.
+
+**Die Freigabeliste.** Die Automatisierung *Mitgliedschaften bei Nichtzahlung beenden* (*Veranstaltungen → Automatisierungen*,
+täglich 09:45, aktiv) listet jede Mitgliedschaft mit ihrem letzten Tag, der offenen Rechnung mit ihrem offenen Betrag, dem Tag, ab dem
+gezählt wurde, und dem, was storniert wird. Die Freigebenden entscheiden wie bei den Zahlungserinnerungen
+([Automatisierungen](automations.md)): Ein Klick beendet alle, einzelne lassen sich abwählen. Sie läuft **nie ohne Freigabe** – den
+Modus *automatisch* gibt es für sie nicht (REST/MCP: 422 bei `mode`). Wer freigeben darf und *Jetzt ausführen* drückt, sieht zuerst
+die Liste und entscheidet damit; über REST/MCP ohne den Scope `approvals:decide` gestartet, wartet der Lauf auf die Freigebenden.
+
+**Geschwister auf einer Rechnung.** Zwei Kinder einer erziehungsberechtigten Person stehen auf einer Rechnung und beide in der Liste.
+Gemeinsam freigegeben, enden beide und die Rechnung wird einmal storniert. Wird eines abgewählt, bleibt es Mitglied und sein
+Beitrag ist wieder offen – neu verrechnet von der Automatisierung *Mitgliedsbeiträge je Zeitraum* oder mit dem nächsten Jahreslauf
+von Hand. Die Liste nennt das: „auf diesen Rechnungen auch: Jon Beispiel, Kai Beispiel (deren Beitrag wird neu verrechnet)“.
+
+**Mails und Protokoll.** Das Mitglied bekommt die Mail *Mitgliedschaft wegen Nichtzahlung beendet* (Standardvorlage der Gruppe
+*Mitgliedschaft und Gruppen*, bearbeitbar, siehe [Mail](mail.md#vorlagen)), bei einem Kind die Erziehungsberechtigten – per Post für
+Personen, die Briefe bekommen. Die Administrator:innen bekommen je Lauf eine Zusammenfassung (Benachrichtigung *Beendete
+Mitgliedschaften (Nichtzahlung)*, standardmäßig sofort, siehe [Mail](mail.md#benachrichtigungen-für-die-verwaltung)). Im Protokoll
+steht je Mitgliedschaft `membership.ended_on_nonpayment` mit altem und neuem letztem Tag, der Rechnung, dem Tag, ab dem gezählt
+wurde, den Tagen der Art und den stornierten Rechnungen.
+
+**Nach dem Ende.** Kein Lauf verrechnet die beendete Mitgliedschaft wieder: Der Jahreslauf von Hand und *Mitgliedsbeiträge je
+Zeitraum* verrechnen nur Zeiträume, in denen eine Mitgliedschaft läuft. Kommt das Geld doch noch: auf der Personenseite den
+letzten Tag zurücksetzen (*Mitgliedschaften*, leer = offen) und den Beitrag neu verrechnen (Jahreslauf oder die Automatisierung der
+Zeiträume); eine Zahlung auf eine stornierte Rechnung wird Guthaben der zahlenden Person mit Rückzahlungsvorschlag.
+
+**Inzwischen geändert.** Zwischen Liste und Freigabe kann eine Zahlung eingehen. Jeder Eintrag wird beim Ausführen unter Sperren neu
+berechnet (zuerst die Personen, wie bei den Beitragsläufen, dann die Rechnungen, wie bei einer Zahlung); mit einer Zahlung oder
+einem anderen letzten Tag wird er übersprungen („skipped: changed meanwhile“), die nächste Liste zeigt den aktuellen Stand. Eine
+Rechnung eines späteren Zeitraums, die seit der Liste entstanden ist (der Monatsbeitrag vom 1.), wird mit storniert.
+
+**Nach dem Update auf Paket 18** endet nichts: Bestehende Arten haben keine Tage. Tragen Sie Tage für eine Art ein, enthält die
+nächste Liste alle, deren letzte Mahnung so lange zurückliegt – auch alte Fälle. Sehen Sie sie durch und wählen Sie ab, wer bleiben
+soll.
+
 ### Grenzen
 
 - Ein Eintritt mitten in einem kürzeren Zeitraum wird nach Monaten ab dem Eintrittsmonat verrechnet; eine Einstellung dafür gibt es
@@ -438,8 +534,11 @@ Oktober findet:
   den Beitragsläufen. Solange eine noch nicht beendete Veranstaltung eine solche Rate hat, bleibt ihre Art jährlich: Ein
   Monatsbeitrag würde sonst mit dem Betrag eines Monats das ganze Jahr decken. Formular und REST/MCP lehnen den Wechsel ab (422,
   Feld `fee_interval`, mit dem Namen der Veranstaltung); nach dem Ende der Veranstaltung oder mit geänderter Rate geht er.
-- Kasmin beendet Mitgliedschaften nicht von selbst (z. B. nach einem nicht bezahlten Beitrag) – nur ein
-  [Wechsel der Art](#ein-wechsel-der-art) beendet die laufende Mitgliedschaft; dafür gibt es *Mitgliedschaft beenden zum …*.
+- Außer bei einem [Wechsel der Art](#ein-wechsel-der-art) beendet Kasmin eine Mitgliedschaft nur bei Nichtzahlung, mit Tagen bei
+  ihrer Art und nach Freigabe ([Beenden bei Nichtzahlung](#beenden-bei-nichtzahlung)); für alles andere gibt es *Mitgliedschaft
+  beenden zum …*.
+- Das Beenden bei Nichtzahlung betrachtet nur die Rechnungen der Beitragsläufe (ein Jahr, ein Zeitraum); ein mit einer
+  Einzelrechnung verrechneter Beitrag beendet nie eine Mitgliedschaft.
 
 ## REST-API und MCP
 
@@ -463,9 +562,18 @@ Scopes `people:read` / `people:write`:
   kürzeren Intervall antwortet 422 (Feld `fee_run`), `before` ohne Tage 422 (Feld `fee_run_days`). Beispiel:
   `PATCH /membership-types/Mitglied` mit `{"fee_interval": "quarter", "fee": 30, "fee_run": "before", "fee_run_days": 14,
   "fee_due_days": 21}` – 30,00 je Quartal, 14 Tage vor jedem Quartal verrechnet, fällig nach 21 Tagen.
+  Paket 18: `nonpayment_end_days` – Tage nach der letzten Mahnung, bis ein offener Beitrag die Mitgliedschaft beendet (1–365, mit
+  Freigabe); `null` oder `0` = aus, auch die Voreinstellung einer über REST/MCP angelegten Art (das Formular schlägt 14 vor). MCP
+  schaltet es mit `0` aus. Nur für unbefristete Arten mit Mitgliedsbeitrag; sonst wird `null` gespeichert.
 - Automationen (Scope `automations:write`): Die Standard-Automationen *Mitgliedsbeiträge je Zeitraum* (`membership_period_invoices`,
   Einstellung `send`) und *Rechnung Beitrittsgebühr* (`joining_fee_invoices`, Auslöser `on_membership_added`, Einstellung `send`)
-  werden wie jede andere geändert und gestartet ([Automationen](automations.md)).
+  werden wie jede andere geändert und gestartet ([Automationen](automations.md)). *Mitgliedschaften bei Nichtzahlung beenden*
+  (`membership_nonpayment`, Paket 18) hat keine Einstellungen und läuft nie ohne Freigabe: `mode` `automatic` antwortet 422. Die
+  Liste: `POST /automations/membership_nonpayment/preview` (MCP `preview_automation`, Scope `automations:read`), jeder Eintrag mit
+  `key` (`membership:<id>:<letzter Tag>`), `label` (Name – Art) und `details`; gestartet mit `POST
+  /automations/membership_nonpayment/run` (`automations:run`); freigegeben mit `POST /automation-runs/{id}/decision` mit
+  `{"decision": "approve", "excluded": ["membership:17:2026-12-31"]}` (Scope `approvals:decide`, MCP `decide_approval`) – alles
+  außer den abgewählten Einträgen endet.
 - MCP: `list_memberships`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships`,
   `list_membership_types`, `create_membership_type`, `update_membership_type`.
 

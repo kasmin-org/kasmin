@@ -14,6 +14,9 @@ before an event, closing an event. Each automation has a **trigger**, an **actio
 | **Automatic** | Runs on its own. Safety limit: if a run has more actions than *Maximum actions without approval* (default 200), it waits for an approval anyway. |
 | **Manual only** | Runs only with the button *Run now*. |
 
+*End memberships on non-payment* (package 18) always asks the approvers: the mode *automatic* is not offered for it (REST/MCP
+answer 422), and even set by other means it waits for the approval – a human decides whether a membership ends.
+
 **Approvers** are everyone with one of the selected roles (default: board and administrator). One approval is enough by default; with
 *Approvals needed*, more people have to approve (what one of them leaves out stays out), and one denial cancels. The other
 approvers are told who decided.
@@ -126,8 +129,10 @@ visible on the dashboard and under *Events → Automations → Runs and approval
 
 Installed with the standard content, **switched off** except *Payment reminders*,
 *Correct invoices*, *Registration rounds* and *Membership fees per period* (they only propose, nothing is sent without approval) and
-*Joining fee invoice* (package 17: it invoices the joining fee at once, as the switch of the membership type promises) – review the
-settings and activate what you need. *Membership fees per period* only has something to do once a membership type invoices by itself.
+*Joining fee invoice* (package 17: it invoices the joining fee at once, as the switch of the membership type promises) and *End
+memberships on non-payment* (package 18: only proposes, always with approval) – review the settings and activate what you need.
+*Membership fees per period* only has something to do once a membership type invoices by itself, *End memberships on non-payment*
+once a membership type has days for it.
 
 | Automation | Action | Default trigger and mode |
 |---|---|---|
@@ -143,6 +148,7 @@ settings and activate what you need. *Membership fees per period* only has somet
 | Membership fees | the yearly membership fees of a chosen year per paying person ([Memberships](memberships.md#membership-types-and-fees)) | by button · approval |
 | Membership fees per period | the invoices of the periods (month, quarter, half year, year) of the membership types that invoice by themselves – on the first day of the period or some days before –, one per paying person and period (package 17); **active** | daily 06:30 · approval |
 | Joining fee invoice | the invoice of the joining fee (with instalments: the first one) at once when somebody joins – person page, REST/MCP, confirmed application form (package 17); **active** | new membership · automatic |
+| End memberships on non-payment | ends memberships whose fee invoice is still unpaid the days of their type after the last reminder – on the last day of the last period paid, later unpaid fee invoices cancelled; mail *Membership ended on non-payment* to the member or its legal guardians, a summary to the administrators ([Memberships](memberships.md#ending-on-non-payment), package 18); **active** | daily 09:45 · approval (always) |
 | Safety sheet reminders | participants (or their legal guardians) with a missing or unconfirmed safety sheet, every 7 days, at most 4 times, for events in the next 60 days; then a "still missing" notification to the team | daily 18:00 · approval |
 | Information before the event | template *Event information* to all participants (or their legal guardians) | 14 days before · approval |
 | Close the event | registered participants become "attended" | 1 day after · approval |

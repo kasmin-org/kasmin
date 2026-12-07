@@ -317,6 +317,11 @@ invoice after all, *Assign* books *Donations* 120.00 to *Receivables* 120.00 on 
 - A **reminder fee** (optional) is an own invoice attached to the reminder; there is no fee on a fee.
 - The automation *Release places of unpaid invoices* proposes to cancel places that are still unpaid some days after the last
   reminder.
+- The automation *End memberships on non-payment* (package 18) proposes to end a membership whose fee invoice is still unpaid some
+  days after the last reminder (days per membership type): it ends on the last day of the last period paid, and the unpaid fee
+  invoices of that and later periods are cancelled with credit notes (with their reminder fees). Invoices with a payment – also a
+  partial one – are never affected; a moved due date (*Extend deadline*) counts from the new date. Always after approval; details
+  in [Memberships](memberships.md#ending-on-non-payment).
 - **Extend deadline** changes the due date of a single invoice.
 - **Cancel (credit note)** creates a credit note with its own number and the negative amount; the invoice stays for
   traceability with status *cancelled*. What was already paid becomes a credit with a refund proposal. The credit note

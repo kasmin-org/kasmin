@@ -285,7 +285,9 @@ Scopes `people:read` / `people:write`.
   `full`, `cutoff`, `monthly` oder `none`, `first_year_from` = `MM-TT`, `first_year_percent`; Paket 17: `fee_interval` =
   `month`, `quarter`, `half_year` oder `year`, `fee_run` = `manual` (nur `year`), `start` oder `before` mit `fee_run_days` (1–365),
   `fee_due_days` und `joining_fee_due_days` (0–365, `null` = Einstellung der Rechnungen); ein kürzeres Intervall ohne `fee_run`
-  wird am 1. des Zeitraums verrechnet, `manual` dazu antwortet 422). Siehe [Mitgliedschaften](memberships.md#das-beitragsintervall).
+  wird am 1. des Zeitraums verrechnet, `manual` dazu antwortet 422; Paket 18: `nonpayment_end_days` = Tage nach der letzten Mahnung,
+  bis ein offener Beitrag die Mitgliedschaft beendet, 1–365, `null` oder `0` = aus). Siehe
+  [Mitgliedschaften](memberships.md#das-beitragsintervall) und [Beenden bei Nichtzahlung](memberships.md#beenden-bei-nichtzahlung).
 - Newsletter einer Person: `GET|PUT /people/{id}/newsletter` (`subscribed`), siehe [Newsletter](newsletter.md).
 - Stammdatenfelder ([Stammdatenfelder](person-fields.md)): `GET /person-fields` führt die Felder mit ihren
   Einstellungen an, mit den Scopes, die ihre Werte brauchen, und dem Platzhalter für Mails; `POST /person-fields`,

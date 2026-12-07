@@ -84,7 +84,7 @@ exist. A mail to everybody knows no invoice number:
 | Event and forms | information about an event, safety sheet (request, reminder, thanks) | event |
 | Registration and waitlist | confirmation, waitlist position, offer of a place, cancellation | event, registration |
 | Invoice and payment | invoice, payment reminder, overdue notice, payment confirmation | invoice, event |
-| Membership and groups | offer of a place in a group | group |
+| Membership and groups | offer of a place in a group, membership ended on non-payment | group, membership |
 
 The general ones exist in every group: salutation, recipient, children, organisation, links. The list of
 templates is arranged by group. *Insert placeholder* and *Insert condition* offer only the placeholders of the group
@@ -114,6 +114,7 @@ available):
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | event |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | registration |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | invoice (invoice, reminder and payment mails), see [Invoices](invoices.md) |
+| `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | membership (package 18, template *Membership ended on non-payment*): the member, its type, first and last day, the unpaid invoice, the invoices cancelled with it (comma-separated) and whether it was never paid (ends on the day before its first day) – see [Memberships](memberships.md#ending-on-non-payment) |
 | `{{ organisation.name }}` | your organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | personal login link (limited, valid 30 days) and portal |
 
@@ -201,7 +202,9 @@ requests are not executed automatically – administrators are notified and deci
 
 *My notifications* in the user menu (top right): everyone with access to the admin interface chooses per topic. Only topics with the needed rights are
 offered, and the rights are checked again whenever something is sent. Administrators who have not chosen anything get deletion requests
-immediately and errors of automations once a day. The page also shows the latest notifications.
+immediately, errors of automations once a day and the summary of *Memberships ended (non-payment)* immediately (package 18: one
+message per run of *End memberships on non-payment* with every membership, its last day and the cancelled invoices; the topic needs
+the right to see people). The page also shows the latest notifications.
 
 Topics (new registrations, waitlist, changed information, safety sheets, bounces, deletion requests …) can be
 received immediately or as a daily digest (07:00, last 24 hours) or weekly digest (Mondays, last 7 days). They never

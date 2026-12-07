@@ -14,6 +14,10 @@ vor einer Veranstaltung, eine Veranstaltung abschließen. Jede Automatisierung h
 | **Automatisch** | Läuft von selbst. Sicherheitsgrenze: Hat ein Lauf mehr Aktionen als *Höchstens … Aktionen ohne Freigabe* (Voreinstellung 200), wartet er trotzdem auf eine Freigabe. |
 | **Nur manuell** | Läuft nur mit der Schaltfläche *Jetzt ausführen*. |
 
+*Mitgliedschaften bei Nichtzahlung beenden* (Paket 18) fragt immer die Freigebenden: Den Modus *automatisch* gibt es für sie nicht
+(REST/MCP antworten 422), und auch auf anderem Weg gesetzt wartet sie auf die Freigabe – ob eine Mitgliedschaft endet, entscheidet ein
+Mensch.
+
 **Freigebende** sind alle mit einer der gewählten Rollen (Voreinstellung: Vorstand und Administration). Standardmäßig genügt eine Freigabe; mit
 *Nötige Freigaben* müssen mehrere Personen freigeben (was eine von ihnen auslässt, bleibt ausgelassen), und eine Ablehnung bricht ab. Die anderen
 Freigebenden erfahren, wer entschieden hat.
@@ -128,8 +132,9 @@ auf dem Dashboard und unter *Veranstaltungen → Automatisierungen → Läufe un
 Sie werden mit den Standardinhalten angelegt und sind **ausgeschaltet**, außer *Zahlungserinnerungen*,
 *Rechnungen korrigieren*, *Anmelderunden* und *Mitgliedsbeiträge je Zeitraum* (diese schlagen nur vor, nichts wird ohne Freigabe
 gesendet) und *Rechnung Beitrittsgebühr* (Paket 17: sie verrechnet die Beitrittsgebühr sofort, wie es der Schalter der Mitgliedsart
-verspricht). Prüfen Sie die Einstellungen und schalten Sie ein, was Sie brauchen. *Mitgliedsbeiträge je Zeitraum* hat erst etwas zu
-tun, wenn eine Mitgliedsart selbst verrechnet.
+verspricht) und *Mitgliedschaften bei Nichtzahlung beenden* (Paket 18: schlägt nur vor, immer mit Freigabe). Prüfen Sie die
+Einstellungen und schalten Sie ein, was Sie brauchen. *Mitgliedsbeiträge je Zeitraum* hat erst etwas zu tun, wenn eine Mitgliedsart
+selbst verrechnet, *Mitgliedschaften bei Nichtzahlung beenden* erst, wenn eine Mitgliedsart Tage dafür hat.
 
 | Automatisierung | Aktion | Voreingestellter Auslöser und Modus |
 |---|---|---|
@@ -145,6 +150,7 @@ tun, wenn eine Mitgliedsart selbst verrechnet.
 | Mitgliedsbeiträge | die Jahresbeiträge eines gewählten Jahres pro zahlender Person ([Mitgliedschaften](memberships.md#mitgliedsarten-und-beiträge)) | per Schaltfläche · Freigabe |
 | Mitgliedsbeiträge je Zeitraum | die Rechnungen der Zeiträume (Monat, Quartal, Halbjahr, Jahr) der Mitgliedsarten, die selbst verrechnen – am 1. des Zeitraums oder einige Tage vorher –, eine je zahlender Person und Zeitraum (Paket 17); **aktiv** | täglich 06:30 · Freigabe |
 | Rechnung Beitrittsgebühr | die Rechnung über die Beitrittsgebühr (bei Raten die erste) sofort beim Eintritt – Personenseite, REST/MCP, bestätigtes Beitrittsformular (Paket 17); **aktiv** | neue Mitgliedschaft · automatisch |
+| Mitgliedschaften bei Nichtzahlung beenden | beendet Mitgliedschaften, deren Beitragsrechnung die Tage ihrer Art nach der letzten Mahnung noch offen ist – mit dem letzten Tag des letzten bezahlten Zeitraums, spätere offene Beitragsrechnungen storniert; Mail *Mitgliedschaft wegen Nichtzahlung beendet* an das Mitglied bzw. die Erziehungsberechtigten, Zusammenfassung an die Administrator:innen ([Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung), Paket 18); **aktiv** | täglich 09:45 · Freigabe (immer) |
 | Erinnerungen Sicherheitsblatt | Teilnehmende (bzw. ihre Erziehungsberechtigten) mit fehlendem oder nicht bestätigtem Sicherheitsblatt, alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach eine Benachrichtigung „fehlt noch“ an das Team | täglich 18:00 · Freigabe |
 | Informationen vor der Veranstaltung | Vorlage *Informationen zur Veranstaltung* an alle Teilnehmenden (bzw. ihre Erziehungsberechtigten) | 14 Tage davor · Freigabe |
 | Veranstaltung abschließen | angemeldete Teilnehmende werden zu „Teilgenommen“ | 1 Tag danach · Freigabe |

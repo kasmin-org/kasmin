@@ -204,10 +204,12 @@ one event, never in the runs of the fees and without a joining fee – see
 The filter *Membership* of the list of people can leave them out (*Kind of membership*: *open-ended only*).
 
 **Membership fee** (since package 16; until then *Pays a fee*): members of the type pay a fee – for an open-ended type one per
-period, for a type for the duration of an event one per event. Who does not pay **stays a member**: Kasmin reminds as with every
-invoice ([Invoices](invoices.md)), but does not end the membership by itself. End it by hand – on the person page under
-*Memberships*, for several people with the bulk action *End membership on …* of the list of people (see above) –, best at the end
-of the last period paid: paid for 2026 but not for 2027, *End membership on 31.12.2026*.
+period, for a type for the duration of an event one per event. Who does not pay is reminded as with every invoice
+([Invoices](invoices.md)). With *End on non-payment after … days* (package 18) Kasmin proposes, some days after the last reminder,
+to end the membership at the end of the last period paid – always after an approval, see
+[Ending on non-payment](#ending-on-non-payment). Without these days the person **stays a member** until you end the membership by
+hand – on the person page under *Memberships*, for several people with the bulk action *End membership on …* of the list of people
+(see above) –, best at the end of the last period paid: paid for 2026 but not for 2027, *End membership on 31.12.2026*.
 
 The **income account** is required (since package 16): a new type has *Membership fees* preselected, and an empty income account
 is not accepted – in the admin interface and by REST (422); MCP leaves an empty value out, so the account stays. A type created
@@ -412,6 +414,95 @@ October finds:
 
 In 2028 all four pay 40.00.
 
+### Ending on non-payment
+
+(Package 18.) A member who does not pay is reminded as with every invoice ([Invoices](invoices.md#5-reminders-deadlines-credit-notes)).
+With **End on non-payment after … days after the last reminder** in the section *Membership fee* of a type, Kasmin proposes to end
+the membership when an invoice of its fee is still unpaid that many days after its last reminder. Empty or 0 = off. A new type
+suggests 14 days; the types of an installation from before package 18 are off until you enter days.
+
+Timeline (yearly fee 60.00, reminders after the due date after 7 and 21 days, *End on non-payment after 14 days*):
+
+```text
+05.01.2027  invoice R17 "Membership fee 2027", 60.00, due 19.01.2027
+19.01.2027  due date
+26.01.2027  reminder after 7 days
+09.02.2027  last reminder (21 days after the due date)          ─┐
+                                                                   │ 14 days
+23.02.2027  still unpaid → on the list of the automation          ─┘
+            "End memberships on non-payment" (daily 09:45)
+            approved → the membership ends on 31.12.2026,
+            R17 is cancelled with a credit note, mail to the member,
+            summary to the administrators, entry in the audit log
+```
+
+**From when.** The days count from the day the **last reminder** was sent – the reminder of the highest level of *Reminders after
+the due date* in the invoice settings ([Invoices](invoices.md#5-reminders-deadlines-credit-notes)). Without reminders after the due
+date in the settings they count from the due date. A due date moved later (*Extend deadline*, e.g. for an agreed instalment plan)
+counts: the last reminder is then never earlier than its day after the new due date – due date moved to 31 March, reminders after 7
+and 21 days, 14 days → not before 5 May. An invoice that cannot be sent (no e-mail address and no letters) gets no reminder and so
+never ends a membership.
+
+**The last day** is the last day of the **last period paid** – the day before the unpaid period begins:
+
+| Interval | Unpaid period | Last day |
+|---|---|---|
+| yearly | 2027 | 31.12.2026 |
+| half-yearly | 2nd half year 2027 | 30.06.2027 |
+| quarterly | 2nd quarter 2027 | 31.03.2027 |
+| monthly | March 2027 | 28.02.2027 |
+| never paid (joined on 15.01.2027, monthly, January unpaid) | January 2027 | 14.01.2027 – the day before the first day |
+
+A membership that **never paid** ends on the day before its first day: it never came into effect. It runs on no day, no run of the
+fees and no joining fee counts it, and it overlaps nothing – the person can become a member again from any day. The mail says so.
+
+**What is cancelled.** Every unpaid invoice of its membership fee for the unpaid period and the later ones is cancelled with a credit
+note – the same way as *Cancel (credit note)* ([Invoices](invoices.md#credit-notes)): the credit note mirrors the invoice and is
+booked on the cost centres its lines are on now, so moves of cost centres in between are followed as with every cancellation.
+Also cancelled: the reminder fees of these invoices, and for a membership that never paid the unpaid invoice of its joining fee.
+Example, monthly fee 10.00, 5 days: January paid, February unpaid (last reminder 22 February), the list of 27 February names
+February; March is invoiced on 1 March, the approval comes on 2 March → last day 31 January, February and March are cancelled.
+
+**Not affected** – Kasmin checks it, such memberships are never on the list:
+
+- an invoice with a **payment** – also a partial payment, also one on a later period: the member pays something, a human decides;
+- **instalment plans**: the fee as an instalment of an event and the instalments of the joining fee never start it, and an invoice
+  whose due date was moved counts from the new due date (above);
+- **waived fees**: a cancelled invoice is not open (careful: a cancelled period is owed again and is invoiced again, see
+  [Never twice](#never-twice));
+- invoices of events and single invoices.
+
+**The approval list.** The automation *End memberships on non-payment* (*Events → Automations*, daily 09:45, active) lists every
+membership with its last day, the unpaid invoice with its open amount, the day it counts from and what is cancelled. The approvers
+decide as for the payment reminders ([Automations](automations.md)): one click ends all of them, single ones can be left out. It
+**never runs without an approval** – the mode *automatic* is not offered (REST/MCP: 422 on `mode`). Who may approve and presses *Run
+now* sees the list first and decides with it; started over REST/MCP without the scope `approvals:decide` the run waits for the
+approvers.
+
+**Siblings on one invoice.** Two children of one legal guardian are on one invoice and both on the list. Approved together, both
+end and the invoice is cancelled once. If one is left out, it stays a member and its fee is owed again – invoiced again by the
+automation *Membership fees per period*, or with the next run of the year by hand. The list names them: "also on these invoices:
+Jon Example, Kai Example (their fee is invoiced again)".
+
+**Mails and log.** The member gets the mail *Membership ended on non-payment* (standard template of the group *Membership and
+groups*, editable, see [Mail](mail.md#templates)), a child its legal guardians – by post for people who get letters. The
+administrators get one summary per run (notification *Memberships ended (non-payment)*, by default at once, see
+[Mail](mail.md#notifications-for-administrators)). The audit log has `membership.ended_on_nonpayment` per membership with the old and
+the new last day, the invoice, the day it counted from, the days of the type and the cancelled invoices.
+
+**After the end.** No run invoices the ended membership again: the yearly run by hand and *Membership fees per period* only invoice
+periods in which a membership runs. If the money comes after all: set the last day back on the person page (*Memberships*, empty =
+open) and invoice the fee again (run of the year or the automation of the periods); a payment of a cancelled invoice becomes a
+credit of the paying person with a refund proposal.
+
+**Changed meanwhile.** Between the list and the approval a payment may come in. Every entry is computed again under locks when it is
+executed (the people first, as the runs of the fees do, then the invoices, as a payment does); with a payment or another last day it
+is skipped ("skipped: changed meanwhile") and the next list shows the current state. An invoice of a later period made since the
+list (the monthly fee of the 1st) is cancelled with it.
+
+**After the update to package 18** nothing ends: existing types have no days. When you enter days for a type, the next list holds
+everybody whose last reminder is that long ago – also old cases. Look through it and leave out who should stay.
+
 ### Limits
 
 - Joining in the middle of a shorter period is charged by months from the month of joining; there is no setting for it (yet).
@@ -423,8 +514,10 @@ In 2028 all four pay 40.00.
   an event that has not ended has such an instalment, its type keeps the yearly interval: a monthly fee would otherwise cover the
   whole year with the fee of one month. The form and REST/MCP refuse the change (422, field `fee_interval`, naming the event);
   after the end of the event, or with the instalment changed, it is possible.
-- Kasmin does not end memberships by itself (e.g. after an unpaid fee) – only a [change of the type](#a-change-of-the-type) ends
-  the running membership; use *End membership on …*.
+- Besides a [change of the type](#a-change-of-the-type), Kasmin ends a membership only on non-payment, with days set for its type
+  and after an approval ([Ending on non-payment](#ending-on-non-payment)); for everything else there is *End membership on …*.
+- Ending on non-payment looks at the invoices of the runs of the fees (a year, a period) only; a fee charged with a single invoice
+  never ends a membership.
 
 ## REST API and MCP
 
@@ -448,9 +541,17 @@ Scopes `people:read` / `people:write`:
   shorter interval answers 422 (field `fee_run`), `before` without days 422 (field `fee_run_days`). Example:
   `PATCH /membership-types/Member` with `{"fee_interval": "quarter", "fee": 30, "fee_run": "before", "fee_run_days": 14,
   "fee_due_days": 21}` – a fee of 30.00 per quarter, invoiced 14 days before each quarter, due after 21 days.
+  Package 18: `nonpayment_end_days` – days after the last reminder until an unpaid fee ends the membership (1–365, with approval);
+  `null` or `0` = off, also the default of a type created over REST/MCP (the form suggests 14). MCP switches it off with `0`.
+  Only for open-ended types with a membership fee; otherwise it is saved as `null`.
 - Automations (scope `automations:write`): the standard automations *Membership fees per period* (`membership_period_invoices`,
   setting `send`) and *Joining fee invoice* (`joining_fee_invoices`, trigger `on_membership_added`, setting `send`) are changed and
-  started like every other ([Automations](automations.md)).
+  started like every other ([Automations](automations.md)). *End memberships on non-payment* (`membership_nonpayment`, package
+  18) has no settings and never runs without approval: `mode` `automatic` answers 422. The list: `POST
+  /automations/membership_nonpayment/preview` (MCP `preview_automation`, scope `automations:read`), each item with `key`
+  (`membership:<id>:<last day>`), `label` (name – type) and `details`; started with `POST /automations/membership_nonpayment/run`
+  (`automations:run`); approved with `POST /automation-runs/{id}/decision` with `{"decision": "approve", "excluded":
+  ["membership:17:2026-12-31"]}` (scope `approvals:decide`, MCP `decide_approval`) – everything but the excluded items ends.
 - MCP: `list_memberships`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships`,
   `list_membership_types`, `create_membership_type`, `update_membership_type`.
 

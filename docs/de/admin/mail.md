@@ -84,7 +84,7 @@ es gibt. Eine Mail an alle kennt keine Rechnungsnummer:
 | Veranstaltung und Formulare | Infos zu einer Veranstaltung, Sicherheitsblatt (Bitte, Erinnerung, Dank) | Veranstaltung |
 | Anmeldung und Warteliste | Bestätigung, Wartelistenplatz, Platzangebot, Abmeldung | Veranstaltung, Anmeldung |
 | Rechnung und Zahlung | Rechnung, Zahlungserinnerung, Mahnung, Zahlungsbestätigung | Rechnung, Veranstaltung |
-| Mitgliedschaft und Gruppen | Platzangebot einer Gruppe | Gruppe |
+| Mitgliedschaft und Gruppen | Platzangebot einer Gruppe, Mitgliedschaft wegen Nichtzahlung beendet | Gruppe, Mitgliedschaft |
 
 Die allgemeinen gibt es in jeder Gruppe: Anrede, Empfänger:in, Kinder, Organisation, Links. Die Liste der
 Vorlagen ist nach Gruppe gegliedert. *Platzhalter einfügen* und *Bedingung einfügen* bieten nur die Platzhalter der Gruppe
@@ -114,6 +114,7 @@ zur Verfügung):
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | Veranstaltung |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | Anmeldung |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | Rechnung (Mails zu Rechnung, Erinnerung und Zahlung), siehe [Rechnungen](invoices.md) |
+| `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | Mitgliedschaft (Paket 18, Vorlage *Mitgliedschaft wegen Nichtzahlung beendet*): das Mitglied, seine Art, erster und letzter Tag, die offene Rechnung, die mit ihr stornierten Rechnungen (mit Beistrich getrennt) und ob nie bezahlt wurde (endet mit dem Tag vor dem ersten Tag) – siehe [Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung) |
 | `{{ organisation.name }}` | Ihre Organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | persönlicher Anmeldelink (eingeschränkt, 30 Tage gültig) und Portal |
 
@@ -203,7 +204,9 @@ werden nicht automatisch ausgeführt – Administratorinnen und Administratoren 
 
 *Meine Benachrichtigungen* im Benutzermenü (oben rechts): Alle mit Zugang zur Verwaltung wählen pro Thema. Angeboten werden nur Themen, für die die nötigen Rechte da sind,
 und die Rechte werden bei jedem Senden noch einmal geprüft. Administratorinnen und Administratoren, die nichts gewählt haben, bekommen Löschanträge
-sofort und Fehler in Automatisierungen einmal am Tag. Die Seite zeigt auch die letzten Benachrichtigungen.
+sofort, Fehler in Automatisierungen einmal am Tag und die Zusammenfassung *Beendete Mitgliedschaften (Nichtzahlung)* sofort (Paket 18:
+eine Nachricht je Lauf von *Mitgliedschaften bei Nichtzahlung beenden* mit jeder Mitgliedschaft, ihrem letzten Tag und den stornierten
+Rechnungen; das Thema braucht das Recht, Personen zu sehen). Die Seite zeigt auch die letzten Benachrichtigungen.
 
 Themen (neue Anmeldungen, Warteliste, geänderte Angaben, Sicherheitsblätter, unzustellbare Mails, Löschanträge …) können Sie
 sofort erhalten oder als tägliche Zusammenfassung (07:00, die letzten 24 Stunden) oder wöchentliche Zusammenfassung (montags, die letzten 7 Tage). Sie enthalten nie

@@ -7,6 +7,7 @@ use App\Filament\Support\SettingsPage;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
+use App\Support\Accounting\Chart;
 use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Retention;
 use App\Support\Auth\Permissions;
@@ -80,6 +81,10 @@ class AccountingSettingsPage extends SettingsPage
                         }
                     }),
             ]),
+            // Package 19: account numbers only for those who need them (the export for accounting software).
+            Section::make(__('chart.numbers.section'))->visible(fn () => Accounting::used())->schema([
+                Toggle::make(Chart::NUMBERS)->label(__('chart.numbers.use'))->helperText(__('chart.numbers.hint')),
+            ]),
             Section::make(__('accounting.expenses.settings.section'))->visible(fn () => Accounting::used())->schema([
                 Toggle::make(FourEyes::SETTING)->label(__('accounting.expenses.settings.four_eyes'))
                     ->hintIcon('heroicon-m-question-mark-circle', __('accounting.expenses.settings.four_eyes_hint'))
@@ -127,6 +132,7 @@ class AccountingSettingsPage extends SettingsPage
     {
         $data['use_accounting'] = Accounting::used();
         $data[FourEyes::SETTING] = FourEyes::on();
+        $data[Chart::NUMBERS] = Chart::numbers();
         $years = Retention::receiptYears();
         $days = Retention::ibanDays();
         $data['retention_receipts'] = $years !== null;
@@ -152,6 +158,9 @@ class AccountingSettingsPage extends SettingsPage
         }
         if (array_key_exists(FourEyes::SETTING, $data)) {
             FourEyes::set((bool) $data[FourEyes::SETTING], 'accounting');
+        }
+        if (array_key_exists(Chart::NUMBERS, $data)) {
+            Chart::setNumbers((bool) $data[Chart::NUMBERS], 'accounting');
         }
         if (! array_key_exists('retention_receipts', $data)) {
             return; // hidden while the accounting is switched off: the retention stays as it is

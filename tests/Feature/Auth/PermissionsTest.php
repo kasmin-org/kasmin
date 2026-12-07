@@ -3,7 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Filament\Pages\InvoiceSettingsPage;
-use App\Filament\Resources\Accounts\Pages\ManageAccounts;
+use App\Filament\Resources\Accounts\Pages\EditChartOfAccounts;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
@@ -25,6 +25,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Install\Defaults;
 use App\Support\People\Duplicates;
 use App\Support\Settings;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -235,10 +236,10 @@ class PermissionsTest extends TestCase
         // The treasurer may change the prices of an event, but not delete it; it may delete an unused account.
         $this->actingAs($this->user('treasurer'))->withSession(['two_factor_passed' => true]);
         Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->assertActionHidden('delete');
-        Livewire::test(ManageAccounts::class)->assertTableActionVisible('delete', $unused);
-        // Who may only view deletes nothing.
+        Livewire::test(EditChartOfAccounts::class)->assertActionVisible(TestAction::make('deleteAccount')->arguments(['account' => $unused->id]));
+        // Who may only view deletes nothing: the view to edit the chart (package 19) does not open.
         $this->actingAs($this->user('auditor'));
-        Livewire::test(ManageAccounts::class)->assertTableActionHidden('delete', $unused);
+        $this->get('/admin/accounts/edit')->assertForbidden();
         $this->assertTrue($event->exists() && $unused->exists());
     }
 }

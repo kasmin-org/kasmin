@@ -93,6 +93,13 @@ class AccountingReportsPage extends Page
         $this->day = LocalTime::today()->toDateString();
         $this->from = $current?->starts_on->toDateString() ?? LocalTime::today()->startOfYear()->toDateString();
         $this->to = LocalTime::today()->toDateString();
+        // Package 19: a click on an account of the chart opens its ledger for the period shown there.
+        foreach (['from', 'to'] as $key) {
+            $value = request()->query($key);
+            if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
+                $this->{$key} = $value;
+            }
+        }
     }
 
     /** @return array<string, string> */

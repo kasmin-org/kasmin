@@ -2,33 +2,33 @@
 
 namespace App\Filament\Resources\Accounts;
 
-use App\Filament\Resources\Accounts\Pages\ManageAccounts;
+use App\Filament\Resources\Accounts\Pages\ChartOfAccounts;
+use App\Filament\Resources\Accounts\Pages\EditChartOfAccounts;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\Areas;
 use App\Filament\Support\InArea;
 use App\Models\Account;
+use App\Models\AccountGroup;
 use App\Models\CostCenter;
 use App\Support\Accounting\Accounting;
-use App\Support\Accounting\Balances;
-use App\Support\Accounting\Money;
+use App\Support\Accounting\AccountingException;
+use App\Support\Accounting\Chart;
 use App\Support\Auth\Permissions;
-use App\Support\LocalTime;
 use BackedEnum;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
-use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rule;
 
 /**
- * Chart of accounts (E1): what is booked. System accounts (receivables, open expenses, funds …) keep their type.
+ * Chart of accounts (E1): what is booked. Package 19: an overview with the balances of a period, grouped (ChartOfAccounts), and
+ * a view to edit it – groups and accounts sorted by drag and drop or by steps, switched on and off, created and changed
+ * (EditChartOfAccounts). System accounts (receivables, open expenses, funds …) keep their type.
  */
 class AccountResource extends Resource
 {
@@ -57,46 +57,86 @@ class AccountResource extends Resource
     public static function canDelete(Model $record): bool
     {
         // Never parent::canDelete() (see AreaAccess): only roles that may edit the accounting delete.
-        return Permissions::current(static::area(), 'edit') && $record instanceof Account && $record->system_key === null && ! $record->lines()->exists();
+        return Permissions::current(static::area(), 'edit') && ! Areas::withoutAccounting(static::class)
+            && $record instanceof Account && $record->system_key === null && ! $record->lines()->exists();
     }
 
-    public static function form(Schema $schema): Schema
+    /**
+     * The fields of an account in the editing view. The type comes from the group: an account whose type cannot change (145B,
+     * Chart::whyTypeLocked) is offered only the groups of its type.
+     *
+     * @return list<Field>
+     */
+    public static function fields(?Account $record): array
     {
-        $locked = fn (?Account $record) => $record !== null && ($record->system_key !== null || $record->lines()->exists());
+        $locked = $record !== null ? Chart::whyTypeLocked($record) : null;
+        $lockedType = $locked !== null ? $record->type : null; // only the groups of its type while it cannot change
+        $typeOf = function (mixed $group): ?string {
+            $type = is_numeric($group) ? AccountGroup::query()->whereKey((int) $group)->value('type') : null;
 
-        return $schema->components([
-            TextInput::make('number')->label(__('accounting.number'))->maxLength(20),
-            TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(120)->unique(ignoreRecord: true),
-            Select::make('type')->label(__('accounting.type'))->options(__('accounting.types'))->required()->live()->disabled($locked)->dehydrated()
-                ->helperText(fn (?Account $record) => $locked($record) ? __('accounting.type_locked') : null),
+            return is_string($type) ? $type : null;
+        };
+
+        return [
+            TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(120)
+                ->rule(Rule::unique('accounts', 'name')->ignore($record?->id)),
+            TextInput::make('number')->label(__('accounting.number'))->maxLength(20)->visible(fn () => Chart::numbers()),
+            Select::make('account_group_id')->label(__('chart.group'))->required()->live()
+                ->options(function () use ($lockedType) {
+                    $options = [];
+                    foreach (Chart::groups($lockedType) as $group) {
+                        $options[(string) __('accounting.types.'.$group->type)][$group->id] = $group->name;
+                    }
+
+                    return $options;
+                })
+                ->helperText($locked ?? __('chart.edit.group_select_hint')),
             Select::make('money')->label(__('accounting.money'))->options(__('accounting.money_kinds'))->placeholder(__('accounting.money_none'))
-                ->visible(fn ($get) => $get('type') === 'asset')->live(),
-            TextInput::make('iban')->label('IBAN')->maxLength(42)->visible(fn ($get) => $get('money') === 'bank')
+                ->visible(fn (Get $get) => $typeOf($get('account_group_id')) === 'asset')->live(),
+            TextInput::make('iban')->label('IBAN')->maxLength(42)->visible(fn (Get $get) => $typeOf($get('account_group_id')) === 'asset' && $get('money') === 'bank')
                 ->dehydrateStateUsing(fn (?string $state) => $state !== null ? strtoupper(str_replace(' ', '', $state)) : null),
             Select::make('default_cost_center_id')->searchable()->label(__('accounting.default_cost_center'))->options(fn () => CostCenter::query()->orderBy('name')->pluck('name', 'id')->all())
-                ->visible(fn ($get) => Accounting::costCenters() && in_array($get('type'), ['income', 'expense'], true))->helperText(__('accounting.default_cost_center_hint')),
+                ->visible(fn (Get $get) => Accounting::costCenters() && in_array($typeOf($get('account_group_id')), ['income', 'expense'], true))->helperText(__('accounting.default_cost_center_hint')),
             Toggle::make('active')->label(__('admin.form.active'))->default(true),
-            TextInput::make('sort')->label(__('accounting.sort'))->numeric()->default(0),
-        ]);
+        ];
     }
 
-    public static function table(Table $table): Table
+    /**
+     * What the form gives, made consistent: the type of the group (refused when it cannot change), money and IBAN only for
+     * assets, a standard cost centre only for income and expenses.
+     *
+     * @param  array<mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function prepare(array $data, ?Account $record): array
     {
-        return $table->defaultSort('sort')->columns([
-            TextColumn::make('number')->label(__('accounting.number'))->sortable()->searchable(),
-            TextColumn::make('name')->label(__('admin.form.name'))->searchable(),
-            TextColumn::make('type')->label(__('accounting.type'))->badge()->formatStateUsing(fn (string $state) => __('accounting.types.'.$state)),
-            TextColumn::make('balance')->label(__('accounting.balance_today'))->alignEnd()
-                ->state(fn (Account $record) => Money::format(in_array($record->type, ['asset', 'expense'], true)
-                    ? app(Balances::class)->account($record, LocalTime::today()) : -app(Balances::class)->account($record, LocalTime::today()))),
-            IconColumn::make('active')->label(__('admin.form.active'))->boolean(),
-        ])->filters([
-            SelectFilter::make('type')->label(__('accounting.type'))->options(__('accounting.types')),
-        ])->recordActions([EditAction::make(), DeleteAction::make()]);
+        $group = AccountGroup::query()->findOrFail(Chart::int($data['account_group_id'] ?? null));
+        $data['type'] = $group->type;
+        if ($record !== null && $record->type !== $group->type && ($why = Chart::whyTypeLocked($record)) !== null) {
+            throw new AccountingException($why);
+        }
+        if ($group->type !== 'asset') {
+            $data['money'] = null;
+        }
+        if (($data['money'] ?? null) !== 'bank') {
+            $data['iban'] = null;
+        }
+        if (! in_array($group->type, ['income', 'expense'], true)) {
+            $data['default_cost_center_id'] = null;
+        }
+        $fields = [];
+        foreach ($data as $key => $value) {
+            $fields[(string) $key] = $value;
+        }
+
+        return $fields;
     }
 
     public static function getPages(): array
     {
-        return ['index' => ManageAccounts::route('/')];
+        return [
+            'index' => ChartOfAccounts::route('/'),
+            'edit-chart' => EditChartOfAccounts::route('/edit'),
+        ];
     }
 }

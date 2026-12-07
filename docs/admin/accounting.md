@@ -109,6 +109,9 @@ and to, the day of the balance sheet) and the list of the **bookings** open with
   Example: on 15 January 2028 you finish the year 2027. You choose *2027*: the overview shows the balance sheet on 31/12/2027,
   *Reports* end on 31/12/2027, *Bookings* lists the bookings of 2027. A receipt typed in with the date 20/12/2027 goes into 2027;
   one dated 15/01/2028 into 2028 – also while 2027 is chosen.
+- **A period that has not begun yet** (e.g. *2028* chosen in December 2027 to plan its budget) has no warning; the reports open
+  with its whole time, 01/01/2028 to 31/12/2028 (up to today would end before it begins). The period of today opens up to today,
+  a period in the past up to its last day.
 - **Limits:** the choice is not stored with the person (a new session starts with the period of today); REST and MCP have no
   booking period – they name the period or the dates in every call, as before.
 

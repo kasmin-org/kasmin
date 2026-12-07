@@ -90,10 +90,13 @@ class AccountingReportsPage extends Page
             $this->report = 'balance'; // a link to the budget while "Use budgets" is off (0.39)
         }
         $this->account = request()->integer('account') ?: null;
-        // Package 19b: the booking period chosen at the top of the menu; for a period in the past its last day.
+        // Package 19b: the booking period chosen at the top of the menu; up to today while it runs, else (a period in the past, or
+        // one that has not begun yet – review of 19b: it ended before it began) up to its last day.
         $current = ActivePeriod::get();
         $this->period = $current?->id;
-        $last = $current !== null && ActivePeriod::inPast($current) ? $current->ends_on->toDateString() : LocalTime::today()->toDateString();
+        $today = LocalTime::today()->toDateString();
+        $last = $current === null || ($current->starts_on->toDateString() <= $today && $today <= $current->ends_on->toDateString())
+            ? $today : $current->ends_on->toDateString();
         $this->day = $last;
         $this->from = $current?->starts_on->toDateString() ?? LocalTime::today()->startOfYear()->toDateString();
         $this->to = $last;

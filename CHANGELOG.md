@@ -537,6 +537,9 @@ The accounting in a new order: one list of bookings, a menu of ten sections with
   every typed-in booking asked for its reversal and its fixed asset – two to four queries per row. Now the
   periods are read once per request and the reversal and the asset come with the rows; the search for account names no longer
   searches the accounts once per line.
+- **Reports of a period that has not begun yet** (chosen as booking period, e.g. to plan the budget) ran from its first day to
+  today – before it began, so they were empty. They now open with the whole period
+  ([accounting.md](docs/admin/accounting.md#booking-period)).
 
 ## [0.65.1] - 2026-12-06
 

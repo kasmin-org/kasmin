@@ -121,4 +121,16 @@ class ActivePeriodTest extends TestCase
         Settings::set('use_accounting', '0');
         $this->get('/admin/invoices')->assertOk()->assertDontSeeHtml('data-active-period');
     }
+
+    /** Review of package 19b: a period that has not begun yet opened the reports up to today – before its first day, so they were empty. */
+    public function test_review_p19b_a_period_that_has_not_begun_opens_the_reports_with_its_whole_time(): void
+    {
+        $this->periods();
+        $next = app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
+        $this->login('treasurer');
+        $this->post('/admin/accounting/active-period/'.$next->id)->assertRedirect();
+        Livewire::test(AccountingReportsPage::class)->assertSet('period', $next->id)->assertSet('from', '2028-01-01')->assertSet('to', '2028-12-31')
+            ->assertSet('day', '2028-12-31');
+        $this->get('/admin/accounts')->assertOk()->assertSeeHtml('data-period-name>2028<')->assertDontSeeHtml('data-period-past');
+    }
 }

@@ -113,6 +113,9 @@ für Ihre Sitzung – andere behalten ihre, und nach dem nächsten Anmelden ist 
   nichts. Beispiel: Am 15. Jänner 2028 schließen Sie das Jahr 2027 ab. Sie wählen *2027*: Die Übersicht zeigt die Bilanz zum
   31.12.2027, *Berichte* enden am 31.12.2027, *Buchungen* listet die Buchungen von 2027. Ein Beleg mit dem Datum 20.12.2027 geht
   nach 2027, einer vom 15.01.2028 nach 2028 – auch solange 2027 gewählt ist.
+- **Eine Periode, die noch nicht begonnen hat** (z. B. *2028*, im Dezember 2027 gewählt, um ihr Budget zu planen), hat keine
+  Warnung; die Berichte öffnen mit ihrer ganzen Zeit, 01.01.2028 bis 31.12.2028 (bis heute würde enden, bevor sie beginnt). Die
+  Periode von heute öffnet bis heute, eine vergangene Periode bis zu ihrem letzten Tag.
 - **Grenzen:** Die Wahl wird nicht bei der Person gespeichert (eine neue Sitzung beginnt mit der Periode von heute); REST und MCP
   haben keine Buchungsperiode – sie nennen in jedem Aufruf die Periode oder die Tage, wie bisher.
 

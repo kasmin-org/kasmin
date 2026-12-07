@@ -26,6 +26,12 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 | Mahnungen nach … Tagen | Mahnungen nach der Fälligkeit, durch Beistriche getrennt (Voreinstellung `7,21`) |
 | Mahnspesen | optional, standardmäßig aus: ein Betrag pro Mahnung nach der Fälligkeit, durch Strichpunkte getrennt in derselben Reihenfolge, z. B. `0;5` = keine Spesen für die erste, 5 € für die zweite Mahnung |
 | Bezahlte Rechnung anhängen | die Zahlungsbestätigung enthält die Rechnung mit dem Vermerk „bezahlt“ |
+| Vorlagen für Rechnungen und Briefe (Paket 20) | welche Vorlage Rechnungen, Mitgliedsbeiträge, Rechnungen von Veranstaltungen, Zahlungserinnerungen, Gutschriften und Briefe druckt – siehe [Vorlagen](templates.md#8-welche-vorlage-druckt-was) |
+
+**Wie die Rechnung aussieht**, ist seit Paket 20 eine Vorlage (*Buchhaltung → Einstellungen → Vorlagen*): Briefkopf, Adresse,
+Posten, Zahlungshinweis, GiroCode, eine Schweizer QR-Rechnung oder der Inhalt eines vorgedruckten österreichischen
+Zahlscheins, mit Live-Vorschau beim Bearbeiten. Nach dem Update druckt die Standardvorlage die Rechnung genau wie bisher.
+Einzelheiten: [Vorlagen für Rechnungen und Briefe](templates.md).
 
 ## 2. Preise, Ratenplan und Ermäßigungen (pro Veranstaltung)
 
@@ -160,7 +166,8 @@ eine **strukturierte Zahlungsreferenz** (RF-Referenz, ISO 11649, z. B. `RF32R2`)
 *Rechnung* und dem PDF im Anhang gesendet. Entwürfe können noch gelöscht werden; ausgestellte Rechnungen nicht – sie werden storniert.
 
 Das PDF enthält bei Rechnungen in Euro einen **EPC-QR-Code** („GiroCode“/„Zahlen mit Code“): Banking-Apps füllen Empfänger,
-IBAN, Betrag und Referenz automatisch aus.
+IBAN, Betrag und Referenz automatisch aus. Seit Paket 20 legt die [Vorlage](templates.md#7-zahlungscodes) fest, wo er
+steht (oder ob stattdessen eine Schweizer QR-Rechnung gedruckt wird).
 
 ### Einzelrechnungen
 

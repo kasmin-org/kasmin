@@ -26,6 +26,12 @@ nothing. In the portal, everybody sees the invoices they pay.
 | Reminders after … days | reminders after the due date, comma-separated (default `7,21`) |
 | Reminder fees | optional, off by default: one amount per reminder after the due date, separated by semicolons in the same order, e.g. `0;5` = no fee for the first, 5 € for the second reminder |
 | Attach the paid invoice | the payment confirmation contains the invoice marked "paid" |
+| Templates of invoices and letters (package 20) | which template prints invoices, membership fees, invoices of events, payment reminders, credit notes and letters – see [Templates](templates.md#8-which-template-prints-what) |
+
+**How the invoice looks** is a template since package 20 (*Accounting → Settings → Templates*): letterhead, address, items,
+payment information, GiroCode, a Swiss QR-bill or the content of a pre-printed Austrian payment slip, with a live preview
+while editing. After the update the standard template prints the invoice exactly as before. Details: [Templates of
+invoices and letters](templates.md).
 
 ## 2. Prices, payment plan and discounts (per event)
 
@@ -156,7 +162,8 @@ a **structured creditor reference** (RF reference, ISO 11649, e.g. `RF32R2`) and
 *Invoice* and the PDF attached. Drafts can still be deleted; issued invoices cannot – they are cancelled.
 
 The PDF contains an **EPC QR code** ("GiroCode"/"Scan to pay") for euro invoices: banking apps fill in recipient,
-IBAN, amount and reference automatically.
+IBAN, amount and reference automatically. Since package 20 its place (or a Swiss QR-bill instead) is set in the
+[template](templates.md#7-payment-codes).
 
 ### Single invoices
 

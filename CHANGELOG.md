@@ -546,6 +546,47 @@ The accounting in a new order: one list of bookings, a menu of ten sections with
 - **Accessibility test (CI):** the known exception for the filter button of Filament tables is also recognised by its markup – axe
   named the same button `.fi-force-enabled` on the outgoing payments, and the GUI job failed there.
 
+<!-- package 20 -->
+
+Templates of invoices and letters with a block editor and a live preview of the real PDF (package 20).
+
+### Added (package 20)
+
+- **Templates of invoices and letters:** *Accounting → Settings → Templates* – as many as wanted, each with a name, made from a
+  design (blank, invoice with GiroCode, invoice without QR code, QR-bill Switzerland, invoice with Austrian payment slip, simple
+  letter, letter with the address left, right, or right with the sender left). Page settings (font, size, margins, header and
+  footer, fold marks) and **blocks** to add, remove, move and duplicate: letterhead, text and image with placeholders, address
+  (in the text or in the window of an envelope, with sender line; empty lines are left out), details, invoice details, invoice
+  items, payment information, GiroCode, Swiss payment part, Austrian payment slip, letter text, space, line, page break; every
+  block with spacing and alignment, several in one row (½, ⅓, ¼ …) or at a fixed position on the page
+  ([templates.md](docs/admin/templates.md)).
+- **Editor with live preview (variant A):** the blocks on the left, on the right the real PDF of the form – also before saving –
+  with sample data (open, paid invoice, credit note; EUR or CHF), made again 800 ms after the last change; notes say what is
+  missing (IBAN, currency, address for the QR-bill, unknown placeholders). Placeholders are checked before saving.
+- **Swiss QR-bill** (receipt and payment part at the bottom of the last page) with the free library *sprain/swiss-qr-bill*
+  (MIT): QR-IBAN with the 27-digit QR reference made from the invoice (recognised by the import of payments), other Swiss IBANs
+  with the RF reference, CHF and EUR, structured addresses.
+- **Austrian payment slip (pre-printed):** prints only the content (recipient, IBAN, BIC, amount, payment reference or purpose)
+  character by character on the grid of pre-printed slips, with offsets and rows/columns to adjust at the printer; a clear warning
+  in the editor (only for pre-printed slips, test the alignment, banks often refuse slips printed on white paper).
+- **Which template prints what** (*Accounting → Settings → Invoices*): invoices, membership fees, invoices of events, payment
+  reminders, credit notes and letters; empty = as invoices ([templates.md](docs/admin/templates.md#8-which-template-prints-what)).
+- REST and MCP: `GET /document-templates`, `GET /document-templates/{id}`, `GET /document-templates/{id}/preview` (sample data or a
+  real invoice) – `list_document_templates`, `get_document_template`, `preview_document_template` (`finance:read`,
+  [api.md](docs/admin/api.md)).
+
+### Changed (package 20)
+
+- **Invoices and letters are printed with templates.** The update makes the fixed invoice and letter the standard templates
+  *Standard invoice* and *Standard letter* and assigns them: what is printed does not change (a test compares the HTML of the
+  invoices with that of the version before; the letters were compared as images). The views `pdf.invoice` and `pdf.letters` are
+  gone.
+- A letters PDF whose letter and invoice templates have different page settings holds 15 letters (10 with a payment part at the
+  bottom) instead of 40, so that it stays within 30 s ([hosting.md](docs/admin/hosting.md)).
+- New dependency `sprain/swiss-qr-bill` (MIT) with `endroid/qr-code` (MIT), `bacon/bacon-qr-code` and `dasprid/enum`
+  (BSD-2-Clause), `kmukku/php-iso11649`, `symfony/intl`, `symfony/validator` and `symfony/polyfill-intl-icu` (MIT); no new PHP
+  extension (bcmath and intl were required already).
+
 ## [0.65.1] - 2026-12-06
 
 ### Fixed

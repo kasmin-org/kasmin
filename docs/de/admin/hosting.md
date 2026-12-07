@@ -28,6 +28,9 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 | Briefe-PDF: 40 Briefe mit ihren Rechnungen (das meiste auf einmal) | 9 s | 61 MB |
 | Briefe-PDF im Hintergrund: ein Block zu 40 Briefen mit Rechnung (120 Briefe: 3 Blöcke, dann zusammengefügt) | 8 s je Block | 62 MB |
 | Briefe-PDF im Hintergrund: eine Anfrage mit dem Zeitbudget (zwei Blöcke zu 40) | 17 s | 63 MB |
+| Paket 20: Briefe-PDF, wenn Brief- und Rechnungsvorlagen verschiedene Seiteneinstellungen haben – jeder Brief und jede Rechnung ein eigenes Dokument, daher 15 je PDF (40 dauerten 31 s) | etwa 12 s | +26 MB |
+| Paket 20: dasselbe mit Schweizer Zahlteil oder österreichischem Zahlschein auf den Rechnungen (zweimal erstellt) – 10 je PDF (40 dauerten 50 s) | etwa 13 s | +22 MB |
+| Paket 20: ein Rechnungs-PDF oder eine Aktualisierung der Live-Vorschau im Editor | 0,7–1 s | +10 MB |
 | Lagermappe: die Seite eines Kindes | 0,6 s | 32 MB |
 | Lagermappe im Hintergrund: ein Block zu 30 Kindern mit Sicherheitsblatt (300 Kinder: 10 Blöcke, dann zusammengefügt) | 3 s je Block | 49 MB |
 | Lagermappe im Hintergrund: eine Anfrage mit dem Zeitbudget (sechs Blöcke zu 30) | 17 s | 49 MB |

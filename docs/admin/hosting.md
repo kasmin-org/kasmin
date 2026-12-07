@@ -28,6 +28,9 @@ which also holds the framework and the test data – a real request needs less):
 | letters PDF: 40 letters with their invoices (the most at once) | 9 s | 61 MB |
 | letters PDF in the background: one block of 40 letters with invoices (120 letters: 3 blocks, then joined) | 8 s per block | 62 MB |
 | letters PDF in the background: one request with the time budget (two blocks of 40) | 17 s | 63 MB |
+| package 20: letters PDF when the letter template and the invoice templates have different page settings – every letter and invoice a document of its own, so 15 per PDF (40 took 31 s) | about 12 s | +26 MB |
+| package 20: the same with a Swiss payment part or Austrian slip on the invoices (made twice) – 10 per PDF (40 took 50 s) | about 13 s | +22 MB |
+| package 20: one invoice PDF, or one refresh of the live preview of the editor | 0.7–1 s | +10 MB |
 | camp folder: the page of one child | 0.6 s | 32 MB |
 | camp folder in the background: one block of 30 children with safety sheets (300 children: 10 blocks, then joined) | 3 s per block | 49 MB |
 | camp folder in the background: one request with the time budget (six blocks of 30) | 17 s | 49 MB |

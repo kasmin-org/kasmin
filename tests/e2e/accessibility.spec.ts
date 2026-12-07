@@ -9,14 +9,17 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 // axe reports it, matched as a substring; empty: anywhere) and why it is accepted for now. Remove an entry when it is fixed.
 // December 2026: the first violation found, the contrast of white text on the Kasmin green of the
 // buttons, was fixed in resources/css/app.css). Form: { rule: 'color-contrast', target: '.some-class', reason: '…' }.
-const EXCEPTIONS: { rule: string; target: string; reason: string }[] = [
-    { rule: 'label-content-name-mismatch', target: 'button[title="Filter"]', reason: 'filter button of Filament tables (vendor markup): its visible text is the count badge, its name "Filter"' },
+// An exception may name the element by its markup instead (html, matched as a substring): axe reports the shortest selector that
+// is unique on the page, so the same element has another target on another page (review of package 19b: the filter button on the
+// outgoing payments was reported as ".fi-force-enabled").
+const EXCEPTIONS: { rule: string; target: string; html?: string; reason: string }[] = [
+    { rule: 'label-content-name-mismatch', target: 'button[title="Filter"]', html: '<button title="Filter" aria-label="Filter"', reason: 'filter button of Filament tables (vendor markup): its visible text is the count badge, its name "Filter"' },
 ];
 
 type Violation = { id: string; impact?: string | null; help: string; nodes: { target: unknown[]; html: string }[] };
 
-function excepted(rule: string, target: string): boolean {
-    return EXCEPTIONS.some((e) => e.rule === rule && target.includes(e.target));
+function excepted(rule: string, target: string, html: string): boolean {
+    return EXCEPTIONS.some((e) => e.rule === rule && (target.includes(e.target) || (e.html !== undefined && html.includes(e.html))));
 }
 
 // Runs axe-core on the page as it is now and fails with a readable list (rule, impact, element) of every violation
@@ -26,7 +29,7 @@ async function expectAccessible(page: Page, what: string) {
     const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     const found = (results.violations as Violation[]).flatMap((v) => v.nodes
         .map((n) => ({ target: n.target.map(String).join(' '), html: n.html }))
-        .filter((n) => !excepted(v.id, n.target))
+        .filter((n) => !excepted(v.id, n.target, n.html))
         .map((n) => `${v.id} (${v.impact ?? 'n/a'}): ${v.help} – ${n.target} – ${n.html.slice(0, 160)}`));
     expect.soft(found, `accessibility of ${what}`).toEqual([]);
 }

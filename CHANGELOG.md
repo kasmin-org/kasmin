@@ -543,6 +543,8 @@ The accounting in a new order: one list of bookings, a menu of ten sections with
 - **Origin *Opening*:** the opening of the open items on the start day opens the opening balance sheet, as documented; before, it
   had no link. The API documentation lists every `type` of `source` (also `payment`, `refund`, `advance`, `supplier_payment` and
   `period`) and says that `source` holds no names ([api.md](docs/admin/api.md)).
+- **Accessibility test (CI):** the known exception for the filter button of Filament tables is also recognised by its markup – axe
+  named the same button `.fi-force-enabled` on the outgoing payments, and the GUI job failed there.
 
 ## [0.65.1] - 2026-12-06
 

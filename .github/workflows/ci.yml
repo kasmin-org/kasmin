@@ -579,7 +579,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: image, path: /tmp }
       - run: docker load -i /tmp/kasmin-image.tar
       - run: tests/docker/container.sh kasmin:ci
@@ -592,7 +592,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: image, path: /tmp }
       - name: Start Kasmin
         run: |
@@ -645,7 +645,7 @@ jobs:
     outputs:
       findings: ${{ steps.count.outputs.findings }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: image, path: /tmp }
       - run: docker load -i /tmp/kasmin-image.tar
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -673,7 +673,7 @@ jobs:
       actions: read
       pull-requests: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: ${{ github.ref == 'refs/heads/develop' }}
         with: { name: coverage, path: coverage }
       - name: Coverage of the pull request (main)

@@ -16,10 +16,13 @@ use Illuminate\Support\Facades\File;
  * roles, templates, the table `migrations` ...). Every later `migrate:fresh` of the same process with the same options
  * drops all tables and replays these statements and rows instead, which takes MySQL about 2 seconds.
  *
- * What it does not cover, on purpose: the installer and upgrade tests run `migrate` (not `migrate:fresh`) and therefore
- * the real migrations; a test class can switch the snapshot off (TestCase::useSchemaSnapshot). Views, triggers and
- * generated columns are not copied: when the migrations ever create one, no snapshot is taken and every build runs the
- * migrations again (slower, never wrong).
+ * Since 136A the installer, demo hook and setup tests use it too: their `migrate` on a database without Kasmin's tables
+ * builds the same schema as `migrate:fresh` and replays the same snapshot (SnapshotMigrateCommand), without dropping the
+ * tables of other applications. An upgrade (`migrate` on a database with Kasmin's tables) always runs the real
+ * migrations. A test class can switch the snapshot off (TestCase::useSchemaSnapshot, TestCase::installFromSchemaSnapshot):
+ * the tests of the installer itself and of single migrations do. Views, triggers and generated columns are not copied:
+ * when the migrations ever create one, no snapshot is taken and every build runs the migrations again (slower, never
+ * wrong).
  */
 final class SchemaSnapshot
 {
@@ -31,9 +34,14 @@ final class SchemaSnapshot
 
     public static int $migrated = 0;
 
+    /** Whether `migrate:fresh` of the tests is running: its `migrate` runs the migrations, the snapshot is kept by it (136A). */
+    public static bool $inFresh = false;
+
     /**
-     * The key of a build: connection, database, the migration files and the options of `migrate:fresh` – a different
-     * set of migrations or options builds something else.
+     * The key of a build: connection, database, prefix of the tables, the language of the application, the migration
+     * files and the options of `migrate:fresh` – a different set of migrations or options builds something else. The
+     * prefix is in every statement of the snapshot; a few migrations write texts of an empty installation in the language
+     * of the application (136A: the installer tests install in German and English).
      *
      * @param  list<string>  $paths
      * @param  array<string, mixed>  $options
@@ -51,7 +59,9 @@ final class SchemaSnapshot
         sort($files);
         ksort($options);
 
-        return hash('sha256', implode('|', [$connection->getName(), $connection->getDriverName(), $connection->getDatabaseName(), json_encode($options), ...$files]));
+        $locale = config('app.locale');
+
+        return hash('sha256', implode('|', [$connection->getName(), $connection->getDriverName(), $connection->getDatabaseName(), $connection->getTablePrefix(), is_string($locale) ? $locale : '', json_encode($options), ...$files]));
     }
 
     public static function has(string $key): bool
@@ -81,19 +91,28 @@ final class SchemaSnapshot
         foreach ($statements['tables'] as $table) {
             // 96A: the names of the database, with the prefix of the tables – the query builder must not add it again.
             $rows[$table] = array_map(fn (object $row): array => (array) $row, $connection->table(self::builderName($connection, $table))->get()->all());
+            if ($table === 'sqlite_sequence') {
+                // only the counters of Kasmin's tables (136A)
+                $rows[$table] = array_values(array_filter($rows[$table], fn (array $row): bool => in_array($row['name'] ?? null, $statements['tables'], true)));
+            }
         }
         self::$snapshots[$key] = ['statements' => $statements['statements'], 'rows' => $rows];
     }
 
-    /** Drops every table and builds the schema of the snapshot, with its rows. */
-    public static function restore(Connection $connection, string $key, bool $dropViews): void
+    /**
+     * Builds the schema of the snapshot, with its rows. Drops every table before ($drop, as `migrate:fresh` does) or none
+     * (136A: `migrate` on a database without Kasmin's tables, where tables of other applications stay).
+     */
+    public static function restore(Connection $connection, string $key, bool $dropViews, bool $drop = true): void
     {
         $snapshot = self::$snapshots[$key];
         $schema = $connection->getSchemaBuilder();
         if ($dropViews) {
             $schema->dropAllViews();
         }
-        $schema->dropAllTables();
+        if ($drop) {
+            $schema->dropAllTables();
+        }
         $schema->withoutForeignKeyConstraints(function () use ($connection, $snapshot): void {
             foreach ($snapshot['statements'] as $statement) {
                 $connection->getPdo()->exec($statement);
@@ -101,7 +120,7 @@ final class SchemaSnapshot
             foreach ($snapshot['rows'] as $table => $rows) {
                 if ($table === 'sqlite_sequence') {
                     // the inserts above have just written their own counters: the ones of the real build replace them
-                    $connection->table(self::builderName($connection, $table))->delete();
+                    $connection->table(self::builderName($connection, $table))->whereIn('name', array_keys($snapshot['rows']))->delete();
                 }
                 // 100 rows per statement stay far below the limit of placeholders of every database.
                 foreach (array_chunk($rows, 100) as $chunk) {
@@ -158,18 +177,23 @@ final class SchemaSnapshot
 
     /**
      * SQLite: the statements in sqlite_master – tables first, then their indexes – and the counters of AUTOINCREMENT
-     * (sqlite_sequence), which SQLite creates with the first such table and which takes rows like any other table.
+     * (sqlite_sequence), which SQLite creates with the first such table and which takes rows like any other table. Only
+     * Kasmin's tables and their indexes (136A: an installer test may have put a table of another application next to them).
      *
      * @return array{statements: list<string>, tables: list<string>}|null
      */
     private static function sqliteStatements(Connection $connection): ?array
     {
-        $entries = $connection->select("SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END, rowid");
+        $entries = $connection->select("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END, rowid");
         $statements = [];
         $tables = [];
         foreach ($entries as $entry) {
             if (! in_array($entry->type, ['table', 'index'], true)) {
                 return null; // a view or trigger
+            }
+            $table = ((array) $entry)['tbl_name'] ?? null;
+            if (! is_string($table) || ! Tables::isOwn($table, $connection->getTablePrefix())) {
+                continue;
             }
             $statements[] = (string) $entry->sql;
             if ($entry->type === 'table') {

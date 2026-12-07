@@ -16,6 +16,17 @@ final class SnapshotFreshCommand extends FreshCommand
 {
     public function handle()
     {
+        // 136A: the `migrate` this command calls runs the migrations (SnapshotMigrateCommand) – the snapshot is kept here
+        SchemaSnapshot::$inFresh = true;
+        try {
+            return $this->build();
+        } finally {
+            SchemaSnapshot::$inFresh = false;
+        }
+    }
+
+    private function build(): int
+    {
         if ($this->needsSeeding() || $this->isProhibited() || ! $this->confirmToProceed()) {
             return parent::handle();
         }

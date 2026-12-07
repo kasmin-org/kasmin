@@ -8,8 +8,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
+/**
+ * The installation itself, through the web and the command line, with the real migrations on every database of the CI –
+ * the other installer tests replay the snapshot of the schema (136A).
+ */
 class InstallerTest extends TestCase
 {
+    protected function installFromSchemaSnapshot(): bool
+    {
+        return false;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

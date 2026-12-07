@@ -4,12 +4,14 @@ namespace Tests\Feature\Schema;
 
 use App\Support\Schema\Tables;
 use Illuminate\Database\Console\Migrations\FreshCommand;
+use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\SchemaSnapshot;
 use Tests\Support\SnapshotFreshCommand;
+use Tests\Support\SnapshotMigrateCommand;
 use Tests\TestCase;
 
 /**
@@ -47,6 +49,39 @@ class SchemaSnapshotTest extends TestCase
         $this->assertNotEmpty($real['rows'][DB::getTablePrefix().'migrations']);
     }
 
+    /**
+     * 136A: `migrate` on a database without Kasmin's tables – what the installers and the demo hook run – builds the real
+     * schema once and replays it afterwards, exactly; tables of other applications in the database stay with their rows.
+     * On a database with Kasmin's tables (an upgrade) it replays nothing.
+     */
+    public function test_136a_an_installation_replays_the_real_build_and_leaves_other_tables_alone(): void
+    {
+        $this->assertInstanceOf(SnapshotMigrateCommand::class, app(MigrateCommand::class));
+        Schema::dropAllTables();
+        SchemaSnapshot::forget(); // the first installation below runs the migrations
+        $other = DB::getQueryGrammar()->wrap('other_app_items');
+        DB::statement('CREATE TABLE '.$other.' (id INTEGER PRIMARY KEY)');
+        DB::statement('INSERT INTO '.$other.' VALUES (7)');
+        [$migrated, $restored] = [SchemaSnapshot::$migrated, SchemaSnapshot::$restored];
+
+        $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
+        $this->assertSame($migrated + 1, SchemaSnapshot::$migrated, 'the first installation runs the migrations');
+        $this->assertSame($restored, SchemaSnapshot::$restored);
+        $real = $this->schema();
+
+        Tables::dropOwn();
+        $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
+        $this->assertSame($restored + 1, SchemaSnapshot::$restored, 'the next installation replays the snapshot');
+        $this->assertSame($migrated + 1, SchemaSnapshot::$migrated);
+        $this->assertEquals($real, $this->schema());
+        $this->assertCount(1, DB::select('SELECT id FROM '.$other.' WHERE id = 7'), 'the table of the other application stays');
+
+        // an upgrade: Kasmin's tables are there, nothing is replayed or kept
+        $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
+        $this->assertSame([$migrated + 1, $restored + 1], [SchemaSnapshot::$migrated, SchemaSnapshot::$restored]);
+        $this->assertEquals($real, $this->schema());
+    }
+
     /** Review before 0.66: the snapshot holds only Kasmin's tables – never those of another prefix or application. */
     public function test_review_066_the_snapshot_leaves_out_tables_that_are_not_kasmins(): void
     {
@@ -81,6 +116,16 @@ class SchemaSnapshotTest extends TestCase
             unlink($dir.'/2099_01_01_000000_x.php');
             $this->assertSame($before, $key());
             $this->assertNotSame($before, $key(['step' => true]));
+            // 136A: another prefix of the tables or another language of the application builds something else too
+            $prefix = $connection->getTablePrefix();
+            $connection->setTablePrefix($prefix.'x_');
+            $this->assertNotSame($before, $key(), 'another prefix');
+            $connection->setTablePrefix($prefix);
+            $locale = config('app.locale');
+            config(['app.locale' => $locale === 'de' ? 'en' : 'de']);
+            $this->assertNotSame($before, $key(), 'another language');
+            config(['app.locale' => $locale]);
+            $this->assertSame($before, $key());
         } finally {
             @unlink($dir.'/2099_01_01_000000_x.php');
             @rmdir($dir);

@@ -10,7 +10,9 @@ use App\Support\Api\ApiContext;
 use App\Support\Auth\Logins;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Console\Migrations\FreshCommand;
+use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
@@ -23,6 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\ParallelTesting;
 use Tests\Support\SnapshotFreshCommand;
+use Tests\Support\SnapshotMigrateCommand;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -46,6 +49,9 @@ abstract class TestCase extends BaseTestCase
             // extend, not bind: the deferred MigrationServiceProvider would replace a binding when it loads
             $app->extend(FreshCommand::class, fn (FreshCommand $command, Application $app) => new SnapshotFreshCommand($app->make('migrator')));
         }
+        if ($this->useSchemaSnapshot() && $this->installFromSchemaSnapshot()) {
+            $app->extend(MigrateCommand::class, fn (MigrateCommand $command, Application $app) => new SnapshotMigrateCommand($app->make('migrator'), $app->make(Dispatcher::class)));
+        }
 
         return $app;
     }
@@ -53,9 +59,20 @@ abstract class TestCase extends BaseTestCase
     /**
      * Whether `migrate:fresh` (RefreshDatabase, DatabaseMigrations) may replay the snapshot of the schema this process
      * built first instead of running every migration again (0.51, see SchemaSnapshot). A class that tests the migrations
-     * themselves answers false; the installer and upgrade tests run `migrate`, which never uses the snapshot.
+     * themselves answers false – then `migrate` never uses it either.
      */
     protected function useSchemaSnapshot(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Whether `migrate` on a database without Kasmin's tables (the installers, the demo hook) may replay the same snapshot
+     * (136A, see SnapshotMigrateCommand). An upgrade – `migrate` on a database with Kasmin's tables – always runs the real
+     * migrations. A class that tests the installation itself answers false, so every run of the suite still installs with
+     * the real migrations on every database (InstallerTest, TablePrefixInstallTest).
+     */
+    protected function installFromSchemaSnapshot(): bool
     {
         return true;
     }

@@ -311,6 +311,30 @@ class FinanceRulesTest extends TestCase
         $this->assertSame(30000, app(Billing::class)->base($event, $event->installments->firstWhere('key', 'balance') ?? throw new RuntimeException, $ann), '450 - 50 - 100');
     }
 
+    /** Review of package 18 (152B): a membership fee waived counts as paid – also for the instalment "membership fee" of an event. */
+    public function test_review_p18_a_waived_membership_fee_is_not_charged_again_as_a_deposit(): void
+    {
+        $type = MembershipType::query()->where('key', 'child')->firstOrFail();
+        $type->update(['fee_cents' => 5000]);
+        $ann = $this->child('Ann', '2014-01-01');
+        Person::query()->findOrFail($ann->person_id)->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => '2027-01-01']);
+        $fees = app(MembershipFees::class);
+        $invoices = app(Invoices::class);
+        $this->event->installments()->create(['key' => 'fee', 'label' => ['en' => 'Fee'], 'kind' => 'member', 'membership_type_id' => $type->id, 'sort' => 0, 'discounts_apply' => false]);
+        $event = Event::query()->with('installments', 'roles', 'prices')->findOrFail($this->event->id);
+        $installment = $event->installments->firstWhere('key', 'fee') ?? throw new RuntimeException;
+
+        // Cancelled to be invoiced again: the deposit charges the fee.
+        $first = $invoices->issue($fees->draft(2027, $fees->pending(2027)->firstOrFail()) ?? throw new RuntimeException('nothing owed'));
+        $invoices->cancel($first, 'wrong amount');
+        $this->assertCount(1, app(Billing::class)->lines($event, $installment, collect([$ann]), 'en'));
+        // Waived: the year counts as paid – neither the yearly run nor the deposit charges it.
+        $second = $invoices->issue($fees->draft(2027, $fees->pending(2027)->firstOrFail()));
+        $invoices->cancel($second, 'hardship', waive: true);
+        $this->assertCount(0, $fees->pending(2027));
+        $this->assertSame([], app(Billing::class)->lines($event, $installment, collect([$ann]), 'en'));
+    }
+
     public function test_an_invoice_run_started_twice_at_the_same_time_invoices_once(): void
     {
         $this->child('Ann', '2014-01-01');

@@ -404,8 +404,9 @@ return [
         'closing_moved' => 'In diese Periode umgebuchte Anzahlungen', 'closing_carried' => 'In spätere Perioden abgegrenzte Anzahlungen', 'booked' => 'gebucht', 'when_closing' => 'beim Abschluss',
         'closing_explain' => 'Anzahlungen für Veranstaltungen dieser Periode werden vor dem Abschluss in sie umgebucht; das Ergebnis oben zählt sie schon. Anzahlungen für spätere Veranstaltungen bleiben in der Bilanz.',
         'held_warning' => '„:event“ (:date) ist angehalten: :amount bleiben abgegrenzt. Buchen Sie eine Rückzahlung mit der Veranstaltung oder den Rest ins Ergebnis.',
-        'failed' => 'die Anzahlungen von „:event“',
+        'failed' => 'die Anzahlungen von „:event“', 'failed_fees' => 'die Mitgliedsbeiträge für den Zeitraum ab :date',
         'entry' => [
+            'moved_fees' => 'Mitgliedsbeiträge für den Zeitraum ab :date in ihre Buchungsperiode :period umgebucht',
             'moved' => 'Anzahlung für :event (:date) in ihre Periode :period umgebucht',
             'back' => 'Anzahlung für :event wieder abgegrenzt: sie beginnt jetzt am :date',
             'postponed' => 'Für :event gebucht, jetzt abgegrenzt: sie wurde auf den :date verschoben',

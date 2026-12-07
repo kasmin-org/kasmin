@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\DB;
  * @phpstan-type MoveLine array{account_id: int, deferred_account_id: int|null, event_id: int, from: int, to: int, cents: int, count: int}
  * @phpstan-type Move array{period: Period, date: Carbon, lines: list<MoveLine>}
  * @phpstan-type Sums array{lines: int, income: int, expense: int, deferred: int}
- * @phpstan-type Counter array{account: int, debit: int, credit: int, cost_center: int|null, fund: int|null, person_id: int|null, supplier_id: int|null, organisation_id: int|null, text: string|null, event: int|null}
+ * @phpstan-type Counter array{account: int, debit: int, credit: int, cost_center: int|null, fund: int|null, person_id: int|null, supplier_id: int|null, organisation_id: int|null, text: string|null, event: int|null, defer_until: string|null}
  *
  * Counter-bookings follow the moves (package 15, 94A): a reversal, a credit note, a cancelled approval or supplier invoice
  * takes a line back on the cost centre it is on **now** (now(), mirror()), so every cost centre ends at zero, and the
@@ -261,7 +261,7 @@ final readonly class CostCenterMoves
         return array_values($entry->lines->map(fn (JournalLine $l) => [
             'account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => self::now($l, $entry),
             'fund' => $l->fund_id, 'person_id' => $l->person_id, 'supplier_id' => $l->supplier_id, 'organisation_id' => $l->organisation_id, 'text' => $l->text,
-            'event' => $l->event_id,
+            'event' => $l->event_id, 'defer_until' => $l->deferred_until?->toDateString(), // package 17: a membership fee waits for its period again
         ])->all());
     }
 

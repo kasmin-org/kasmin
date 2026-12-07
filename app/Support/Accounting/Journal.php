@@ -95,7 +95,7 @@ class Journal
 
     /**
      * @param  array{date: \DateTimeInterface|string, text: string, receipt?: string|null, receipt_path?: string|null, kind?: string, source?: Model|null, once?: bool, reversal?: bool, period_closing_id?: int|null, created_by_id?: int|null}  $entry  once: false for a document that gets several entries of a kind (the money of a payment moving between receivables and credits); reversal: the counter-entry of a booking, which may use accounts and cost centres that are no longer active
-     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, organisation_id?: int|null, text?: string|null, event?: Event|int|null, deferred_account?: Account|int|null}>  $lines  deferred_account: the real account of a line on a deferral account (only Kasmin's moves)
+     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, organisation_id?: int|null, text?: string|null, event?: Event|int|null, deferred_account?: Account|int|null, defer_until?: string|null}>  $lines  deferred_account: the real account of a line on a deferral account (only Kasmin's moves); defer_until: the first day of the period of a membership fee (package 17) – income for a later accounting period is deferred until it begins
      */
     public function post(array $entry, array $lines, bool $closing = false): JournalEntry
     {
@@ -160,6 +160,12 @@ class Journal
                         DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
                     }
                 }
+                // The same for a membership fee whose period has begun already (package 17).
+                foreach (array_unique(array_filter(array_column($rows, 'deferred_until'), fn (?string $day) => $day !== null)) as $day) {
+                    if (Deferrals::dueDayOf(Carbon::parse($day))?->lte(LocalTime::today()) === true) {
+                        DB::afterCommit(fn () => app(Deferrals::class)->safelyForPeriods());
+                    }
+                }
             }
             if ($kind === 'manual') {
                 Audit::record('journal.posted', $model, null, ['number' => $number, 'total' => $debit]);
@@ -209,7 +215,7 @@ class Journal
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, supplier_id: int|null, organisation_id: int|null, text: string|null, event_id: int|null, deferred_account_id: int|null}>
+     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, supplier_id: int|null, organisation_id: int|null, text: string|null, event_id: int|null, deferred_account_id: int|null, deferred_until: string|null}>
      */
     private function lines(array $lines, Period $period, bool $manual, string $kind): array
     {
@@ -233,6 +239,8 @@ class Journal
                 throw AccountingException::because('both_sides');
             }
             $event = $this->event($line['event'] ?? null);
+            // Package 17: the first day of the period of a membership fee (never typed in: only documents name it).
+            $until = ! $manual && is_string($line['defer_until'] ?? null) ? Carbon::parse($line['defer_until'])->toDateString() : null;
             if ($manual && $event !== null && ! $account->isResult()) {
                 throw AccountingException::because('event_line', ['account' => $account->name]); // an event goes on income and expenses
             }
@@ -243,7 +251,7 @@ class Journal
                     throw AccountingException::because('deferral_typed', ['account' => $account->name]);
                 }
                 $real = $this->realAccount($line['deferred_account'] ?? null);
-                if ($event === null) {
+                if ($event === null && $until === null) {
                     throw AccountingException::because('account');
                 }
             }
@@ -261,6 +269,10 @@ class Journal
             // A deposit: income or expenses for an event in a later period wait on the deferral account (0.33) and are moved
             // into the period of the event when it starts (Deferrals). The line keeps its real account and cost centre.
             if ($event !== null && $account->isResult() && ! in_array($kind, Deferrals::NOT_DEFERRED, true) && Deferrals::later($event, $period)) {
+                $real = $account;
+                $account = Deferrals::accountFor($account);
+            } elseif ($event === null && $until !== null && $account->isResult() && ! in_array($kind, Deferrals::NOT_DEFERRED, true) && $until > $period->ends_on->toDateString()) {
+                // Package 17: a membership fee for a period in a later accounting period waits the same way (Deferrals).
                 $real = $account;
                 $account = Deferrals::accountFor($account);
             }
@@ -286,7 +298,7 @@ class Journal
                 // An organisation of the address book on the receivables and credits (V11), instead of a person.
                 'organisation_id' => isset($line['organisation_id']) && in_array($account->system_key, self::PER_ORGANISATION, true) ? (int) $line['organisation_id'] : null,
                 'text' => isset($line['text']) ? mb_substr((string) $line['text'], 0, 250) : null,
-                'event_id' => $event?->id, 'deferred_account_id' => $real?->id,
+                'event_id' => $event?->id, 'deferred_account_id' => $real?->id, 'deferred_until' => $real !== null && $event === null ? $until : null,
             ];
         }
 

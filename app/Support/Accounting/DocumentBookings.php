@@ -46,7 +46,7 @@ use Throwable;
  * The receivables and credits of an invoice to an organisation of the address book (V11) are kept per organisation as they
  * are per person: in the keys of a payment the organisation is "o" and its number.
  *
- * @phpstan-type Line array{account: Account|int, debit?: int, credit?: int, cost_center?: int|null, person_id?: int|null, organisation_id?: int|null, text?: string|null, event?: int|null}
+ * @phpstan-type Line array{account: Account|int, debit?: int, credit?: int, cost_center?: int|null, person_id?: int|null, organisation_id?: int|null, text?: string|null, event?: int|null, defer_until?: string|null}
  */
 class DocumentBookings
 {
@@ -434,7 +434,10 @@ class DocumentBookings
         $rows = [$this->side(Account::system('receivables'), $invoice->total_cents) + ['person_id' => $invoice->payer_id, 'organisation_id' => $invoice->organisation_id, 'text' => $invoice->payer_name, 'event' => $event]];
         foreach ($invoice->lines as $line) {
             [$account, $center] = $this->revenue($invoice, $line, $installment, $types->get((int) $line->membership_type_id), $feeFor);
-            $rows[] = $this->side($account, -$line->grossCents()) + ['cost_center' => $center, 'text' => $line->description, 'event' => $event];
+            // Package 17: a membership fee belongs to its period – one for a period in a later accounting period waits on
+            // Deferred income until that accounting period begins (Deferrals, like a deposit for a later event).
+            $defer = $line->kind === null && $line->membership_type_id !== null && $event === null ? $line->period_starts_on?->toDateString() : null;
+            $rows[] = $this->side($account, -$line->grossCents()) + ['cost_center' => $center, 'text' => $line->description, 'event' => $event, 'defer_until' => $defer];
             if ($line->discount_cents !== 0) {
                 $rows[] = $this->side($discounts, $line->discount_cents) + ['cost_center' => $center, 'text' => $line->discount_label ?? $line->description, 'event' => $event];
             }
@@ -517,7 +520,7 @@ class DocumentBookings
             // A deferred line (an invoice for a later event) is mirrored on its real account: the credit note is deferred
             // again if the event is still in a later period, else it takes the income back where it is now.
             return array_map(fn (array $l) => ['account' => $l['account'], 'debit' => $l['debit'], 'credit' => $l['credit'], 'cost_center' => $l['cost_center'],
-                'person_id' => $l['person_id'], 'organisation_id' => $l['organisation_id'], 'text' => $l['text'], 'event' => $l['event']], CostCenterMoves::mirror($entry));
+                'person_id' => $l['person_id'], 'organisation_id' => $l['organisation_id'], 'text' => $l['text'], 'event' => $l['event'], 'defer_until' => $l['defer_until']], CostCenterMoves::mirror($entry));
         }
         if ($original === null) {
             return $this->invoiceLines($credit); // its lines are negative: already the mirror

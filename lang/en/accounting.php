@@ -404,8 +404,9 @@ return [
         'closing_moved' => 'Deposits moved into this period', 'closing_carried' => 'Deposits deferred into later periods', 'booked' => 'booked', 'when_closing' => 'when closing',
         'closing_explain' => 'Deposits for events of this period are moved into it before the closing; the result above already counts them. Deposits for later events stay on the balance sheet.',
         'held_warning' => '“:event” (:date) is held: :amount stay deferred. Book a refund with the event or book the rest into the result.',
-        'failed' => 'the deposits of “:event”',
+        'failed' => 'the deposits of “:event”', 'failed_fees' => 'the membership fees for the period from :date',
         'entry' => [
+            'moved_fees' => 'Membership fees for the period from :date moved into its accounting period :period',
             'moved' => 'Deposit for :event (:date) moved into its period :period',
             'back' => 'Deposit for :event deferred again: it now starts on :date',
             'postponed' => 'Booked for :event, now deferred: it was postponed to :date',

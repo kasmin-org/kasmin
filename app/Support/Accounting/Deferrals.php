@@ -35,6 +35,11 @@ use Throwable;
  * Nothing is stored besides the lines: what is deferred is the balance of the two accounts per event, real account and
  * cost centre, so a reversal or a credit note with the event takes it out by itself.
  *
+ * Package 17: a membership fee for a period that lies in a later accounting period (e.g. January's fee invoiced in December)
+ * is deferred the same way, without an event: the line names the first day of the period of the fee (deferred_until), and the
+ * fee is moved into the result on the first day of the accounting period of that day (periodMoves()). Per day, real account and
+ * cost centre, like an event; a credit note with the same day takes it out by itself.
+ *
  * @phpstan-type Key array{deferral_id: int, account_id: int, cost_center_id: int|null, balance: int, moved: int, last: string}
  * @phpstan-type Move array{event: Event, date: Carbon, back: bool, lines: list<array{deferral_id: int, account_id: int, cost_center_id: int|null, cents: int}>, kind?: string}
  */
@@ -86,7 +91,17 @@ final class Deferrals
      */
     public static function dueDay(Event $event): ?Carbon
     {
-        $day = $event->starts_at->copy()->startOfDay();
+        return self::dueDayOf($event->starts_at->copy()->startOfDay());
+    }
+
+    /**
+     * The day what is deferred for $day is moved (package 17: also the first day of the period of a membership fee): the first
+     * day of the accounting period of $day (before the first period: the first day of the first period), or null while that
+     * period does not exist.
+     */
+    public static function dueDayOf(Carbon $day): ?Carbon
+    {
+        $day = $day->copy()->startOfDay();
         $period = Period::of($day);
         if ($period !== null) {
             return $period->starts_on->copy();
@@ -267,7 +282,8 @@ final class Deferrals
     public function run(?array $events = null): int
     {
         $this->failures = [];
-        $made = 0;
+        // Package 17: membership fees for later periods first – they have no event (all of them, also when only some events run).
+        $made = $events === null ? $this->runPeriods() : 0;
         $seen = [];
         foreach ($this->plan($events) as $planned) {
             $event = $planned['event'];
@@ -301,6 +317,131 @@ final class Deferrals
         }
 
         return $made;
+    }
+
+    /**
+     * Package 17: what is deferred without an event – membership fees for a period in a later accounting period – per first day
+     * of the period of the fee (deferred_until), real account and cost centre: the balance on the system accounts and the day of
+     * the latest line.
+     *
+     * @return Collection<array-key, list<array{deferral_id: int, account_id: int, cost_center_id: int|null, balance: int, last: string}>> day (YYYY-MM-DD) => keys
+     */
+    public function periodBalances(): Collection
+    {
+        /** @var array<string, list<array{deferral_id: int, account_id: int, cost_center_id: int|null, balance: int, last: string}>> $result */
+        $result = [];
+        $ids = self::accountIds();
+        if ($ids === []) {
+            return collect($result);
+        }
+        $rows = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->whereIn('journal_lines.account_id', $ids)->whereNull('journal_lines.event_id')->whereNotNull('journal_lines.deferred_until')->whereNotNull('journal_lines.deferred_account_id')
+            ->groupBy('journal_lines.deferred_until', 'journal_lines.account_id', 'journal_lines.deferred_account_id', 'journal_lines.cost_center_id')
+            // Sums before the difference: the columns are unsigned (MariaDB refuses a negative difference of two of them).
+            ->selectRaw(Tables::sql('{journal_lines.deferred_until}, {journal_lines.account_id}, {journal_lines.deferred_account_id}, {journal_lines.cost_center_id},
+                SUM({journal_lines.debit_cents}) - SUM({journal_lines.credit_cents}) AS balance, MAX({journal_entries.date}) AS last'))
+            ->orderBy('journal_lines.deferred_until')->orderByRaw(Tables::sql('MIN({journal_lines.id})'))->get();
+        $int = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
+        $day = fn (mixed $value): string => is_string($value) ? substr($value, 0, 10) : '';
+        foreach ($rows as $row) {
+            if ($int($row->balance) !== 0) {
+                $result[$day($row->deferred_until)][] = ['deferral_id' => $int($row->account_id), 'account_id' => $int($row->deferred_account_id),
+                    'cost_center_id' => $row->cost_center_id !== null ? $int($row->cost_center_id) : null, 'balance' => $int($row->balance), 'last' => $day($row->last)];
+            }
+        }
+
+        return collect($result);
+    }
+
+    /**
+     * Package 17: the moves of membership fees that are due – once the first day of the accounting period of their period has
+     * come, dated on that day (or on the latest line if that is later; today if that day lies in a closed period).
+     *
+     * @return list<array{day: string, date: Carbon, lines: list<array{deferral_id: int, account_id: int, cost_center_id: int|null, cents: int}>}>
+     */
+    public function periodMoves(): array
+    {
+        if (! Accounting::used()) {
+            return [];
+        }
+        $today = LocalTime::today();
+        $moves = [];
+        foreach ($this->periodBalances() as $day => $keys) {
+            $day = (string) $day;
+            $due = self::dueDayOf(Carbon::parse($day));
+            if ($due === null || $due->gt($today)) {
+                continue;
+            }
+            $latest = '';
+            foreach ($keys as $key) {
+                $latest = max($latest, $key['last']);
+            }
+            $last = Carbon::parse($latest)->startOfDay();
+            $date = $due->copy()->max($last);
+            if (Period::of($date)?->isClosed() !== false) {
+                $date = $today->copy()->max($last);
+            }
+            $moves[] = ['day' => $day, 'date' => $date, 'lines' => array_map(fn (array $k) => ['deferral_id' => $k['deferral_id'], 'account_id' => $k['account_id'],
+                'cost_center_id' => $k['cost_center_id'], 'cents' => -$k['balance']], $keys)];
+        }
+
+        return $moves;
+    }
+
+    /**
+     * Package 17: books the moves of membership fees that are due, one booking per first day of a period. Worked out again under
+     * the lock of the numbering of the bookings, so two runs at once move them once.
+     *
+     * @return int number of bookings made
+     */
+    public function runPeriods(): int
+    {
+        $made = 0;
+        foreach ($this->periodMoves() as $planned) {
+            try {
+                $made += DB::transaction(function () use ($planned) {
+                    Journal::lockNumbering();
+                    $move = collect($this->periodMoves())->firstWhere('day', $planned['day']);
+                    if ($move === null) {
+                        return 0;
+                    }
+                    $debits = [];
+                    $credits = [];
+                    foreach ($move['lines'] as $line) {
+                        foreach ([[$line['deferral_id'], $line['cents'], $line['account_id'], $move['day']], [$line['account_id'], -$line['cents'], null, null]] as [$account, $cents, $real, $until]) {
+                            $row = ['account' => $account, 'cost_center' => $line['cost_center_id'], 'deferred_account' => $real, 'defer_until' => $until];
+                            if ($cents > 0) {
+                                $debits[] = $row + ['debit' => $cents];
+                            } else {
+                                $credits[] = $row + ['credit' => -$cents];
+                            }
+                        }
+                    }
+                    $period = Period::of(self::dueDayOf(Carbon::parse($move['day'])) ?? $move['date']);
+                    $this->journal->post(['date' => $move['date'], 'text' => self::text('entry.moved_fees', ['date' => Carbon::parse($move['day'])->isoFormat('L'), 'period' => $period->name ?? '–']),
+                        'kind' => 'deferral', 'once' => false, 'created_by_id' => null], [...$debits, ...$credits]);
+
+                    return 1;
+                });
+            } catch (Throwable $e) {
+                $this->failures[] = self::text('failed_fees', ['date' => Carbon::parse($planned['day'])->isoFormat('L')]).': '.$e->getMessage();
+                if (! $e instanceof AccountingException) {
+                    report($e);
+                }
+            }
+        }
+
+        return $made;
+    }
+
+    /** Package 17: the moves of membership fees after a booking of a fee whose period has begun; a failure waits for the nightly run. */
+    public function safelyForPeriods(): void
+    {
+        try {
+            $this->runPeriods();
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     /** The moves of one event after it changed (e.g. its date); a failure waits for the nightly run. */

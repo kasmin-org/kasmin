@@ -371,7 +371,9 @@ matter of chance.
 - A **confirmed** address cannot be changed or removed in the person form ("The confirmed address … is changed by the person in
   the portal …") nor via REST, MCP or the import (`422`; the import leaves it and says so in the row). The person changes it
   itself in the portal (*My data*), with a confirmation link to the new address; links sent to the old address end, and the old
-  address is told.
+  address is told. This holds **for the person itself, too**: an administrator changes its own confirmed address in the portal,
+  not in the person form – a session or a token in wrong hands could otherwise move the login to another mailbox without a
+  confirmation and without a message to the old address.
 - **Exception: while the login is locked**, administrators may replace or remove a confirmed address – for the case that somebody
   else took over the mailbox (person form; REST and MCP with a token of an administrator, too).
 - An address that is **not confirmed yet** can still be corrected or removed by the administration (e.g. a typo of an import):
@@ -544,7 +546,8 @@ invoices; **legal guardians** their children; members of a **group** get the off
   sessions, links and tokens; the e-mail addresses are deleted anyway ([Data protection](privacy.md)).
 - **Merging duplicates**: the duplicate is logged out everywhere, its links and tokens end. The kept person keeps its second factor
   or takes over the one of the duplicate; a lock of either of the two stays; the later last login counts. The **e-mail address**
-  of the duplicate comes along only when it is chosen in the merge dialog (and then as not confirmed); otherwise it goes into the
+  of the duplicate comes along only when it is chosen in the merge dialog (and then as not confirmed; the dialog chooses no
+  address in advance); otherwise it goes into the
   notes of the kept person: a record somebody else made – e.g. a sign-up with the name of the person – must never become a way
   into the kept person by itself. A confirmed address of the kept person is never replaced by a merge. The mobile number of the
   duplicate is taken over when the kept person has none. A merge still never gives more rights ([Registration](registration.md#duplicates)).

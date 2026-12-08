@@ -33,7 +33,14 @@ The special cases are covered elsewhere:
   and say so (the import in the row).
 - **A confirmed address belongs to the person.** Once confirmed (by a link or the first login), only the person changes it – in
   the portal, with a confirmation link to the new address, which then **replaces** the old one. The administration, REST/MCP and
-  the import cannot replace or remove it; administrators can while the login of the person is locked (mailbox taken over).
+  the import cannot replace or remove it – nor can the person itself in the form of the administration (a session or a token in
+  wrong hands must not move the login without a confirmation). Administrators can while the login of the person is locked
+  (mailbox taken over).
+- **One address, one spelling.** It is stored and looked up without spaces at its ends, in small letters and in Unicode NFC:
+  `Jürgen@Example.org` with a decomposed "ü" (u + diaeresis) is the same address as with the precomposed "ü" and cannot be given
+  to a second person.
+- **All or nothing.** When the address is refused, the rest of the request is not saved either (name, address … in REST, MCP and
+  the forms): a person is never changed by half.
 - **Tokens never give an administrative person a new address** (`403`): whoever reads that mailbox would get into the admin
   interface.
 - **Links end with their address.** When the address changes or is removed, the links and codes sent to it stop working.
@@ -47,7 +54,9 @@ as first emergency contact), the search for duplicates, the data export and the 
 ## Merging duplicates
 
 The dialog of the merge offers the e-mail address and the mobile number like the name: when the two records differ, the
-administration chooses which one stays. Rules:
+administration chooses which one stays. For the e-mail address **nothing is chosen in advance** (for the other fields the first
+record, or the one with a value): otherwise a click on "Merge" took the address of the other record whenever the first has none
+or the second is kept. Rules:
 
 - Without a choice (e.g. REST without `fields`), the kept person keeps its address. An **address of the duplicate never comes
   along by itself**: a record somebody else made – a sign-up with the name of the person – must not become a way into the kept
@@ -71,6 +80,13 @@ The migration `2028_04_10_000200_one_email_and_one_mobile_per_person` runs once 
    (`person.contacts_reduced`, with type, value, purposes, primary and confirmed), then removed. A pending change of a removed
    address in the portal now replaces the kept address.
 4. The purposes and the primary flag are dropped; a unique index allows one address and one number per person.
+5. **New logins:** every address is a login now. A kept address without the purpose *Login* (an address for information, one from
+   a merged record, one whose login the administration had taken away) opens the login of its person for the first time. The
+   report names these people (the count and the first 20), so that the administration checks them and locks a login that should
+   not be, or changes the address.
+
+Until the update has run (the files are new, the database still has the purposes), only an address with *Login* logs in, as
+before: administrators log in to start the update, and the same address may still be the information address of another person.
 
 The report of the update says how many people and entries were affected, e.g. *"… 4 further addresses and numbers of 2 people
 were removed. They are in the notes of each person …"*. Each person is done in its own transaction; running the migration again
@@ -95,7 +111,8 @@ Every country of an address is a **valid ISO 3166-1 alpha-2 code**, stored in ca
   all countries in German and English; Kasmin shows them as "AT – Österreich" or "AT – Austria", sorted by the code
   (`App\Support\Countries`).
 - **Admin interface:** a searchable choice in the person form (search by code or name). A stored code that is not valid any more
-  stays visible until somebody chooses the right country.
+  stays visible until somebody chooses the right country; the person can still be saved with it (REST, too), it just cannot be
+  chosen anew.
 - **Portal and public forms:** a list of the same codes (a native `<select>`: it works without JavaScript, typing the code jumps
   to it); in public forms an empty choice means the own country.
 - **REST, MCP and import** check the code: `country` with anything else answers `422` ("… is not a valid country code (ISO
@@ -107,6 +124,8 @@ Every country of an address is a **valid ISO 3166-1 alpha-2 code**, stored in ca
 ## Limits
 
 - One address per person also means one mailbox for all mails of that person; a family address is the address of one person.
+- The portal does not show the **notes**, but they are part of the copy of the data the person can download (right of access,
+  GDPR). Whatever is written there, the person may read.
 - A mobile number is any text of digits and `+ ( ) / . -` (up to 40 characters) in the portal and the API; the person form takes
   any text up to 40 characters, as before. It is not checked against a numbering plan.
 - Countries that are not in the ISO list (e.g. user-assigned codes) cannot be chosen.

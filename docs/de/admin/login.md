@@ -391,7 +391,9 @@ ist nie Zufall.
 - Eine **bestätigte** Adresse kann im Formular der Person nicht geändert oder entfernt werden („Die bestätigte Adresse … ändert
   die Person selbst im Portal …“), auch nicht über REST, MCP oder den Import (`422`; der Import lässt sie und sagt es in der
   Zeile). Die Person ändert sie selbst im Portal (*Meine Daten*), mit einem Bestätigungslink an die neue Adresse; Links an die alte
-  Adresse enden, und die alte Adresse wird informiert.
+  Adresse enden, und die alte Adresse wird informiert. Das gilt **auch für die Person selbst**: Ihre eigene bestätigte Adresse
+  ändert auch eine Administratorin nur im Portal, nicht im Formular der Person – eine Sitzung oder ein Token in falschen Händen
+  könnte sonst die Anmeldung ohne Bestätigung und ohne Nachricht an die alte Adresse auf ein anderes Postfach umleiten.
 - **Ausnahme: Solange die Anmeldung gesperrt ist**, dürfen Administrator:innen eine bestätigte Adresse ersetzen oder entfernen –
   für den Fall, dass jemand Fremdes das Postfach übernommen hat (Formular der Person; auch REST und MCP mit dem Token einer
   Administratorin oder eines Administrators).
@@ -575,7 +577,7 @@ Rollen** ([Rollen](roles.md)).
 - **Doppelte Einträge zusammenführen**: Der doppelte Eintrag wird überall abgemeldet, seine Links und Tokens enden. Die behaltene
   Person behält ihren zweiten Faktor oder übernimmt den des doppelten Eintrags; eine Sperre einer der beiden bleibt; die spätere
   letzte Anmeldung zählt. Die **E-Mail-Adresse** des doppelten Eintrags kommt nur mit, wenn sie im Dialog des Zusammenführens
-  gewählt ist (und dann als nicht bestätigt); sonst steht sie danach in den Notizen der behaltenen Person: Ein Eintrag, den jemand
+  gewählt ist (und dann als nicht bestätigt; der Dialog wählt bei der Adresse nichts vor); sonst steht sie danach in den Notizen der behaltenen Person: Ein Eintrag, den jemand
   anderer angelegt hat – z. B. eine Registrierung mit dem Namen der Person –, darf nie von selbst zu einem Weg in die behaltene
   Person werden. Eine bestätigte Adresse der behaltenen Person ersetzt ein Zusammenführen nie. Die Mobilnummer des doppelten
   Eintrags wird übernommen, wenn die behaltene Person keine hat. Ein Zusammenführen gibt weiterhin nie mehr Rechte ([Anmeldung](registration.md#doppelte-einträge)).

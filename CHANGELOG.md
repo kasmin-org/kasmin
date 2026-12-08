@@ -845,6 +845,27 @@ Contact data and country (package N3, decision 200B).
   number per person.
 - Countries: stored values are written in capitals ("at" → "AT"); a value that is no valid code is kept and reported (count and
   the first people) until somebody chooses the right country.
+- The report of the update names the people whose kept address had no purpose *Login* (an address for information, one from a
+  merged duplicate, one whose login had been taken away): they can log in with it from now on – please check them.
+
+### Fixed (review of package N3)
+
+- **The merge dialog took the other record's address by default.** Its defaults (first record, or the one with a value) chose
+  the address of the duplicate whenever the first record had none or the second was kept – a sign-up with the name of a person,
+  made by somebody else, became that person's login with one click. The address now has no default; without a choice the kept
+  person keeps its own ([contact-details.md](docs/operations/contact-details.md#merging-duplicates)).
+- **A person changed its own confirmed address in the person form** without a confirmation and without a message to the old
+  address (a session in wrong hands could move the login to another mailbox). It does so in the portal only, like everybody
+  else ([login.md](docs/admin/login.md#protected-login-addresses)).
+- **While the update to N3 is pending**, every address of a person logged in: an administrator whose login address was also the
+  information address of another person (with a smaller number) got no login mail and could not start the update. Until the
+  update has run, only addresses with the purpose *Login* count, as before.
+- **A refused address left half a change:** `PATCH /people/{id}` (also `update_person`) with a new name and an address a token
+  may not give answered `403` but kept the name. The person and its contact data are now saved together.
+- **Unicode:** an address with a decomposed umlaut (u + combining diaeresis) was another address than the same one with "ü" and
+  could be given to a second person. Addresses are stored and looked up in NFC.
+- **A stored invalid country** (e.g. "UK" from before N3) blocked saving anything else of the person in the form and via REST.
+  It may stay unchanged now; it still cannot be chosen anew.
 
 ## [0.65.0] - 2026-12-06
 

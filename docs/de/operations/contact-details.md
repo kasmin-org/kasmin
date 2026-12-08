@@ -34,8 +34,14 @@ Die Sonderfälle sind anders gelöst:
   die Person ohne sie und sagen es (der Import in der Zeile).
 - **Eine bestätigte Adresse gehört der Person.** Ist sie bestätigt (durch einen Link oder die erste Anmeldung), ändert nur die
   Person sie – im Portal, mit einem Bestätigungslink an die neue Adresse, die die alte dann **ersetzt**. Die Verwaltung, REST/MCP
-  und der Import können sie nicht ersetzen oder entfernen; Administrator:innen können es, solange die Anmeldung der Person gesperrt
-  ist (Postfach übernommen).
+  und der Import können sie nicht ersetzen oder entfernen – auch nicht die Person selbst im Formular der Verwaltung (eine
+  Sitzung oder ein Token in falschen Händen soll die Anmeldung nicht ohne Bestätigung umleiten). Administrator:innen können es,
+  solange die Anmeldung der Person gesperrt ist (Postfach übernommen).
+- **Eine Adresse, eine Schreibweise.** Gespeichert und gesucht wird ohne Leerzeichen am Rand, in Kleinbuchstaben und in Unicode
+  NFC: `Jürgen@Example.org` mit einem zusammengesetzten „ü“ (u + Trema) ist dieselbe Adresse wie mit dem fertigen „ü“ und kann
+  keiner zweiten Person gegeben werden.
+- **Alles oder nichts.** Wird die Adresse abgelehnt, bleibt auch der Rest der Anfrage ungespeichert (Name, Adresse … in REST, MCP
+  und den Formularen): Die Person wird nie halb geändert.
 - **Tokens geben einer Person mit Verwaltungsrolle nie eine neue Adresse** (`403`): Wer dieses Postfach liest, käme sonst in die
   Verwaltung.
 - **Links enden mit ihrer Adresse.** Ändert sich die Adresse oder wird sie entfernt, gelten die Links und Codes nicht mehr, die an
@@ -51,7 +57,9 @@ erziehungsberechtigte Person als erster Notfallkontakt), die Suche nach doppelte
 ## Doppelte Einträge zusammenführen
 
 Der Dialog des Zusammenführens bietet E-Mail-Adresse und Mobilnummer wie den Namen an: Unterscheiden sich die beiden Einträge,
-wählt die Verwaltung, welche bleibt. Regeln:
+wählt die Verwaltung, welche bleibt. Bei der E-Mail-Adresse ist **nichts vorgewählt** (bei den anderen Feldern der erste Eintrag
+bzw. der mit einem Wert): Sonst nähme ein Klick auf „Zusammenführen“ die Adresse des anderen Eintrags, sobald der erste keine hat
+oder der zweite behalten wird. Regeln:
 
 - Ohne Wahl (z. B. REST ohne `fields`) behält die behaltene Person ihre Adresse. Eine **Adresse des doppelten Eintrags kommt nie
   von selbst mit**: Ein Eintrag, den jemand anderer angelegt hat – eine Registrierung mit dem Namen der Person –, darf kein Weg in
@@ -76,6 +84,14 @@ Die Migration `2028_04_10_000200_one_email_and_one_mobile_per_person` läuft ein
    (`person.contacts_reduced`, mit Art, Wert, Verwendungen, primär und bestätigt) und wird dann entfernt. Eine offene Änderung
    einer entfernten Adresse im Portal ersetzt jetzt die behaltene Adresse.
 4. Die Verwendungen und das Merkmal „primär“ entfallen; ein eindeutiger Index erlaubt eine Adresse und eine Nummer je Person.
+5. **Neue Anmeldungen:** Jede Adresse ist jetzt eine Anmeldung. Eine behaltene Adresse ohne die Verwendung *Anmeldung* (eine
+   Adresse für Informationen, eine aus einem zusammengeführten Eintrag, eine, deren Anmeldung die Verwaltung entfernt hatte) öffnet
+   die Anmeldung ihrer Person zum ersten Mal. Der Bericht nennt diese Personen (Anzahl und die ersten 20), damit die Verwaltung sie
+   prüft und eine Anmeldung, die nicht sein soll, sperrt oder die Adresse ändert.
+
+Bis das Update gelaufen ist (die Dateien sind neu, die Datenbank hat noch die Verwendungen), meldet nur eine Adresse mit
+*Anmeldung* an, wie bisher: Administrator:innen melden sich an, um das Update zu starten, und dieselbe Adresse kann noch die
+Informationsadresse einer anderen Person sein.
 
 Der Bericht des Updates nennt, wie viele Personen und Einträge betroffen waren, z. B. *„… Bei 2 Personen wurden 4 weitere Adressen
 und Nummern entfernt. Sie stehen in den Notizen der jeweiligen Person …“*. Jede Person wird in einer eigenen Transaktion
@@ -100,7 +116,8 @@ Jedes Land einer Adresse ist ein **gültiger ISO-3166-1-Alpha-2-Code**, gespeich
   aller Länder auf Deutsch und Englisch; Kasmin zeigt sie als „AT – Österreich“ bzw. „AT – Austria“, sortiert nach dem Code
   (`App\Support\Countries`).
 - **Verwaltung:** eine durchsuchbare Auswahl im Formular der Person (Suche nach Code oder Name). Ein gespeicherter Code, der nicht
-  mehr gültig ist, bleibt sichtbar, bis jemand das richtige Land wählt.
+  mehr gültig ist, bleibt sichtbar, bis jemand das richtige Land wählt; die Person lässt sich mit ihm weiter speichern (auch über
+  REST), nur neu wählen lässt er sich nicht.
 - **Portal und öffentliche Formulare:** eine Liste derselben Codes (ein natives `<select>`: Es funktioniert ohne JavaScript, das
   Kürzel tippen springt hin); in öffentlichen Formularen heißt eine leere Wahl das eigene Land.
 - **REST, MCP und Import** prüfen den Code: `country` mit etwas anderem antwortet mit `422` („… ist kein gültiger Ländercode (ISO
@@ -113,6 +130,8 @@ Jedes Land einer Adresse ist ein **gültiger ISO-3166-1-Alpha-2-Code**, gespeich
 ## Grenzen
 
 - Eine Adresse je Person heißt auch ein Postfach für alle Mails dieser Person; eine Familienadresse ist die Adresse einer Person.
+- Die **Notizen** zeigt das Portal nicht, sie sind aber Teil der Kopie der Daten, die die Person herunterladen kann (Auskunft nach
+  der DSGVO). Was dort steht, sollte die Person lesen dürfen.
 - Eine Mobilnummer ist im Portal und in der API beliebiger Text aus Ziffern und `+ ( ) / . -` (bis 40 Zeichen); das Formular der
   Person nimmt wie bisher jeden Text bis 40 Zeichen. Gegen einen Nummernplan wird nicht geprüft.
 - Länder, die nicht in der ISO-Liste stehen (z. B. frei vergebene Codes), lassen sich nicht wählen.

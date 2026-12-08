@@ -94,8 +94,8 @@ Code funktioniert auf derselben Seite).
 ### Adresse
 
 **Adresse** (*Adresse abfragen*: *Nein* – die Vorgabe –, *Optional* oder *Pflicht*; für Formulare der Arten *Für eine
-Veranstaltung anmelden* und *Antrag*, seit 0.37). Das Formular fragt dann nach Straße, Postleitzahl und Ort (und einem Land in
-zwei Buchstaben, leer für das eigene Land). Optional heißt: alle drei oder keines. Die Adresse wird zur **Adresse der Person**:
+Veranstaltung anmelden* und *Antrag*, seit 0.37). Das Formular fragt dann nach Straße, Postleitzahl und Ort (und einem Land aus der
+Liste der ISO-Länder, leer für das eigene Land). Optional heißt: alle drei oder keines. Die Adresse wird zur **Adresse der Person**:
 Eine neue Person bekommt sie, eine bekannte Person (E-Mail-Adresse und Name) ohne Adresse bekommt sie, eine bekannte Person mit
 Adresse behält ihre – ein öffentliches Formular überschreibt nie Daten. Mit der Adresse stehen Rechnungen von Personen, die sich
 über ein Formular angemeldet haben, mit Anschrift da, und Briefe per Post erreichen sie (siehe [Briefe](letters.md)).
@@ -233,11 +233,11 @@ hat genau eine).
 
 Erziehungsberechtigte ändern Telefonnummern, E-Mail-Adressen, ihre eigene Adresse und die ihrer Kinder und die Notfallkontakte –
 ihre eigenen und die jedes Kindes – selbst; wer das Thema
-*Geänderte Angaben* abonniert hat, wird benachrichtigt. Eine neue E-Mail-Adresse zählt, nachdem sie mit einem Link bestätigt wurde (24 Stunden); alle anderen
-Adressen der Person werden informiert. Links, die an die alte Adresse für die Anmeldung gesendet wurden, enden. Die Mail mit dem Link und die Seite, die er öffnet, sagen beide,
-welche Adresse durch welche ersetzt wird oder dass eine Adresse dazukommt. So ändert sich eine bestätigte Anmelde-Adresse: Die
-Verwaltung kann sie nicht entfernen (nur solange die Anmeldung gesperrt ist), und die letzte Anmelde-Adresse lässt sich im Portal
-nicht entfernen ([Anmelden](login.md#geschützte-anmelde-adressen)).
+*Geänderte Angaben* abonniert hat, wird benachrichtigt. Eine neue E-Mail-Adresse zählt, nachdem sie mit einem Link bestätigt wurde (24 Stunden), und
+**ersetzt** dann die eine Adresse der Person (N3); die alte Adresse wird informiert. Links, die an die alte Adresse für die Anmeldung gesendet wurden, enden. Die Mail mit dem Link und die
+Seite, die er öffnet, sagen beide, welche Adresse durch welche ersetzt wird. So ändert sich eine bestätigte Anmelde-Adresse: Die
+Verwaltung kann sie nicht ändern (nur solange die Anmeldung gesperrt ist), und im Portal lässt sie sich nicht entfernen
+([Anmelden](login.md#geschützte-anmelde-adressen)).
 
 Wer in der Verwaltung arbeitet und keine Kinder hat, wird zur Verwaltung geleitet: Die Startseite führt dorthin, und das Portal sagt das.
 

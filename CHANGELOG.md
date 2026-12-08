@@ -798,6 +798,54 @@ Security review of all ways to upload a file (12/2026).
   `sha-…` overwrote that image with code no review had accepted (unsigned, but pulled by `docker pull` without cosign). Since
   0.65.1 such a branch gets `branch-` in front ([ci.md](docs/development/ci.md)).
 
+<!-- package N3 -->
+
+Contact data and country (package N3, decision 200B).
+
+### Changed (package N3)
+
+- **BREAKING: one e-mail address and one mobile number per person (200B).** A person had any number of addresses and numbers,
+  each with purposes (login, information, invoices, emergency) and a primary one. Now every person has exactly one e-mail
+  address and one mobile number; the address is used for the login, information and invoices and is the login of this one
+  person (one person per address, as before for login addresses). Special cases need no second address: invoices go to the
+  paying person or the legal guardian, a child gets an own address, further numbers are emergency contacts. Person form
+  (*E-mail*, *Mobile number*, *Notes*; the contact data over the full width, one below the other on a phone), person page,
+  portal (*My data*: change the address with a confirmation link, which then replaces it; one mobile number), sign-up, public
+  forms, import, merging duplicates (the address and the number are chosen like the name; what is not kept goes into the
+  notes; an address of the duplicate never comes along by itself; a confirmed address of the kept person is never replaced),
+  lists, letters and the data export follow ([technical details](docs/operations/contact-details.md)).
+- **BREAKING REST and MCP:** `GET|POST /people/{id}/contact-points`, `DELETE /people/{id}/contact-points/{number}` and the MCP
+  tools `list_contact_points`, `add_contact_point`, `remove_contact_point` are gone. `POST /people` and `PATCH /people/{id}`
+  (`create_person`, `update_person`) take `email`, `mobile` and – with `PATCH` – `notes`; `GET /people/{id}` shows `email`,
+  `email_confirmed`, `mobile` and `notes` instead of `contacts`; `phone`, `guardian1_phone`, `guardian2_phone` are now `mobile`,
+  `guardian1_mobile`, `guardian2_mobile`. A confirmed address is changed by the person in the portal (`422`; administrators
+  while the login is locked); the address of another person answers `422` ([api.md](docs/admin/api.md)).
+- **BREAKING import:** the columns `phone`, `guardian1_phone`, `guardian2_phone` are now `mobile`, `guardian1_mobile`,
+  `guardian2_mobile` (the old names are still read, also in saved Webling assignments); the Webling connector reads *E-Mail* and
+  *Mobile*. A different address replaces one that is not confirmed yet; a confirmed address or the address of another person
+  stays, and the row says so ([import.md](docs/admin/import.md)).
+- **Countries are valid ISO 3166-1 codes everywhere.** The person form has a searchable choice "AT – Austria" / "AT – Österreich"
+  for every country (names from `symfony/intl`, the data of the Unicode CLDR); the portal and the public forms a list of the
+  same codes (typing the code jumps to it, also without JavaScript). REST, MCP and the import refuse anything else (`422`, error
+  of the row, with a hint) ([technical details](docs/operations/contact-details.md#country)).
+- A person with a new role for the admin interface no longer gets "its primary address as login address": every address is a
+  login address.
+
+### Removed (package N3)
+
+- The notice "Logging in is not possible with this address" (P27): since every address is the login of its person, there is no
+  known address without a login any more.
+
+### Upgrade (package N3)
+
+- The update keeps per person the address with the purpose *Login* (the confirmed one first), otherwise the primary or the
+  first address that no other person keeps, and the primary or first number. Every other address and number is written into
+  the new **notes** of the person (with its purposes) and into the audit log (`person.contacts_reduced`), then removed; the
+  report of the update says how many. Then the purposes and the primary flag go, and the database allows one address and one
+  number per person.
+- Countries: stored values are written in capitals ("at" → "AT"); a value that is no valid code is kept and reported (count and
+  the first people) until somebody chooses the right country.
+
 ## [0.65.0] - 2026-12-06
 
 <!-- package 13 -->

@@ -2,9 +2,8 @@
 
 ## Assign roles
 
-*People → person → Roles* (administrators only): role, from, until. A person who gets a role for the admin interface and has no
-login address gets its primary e-mail address as login address (*Used for → Login*), unless another person already logs in with
-it ([Login](login.md#who-may-log-in)). Please name at least **two administrators**, so that the organisation does not depend on
+*People → person → Roles* (administrators only): role, from, until. A person who gets a role for the admin interface logs in with
+its e-mail address ([Login](login.md#who-may-log-in)). Please name at least **two administrators**, so that the organisation does not depend on
 one person. The last administrator cannot be removed.
 
 ## Roles through groups
@@ -37,8 +36,7 @@ member of the group has the role **while they are a member**. This suits teams t
   members but cannot change them. **Automations, public forms, payments (*after payment: add to group*) and waitlists never add
   anybody to a group with roles** – the step is skipped. Removing (e.g. an automation *remove from group*) stays possible. A group
   with roles is deleted only by administrators; deleting takes its roles.
-- Members who get a role for the admin interface and have no login address get their primary e-mail address as login address,
-  as with an assignment to a person.
+- Members who get a role for the admin interface log in with their e-mail address, as with an assignment to a person.
 - The roles through groups count everywhere a role counts: rights in the admin interface, the second factor, own events, approvers
   of automations, the four-eyes principle of expense claims, the group rule *Role*. The person page shows them below its own roles
   (*Through groups: Counsellor · Summer camp 2027 (Team summer camp 2027)*).
@@ -189,8 +187,8 @@ all roles its permissions and categories can be changed.
 The e-mail address of a person with an administrative role is the key to the admin interface. Only administrators and the person
 itself can change it. This also holds for imports and for merging duplicates. Only administrators can delete such a person.
 
-For everybody, also without a role: a **confirmed** login address cannot be removed and cannot lose *Login* in the person form or
-via REST and MCP (`422`); the person changes it in the portal with a confirmation link. **While the login is locked**,
+For everybody, also without a role: a **confirmed** login address cannot be changed or removed in the person form or
+via REST, MCP and the import (`422`); the person changes it in the portal with a confirmation link. **While the login is locked**,
 administrators may remove or replace it in the person form – for the case that somebody else took over the mailbox. See
 [Login](login.md#protected-login-addresses).
 

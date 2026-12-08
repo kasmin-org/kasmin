@@ -3,8 +3,7 @@
 ## Rollen zuweisen
 
 *Personen → Person → Rollen* (nur Administratorinnen und Administratoren): Rolle, von, bis. Eine Person, die eine Rolle für die
-Verwaltung bekommt und keine Anmelde-Adresse hat, bekommt ihre primäre E-Mail-Adresse als Anmelde-Adresse (*Verwendung →
-Anmeldung*), außer eine andere Person meldet sich schon damit an ([Anmelden](login.md#wer-sich-anmelden-darf)). Bitte ernennen Sie
+Verwaltung bekommt, meldet sich mit ihrer E-Mail-Adresse an ([Anmelden](login.md#wer-sich-anmelden-darf)). Bitte ernennen Sie
 mindestens **zwei Administratorinnen oder Administratoren**, damit die Organisation nicht von einer Person abhängt. Die letzte
 Administration kann nicht entfernt werden.
 
@@ -42,8 +41,8 @@ jedes Jahr wechseln:
   Formulare, Zahlungen (*nach Zahlung: in Gruppe aufnehmen*) und Wartelisten nehmen nie jemanden in eine Gruppe mit Rollen auf** – der
   Schritt wird ausgelassen. Entfernen (z. B. eine Automation *aus Gruppe entfernen*) bleibt möglich. Eine Gruppe mit Rollen löschen
   nur Administrator:innen; das Löschen nimmt ihre Rollen mit.
-- Mitglieder, die eine Rolle für die Verwaltung bekommen und keine Anmelde-Adresse haben, bekommen ihre primäre E-Mail-Adresse als
-  Anmelde-Adresse, wie bei einer Zuweisung an eine Person.
+- Mitglieder, die eine Rolle für die Verwaltung bekommen, melden sich mit ihrer E-Mail-Adresse an, wie bei einer Zuweisung an eine
+  Person.
 - Rollen über Gruppen gelten überall, wo eine Rolle gilt: Rechte in der Verwaltung, zweiter Faktor, eigene Veranstaltungen,
   Freigebende von Automationen, Vier-Augen-Prinzip bei Auslagen, die Gruppenregel *Rolle*. Die Personenseite zeigt sie unter den
   eigenen Rollen (*Über Gruppen: Betreuung · Sommerlager 2027 (Team Sommerlager 2027)*).
@@ -201,8 +200,8 @@ Die E-Mail-Adresse einer Person mit Verwaltungsrolle ist der Schlüssel zur Verw
 und die Person selbst können sie ändern. Das gilt auch für Importe und für das Zusammenführen doppelter Einträge. Nur
 Administratorinnen und Administratoren können eine solche Person löschen.
 
-Für alle, auch ohne Rolle: Eine **bestätigte** Anmelde-Adresse kann im Formular der Person und über REST und MCP nicht entfernt
-werden und *Anmeldung* nicht verlieren (`422`); die Person ändert sie im Portal mit einem Bestätigungslink. **Solange die Anmeldung
+Für alle, auch ohne Rolle: Eine **bestätigte** Anmelde-Adresse kann im Formular der Person und über REST, MCP und den Import nicht
+geändert oder entfernt werden (`422`); die Person ändert sie im Portal mit einem Bestätigungslink. **Solange die Anmeldung
 gesperrt ist**, dürfen Administrator:innen sie im Formular der Person entfernen oder ersetzen – für den Fall, dass jemand Fremdes das
 Postfach übernommen hat. Siehe [Anmelden](login.md#geschützte-anmelde-adressen).
 

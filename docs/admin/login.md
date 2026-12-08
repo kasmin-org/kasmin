@@ -16,7 +16,7 @@ data of the person – its e-mail addresses, its age, a lock – and from nothin
   for V all work. Six characters give about a billion possibilities.
 - The answer is the same whether or not an address is known and whether or not the person may log in: nobody can find out
   this way who is in Kasmin.
-- The login mail goes **only to the address that was typed** on the login page, even if the person has several login addresses.
+- The login mail goes **only to the address that was typed** on the login page – the one e-mail address of the person (N3).
 - **Protection against guessing:** wrong codes are counted per person, over all codes that person has open. After
   five wrong codes within 30 minutes, entering a code is blocked for that person for 30 minutes – the link in the
   mail still works. Only the code of the newest login mail is valid (links of older mails keep working until they
@@ -208,8 +208,8 @@ REST: `GET /api/v1/me` answers `person` (`id` and `name`) instead of `user` (BRE
 
 There is no switch "can log in". A person may log in when all of this holds:
 
-1. it has a **login address**: an e-mail address with *Used for → Login* (person form, section of the contact data). A person can
-   have several; each of them works;
+1. it has a **login address**: its e-mail address (person form, section *Contact data*). Since N3 every person has exactly one
+   e-mail address, used for the login, information and invoices;
 2. it is **not anonymised**;
 3. its login is **not locked** ([Emergency lock](#emergency-lock));
 4. while *Use children and legal guardians* is on: it has reached the **minimum age** (*Administration → Organisation → Children
@@ -226,13 +226,8 @@ guardian, the invoices of a member, the admin interface of a role (see [The port
 
 **Where login addresses come from:**
 
-- A new e-mail address in the person form is used for *Login*, *Information* and *Invoices* by default. Remove *Login* if the
-  person should not log in with it.
-- Sign-up, public forms and the import give the address *Login* – unless another person
-  already logs in with it ([One person per address](#one-person-per-address)).
-- REST and MCP: only when `purposes` contains `login` (`POST /people/{id}/contact-points`).
-- A person who gets a role for the admin interface – directly or through a group – and has no login address gets its primary
-  e-mail address as login address, unless another person logs in with it.
+- The e-mail address in the person form, the portal, a sign-up, a public form, the import, REST and MCP (`email`): every one is
+  the login address of its person – unless another person already logs in with it ([One person per address](#one-person-per-address)).
 - Legal guardians give their child an own login address in the portal from the minimum age.
 
 **What happens on the login page:**
@@ -297,7 +292,7 @@ An address is **confirmed** when Kasmin knows that the person reads the mails of
 | Public forms (register for an event, also as a guest; application; newsletter) | by the link in the confirmation mail, before anything is stored |
 | Change of the own address in the portal | by the link to the new address (valid 24 hours) |
 | Person form of the admin interface | with the first login with a code or the link of a login mail |
-| REST and MCP (`POST /people`, `POST /people/{id}/contact-points`) | with the first login, as above |
+| REST and MCP (`POST /people`, `PATCH /people/{id}`) | with the first login, as above |
 | Import (file, Webling, REST, MCP) | with the first login, as above |
 | Installer (the first administrator) | with the first login, as above |
 | A legal guardian gives its child an own login address in the portal | with the first login of the child, as above |
@@ -311,69 +306,38 @@ login would give every imported member one more mail and one more step, and the 
 partner, to a shared mailbox – and the link printed by `kasmin:login-link` on the command line. A confirmation by login is in the
 audit log (`address.confirmed_by_login`, with the login method).
 
-The person page shows every login address with *confirmed* or *not confirmed yet (with the first login)*. A confirmed address is
+The person page shows the login address with *confirmed* or *not confirmed yet (with the first login)*. A confirmed address is
 protected ([Protected login addresses](#protected-login-addresses)). Mails about the login itself – e.g. the code to save the key
-of the installation – go to the first login address: a confirmed one before one that is not confirmed yet, then the main contact.
+of the installation – go to this address.
 
 **Example.** The import brings in 250 members with their e-mail addresses. Nobody gets a mail. All 250 may log in the next day;
 the person page says *not confirmed yet (with the first login)*. When Toni types `toni@example.org` on the login page and enters
 the code from the mail, the address is confirmed. The 249 others stay unconfirmed until they log in for the first time – and the
 administration can still correct a typo in their address.
 
-**Only the first address counts by the first login.** Once a person has a confirmed login address, a further login address that
-somebody else enters (person form, REST/MCP, import) does **not** open the login until the person has confirmed it – by changing
-the address in the portal (link to the new address). Otherwise whoever may edit people could give a legal guardian a second address
-of their own, log in as that person and read the safety sheets of its children. The person page shows such an address as *not
-confirmed yet*; the login page answers it as an unknown address (no mail).
+**Nobody else replaces a confirmed address.** Once a person has confirmed its address, only the person changes it – in the
+portal, with a link to the new address; the person form, REST/MCP and the import cannot ([Protected login
+addresses](#protected-login-addresses)). Otherwise whoever may edit people could give a legal guardian an address of their own,
+log in as that person and read the safety sheets of its children.
 
 ```
-Robin: robin@example.org (confirmed)      + robin.new@example.org entered by the office (not confirmed)
-  login with robin@example.org            → code mail, login
-  login with robin.new@example.org        → no login mail (same answer as for an unknown address; *)
-  Robin changes the address in the portal → link to robin.new@example.org → confirmed → login with it
+Robin: robin@example.org (confirmed)
+  the office enters robin.new@example.org  → refused: "The confirmed address … is changed by the person in the portal …"
+  Robin changes the address in the portal  → link to robin.new@example.org → confirmed → login with it
 Kim:   kim@example.org (not confirmed, imported, Kim never logged in)
-  login with kim@example.org              → code mail; the first login confirms it
+  login with kim@example.org               → code mail; the first login confirms it
 ```
 
-\* **A known address without login gets a notice (P27).** Is the address known to Kasmin (at a person who is not anonymised)
-but does not open a login – it lacks the purpose *Login*, e.g. after merging duplicates, or it is a further login address not
-confirmed yet –, a short mail goes to **this address**: *"Logging in is not possible with this address. Please use the address
-you have logged in with so far, or contact (name of the organisation)."* It names neither the right address nor the person, goes out at most
-**once a day** per address (audit log *login.no_login_address*) and never while an upgrade of the database is pending. Unknown
-addresses get nothing, and the page answers the same in every case – nobody learns from it whether an address is known.
-
-**The notice comes through the mail queue (79B, since 0.65).** Kasmin does not send this notice while the login page answers,
-but puts it into the queue of outgoing mails (*Communication → Mail log*, kind *Single mail*); the **cron job** sends it with
-its next run – usually within **1 to 5 minutes**, depending on how often the cron job runs. Why: sending a mail through the
-mail server takes some hundred milliseconds (and ends with an error when the server cannot be reached). Before 0.65 the page
-therefore answered measurably more slowly for a known address than for an unknown one – whoever measured the time could find
-out which addresses Kasmin knows. Now the difference is one row in the queue and one in the audit log – a few milliseconds
-instead of hundreds, within the usual scatter of the answer times on the internet.
+**No notice for known addresses any more (N3).** Up to N3 an address Kasmin knew without the purpose *Login* got a short notice
+(P27; from 0.65 through the mail queue). Since every address is the login of its person, there is no such address; the notice is
+gone. Unknown addresses get nothing, and the page answers the same in every case. Its text does not tell a login address from an
+unknown one, but the **time** of the answer can: sending the login mail through the mail server takes some hundred milliseconds.
+The limit of the login page (5 requests a minute per visitor address) slows such a search down; it does not prevent it.
 
 ```text
 login page, address entered
-   │
-   ├── unknown address ──────────────────────────► "If we know this address, we have sent …"
-   │
-   └── known, but no login ──► queue (1 row) ────► "If we know this address, we have sent …"   (same text, about the same time)
-                                  │
-                                  ▼  next run of the cron job (e.g. every 5 minutes)
-                               mail "Login not possible with this address"
-```
-
-Limits: the notice needs a working cron job (like reminders and newsletters); if the cron job does not run, the notice waits
-in the queue. The mail with the login link itself (a real login address) is still sent at once – the person waits for the
-code. Its text does not tell a login address from an unknown one, but the **time** of the answer does: sending through the mail
-server takes some hundred milliseconds, so whoever measures can still find out which addresses log in (and an unreachable mail
-server shows an error page only for them). The limit of the login page (5 requests a minute per visitor address) slows such a
-search down; it does not prevent it.
-
-```
-login with old@example.org (only "Information", e.g. taken over from a duplicate)
-  10:00  → notice to old@example.org, page: "If we know this address, …"
-  10:05  → no further mail, same page
-  next day → notice again
-login with nobody@example.org (unknown) → no mail, same page
+   ├── unknown address, or a person who may not log in ──► "If we know this address, we have sent …"
+   └── the address of a person who may log in ───────────► login mail, same text
 ```
 
 When the old mailbox is lost (or taken over), an administrator locks the login, replaces the confirmed address in the person form
@@ -385,41 +349,39 @@ is never confirmed because the old one was.
 An address can be the login of **one** person only (anonymised people do not count). Who logs in with an address is never a
 matter of chance.
 
-- Saving the address with *Login* at a second person is refused: "Another person already logs in with toni@example.org. An address
-  can be the login of one person only: remove the purpose "Login" here or at the other person." – in the person form, and with
-  `422` and the same message via REST and MCP.
-- **Families can still share an address**: two legal guardians with the mailbox `home@example.org` keep it at both, but only one
-  uses it for *Login*; at the other it is used for *Information* and *Invoices*. Who also wants to log in needs an own address.
-- **Public forms and the import do not refuse.** If another person already logs in with the address, the new person gets it
-  without *Login* – as before 0.34, when the second person got no login. A **sign-up** with an address somebody already logs
+- Saving the address of another person is refused ("Another person already logs in with toni@example.org …") – in the person
+  form, and with `422` and the same message via REST and MCP.
+- **Families no longer share an address (N3).** Every person has one address; invoices for a family go to the paying person (the
+  legal guardian), information about a child to its legal guardian. Who also wants to log in needs an own address.
+- **Public forms and the import do not refuse.** If another person already logs in with the address, the new person is stored
+  without it (the answers of a form keep it); the import says so in the row. A **sign-up** with an address somebody already logs
   in with creates nobody new: the link in the confirmation mail logs in the person who logs in with it.
-- **Old data:** if the address of an earlier version is at several people with *Login*, the person who confirmed it logs in
-  with it, otherwise the oldest entry. Remove *Login* at the others.
+- **Old data:** the update to N3 kept one address per person – the login address, otherwise the primary or the first one that
+  no other person keeps – and wrote the others into the notes of the person ([Contact data and
+  country](../operations/contact-details.md)).
 
 ```text
  home@example.org
-   Sam   (Login, Information, Invoices)   ◄── logs in with it
-   Toni  (Information, Invoices)          ◄── gets the mails, logs in with toni@example.org
+   Sam   ◄── logs in with it, gets the invoices of the family
+   Toni  ◄── own address toni@example.org (or none)
 ```
 
 ## Protected login addresses
 
-- A **confirmed** login address cannot be removed and cannot lose *Login* in the person form ("The address … is needed for the
-  login of this person and cannot be removed here.") nor via REST and MCP (`DELETE /people/{id}/contact-points/{number}` answers
-  `422`). The person changes it itself in the portal (*My data*), with a confirmation link to the new address; links sent to the
-  old address end, and all other addresses of the person are told.
-- **Exception: while the login is locked**, administrators may remove or replace a confirmed login address in the person form –
-  for the case that somebody else took over the mailbox. Via REST it stays `422`.
+- A **confirmed** address cannot be changed or removed in the person form ("The confirmed address … is changed by the person in
+  the portal …") nor via REST, MCP or the import (`422`; the import leaves it and says so in the row). The person changes it
+  itself in the portal (*My data*), with a confirmation link to the new address; links sent to the old address end, and the old
+  address is told.
+- **Exception: while the login is locked**, administrators may replace or remove a confirmed address – for the case that somebody
+  else took over the mailbox (person form; REST and MCP with a token of an administrator, too).
 - An address that is **not confirmed yet** can still be corrected or removed by the administration (e.g. a typo of an import):
   nobody has logged in with it.
-- In the portal a person cannot remove its **last** login address.
-- As before, the e-mail addresses of a person with an administrative role are changed only by administrators and by the person
+- In the portal a person changes its address but cannot remove it.
+- As before, the e-mail address of a person with an administrative role is changed only by administrators and by the person
   itself ([Roles](roles.md#protected-login-addresses)). **A token** (REST, MCP, an import through the API) never gives such a person
-  a new login address (`403`; the import adds the address without *Login*): whoever reads that mailbox would get into the admin
-  interface. Only an administrator in the admin interface can.
-- **Links end with their address.** When a login address is removed or changed, the links and codes sent to it stop working.
-- The address that was **confirmed first** is the one for mails about the login (codes, notices of an administrator login): an
-  address added later never takes them over.
+  a new address (`403`; the import leaves it and says so): whoever reads that mailbox would get into the admin interface. Only an
+  administrator in the admin interface can.
+- **Links end with their address.** When the address is removed or changed, the links and codes sent to it stop working.
 
 ## Children and the minimum age
 
@@ -581,10 +543,11 @@ invoices; **legal guardians** their children; members of a **group** get the off
 - **Anonymising** empties every field of the login (remembered devices, second factor, last login, lock, early login) and ends all
   sessions, links and tokens; the e-mail addresses are deleted anyway ([Data protection](privacy.md)).
 - **Merging duplicates**: the duplicate is logged out everywhere, its links and tokens end. The kept person keeps its second factor
-  or takes over the one of the duplicate; a lock of either of the two stays; the later last login counts. The e-mail addresses of the
-  duplicate move to the kept person **without the purpose *Login*** (and as not confirmed): a record somebody else made – e.g. a
-  sign-up with the name of the person – must never become a way into the kept person. Where the person logs in with such an address,
-  give *Login* again in the person form; until then a login with it gets only the notice above. A merge still never gives more rights ([Registration](registration.md#duplicates)).
+  or takes over the one of the duplicate; a lock of either of the two stays; the later last login counts. The **e-mail address**
+  of the duplicate comes along only when it is chosen in the merge dialog (and then as not confirmed); otherwise it goes into the
+  notes of the kept person: a record somebody else made – e.g. a sign-up with the name of the person – must never become a way
+  into the kept person by itself. A confirmed address of the kept person is never replaced by a merge. The mobile number of the
+  duplicate is taken over when the kept person has none. A merge still never gives more rights ([Registration](registration.md#duplicates)).
 
 ## Advantages
 

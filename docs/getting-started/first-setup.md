@@ -62,9 +62,9 @@ You add people to it in step 3. More: [Groups](../admin/groups.md).
 *People → People → New person*:
 
 1. **Person**: *First name*, *Last name*, *Date of birth*, *Gender*.
-2. **Address**: street, postcode, city, country (two letters, e.g. `AT`).
-3. **Contact data → Add contact**: *Type* *E-mail*, the address, *Used for* keeps *Login*, *Information* and *Invoices*
-   (with *Login* the person can log in to the portal). Add a phone number the same way.
+2. **Address**: street, postcode, city, country (searchable list, e.g. *AT – Austria*).
+3. **Contact data**: *E-mail* and *Mobile number* – one of each per person. The address is used for the login to the portal,
+   information and invoices.
 4. **Create**. The page of the person opens.
 
 Now give the person the membership: on the person page, list **Memberships** → **Add membership** → *Membership type*

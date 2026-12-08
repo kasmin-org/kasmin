@@ -93,7 +93,7 @@ Dateien: <mitglieder.xlsx> (Blatt „Mitglieder“), <lager.csv> (frühere Lager
 1. Ruf whoami auf und nenne mir die Berechtigungen des Tokens. Hat es mehr als import:write, people:read und events:read,
    hör auf.
 2. Lies die Dateien. Ordne jede Spalte einem Importfeld von Kasmin zu (first_name, last_name, birth_date, gender, email,
-   phone, street, postal_code, city, guardian1_first_name, guardian1_last_name, guardian1_email, guardian1_phone,
+   mobile, street, postal_code, city, guardian1_first_name, guardian1_last_name, guardian1_email, guardian1_mobile,
    guardian2_…, groups, membership_type, membership_start, participations, source_id). Verwende die Spalte <Mitgliedsnr.>
    als source_id. Zeig mir die Zuordnung als Tabelle: Spalte → Feld, mit drei Beispielwerten. Lass Spalten mit
    Gesundheitsdaten (Allergien, Medikamente, Ernährung) ganz weg – lies ihre Werte nicht einmal in die Zeilen ein.

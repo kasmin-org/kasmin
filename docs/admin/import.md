@@ -84,9 +84,9 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
 | `first_name`, `last_name` | required |
 | `birth_date` | `YYYY-MM-DD` or `DD.MM.YYYY` |
 | `gender` | |
-| `email`, `phone` | of the person itself (adults; the e-mail address becomes their login address, unless another person already logs in with it – see [Login](login.md#who-may-log-in)) |
-| `street`, `postal_code`, `city`, `country` | address of the person; in a child's row also of its new legal guardian without an address |
-| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | the legal guardian (makes the row a child; the guardian gets an own record, its e-mail address as login address – unless another person already logs in with it – and pays for the child) |
+| `email`, `mobile` | the one e-mail address and mobile number of the person (N3; adults; the address is their login address, unless another person already logs in with it – see [Login](login.md#who-may-log-in)). A different value replaces the stored one, except a **confirmed** address (only the person changes it) – the row says so. **BREAKING N3:** `phone` is now `mobile` (the old name is still read) |
+| `street`, `postal_code`, `city`, `country` | address of the person; in a child's row also of its new legal guardian without an address. `country` is a valid ISO 3166-1 code (`AT`, `de` …); anything else is an error of the row |
+| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_mobile` | the legal guardian (makes the row a child; the guardian gets an own record, its e-mail address as login address – unless another person already logs in with it – and pays for the child) |
 | `guardian1_name` | alternatively the full name in one field ("First Last") |
 | `guardian2_…` | a second legal guardian, same fields: since 0.44 it becomes an **emergency contact of the child** (name, relation "legal guardian", phone, e-mail address; first name and phone are needed, as for every emergency contact – otherwise the row says *guardian2 is no emergency contact … – left out*), not a person with access – every child has exactly one legal guardian ([Children and their legal guardian](families.md)) |
 | `family` | optional family key: in rows with the same key, legal guardians without e-mail address are recognised by their name as the same person |

@@ -85,7 +85,7 @@ Files: <members.xlsx> (sheet "Members"), <camps.csv> (past camps).
 
 1. Call whoami and tell me the scopes of the token. If it has more than import:write, people:read and events:read, stop.
 2. Read the files. Map every column to the import fields of Kasmin (first_name, last_name, birth_date, gender, email,
-   phone, street, postal_code, city, guardian1_first_name, guardian1_last_name, guardian1_email, guardian1_phone,
+   mobile, street, postal_code, city, guardian1_first_name, guardian1_last_name, guardian1_email, guardian1_mobile,
    guardian2_…, groups, membership_type, membership_start, participations, source_id). Use the column <Member no.> as
    source_id. Show me the mapping as a table: column → field, with three example values. Leave out columns with health
    data (allergies, medication, diet) completely – do not even read their values into the rows.

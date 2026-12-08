@@ -222,7 +222,7 @@ Scopes `people:read` / `people:write`.
 
 - `GET|POST /people`, `GET|PATCH /people/{id}` – suchen (`search`, `group`, `updated_since`), lesen, anlegen (die
   Felder einer Importzeile, festgehalten als Import, der zurückgerollt werden kann) und Name, Geburtsdatum, Geschlecht
-  und Adresse ändern (`street`, `postal_code`, `city`, `country` mit zwei Buchstaben, z. B. `AT`). `GET /people/{id}` zeigt
+  und Adresse ändern (`street`, `postal_code`, `city`, `country`: ein gültiger ISO-3166-1-Code, z. B. `AT`, sonst `422`). `GET /people/{id}` zeigt
   `address` und `legal_guardian` (ID und Name der erziehungsberechtigten Person, die auch zahlt; `null` ohne). **BREAKING 0.44:**
   `legal_guardians` (eine Liste) und `payer` entfallen; bis 0.33 stand dort `families`.
   `POST /people` nimmt seit Paket 09 (P43) auch das Land (`country`) und Stammdatenfelder als `fields` – ein Objekt aus Feld-ID
@@ -231,14 +231,15 @@ Scopes `people:read` / `people:write`.
   "2027-03-01"}}`. Ein `membership_type` legt die Mitgliedschaft wie ein Import an, **ohne Beitrittsgebühr** (wie für Mitglieder,
   die schon früher beigetreten sind); für ein neues Mitglied, das die Gebühr schuldet, zuerst die Person anlegen und dann die
   Mitgliedschaft mit `POST /people/{id}/memberships`.
-- Kontaktdaten: `GET|POST /people/{id}/contact-points` (`type` `email` oder `phone`, `value`, `purposes`,
-  `is_primary`), `DELETE /people/{id}/contact-points/{number}`. Eine E-Mail-Adresse mit `login` in `purposes` ist eine
-  Anmelde-Adresse ([Anmelden](login.md#wer-sich-anmelden-darf)); eine Adresse kann nur die Anmeldung einer Person sein – eine zweite
-  antwortet mit `422`. Eine **bestätigte** Anmelde-Adresse kann nicht entfernt werden (`422`): Die Person ändert sie im Portal;
-  solange ihre Anmeldung gesperrt ist, ersetzen Administrator:innen sie in der Verwaltung. Ein Token gibt einer Person mit einer
-  Rolle für die Verwaltung (auch einer, die erst später beginnt) nie eine neue Anmelde-Adresse (`403`). Hat eine Person schon eine
-  bestätigte Anmelde-Adresse, öffnet eine weitere, die über die API dazukommt, die Anmeldung erst, wenn die Person sie im Portal
-  bestätigt hat.
+- Kontaktdaten (N3): Jede Person hat **eine E-Mail-Adresse und eine Mobilnummer** – `email`, `mobile` in `POST /people`
+  und `PATCH /people/{id}` (`null` entfernt sie), angezeigt von `GET /people/{id}` mit `email_confirmed` und den Notizen
+  `notes` (auch `PATCH`). Die Adresse ist die Anmeldung genau dieser Person ([Anmelden](login.md#wer-sich-anmelden-darf)): Die
+  Adresse einer anderen Person antwortet mit `422`; eine **bestätigte** Adresse ändert die Person im Portal (hier `422`;
+  Administrator:innen ersetzen sie in der Verwaltung, solange die Anmeldung gesperrt ist); ein Token gibt einer Person mit einer
+  Rolle für die Verwaltung (auch einer, die erst später beginnt) nie eine neue Adresse (`403`). **BREAKING N3:** `GET|POST
+  /people/{id}/contact-points`, `DELETE /people/{id}/contact-points/{number}` und das Feld `contacts` entfallen; `phone`,
+  `guardian1_phone` und `guardian2_phone` von `POST /people` heißen jetzt `mobile`, `guardian1_mobile`, `guardian2_mobile`.
+  Details: [Kontaktdaten und Land](../operations/contact-details.md).
 - Anmeldung einer Person ([Anmelden](login.md#stand-der-anmeldung)): `GET /people/{id}/login` (`people:read`) – `may_log_in`,
   `refusal` (`locked`, `no_address` oder `too_young`; eine anonymisierte Person antwortet mit `404`), `addresses` (`address`, `confirmed`), `last_login_at`,
   `second_factor`, `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht für ein Token für KI-Assistenten), `early_login_allowed_at` und `minimum_age`.
@@ -344,8 +345,8 @@ Lesen mit `people:read`, Ändern mit dem eigenen Scope `roles:write`.
 - **Ein Token kann die Rolle `administrator` nie geben oder nehmen** (403). In der Verwaltung dürfen nur Administratorinnen und Administratoren
   Rollen ändern; ein Token ist kein Mensch, deshalb bleibt diese Rolle dort bei einem Menschen. Die letzte Administration
   kann nirgends entfernt werden.
-- Eine Person, die eine Rolle mit Zugang zur Verwaltung bekommt und keine Anmelde-Adresse hat, bekommt ihre primäre E-Mail-Adresse
-  als Anmelde-Adresse, wie in der Verwaltung. Geben Sie `roles:write` nur Tokens, über die ein Mensch bestimmt.
+- Eine Person, die eine Rolle mit Zugang zur Verwaltung bekommt, meldet sich mit ihrer E-Mail-Adresse an (N3: Jede Adresse ist
+  eine Anmelde-Adresse). Geben Sie `roles:write` nur Tokens, über die ein Mensch bestimmt.
 - Rollen von Gruppen, die von Hand gepflegt werden ([Rollen über Gruppen](roles.md#rollen-über-gruppen)): `GET /groups/{number}/roles`,
   `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – mit `roles:write`, ein Token für
   KI-Assistenten zusätzlich `approvals:decide`; die Rolle Administrator:in wird abgelehnt (403), Gruppen nach Regeln oder mit Warteliste antworten
@@ -1152,7 +1153,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 |---|---|---|
 | Token | `whoami` | – |
 | Personen | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
-| Kontaktdaten | `list_contact_points` / `add_contact_point`, `remove_contact_point` | `people:read` / `people:write` |
+| Kontaktdaten (N3: `email`, `mobile`, `notes` der Person) | `get_person` / `update_person` | `people:read` / `people:write` |
 | Anmeldung einer Person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **und** `approvals:decide` |
 | Die erziehungsberechtigte Person (die auch zahlt) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` (`set_payer` entfällt seit 0.44) | `people:read` / `people:write` |
 | Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (mit dem Schalter *Gesundheits- und Sicherheitsdaten*; ein Token für KI-Assistenten nur mit „Alle Daten“) |

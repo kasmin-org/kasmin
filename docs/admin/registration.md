@@ -87,8 +87,8 @@ was known (a known address gets a login mail with link and code instead; its cod
 ### Address
 
 **Address** (*Ask for the address*: *No* – the default –, *Optional* or *Required*; for forms of the kinds *Register for an
-event* and *Application*, since 0.37). The form then asks for street, postal code and town (and a country in two letters,
-empty for the own country). Optional means: all three or none. The address becomes the **address of the person**: a new
+event* and *Application*, since 0.37). The form then asks for street, postal code and town (and a country from the list of
+ISO countries, empty for the own country). Optional means: all three or none. The address becomes the **address of the person**: a new
 person gets it, a known person (e-mail address and name) without an address gets it, a known person with an address keeps
 its own – a public form never overwrites data. With the address, invoices of people who registered through a form have the
 address on them, and letters by post reach them (see [Letters](letters.md)).
@@ -220,10 +220,10 @@ different legal guardians (every child has exactly one).
 
 Legal guardians change phone numbers, e-mail addresses, their own address and those of their children, and the emergency
 contacts – their own and those of each child – themselves; subscribers of the topic
-*profile updates* are notified. A new e-mail address counts after it was confirmed with a link (24 hours); all other addresses of the person
-are told. Links sent to the old login address end. The mail with the link and the page it opens both say which address is replaced by
-which, or that an address is added. This is the way to change a confirmed login address: the administration cannot remove it (only
-while the login is locked), and nobody can remove the last login address in the portal
+*profile updates* are notified. A new e-mail address counts after it was confirmed with a link (24 hours) and then **replaces** the
+one address of the person (N3); the old address is told. Links sent to the old login address end. The mail with the link and the
+page it opens both say which address is replaced by which. This is the way to change a confirmed login address: the administration
+cannot change it (only while the login is locked), and the address cannot be removed in the portal
 ([Login](login.md#protected-login-addresses)).
 
 Who works in the administration and has no children is led to the admin interface: the start page goes there, and the portal says so.

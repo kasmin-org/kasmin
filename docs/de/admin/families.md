@@ -164,7 +164,7 @@ Damit die bisherige Person im Notfall erreichbar bleibt, sie als Notfallkontakt 
 
 ## Adresse
 
-Jede Person hat eine eigene Adresse (Straße, Postleitzahl, Ort, Land mit zwei Buchstaben, z. B. AT). Sie steht auf den
+Jede Person hat eine eigene Adresse (Straße, Postleitzahl, Ort, Land als ISO-Code, z. B. AT). Sie steht auf den
 Rechnungen, die die Person zahlt. Ein im Portal hinzugefügtes Kind bekommt die Adresse seiner erziehungsberechtigten Person;
 der Import gibt die Adresse einer Zeile dem Kind und seiner neuen erziehungsberechtigten Person, falls diese keine hat; danach
 wird jede Adresse für sich geändert:
@@ -255,7 +255,7 @@ Alter darf sich ein Kind selbst anmelden ([Anmelden](login.md#kinder-und-das-min
 - Das Mindestalter ist am Geburtstag erreicht; ein Kind ohne Geburtsdatum gilt als alt genug.
 
 Beispiel: Mindestalter 14, Kim ist 12. Alex kann Kim noch keine eigene Anmelde-Adresse geben. Die Verwaltung trägt
-`kim@example.org` mit *Verwendung → Anmeldung* ein und erlaubt die frühe Anmeldung: Kim meldet sich mit 12 an. Ab dem 14.
+`kim@example.org` als E-Mail-Adresse von Kim ein und erlaubt die frühe Anmeldung: Kim meldet sich mit 12 an. Ab dem 14.
 Geburtstag spielt die Ausnahme keine Rolle mehr.
 
 ## Schalter „Kinder und Erziehungsberechtigte verwenden“

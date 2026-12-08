@@ -156,7 +156,7 @@ To keep the previous legal guardian reachable in an emergency, enter it as an em
 
 ## Address
 
-Every person has an own address (street, postcode, city, country as two letters, e.g. AT). It goes on the invoices the
+Every person has an own address (street, postcode, city, country as ISO code, e.g. AT). It goes on the invoices the
 person pays. A child added in the portal gets the address of its legal guardian; the import gives the address of a row to
 the child and to its new legal guardian without one; afterwards each address is changed on its own:
 
@@ -240,7 +240,7 @@ child may log in itself ([Login](login.md#children-and-the-minimum-age)).
 - The minimum age is reached on the birthday; a child without a date of birth counts as old enough.
 
 Example: minimum age 14, Kim is 12. Alex cannot give Kim an own login address yet. The administration enters
-`kim@example.org` with *Used for → Login* and allows the early login: Kim logs in at 12. From the 14th birthday the exception no
+`kim@example.org` as e-mail address of Kim and allows the early login: Kim logs in at 12. From the 14th birthday the exception no
 longer matters.
 
 ## Switch "Use children and legal guardians"

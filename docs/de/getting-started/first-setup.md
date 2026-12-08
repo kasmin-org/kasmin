@@ -67,10 +67,9 @@ Personen fügen Sie in Schritt 3 hinzu. Mehr: [Gruppen](../admin/groups.md).
 *Personen → Personen → Erstellen*:
 
 1. **Person**: *Vorname*, *Nachname*, *Geburtsdatum*, *Geschlecht*.
-2. **Adresse**: Straße, PLZ, Ort, Land (zwei Buchstaben, z. B. `AT`).
-3. **Kontaktdaten → Kontakt hinzufügen**: *Art* *E-Mail*, die Adresse, bei *Verwendung* bleiben *Anmeldung*,
-   *Informationen* und *Rechnungen* (mit *Anmeldung* kann sich die Person im Portal anmelden). Eine Telefonnummer fügen
-   Sie genauso hinzu.
+2. **Adresse**: Straße, PLZ, Ort, Land (durchsuchbare Liste, z. B. *AT – Österreich*).
+3. **Kontaktdaten**: *E-Mail* und *Mobilnummer* – je Person eine. Die Adresse dient für die Anmeldung im Portal, für
+   Informationen und Rechnungen.
 4. **Erstellen**. Die Seite der Person öffnet sich.
 
 Jetzt bekommt die Person die Mitgliedschaft: auf der Seite der Person, Liste **Mitgliedschaften** → **Mitgliedschaft

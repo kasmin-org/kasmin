@@ -10,6 +10,7 @@ Kasmin or wants to know why it works the way it does: backgrounds, measurements,
 | [Installation](installation.md) | the wizard in seven steps, the download in stages, the ZIP way, the access code, the one-time token, the command line, signatures |
 | [Hosting](hosting.md) | why 128 MB and 30 seconds are enough, what the server must offer, the folder of the domain, reverse proxies and Cloudflare |
 | [Cron job](cron.md) | the ready commands, what the cron job does, the time budget of a call, web address or command line, typical errors |
+| [Contact data and country](contact-details.md) | one e-mail address and one mobile number per person, the rules, merging, the update of older data, ISO countries |
 
 More pages follow step by step (database, backups, updates, signatures, Docker).
 

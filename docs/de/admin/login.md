@@ -16,8 +16,8 @@ anmelden darf, ergibt sich aus den Daten der Person – ihren E-Mail-Adressen, i
   1, S statt 5 und U statt V – alles wird verstanden. Sechs Zeichen ergeben rund eine Milliarde Möglichkeiten.
 - Die Antwort ist dieselbe, ob eine Adresse bekannt ist oder nicht und ob sich die Person anmelden darf oder nicht: So lässt sich
   nicht herausfinden, wer in Kasmin ist.
-- Die Anmeldemail geht **nur an die Adresse, die auf der Anmeldeseite eingegeben wurde**, auch wenn die Person mehrere
-  Anmelde-Adressen hat.
+- Die Anmeldemail geht **nur an die Adresse, die auf der Anmeldeseite eingegeben wurde** – die eine E-Mail-Adresse der Person
+  (N3).
 - **Schutz gegen Erraten:** Falsche Codes werden je Person gezählt, über alle offenen Codes dieser Person. Nach fünf falschen Codes
   in 30 Minuten ist die Eingabe eines Codes für diese Person 30 Minuten gesperrt – der Link in der E-Mail funktioniert weiter. Gültig
   ist nur der Code der neuesten Anmeldemail (die Links älterer Mails funktionieren bis zu ihrem Ablauf), und an eine Adresse gehen
@@ -221,8 +221,8 @@ Akteur `person` (bis 0.33 `user`).
 
 Einen Schalter „kann sich anmelden“ gibt es nicht. Eine Person darf sich anmelden, wenn all das zutrifft:
 
-1. Sie hat eine **Anmelde-Adresse**: eine E-Mail-Adresse mit *Verwendung → Anmeldung* (Formular der Person, Abschnitt
-   Kontaktdaten). Eine Person kann mehrere haben; jede davon funktioniert.
+1. Sie hat eine **Anmelde-Adresse**: ihre E-Mail-Adresse (Formular der Person, Abschnitt *Kontaktdaten*). Seit N3 hat jede
+   Person genau eine E-Mail-Adresse, für Anmeldung, Informationen und Rechnungen.
 2. Sie ist **nicht anonymisiert**.
 3. Ihre Anmeldung ist **nicht gesperrt** ([Notfall-Sperre](#notfall-sperre)).
 4. Solange *Kinder und Erziehungsberechtigte verwenden* an ist: Sie hat das **Mindestalter** erreicht (*Administration →
@@ -241,13 +241,9 @@ erziehungsberechtigten Person, die Rechnungen eines Mitglieds, die Verwaltung ü
 
 **Woher Anmelde-Adressen kommen:**
 
-- Eine neue E-Mail-Adresse im Formular der Person hat zunächst die Verwendungen *Anmeldung*, *Informationen* und *Rechnungen*.
-  Entfernen Sie *Anmeldung*, wenn sich die Person damit nicht anmelden soll.
-- Registrierung, öffentliche Formulare und der Import geben der Adresse *Anmeldung* –
-  außer eine andere Person meldet sich schon damit an ([Eine Person je Adresse](#eine-person-je-adresse)).
-- REST und MCP: nur, wenn `purposes` den Wert `login` enthält (`POST /people/{id}/contact-points`).
-- Eine Person, die eine Rolle für die Verwaltung bekommt – direkt oder über eine Gruppe – und keine Anmelde-Adresse hat, bekommt
-  ihre primäre E-Mail-Adresse als Anmelde-Adresse, außer eine andere Person meldet sich schon damit an.
+- Die E-Mail-Adresse im Formular der Person, im Portal, bei der Registrierung, in öffentlichen Formularen, im Import, über REST
+  und MCP (`email`): Jede ist die Anmelde-Adresse ihrer Person – außer eine andere Person meldet sich schon damit an ([Eine
+  Person je Adresse](#eine-person-je-adresse)).
 - Erziehungsberechtigte geben ihrem Kind ab dem Mindestalter im Portal eine eigene Anmelde-Adresse.
 
 **Was auf der Anmeldeseite geschieht:**
@@ -313,7 +309,7 @@ Wegen:
 | Öffentliche Formulare (Anmeldung zu einer Veranstaltung, auch als Gast; Bewerbung; Newsletter) | mit dem Link in der Bestätigungsmail, bevor etwas gespeichert wird |
 | Änderung der eigenen Adresse im Portal | mit dem Link an die neue Adresse (24 Stunden gültig) |
 | Formular der Person in der Verwaltung | mit der ersten Anmeldung mit einem Code oder dem Link einer Anmeldemail |
-| REST und MCP (`POST /people`, `POST /people/{id}/contact-points`) | mit der ersten Anmeldung, wie oben |
+| REST und MCP (`POST /people`, `PATCH /people/{id}`) | mit der ersten Anmeldung, wie oben |
 | Import (Datei, Webling, REST, MCP) | mit der ersten Anmeldung, wie oben |
 | Installer (die erste Administratorin oder der erste Administrator) | mit der ersten Anmeldung, wie oben |
 | Eine erziehungsberechtigte Person gibt ihrem Kind im Portal eine eigene Anmelde-Adresse | mit der ersten Anmeldung des Kindes, wie oben |
@@ -327,73 +323,39 @@ Bestätigungsmail vor der ersten Anmeldung gäbe jedem importierten Mitglied ein
 werden – an Partner:innen, an ein gemeinsames Postfach –, und der Link, den `kasmin:login-link` auf der Kommandozeile ausgibt. Eine
 Bestätigung durch die Anmeldung steht im Audit-Protokoll (`address.confirmed_by_login`, mit der Art der Anmeldung).
 
-Die Seite der Person zeigt jede Anmelde-Adresse mit *bestätigt* oder *noch nicht bestätigt (mit der ersten Anmeldung)*. Eine
+Die Seite der Person zeigt die Anmelde-Adresse mit *bestätigt* oder *noch nicht bestätigt (mit der ersten Anmeldung)*. Eine
 bestätigte Adresse ist geschützt ([Geschützte Anmelde-Adressen](#geschützte-anmelde-adressen)). Mails zur Anmeldung selbst – z. B. der
-Code zum Sichern des Schlüssels der Installation – gehen an die erste Anmelde-Adresse: eine bestätigte vor einer noch nicht
-bestätigten, dann der Hauptkontakt.
+Code zum Sichern des Schlüssels der Installation – gehen an diese Adresse.
 
 **Beispiel.** Der Import bringt 250 Mitglieder mit ihren E-Mail-Adressen. Niemand bekommt eine Mail. Alle 250 dürfen sich am nächsten
 Tag anmelden; die Seite der Person sagt *noch nicht bestätigt (mit der ersten Anmeldung)*. Gibt Toni `toni@example.org` auf der
 Anmeldeseite ein und tippt den Code aus der Mail ein, ist die Adresse bestätigt. Die anderen 249 bleiben unbestätigt, bis sie sich
 zum ersten Mal anmelden – und die Verwaltung kann einen Tippfehler in ihrer Adresse noch ausbessern.
 
-**Nur die erste Adresse gilt mit der ersten Anmeldung.** Hat eine Person schon eine bestätigte Anmelde-Adresse, öffnet eine weitere
-Anmelde-Adresse, die jemand anderes einträgt (Formular der Person, REST/MCP, Import), die Anmeldung **erst**, wenn die Person sie
-bestätigt hat – indem sie die Adresse im Portal ändert (Link an die neue Adresse). Sonst könnte, wer Personen bearbeiten darf, einer
-erziehungsberechtigten Person eine zweite, eigene Adresse geben, sich als diese Person anmelden und die Sicherheitsblätter ihrer
-Kinder lesen. Die Seite der Person zeigt eine solche Adresse als *noch nicht bestätigt*; die Anmeldeseite behandelt sie wie eine
-unbekannte Adresse (keine Mail).
+**Niemand anderer ersetzt eine bestätigte Adresse.** Hat eine Person ihre Adresse bestätigt, ändert nur sie selbst sie – im
+Portal, mit einem Link an die neue Adresse; das Formular der Person, REST/MCP und der Import können es nicht ([Geschützte
+Anmelde-Adressen](#geschützte-anmelde-adressen)). Sonst könnte, wer Personen bearbeiten darf, einer erziehungsberechtigten Person
+eine eigene Adresse geben, sich als diese Person anmelden und die Sicherheitsblätter ihrer Kinder lesen.
 
 ```
-Robin: robin@example.org (bestätigt)      + robin.neu@example.org vom Büro eingetragen (nicht bestätigt)
-  Anmeldung mit robin@example.org         → Mail mit Code, angemeldet
-  Anmeldung mit robin.neu@example.org     → keine Anmeldemail (dieselbe Antwort wie bei einer unbekannten Adresse; *)
-  Robin ändert die Adresse im Portal      → Link an robin.neu@example.org → bestätigt → Anmeldung damit
-Kim:   kim@example.org (nicht bestätigt, importiert, Kim war noch nie angemeldet)
-  Anmeldung mit kim@example.org           → Mail mit Code; die erste Anmeldung bestätigt sie
+Robin: robin@example.org (bestätigt)
+  das Büro trägt robin.neu@example.org ein  → abgelehnt: „Die bestätigte Adresse … ändert die Person selbst im Portal …“
+  Robin ändert die Adresse im Portal        → Link an robin.neu@example.org → bestätigt → Anmeldung damit
+Kim:   kim@example.org (nicht bestätigt, importiert, Kim hat sich nie angemeldet)
+  Anmeldung mit kim@example.org             → Code-Mail; die erste Anmeldung bestätigt sie
 ```
 
-\* **Eine bekannte Adresse ohne Anmeldung bekommt einen Hinweis (P27).** Kennt Kasmin die Adresse (bei einer Person, die nicht
-anonymisiert ist), öffnet sie aber keine Anmeldung – ihr fehlt die Verwendung *Anmeldung*, z. B. nach dem Zusammenführen doppelter
-Einträge, oder sie ist eine weitere, noch nicht bestätigte Anmelde-Adresse –, geht eine kurze Mail an **diese Adresse**: *„Mit
-dieser Adresse ist keine Anmeldung möglich. Bitte verwenden Sie die Adresse, mit der Sie sich bisher angemeldet haben, oder wenden
-Sie sich an (Name der Organisation).“* Sie nennt weder die richtige Adresse noch die Person, geht höchstens **einmal pro Tag** und Adresse
-hinaus (Protokoll *login.no_login_address*) und nie, solange ein Update der Datenbank aussteht. Unbekannte Adressen bekommen
-nichts, und die Seite antwortet in jedem Fall gleich – niemand erfährt daraus, ob eine Adresse bekannt ist.
-
-**Der Hinweis kommt über die Mail-Warteschlange (79B, ab 0.65).** Kasmin sendet diesen Hinweis nicht, während die Anmeldeseite
-antwortet, sondern legt ihn in die Warteschlange der ausgehenden Mails (*Kommunikation → Mailprotokoll*, Art *Einzelmail*); der
-**Cron-Job** sendet ihn bei seinem nächsten Lauf – meist innerhalb von **1 bis 5 Minuten**, je nachdem, wie oft der Cron-Job
-läuft. Warum: Das Senden über den Mailserver dauert einige hundert Millisekunden (und endet mit einem Fehler, wenn der Server
-nicht erreichbar ist). Vor 0.65 antwortete die Seite deshalb bei einer bekannten Adresse messbar langsamer als bei einer
-unbekannten – wer die Zeit maß, konnte herausfinden, welche Adressen Kasmin kennt. Jetzt ist der Unterschied eine Zeile in der
-Warteschlange und eine im Audit-Protokoll – einige Millisekunden statt hunderte, innerhalb der üblichen Streuung der
-Antwortzeiten im Internet.
+**Kein Hinweis mehr für bekannte Adressen (N3).** Bis N3 bekam eine Adresse, die Kasmin ohne die Verwendung *Anmeldung* kannte,
+einen kurzen Hinweis (P27; ab 0.65 über die Mail-Warteschlange). Da jede Adresse die Anmeldung ihrer Person ist, gibt es so eine
+Adresse nicht mehr; der Hinweis entfällt. Unbekannte Adressen bekommen nichts, und die Seite antwortet in jedem Fall gleich. Ihr
+Text unterscheidet eine Anmelde-Adresse nicht von einer unbekannten, wohl aber die **Zeit** der Antwort: Die Anmeldemail über den
+Mailserver zu senden, dauert einige hundert Millisekunden. Die Grenze der Anmeldeseite (5 Anfragen pro Minute je Besuchsadresse)
+bremst eine solche Suche, verhindert sie aber nicht.
 
 ```text
 Anmeldeseite, Adresse eingegeben
-   │
-   ├── unbekannte Adresse ───────────────────────► „Wenn diese Adresse bei uns bekannt ist, haben wir …“
-   │
-   └── bekannt, aber keine Anmeldung ──► Warteschlange (1 Zeile) ──► gleicher Text, etwa gleiche Zeit
-                                            │
-                                            ▼  nächster Lauf des Cron-Jobs (z. B. alle 5 Minuten)
-                                         Mail „Anmeldung mit dieser Adresse nicht möglich“
-```
-
-Grenzen: Der Hinweis braucht einen laufenden Cron-Job (wie Erinnerungen und Newsletter); läuft er nicht, wartet der Hinweis in
-der Warteschlange. Die Mail mit dem Anmeldelink selbst (echte Anmelde-Adresse) geht weiterhin sofort hinaus – die Person wartet
-auf den Code. Am Text unterscheidet die Anmeldeseite eine Anmelde-Adresse nicht von einer unbekannten, wohl aber an der **Zeit**
-der Antwort: Das Senden über den Mailserver dauert einige hundert Millisekunden, wer misst, kann also weiterhin herausfinden,
-mit welchen Adressen man sich anmeldet (und ein nicht erreichbarer Mailserver zeigt nur bei ihnen eine Fehlerseite). Die
-Grenze der Anmeldeseite (5 Anfragen pro Minute je Besuchsadresse) bremst eine solche Suche, verhindert sie aber nicht.
-
-```
-Anmeldung mit alt@example.org (nur „Informationen“, z. B. von einem doppelten Eintrag übernommen)
-  10:00  → Hinweis an alt@example.org, Seite: „Wenn diese Adresse bei uns bekannt ist, …“
-  10:05  → keine weitere Mail, gleiche Seite
-  am nächsten Tag → wieder ein Hinweis
-Anmeldung mit niemand@example.org (unbekannt) → keine Mail, gleiche Seite
+   ├── unbekannte Adresse oder eine Person, die sich nicht anmelden darf ──► „Wenn diese Adresse bei uns bekannt ist, …“
+   └── die Adresse einer Person, die sich anmelden darf ──────────────────► Anmeldemail, gleicher Text
 ```
 
 Ist das alte Postfach verloren (oder übernommen), sperrt eine Administratorin oder ein Administrator die Anmeldung, ersetzt die
@@ -405,45 +367,43 @@ Anmeldung mit der neuen bestätigt sie. Eine geänderte Adresse gilt nie als bes
 Eine Adresse kann die Anmeldung **einer** Person sein (anonymisierte Personen zählen nicht). Wer sich mit einer Adresse anmeldet,
 ist nie Zufall.
 
-- Die Adresse mit *Anmeldung* bei einer zweiten Person zu speichern, wird abgelehnt: „Mit toni@example.org meldet sich schon eine
-  andere Person an. Eine Adresse kann nur die Anmeldung einer Person sein: Verwendung „Anmeldung“ hier oder bei der anderen Person
-  entfernen.“ – im Formular der Person und über REST und MCP mit `422` und derselben Meldung.
-- **Familien können sich eine Adresse weiter teilen**: Zwei Erziehungsberechtigte mit dem Postfach `daheim@example.org` behalten es
-  beide, aber nur bei einer Person hat es *Anmeldung*; bei der anderen dient es für *Informationen* und *Rechnungen*. Wer sich auch
+- Die Adresse einer anderen Person zu speichern, wird abgelehnt („Mit toni@example.org meldet sich schon eine andere Person an …“)
+  – im Formular der Person und über REST und MCP mit `422` und derselben Meldung.
+- **Familien teilen sich keine Adresse mehr (N3).** Jede Person hat eine Adresse; Rechnungen einer Familie gehen an die zahlende
+  Person (die erziehungsberechtigte Person), Informationen zu einem Kind an seine erziehungsberechtigte Person. Wer sich auch
   anmelden möchte, braucht eine eigene Adresse.
-- **Öffentliche Formulare und der Import lehnen nicht ab.** Meldet sich schon eine andere Person mit der Adresse an, bekommt die neue
-  Person sie ohne *Anmeldung* – wie vor 0.34, als die zweite Person keinen Zugang bekam. Eine **Registrierung** mit einer Adresse,
-  mit der sich schon jemand anmeldet, legt niemanden neu an: Der Link in der Bestätigungsmail meldet die Person an, die sich damit
-  anmeldet.
-- **Alte Daten:** Steht eine Adresse aus einer früheren Version bei mehreren Personen mit *Anmeldung*, meldet sich die Person damit
-  an, die sie bestätigt hat, sonst der älteste Eintrag. Entfernen Sie *Anmeldung* bei den anderen.
+- **Öffentliche Formulare und der Import lehnen nicht ab.** Meldet sich schon eine andere Person mit der Adresse an, wird die neue
+  Person ohne sie gespeichert (die Antworten des Formulars behalten sie); der Import sagt es in der Zeile. Eine **Registrierung**
+  mit einer Adresse, mit der sich schon jemand anmeldet, legt niemanden neu an: Der Link in der Bestätigungsmail meldet die Person
+  an, die sich damit anmeldet.
+- **Alte Daten:** Das Update auf N3 hat je Person eine Adresse behalten – die Anmelde-Adresse, sonst die primäre oder die erste,
+  die keine andere Person behält – und die anderen in die Notizen der Person geschrieben ([Kontaktdaten und
+  Land](../operations/contact-details.md)).
 
 ```text
  daheim@example.org
-   Sam   (Anmeldung, Informationen, Rechnungen)   ◄── meldet sich damit an
-   Toni  (Informationen, Rechnungen)              ◄── bekommt die Mails, meldet sich mit toni@example.org an
+   Sam   ◄── meldet sich damit an, bekommt die Rechnungen der Familie
+   Toni  ◄── eigene Adresse toni@example.org (oder keine)
 ```
 
 ## Geschützte Anmelde-Adressen
 
-- Eine **bestätigte** Anmelde-Adresse kann im Formular der Person nicht entfernt werden und *Anmeldung* nicht verlieren („Die Adresse
-  … wird für die Anmeldung dieser Person gebraucht und kann hier nicht entfernt werden.“), auch nicht über REST und MCP
-  (`DELETE /people/{id}/contact-points/{number}` antwortet mit `422`). Die Person ändert sie selbst im Portal (*Meine Daten*), mit
-  einem Bestätigungslink an die neue Adresse; Links an die alte Adresse enden, und alle anderen Adressen der Person werden
-  informiert.
-- **Ausnahme: Solange die Anmeldung gesperrt ist**, dürfen Administrator:innen eine bestätigte Anmelde-Adresse im Formular der Person
-  entfernen oder ersetzen – für den Fall, dass jemand Fremdes das Postfach übernommen hat. Über REST bleibt es bei `422`.
+- Eine **bestätigte** Adresse kann im Formular der Person nicht geändert oder entfernt werden („Die bestätigte Adresse … ändert
+  die Person selbst im Portal …“), auch nicht über REST, MCP oder den Import (`422`; der Import lässt sie und sagt es in der
+  Zeile). Die Person ändert sie selbst im Portal (*Meine Daten*), mit einem Bestätigungslink an die neue Adresse; Links an die alte
+  Adresse enden, und die alte Adresse wird informiert.
+- **Ausnahme: Solange die Anmeldung gesperrt ist**, dürfen Administrator:innen eine bestätigte Adresse ersetzen oder entfernen –
+  für den Fall, dass jemand Fremdes das Postfach übernommen hat (Formular der Person; auch REST und MCP mit dem Token einer
+  Administratorin oder eines Administrators).
 - Eine **noch nicht bestätigte** Adresse kann die Verwaltung weiter ausbessern oder entfernen (z. B. ein Tippfehler aus einem
   Import): Mit ihr hat sich noch niemand angemeldet.
-- Im Portal kann eine Person ihre **letzte** Anmelde-Adresse nicht entfernen.
-- Wie bisher ändern die E-Mail-Adressen einer Person mit Verwaltungsrolle nur Administrator:innen und die Person selbst
+- Im Portal ändert eine Person ihre Adresse, kann sie aber nicht entfernen.
+- Wie bisher ändern die E-Mail-Adresse einer Person mit Verwaltungsrolle nur Administrator:innen und die Person selbst
   ([Rollen](roles.md#geschützte-anmelde-adressen)). **Ein Token** (REST, MCP, ein Import über die API) gibt so einer Person nie eine
-  neue Anmelde-Adresse (`403`; der Import trägt die Adresse ohne *Anmeldung* ein): Wer dieses Postfach liest, käme sonst in die
-  Verwaltung. Das kann nur eine Administratorin oder ein Administrator in der Verwaltungsoberfläche.
-- **Links enden mit ihrer Adresse.** Wird eine Anmelde-Adresse entfernt oder geändert, gelten die Links und Codes nicht mehr, die an
-  sie geschickt wurden.
-- Die **zuerst bestätigte** Adresse ist die für Mails zur Anmeldung (Codes, Meldungen über die Anmeldung einer Verwaltungsrolle):
-  Eine später hinzugefügte Adresse übernimmt sie nie.
+  neue Adresse (`403`; der Import lässt sie und sagt es): Wer dieses Postfach liest, käme sonst in die Verwaltung. Das kann nur eine
+  Administratorin oder ein Administrator in der Verwaltungsoberfläche.
+- **Links enden mit ihrer Adresse.** Wird die Adresse entfernt oder geändert, gelten die Links und Codes nicht mehr, die an sie
+  geschickt wurden.
 
 ## Kinder und das Mindestalter
 
@@ -614,10 +574,11 @@ Rollen** ([Rollen](roles.md)).
   beendet alle Sitzungen, Links und Tokens; die E-Mail-Adressen werden ohnehin gelöscht ([Datenschutz](privacy.md)).
 - **Doppelte Einträge zusammenführen**: Der doppelte Eintrag wird überall abgemeldet, seine Links und Tokens enden. Die behaltene
   Person behält ihren zweiten Faktor oder übernimmt den des doppelten Eintrags; eine Sperre einer der beiden bleibt; die spätere
-  letzte Anmeldung zählt. Die E-Mail-Adressen des doppelten Eintrags gehen **ohne die Verwendung *Anmeldung*** (und als nicht
-  bestätigt) zur behaltenen Person: Ein Eintrag, den jemand anderer angelegt hat – z. B. eine Registrierung mit dem Namen der Person –,
-  darf nie zu einem Weg in die behaltene Person werden. Meldet sich die Person mit so einer Adresse an, setzen Sie *Anmeldung* im
-  Formular der Person wieder; bis dahin bekommt eine Anmeldung damit nur den Hinweis oben. Ein Zusammenführen gibt weiterhin nie mehr Rechte ([Anmeldung](registration.md#doppelte-einträge)).
+  letzte Anmeldung zählt. Die **E-Mail-Adresse** des doppelten Eintrags kommt nur mit, wenn sie im Dialog des Zusammenführens
+  gewählt ist (und dann als nicht bestätigt); sonst steht sie danach in den Notizen der behaltenen Person: Ein Eintrag, den jemand
+  anderer angelegt hat – z. B. eine Registrierung mit dem Namen der Person –, darf nie von selbst zu einem Weg in die behaltene
+  Person werden. Eine bestätigte Adresse der behaltenen Person ersetzt ein Zusammenführen nie. Die Mobilnummer des doppelten
+  Eintrags wird übernommen, wenn die behaltene Person keine hat. Ein Zusammenführen gibt weiterhin nie mehr Rechte ([Anmeldung](registration.md#doppelte-einträge)).
 
 ## Vorteile
 

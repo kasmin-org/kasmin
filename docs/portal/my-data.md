@@ -3,17 +3,14 @@
 *My data* (link on the overview) holds what your organisation knows about you and what you can change yourself. Changes
 count at once; the office is told about them.
 
-## E-mail addresses
+## E-mail address
 
-Every e-mail address is shown with two buttons:
+You have **one e-mail address**: you log in with it, and your organisation sends you information and invoices to it. To change
+it, type the new address under *New e-mail address* and press **Change**.
 
-- **Change**: type the new address under *New e-mail address* and press **Change**.
-- **Remove**: removes the address.
-- *Add e-mail address* at the end adds a further one.
-
-A new or changed address counts **only after you have confirmed it**: Kasmin sends a link to the new address (valid 24
-hours), and the page that opens says which address is replaced by which. Your other addresses get a mail that an address
-was changed – so you notice if somebody else tried it. Links sent to the old address stop working.
+The new address counts **only after you have confirmed it**: Kasmin sends a link to the new address (valid 24 hours), and the
+page that opens says which address is replaced by which. Your old address gets a mail that the address was changed – so you
+notice if somebody else tried it. Links sent to the old address stop working.
 
 ```text
  old: alex@example.org      new: alex.example@example.net
@@ -21,19 +18,18 @@ was changed – so you notice if somebody else tried it. Links sent to the old a
                                                                      └─► from now on you log in with the new address
 ```
 
-You cannot remove the **last** address you log in with: you would lock yourself out. *This address is needed for the
-login or is the only one.* means exactly that – add the new address first, then remove the old one.
+The address cannot be removed: without it you could not log in. Should a child need an own address, its legal guardian gives
+it one on the page of the child (see [Children](children.md)).
 
-## Phone numbers
+## Mobile number
 
-Under *Phone* you see your numbers and one empty field (*Another phone number*). Enter, change or empty the fields and
-press **Save**. An empty field removes the number. Allowed are digits, spaces, `+`, `(`, `)`, `/`, `.` and `-`, for
-example `+43 660 1234567`. Your phone numbers are also used in an emergency: you are the first emergency contact of your
-children.
+Under *Mobile number* enter or change your number and press **Save**; an empty field removes it. Allowed are digits, spaces,
+`+`, `(`, `)`, `/`, `.` and `-`, for example `+43 660 1234567`. Your number is also used in an emergency: you are the first
+emergency contact of your children. Further numbers (e.g. of a partner) are emergency contacts.
 
 ## Address
 
-Street, postal code, town and country (two letters, e.g. `AT`; empty for the country of your organisation), then
+Street, postal code, town and country (chosen from the list, e.g. *AT – Austria*; type the code to jump to it), then
 **Save**. The address goes on the invoices you pay. If you have children, the task *Please add your address* appears on
 the overview until it is there. The address of a child is changed on the page of the child (see
 [Children](children.md)).

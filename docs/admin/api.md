@@ -214,7 +214,7 @@ Scopes `people:read` / `people:write`.
 
 - `GET|POST /people`, `GET|PATCH /people/{id}` – search (`search`, `group`, `updated_since`), read, create (the
   fields of one import row, recorded as an import that can be rolled back) and change name, date of birth, gender
-  and address (`street`, `postal_code`, `city`, `country` with two letters, e.g. `AT`). `GET /people/{id}` shows
+  and address (`street`, `postal_code`, `city`, `country`: a valid ISO 3166-1 code, e.g. `AT`, otherwise `422`). `GET /people/{id}` shows
   `address` and `legal_guardian` (id and name of the legal guardian, who also pays; `null` without one). **BREAKING
   0.44:** `legal_guardians` (a list) and `payer` are gone; up to 0.33 it had `families`.
   `POST /people` also takes the `country` and custom fields as `fields` – an object of field id or exact name => value, checked
@@ -222,13 +222,15 @@ Scopes `people:read` / `people:write`.
   (P43). Example: `{"first_name": "Kim", "last_name": "Ash", "country": "AT", "fields": {"Member since": "2027-03-01"}}`. A
   `membership_type` creates the membership as an import does, **without a joining fee** (as for members who joined before); for a
   new member who owes the fee create the person first and then the membership with `POST /people/{id}/memberships`.
-- Contact data: `GET|POST /people/{id}/contact-points` (`type` `email` or `phone`, `value`, `purposes`,
-  `is_primary`), `DELETE /people/{id}/contact-points/{number}`. An e-mail address with `login` in `purposes` is a login address
-  ([Login](login.md#who-may-log-in)); an address can be the login of one person only – a second one answers `422`. A
-  **confirmed** login address cannot be removed (`422`): the person changes it in the portal; while its login is locked,
-  administrators replace it in the admin interface. A token never gives a person with a role for the admin interface (also one
-  that begins later) a new login address (`403`). Once a person has a confirmed login address, a further one added through the
-  API opens the login only after the person confirmed it in the portal.
+- Contact data (N3): every person has **one e-mail address and one mobile number** – `email`, `mobile` in `POST /people`
+  and `PATCH /people/{id}` (`null` removes it), shown by `GET /people/{id}` with `email_confirmed` and the `notes`
+  (also `PATCH`). The address is the login of this one person ([Login](login.md#who-may-log-in)): the address of another
+  person answers `422`; a **confirmed** address is changed by the person in the portal (`422` here; administrators replace it
+  in the admin interface while the login is locked); a token never gives a person with a role for the admin interface (also
+  one that begins later) a new address (`403`). **BREAKING N3:** `GET|POST /people/{id}/contact-points`, `DELETE
+  /people/{id}/contact-points/{number}` and the field `contacts` are gone; `phone`, `guardian1_phone` and `guardian2_phone`
+  of `POST /people` are now `mobile`, `guardian1_mobile`, `guardian2_mobile`. Details: [Contact data and
+  country](../operations/contact-details.md).
 - Login of a person ([Login](login.md#login-status)): `GET /people/{id}/login` (`people:read`) – `may_log_in`, `refusal`
   (`locked`, `no_address` or `too_young`; an anonymised person answers `404`), `addresses` (`address`, `confirmed`), `last_login_at`, `second_factor`,
   `locked` (`at`, `reason`, `by`, or `null`; the reason not for a token for AI assistants), `early_login_allowed_at` and `minimum_age`. `POST /people/{id}/login/early`
@@ -330,8 +332,8 @@ Reading with `people:read`, changing with the own scope `roles:write`.
 - **A token can never give or take the role `administrator`** (403). In the admin interface only administrators
   may change roles; a token is not a person, so this role stays with a person there. The last administrator
   cannot be removed anywhere.
-- A person who gets a role for the admin interface and has no login address gets its primary e-mail address as login
-  address, as in the admin interface. Give `roles:write` only to tokens a person controls.
+- A person who gets a role for the admin interface logs in with its e-mail address (N3: every address is a login address).
+  Give `roles:write` only to tokens a person controls.
 - Roles of groups kept by hand ([Roles through groups](roles.md#roles-through-groups)): `GET /groups/{number}/roles`,
   `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – with `roles:write`, a token for AI assistants also
   `approvals:decide`; the role administrator is refused (403), groups by rules or with a waitlist answer 422.
@@ -1105,7 +1107,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 |---|---|---|
 | Token | `whoami` | – |
 | People | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
-| Contact data | `list_contact_points` / `add_contact_point`, `remove_contact_point` | `people:read` / `people:write` |
+| Contact data (N3: `email`, `mobile`, `notes` of the person) | `get_person` / `update_person` | `people:read` / `people:write` |
 | Login of a person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **and** `approvals:decide` |
 | The legal guardian (who also pays) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` (`set_payer` is gone since 0.44) | `people:read` / `people:write` |
 | Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (with the switch *Health and safety data*; a token for AI assistants only with "All data") |

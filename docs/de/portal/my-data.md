@@ -3,18 +3,15 @@
 *Meine Daten* (Link auf der Übersicht) enthält, was Ihre Organisation über Sie weiß und was Sie selbst ändern können.
 Änderungen gelten sofort; die Verwaltung wird darüber informiert.
 
-## E-Mail-Adressen
+## E-Mail-Adresse
 
-Jede E-Mail-Adresse steht mit zwei Schaltflächen da:
+Sie haben **eine E-Mail-Adresse**: Mit ihr melden Sie sich an, und Ihre Organisation schickt Ihnen Informationen und Rechnungen
+dorthin. Zum Ändern geben Sie die neue Adresse unter *Neue E-Mail-Adresse* ein und tippen auf **Ändern**.
 
-- **Ändern**: die neue Adresse unter *Neue E-Mail-Adresse* eingeben und **Ändern** tippen.
-- **Entfernen**: entfernt die Adresse.
-- *E-Mail-Adresse hinzufügen* am Ende fügt eine weitere hinzu.
-
-Eine neue oder geänderte Adresse gilt **erst, wenn Sie sie bestätigt haben**: Kasmin schickt einen Link an die neue
-Adresse (24 Stunden gültig), und die Seite, die er öffnet, sagt, welche Adresse durch welche ersetzt wird. Ihre anderen
-Adressen bekommen eine Mail, dass eine Adresse geändert wurde – so merken Sie, wenn es jemand anderer versucht hat. Links
-an die alte Adresse funktionieren dann nicht mehr.
+Die neue Adresse gilt **erst, wenn Sie sie bestätigt haben**: Kasmin schickt einen Link an die neue Adresse (24 Stunden gültig),
+und die Seite, die er öffnet, sagt, welche Adresse durch welche ersetzt wird. Ihre alte Adresse bekommt eine Mail, dass die
+Adresse geändert wurde – so merken Sie, wenn es jemand anderer versucht hat. Links an die alte Adresse funktionieren dann nicht
+mehr.
 
 ```text
  alt: alex@example.org      neu: alex.beispiel@example.net
@@ -22,20 +19,18 @@ an die alte Adresse funktionieren dann nicht mehr.
                                                                      └─► ab jetzt melden Sie sich mit der neuen an
 ```
 
-Die **letzte** Adresse, mit der Sie sich anmelden, können Sie nicht entfernen: Sie würden sich aussperren. *Diese
-Adresse wird für die Anmeldung gebraucht oder ist die einzige.* heißt genau das – fügen Sie zuerst die neue Adresse hinzu
-und entfernen Sie dann die alte.
+Die Adresse lässt sich nicht entfernen: Ohne sie könnten Sie sich nicht anmelden. Braucht ein Kind eine eigene Adresse, gibt
+seine erziehungsberechtigte Person ihm eine auf der Seite des Kindes (siehe [Kinder](children.md)).
 
-## Telefonnummern
+## Mobilnummer
 
-Unter *Telefon* stehen Ihre Nummern und ein leeres Feld (*Weitere Telefonnummer*). Tragen Sie Nummern ein, ändern oder
-leeren Sie die Felder und tippen Sie auf **Speichern**. Ein leeres Feld entfernt die Nummer. Erlaubt sind Ziffern,
-Leerzeichen, `+`, `(`, `)`, `/`, `.` und `-`, zum Beispiel `+43 660 1234567`. Ihre Telefonnummern gelten auch im Notfall:
-Sie sind der erste Notfallkontakt Ihrer Kinder.
+Unter *Mobilnummer* tragen Sie Ihre Nummer ein oder ändern sie und tippen auf **Speichern**; ein leeres Feld entfernt sie. Erlaubt
+sind Ziffern, Leerzeichen, `+`, `(`, `)`, `/`, `.` und `-`, zum Beispiel `+43 660 1234567`. Ihre Nummer gilt auch im Notfall: Sie
+sind der erste Notfallkontakt Ihrer Kinder. Weitere Nummern (z. B. einer Partnerin oder eines Partners) sind Notfallkontakte.
 
 ## Adresse
 
-Straße, Postleitzahl, Ort und Land (zwei Buchstaben, z. B. `AT`; leer für das Land Ihrer Organisation), dann
+Straße, Postleitzahl, Ort und Land (aus der Liste gewählt, z. B. *AT – Österreich*; das Kürzel tippen springt hin), dann
 **Speichern**. Die Adresse steht auf den Rechnungen, die Sie bezahlen. Wenn Sie Kinder haben, steht auf der Übersicht die
 Aufgabe *Bitte Adresse ergänzen*, bis sie da ist. Die Adresse eines Kindes ändern Sie auf der Seite des Kindes (siehe
 [Kinder](children.md)).

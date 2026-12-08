@@ -62,7 +62,7 @@ class EventsTable
     }
 
     /** "Camp 2027" becomes "Camp 2028". */
-    private static function nextTitle(Event $event): string
+    public static function nextTitle(Event $event): string
     {
         $year = $event->starts_at->year;
 

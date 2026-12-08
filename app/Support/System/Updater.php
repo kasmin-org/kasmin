@@ -116,7 +116,7 @@ class Updater
             throw new RuntimeException((string) __('system.update.running'));
         }
         try {
-            $this->begin($release);
+            $this->begin($release, locked: true);
             while ($this->advance(locked: true)['phase'] !== 'unpacked') {
                 // one stage after the other in this request (the automatic update, the hook of a pipeline)
             }
@@ -151,11 +151,26 @@ class Updater
 
     /**
      * N2 (3): starts the stages of an update to $release (a release of precheck()): a working folder of its own, the state in
-     * storage/app/updates/job.json. A job of before is dropped.
+     * storage/app/updates/job.json. A job of before is dropped. Review of N2: not while another update runs (the automatic
+     * update, the hook, a second page) – its folder and its state would be deleted under it.
      *
      * @param  array<string, mixed>  $release
      */
-    public function begin(array $release): void
+    public function begin(array $release, bool $locked = false): void
+    {
+        $lock = $locked ? null : Cache::lock(self::LOCK, 60);
+        if ($lock !== null && $lock->get() !== true) {
+            throw new RuntimeException((string) __('system.update.running'));
+        }
+        try {
+            $this->start($release);
+        } finally {
+            $lock?->release();
+        }
+    }
+
+    /** @param  array<string, mixed>  $release */
+    private function start(array $release): void
     {
         SetupFunctions::load();
         // Only from the releases of the Kasmin repository, over HTTPS (also every redirect) – as the set-up script (after 0.46.2).
@@ -264,6 +279,20 @@ class Updater
         return \ks_job_percent($job);
     }
 
+    /** The page drops a started update (review of N2: not while a stage of it runs). */
+    public function discard(): void
+    {
+        $lock = Cache::lock(self::LOCK, 60);
+        if ($lock->get() !== true) {
+            throw new RuntimeException((string) __('system.update.running'));
+        }
+        try {
+            $this->forgetJob();
+        } finally {
+            $lock->release();
+        }
+    }
+
     /** Drops a started update: its working folder and its state. */
     public function forgetJob(): void
     {
@@ -303,6 +332,11 @@ class Updater
             @set_time_limit(600);
             /** @var array<string, mixed> $release */
             $release = $job['release'];
+            // Review of N2: a job can wait for days (a closed page, "Go on" later) – meanwhile this or a newer version may have
+            // been installed. Kasmin only goes forward, also here.
+            if (! version_compare(self::text($release['version'] ?? null), (string) preg_replace('/[-+].*$/', '', self::text(config('kasmin.version'))), '>')) {
+                throw new RuntimeException((string) __('system.update.up_to_date'));
+            }
             $dir = storage_path('app/updates');
 
             return $this->swap($release, $dir, self::text($job['work']).'/unpack');

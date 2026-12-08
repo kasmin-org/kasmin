@@ -116,7 +116,11 @@ class SystemUpdate extends Component
     public function discard(): void
     {
         $this->authorizeAdmin();
-        app(Updater::class)->forgetJob();
+        try {
+            app(Updater::class)->discard();
+        } catch (Throwable $e) {
+            $this->error = $e->getMessage();
+        }
         $this->progress = null;
     }
 

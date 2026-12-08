@@ -185,4 +185,42 @@ class SignedUpdateTest extends TestCase
         $this->assertSame([], self::files('app/updates/run-*'), 'the folder of the run is removed');
         $this->assertTrue(Cache::lock(Updater::LOCK, 10)->get(), 'the lock is released after the run');
     }
+
+    /**
+     * Review of N2: the update in stages could wait for days (a closed page, "Go on" later) and was then installed even when this
+     * or a newer version had come meanwhile – a downgrade. And a second page (or the automatic update) could start a new update
+     * or drop the started one while a stage of it ran, deleting its folder under it.
+     */
+    public function test_review_n2_a_started_update_never_goes_back_and_is_not_dropped_while_another_runs(): void
+    {
+        $this->release(null);
+        $updater = app(Updater::class);
+        $updater->begin($updater->checked('1.2.0'));
+        $work = $updater->job()['work'] ?? null;
+
+        $lock = Cache::lock(Updater::LOCK, 10);
+        $this->assertTrue($lock->get());
+        foreach (['begin' => fn () => $updater->begin($updater->checked('1.2.0')), 'discard' => $updater->discard(...)] as $what => $call) {
+            try {
+                $call();
+                $this->fail($what.' ran while another update held the lock');
+            } catch (RuntimeException $e) {
+                $this->assertSame((string) __('system.update.running'), $e->getMessage(), $what);
+            }
+            $this->assertSame($work, $updater->job()['work'] ?? null, $what.' left the started update alone');
+        }
+        $lock->release();
+
+        while ($updater->advance()['phase'] !== 'unpacked') {
+            // the stages of the page
+        }
+        config(['kasmin.version' => '1.2.0']); // installed meanwhile in another way
+        try {
+            $updater->install();
+            $this->fail('the files of 1.2.0 were swapped again');
+        } catch (RuntimeException $e) {
+            $this->assertSame((string) __('system.update.up_to_date'), $e->getMessage(), 'no backup, no swap: Kasmin only goes forward');
+        }
+        $this->assertNull($updater->job(), 'the old job is dropped');
+    }
 }

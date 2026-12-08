@@ -34,7 +34,7 @@ class SafetySheetTest extends TestCase
     private function family(int $childAge = 10): array
     {
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
-        $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 660 1234567', 'purposes' => ['emergency']]);
+        $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 660 1234567']);
         $user = self::loginAddress($guardian->id, 'robin@example.org');
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->subYears($childAge)->subDay()]);
         app(Guardianships::class)->add($child, $guardian, 'test');

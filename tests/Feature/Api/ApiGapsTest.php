@@ -51,7 +51,7 @@ class ApiGapsTest extends TestCase
         $none = $this->token(['audit:read']);
         $p = $this->child()->public_id;
         $e = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek()])->public_id;
-        foreach ([['get', "/people/$p/contact-points"], ['post', "/people/$p/contact-points"], ['delete', "/people/$p/contact-points/1"],
+        foreach ([['get', "/people/$p"], ['patch', "/people/$p"],
             ['get', "/people/$p/guardians"], ['post', "/people/$p/guardians"], ['delete', "/people/$p/guardians/$p"],
             ['get', '/membership-types'], ['post', '/membership-types'], ['patch', '/membership-types/member'],
             ['get', '/automations/deposit_invoices'], ['patch', '/automations/deposit_invoices'], ['post', '/events'], ['patch', "/events/$e"]] as [$method, $path]) {
@@ -59,53 +59,50 @@ class ApiGapsTest extends TestCase
         }
         // Reading is not enough to write, and running automations is not enough to change them.
         $read = $this->token(['people:read', 'events:read', 'automations:read', 'automations:run', 'approvals:decide']);
-        foreach ([['post', "/people/$p/contact-points"], ['post', "/people/$p/guardians"], ['post', '/membership-types'], ['patch', '/automations/deposit_invoices'], ['post', '/events'], ['patch', "/events/$e"]] as [$method, $path]) {
+        foreach ([['patch', "/people/$p"], ['post', "/people/$p/guardians"], ['post', '/membership-types'], ['patch', '/automations/deposit_invoices'], ['post', '/events'], ['patch', "/events/$e"]] as [$method, $path]) {
             $this->withToken($read)->json($method, '/api/v1'.$path)->assertForbidden();
         }
     }
 
-    public function test_contact_points(): void
+    public function test_one_email_address_and_one_mobile_number(): void
     {
         $token = $this->token(['people:read', 'people:write']);
         $ann = $this->child();
-        $url = "/api/v1/people/{$ann->public_id}/contact-points";
-        $this->withToken($token)->getJson($url)->assertOk()->assertJsonCount(0, 'data');
+        $url = "/api/v1/people/{$ann->public_id}";
+        $this->withToken($token)->getJson($url)->assertOk()->assertJsonPath('data.email', null)->assertJsonPath('data.mobile', null)->assertJsonMissingPath('data.contacts');
 
-        $first = $this->withToken($token)->postJson($url, ['type' => 'email', 'value' => ' Ann@Example.org ', 'purposes' => ['information']])
-            ->assertCreated()->assertJsonPath('data.0.value', 'ann@example.org')->assertJsonPath('data.0.primary', true)->assertJsonPath('data.0.purposes', ['information'])->json('data.0.id');
-        $this->withToken($token)->postJson($url, ['type' => 'email', 'value' => 'ash@example.org', 'is_primary' => true])
-            ->assertCreated()->assertJsonPath('data.0.value', 'ash@example.org')->assertJsonPath('data.1.primary', false);
-        $this->withToken($token)->postJson($url, ['type' => 'phone', 'value' => '+43 1 234567'])->assertCreated()->assertJsonCount(3, 'data');
-        $this->withToken($token)->getJson("/api/v1/people/{$ann->public_id}")->assertOk()->assertJsonCount(3, 'data.contacts');
+        $this->withToken($token)->patchJson($url, ['email' => ' Ann@Example.org ', 'mobile' => '+43 1 234567'])->assertOk();
+        $this->withToken($token)->getJson($url)->assertJsonPath('data.email', 'ann@example.org')->assertJsonPath('data.email_confirmed', false)->assertJsonPath('data.mobile', '+43 1 234567');
+        // N3: a second address replaces the first one (there is one per person).
+        $this->withToken($token)->patchJson($url, ['email' => 'ash@example.org'])->assertOk();
+        $this->assertSame(['ash@example.org'], $ann->contactPoints()->where('type', 'email')->pluck('value')->all());
+        $this->assertSame('api', AuditEvent::query()->where('action', 'ContactPoint.updated')->latest('id')->firstOrFail()->actor_type);
 
-        $this->withToken($token)->postJson($url, ['type' => 'email', 'value' => 'no address'])->assertUnprocessable()->assertJsonValidationErrors('value');
-        $this->withToken($token)->postJson($url, ['type' => 'phone', 'value' => 'call me'])->assertUnprocessable()->assertJsonValidationErrors('value');
-        $this->withToken($token)->postJson($url, ['type' => 'fax', 'value' => '1'])->assertUnprocessable()->assertJsonValidationErrors('type');
-        $this->withToken($token)->postJson($url, ['type' => 'email', 'value' => 'ANN@example.org'])->assertUnprocessable()->assertJsonValidationErrors('value');
-        $this->withToken($token)->postJson($url, ['type' => 'email', 'value' => 'birch@example.org', 'purposes' => ['fun']])->assertUnprocessable();
+        $this->withToken($token)->patchJson($url, ['email' => 'no address'])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->withToken($token)->patchJson($url, ['mobile' => 'call me'])->assertUnprocessable()->assertJsonValidationErrors('mobile');
+        $birch = Person::factory()->create(['birth_date' => '1985-05-05']);
+        self::loginAddress($birch, 'birch@example.org', confirmed: false);
+        $this->withToken($token)->patchJson($url, ['email' => 'BIRCH@example.org'])->assertUnprocessable()->assertJsonValidationErrors('email');
 
-        $this->withToken($token)->deleteJson("$url/$first")->assertOk()->assertJsonCount(2, 'data');
-        $this->withToken($token)->deleteJson("$url/$first")->assertNotFound();
-        $other = $this->child();
-        $foreign = $other->contactPoints()->create(['type' => 'phone', 'value' => '123'])->getKey();
-        $this->withToken($token)->deleteJson("$url/$foreign")->assertNotFound();
-
-        $audit = AuditEvent::query()->where('action', 'ContactPoint.deleted')->latest('id')->firstOrFail();
-        $this->assertSame('api', $audit->actor_type);
+        // null removes it; fields that are not sent stay.
+        $this->withToken($token)->patchJson($url, ['mobile' => null])->assertOk();
+        $this->assertSame([null, 'ash@example.org'], [$ann->refresh()->mobile, $ann->email]);
+        $this->assertSame('api', AuditEvent::query()->where('action', 'ContactPoint.deleted')->latest('id')->firstOrFail()->actor_type);
     }
 
-    public function test_the_address_of_a_login_cannot_be_removed(): void
+    public function test_the_confirmed_address_of_a_login_cannot_be_removed(): void
     {
         $token = $this->token(['people:read', 'people:write']);
         $birch = Person::factory()->create(['first_name' => 'Bo', 'last_name' => 'Birch', 'birth_date' => '1985-05-05']);
-        $login = $birch->contactPoints()->create(['type' => 'email', 'value' => 'bo@example.org', 'purposes' => ['login'], 'is_primary' => true]);
-        $second = $birch->contactPoints()->create(['type' => 'email', 'value' => 'birch@example.org']);
         self::loginAddress($birch->id, 'Bo@example.org');
-        $url = "/api/v1/people/{$birch->public_id}/contact-points";
+        $url = "/api/v1/people/{$birch->public_id}";
 
-        $this->withToken($token)->deleteJson("$url/{$login->getKey()}")->assertUnprocessable();
-        $this->assertTrue($birch->contactPoints()->whereKey($login->getKey())->exists());
-        $this->withToken($token)->deleteJson("$url/{$second->getKey()}")->assertOk()->assertJsonCount(1, 'data');
+        $this->withToken($token)->patchJson($url, ['email' => null])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->withToken($token)->patchJson($url, ['email' => 'birch@example.org'])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertSame('bo@example.org', $birch->refresh()->email);
+        // The mobile number is no way into the login: it can be changed.
+        $this->withToken($token)->patchJson($url, ['mobile' => '+43 660 1'])->assertOk();
+        $this->assertSame('+43 660 1', $birch->refresh()->mobile);
     }
 
     public function test_the_one_legal_guardian(): void

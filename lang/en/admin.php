@@ -64,6 +64,9 @@ return [
     ],
     'person' => [
         'singular' => 'Person', 'plural' => 'People',
+        'mobile' => 'Mobile number', 'email_hint' => 'For the login, information and invoices; one person per address. Children can have their own.',
+        'notes' => 'Notes', 'notes_hint' => 'Only visible to the administration.',
+        'confirmed_address_locked' => 'The confirmed address :address is changed by the person in the portal (with a confirmation of the new address); here only administrators can change it.',
         'login_address_needed' => 'The address :address is needed for the login of this person and cannot be removed here.', 'section_person' => 'Person', 'section_contacts' => 'Contact data',
         'first_name' => 'First name', 'last_name' => 'Last name', 'birth_date' => 'Date of birth', 'age' => 'Age',
         'birth_date_hint' => 'Used for the age limits of events and roles.',

@@ -46,7 +46,7 @@ class MailOperationTest extends TestCase
     private function person(string $email): Person
     {
         $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1985-05-05']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $email]);
 
         return $person;
     }

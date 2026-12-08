@@ -17,7 +17,7 @@ class WeblingConnector
     /** Kasmin field => Webling member property (standard fields of a German Webling account). */
     public const DEFAULT_MAPPING = [
         'first_name' => 'Vorname', 'last_name' => 'Name', 'birth_date' => 'Geburtstag', 'gender' => 'Geschlecht',
-        'email' => 'E-Mail', 'phone' => 'Mobile', 'street' => 'Strasse', 'postal_code' => 'PLZ', 'city' => 'Ort',
+        'email' => 'E-Mail', 'mobile' => 'Mobile', 'street' => 'Strasse', 'postal_code' => 'PLZ', 'city' => 'Ort',
     ];
 
     /**

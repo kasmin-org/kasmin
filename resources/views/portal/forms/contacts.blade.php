@@ -10,7 +10,7 @@
 @php($used = collect($rows)->keys()->filter(fn ($i) => collect(['name', 'phone', 'email'])->contains(fn ($part) => trim((string) ($rows[$i][$part] ?? '')) !== ''))->map(fn ($i) => $i + 1)->max() ?? 0)
 @php($max = max(\App\Support\People\EmergencyContacts::MAX, $used))
 @php($visible = min($max, max($used + 1, $contactRows)))
-@php($phones = $filler->contactPoints()->where('type', 'phone')->orderByDesc('is_primary')->pluck('value')->implode(', '))
+@php($phones = (string) $filler->mobile)
 <section class="rounded-xl border border-kasmin-100 p-4" data-emergency-contacts>
     <input type="hidden" name="contacts_shown" value="1">
     {{-- Rows shown now: "Add more" without JavaScript comes back with one more. --}}

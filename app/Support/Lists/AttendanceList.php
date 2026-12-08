@@ -156,7 +156,7 @@ final readonly class AttendanceList
     {
         $questions = $this->questions($event);
         $fields = $this->personFields->fields()->keyBy('id');
-        $points = fn (Person $p, string $type) => $p->contactPoints->where('type', $type)->sortByDesc('is_primary')->pluck('value')->implode(', ');
+        $points = fn (Person $p, string $type) => (string) $p->contactPoints->firstWhere('type', $type)?->value;
         $values = [];
         $stored = $all = $registered = null;
         $fieldValue = function (Person $person, PersonField $field) use (&$values, &$stored, &$all, &$registered, $event): string {

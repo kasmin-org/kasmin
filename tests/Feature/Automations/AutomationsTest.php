@@ -73,7 +73,7 @@ class AutomationsTest extends TestCase
     private function guardian(string $name): Person
     {
         $guardian = Person::factory()->create(['first_name' => 'G', 'last_name' => $name, 'birth_date' => '1980-01-01', 'locale' => 'en']);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => Str::lower($name).'@example.org', 'is_primary' => true]);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => Str::lower($name).'@example.org']);
 
         return $guardian;
     }

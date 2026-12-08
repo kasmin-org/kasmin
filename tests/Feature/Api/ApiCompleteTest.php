@@ -112,7 +112,7 @@ class ApiCompleteTest extends TestCase
     public function test_mailings_always_need_a_human_unless_the_token_may_decide(): void
     {
         $person = Person::factory()->create(['locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'a@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'a@example.org']);
         $newsletter = MailTemplate::query()->where('key', 'newsletter')->firstOrFail();
         $make = function (string $token) use ($person, $newsletter): int {
             $id = (int) $this->withToken($token)->postJson('/api/v1/mailings', ['name' => 'M', 'template' => $newsletter->label(), 'people' => [$person->public_id], 'routing' => 'person'])->assertCreated()

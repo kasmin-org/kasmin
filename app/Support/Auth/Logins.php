@@ -4,13 +4,9 @@ namespace App\Support\Auth;
 
 use App\Models\ContactPoint;
 use App\Models\Person;
-use App\Support\Accounting\FourEyes;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
-use App\Support\Language;
 use App\Support\LocalTime;
-use App\Support\Mail\Composer;
-use App\Support\Mail\Placeholders;
 use App\Support\People\Children;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -18,14 +14,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Who may log in (V17, R26; 0.34). There is no switch "can log in": every person may log in who
  *
- *   - has a login address: an e-mail address with the purpose "login",
+ *   - has a login address: its e-mail address (N3: every person has one, used for everything),
  *   - is not anonymised,
  *   - is not locked (emergency lock by an administrator, LoginLock),
  *   - and, while children and legal guardians are used, has reached the minimum age (setting min_login_age) – or the
@@ -57,7 +52,7 @@ final class Logins
         $query->whereNull('people.anonymised_at')
             ->where(function (Builder $q) use ($legacy): void {
                 $q->whereExists(fn (QueryBuilder $points) => $points->from('contact_points')->whereColumn('contact_points.person_id', 'people.id')
-                    ->where('contact_points.type', 'email')->whereJsonContains('contact_points.purposes', 'login'));
+                    ->where('contact_points.type', 'email'));
                 if ($legacy) {
                     $q->orWhereExists(fn (QueryBuilder $users) => $users->from('users')->whereColumn('users.person_id', 'people.id'));
                 }
@@ -152,7 +147,7 @@ final class Logins
     }
 
     /**
-     * The login addresses of a person, confirmed and primary ones first.
+     * The login address of a person (N3: at most one; a collection for the callers that list them).
      *
      * @return Collection<int, ContactPoint>
      */
@@ -187,8 +182,8 @@ final class Logins
     }
 
     /**
-     * The person who logs in with this address – whether or not they may log in now (the caller checks allows()). Should
-     * the address be at several people, the one who confirmed it first comes first, then the oldest entry.
+     * The person who logs in with this address – whether or not they may log in now (the caller checks allows()). An
+     * address belongs to one person only (ContactPoint); the oldest entry would win should the database say otherwise.
      */
     public static function find(string $email): ?Person
     {
@@ -196,64 +191,10 @@ final class Logins
         // While the upgrade is pending, the old account decides first, as before 0.34 (several people may still have the
         // purpose "login" on the address; the upgrade leaves it at the person of the account).
         $id = LegacyLogins::active() ? LegacyLogins::personWithAddress($email) : null;
-        $id ??= self::usable(self::ordered(self::loginPoints(ContactPoint::query())->where('value', $email)))
+        $id ??= self::ordered(self::loginPoints(ContactPoint::query())->where('value', $email))
             ->whereHas('person', fn (Builder $q) => $q->whereNull('anonymised_at'))->value('person_id');
 
         return $id !== null ? Person::query()->find((int) $id) : null;
-    }
-
-    /** At most one notice "no login with this address" per address and day (P27). */
-    public const int NOTICE_SECONDS = 86400;
-
-    /**
-     * P27: a login asked for with an address Kasmin knows but that opens no login (an address of a merged duplicate never
-     * brings "login" along, an address not yet confirmed by the person …) gets a short notice – to this address only, at most
-     * once a day, without naming the right address. Unknown addresses get nothing; the page answers the same for all.
-     * Returns whether a notice was queued.
-     *
-     * 79B: the notice is not sent during the request but put into the mail queue; the cron job sends it with its next run
-     * (usually within 1–5 minutes). Sending through SMTP takes hundreds of milliseconds (and fails with an error when the
-     * server is down) – the answer of the login page would otherwise show by its time whether Kasmin knows an address.
-     */
-    public static function noticeWithoutLogin(string $email): bool
-    {
-        $email = Str::lower(trim($email));
-        if (self::find($email) !== null) {
-            return false;
-        }
-        $person = Person::query()->whereNull('anonymised_at')
-            ->whereHas('contactPoints', fn (Builder $q) => $q->where('type', 'email')->where('value', $email))->orderBy('id')->first();
-        $key = 'login-no-address|'.hash('sha256', $email);
-        if ($person === null || RateLimiter::tooManyAttempts($key, 1)) {
-            return false;
-        }
-        RateLimiter::hit($key, self::NOTICE_SECONDS);
-        $locale = in_array($person->locale, Language::SUPPORTED, true) ? $person->locale : Language::current();
-        $organisation = ['organisation' => Placeholders::organisationName()];
-        $html = '<p>'.e(__('auth_link.no_login_text', $organisation, $locale)).'</p>'
-            .'<p style="font-size: 13px; color: #187f22;">'.e(__('auth_link.no_login_note', [], $locale)).'</p>';
-        // Without a name: the address is the only thing the asker gave; the person stays unnamed in the mail.
-        app(Composer::class)->queueRaw($email, null, (string) __('auth_link.no_login_subject', $organisation, $locale), $html, $locale, 'transactional', $person->id);
-        Audit::record('login.no_login_address', $person, null, null, 'system');
-
-        return true;
-    }
-
-    /**
-     * Login addresses that open the login: a confirmed one, or any while the person has no confirmed login address yet (the
-     * first login with it confirms it). Once the person has proved an address, a further one entered by somebody else (admin
-     * interface, API, import) logs in only after the person confirmed it in the portal – otherwise whoever may edit people
-     * could give a person a second address of their own and log in as that person (its children, their safety sheets).
-     *
-     * @param  Builder<ContactPoint>  $query
-     * @return Builder<ContactPoint>
-     */
-    private static function usable(Builder $query): Builder
-    {
-        return $query->where(fn (Builder $q) => $q->whereNotNull('contact_points.verified_at')
-            ->orWhereNotExists(fn (QueryBuilder $confirmed) => $confirmed->from('contact_points as confirmed')
-                ->whereColumn('confirmed.person_id', 'contact_points.person_id')->where('confirmed.type', 'email')
-                ->whereJsonContains('confirmed.purposes', 'login')->whereNotNull('confirmed.verified_at')));
     }
 
     /** Whether another person (not anonymised) already logs in with this address. */
@@ -266,20 +207,6 @@ final class Logins
     }
 
     /**
-     * Purposes for a new address of a person: "login" is left out if another person already logs in with it (as before
-     * 0.34, when the second person got no login for an address that was taken).
-     *
-     * @param  list<string>  $purposes
-     * @return list<string>
-     */
-    public static function purposesFor(string $email, ?int $personId, array $purposes): array
-    {
-        $strip = in_array('login', $purposes, true) && (self::takenByOther($email, $personId) || ($personId !== null && ! self::tokenMayAdd($personId)));
-
-        return $strip ? array_values(array_diff($purposes, ['login'])) : $purposes;
-    }
-
-    /**
      * Whether a new login address may be given to the person in this request: always in the admin interface, the portal
      * and the public forms; with a token (REST, MCP, import through the API) not for somebody with a role for the admin
      * interface – that would let whoever reads the new mailbox into it. Also not for somebody whose role (or membership of
@@ -288,24 +215,6 @@ final class Logins
     public static function tokenMayAdd(int $personId): bool
     {
         return ApiContext::token() === null || ! Permissions::administrativeNowOrLater(Person::query()->find($personId));
-    }
-
-    /**
-     * Somebody who gets a role for the admin interface needs a login address: without one, the primary e-mail address
-     * becomes it (unless another person logs in with it). As before 0.34, when such a person got a login.
-     */
-    public static function ensureAddress(Person $person): void
-    {
-        if (self::addresses($person)->isNotEmpty()) {
-            return;
-        }
-        $point = $person->contactPoints()->where('type', 'email')->orderByDesc('is_primary')->orderBy('id')->first();
-        if ($point !== null && ! self::takenByOther($point->value, $person->id)) {
-            // Without the checks of the model: the role itself was given by somebody allowed to (roles:write for tokens).
-            $point->forceFill(['purposes' => array_values(array_unique([...($point->purposes ?? []), 'login']))])->saveQuietly();
-            Audit::record('address.login_for_role', $person, null, ['address' => $point->getKey()]);
-            FourEyes::checkAfterCommit();
-        }
     }
 
     /**
@@ -330,7 +239,7 @@ final class Logins
      */
     private static function loginPoints(Builder $query): Builder
     {
-        return $query->where('contact_points.type', 'email')->whereJsonContains('contact_points.purposes', 'login');
+        return $query->where('contact_points.type', 'email');
     }
 
     /**
@@ -339,7 +248,6 @@ final class Logins
      */
     private static function ordered(Builder $query): Builder
     {
-        // The address confirmed first comes first: an address added later never takes over the mails about the login.
-        return $query->orderByRaw('case when verified_at is null then 1 else 0 end')->oldest('verified_at')->orderByDesc('is_primary')->orderBy('id');
+        return $query->orderBy('contact_points.id');
     }
 }

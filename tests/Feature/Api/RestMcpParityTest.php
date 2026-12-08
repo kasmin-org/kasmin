@@ -329,7 +329,7 @@ class RestMcpParityTest extends TestCase
     {
         Settings::set('ai_processing', 'non_confidential');
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $robin = self::loginAddress($robin->id, 'robin@example.org');
         Organisation::query()->create(['name' => 'Hillside Lodge', 'is_supplier' => true]);
         // A sign-up with the name of a team member and an IBAN: merging it must not give the team member that IBAN.
@@ -373,7 +373,7 @@ class RestMcpParityTest extends TestCase
     {
         Settings::set('ai_processing', 'non_confidential');
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $robin = self::loginAddress($robin->id, 'robin@example.org');
         app(LoginLock::class)->lock($robin, $this->admin, 'Somebody else read the mailbox');
         $assistant = $this->token(ApiToken::SCOPES);

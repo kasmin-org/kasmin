@@ -58,7 +58,7 @@ class OwnAutomationsTest extends TestCase
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears($age)->subDays(5), 'locale' => 'en']);
         $guardian = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true]);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
         $child->guardians()->attach($guardian->id);
 
         return $child;
@@ -82,7 +82,7 @@ class OwnAutomationsTest extends TestCase
     {
         auth()->forgetUser();
         $person = Person::factory()->create(['locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $name.'@example.org', 'is_primary' => true, 'verified_at' => now()]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $name.'@example.org', 'verified_at' => now()]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $name.'@example.org');

@@ -5,7 +5,6 @@ namespace App\Support\Api;
 use App\Models\Account;
 use App\Models\Automation;
 use App\Models\AutomationRun;
-use App\Models\ContactPoint;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventInstallment;
@@ -39,7 +38,12 @@ class Presenter
             'updated_at' => $p->updated_at?->toIso8601String(),
         ];
         if ($details) {
-            $data['contacts'] = $p->contactPoints->map(fn (ContactPoint $c) => ['id' => (int) $c->getKey(), 'type' => $c->type, 'value' => $c->value, 'purposes' => $c->purposes, 'primary' => (bool) $c->is_primary])->values()->all();
+            // N3: one e-mail address (login, information, invoices) and one mobile number; email_confirmed: proved by a link or a login.
+            $email = $p->contactPoints->firstWhere('type', 'email');
+            $data['email'] = $email?->value;
+            $data['email_confirmed'] = $email?->verified_at !== null;
+            $data['mobile'] = $p->contactPoints->firstWhere('type', 'phone')?->value;
+            $data['notes'] = $p->notes;
             // P38 (0.44): exactly one legal guardian, who also pays for the person; null: none (it pays for itself).
             $guardian = $p->guardians->isNotEmpty() ? Guardianships::guardianOf($p) : null;
             $data['legal_guardian'] = $guardian !== null ? ['id' => $guardian->public_id, 'name' => $guardian->fullName()] : null;

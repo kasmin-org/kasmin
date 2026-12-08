@@ -35,7 +35,6 @@ class KasminServer extends Server
         Tools\WhoAmI::class,
         // People, legal guardians, memberships, roles
         Tools\SearchPeople::class, Tools\GetPerson::class, Tools\CreatePerson::class, Tools\UpdatePerson::class,
-        Tools\ListContactPoints::class, Tools\AddContactPoint::class, Tools\RemoveContactPoint::class,
         Tools\ListGuardians::class, Tools\AddGuardian::class, Tools\EndGuardianship::class,
         Tools\ChangeGuardian::class, Tools\GetEmergencyContacts::class, Tools\SaveEmergencyContacts::class,
         Tools\ListMembershipTypes::class, Tools\CreateMembershipType::class, Tools\UpdateMembershipType::class,

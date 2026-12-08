@@ -200,7 +200,7 @@ class SignUps
                 return $existing; // signed up twice before confirming
             }
             $person = Person::query()->create(['first_name' => $data['first_name'], 'last_name' => $data['last_name']]);
-            $person->contactPoints()->create(['type' => 'email', 'value' => $data['email'], 'purposes' => ['login', 'information', 'invoices'], 'is_primary' => true, 'verified_at' => now()]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => $data['email'], 'verified_at' => now()]);
             if (($data['newsletter'] ?? null) !== null && Newsletter::enabled()) {
                 Newsletter::set($person, true, 'sign_up', $data['newsletter']);
             }

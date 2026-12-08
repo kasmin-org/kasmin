@@ -157,7 +157,7 @@ class TwoYearReplayTest extends TestCase
         Settings::set('organisation_legal_footer', 'Testdaten – kein echter Verein. Beispiel-IBAN, bitte nichts überweisen.');
 
         $person = Person::query()->create(['first_name' => 'Demo', 'last_name' => 'Admin', 'birth_date' => '1985-05-05', 'locale' => 'de']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@'.$domain, 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@'.$domain]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@'.$domain);
 
@@ -465,8 +465,8 @@ class TwoYearReplayTest extends TestCase
             return $this->people[$adult['id']];
         }
         $person = Person::query()->create(['first_name' => $adult['first_name'], 'last_name' => $adult['last_name'], 'birth_date' => $adult['birth_date'], 'gender' => $adult['gender'] ?: null, 'locale' => 'de']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $adult['email'], 'is_primary' => true]);
-        $person->contactPoints()->create(['type' => 'phone', 'value' => $adult['phone'], 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $adult['email']]);
+        $person->contactPoints()->create(['type' => 'phone', 'value' => $adult['phone']]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
         self::loginAddress($person->id, $adult['email']);
 

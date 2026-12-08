@@ -53,8 +53,8 @@ class FamilySelfServiceTest extends TestCase
         app()->setLocale('en');
         Settings::set('organisation_iban', 'AT611904300234573201');
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en', 'birth_date' => '1985-01-01']);
-        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'purposes' => ['login'], 'is_primary' => true]);
-        $this->guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1', 'is_primary' => true]);
+        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
+        $this->guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1']);
         $this->child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(10)->toDateString(), 'locale' => 'en']);
         app(Guardianships::class)->add($this->child, $this->guardian, 'test');
         $this->person = self::loginAddress($this->guardian->id, 'alex@example.org');
@@ -78,18 +78,22 @@ class FamilySelfServiceTest extends TestCase
     private function samBirch(): Person
     {
         $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1984-01-01']);
-        $sam->contactPoints()->create(['type' => 'email', 'value' => 'sam@example.org', 'purposes' => ['login'], 'is_primary' => true]);
+        $sam->contactPoints()->create(['type' => 'email', 'value' => 'sam@example.org']);
         self::loginAddress($sam->id, 'sam@example.org');
 
         return $sam;
     }
 
-    public function test_phones_and_the_own_address(): void
+    public function test_the_mobile_number_and_the_own_address(): void
     {
-        $this->actingAs($this->person)->get('/portal/profile')->assertOk()->assertSee('alex@example.org')->assertSee(route('portal.profile.address'));
-        $this->post('/portal/profile/phones', ['phones' => ['+43 664 2', '']])->assertSessionHasNoErrors();
+        $this->actingAs($this->person)->get('/portal/profile')->assertOk()->assertSee('alex@example.org')->assertSee(route('portal.profile.address'))->assertSeeHtml('<option value="AT"');
+        $this->post('/portal/profile/mobile', ['mobile' => '+43 664 2'])->assertSessionHasNoErrors();
         $this->assertSame(['+43 664 2'], $this->guardian->contactPoints()->where('type', 'phone')->pluck('value')->all());
-        $this->post('/portal/profile/phones', ['phones' => ['<script>']])->assertSessionHasErrors();
+        $this->post('/portal/profile/mobile', ['mobile' => '+43 664 3'])->assertSessionHasNoErrors();
+        $this->assertSame(['+43 664 3'], $this->guardian->contactPoints()->where('type', 'phone')->pluck('value')->all(), 'one number: replaced');
+        $this->post('/portal/profile/mobile', ['mobile' => '<script>'])->assertSessionHasErrors();
+        $this->post('/portal/profile/mobile', ['mobile' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($this->guardian->refresh()->mobile);
         $this->post('/portal/profile/address', ['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'at'])->assertSessionHasNoErrors();
         $this->guardian->refresh();
         $this->assertSame(['Lane 1', '1010', 'Vienna', 'AT'], [$this->guardian->street, $this->guardian->postal_code, $this->guardian->city, $this->guardian->country]);
@@ -186,11 +190,10 @@ class FamilySelfServiceTest extends TestCase
         self::loginAddress($other->id, 'other@example.org');
         $this->actingAs($this->person)->post('/portal/profile/email', ['email' => 'other@example.org'])->assertSessionHas('status', __('portal.email_sent'));
         Mail::assertNothingSent();
-        $foreign = $other->contactPoints()->create(['type' => 'email', 'value' => 'o2@example.org']);
-        $this->post('/portal/profile/email', ['email' => 'mine@example.org', 'replaces' => $foreign->id])->assertNotFound();
-        $this->post('/portal/profile/email/'.$foreign->id.'/remove')->assertNotFound();
-        $this->post('/portal/profile/email/'.$this->guardian->contactPoints()->where('type', 'email')->value('id').'/remove')->assertSessionHasErrors('email');
+        // N3: the one address is changed, never removed – there is no way to remove it.
+        $this->post('/portal/profile/email/'.$this->guardian->contactPoints()->where('type', 'email')->value('id').'/remove')->assertNotFound();
         $this->assertSame('alex@example.org', $this->guardian->primaryEmail());
+        $this->assertSame('other@example.org', $other->refresh()->email);
     }
 
     public function test_open_tasks_sheet_status_payment_data_and_child_page(): void
@@ -259,7 +262,7 @@ class FamilySelfServiceTest extends TestCase
 
     public function test_legal_guardians_are_told_about_own_registrations_if_set(): void
     {
-        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
+        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
         Settings::set('own_registrations', 'informed');
         app(Registrations::class)->register($this->event, $this->child, 'child', $this->child);
         $notice = OutgoingMail::query()->where('to_address', 'alex@example.org')->sole();
@@ -333,13 +336,15 @@ class FamilySelfServiceTest extends TestCase
         $this->assertNotEmpty(PublicSubmission::query()->where('public_form_id', $form->id)->sole()->data['newsletter'] ?? null);
     }
 
-    public function test_a_further_address_is_named_in_the_mail_and_on_the_page(): void
+    public function test_a_new_address_replaces_the_one_address_and_both_are_named(): void
     {
         Mail::fake();
         $this->actingAs($this->person)->post('/portal/profile/email', ['email' => 'second@example.org'])->assertSessionHasNoErrors();
         $token = $this->addressToken();
-        Mail::assertSent(ConfirmAddressMail::class, fn (ConfirmAddressMail $mail) => str_contains($mail->render(), 'The address second@example.org will be added to your account.'));
-        $this->get('/address/'.$token)->assertOk()->assertSee('The address second@example.org will be added to your account.')->assertDontSee('replaced');
+        $this->get('/address/'.$token)->assertOk()->assertSee('alex@example.org')->assertSee('second@example.org');
+        $this->post('/address/'.$token)->assertOk();
+        $this->assertSame(['second@example.org'], $this->guardian->contactPoints()->where('type', 'email')->pluck('value')->all(), 'one address: replaced');
+        $this->assertNotNull($this->guardian->contactPoints()->where('type', 'email')->value('verified_at'));
     }
 
     public function test_the_gender_of_a_child_must_be_chosen_and_can_carry_a_note(): void

@@ -47,7 +47,7 @@ class MailTest extends TestCase
     private function family(): array
     {
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'de', 'birth_date' => now()->subYears(40)]);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['login'], 'is_primary' => true]);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         self::loginAddress($guardian->id, 'robin@example.org');
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->addMonths(6)->subYears(10)]);
         app(Guardianships::class)->add($child, $guardian, 'admin');
@@ -131,7 +131,7 @@ class MailTest extends TestCase
         app(Guardianships::class)->add($sibling, $guardian, 'admin');
         $other = Person::factory()->create();
         $otherGuardian = Person::factory()->create();
-        $otherGuardian->contactPoints()->create(['type' => 'email', 'value' => 'other@example.org', 'is_primary' => true]);
+        $otherGuardian->contactPoints()->create(['type' => 'email', 'value' => 'other@example.org']);
         $other->guardians()->attach($otherGuardian->id);
         $group = Group::query()->create(['name' => 'Camp']);
         $group->people()->attach([$child->id, $sibling->id, $other->id]);

@@ -20,7 +20,7 @@ class UpdatePerson extends ApiTool
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->argsWithClear($request, ['birth_date', 'gender', 'street', 'postal_code', 'city', 'country']), ['person' => 'id']);
+        return $this->callEndpoint($this->argsWithClear($request, ['birth_date', 'gender', 'street', 'postal_code', 'city', 'country', 'email', 'mobile', 'notes']), ['person' => 'id']);
     }
 
     /** @return array<string, Type> */
@@ -35,9 +35,12 @@ class UpdatePerson extends ApiTool
             'street' => $schema->string()->description('street and number'),
             'postal_code' => $schema->string()->description('postal code'),
             'city' => $schema->string()->description('city'),
-            'country' => $schema->string()->description('country, two letters (ISO 3166), e.g. AT'),
+            'country' => $schema->string()->description('country, a valid ISO 3166-1 alpha-2 code, e.g. AT'),
+            'email' => $schema->string()->description('the one e-mail address: login, information, invoices; one person per address; a confirmed one only the person changes'),
+            'mobile' => $schema->string()->description('the one mobile number'),
+            'notes' => $schema->string()->description('notes of the administration'),
             'postal_mail' => $schema->boolean()->description('by post: letters (print queue) instead of mails, e.g. for people without e-mail'),
-            'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: birth_date, gender, street, postal_code, city, country'),
+            'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: birth_date, gender, street, postal_code, city, country, email, mobile, notes'),
         ];
     }
 }

@@ -26,7 +26,6 @@ class McpGapsTest extends TestCase
     use RefreshDatabase;
 
     private const array TOOLS = [
-        'list_contact_points' => 'people:read', 'add_contact_point' => 'people:write', 'remove_contact_point' => 'people:write',
         'list_guardians' => 'people:read', 'add_guardian' => 'people:write', 'end_guardianship' => 'people:write',
         'list_membership_types' => 'people:read', 'create_membership_type' => 'people:write', 'update_membership_type' => 'people:write',
         'get_automation' => 'automations:read', 'update_automation' => 'automations:write',
@@ -142,24 +141,19 @@ class McpGapsTest extends TestCase
         $this->assertSame(0, $child->guardians()->count());
     }
 
-    public function test_contact_points(): void
+    public function test_email_address_and_mobile_number(): void
     {
         $token = $this->token(['people:read', 'people:write']);
         $child = $this->child();
-        $added = $this->tool($token, 'add_contact_point', ['person' => $child->public_id, 'type' => 'email', 'value' => ' Ann@Example.org ', 'purposes' => ['information']]);
-        $this->assertSame('ann@example.org', $added['data'][0]['value'] ?? null);
-        $this->assertTrue($added['data'][0]['primary']);
+        $this->tool($token, 'update_person', ['id' => $child->public_id, 'email' => ' Ann@Example.org ', 'mobile' => '+43 1 234 56']);
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'ContactPoint.created')->latest('id')->firstOrFail()->actor_type);
-        $this->tool($token, 'add_contact_point', ['person' => $child->public_id, 'type' => 'phone', 'value' => '+43 1 234 56']);
+        $person = $this->tool($token, 'get_person', ['id' => $child->public_id]);
+        $this->assertEquals(['email' => 'ann@example.org', 'mobile' => '+43 1 234 56'], array_intersect_key((array) ($person['data'] ?? []), ['email' => 1, 'mobile' => 1]));
 
-        $list = $this->tool($token, 'list_contact_points', ['person' => $child->public_id]);
-        $this->assertCount(2, $list['data'] ?? []);
-
-        $error = $this->refused($token, 'add_contact_point', ['person' => $child->public_id, 'type' => 'email', 'value' => 'not an address'], 'the checks of the REST API apply');
+        $error = $this->refused($token, 'update_person', ['id' => $child->public_id, 'email' => 'not an address'], 'the checks of the REST API apply');
         $this->assertStringContainsString('HTTP 422', $error);
 
-        $left = $this->tool($token, 'remove_contact_point', ['person' => $child->public_id, 'id' => $list['data'][1]['id']]);
-        $this->assertCount(1, $left['data'] ?? []);
+        $this->tool($token, 'update_person', ['id' => $child->public_id, 'clear' => ['mobile']]);
         $this->assertSame(1, $child->contactPoints()->count());
     }
 

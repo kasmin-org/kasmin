@@ -38,7 +38,7 @@ class CampFolderTest extends WebhosterTestCase
             foreach ($children as $n => $id) {
                 $child = Person::query()->findOrFail($id);
                 app(Guardianships::class)->add($child, Person::query()->findOrFail($guardians[$n]), 'admin');
-                DB::table('contact_points')->insert(['person_id' => $guardians[$n], 'type' => 'phone', 'value' => '+43 660 '.(1000000 + $n), 'purposes' => '["emergency"]', 'is_primary' => true, 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('contact_points')->insert(['person_id' => $guardians[$n], 'type' => 'phone', 'value' => '+43 660 '.(1000000 + $n), 'created_at' => now(), 'updated_at' => now()]);
                 Participation::query()->create(['event_id' => $event->id, 'person_id' => $id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
                 app(Forms::class)->save($sheet, $child, ['diet' => 'none', 'allergies' => 'Nuts and pollen', 'intolerances' => ':none', 'medical_needs' => 'Inhaler before sports', 'swimmer' => 'yes'], null);
             }

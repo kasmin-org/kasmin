@@ -41,7 +41,7 @@ class TemplateEditorTest extends TestCase
     {
         auth()->forgetUser();
         $person = Person::factory()->create(['locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $role.'@example.org', 'is_primary' => true, 'verified_at' => now()]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $role.'@example.org', 'verified_at' => now()]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
@@ -135,7 +135,7 @@ class TemplateEditorTest extends TestCase
     {
         $this->login();
         $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         self::loginAddress($person->id, 'robin@example.org');
         $template = $this->template();
         $template->contents()->where('locale', 'en')->update(['html' => '<p>{{ recipient.full_name }}</p><script>alert(1)</script><p><a href="{{ links.login }}">x</a></p>']);

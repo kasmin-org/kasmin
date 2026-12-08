@@ -62,14 +62,16 @@ class TrimInputTest extends TestCase
         $field = new PersonField;
         $field->fill(['name' => 'Spirit name', 'type' => 'text'])->save();
         $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1985-01-01']);
-        $point = $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['information']]);
+        $point = $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
+        $person->contactPoints()->create(['type' => 'phone', 'value' => '+43 1']);
 
         $page = Livewire::actingAs($this->admin)->test(EditPerson::class, ['record' => $person->getRouteKey()])
             ->set('data.first_name', '  Robin'.self::NBSP)
             ->set('data.last_name', "Example\n")
             ->set('data.street', "\t Elm road 1 ")
-            ->set('data.country', ' at ')
-            ->set('data.contactPoints.record-'.$point->id.'.value', ' robin.new@example.org ')
+            ->set('data.country', 'AT') // N3: a choice of the list of countries
+            ->set('data.email', ' Robin.New@example.org ')
+            ->set('data.mobile', "\t+43 664 2 ")
             ->set('data.person_fields.f'.$field->id, " Swift  Otter \u{200B}")
             ->assertSet('data.first_name', '  Robin'.self::NBSP); // what is typed stays as it is until it is saved
         $page->call('save')->assertHasNoFormErrors();
@@ -77,6 +79,7 @@ class TrimInputTest extends TestCase
         $person->refresh();
         $this->assertSame(['Robin', 'Example', 'Elm road 1', 'AT'], [$person->first_name, $person->last_name, $person->street, $person->country]);
         $this->assertSame('robin.new@example.org', $point->fresh()?->value);
+        $this->assertSame('+43 664 2', $person->mobile);
         $this->assertSame('Swift Otter', app(PersonFields::class)->values($person)[$field->id]);
 
         // Only spaces are no name: "required" sees the trimmed value.
@@ -120,7 +123,7 @@ class TrimInputTest extends TestCase
         $guardian = self::loginAddress($guardian, 'alex@example.org', young: false);
         $this->actingAs($guardian)->get('/portal/profile')->assertOk();
         $this->post('/portal/profile/address', ['street' => " Lane 1\n", 'postal_code' => ' 1010', 'city' => 'Vienna '.self::NBSP, 'country' => ' at'])->assertSessionHasNoErrors();
-        $this->post('/portal/profile/phones', ['phones' => [' +43 664 2 ']])->assertSessionHasNoErrors();
+        $this->post('/portal/profile/mobile', ['mobile' => ' +43 664 2 '])->assertSessionHasNoErrors();
         $guardian->refresh();
         $this->assertSame(['Lane 1', '1010', 'Vienna', 'AT'], [$guardian->street, $guardian->postal_code, $guardian->city, $guardian->country]);
         $this->assertSame(['+43 664 2'], $guardian->contactPoints()->where('type', 'phone')->pluck('value')->all());

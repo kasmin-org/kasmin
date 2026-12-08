@@ -49,7 +49,7 @@ class TimelineAndBackupTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
-        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
+        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
         $this->child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(10)->toDateString()]);
         $this->child->guardians()->attach($this->guardian->id);
     }
@@ -72,7 +72,7 @@ class TimelineAndBackupTest extends TestCase
         app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $this->child, ['allergies' => 'Secretnuts', 'swimmer' => 'yes'], $this->guardian);
         $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->guardian, [['description' => 'Cap', 'amount_cents' => 1234]]));
         $invoice->lines()->update(['person_id' => $this->child->id]);
-        app(Composer::class)->queue('newsletter', $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true])->person ?? $this->child);
+        app(Composer::class)->queue('newsletter', $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org'])->person ?? $this->child);
     }
 
     /**
@@ -151,7 +151,7 @@ class TimelineAndBackupTest extends TestCase
         $this->assertSame(['Alex'], $names());
         $template->update(['audience' => 'both']);
         $this->assertSame(['Alex'], $names(), 'the child has no address');
-        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
+        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
         $this->assertSame(['Alex', 'Kim'], $names());
         $template->update(['audience' => 'person']);
         $this->assertSame(['Kim'], $names());

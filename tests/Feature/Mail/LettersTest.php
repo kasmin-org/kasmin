@@ -80,7 +80,7 @@ class LettersTest extends TestCase
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => '1980-01-01', 'locale' => 'en', 'postal_mail' => $post,
             'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'DE']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
         return $person;
     }

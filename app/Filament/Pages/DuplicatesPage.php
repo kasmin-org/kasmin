@@ -58,7 +58,7 @@ class DuplicatesPage extends Page
 
     public function mergeAction(): Action
     {
-        return Action::make('merge')->label(__('people.merge'))->size('sm')->modalDescription(__('people.merge_hint').' '.__('people.merge_login_hint'))
+        return Action::make('merge')->label(__('people.merge'))->size('sm')->modalDescription(__('people.merge_hint').' '.__('people.merge_contacts_hint'))
             ->schema(function (array $arguments) {
                 $first = $this->person($arguments, 'first');
                 $second = $this->person($arguments, 'second');

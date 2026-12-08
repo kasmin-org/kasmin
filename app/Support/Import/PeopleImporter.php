@@ -17,9 +17,11 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
+use App\Support\Countries;
 use App\Support\Input\TrimInput;
 use App\Support\LocalTime;
 use App\Support\People\Children;
+use App\Support\People\ContactDetails;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
@@ -51,10 +53,10 @@ use RuntimeException;
  * nothing was changed afterwards.
  *
  * Row fields (all optional except names): source_id, first_name, last_name, birth_date, gender, locale, email,
- * phone, street, postal_code, city, country, family (rows of one family: recognises the same legal guardians without
+ * mobile (N3: the one e-mail address and mobile number of the person; "phone" is still read as mobile), street, postal_code, city, country, family (rows of one family: recognises the same legal guardians without
  * e-mail address; families are not stored, R2), groups (comma-separated),
  * membership_type, membership_start, membership_end, guardian1_first_name, guardian1_last_name, guardian1_email,
- * guardian1_phone (the legal guardian of the child, P38), guardian2_… (same; becomes an emergency contact of the child),
+ * guardian1_mobile (the legal guardian of the child, P38), guardian2_… (same; becomes an emergency contact of the child),
  * guardian1_name / guardian2_name (full name in one field), participations
  * ("Event title:role:status;…"), custom fields as "field:<internal key, id or exact name>" (V8; an empty cell
  * leaves the value as it is) and postal_mail (yes/no: letters instead of mails, V10; empty: a new person without e-mail
@@ -69,12 +71,15 @@ class PeopleImporter
     private const string FIELD_RECORD = 'person_field_values';
 
     public const FIELDS = [
-        'source_id', 'first_name', 'last_name', 'birth_date', 'gender', 'locale', 'email', 'phone', 'street', 'postal_code', 'city', 'country',
+        'source_id', 'first_name', 'last_name', 'birth_date', 'gender', 'locale', 'email', 'mobile', 'street', 'postal_code', 'city', 'country',
         'family', 'groups', 'membership_type', 'membership_start', 'membership_end',
-        'guardian1_first_name', 'guardian1_last_name', 'guardian1_email', 'guardian1_phone',
-        'guardian2_first_name', 'guardian2_last_name', 'guardian2_email', 'guardian2_phone', 'participations',
+        'guardian1_first_name', 'guardian1_last_name', 'guardian1_email', 'guardian1_mobile',
+        'guardian2_first_name', 'guardian2_last_name', 'guardian2_email', 'guardian2_mobile', 'participations',
         'guardian1_name', 'guardian2_name', 'postal_mail',
     ];
+
+    /** N3: the columns of the versions before, still read (the new name wins when both are given). */
+    public const ALIASES = ['mobile' => 'phone', 'guardian1_mobile' => 'guardian1_phone', 'guardian2_mobile' => 'guardian2_phone'];
 
     /** @var array<string, int> legal guardians created or found during the import (ids), by guardian key – kept between the blocks */
     private array $guardians = [];
@@ -516,7 +521,7 @@ class PeopleImporter
         $created = $person === null;
         // Every person has its own address (R2); the address of a child's row is also the one of its new legal guardians.
         $address = array_filter(['street' => $row['street'] ?? null, 'postal_code' => $row['postal_code'] ?? null, 'city' => $row['city'] ?? null,
-            'country' => isset($row['country']) && $row['country'] !== '' ? mb_strtoupper((string) $row['country']) : null], fn ($v) => $v !== null && $v !== '');
+            'country' => Countries::normalise($row['country'] ?? null)], fn ($v) => $v !== null && $v !== '');
         $attributes = array_filter([
             'first_name' => $row['first_name'], 'last_name' => $row['last_name'], 'birth_date' => $row['birth_date'] ?? null,
             'gender' => $row['gender'] ?? null, 'locale' => $row['locale'] ?? null,
@@ -545,7 +550,7 @@ class PeopleImporter
         $given = array_values(array_filter([1, 2], fn (int $n) => ! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])));
         $isChild = $given !== [];
         // The address of an adult is its login address (0.34), unless another person logs in with it already.
-        $this->contacts($person, $isChild ? null : ($row['email'] ?? null), $row['phone'] ?? null, $isChild ? ['emergency'] : ['login', 'information', 'invoices']);
+        $this->contacts($person, $isChild ? null : ($row['email'] ?? null), $row['mobile'] ?? null);
         if ($isChild) {
             $given = $this->familyFirst($row, $given);
             $guardian = $this->guardian($row, $given[0]);
@@ -650,7 +655,7 @@ class PeopleImporter
             $person = Person::query()->create(['first_name' => $first !== '' ? $first : '?', 'last_name' => $last, 'locale' => $row['locale'] ?? 'de']);
             $this->recordCreated($person);
         }
-        $this->contacts($person, $email ?: null, $row["guardian{$n}_phone"] ?? null, ['login', 'information', 'invoices']);
+        $this->contacts($person, $email ?: null, $row["guardian{$n}_mobile"] ?? null);
 
         $this->guardians[$key] = (int) $person->id;
 
@@ -666,7 +671,7 @@ class PeopleImporter
     {
         $first = trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? ''));
         $name = mb_substr(trim($first.' '.(trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'])), 0, 120);
-        $phone = mb_substr(trim((string) ($row["guardian{$n}_phone"] ?? '')), 0, 40);
+        $phone = mb_substr(trim((string) ($row["guardian{$n}_mobile"] ?? '')), 0, 40);
         $email = Str::lower(trim((string) ($row["guardian{$n}_email"] ?? '')));
         // An emergency contact has a name and a phone number, as everywhere else (portal, person page, REST, MCP): otherwise it
         // could not be saved again. The row says what was left out (notes()).
@@ -685,21 +690,39 @@ class PeopleImporter
 
     private static function secondParentNote(int $n): string
     {
-        return "guardian{$n} is no emergency contact of the child without guardian{$n}_first_name and guardian{$n}_phone – left out";
+        return "guardian{$n} is no emergency contact of the child without guardian{$n}_first_name and guardian{$n}_mobile – left out";
     }
 
-    /** @param  list<string>  $purposes */
-    private function contacts(Person $person, mixed $email, mixed $phone, array $purposes): void
+    /**
+     * N3: the one e-mail address and mobile number of the person. A different value replaces the stored one – except a
+     * confirmed address (only the person changes it, in the portal) and an address another person has: the row says so.
+     */
+    private function contacts(Person $person, mixed $email, mixed $mobile): void
     {
-        foreach (['email' => Str::lower(trim((string) $email)), 'phone' => trim((string) $phone)] as $type => $value) {
-            if ($value === '' || $person->contactPoints()->where('type', $type)->where('value', $value)->exists()) {
+        foreach (['email' => Str::lower(trim((string) $email)), 'phone' => trim((string) $mobile)] as $type => $value) {
+            $point = $value !== '' ? $person->contactPoints()->where('type', $type)->first() : null;
+            if ($value === '' || $point?->value === $value) {
                 continue;
             }
-            $contact = $person->contactPoints()->create([
-                'type' => $type, 'value' => $value, 'purposes' => $type === 'phone' ? array_values(array_unique(array_merge($purposes, ['emergency']))) : Logins::purposesFor($value, $person->id, $purposes),
-                'is_primary' => ! $person->contactPoints()->where('type', $type)->exists(),
-            ]);
-            $this->recordCreated($contact);
+            if ($type === 'email') {
+                $problem = match (true) {
+                    Logins::takenByOther($value, $person->id) => "e-mail address {$value} belongs to another person – not stored",
+                    $point?->verified_at !== null => "e-mail address {$value} differs from the confirmed address of the person – not changed (the person changes it in the portal)",
+                    ! Logins::tokenMayAdd($person->id) => "e-mail address {$value}: a person with a role for the admin interface gets a new address only in the admin interface – not changed",
+                    default => null,
+                };
+                if ($problem !== null) {
+                    $this->rowMessages[] = $problem;
+
+                    continue;
+                }
+            }
+            if ($point === null) {
+                $this->recordCreated($person->contactPoints()->create(['type' => $type, 'value' => mb_substr($value, 0, $type === 'phone' ? ContactDetails::MOBILE_MAX : 254)]));
+            } else {
+                $this->recordUpdated($point);
+                $point->update(['value' => mb_substr($value, 0, $type === 'phone' ? ContactDetails::MOBILE_MAX : 254)]);
+            }
         }
     }
 
@@ -792,7 +815,7 @@ class PeopleImporter
     {
         $row = [];
         foreach (self::FIELDS as $field) {
-            $value = $raw[$field] ?? null;
+            $value = $raw[$field] ?? (isset(self::ALIASES[$field]) ? ($raw[self::ALIASES[$field]] ?? null) : null);
             // Every cell without spaces, line breaks and invisible characters at its ends (package 07: also no-break spaces
             // and the byte order mark of a spreadsheet, which trim() keeps).
             $row[$field] = is_string($value) ? TrimInput::text($value) : $value;
@@ -857,6 +880,11 @@ class PeopleImporter
             if (! empty($row[$field]) && filter_var($row[$field], FILTER_VALIDATE_EMAIL) === false) {
                 $messages[] = "{$field} is not an e-mail address";
             }
+        }
+        // N3: only valid codes, so that every address can be shown and printed with its country.
+        $country = Countries::normalise($row['country'] ?? null);
+        if ($country !== null && ! Countries::valid($country)) {
+            $messages[] = 'country "'.mb_substr($country, 0, 10).'" is not a country code (ISO 3166-1 alpha-2, two letters, e.g. AT)';
         }
         if (! Children::used() && (! empty($row['guardian1_first_name']) || ! empty($row['guardian1_email']) || ! empty($row['guardian2_first_name']) || ! empty($row['guardian2_email']))) {
             $messages[] = 'legal guardians are not used (setting use_children): leave the guardian columns empty';
@@ -941,7 +969,7 @@ class PeopleImporter
         // A further legal guardian becomes an emergency contact of the child (P38) only with a first name and a phone number.
         $given = array_values(array_filter([1, 2], fn (int $n) => ! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])));
         foreach (array_slice($given, 1) as $n) {
-            if (trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? '')) === '' || trim((string) ($row["guardian{$n}_phone"] ?? '')) === '') {
+            if (trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? '')) === '' || trim((string) ($row["guardian{$n}_mobile"] ?? '')) === '') {
                 $notes[] = self::secondParentNote($n);
             }
         }

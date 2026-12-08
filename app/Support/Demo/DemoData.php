@@ -76,9 +76,7 @@ class DemoData
                 $guardian = $this->person($g === 1 ? $lastName : $this->faker->randomElement([$lastName, $this->faker->lastName()]), $this->faker->dateTimeBetween('-55 years', '-30 years'), $locale);
                 $email = self::guardianEmail($guardian->first_name, $guardian->last_name, $i, $g, $emailDomain);
                 // The address is the login (0.34); it counts as confirmed with the first login.
-                $guardian->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login', 'information', 'invoices'], 'is_primary' => true]);
-                $guardian->contactPoints()->create(['type' => 'phone', 'value' => $this->faker->phoneNumber(), 'purposes' => ['emergency']]);
-                $guardian->forceFill($address)->save();
+                $guardian->forceFill($address)->fill(['email' => $email, 'mobile' => $this->faker->phoneNumber()])->save();
                 $guardians[] = $guardian;
                 $people++;
             }
@@ -111,7 +109,7 @@ class DemoData
         for ($i = 0; $i < $staff; $i++) {
             $person = $this->person($this->faker->lastName(), $this->faker->dateTimeBetween('-35 years', '-16 years'), $locale);
             $email = Str::lower(Str::ascii($person->first_name.'.'.$person->last_name)).'.team'.$i.'@'.$emailDomain;
-            $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login', 'information'], 'is_primary' => true]);
+            $person->fill(['email' => $email])->save();
             if (isset($types['regular'])) {
                 $person->memberships()->create(['membership_type_id' => $types['regular'], 'starts_on' => now()->subYears($this->faker->numberBetween(0, 6))->startOfYear()]);
             }

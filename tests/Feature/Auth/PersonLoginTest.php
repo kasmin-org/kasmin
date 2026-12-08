@@ -16,7 +16,6 @@ use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
-use App\Support\Api\ApiContext;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Logins;
@@ -115,15 +114,14 @@ class PersonLoginTest extends TestCase
         $this->assertTrue($robin->mayLogIn());
         $this->assertSame('robin@example.org', $robin->loginEmail());
 
-        // An address without the purpose "login" (e.g. only for invoices) is no login.
+        // N3: every e-mail address is the login of its person; without one, nobody logs in.
         $sam = $this->person('Sam');
-        $sam->contactPoints()->create(['type' => 'email', 'value' => 'sam@example.org', 'purposes' => ['invoices']]);
         $this->assertFalse($sam->mayLogIn());
         $this->assertSame('no_address', Logins::refusal($sam));
         Mail::fake();
         $this->post('/login', ['email' => 'sam@example.org'])->assertRedirect('/login/code');
         Mail::assertNotSent(LoginLinkMail::class);
-        $this->assertSame(1, OutgoingMail::query()->where('to_address', 'sam@example.org')->where('status', 'queued')->count()); // P27: only a notice (79B: queued)
+        $this->assertSame(0, OutgoingMail::query()->where('to_address', 'sam@example.org')->count(), 'an unknown address gets nothing');
 
         $mail = $this->loginMail('Robin@Example.org');
         $this->assertNotNull($mail);
@@ -189,19 +187,17 @@ class PersonLoginTest extends TestCase
         $this->person('Robin', 'robin@example.org');
         $sam = $this->person('Sam');
         try {
-            $sam->contactPoints()->create(['type' => 'email', 'value' => 'Robin@Example.org', 'purposes' => ['login', 'information']]);
+            $sam->contactPoints()->create(['type' => 'email', 'value' => 'Robin@Example.org']);
             $this->fail('a second login with the address');
         } catch (ValidationException $e) {
             $this->assertStringContainsString('Another person already logs in with robin@example.org', $e->getMessage());
         }
-        // As information address it is fine (families share addresses).
-        $sam->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['information']]);
-        $this->assertSame(['information'], Logins::purposesFor('robin@example.org', $sam->id, ['information']));
-        $this->assertSame(['information', 'invoices'], Logins::purposesFor('robin@example.org', $sam->id, ['login', 'information', 'invoices']));
+        // N3: also not as a second address for information – every address is the login of its person.
+        $this->assertSame(0, $sam->contactPoints()->count());
         $this->assertSame('Robin', Logins::find('robin@example.org')?->first_name);
-        $point = $sam->contactPoints()->sole();
+        $sam->fill(['email' => 'sam@example.org'])->save();
         $this->expectException(ValidationException::class);
-        $point->forceFill(['purposes' => ['information', 'login']])->save();
+        $sam->fill(['email' => 'robin@example.org'])->save();
     }
 
     public function test_sessions_and_remembered_devices_of_the_versions_before_are_not_a_login(): void
@@ -414,7 +410,7 @@ class PersonLoginTest extends TestCase
         $token = ApiToken::issue($ada, 'sync', ['people:read']);
         $this->withToken($token['plain'])->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.person.id', $ada->public_id)->assertJsonPath('data.person.name', 'Ada Example');
         // Without a login address the token stops (the lock revokes it anyway).
-        $ada->contactPoints()->update(['purposes' => json_encode(['information'])]);
+        $ada->contactPoints()->where('type', 'email')->delete();
         $this->app['auth']->forgetGuards();
         $this->withToken($token['plain'])->getJson('/api/v1/me')->assertUnauthorized();
         $this->assertNull($token['token']->refresh()->revoked_at);
@@ -558,9 +554,11 @@ class PersonLoginTest extends TestCase
         $this->assertSame('Old mailbox taken over', $keep->login_locked_reason);
         $this->assertSame(0, DB::table('sessions')->where('user_id', $double->id)->count());
         $this->assertSame(0, LoginToken::query()->count());
-        // The address moved, but not as a login: a record somebody else made must never become a way into the kept person.
-        $this->assertTrue($keep->contactPoints()->where('value', 'robin.old@example.org')->exists());
+        // N3: the address of the duplicate does not come along by itself (a record somebody else made must never become a way
+        // into the kept person): it is in the notes.
+        $this->assertFalse($keep->contactPoints()->where('value', 'robin.old@example.org')->exists());
         $this->assertNull(Logins::find('robin.old@example.org'));
+        $this->assertStringContainsString('robin.old@example.org', (string) $keep->notes);
         $this->assertSame('robin@example.org', $keep->loginEmail());
         $this->assertFalse($keep->mayLogIn(), 'locked');
     }
@@ -570,17 +568,23 @@ class PersonLoginTest extends TestCase
         $ada = $this->admin();
         $robin = $this->person('Robin', 'robin@example.org');
         Livewire::actingAs($ada)->test(EditPerson::class, ['record' => $robin->getRouteKey()])
-            ->set('data.contactPoints', [])->call('save')->assertHasFormErrors(['contactPoints']);
-        $this->assertSame(1, $robin->contactPoints()->count());
+            ->assertSet('data.email', 'robin@example.org')
+            ->set('data.email', '')->call('save')->assertHasFormErrors(['email']);
+        Livewire::actingAs($ada)->test(EditPerson::class, ['record' => $robin->getRouteKey()])
+            ->set('data.email', 'robin.other@example.org')->call('save')->assertHasFormErrors(['email']);
+        $this->assertSame('robin@example.org', $robin->refresh()->email);
 
         app(LoginLock::class)->lock($robin, $ada, 'Mailbox taken over');
         Livewire::actingAs($ada)->test(EditPerson::class, ['record' => $robin->getRouteKey()])
-            ->set('data.contactPoints', [])->call('save')->assertHasNoFormErrors();
-        $this->assertSame(0, $robin->contactPoints()->count());
-        // Via REST never (the person changes it in the portal; after a lock, an administrator in the admin interface).
+            ->set('data.email', 'robin.new@example.org')->call('save')->assertHasNoFormErrors();
+        $this->assertSame('robin.new@example.org', $robin->refresh()->email);
+        $this->assertNull($robin->contactPoints()->value('verified_at'), 'the new address is not confirmed');
+        // Via REST and MCP the same rule, at the model (the person changes it in the portal).
         $sam = $this->person('Sam', 'sam@example.org');
         $token = ApiToken::issue($ada, 'p', ['people:read', 'people:write'])['plain'];
-        $this->withToken($token)->deleteJson("/api/v1/people/{$sam->public_id}/contact-points/{$sam->contactPoints()->value('id')}")->assertUnprocessable();
+        $this->withToken($token)->patchJson("/api/v1/people/{$sam->public_id}", ['email' => null])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->withToken($token)->patchJson("/api/v1/people/{$sam->public_id}", ['email' => 'sam.other@example.org'])->assertUnprocessable();
+        $this->assertSame('sam@example.org', $sam->refresh()->email);
     }
 
     public function test_the_session_is_renewed_at_the_login_and_administrators_need_their_second_factor(): void
@@ -610,36 +614,33 @@ class PersonLoginTest extends TestCase
         $bea = $this->admin('Bea');
         $robin = $this->person('Robin', 'robin@example.org');
         $token = ApiToken::issue($ada, 'people', ['people:read', 'people:write'])['plain'];
-        $this->withToken($token)->postJson("/api/v1/people/{$bea->public_id}/contact-points", ['type' => 'email', 'value' => 'attacker@example.org', 'purposes' => ['login'], 'is_primary' => true])->assertForbidden();
+        $bea->contactPoints()->update(['verified_at' => null]); // not confirmed yet: only the rule for tokens stands in the way
+        $this->withToken($token)->patchJson("/api/v1/people/{$bea->public_id}", ['email' => 'attacker@example.org'])->assertForbidden();
         $this->assertNull(Logins::find('attacker@example.org'));
-        $this->withToken($token)->postJson("/api/v1/people/{$bea->public_id}/contact-points", ['type' => 'email', 'value' => 'bea.info@example.org', 'purposes' => ['information']])->assertCreated();
-        // For people without a role for the admin interface a token may.
-        $this->withToken($token)->postJson("/api/v1/people/{$robin->public_id}/contact-points", ['type' => 'email', 'value' => 'robin.new@example.org', 'purposes' => ['login']])->assertCreated();
-        $this->assertTrue(in_array('login', ContactPoint::query()->where('value', 'robin.new@example.org')->sole()->purposes ?? [], true));
-        $this->assertNull(Logins::find('robin.new@example.org'), 'Robin has a confirmed address: a further one counts once Robin confirmed it');
+        $this->assertSame('bea@example.org', $bea->refresh()->email);
+        // For people without a role for the admin interface a token may (an address that is not confirmed yet).
+        $nia = $this->person('Nia');
+        $this->withToken($token)->patchJson("/api/v1/people/{$nia->public_id}", ['email' => 'nia@example.org', 'mobile' => '+43 1 234'])->assertOk();
+        $this->assertSame(['nia@example.org', '+43 1 234'], [$nia->refresh()->email, $nia->mobile]);
+        $this->assertSame($nia->id, Logins::find('nia@example.org')?->id);
+        // A confirmed address the token does not replace: Robin changes it in the portal.
+        $this->withToken($token)->patchJson("/api/v1/people/{$robin->public_id}", ['email' => 'robin.new@example.org'])->assertUnprocessable();
+        $this->assertNull(Logins::find('robin.new@example.org'));
         // 0.34.1: neither for somebody whose role for the admin interface – directly or through a group – begins later.
-        $soon = $this->person('Sol', 'sol@example.org');
+        $soon = $this->person('Sol', 'sol@example.org', confirmed: false);
         $soon->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id'), 'starts_on' => now()->addMonth()->toDateString()]);
-        $later = $this->person('Lee', 'lee@example.org');
+        $later = $this->person('Lee');
         $team = Group::query()->create(['name' => 'Board 2028', 'kind' => 'manual']);
         GroupRoleAssignment::query()->create(['group_id' => $team->id, 'role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         DB::table('group_memberships')->insert(['group_id' => $team->id, 'person_id' => $later->id, 'starts_on' => now()->addMonth()->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
         foreach ([$soon, $later] as $future) {
             $this->assertFalse(Permissions::administrative($future), 'not today');
-            $this->withToken($token)->postJson("/api/v1/people/{$future->public_id}/contact-points", ['type' => 'email', 'value' => 'attacker.'.$future->first_name.'@example.org', 'purposes' => ['login']])->assertForbidden();
+            $this->withToken($token)->patchJson("/api/v1/people/{$future->public_id}", ['email' => 'attacker.'.$future->first_name.'@example.org'])->assertForbidden();
         }
-        // An import through the API gives such an address without "login".
-
-        ApiContext::set(ApiToken::query()->firstOrFail());
-        $this->assertSame(['information'], Logins::purposesFor('other@example.org', $bea->id, ['login', 'information']));
-        $this->assertSame(['login', 'information'], Logins::purposesFor('other@example.org', $robin->id, ['login', 'information']));
-        ApiContext::set(null);
         // In the admin interface an administrator may.
         $this->actingAs($ada);
-        $bea->contactPoints()->create(['type' => 'email', 'value' => 'bea.second@example.org', 'purposes' => ['login']]);
-        $this->assertTrue(in_array('login', ContactPoint::query()->where('value', 'bea.second@example.org')->sole()->purposes ?? [], true));
-        // The address confirmed first stays the one for mails about the login.
-        $this->assertSame('bea@example.org', $bea->refresh()->loginEmail());
+        $later->fill(['email' => 'lee@example.org'])->save();
+        $this->assertSame($later->id, Logins::find('lee@example.org')?->id);
     }
 
     public function test_a_session_from_before_the_lock_stays_ended_after_the_lock_is_lifted(): void
@@ -673,14 +674,14 @@ class PersonLoginTest extends TestCase
         $ada = $this->admin();
 
         // A link sent to an address ends when the address is removed or changed.
-        $sam = $this->person('Sam', 'sam@example.org');
-        $sam->contactPoints()->create(['type' => 'email', 'value' => 'sam.old@example.org', 'purposes' => ['login']]);
+        $sam = $this->person('Sam', 'sam.old@example.org', confirmed: false);
         $old = app(LoginLinks::class)->issue($sam, sentTo: 'sam.old@example.org');
-        $other = app(LoginLinks::class)->issue($sam, sentTo: 'sam@example.org');
         $this->actingAs($ada);
-        $sam->contactPoints()->where('value', 'sam.old@example.org')->firstOrFail()->delete();
+        $sam->fill(['email' => 'sam@example.org'])->save();
         $this->assertNull($old['model']->fresh());
-        $this->assertNotNull($other['model']->fresh());
+        $other = app(LoginLinks::class)->issue($sam, sentTo: 'sam@example.org');
+        $sam->fill(['email' => null])->save();
+        $this->assertNull($other['model']->fresh());
     }
 
     public function test_the_reason_of_a_lock_stays_with_administrators_and_the_person(): void
@@ -701,32 +702,34 @@ class PersonLoginTest extends TestCase
         $this->assertStringNotContainsString('Secret reason', $answer, 'not to AI assistants');
     }
 
-    public function test_a_further_login_address_from_somebody_else_opens_no_confirmed_login(): void
+    public function test_somebody_else_never_replaces_a_confirmed_login_address(): void
     {
         $ada = $this->admin();
         $board = $this->role($this->person('Bo', 'bo@example.org'), 'board'); // people (edit), not an administrator
         $robin = $this->person('Robin', 'robin@example.org'); // a legal guardian who logged in before: address confirmed
-        // Somebody who may edit people gives Robin a second login address of their own (admin interface, API or import) …
+        // Somebody who may edit people tries to give Robin an address of their own (admin interface, API or import) …
         $this->actingAs($board);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'bo.private@example.org', 'purposes' => ['login', 'information']]);
+        try {
+            $robin->fill(['email' => 'bo.private@example.org'])->save();
+            $this->fail('a confirmed address replaced by somebody else');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('email', $e->errors());
+        }
         Auth::logout();
         $token = ApiToken::issue($ada, 'people', ['people:read', 'people:write'])['plain'];
-        $this->withToken($token)->postJson("/api/v1/people/{$robin->public_id}/contact-points", ['type' => 'email', 'value' => 'ai.inbox@example.org', 'purposes' => ['login']])->assertCreated();
+        $this->withToken($token)->patchJson("/api/v1/people/{$robin->public_id}", ['email' => 'ai.inbox@example.org'])->assertUnprocessable();
         $this->freshRequest();
-        // … but it opens no login as Robin: no mail, no code.
+        // … it opens no login as Robin: no mail, no code.
         foreach (['bo.private@example.org', 'ai.inbox@example.org'] as $address) {
             $this->assertNull(Logins::find($address), $address);
             Mail::fake();
             $this->post('/login', ['email' => $address])->assertRedirect('/login/code');
             Mail::assertNotSent(LoginLinkMail::class);
-            $this->assertSame(1, OutgoingMail::query()->where('to_address', $address)->count()); // P27: a notice only (79B: queued)
         }
         $this->assertSame('robin@example.org', $robin->refresh()->loginEmail());
+        $this->assertSame(['robin@example.org'], Logins::confirmedAddresses($robin));
         $this->assertTrue($robin->mayLogIn());
-        // Once the person confirmed it (portal: change of the address), it is a login address like the first one.
-        $robin->contactPoints()->where('value', 'bo.private@example.org')->firstOrFail()->forceFill(['verified_at' => now()])->save();
-        $this->assertTrue(Logins::find('bo.private@example.org')?->is($robin));
-        // A person without a confirmed address still logs in with an address the administration entered (the first login confirms it).
+        // A person without a confirmed address logs in with an address the administration entered (the first login confirms it).
         $kim = $this->person('Kim', 'kim@example.org', confirmed: false);
         $this->assertTrue(Logins::find('kim@example.org')?->is($kim));
     }
@@ -777,36 +780,24 @@ class PersonLoginTest extends TestCase
         $this->assertNull(app(LoginLinks::class)->consume($second), 'the second request gets no login');
     }
 
-    public function test_a_public_form_never_confirms_a_login_address_somebody_else_gave_a_person(): void
+    public function test_a_public_form_with_the_name_of_a_person_and_another_address_opens_no_login_as_that_person(): void
     {
-        $board = $this->role($this->person('Bo', 'bo@example.org'), 'board');
         $robin = $this->person('Robin', 'robin@example.org');
-        $this->actingAs($board);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'bo.private@example.org', 'purposes' => ['login']]);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'bo.other@example.org', 'purposes' => ['information']]);
-        Auth::logout();
         // Bo fills in a public form (or accepts an invitation) with Robin's name and the own mailbox and opens the link.
-        foreach (['bo.private@example.org', 'bo.other@example.org'] as $address) {
-            $this->assertTrue(app(PublicForms::class)->person(['email' => $address, 'first_name' => 'Robin', 'last_name' => 'Example'])->is($robin));
-        }
-        $this->assertNull($robin->contactPoints()->where('value', 'bo.private@example.org')->value('verified_at'), 'not confirmed as a login');
-        $this->assertNull(Logins::find('bo.private@example.org'));
-        // An address confirmed for information that becomes a login address later counts as a login only once confirmed again.
-        $this->assertNotNull($robin->contactPoints()->where('value', 'bo.other@example.org')->value('verified_at'));
-        $this->actingAs($board);
-        $robin->contactPoints()->where('value', 'bo.other@example.org')->firstOrFail()->update(['purposes' => ['information', 'login']]);
-        Auth::logout();
-        $this->assertNull($robin->contactPoints()->where('value', 'bo.other@example.org')->value('verified_at'));
-        $this->assertNull(Logins::find('bo.other@example.org'));
-        $this->assertSame(['robin@example.org'], Logins::confirmedAddresses($robin));
+        $other = app(PublicForms::class)->person(['email' => 'bo.private@example.org', 'first_name' => 'Robin', 'last_name' => 'Example']);
+        $this->assertFalse($other->is($robin), 'a new person, at most a duplicate for the administration');
+        $this->assertSame(['robin@example.org'], Logins::confirmedAddresses($robin->refresh()));
+        $this->assertTrue(Logins::find('bo.private@example.org')?->is($other));
+        // With Robin's own address it is Robin, and the address stays the confirmed one.
+        $this->assertTrue(app(PublicForms::class)->person(['email' => 'robin@example.org', 'first_name' => 'Robin', 'last_name' => 'Example'])->is($robin));
+        $this->assertSame('robin@example.org', $robin->refresh()->email);
     }
 
     public function test_a_link_in_a_mail_opens_the_portal_only_from_a_login_address(): void
     {
         $robin = $this->person('Robin', 'robin@example.org');
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'accounting@example.org', 'purposes' => ['invoices']]);
         $link = fn (string $to) => MailLinks::resolve(app(Composer::class)->queueRaw($to, 'Robin', 'Invoice', '<p><a href="'.MailLinks::placeholder().'">Portal</a></p>', 'en', 'invoice', $robin->id))['html'];
         $this->assertStringContainsString('/login/link/', $link('robin@example.org'));
-        $this->assertStringNotContainsString('/login/link/', $link('accounting@example.org'), 'an address only for invoices opens no portal');
+        $this->assertStringNotContainsString('/login/link/', $link('accounting@example.org'), 'another address (e.g. the accounting of a company) opens no portal');
     }
 }

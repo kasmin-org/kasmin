@@ -50,7 +50,7 @@ class GroupRolesTest extends TestCase
     private function login(?string $role, string $name): Person
     {
         $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Tester', 'birth_date' => '1985-01-01']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
         $user = self::loginAddress($person->id, strtolower($name).'@example.org');
         if ($role !== null) {
             $person->roleAssignments()->create(['role_id' => $this->role($role)->id]);
@@ -72,7 +72,7 @@ class GroupRolesTest extends TestCase
     private function person(string $name): Person
     {
         $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Member', 'birth_date' => '1995-01-01']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'.member@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'.member@example.org']);
 
         return $person;
     }

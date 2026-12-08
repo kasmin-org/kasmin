@@ -30,11 +30,17 @@ class PersonInfolist
                     ->state(fn (Person $record) => Guardianships::guardianOf($record)?->fullName())->placeholder('–'),
                 TextEntry::make('address')->label(__('admin.person.address'))->state(fn (Person $record) => $record->addressLines() ?: null)->placeholder('–')
                     ->formatStateUsing(fn (?string $state) => nl2br(e((string) $state)))->html(),
-                TextEntry::make('contactPoints.value')->label(__('admin.person.section_contacts'))->listWithLineBreaks()->placeholder('–'),
+            ]),
+            // N3: one e-mail address and one mobile number, over the full width, one below the other on a phone.
+            Section::make(__('admin.person.section_contacts'))->columnSpanFull()->columns(['default' => 1, 'md' => 3])->schema([
+                TextEntry::make('email')->label(__('admin.person.email'))->placeholder('–')->copyable(),
+                TextEntry::make('mobile')->label(__('admin.person.mobile'))->placeholder('–')->copyable(),
                 // Letters instead of mails (V10); a hint where neither an e-mail address nor "by post" reaches the person.
                 TextEntry::make('postal')->label(__('letters.postal_mail'))->badge()
                     ->state(fn (Person $record) => $record->postal_mail ? __('letters.by_post') : ($record->suggestsPostalMail() ? __('letters.unreachable') : null))
                     ->color(fn (Person $record) => $record->postal_mail ? 'info' : 'warning')->placeholder('–'),
+                TextEntry::make('notes')->label(__('admin.person.notes'))->columnSpanFull()->visible(fn (Person $record) => filled($record->notes))
+                    ->formatStateUsing(fn (?string $state) => nl2br(e((string) $state)))->html(),
             ]),
             Section::make(__('admin.overview.title'))->collapsible()->schema([ViewEntry::make('overview')->hiddenLabel()->view('filament.person-overview')]),
         ];

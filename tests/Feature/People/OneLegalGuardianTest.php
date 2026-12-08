@@ -47,7 +47,7 @@ class OneLegalGuardianTest extends TestCase
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => $born, 'locale' => 'en']);
         if ($email !== null) {
-            $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login'], 'is_primary' => true]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => $email]);
             self::loginAddress($person->id, $email);
         }
 
@@ -211,7 +211,7 @@ class OneLegalGuardianTest extends TestCase
     public function test_the_second_parent_is_an_emergency_contact_of_the_child(): void
     {
         $alex = $this->person('Alex', '1985-01-01', 'alex@example.org');
-        $alex->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1', 'is_primary' => true]);
+        $alex->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1']);
         [$kim, $sam] = [$this->person('Kim', '2015-01-01'), $this->person('Sam', '2016-01-01')];
         $stranger = $this->person('Stranger', '2015-01-01');
         $this->link($kim, $alex);
@@ -360,7 +360,7 @@ class OneLegalGuardianTest extends TestCase
         $add = function (int $n) use ($event): void {
             for ($i = 0; $i < $n; $i++) {
                 $guardian = $this->person('G'.$i.uniqid(), '1985-01-01', uniqid().'@example.org');
-                $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 '.$i, 'is_primary' => true]);
+                $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 '.$i]);
                 $child = $this->person('C'.$i.uniqid(), '2016-01-01');
                 $this->link($child, $guardian);
                 $child->emergencyContacts()->create(['name' => 'Other '.$i, 'relation' => 'legal guardian', 'phone' => '+43 2 '.$i, 'sort' => 0]);

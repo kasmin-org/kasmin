@@ -18,10 +18,15 @@ class MailTextsTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** The same person each time: an address belongs to one person (N3). */
     private function guardian(): Person
     {
+        $known = Person::query()->where('first_name', 'Kim')->where('last_name', 'Ash')->first();
+        if ($known !== null) {
+            return $known;
+        }
         $person = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'de']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
 
         return $person;
     }

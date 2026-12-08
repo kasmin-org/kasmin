@@ -592,7 +592,7 @@ class EventLists
 
     private function points(Person $person, string $type): string
     {
-        return $person->contactPoints->where('type', $type)->sortByDesc('is_primary')->pluck('value')->implode(', ') ?: '–';
+        return $person->contactPoints->firstWhere('type', $type)->value ?? '–';
     }
 
     private function date(?Carbon $date): string

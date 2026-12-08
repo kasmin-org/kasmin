@@ -7,6 +7,7 @@ use App\Mail\ConfirmAddressMail;
 use App\Models\ContactPoint;
 use App\Models\EmailChange;
 use App\Models\Person;
+use App\Support\Accounting\FourEyes;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
 use App\Support\Mail\MailLinks;
@@ -15,14 +16,15 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
- * People change their own e-mail addresses (F03). A new address counts after it was confirmed, the old one is always told.
+ * People change their own e-mail address (F03; N3: the one address of the person). The new address counts after it was
+ * confirmed; the old one is always told.
  */
 class Addresses
 {
     public const HOURS = 24;
 
     /** The answer is always the same: whether another person logs in with the address is not revealed. */
-    public function request(Person $person, string $email, ?ContactPoint $replaces): void
+    public function request(Person $person, string $email): void
     {
         $email = Str::lower(trim($email));
         EmailChange::query()->where('person_id', $person->id)->delete();
@@ -30,9 +32,10 @@ class Addresses
             return;
         }
         $token = Str::random(48);
-        EmailChange::query()->create(['person_id' => $person->id, 'contact_point_id' => $replaces?->id, 'token_hash' => hash('sha256', $token), 'email' => $email, 'expires_at' => now()->addHours(self::HOURS)]);
+        $current = $person->contactPoints()->where('type', 'email')->first();
+        EmailChange::query()->create(['person_id' => $person->id, 'contact_point_id' => $current?->id, 'token_hash' => hash('sha256', $token), 'email' => $email, 'expires_at' => now()->addHours(self::HOURS)]);
         Audit::record('address.change_requested', $person);
-        Mail::to($email)->locale($person->locale)->send(new ConfirmAddressMail($person->fullName(), MailLinks::route('address.confirm', $token), $replaces?->value, $email));
+        Mail::to($email)->locale($person->locale)->send(new ConfirmAddressMail($person->fullName(), MailLinks::route('address.confirm', $token), $current?->value, $email));
     }
 
     public function find(string $token): ?EmailChange
@@ -40,6 +43,11 @@ class Addresses
         return EmailChange::query()->where('token_hash', hash('sha256', $token))->where('expires_at', '>', now())->with('person')->first();
     }
 
+    /**
+     * The link of the mail proves the new address: it replaces the one address of the person. Whoever opens the link may be
+     * logged in as somebody else (or nobody), so the checks of the model for the administration do not apply here; the
+     * address is checked for another person once more.
+     */
     public function confirm(EmailChange $change): void
     {
         $person = $change->person;
@@ -48,29 +56,23 @@ class Addresses
 
             return;
         }
-        $old = $person->contactPoints()->where('type', 'email')->pluck('value')->all();
-        DB::transaction(function () use ($change, $person) {
-            $point = $change->contact_point_id !== null ? $person->contactPoints()->where('type', 'email')->find($change->contact_point_id) : null;
-            $before = $point?->value;
-            $purposes = ['login', 'information', 'invoices'];
-            $existing = $person->contactPoints()->where('type', 'email')->where('value', $change->email)->first();
-            if ($existing !== null) {
-                $existing->update(['verified_at' => now()]);
-            } elseif ($point !== null) {
-                $point->update(['value' => $change->email, 'verified_at' => now()]);
+        $old = $person->contactPoints()->where('type', 'email')->value('value');
+        DB::transaction(function () use ($change, $person, $old) {
+            $point = $person->contactPoints()->where('type', 'email')->lockForUpdate()->first();
+            if ($point === null) {
+                ContactPoint::withoutEvents(fn () => $person->contactPoints()->create(['type' => 'email', 'value' => $change->email, 'verified_at' => now()]));
             } else {
-                $person->contactPoints()->create(['type' => 'email', 'value' => $change->email, 'purposes' => $purposes, 'is_primary' => $person->primaryEmail() === null, 'verified_at' => now()]);
+                ContactPoint::query()->whereKey($point->id)->update(['value' => $change->email, 'verified_at' => now(), 'bounced_at' => null, 'bounce_reason' => null, 'updated_at' => now()]);
             }
-            if ($before !== null && $before !== $change->email && in_array('login', $point->purposes ?? [], true)) {
+            if (is_string($old) && $old !== $change->email) {
                 $person->loginTokens()->delete(); // links sent to the old login address end
             }
             EmailChange::query()->where('person_id', $person->id)->delete();
-            Audit::record('address.changed', $person, null, null, 'person', $person->id);
+            Audit::record('address.changed', $person, is_string($old) && $old !== $change->email ? ['email' => ['old' => $old, 'new' => $change->email]] : null, null, 'person', $person->id);
         });
-        foreach (array_unique($old) as $address) {
-            if ($address !== $change->email) {
-                Mail::to($address)->locale($person->locale)->send(new AddressChangedMail($person->fullName()));
-            }
+        FourEyes::checkAfterCommit();
+        if (is_string($old) && $old !== $change->email) {
+            Mail::to($old)->locale($person->locale)->send(new AddressChangedMail($person->fullName()));
         }
     }
 

@@ -60,7 +60,7 @@ class GuardiansAndDuplicatesTest extends TestCase
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => $born, 'locale' => 'en']);
         if ($mail !== null) {
-            $person->contactPoints()->create(['type' => 'email', 'value' => $mail, 'is_primary' => true]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => $mail]);
         }
 
         return $person;
@@ -85,7 +85,7 @@ class GuardiansAndDuplicatesTest extends TestCase
 
     public function test_own_registrations_are_private_and_paid_by_the_person(): void
     {
-        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
+        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
         $p = app(Registrations::class)->register($this->event, $this->child, 'guest', $this->child);
         $this->assertSame(['kim@example.org'], OutgoingMail::query()->where('kind', 'transactional')->pluck('to_address')->all());
         foreach ([route('portal'), route('portal.child', $this->child->public_id)] as $url) {
@@ -105,7 +105,7 @@ class GuardiansAndDuplicatesTest extends TestCase
     public function test_guardianship_ends_at_the_legal_age(): void
     {
         $this->child->update(['birth_date' => '2009-03-02']);
-        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
+        $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
         $this->assertSame(0, app(Guardians::class)->endAtAge());
         $this->travelTo(Carbon::parse('2027-03-02 04:00'));
         $this->assertSame(1, app(Guardians::class)->endAtAge());
@@ -121,7 +121,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $same = $this->person('Kim', 'Ash', '2012-06-01', null);
         $sound = $this->person('Alexx', 'Asch', '1985-01-01', null);
         $this->person('Kim', 'Ash', '1970-01-01', null); // other date of birth
-        $this->person('Robin', 'Ash', '2015-01-01', 'alex@example.org'); // the e-mail address of the legal guardian
+        $this->person('Robin', 'Ash', '2015-01-01', null); // a sibling
         $pairs = collect(app(Duplicates::class)->all())->map(fn (array $p) => [$p['first']->id, $p['second']->id, $p['reason']])->all();
         $this->assertContains([$this->child->id, $same->id, 'name_birth'], $pairs);
         foreach ($pairs as [$first, $second]) {
@@ -134,7 +134,7 @@ class GuardiansAndDuplicatesTest extends TestCase
     public function test_merging_keeps_everything(): void
     {
         $double = $this->person('Kim', 'Asch', '2012-06-02', 'kim@example.org');
-        $double->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1', 'is_primary' => true]);
+        $double->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1']);
         app(Guardianships::class)->add($double, $this->guardian, 'test'); // the same guardianship exists for the kept person
         $double->emergencyContacts()->create(['name' => 'Jo Grand', 'relation' => 'grandparent', 'phone' => '+43 1 99', 'sort' => 0]);
         $participation = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $double->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
@@ -151,9 +151,13 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->assertSame($this->child->id, $invoice->fresh()?->payer_id);
         $this->assertSame($this->child->id, $invoice->lines()->sole()->person_id);
         $this->assertNull($login->fresh(), 'the duplicate is gone');
-        $this->assertTrue($this->child->contactPoints()->where('value', 'kim@example.org')->exists(), 'its address moved to the kept person');
-        $this->assertFalse(self::canLogIn('kim@example.org'), 'but not as a login: it is given again where the person logs in with it');
-        $this->assertSame(2, $this->child->contactPoints()->count());
+        // N3: the address of the duplicate does not come along unless chosen (it would be a way into the kept person's login):
+        // it is in the notes. The mobile number comes along, as the kept person had none.
+        $this->assertFalse($this->child->contactPoints()->where('value', 'kim@example.org')->exists());
+        $this->assertFalse(self::canLogIn('kim@example.org'));
+        $this->assertSame('+43 1 1', $this->child->mobile);
+        $this->assertStringContainsString('kim@example.org', (string) $this->child->notes);
+        $this->assertStringNotContainsString('+43 1 1', (string) $this->child->notes);
         $this->assertSame(1, $this->child->guardians()->count());
         $this->assertSame($this->guardian->id, Guardianships::guardianOf($this->child->refresh())?->id);
         $this->assertSame(['Jo Grand'], $this->child->emergencyContacts()->pluck('name')->all());

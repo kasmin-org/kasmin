@@ -43,7 +43,7 @@ class ExpenseClaimsAdminTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->treasurer = $this->user('treasurer', 'Toni');
         $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en', 'birth_date' => '1990-01-01']);
-        $this->kim->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
+        $this->kim->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
     }
 
     private function user(string $role, string $name): Person

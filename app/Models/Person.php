@@ -10,6 +10,7 @@ use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
 use App\Support\LocalTime;
+use App\Support\People\ContactDetails;
 use App\Support\People\Guardianships;
 use Database\Factories\PersonFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -19,6 +20,7 @@ use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -54,6 +56,9 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $early_login_allowed_by_id
  * @property Carbon|null $logins_valid_from sessions that began before (a lock) are no longer logged in (PersonGuard)
  * @property bool $postal_mail letters instead of mails: what Kasmin would mail goes to the print queue (V10)
+ * @property string|null $notes notes of the administration (N3: also what the update to one address and number removed)
+ * @property string|null $email the one e-mail address (N3): login, information, invoices; stored as a ContactPoint
+ * @property string|null $mobile the one mobile number (N3); stored as a ContactPoint of the type "phone"
  */
 class Person extends BaseModel implements AuthenticatableContract, AuthorizableContract, FilamentUser, HasName
 {
@@ -93,6 +98,61 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
         // Who may log in can change who approves expense claims (R34).
         static::updated(fn (Person $person) => $person->wasChanged(['login_locked_at', 'anonymised_at']) ? FourEyes::checkAfterCommit() : null);
         static::deleted(fn () => FourEyes::checkAfterCommit());
+        // N3: the e-mail address and the mobile number given with fill() / create() are written once the person is saved.
+        static::saved(fn (Person $person) => $person->savePendingContacts());
+    }
+
+    /** @var array<string, string|null> e-mail address and mobile number set but not saved yet (by field: email, mobile) */
+    private array $pendingContacts = [];
+
+    /**
+     * The one e-mail address (N3). Read from the loaded contact points or the database; set like a column, saved with the
+     * person (App\Support\People\ContactDetails checks it: one person per address, confirmed addresses, tokens).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->contactValue('email'), set: fn (mixed $value) => $this->pendContact('email', $value));
+    }
+
+    /** @return Attribute<string|null, string|null> */
+    protected function mobile(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->contactValue('mobile'), set: fn (mixed $value) => $this->pendContact('mobile', $value));
+    }
+
+    private function contactValue(string $field): ?string
+    {
+        if (array_key_exists($field, $this->pendingContacts)) {
+            return $this->pendingContacts[$field];
+        }
+        if (! $this->exists) {
+            return null;
+        }
+        $type = ContactDetails::TYPES[$field];
+        $value = $this->relationLoaded('contactPoints')
+            ? $this->contactPoints->firstWhere('type', $type)?->value
+            : $this->contactPoints()->where('type', $type)->value('value');
+
+        return is_string($value) ? $value : null;
+    }
+
+    /** @return array<string, mixed> nothing for the table: the value is kept until the person is saved */
+    private function pendContact(string $field, mixed $value): array
+    {
+        $this->pendingContacts[$field] = is_scalar($value) && trim((string) $value) !== '' ? trim((string) $value) : null;
+
+        return [];
+    }
+
+    private function savePendingContacts(): void
+    {
+        $pending = $this->pendingContacts;
+        $this->pendingContacts = [];
+        foreach ($pending as $field => $value) {
+            ContactDetails::set($this, $field, $value);
+        }
     }
 
     protected function casts(): array
@@ -329,11 +389,10 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
         return $keys;
     }
 
+    /** The e-mail address (N3: there is one; the name stays for the many callers). */
     public function primaryEmail(): ?string
     {
-        $email = $this->contactPoints()->where('type', 'email')->orderByDesc('is_primary')->value('value');
-
-        return is_string($email) ? $email : null;
+        return $this->email;
     }
 
     /**

@@ -42,8 +42,8 @@ class CampOf400PeopleTest extends WebhosterTestCase
             'street' => 'Main street '.$n, 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT']);
         DB::transaction(function () use ($guardians) {
             foreach ($guardians as $n => $id) {
-                DB::table('contact_points')->insert(['person_id' => $id, 'type' => 'email', 'value' => 'guardian'.$n.'@example.org', 'purposes' => '["login","information","invoices"]', 'is_primary' => true, 'verified_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
-                DB::table('contact_points')->insert(['person_id' => $id, 'type' => 'phone', 'value' => '+43 660 '.(1000000 + $n), 'purposes' => '["emergency"]', 'is_primary' => true, 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('contact_points')->insert(['person_id' => $id, 'type' => 'email', 'value' => 'guardian'.$n.'@example.org', 'verified_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('contact_points')->insert(['person_id' => $id, 'type' => 'phone', 'value' => '+43 660 '.(1000000 + $n), 'created_at' => now(), 'updated_at' => now()]);
             }
         });
         // The children: families with one or two of them.

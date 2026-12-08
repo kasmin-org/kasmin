@@ -58,7 +58,7 @@ class JoiningFeesTest extends TestCase
     private function member(string $first, string $startsOn): Membership
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1980-01-01', 'locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
         return Memberships::add($person, $this->type->fresh() ?? $this->type, $startsOn);
     }

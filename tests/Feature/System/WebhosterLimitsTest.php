@@ -175,7 +175,7 @@ class WebhosterLimitsTest extends TestCase
     {
         foreach (range(1, 3) as $i) {
             $person = Person::factory()->create(['first_name' => 'M'.$i, 'last_name' => 'Example']);
-            $person->contactPoints()->create(['type' => 'email', 'value' => 'm'.$i.'@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => 'm'.$i.'@example.org']);
             app(Composer::class)->queue('application_welcome', $person);
         }
         $this->assertSame(3, OutgoingMail::query()->where('status', 'queued')->count());

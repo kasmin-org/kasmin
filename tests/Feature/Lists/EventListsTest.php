@@ -49,7 +49,7 @@ class EventListsTest extends TestCase
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40]);
         $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en', 'birth_date' => '1980-01-01']);
-        $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 234', 'is_primary' => true]);
+        $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 234']);
         $this->ann = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2015-08-03']);
         $this->ben = Person::factory()->create(['first_name' => 'Ben', 'last_name' => 'Ash', 'birth_date' => '2016-01-01']);
         foreach ([$this->ann, $this->ben] as $child) {

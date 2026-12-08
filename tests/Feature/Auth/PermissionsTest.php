@@ -49,7 +49,7 @@ class PermissionsTest extends TestCase
     {
         auth()->forgetUser(); // roles are assigned by the system here
         $person = Person::factory()->create(['locale' => 'en', 'first_name' => 'Role', 'last_name' => ucfirst($role), 'birth_date' => '1980-01-01']); // an adult: may log in
-        $person->contactPoints()->create(['type' => 'email', 'value' => $mail ?? $role.'@example.org', 'purposes' => ['login'], 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $mail ?? $role.'@example.org']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return Person::query()->find($person->id) ?? self::loginAddress($person->id, $mail ?? $role.'@example.org');
@@ -89,7 +89,7 @@ class PermissionsTest extends TestCase
         $admin = $this->user('administrator');
         $board = $this->user('board');
         $this->actingAs($board);
-        foreach ([fn () => $admin->contactPoints()->create(['type' => 'email', 'value' => 'attacker@example.org', 'purposes' => ['login']]),
+        foreach ([fn () => $admin->contactPoints()->create(['type' => 'email', 'value' => 'attacker@example.org']),
             fn () => $admin->contactPoints()->firstOrFail()->update(['value' => 'attacker@example.org']),
             fn () => $admin->contactPoints()->firstOrFail()->delete(),
             fn () => $admin->contactPoints()->create(['type' => 'phone', 'value' => '1'])->update(['type' => 'email', 'value' => 'attacker@example.org']),
@@ -103,7 +103,7 @@ class PermissionsTest extends TestCase
             }
         }
         $double = Person::factory()->create(['first_name' => 'Role', 'last_name' => 'Administrator']);
-        $double->contactPoints()->create(['type' => 'email', 'value' => 'attacker@example.org', 'purposes' => ['login']]);
+        $double->contactPoints()->create(['type' => 'email', 'value' => 'attacker@example.org']);
         try {
             app(Duplicates::class)->merge($admin, $double);
             $this->fail('merged');
@@ -123,7 +123,7 @@ class PermissionsTest extends TestCase
     {
         $admin = $this->user('administrator');
         $person = Person::factory()->create(['locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'Treasurer.New@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'Treasurer.New@example.org']);
         $this->actingAs($this->user('board'));
         $this->assertFalse(RolesRelationManager::canViewForRecord($person, EditPerson::class));
         try {

@@ -17,6 +17,6 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $person = Person::factory()->create(['first_name' => 'Test', 'last_name' => 'Person']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'test@example.com', 'purposes' => ['login', 'information'], 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'test@example.com']);
     }
 }

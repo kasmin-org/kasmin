@@ -54,7 +54,7 @@ class DashboardTest extends TestCase
 
         $a = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Ash', 'birth_date' => '2015-04-01']);
         Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Ash', 'birth_date' => '2015-04-01']);
-        $a->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true])->forceFill(['bounced_at' => now()])->save();
+        $a->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org'])->forceFill(['bounced_at' => now()])->save();
 
         $todos = app(DashboardData::class)->todos();
         $this->assertSame([1, 1], [$todos['duplicates'], $todos['bad_addresses']]);

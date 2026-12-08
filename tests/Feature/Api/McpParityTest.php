@@ -375,7 +375,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(90, $new);
-        $this->assertCount(290, $names); // N1: propose_left_out_again; package 20: three of the templates of invoices and letters; package 19: four of the groups of the chart, two of the opening balance sheet; 88B: reinstate_event; package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group; package 05: eight of the files
+        $this->assertCount(287, $names); // N3: list_contact_points, add_contact_point and remove_contact_point gone (update_person); N1: propose_left_out_again; package 20: three of the templates of invoices and letters; package 19: four of the groups of the chart, two of the opening balance sheet; 88B: reinstate_event; package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group; package 05: eight of the files
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -449,7 +449,7 @@ class McpParityTest extends TestCase
 
         // The legal guardian (P38): exactly one per child, who pays; only the administration changes it.
         $kim = $this->person('Kim', 'Birch', 45);
-        $kim->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 02', 'is_primary' => true]);
+        $kim->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 02']);
         $this->assertSame($robin->public_id, $this->tool($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $robin->public_id])['data']['id'] ?? null);
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $kim->public_id], 'exactly one legal guardian'));
         $this->assertSame(['id' => $robin->public_id, 'name' => 'Robin Birch'], $this->tool($token, 'get_person', ['id' => $ann->public_id])['data']['legal_guardian'] ?? null);
@@ -525,7 +525,7 @@ class McpParityTest extends TestCase
     public function test_roles_need_the_approval_permission_and_never_give_the_administrator(): void
     {
         $robin = $this->person('Robin', 'Birch', 40);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $reader = $this->token(['people:read']);
         $treasurer = Role::query()->where('key', 'treasurer')->firstOrFail();
         $this->assertContains($treasurer->label(), array_column($this->tool($reader, 'list_roles')['data'] ?? [], 'name', 'id'));
@@ -682,7 +682,7 @@ class McpParityTest extends TestCase
     {
         $token = $this->token(['finance:read', 'finance:write', 'approvals:decide']); // PA2: marking a refund as done
         $alex = $this->person('Alex', 'Ash', 40);
-        $alex->contactPoints()->create(['type' => 'email', 'value' => 'alex.ash@example.org', 'is_primary' => true]);
+        $alex->contactPoints()->create(['type' => 'email', 'value' => 'alex.ash@example.org']);
         $invoice = fn (): Invoice => app(Invoices::class)->single($alex, [['description' => 'Camp', 'amount_cents' => 5000]]);
         $first = $invoice();
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'send_invoice', ['id' => $first->id], 'a draft cannot be sent'));
@@ -1025,7 +1025,7 @@ class McpParityTest extends TestCase
         $this->assertCount(4, $this->tool($token, 'list_mail_template_versions', ['key' => 'invoice'])['data'] ?? [], 'restoring is a new version; the argument of older versions still works');
 
         $robin = $this->person('Robin', 'Birch', 40);
-        $point = $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $point = $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         OutgoingMail::query()->create(['to_address' => 'robin@example.org', 'to_name' => 'Robin Birch', 'person_id' => $robin->id, 'subject' => 'Welcome', 'text' => 'Hello Robin', 'html' => '<p>Hello Robin</p>', 'kind' => 'mailing', 'status' => 'sent', 'sent_at' => now()]);
         $log = $this->tool($token, 'list_outgoing_mails', ['status' => 'sent', 'person' => $robin->public_id]);
         $this->assertSame([1, 'Welcome'], [$log['meta']['total'] ?? null, $log['data'][0]['subject'] ?? null]);
@@ -1084,7 +1084,7 @@ class McpParityTest extends TestCase
     {
         $read = $this->token(['audit:read', 'people:read', 'health:read']);
         $ann = $this->person('Ann', 'Ash', 30);
-        $ann->contactPoints()->create(['type' => 'email', 'value' => 'ann@example.org', 'is_primary' => true]);
+        $ann->contactPoints()->create(['type' => 'email', 'value' => 'ann@example.org']);
         Consent::query()->create(['person_id' => $ann->id, 'kind' => 'newsletter', 'granted' => true, 'source' => 'portal']);
         Consent::query()->create(['person_id' => $ann->id, 'kind' => 'deletion_request', 'granted' => true, 'source' => 'portal']);
         $this->assertSame(1, $this->tool($read, 'list_consents', ['kind' => 'newsletter', 'person' => $ann->public_id])['meta']['total'] ?? null);
@@ -1093,7 +1093,7 @@ class McpParityTest extends TestCase
         // Export without health or safety data.
         $arguments = ['id' => $ann->public_id];
         $export = $this->tool($read, 'export_person_data', $arguments);
-        $this->assertSame('ann@example.org', $export['data']['person']['contacts'][0]['value'] ?? null);
+        $this->assertSame('ann@example.org', data_get($export, 'data.person.contacts.email'));
         $entry = AuditEvent::query()->where('action', 'privacy.data_exported')->sole();
         $this->assertSame(['mcp', 'mcp'], [$entry->actor_type, $entry->meta['source'] ?? null]);
 

@@ -58,7 +58,7 @@ class WaitlistRulesTest extends TestCase
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears(10), 'locale' => 'en']);
         $guardian = Person::factory()->create(['locale' => 'en']);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true, 'verified_at' => now()]);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'verified_at' => now()]);
         app(Guardianships::class)->add($child, $guardian, 'test');
 
         return $child;
@@ -73,7 +73,7 @@ class WaitlistRulesTest extends TestCase
     {
         auth()->forgetUser();
         $person = Person::factory()->create(['locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $role.'@example.org', 'is_primary' => true, 'verified_at' => now()]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $role.'@example.org', 'verified_at' => now()]);
         $user = self::loginAddress($person->id, $role.'@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);

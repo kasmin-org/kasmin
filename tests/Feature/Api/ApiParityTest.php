@@ -164,7 +164,7 @@ class ApiParityTest extends TestCase
         // Offer a place out of turn: reason and date are required, the person gets the mail of the interface.
         $event->roles()->update(['capacity' => 3, 'reserve_places' => 1]);
         $cleo = $this->person('Cleo', 'Cedar');
-        $cleo->contactPoints()->create(['type' => 'email', 'value' => 'cleo@example.org', 'is_primary' => true]);
+        $cleo->contactPoints()->create(['type' => 'email', 'value' => 'cleo@example.org']);
         $offer = ['person' => $cleo->public_id, 'role' => 'child', 'until' => now()->addWeek()->toDateString()];
         $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer)->assertUnprocessable()->assertJsonValidationErrors('reason');
         $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Sibling of a counsellor'])->assertCreated()->assertJsonPath('data.status', 'offered')->assertJsonPath('data.person', $cleo->public_id);
@@ -410,7 +410,7 @@ class ApiParityTest extends TestCase
         $this->withToken($reader)->getJson($guardians)->assertOk()->assertJsonPath('data.id', $robin->public_id);
 
         // Emergency contacts: the legal guardian first, then the further contacts of the child and of its legal guardian.
-        $robin->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 00', 'is_primary' => true]);
+        $robin->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 00']);
         $contacts = "/api/v1/people/{$robin->public_id}/emergency-contacts";
         $this->withToken($token)->putJson($contacts, [])->assertUnprocessable()->assertJsonValidationErrors('contacts');
         $this->withToken($token)->putJson($contacts, ['contacts' => [['name' => 'Olive Oak']]])->assertUnprocessable()->assertJsonValidationErrors('contacts.0.phone');
@@ -517,7 +517,7 @@ class ApiParityTest extends TestCase
     {
         $token = $this->token(['finance:read', 'finance:write']);
         $alex = $this->person('Alex', 'Ash', 40);
-        $alex->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
+        $alex->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
         $draft = $this->invoice($alex);
         $this->withToken($token)->postJson("/api/v1/invoices/{$draft->id}/send")->assertUnprocessable();
         $this->withToken($token)->postJson("/api/v1/invoices/{$draft->id}/cancel", ['reason' => 'Wrong'])->assertUnprocessable(); // only issued invoices
@@ -605,7 +605,7 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->getJson("/api/v1/outgoing-mails?person={$ann->public_id}")->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.text', 'Log in: '.$placeholder);
         $this->withToken($token)->getJson('/api/v1/outgoing-mails?status=lost')->assertUnprocessable()->assertJsonValidationErrors('status');
 
-        $point = ContactPoint::query()->create(['person_id' => $ann->id, 'type' => 'email', 'value' => 'ann@example.org', 'is_primary' => true]);
+        $point = ContactPoint::query()->create(['person_id' => $ann->id, 'type' => 'email', 'value' => 'ann@example.org']);
         ContactPoint::query()->whereKey($point->id)->update(['bounced_at' => now(), 'bounce_reason' => 'User unknown']);
         $this->withToken($token)->getJson('/api/v1/bad-addresses')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.address', 'ann@example.org')->assertJsonPath('data.0.reason', 'User unknown');
         $this->withToken($this->token(['mail:read']))->postJson("/api/v1/bad-addresses/{$point->id}/clear")->assertForbidden();
@@ -660,7 +660,7 @@ class ApiParityTest extends TestCase
     {
         $read = $this->token(['audit:read', 'people:read']);
         $ann = $this->person('Ann', 'Ash', 30);
-        $ann->contactPoints()->create(['type' => 'email', 'value' => 'ann@example.org', 'is_primary' => true]);
+        $ann->contactPoints()->create(['type' => 'email', 'value' => 'ann@example.org']);
         Consent::query()->create(['person_id' => $ann->id, 'kind' => 'newsletter', 'granted' => true, 'source' => 'portal']);
         Consent::query()->create(['person_id' => $ann->id, 'kind' => 'deletion_request', 'granted' => true, 'source' => 'portal']);
         $this->withToken($read)->getJson('/api/v1/consents')->assertOk()->assertJsonPath('meta.total', 2);
@@ -671,7 +671,7 @@ class ApiParityTest extends TestCase
         // Export: the same copy as in the interface; with confidential answers only with health:read.
         $url = "/api/v1/people/{$ann->public_id}/export";
         $this->withToken($this->token(['audit:read']))->getJson($url)->assertForbidden();
-        $this->withToken($read)->getJson($url)->assertOk()->assertJsonPath('data.person.first_name', 'Ann')->assertJsonPath('data.person.contacts.0.value', 'ann@example.org');
+        $this->withToken($read)->getJson($url)->assertOk()->assertJsonPath('data.person.first_name', 'Ann')->assertJsonPath('data.person.contacts.email', 'ann@example.org');
         $this->assertSame('api', AuditEvent::query()->where('action', 'privacy.data_exported')->sole()->meta['source'] ?? null);
         // Emergency contacts the person entered are safety data too.
         $contact = $ann->emergencyContacts()->create(['name' => 'Robin Birch', 'relation' => 'aunt', 'phone' => '+43 1 555']);

@@ -55,7 +55,8 @@ class DataExport
             'address' => ['street' => $person->street, 'postal_code' => $person->postal_code, 'city' => $person->city, 'country' => $person->country],
             'legal_guardian' => Guardianships::guardianOf($person)?->fullName(),
             'emergency_contacts' => $person->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'email' => $c->email, 'note' => $c->note])->values()->all(),
-            'contacts' => $person->contactPoints()->get()->map(fn ($c) => ['type' => $c->type, 'value' => $c->value])->values()->all(),
+            'contacts' => ['email' => $person->email, 'mobile' => $person->mobile], // N3: one of each
+            'notes' => $person->notes,
             // The login (0.34): with which addresses, since when confirmed, the last login, second factor, a lock and its reason.
             'login' => [
                 'addresses' => Logins::addresses($person)->map(fn ($c) => ['address' => $c->value, 'confirmed_at' => $c->getAttribute('verified_at')?->toIso8601String()])->values()->all(),

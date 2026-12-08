@@ -58,7 +58,7 @@ class InvoicesTest extends TestCase
 
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1985-01-01', 'locale' => 'en',
             'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna']);
-        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
+        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
     }
 
     private function child(string $name, string $birth, string $role = 'child'): Participation

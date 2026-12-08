@@ -34,7 +34,7 @@ class MailLinkValidityTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'locale' => 'en']);
-        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
+        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
         $this->person = self::loginAddress($this->guardian->id, 'alex@example.org');
         $this->child = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '2016-05-05']);
         $this->child->guardians()->attach($this->guardian->id);

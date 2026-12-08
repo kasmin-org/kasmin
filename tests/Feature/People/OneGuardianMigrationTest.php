@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\People;
 
+use App\Models\ContactPoint;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\SystemNotification;
@@ -33,6 +34,10 @@ class OneGuardianMigrationTest extends TestCase
         Schema::table('people', fn (Blueprint $table) => $table->unsignedBigInteger('payer_id')->nullable());
         Schema::table('guardianships', fn (Blueprint $table) => $table->unsignedSmallInteger('emergency_sort')->nullable());
         Schema::table('emergency_contacts', fn (Blueprint $table) => $table->dropColumn('email'));
+        // The primary flag of the numbers (up to N3; one number each here: since N3 the database allows one per person).
+        if (! Schema::hasColumn('contact_points', 'is_primary')) {
+            Schema::table('contact_points', fn (Blueprint $table) => $table->boolean('is_primary')->default(false));
+        }
         Schema::table('public_forms', fn (Blueprint $table) => $table->dropColumn('min_age'));
         Schema::create('guardian_invitations', function (Blueprint $table) {
             $table->id();
@@ -49,13 +54,15 @@ class OneGuardianMigrationTest extends TestCase
     private function person(string $first, string $born = '1985-01-01', ?string $phone = null, ?string $email = null): Person
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => $born]);
-        if ($phone !== null) {
-            $person->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 000', 'is_primary' => false]);
-            $person->contactPoints()->create(['type' => 'phone', 'value' => $phone, 'is_primary' => true]);
-        }
-        if ($email !== null) {
-            $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'is_primary' => true]);
-        }
+        // Unguarded: the model knows its columns from before the old schema of this test (N3 removed is_primary).
+        ContactPoint::unguarded(function () use ($person, $phone, $email): void {
+            if ($phone !== null) {
+                $person->contactPoints()->create(['type' => 'phone', 'value' => $phone, 'is_primary' => true]);
+            }
+            if ($email !== null) {
+                $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'is_primary' => true]);
+            }
+        });
 
         return $person;
     }

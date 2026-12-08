@@ -21,7 +21,7 @@ class MailLinksTest extends TestCase
     {
         app(Defaults::class)->install('en');
         $person = Person::factory()->create(['locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true, 'verified_at' => now()]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'verified_at' => now()]);
         self::loginAddress($person->id, 'robin@example.org');
         $mail = app(Composer::class)->queue('safety_sheet_thanks', $person, ['children' => []]);
         $this->assertNotNull($mail);

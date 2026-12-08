@@ -90,7 +90,7 @@ class PublicFormsTest extends TestCase
     public function test_known_people_are_recognised_and_not_overwritten(): void
     {
         $known = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1985-01-01']);
-        $known->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $known->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $form = $this->form('event', ['event_id' => $this->event->id, 'role_key' => 'staff']);
         $this->send($form);
         $this->post('/confirm/'.$this->token());
@@ -101,7 +101,7 @@ class PublicFormsTest extends TestCase
     public function test_another_person_with_the_same_address_is_a_new_person(): void
     {
         $known = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example']);
-        $known->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
+        $known->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         self::loginAddress($known->id, 'robin@example.org');
         $this->send($this->form('event', ['event_id' => $this->event->id, 'role_key' => 'staff']));
         $this->post('/confirm/'.$this->token())->assertOk();
@@ -178,7 +178,7 @@ class PublicFormsTest extends TestCase
         $type->update(['joining_fee_cents' => 5000]);
         // Robin is a member who gave notice: the membership ends at the end of the year.
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $robin->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => now()->subYears(2)->toDateString(), 'ends_on' => now()->endOfYear()->toDateString(), 'joining_fee_cents' => 0]);
         $form = $this->form('application', ['membership_type_id' => $type->id]);
         $this->send($form);
@@ -196,7 +196,7 @@ class PublicFormsTest extends TestCase
         $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
         $honorary = MembershipType::query()->create(['name' => 'Honorary member', 'pays_fee' => false]);
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
-        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $robin->memberships()->create(['membership_type_id' => $honorary->id, 'starts_on' => '2020-01-01', 'joining_fee_cents' => 0]);
         $form = $this->form('application', ['membership_type_id' => $type->id, 'needs_approval' => false]);
         $this->send($form);

@@ -7,29 +7,20 @@
     @if ($errors->any())<div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{{ $errors->first() }}</div>@endif
     @php($input = 'w-full rounded-lg border border-kasmin-200 px-3 py-3')
 
+    {{-- N3: one e-mail address (login, information, invoices) and one mobile number; a new address counts once it is confirmed. --}}
     <h2 class="mb-2 text-lg font-semibold">{{ __('lists.email') }}</h2>
-    @foreach ($points->where('type', 'email') as $point)
-        <div class="mb-2 rounded-xl border border-kasmin-100 p-4 text-sm">
-            <p class="font-medium">{{ $point->value }}</p>
-            <form method="post" action="{{ route('portal.profile.email') }}" class="mt-2 space-y-2">@csrf
-                <input type="hidden" name="replaces" value="{{ $point->id }}">
-                <input type="email" name="email" required maxlength="254" placeholder="{{ __('portal.new_email') }}" aria-label="{{ __('portal.new_email') }}" class="{{ $input }}">
-                <button class="rounded-lg bg-white px-4 py-2 font-semibold ring-1 ring-kasmin-200">{{ __('portal.change') }}</button>
-            </form>
-            <form method="post" action="{{ route('portal.profile.email.remove', $point->id) }}" class="mt-2">@csrf<button class="underline">{{ __('portal.remove') }}</button></form>
-        </div>
-    @endforeach
-    <form method="post" action="{{ route('portal.profile.email') }}" class="mb-6 space-y-2 text-sm">@csrf
-        <input type="email" name="email" required maxlength="254" placeholder="{{ __('portal.add_email') }}" aria-label="{{ __('portal.add_email') }}" class="{{ $input }}">
-        <button class="rounded-lg bg-white px-4 py-2 font-semibold ring-1 ring-kasmin-200">{{ __('portal.add_email') }}</button>
-        <p class="text-kasmin-700">{{ __('portal.email_hint') }}</p>
-    </form>
+    <div class="mb-6 rounded-xl border border-kasmin-100 p-4 text-sm">
+        @if ($email !== null)<p class="font-medium">{{ $email->value }}</p>@endif
+        <form method="post" action="{{ route('portal.profile.email') }}" class="mt-2 space-y-2">@csrf
+            <input type="email" name="email" required maxlength="254" placeholder="{{ __($email !== null ? 'portal.new_email' : 'portal.add_email') }}" aria-label="{{ __($email !== null ? 'portal.new_email' : 'portal.add_email') }}" class="{{ $input }}">
+            <button class="rounded-lg bg-white px-4 py-2 font-semibold ring-1 ring-kasmin-200">{{ __($email !== null ? 'portal.change' : 'portal.add_email') }}</button>
+            <p class="text-kasmin-700">{{ __('portal.email_hint') }}</p>
+        </form>
+    </div>
 
-    <h2 class="mb-2 text-lg font-semibold">{{ __('lists.phone') }}</h2>
-    <form method="post" action="{{ route('portal.profile.phones') }}" class="mb-6 space-y-2">@csrf
-        @foreach ([...$points->where('type', 'phone')->pluck('value')->all(), ''] as $phone)
-            <input type="tel" name="phones[]" value="{{ $phone }}" maxlength="40" @if ($phone === '') placeholder="{{ __('portal.add_phone') }}" @endif aria-label="{{ __('lists.phone') }}" class="{{ $input }}">
-        @endforeach
+    <h2 class="mb-2 text-lg font-semibold">{{ __('admin.person.mobile') }}</h2>
+    <form method="post" action="{{ route('portal.profile.mobile') }}" class="mb-6 space-y-2">@csrf
+        <input type="tel" name="mobile" value="{{ old('mobile', $person->mobile) }}" maxlength="40" autocomplete="tel" placeholder="{{ __('portal.add_phone') }}" aria-label="{{ __('admin.person.mobile') }}" class="{{ $input }}">
         <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
     </form>
 

@@ -54,9 +54,8 @@ class ExampleTest extends TestCase
         $this->get('/portal')->assertOk()->assertSee(__('portal.no_family_admin'))->assertSeeHtml('href="/admin"')->assertDontSeeHtml('data-child');
         // Changing the own address works for them like for everybody, also when coming back to the pages.
         Mail::fake();
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@example.org', 'purposes' => ['login'], 'is_primary' => true]);
         $this->get('/portal/profile')->assertOk();
-        $this->post('/portal/profile/email', ['email' => 'new-admin@example.org', 'replaces' => $person->contactPoints()->value('id')])->assertSessionHasNoErrors()->assertRedirect();
+        $this->post('/portal/profile/email', ['email' => 'new-admin@example.org'])->assertSessionHasNoErrors()->assertRedirect();
         $this->get('/portal/profile')->assertOk();
         $this->get('/portal')->assertOk();
         $this->get('/admin')->assertOk();

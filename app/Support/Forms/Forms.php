@@ -436,9 +436,7 @@ class Forms
         $guardian = Guardianships::guardianOf($person);
         $guardian?->loadMissing(['contactPoints', 'emergencyContacts']);
         if ($guardian !== null) {
-            $phones = $guardian->contactPoints->where('type', 'phone')->sortByDesc('is_primary')->pluck('value')->implode(', ');
-            $email = $guardian->contactPoints->where('type', 'email')->sortByDesc('is_primary')->first()?->value;
-            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phones, 'email' => (string) $email, 'note' => ''];
+            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => (string) $guardian->mobile, 'email' => (string) $guardian->email, 'note' => ''];
         }
         $seen = [];
         // The contacts loaded with the person (lists of an event) or read now; both in the order of the relation.

@@ -160,14 +160,16 @@ abstract class TestCase extends BaseTestCase
             $person->forceFill(['early_login_allowed_at' => now()])->saveQuietly();
         }
         $email = mb_strtolower(trim($email));
+        // N3: the one e-mail address of the person (replaces one it had).
         ContactPoint::withoutEvents(function () use ($person, $email, $confirmed): void {
-            $point = $person->contactPoints()->where('type', 'email')->where('value', $email)->first();
+            $point = $person->contactPoints()->where('type', 'email')->first();
             if ($point !== null) {
-                $point->forceFill(['purposes' => array_values(array_unique([...($point->purposes ?? []), 'login'])), 'verified_at' => $confirmed ? ($point->getAttribute('verified_at') ?? now()) : null])->save();
+                $same = $point->value === $email;
+                $point->forceFill(['value' => $email, 'verified_at' => $confirmed ? ($same ? ($point->getAttribute('verified_at') ?? now()) : now()) : null])->save();
 
                 return;
             }
-            $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login'], 'is_primary' => ! $person->contactPoints()->where('type', 'email')->exists(), 'verified_at' => $confirmed ? now() : null]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'verified_at' => $confirmed ? now() : null]);
         });
         FourEyes::checkAfterCommit(); // as the model does for a new login address
 
@@ -192,7 +194,7 @@ abstract class TestCase extends BaseTestCase
     /** How many people (not anonymised) have this address as a login address. */
     public static function loginCount(string $email): int
     {
-        return Person::query()->whereNull('anonymised_at')->whereHas('contactPoints', fn ($q) => $q->where('type', 'email')->where('value', mb_strtolower($email))->whereJsonContains('purposes', 'login'))->count();
+        return Person::query()->whereNull('anonymised_at')->whereHas('contactPoints', fn ($q) => $q->where('type', 'email')->where('value', mb_strtolower($email)))->count();
     }
 
     /**

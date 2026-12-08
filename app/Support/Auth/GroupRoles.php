@@ -237,21 +237,6 @@ final class GroupRoles
             'group' => $group->id, 'group_name' => $group->name, 'roles' => $assignments->map(fn (GroupRoleAssignment $a) => $a->role?->key)->filter()->values()->all(),
             'source' => $source ?? 'system',
         ]);
-        if ($joined && $person !== null && $assignments->contains(fn (GroupRoleAssignment $a) => (bool) $a->role?->is_admin)) {
-            Logins::ensureAddress($person);
-        }
         FourEyes::checkAfterCommit();
-    }
-
-    /** A new role of a group: the members who get the admin interface need a login address. */
-    public static function assigned(GroupRoleAssignment $assignment): void
-    {
-        if (! (bool) $assignment->role?->is_admin) {
-            return;
-        }
-        foreach (Person::query()->whereIn('id', DB::table('group_memberships')->select('person_id')->where('group_id', $assignment->group_id)
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString())))->whereNull('anonymised_at')->get() as $person) {
-            Logins::ensureAddress($person);
-        }
     }
 }

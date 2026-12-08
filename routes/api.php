@@ -7,7 +7,6 @@ use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AutomationsController;
 use App\Http\Controllers\Api\BookingsController;
 use App\Http\Controllers\Api\CalendarController;
-use App\Http\Controllers\Api\ContactPointsController;
 use App\Http\Controllers\Api\CostCentersController;
 use App\Http\Controllers\Api\DeferralsController;
 use App\Http\Controllers\Api\DivisionsController;
@@ -71,9 +70,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/people', [PeopleController::class, 'store']);
     Route::get('/people/{person}', [PeopleController::class, 'show']);
     Route::patch('/people/{person}', [PeopleController::class, 'update']);
-    Route::get('/people/{person}/contact-points', [ContactPointsController::class, 'index']);
-    Route::post('/people/{person}/contact-points', [ContactPointsController::class, 'store']);
-    Route::delete('/people/{person}/contact-points/{point}', [ContactPointsController::class, 'destroy'])->whereNumber('point');
     Route::get('/people/{person}/guardians', [GuardiansController::class, 'index']);
     Route::post('/people/{person}/guardians', [GuardiansController::class, 'store']);
     Route::delete('/people/{person}/guardians/{guardian}', [GuardiansController::class, 'destroy']);

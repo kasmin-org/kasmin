@@ -64,7 +64,7 @@ class InvoiceArchiveTest extends TestCase
     public function test_import_reads_the_table_and_the_pdfs_and_the_numbering_continues(): void
     {
         $person = Person::factory()->create();
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'ash@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'ash@example.org']);
         Settings::set('invoice_next_number', '5');
         [$csv, $zip] = $this->files();
 

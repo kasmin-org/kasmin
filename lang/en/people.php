@@ -51,4 +51,11 @@ return [
         'early_withdrawn' => 'The early login is withdrawn.', 'early_since' => 'May log in before the minimum age (since :date)',
     ],
     'country_invalid' => '":code" is not a valid country code (ISO 3166-1, two letters, e.g. AT – Austria).',
+    'contacts_moved' => [
+        'note' => 'Removed with the update to one e-mail address and one mobile number per person (:date):',
+        'email' => 'E-mail', 'mobile' => 'Phone',
+        'merged' => 'Not taken over when merging with #:id (:date):',
+    ],
+    'merge_contacts_hint' => 'One e-mail address and one mobile number stay (chosen below); what does not stay is then in the notes of the person. An address of the other record only comes along when it is chosen below.',
+    'merge_confirmed_address' => 'The address :address of the kept record is confirmed; only the person changes it (in the portal). Please keep this address.',
 ];

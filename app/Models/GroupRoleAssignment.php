@@ -26,8 +26,7 @@ class GroupRoleAssignment extends BaseModel
     {
         static::saving(fn (GroupRoleAssignment $assignment) => GroupRoles::guardAssignment($assignment));
         static::deleting(fn (GroupRoleAssignment $assignment) => GroupRoles::guardChange());
-        // Members who get a role for the admin interface need a login; the approvers of expense claims may change (R34).
-        static::created(fn (GroupRoleAssignment $assignment) => GroupRoles::assigned($assignment));
+        // The approvers of expense claims may change (R34).
         static::saved(fn () => FourEyes::checkAfterCommit());
         static::deleted(fn () => FourEyes::checkAfterCommit());
     }

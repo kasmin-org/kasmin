@@ -5,7 +5,9 @@ namespace App\Support\People;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
+use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
+use App\Support\LocalTime;
 use App\Support\Schema\Tables;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +21,8 @@ use RuntimeException;
  */
 class Duplicates
 {
-    public const FIELDS = ['first_name', 'last_name', 'birth_date', 'gender'];
+    /** What the merge chooses per field; e-mail address and mobile number since N3 (one each per person). */
+    public const FIELDS = ['first_name', 'last_name', 'birth_date', 'gender', 'email', 'mobile'];
 
     /**
      * @return list<array{first: Person, second: Person, reason: string}>
@@ -87,6 +90,11 @@ class Duplicates
         if ($user instanceof Person && ! $user->isAdministrator() && (Permissions::administrative($keep) || Permissions::administrative($duplicate))) {
             throw new RuntimeException(__('roles.contact_protected'));
         }
+        // A confirmed address is changed by the person itself (ContactPoint): a merge does not replace it.
+        $chosen = $fields['email'] ?? null;
+        if (array_key_exists('email', $fields) && $keep->email !== null && $chosen !== $keep->email && in_array($keep->email, Logins::confirmedAddresses($keep), true)) {
+            throw new RuntimeException(__('people.merge_confirmed_address', ['address' => $keep->email]));
+        }
         $both = DB::table('participations as a')->join('participations as b', fn ($j) => $j->on('a.event_id', 'b.event_id')->on('a.role_key', 'b.role_key'))
             ->where('a.person_id', $keep->id)->where('b.person_id', $duplicate->id)->pluck('b.id');
         if ($both->isNotEmpty() && DB::table('invoice_lines')->whereIn('participation_id', $both)->exists()) {
@@ -105,12 +113,24 @@ class Duplicates
             // second factor, otherwise takes the duplicate's; a lock of either stays; the later last login counts.
             LoginLock::endEverything($duplicate);
             $this->mergeLogin($keep, $duplicate);
-            // Its addresses move without the purpose "login": a record made by somebody else (e.g. a sign-up with the name of
-            // the person) must never become a way into the kept person. Where the person logs in with it, it is given again.
-            foreach (DB::table('contact_points')->where('person_id', $duplicate->id)->where('type', 'email')->get() as $point) {
-                $purposes = (array) json_decode((string) ($point->purposes ?? '[]'), true);
-                if (in_array('login', $purposes, true)) {
-                    DB::table('contact_points')->where('id', $point->id)->update(['purposes' => json_encode(array_values(array_diff($purposes, ['login']))), 'verified_at' => null]);
+            // N3: one e-mail address and one mobile number per person. The duplicate's go first (its links ended above); the kept
+            // person keeps its own unless the merge chose the duplicate's. Whatever is not kept goes into the notes. An address
+            // of the duplicate never comes along by itself: a record made by somebody else (e.g. a sign-up with the name of the
+            // person) must not become a way into the kept person's login.
+            $theirs = ['email' => $duplicate->email, 'mobile' => $duplicate->mobile];
+            $own = ['email' => $keep->email, 'mobile' => $keep->mobile];
+            DB::table('contact_points')->where('person_id', $duplicate->id)->delete();
+            // A mobile number opens nothing: the kept person without one takes the duplicate's.
+            if (! array_key_exists('mobile', $fields) && $own['mobile'] === null && $theirs['mobile'] !== null) {
+                $fields['mobile'] = $theirs['mobile'];
+            }
+            $left = [];
+            foreach (['email', 'mobile'] as $field) {
+                $kept = array_key_exists($field, $fields) ? $fields[$field] : $own[$field];
+                foreach (array_unique(array_filter([$own[$field], $theirs[$field]], fn (?string $v) => $v !== null)) as $value) {
+                    if ($value !== $kept) {
+                        $left[] = __('people.contacts_moved.'.$field).': '.$value;
+                    }
                 }
             }
             // 96A: only the tables of Kasmin, by their names without the prefix; the database names the referenced table with it.
@@ -132,27 +152,13 @@ class Duplicates
             if (! $keep->hasAddress() && $duplicate->hasAddress()) {
                 $keep->forceFill(['street' => $duplicate->street, 'postal_code' => $duplicate->postal_code, 'city' => $duplicate->city, 'country' => $duplicate->country]);
             }
-            $seen = [];
-            foreach ($keep->contactPoints()->orderByDesc('is_primary')->orderBy('id')->get() as $point) {
-                $key = $point->type.':'.Str::lower((string) $point->value);
-                $primary = $point->type.':primary';
-                if (isset($seen[$key])) {
-                    $point->delete();
-
-                    continue;
-                }
-                if ($point->is_primary && isset($seen[$primary])) {
-                    $point->update(['is_primary' => false]);
-                }
-                $seen[$key] = true;
-                $seen[$primary] ??= (bool) $point->is_primary;
-            }
             $keep->fill(array_intersect_key($fields, array_flip(self::FIELDS)));
             // The account for payouts of expense claims: the kept person's, otherwise the duplicate's.
             if (blank($keep->payout_iban) && filled($duplicate->payout_iban)) {
                 $keep->payout_iban = $duplicate->payout_iban;
             }
             $keep->save();
+            ContactDetails::note($keep, (string) __('people.contacts_moved.merged', ['id' => $duplicate->id, 'date' => LocalTime::today()->toDateString()]), $left);
             $duplicate->refresh();
             $duplicate->delete();
             Audit::record('person.merged', $keep, ['merged' => $snapshot]);

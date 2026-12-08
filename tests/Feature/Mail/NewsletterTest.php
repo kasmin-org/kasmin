@@ -58,7 +58,7 @@ class NewsletterTest extends TestCase
     private function person(string $first, ?string $email = null): Person
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Reader', 'birth_date' => '1990-01-01', 'locale' => 'en']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $email ?? strtolower($first).'@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $email ?? strtolower($first).'@example.org']);
 
         return $person;
     }
@@ -182,7 +182,7 @@ class NewsletterTest extends TestCase
         $ann = $this->person('Ann');
         $ben = $this->person('Ben');
         $child = Person::factory()->create(['first_name' => 'Cleo', 'last_name' => 'Reader', 'birth_date' => '2014-01-01']);
-        $child->contactPoints()->create(['type' => 'email', 'value' => 'cleo@example.org', 'is_primary' => true]);
+        $child->contactPoints()->create(['type' => 'email', 'value' => 'cleo@example.org']);
         $child->guardians()->attach($ben->id);
         Newsletter::set($ann, true, 'test');
         Newsletter::set($child, true, 'test');

@@ -249,6 +249,7 @@ class PublicForms
     public function person(array $data): Person
     {
         $email = Str::lower(trim((string) $data['email']));
+        $phone = is_string($data['phone'] ?? null) ? trim($data['phone']) : '';
         $person = $this->existing($data);
         $address = self::address($data);
         if ($person !== null) {
@@ -258,20 +259,23 @@ class PublicForms
             if ($address !== [] && ! $person->hasAddress()) {
                 $person->update($address); // missing, so nothing is overwritten
             }
-            // The link proves the mailbox, not that its reader is this person: an address somebody else entered with "login" is
-            // not confirmed by it while the person has a confirmed login address (Logins) – it would open that person's login.
-            $hasLogin = Logins::confirmedAddresses($person) !== [];
+            // The link proves the mailbox of the address; it is the one address of this person (N3), so it counts as confirmed.
             $person->contactPoints()->where('type', 'email')->where('value', $email)->whereNull('verified_at')->get()
-                ->reject(fn (ContactPoint $point) => $hasLogin && in_array('login', $point->purposes ?? [], true))
                 ->each(fn (ContactPoint $point) => $point->forceFill(['verified_at' => now()])->saveQuietly());
+            if ($phone !== '' && $person->mobile === null) {
+                $person->contactPoints()->create(['type' => 'phone', 'value' => $phone]); // missing, so nothing is overwritten
+            }
 
             return $person;
         }
         $person = Person::query()->create(['first_name' => $data['first_name'], 'last_name' => $data['last_name'], 'birth_date' => $data['birth_date'] ?? null] + $address);
-        $purposes = Logins::purposesFor($email, $person->id, ['login', 'information', 'invoices']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => $purposes, 'is_primary' => true, 'verified_at' => now()]);
-        if (filled($data['phone'] ?? null)) {
-            $person->contactPoints()->create(['type' => 'phone', 'value' => $data['phone'], 'is_primary' => true]);
+        // An address belongs to one person (N3): one that another person logs in with stays there – the new person gets none
+        // (the answers keep it), as a second person never got the login of a taken address before.
+        if (! Logins::takenByOther($email, $person->id)) {
+            $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'verified_at' => now()]);
+        }
+        if ($phone !== '') {
+            $person->contactPoints()->create(['type' => 'phone', 'value' => $phone]);
         }
 
         return $person;

@@ -79,7 +79,7 @@ class CampYearTest extends TestCase
         $event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
         $event->roles()->create(['role_key' => 'child', 'capacity' => 3]);
         $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => 'ash@example.org', 'is_primary' => true]);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => 'ash@example.org']);
         $child = Person::factory()->create(['first_name' => 'Alder', 'last_name' => 'Ash', 'birth_date' => '2016-03-01']);
         $child->guardians()->attach($guardian->id);
 

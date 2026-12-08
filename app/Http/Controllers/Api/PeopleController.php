@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Person;
 use App\Support\Api\Presenter;
+use App\Support\Countries;
 use App\Support\Import\PeopleImporter;
 use App\Support\LocalTime;
+use App\Support\People\ContactDetails;
 use App\Support\People\PersonFields;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -65,15 +67,15 @@ class PeopleController extends ApiController
         $row = $request->validate([
             'first_name' => ['required', 'string', 'max:120'], 'last_name' => ['required', 'string', 'max:120'],
             'birth_date' => ['nullable', 'date'], 'gender' => ['nullable', 'string', 'max:32'],
-            'email' => ['nullable', 'email'], 'phone' => ['nullable', 'string', 'max:40'],
+            'email' => ['nullable', 'email', 'max:254'], 'mobile' => ['nullable', 'string', 'max:'.ContactDetails::MOBILE_MAX, 'regex:'.ContactDetails::MOBILE_PATTERN],
             'street' => ['nullable', 'string', 'max:200'], 'postal_code' => ['nullable', 'string', 'max:16'], 'city' => ['nullable', 'string', 'max:100'],
             'groups' => ['nullable', 'string', 'max:500'], 'membership_type' => ['nullable', 'string', 'max:64'],
             'guardian1_first_name' => ['nullable', 'string', 'max:100'], 'guardian1_last_name' => ['nullable', 'string', 'max:100'],
-            'guardian1_email' => ['nullable', 'email'], 'guardian1_phone' => ['nullable', 'string', 'max:40'],
+            'guardian1_email' => ['nullable', 'email', 'max:254'], 'guardian1_mobile' => ['nullable', 'string', 'max:'.ContactDetails::MOBILE_MAX],
             'guardian2_first_name' => ['nullable', 'string', 'max:100'], 'guardian2_last_name' => ['nullable', 'string', 'max:100'],
-            'guardian2_email' => ['nullable', 'email'], 'guardian2_phone' => ['nullable', 'string', 'max:40'],
+            'guardian2_email' => ['nullable', 'email', 'max:254'], 'guardian2_mobile' => ['nullable', 'string', 'max:'.ContactDetails::MOBILE_MAX],
             'source_id' => ['nullable', 'string', 'max:120'], 'postal_mail' => ['sometimes', 'boolean'],
-            'country' => ['nullable', 'string', 'size:2', 'alpha'], 'fields' => ['nullable', 'array', 'max:100'],
+            'country' => ['nullable', 'string', Countries::rule()], 'fields' => ['nullable', 'array', 'max:100'],
         ]);
         // Custom fields as the import reads them ("field:<reference>"): it checks the field, the right and the value.
         $fields = $request->input('fields');
@@ -94,20 +96,27 @@ class PeopleController extends ApiController
         return response()->json(['data' => $person ? Presenter::person($person->load('contactPoints', 'guardians', 'wards', 'groups', 'participations.event'), true) : null, 'import_batch' => $batch->id], 201);
     }
 
-    /** Change name, date of birth, gender, address (R2: every person has its own address) or "by post" (postal_mail, V10). */
+    /**
+     * Change name, date of birth, gender, address (R2: every person has its own address), "by post" (postal_mail, V10), the
+     * e-mail address and the mobile number (N3: one each; null removes it) or the notes. The address is the login of this
+     * one person (422 when another person has it); a confirmed one only the person changes in the portal (422).
+     */
     public function update(Request $request, string $person): JsonResponse
     {
         $this->scope('people:write');
         $model = $this->person($person);
+        /** @var array<string, mixed> $data */
         $data = $request->validate([
             'first_name' => ['sometimes', 'string', 'max:120'], 'last_name' => ['sometimes', 'string', 'max:120'],
             'birth_date' => ['sometimes', 'nullable', 'date'], 'gender' => ['sometimes', 'nullable', 'string', 'max:32'],
             'street' => ['sometimes', 'nullable', 'string', 'max:200'], 'postal_code' => ['sometimes', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
-            'city' => ['sometimes', 'nullable', 'string', 'max:120'], 'country' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha'],
+            'city' => ['sometimes', 'nullable', 'string', 'max:120'], 'country' => ['sometimes', 'nullable', 'string', Countries::rule()],
             'postal_mail' => ['sometimes', 'boolean'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:254', ContactDetails::emailRule($model)], 'mobile' => ['sometimes', 'nullable', 'string', 'max:'.ContactDetails::MOBILE_MAX, 'regex:'.ContactDetails::MOBILE_PATTERN],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
-        if (isset($data['country'])) {
-            $data['country'] = mb_strtoupper((string) $data['country']);
+        if (array_key_exists('country', $data)) {
+            $data['country'] = Countries::normalise($data['country']);
         }
         $model->fill($data)->save();
 

@@ -53,7 +53,7 @@ class EventCancellationNoticeTest extends TestCase
         $this->register('Ash', 'registered', ['ash1@example.org', 'ash2@example.org']);
         $this->register('Birch', 'waitlist', ['birch@example.org']);
         $cedar = Person::factory()->create(['first_name' => 'Cedar', 'last_name' => 'Adult', 'birth_date' => '1995-01-01', 'locale' => 'en']);
-        $cedar->contactPoints()->create(['type' => 'email', 'value' => 'cedar@example.org', 'is_primary' => true]);
+        $cedar->contactPoints()->create(['type' => 'email', 'value' => 'cedar@example.org']);
         $this->camp->participations()->create(['person_id' => $cedar->id, 'role_key' => 'child', 'status' => 'confirmed', 'registered_by_id' => $cedar->id, 'registered_at' => now()]);
         $dale = $this->register('Dale', 'offered', []);
         $dale->guardians()->first()?->forceFill(['postal_mail' => true])->save();
@@ -68,7 +68,7 @@ class EventCancellationNoticeTest extends TestCase
         foreach ($addresses === [] ? [null] : $addresses as $i => $address) {
             $guardian = Person::factory()->create(['first_name' => 'Guardian'.$i, 'last_name' => $name, 'locale' => 'en', 'birth_date' => '1985-01-01']);
             if ($address !== null) {
-                $guardian->contactPoints()->create(['type' => 'email', 'value' => $address, 'is_primary' => true]);
+                $guardian->contactPoints()->create(['type' => 'email', 'value' => $address]);
             }
             $child->guardians()->attach($guardian->id);
         }

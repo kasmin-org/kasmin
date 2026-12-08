@@ -73,7 +73,7 @@ class FlatRatesTest extends TestCase
     private function person(string $first): Person
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1995-01-01']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
         return $person;
     }

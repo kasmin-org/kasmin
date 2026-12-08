@@ -59,7 +59,7 @@ class PayersTest extends TestCase
     private function adult(string $first, string $last, array $address): Person
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => '1985-01-01', 'locale' => 'en'] + $address);
-        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
         return $person;
     }

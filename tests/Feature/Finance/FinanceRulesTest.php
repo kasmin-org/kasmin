@@ -51,7 +51,7 @@ class FinanceRulesTest extends TestCase
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'discounts_apply' => true, 'sort' => 2]);
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
-        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
+        $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
     }
 
     private function child(string $name, string $birth): Participation
@@ -109,7 +109,7 @@ class FinanceRulesTest extends TestCase
     {
         $this->event->roles()->create(['role_key' => 'staff', 'capacity' => null, 'registered_by' => 'admin', 'counts_as_sibling' => false]);
         $team = Person::factory()->create(['first_name' => 'Toby', 'last_name' => 'Team', 'birth_date' => '1995-01-01']);
-        $team->contactPoints()->create(['type' => 'email', 'value' => 'toby@example.org', 'is_primary' => true]);
+        $team->contactPoints()->create(['type' => 'email', 'value' => 'toby@example.org']);
         $staff = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $team->id, 'role_key' => 'staff', 'status' => 'registered', 'registered_at' => now()]);
         $paying = $this->child('Ann', '2016-01-01');
         $free = $this->child('Ben', '2015-01-01');

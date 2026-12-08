@@ -58,17 +58,40 @@ class MergeLoginsUpgradeTest extends TestCase
         Storage::fake('local');
         config(['kasmin.second_factor' => false]);
 
+        $this->contactPointsOf033();
         $this->ada = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
-        $this->ada->contactPoints()->create(['type' => 'email', 'value' => 'admin@example.org', 'purposes' => ['login', 'information'], 'is_primary' => true]);
+        $this->point($this->ada, 'admin@example.org', ['login', 'information']);
         $this->ada->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->gil = Person::factory()->create(['first_name' => 'Gil', 'last_name' => 'Guardian', 'birth_date' => '1985-01-01']);
-        $this->gil->contactPoints()->create(['type' => 'email', 'value' => 'gil@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+        $this->point($this->gil, 'gil@example.org', ['information']);
         $this->secret = (new Google2FA)->generateSecretKey(32);
         $this->oldDatabase();
         // Before 0.34 nothing stopped a second person from having "login" on the same address (e.g. a family address).
         $hal = Person::factory()->create(['first_name' => 'Hal', 'last_name' => 'Family', 'birth_date' => '1984-01-01']);
         DB::table('contact_points')->insert(['person_id' => $hal->id, 'type' => 'email', 'value' => 'admin@example.org', 'purposes' => json_encode(['login', 'information']),
             'is_primary' => true, 'verified_at' => now()->subYear(), 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    /**
+     * The contact points as up to 0.33 (and until N3): several per person, with purposes and a primary one; the upgrade then
+     * also runs N3, which keeps one address per person.
+     */
+    private function contactPointsOf033(): void
+    {
+        Schema::table('contact_points', function (Blueprint $table) {
+            $table->index('person_id', 'contact_points_person_before_n3'); // MariaDB/MySQL: the foreign key needs an index of its own
+            $table->dropUnique(['person_id', 'type']);
+            $table->json('purposes')->nullable();
+            $table->boolean('is_primary')->default(false);
+        });
+        Schema::table('people', fn (Blueprint $table) => $table->dropColumn('notes'));
+        DB::table('migrations')->where('migration', '2028_04_10_000200_one_email_and_one_mobile_per_person')->delete();
+    }
+
+    /** @param  list<string>  $purposes */
+    private function point(Person $person, string $email, array $purposes): void
+    {
+        DB::table('contact_points')->insert(['person_id' => $person->id, 'type' => 'email', 'value' => $email, 'purposes' => json_encode($purposes), 'is_primary' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     /** The tables of the logins as up to 0.33: login 1 belongs to Gil (person 2), login 2 to Ada (person 1), login 3 to nobody. */
@@ -225,9 +248,13 @@ class MergeLoginsUpgradeTest extends TestCase
         $this->assertSame([$gil->id, $ada->id, null], Invoice::query()->orderBy('id')->pluck('created_by_id')->map(fn ($id) => $id !== null ? (int) $id : null)->all());
         $this->assertSame([$ada->id], ApiToken::query()->pluck('person_id')->map(fn ($id) => (int) $id)->all());
         $this->assertEqualsCanonicalizing([[$gil->id, 'registrations'], [$ada->id, 'registrations']], DB::table('notification_subscriptions')->get()->map(fn ($r) => [(int) $r->person_id, $r->topic])->all(), 'the subscription of the login without person goes');
-        // The address stays the login of the person of the old account; the second person keeps it without "login".
+        // The address stays the login of the person of the old account; the second person had it without "login" after 0.34
+        // and no longer has it since N3 (one person per address): it is in the notes of that person.
         $this->assertSame($ada->id, Logins::find('admin@example.org')?->id);
-        $this->assertSame(['information'], json_decode((string) DB::table('contact_points')->where('value', 'admin@example.org')->where('person_id', '!=', $ada->id)->value('purposes'), true));
+        $this->assertSame([$ada->id], DB::table('contact_points')->where('value', 'admin@example.org')->pluck('person_id')->map(fn ($id) => is_numeric($id) ? (int) $id : 0)->all());
+        $this->assertStringContainsString('admin@example.org', (string) DB::table('people')->where('first_name', 'Hal')->value('notes'));
+        $this->assertStringContainsString('gil@example.org', (string) $gil->notes, 'Gil keeps the address of the login, the other one is in the notes');
+        $this->assertFalse(Schema::hasColumn('contact_points', 'purposes'));
         $this->assertNull(DB::table('system_meta')->where('key', 'merge_logins_progress')->value('value'), 'nothing left to continue');
         $audit = DB::table('audit_events')->whereIn('action', ['test.by_gil', 'test.by_nobody', 'login.token_issued', 'test.api'])->orderBy('id')->get()->all();
         $this->assertCount(4, $audit);

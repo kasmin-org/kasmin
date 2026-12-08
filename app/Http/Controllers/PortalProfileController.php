@@ -6,11 +6,12 @@ use App\Models\ContactPoint;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
-use App\Support\Auth\Logins;
 use App\Support\Auth\PortalPerson;
 use App\Support\Auth\Sessions;
+use App\Support\Countries;
 use App\Support\Mail\Notifier;
 use App\Support\People\Addresses;
+use App\Support\People\ContactDetails;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +31,7 @@ class PortalProfileController extends Controller
         $person = $this->person($request);
 
         return view('portal.profile.edit', [
-            'person' => $person, 'points' => $person->contactPoints()->orderByDesc('is_primary')->get(),
+            'person' => $person, 'email' => $person->contactPoints()->where('type', 'email')->first(),
             'sessions' => PortalPerson::previewing($request) || ! $request->user() instanceof Person ? [] : Sessions::of($request->user(), $request),
             'deletionRequested' => $this->privacy()->requestedOn($person),
         ]);
@@ -53,17 +54,12 @@ class PortalProfileController extends Controller
         return back()->with('status', trans_choice('portal.mail_links_ended', $count, ['count' => $count]));
     }
 
-    public function savePhones(Request $request): RedirectResponse
+    /** The one mobile number (N3); empty removes it. */
+    public function saveMobile(Request $request): RedirectResponse
     {
         $person = $this->person($request);
-        $data = $request->validate(['phones' => ['nullable', 'array', 'max:5'], 'phones.*' => ['nullable', 'string', 'max:40', 'regex:/^[0-9+()\/ .-]+$/']]);
-        $phones = array_values(array_unique(array_filter(array_map(fn ($p) => trim((string) $p), (array) ($data['phones'] ?? [])))));
-        foreach ($person->contactPoints()->where('type', 'phone')->get() as $point) {
-            in_array($point->value, $phones, true) ? $phones = array_values(array_diff($phones, [$point->value])) : $point->delete();
-        }
-        foreach ($phones as $phone) {
-            $person->contactPoints()->create(['type' => 'phone', 'value' => $phone, 'purposes' => ['information', 'emergency'], 'is_primary' => $person->contactPoints()->where('type', 'phone')->doesntExist()]);
-        }
+        $request->validate(['mobile' => ['nullable', 'string', 'max:'.ContactDetails::MOBILE_MAX, 'regex:'.ContactDetails::MOBILE_PATTERN]]);
+        $person->fill(['mobile' => $request->string('mobile')->toString()])->save();
         app(Notifier::class)->event('profile_updates', __('portal.notify_profile', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));
 
         return back()->with('status', __('portal.saved'));
@@ -72,26 +68,10 @@ class PortalProfileController extends Controller
     public function changeEmail(Request $request): RedirectResponse
     {
         $person = $this->person($request);
-        $data = $request->validate(['email' => ['required', 'email', 'max:254'], 'replaces' => ['nullable', 'integer']]);
-        $replaces = isset($data['replaces']) ? $person->contactPoints()->where('type', 'email')->findOrFail((int) $data['replaces']) : null;
-        $this->addresses->request($person, (string) $data['email'], $replaces);
+        $data = $request->validate(['email' => ['required', 'email', 'max:254']]);
+        $this->addresses->request($person, (string) $data['email']);
 
         return back()->with('status', __('portal.email_sent'));
-    }
-
-    public function removeEmail(Request $request, int $point): RedirectResponse
-    {
-        $person = $this->person($request);
-        /** @var ContactPoint $model */
-        $model = $person->contactPoints()->where('type', 'email')->findOrFail($point);
-        // The last login address stays: the person would lock itself out (0.34).
-        $login = in_array('login', $model->purposes ?? [], true) && Logins::addresses($person)->count() < 2;
-        if ($login || $person->contactPoints()->where('type', 'email')->count() < 2) {
-            return back()->withErrors(['email' => __('portal.email_needed')]);
-        }
-        $model->delete();
-
-        return back()->with('status', __('portal.saved'));
     }
 
     /** The own address (R2): it goes on the invoices the person pays. */
@@ -113,11 +93,11 @@ class PortalProfileController extends Controller
     {
         $data = $request->validate([
             'street' => ['nullable', 'string', 'max:200'], 'postal_code' => ['nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
-            'city' => ['nullable', 'string', 'max:120'], 'country' => ['nullable', 'string', 'size:2', 'alpha'],
+            'city' => ['nullable', 'string', 'max:120'], 'country' => ['nullable', 'string', Countries::rule()],
         ]);
         $value = fn (string $key): ?string => isset($data[$key]) && trim((string) $data[$key]) !== '' ? trim((string) $data[$key]) : null;
 
-        return ['street' => $value('street'), 'postal_code' => $value('postal_code'), 'city' => $value('city'), 'country' => $value('country') !== null ? mb_strtoupper((string) $value('country')) : null];
+        return ['street' => $value('street'), 'postal_code' => $value('postal_code'), 'city' => $value('city'), 'country' => Countries::normalise($value('country'))];
     }
 
     public function export(Request $request): Response

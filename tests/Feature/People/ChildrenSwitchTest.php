@@ -91,7 +91,7 @@ class ChildrenSwitchTest extends TestCase
     {
         Settings::set(Children::SETTING, '0');
         $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'purposes' => ['login'], 'is_primary' => true]);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
         $user = self::loginAddress($guardian->id, 'alex@example.org');
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '2015-01-01']);
         PublicForm::query()->where('kind', 'signup')->update(['active' => true]);

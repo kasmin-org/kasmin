@@ -41,7 +41,7 @@ class WorkflowGapsTest extends TestCase
     private function child(string $name, string $gender = 'female', string $born = '2016-05-01'): Person
     {
         $guardian = Person::factory()->create(['first_name' => 'Kim', 'last_name' => $name, 'locale' => 'en']);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true]);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
         $child = Person::factory()->create(['first_name' => 'Child', 'last_name' => $name, 'birth_date' => $born, 'gender' => $gender]);
         $child->guardians()->attach($guardian->id);
 

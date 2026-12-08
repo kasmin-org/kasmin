@@ -58,7 +58,7 @@ class MailingsAndGroupsTest extends TestCase
     {
         $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $born, 'locale' => 'en']);
         if ($mail) {
-            $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true]);
+            $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
         }
 
         return $person;

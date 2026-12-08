@@ -128,7 +128,7 @@ class PeopleImporterTest extends TestCase
             ['first_name' => 'Lou', 'last_name' => 'Pond', 'birth_date' => '2016-01-01', 'guardian1_first_name' => 'Sam', 'guardian1_email' => 'sam@example.org',
                 'guardian2_email' => 'pat@example.org'],
         ];
-        $note = fn (int $n) => "guardian{$n} is no emergency contact of the child without guardian{$n}_first_name and guardian{$n}_phone – left out";
+        $note = fn (int $n) => "guardian{$n} is no emergency contact of the child without guardian{$n}_first_name and guardian{$n}_mobile – left out";
         $plan = app(PeopleImporter::class)->plan($rows, 'test');
         $this->assertSame([$note(2)], $plan['rows'][0]['messages']);
         $this->assertSame([$note(2)], $plan['rows'][1]['messages']);
@@ -143,7 +143,7 @@ class PeopleImporterTest extends TestCase
     public function test_a_known_legal_guardian_keeps_its_own_address(): void
     {
         $chris = Person::factory()->create(['first_name' => 'Chris', 'last_name' => 'Brook', 'street' => 'Side street 9', 'postal_code' => '1020', 'city' => 'Vienna']);
-        $chris->contactPoints()->create(['type' => 'email', 'value' => 'chris.brook@example.org', 'is_primary' => true]);
+        $chris->contactPoints()->create(['type' => 'email', 'value' => 'chris.brook@example.org']);
         app(PeopleImporter::class)->import([$this->rows()[0]], 'test');
         $ann = Person::query()->where('first_name', 'Ann')->sole();
         $this->assertSame([$chris->id], $ann->guardians()->pluck('people.id')->all(), 'found by its e-mail address');

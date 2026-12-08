@@ -122,7 +122,7 @@ class Privacy
             DB::table('calendar_links')->where('person_id', $person->id)->delete(); // the personal calendar feed (V14)
             $person->forceFill([
                 'first_name' => __('privacy.anonymous'), 'last_name' => '#'.$person->id, 'gender' => null, 'payout_iban' => null,
-                'street' => null, 'postal_code' => null, 'city' => null, 'country' => null,
+                'street' => null, 'postal_code' => null, 'city' => null, 'country' => null, 'notes' => null,
                 'birth_date' => $person->birth_date?->copy()->startOfYear(), 'anonymised_at' => now(),
                 'remember_token' => null, 'two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'last_login_at' => null,
                 'login_locked_at' => null, 'login_locked_reason' => null, 'login_locked_by_id' => null, 'early_login_allowed_at' => null, 'early_login_allowed_by_id' => null,

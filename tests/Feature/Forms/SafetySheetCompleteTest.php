@@ -54,7 +54,7 @@ class SafetySheetCompleteTest extends TestCase
     private function family(): array
     {
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1985-05-05']);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true, 'verified_at' => now()]);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'verified_at' => now()]);
         $user = self::loginAddress($guardian->id, 'robin@example.org');
 
         return [$user, $guardian, $this->child([$guardian], 'Kim')];

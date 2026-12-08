@@ -64,6 +64,9 @@ return [
     ],
     'person' => [
         'singular' => 'Person', 'plural' => 'Personen',
+        'mobile' => 'Mobilnummer', 'email_hint' => 'Für Anmeldung, Informationen und Rechnungen; eine Person je Adresse. Kinder können eine eigene haben.',
+        'notes' => 'Notizen', 'notes_hint' => 'Nur für die Verwaltung sichtbar.',
+        'confirmed_address_locked' => 'Die bestätigte Adresse :address ändert die Person selbst im Portal (mit Bestätigung der neuen Adresse); hier können das nur Administrator:innen.',
         'login_address_needed' => 'Die Adresse :address wird für die Anmeldung dieser Person gebraucht und kann hier nicht entfernt werden.', 'section_person' => 'Person', 'section_contacts' => 'Kontaktdaten',
         'first_name' => 'Vorname', 'last_name' => 'Nachname', 'birth_date' => 'Geburtsdatum', 'age' => 'Alter',
         'birth_date_hint' => 'Wird für Altersgrenzen von Veranstaltungen und Rollen verwendet.',

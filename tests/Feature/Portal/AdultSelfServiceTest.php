@@ -55,7 +55,7 @@ class AdultSelfServiceTest extends TestCase
     private function adult(string $first = 'Sam'): array
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Doe', 'birth_date' => '1990-05-01']);
-        $person->contactPoints()->create(['type' => 'phone', 'value' => '+43 660 111', 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'phone', 'value' => '+43 660 111']);
         $user = self::loginAddress($person->id, strtolower($first).'@example.org');
 
         return [$user, $person];

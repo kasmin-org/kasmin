@@ -74,7 +74,7 @@ class CampFolderInBackgroundTest extends TestCase
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40]);
         $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en', 'birth_date' => '1980-01-01']);
-        $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 234', 'is_primary' => true]);
+        $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 234']);
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
         foreach (['Ann', 'Ben', 'Cat', 'Dan', 'Eve'] as $n => $name) {
             $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => '2015-0'.($n + 1).'-03']);

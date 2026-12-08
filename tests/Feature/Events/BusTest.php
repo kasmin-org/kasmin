@@ -61,7 +61,7 @@ class BusTest extends TestCase
 
         // The legal guardians bring a child themselves: the seat is free, and the list says who brings it.
         $guardian = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash']);
-        $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 234', 'is_primary' => true]);
+        $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 234']);
         $child->person?->guardians()->attach($guardian->id);
         $this->assertTrue(Bus::set($child, 'car'));
         $status = Bus::status($this->event);

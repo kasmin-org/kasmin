@@ -51,4 +51,11 @@ return [
         'early_withdrawn' => 'Die frühe Anmeldung ist zurückgenommen.', 'early_since' => 'Darf sich vor dem Mindestalter anmelden (seit :date)',
     ],
     'country_invalid' => '„:code“ ist kein gültiger Ländercode (ISO 3166-1, zwei Buchstaben, z. B. AT – Österreich).',
+    'contacts_moved' => [
+        'note' => 'Beim Update auf eine E-Mail-Adresse und eine Mobilnummer je Person (:date) entfernt:',
+        'email' => 'E-Mail', 'mobile' => 'Telefon',
+        'merged' => 'Beim Zusammenführen mit #:id nicht übernommen (:date):',
+    ],
+    'merge_contacts_hint' => 'Es bleibt je eine E-Mail-Adresse und Mobilnummer (Auswahl unten); was nicht bleibt, steht danach in den Notizen der Person. Eine Adresse des anderen Eintrags kommt nur mit, wenn sie unten gewählt ist.',
+    'merge_confirmed_address' => 'Die Adresse :address des behaltenen Eintrags ist bestätigt; nur die Person selbst ändert sie (im Portal). Bitte diese Adresse behalten.',
 ];

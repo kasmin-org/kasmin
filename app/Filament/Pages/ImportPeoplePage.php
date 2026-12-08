@@ -167,7 +167,7 @@ class ImportPeoplePage extends Page
         /** @var array<string, mixed> $mapping */
         $mapping = [];
         foreach (self::fields() as $field) {
-            $guess = collect($this->columns)->first(fn (string $c) => Str::lower($c) === $field || $c === (WeblingConnector::DEFAULT_MAPPING[$field] ?? null));
+            $guess = collect($this->columns)->first(fn (string $c) => Str::lower($c) === $field || Str::lower($c) === (PeopleImporter::ALIASES[$field] ?? null) || $c === (WeblingConnector::DEFAULT_MAPPING[$field] ?? null));
             $mapping[$field] = $guess;
         }
         foreach ($this->customFields() as $field) {

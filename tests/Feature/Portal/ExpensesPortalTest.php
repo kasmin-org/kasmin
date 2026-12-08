@@ -39,7 +39,7 @@ class ExpensesPortalTest extends TestCase
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'locale' => 'en', 'birth_date' => '1995-01-01']);
         $email = strtolower($first).'@example.org';
-        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login'], 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $email]);
         if ($team) {
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
         }

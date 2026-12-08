@@ -160,7 +160,7 @@ class PublicFormMinimumAgeTest extends TestCase
     {
         $this->form(more: ['min_age' => 16]);
         $mia = Person::factory()->create(['first_name' => 'Mia', 'last_name' => 'Lee', 'birth_date' => '2014-05-05']);
-        $mia->contactPoints()->create(['type' => 'email', 'value' => 'mia@example.org', 'purposes' => ['login'], 'is_primary' => true, 'verified_at' => now()]);
+        $mia->contactPoints()->create(['type' => 'email', 'value' => 'mia@example.org', 'verified_at' => now()]);
         $this->submit(['birth_date' => '1990-05-05'])->assertSessionHasNoErrors(); // the page cannot know her
         $this->confirmSubmission();
 

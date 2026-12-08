@@ -162,9 +162,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [PortalController::class, 'index'])->name('portal');
         Route::middleware(RequireFullLogin::class)->prefix('profile')->group(function () {
             Route::get('/', [PortalProfileController::class, 'edit'])->name('portal.profile');
-            Route::post('/phones', [PortalProfileController::class, 'savePhones'])->name('portal.profile.phones');
+            Route::post('/mobile', [PortalProfileController::class, 'saveMobile'])->name('portal.profile.mobile');
             Route::post('/email', [PortalProfileController::class, 'changeEmail'])->middleware('throttle:login-send')->name('portal.profile.email');
-            Route::post('/email/{point}/remove', [PortalProfileController::class, 'removeEmail'])->whereNumber('point')->name('portal.profile.email.remove');
             Route::post('/address', [PortalProfileController::class, 'saveAddress'])->name('portal.profile.address');
             Route::post('/sessions', [PortalProfileController::class, 'logoutOthers'])->name('portal.profile.sessions');
             Route::post('/links', [PortalProfileController::class, 'revokeLinks'])->name('portal.profile.links');

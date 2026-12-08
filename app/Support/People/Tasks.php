@@ -26,7 +26,7 @@ class Tasks
     public function for(Person $person, Collection $invoices): array
     {
         $tasks = [];
-        $forms = Form::query()->where('kind', 'person')->where('active', true)->where('family_emergency_contacts', true)->with('fields')->get();
+        $forms = Form::withSetting('track_missing')->with('fields')->get(); // N4: the forms asked for for events
         foreach ([$person, ...$person->wards()->get()->all()] as $member) {
             $active = $member->participations()->with('event')->get()->filter(fn (Participation $p) => $p->visibleInPortal($person) && $p->event !== null && $p->event->ends_at->isFuture());
             foreach ($active->where('status', 'offered') as $p) {
@@ -42,7 +42,7 @@ class Tasks
                     $tasks[] = ['text' => (string) __('portal.task_answers', ['name' => $member->first_name, 'event' => $p->event->title]), 'url' => route('portal.child.answers', [$member->public_id, $p->id]), 'urgent' => false];
                 }
             }
-            // The safety sheets of the children, and the own one of an adult (V7).
+            // The forms asked for for events (e.g. the safety sheet) of the children, and the own ones of an adult (V7, N4).
             $own = $member->is($person);
             if ($taking->isNotEmpty() && (! $own || Audience::fillsInOwn($person))) {
                 foreach ($forms as $form) {

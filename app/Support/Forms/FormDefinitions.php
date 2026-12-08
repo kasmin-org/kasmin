@@ -6,6 +6,7 @@ use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
+use App\Models\MailTemplate;
 use App\Models\PersonField;
 use App\Support\Audit\Audit;
 use App\Support\People\PersonFields;
@@ -28,7 +29,7 @@ class FormDefinitions
 {
     public const FORMAT = 'kasmin-form/1';
 
-    private const array FORM = ['key', 'kind', 'name', 'description', 'applies_to', 'applies_until_age', 'confirm_every_days', 'family_emergency_contacts', 'active'];
+    private const array FORM = ['key', 'kind', 'name', 'description', 'applies_to', 'min_age', 'max_age', 'confirm_every_days', 'family_emergency_contacts', 'health_data', 'send_reminders', 'track_missing', 'active'];
 
     private const string KEY = '/^[A-Za-z0-9_-]+$/';
 
@@ -40,7 +41,14 @@ class FormDefinitions
         // Groups by their names: ids differ between installations (P8, 0.43).
         $groups = $form->applies_to === 'groups' ? ['groups' => Group::query()->whereIn('id', Audience::groupIds($form))->orderBy('name')->pluck('name')->all()] : [];
 
-        return ['format' => self::FORMAT] + $form->only(self::FORM) + $groups + ['fields' => $form->fields()->get()->map(fn (FormField $f) => $f->only(self::FIELD))->values()->all()];
+        // The mail templates of the form by their internal keys (N4); null = the general templates.
+        $mails = [];
+        foreach (array_keys(Form::MAILS) as $kind) {
+            $id = $form->getAttribute($kind.'_template_id');
+            $mails[$kind] = $id !== null ? MailTemplate::query()->whereKey($id)->value('key') : null;
+        }
+
+        return ['format' => self::FORMAT] + $form->only(self::FORM) + $groups + ['mail_templates' => $mails, 'fields' => $form->fields()->get()->map(fn (FormField $f) => $f->only(self::FIELD))->values()->all()];
     }
 
     /**
@@ -53,7 +61,15 @@ class FormDefinitions
     public function import(array $definition, ?Form $into = null, ?string $keyForNew = null): Form
     {
         $definition = OneText::collapse($definition, ['name', 'description', 'fields.*.label', 'fields.*.help', 'fields.*.options.choices.*', 'fields.*.options.fields.*']);
+        // Files up to N4 say "applies until age" (exclusive): it becomes the maximum age (inclusive).
+        if (array_key_exists('applies_until_age', $definition) && ! array_key_exists('max_age', $definition)) {
+            $definition['max_age'] = is_numeric($definition['applies_until_age']) ? max(0, (int) $definition['applies_until_age'] - 1) : null;
+        }
+        unset($definition['applies_until_age']);
         $data = validator($definition, $this->rules())->validate();
+        if (isset($data['min_age'], $data['max_age']) && $data['max_age'] < $data['min_age']) {
+            throw ValidationException::withMessages(['max_age' => [__('admin.form.max_age_below_min')]]);
+        }
         // A label only once per form (R14).
         if (($double = FieldLabels::duplicates(array_column($data['fields'], 'label'))) !== []) {
             throw ValidationException::withMessages(['fields' => [FieldLabels::message($double)]]);
@@ -66,7 +82,7 @@ class FormDefinitions
         validator(['name' => $data['name']], ['name' => [new UniqueName(Form::query(), $form?->getKey())]])->validate();
 
         return DB::transaction(function () use ($data, $form, $keyForNew, $groups) {
-            $attributes = array_intersect_key($data, array_flip(self::FORM));
+            $attributes = array_intersect_key($data, array_flip(self::FORM)) + $this->mailTemplates($data);
             unset($attributes['key']); // the key of a form never changes
             if ($form === null) {
                 $key = $data['key'] ?? ($keyForNew !== null && preg_match(self::KEY, $keyForNew) === 1 ? $keyForNew : null);
@@ -90,6 +106,23 @@ class FormDefinitions
 
             return $form->load('fields');
         });
+    }
+
+    /**
+     * The chosen mail templates as columns; a kind that is not in the definition stays as it is.
+     *
+     * @param  array<array-key, mixed>  $data
+     * @return array<string, int|null>
+     */
+    private function mailTemplates(array $data): array
+    {
+        $columns = [];
+        foreach ((array) ($data['mail_templates'] ?? []) as $kind => $key) {
+            $id = $key === null ? null : MailTemplate::query()->where('key', $key)->value('id');
+            $columns[$kind.'_template_id'] = is_numeric($id) ? (int) $id : null;
+        }
+
+        return $columns;
     }
 
     /**
@@ -157,7 +190,11 @@ class FormDefinitions
             'description' => ['nullable', 'string', 'max:2000'],
             'applies_to' => ['sometimes', Rule::in(Audience::VALUES)],
             'groups' => ['sometimes', 'nullable', 'array', 'max:100'], 'groups.*' => ['required'],
-            'applies_until_age' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'min_age' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'max_age' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'health_data' => ['boolean'], 'send_reminders' => ['boolean'], 'track_missing' => ['boolean'],
+            'mail_templates' => ['sometimes', 'nullable', 'array:'.implode(',', array_keys(Form::MAILS))],
+            'mail_templates.*' => ['nullable', 'string', Rule::exists('mail_templates', 'key')],
             'confirm_every_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'family_emergency_contacts' => ['boolean'], 'active' => ['boolean'],
             'fields' => ['required', 'array', 'min:1', 'max:200'],

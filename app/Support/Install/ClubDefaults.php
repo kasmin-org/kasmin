@@ -44,8 +44,9 @@ class ClubDefaults
         $form = Form::query()->create([
             'key' => self::FORM, 'name' => $t('Notfallkontakt und Gesundheit', 'Emergency contact and health'),
             'description' => $t('Damit wir bei Veranstaltungen im Notfall richtig handeln können. Die Angaben sind vertraulich und nur für wenige Personen sichtbar.', 'So that we can act correctly in an emergency at our events. The information is confidential and visible only to a few people.'),
-            'applies_to' => 'adults', 'applies_until_age' => null, 'confirm_every_days' => 365, 'family_emergency_contacts' => true, 'sort' => 10,
-        ]);
+            'applies_to' => 'adults', 'max_age' => null, 'confirm_every_days' => 365, 'family_emergency_contacts' => true, 'sort' => 10,
+            'health_data' => true, 'send_reminders' => true, 'track_missing' => true, // N4
+        ] + MailTemplateDefaults::safetySheetTemplates());
         $fields = [
             ['insurance', 'text', $t('Krankenversicherung', 'Health insurance'), $t('Name der Krankenkasse oder Versicherung.', 'Name of the health insurance.'), 'health', ['insurance']],
             ['insurance_number', 'text', $t('Versicherungsnummer', 'Insurance number'), $t('Wird nur im Notfall für Ärztin oder Arzt bzw. Krankenhaus verwendet.', 'Only used in an emergency for a doctor or hospital.'), 'identity', ['insurance']],

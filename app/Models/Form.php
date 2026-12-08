@@ -6,6 +6,7 @@ use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Forms\SensitivityGuard;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -18,10 +19,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $description
  * @property int $version
  * @property string $kind
- * @property int|null $applies_until_age
+ * @property int|null $min_age from this age on the form applies (N4); null = from birth
+ * @property int|null $max_age up to and including this age the form applies (N4, before "applies until age" minus one)
  * @property string $applies_to all, children (people with a running legal guardian), adults (V7) or groups: only the members of its groups (P8, 0.43)
  * @property int|null $confirm_every_days
  * @property bool $family_emergency_contacts
+ * @property bool $health_data contains health data: lists of the safety role, notification "safety data changed" (N4)
+ * @property bool $send_reminders reminders by the automation and the list "Still missing" (N4)
+ * @property bool $track_missing asked for for events: list "Still missing", dashboard, tasks in the portal (N4)
+ * @property int|null $request_template_id
+ * @property int|null $confirm_template_id
+ * @property int|null $reminder_template_id
+ * @property int|null $thanks_template_id
  */
 class Form extends BaseModel
 {
@@ -34,7 +43,8 @@ class Form extends BaseModel
 
     protected function casts(): array
     {
-        return ['name' => OneText::class, 'description' => OneText::class, 'family_emergency_contacts' => 'boolean', 'active' => 'boolean'];
+        return ['name' => OneText::class, 'description' => OneText::class, 'family_emergency_contacts' => 'boolean', 'active' => 'boolean',
+            'health_data' => 'boolean', 'send_reminders' => 'boolean', 'track_missing' => 'boolean'];
     }
 
     protected static function booted(): void
@@ -55,10 +65,54 @@ class Form extends BaseModel
         return $this->belongsToMany(Group::class, 'form_groups');
     }
 
+    /** The mail kinds of a form and their general standard templates (N4): used when the form names none. */
+    public const array MAILS = ['request' => 'form_request', 'confirm' => 'form_confirm', 'reminder' => 'form_reminder', 'thanks' => 'form_thanks'];
+
+    /**
+     * The template of a mail of the form: its own, else the general standard template; null when neither is active. A
+     * request or a yearly confirmation without an active template becomes a reminder; a thank-you mail is only sent with
+     * a template chosen at the form.
+     */
+    public function mailTemplate(string $kind): ?MailTemplate
+    {
+        $fallback = fn () => in_array($kind, ['reminder', 'thanks'], true) ? null : $this->mailTemplate('reminder');
+        $own = $this->getAttribute($kind.'_template_id');
+        if ($own !== null) {
+            return MailTemplate::query()->whereKey($own)->where('active', true)->first() ?? $fallback();
+        }
+        if ($kind === 'thanks') {
+            return null;
+        }
+
+        return MailTemplate::query()->where('key', self::MAILS[$kind])->where('active', true)->first() ?? $fallback();
+    }
+
+    /**
+     * Active person forms with a setting (N4), in their order.
+     *
+     * @param  'health_data'|'send_reminders'|'track_missing'  $setting
+     * @return Builder<Form>
+     */
+    public static function withSetting(string $setting): Builder
+    {
+        return self::query()->where('kind', 'person')->where('active', true)->where($setting, true)->orderBy('sort');
+    }
+
     /** Own records never take a key that a later version might ship. */
     protected function internalKeyPrefix(): string
     {
         return 'own_';
+    }
+
+    /** "6–15", "up to 15", "from 6" or null (N4). */
+    public static function agesText(?int $min, ?int $max): ?string
+    {
+        return match (true) {
+            $min !== null && $max !== null => $min.'–'.$max,
+            $max !== null => (string) __('admin.form.ages_up_to', ['age' => $max]),
+            $min !== null => (string) __('admin.form.ages_from', ['age' => $min]),
+            default => null,
+        };
     }
 
     public function label(): string

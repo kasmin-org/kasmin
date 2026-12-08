@@ -130,37 +130,40 @@ class DashboardData
     }
 
     /**
-     * Safety sheets per upcoming event (AD04): confirmed / missing or expired – counts only.
+     * The forms asked for for events (N4: every active form with "Ask for it for events", before the safety sheet only) per
+     * upcoming event (AD04): confirmed / missing or expired – counts only.
      *
-     * @return list<array{event: string, confirmed: int, missing: int}>
+     * @return list<array{event: string, form: string, confirmed: int, missing: int, changed: int}>
      */
     public function safetySheets(): array
     {
-        // The safety sheet, or the first form with emergency contacts (e.g. "Emergency contact and health", V8 templates).
-        $form = Form::query()->where('key', 'safety_sheet')->where('active', true)->first()
-            ?? Form::query()->where('kind', 'person')->where('family_emergency_contacts', true)->where('active', true)->orderBy('sort')->first();
-        if ($form === null) {
+        $forms = Form::withSetting('track_missing')->with('fields')->get();
+        if ($forms->isEmpty()) {
             return [];
         }
-        $forms = app(Forms::class);
+        $status = app(Forms::class);
         $lists = app(EventLists::class);
         $result = [];
         foreach (Event::query()->where('starts_at', '>', now())->where('starts_at', '<=', now()->addDays(120))->whereNotIn('status', ['cancelled', 'draft'])->oldest('starts_at')->limit(4)->get() as $event) {
-            $counts = ['confirmed' => 0, 'missing' => 0, 'changed' => 0];
-            $form->loadMissing('fields');
+            $people = [];
             foreach (Participation::query()->where('event_id', $event->id)->whereIn('status', ['registered', 'confirmed', 'offered'])->with('person')->get() as $p) {
-                if ($p->person === null) {
-                    continue;
-                }
-                $status = $forms->status($form, $p->person);
-                if ($status === 'confirmed') {
-                    $counts['confirmed']++;
-                    $counts['changed'] += (int) (($lists->changedSince($form, $p->person, $event) ?? []) !== []);
-                } elseif ($status !== 'not_applicable') {
-                    $counts['missing']++;
+                if ($p->person !== null) {
+                    $people[] = $p->person;
                 }
             }
-            $result[] = ['event' => $event->title] + $counts;
+            foreach ($forms as $form) {
+                $counts = ['confirmed' => 0, 'missing' => 0, 'changed' => 0];
+                foreach ($people as $person) {
+                    $state = $status->status($form, $person);
+                    if ($state === 'confirmed') {
+                        $counts['confirmed']++;
+                        $counts['changed'] += (int) (($lists->changedSince($form, $person, $event) ?? []) !== []);
+                    } elseif ($state !== 'not_applicable') {
+                        $counts['missing']++;
+                    }
+                }
+                $result[] = ['event' => $event->title, 'form' => $form->label()] + $counts;
+            }
         }
 
         return $result;

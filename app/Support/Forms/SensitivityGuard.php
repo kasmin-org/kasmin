@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Who may edit forms must not get access to health data that way: once there are answers, only people with access to
  * the safety sheets may make a confidential field less confidential, rename or remove it, turn the safety sheet
- * into an ordinary form or delete it (SF06, SF20).
+ * into an ordinary form (no emergency contacts, no health data) or delete it (SF06, SF20).
  */
 class SensitivityGuard
 {
@@ -26,8 +26,13 @@ class SensitivityGuard
 
     public static function form(Form $form, bool $deleting = false): void
     {
-        if ($form->getOriginal('family_emergency_contacts') && ($deleting || ! $form->family_emergency_contacts)) {
-            self::check($form->id);
+        // Emergency contacts and "contains health data" (N4) are switched off only by who may see health data.
+        foreach (['family_emergency_contacts', 'health_data'] as $setting) {
+            if ($form->getOriginal($setting) && ($deleting || ! (bool) $form->getAttribute($setting))) {
+                self::check($form->id);
+
+                return;
+            }
         }
     }
 

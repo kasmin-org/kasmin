@@ -146,7 +146,7 @@ class SafetySheetPortalTest extends TestCase
 
     public function test_an_adult_fills_in_its_own_contacts_starting_at_one(): void
     {
-        $this->sheet->update(['applies_until_age' => null]);
+        $this->sheet->update(['max_age' => null]);
         $this->guardian->update(['birth_date' => now()->subYears(40)]);
         $own = '/portal/children/'.$this->guardian->public_id.'/forms/'.$this->sheet->id;
         $this->actingAs($this->user)->get($own)->assertOk()->assertDontSeeHtml('data-contact-fixed')->assertSeeHtml('<legend class="px-1 text-sm font-medium">1.</legend>')->assertDontSee('Applies to all my children');

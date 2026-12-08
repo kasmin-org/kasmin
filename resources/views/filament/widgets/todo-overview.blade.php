@@ -48,10 +48,11 @@
                 </ul>
             </x-filament::section>
         @endif
-        <x-filament::section :heading="__('dashboard.safety')">
+        <x-filament::section :heading="__('dashboard.forms')">
             <ul class="text-sm">
+                @php($oneForm = collect($safety)->pluck('form')->unique()->count() <= 1)
                 @forelse ($safety as $s)
-                    <li>{{ $s['event'] }}: <span style="color:#15803d">{{ $s['confirmed'] }} {{ __('dashboard.confirmed') }}</span>, <span @if ($s['missing'] > 0) style="color:#b45309" @endif>{{ $s['missing'] }} {{ __('dashboard.missing') }}</span>@if ($s['changed'] > 0), {{ $s['changed'] }} {{ __('dashboard.changed') }}@endif</li>
+                    <li>{{ $s['event'] }}@unless ($oneForm) · {{ $s['form'] }}@endunless: <span style="color:#15803d">{{ $s['confirmed'] }} {{ __('dashboard.confirmed') }}</span>, <span @if ($s['missing'] > 0) style="color:#b45309" @endif>{{ $s['missing'] }} {{ __('dashboard.missing') }}</span>@if ($s['changed'] > 0), {{ $s['changed'] }} {{ __('dashboard.changed') }}@endif</li>
                 @empty
                     <li class="text-gray-500">–</li>
                 @endforelse

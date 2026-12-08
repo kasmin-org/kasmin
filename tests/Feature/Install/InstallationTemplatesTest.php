@@ -59,7 +59,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertTrue(Children::used());
         $this->assertSame('camp', ClubDefaults::current());
         $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
-        $this->assertSame(['all', 16], [$sheet->applies_to, $sheet->applies_until_age]);
+        $this->assertSame(['all', 15], [$sheet->applies_to, $sheet->max_age]);
         $this->assertFalse(Form::query()->where('key', ClubDefaults::FORM)->exists());
         $this->assertTrue(Automation::query()->where('key', 'start_season')->exists());
         $this->assertTrue(Automation::query()->where('key', 'age_notice')->exists());
@@ -76,7 +76,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame('club', ClubDefaults::current());
         $this->assertFalse(Form::query()->where('key', 'safety_sheet')->exists());
         $form = Form::query()->where('key', ClubDefaults::FORM)->with('fields')->firstOrFail();
-        $this->assertSame(['Notfallkontakt und Gesundheit', 'adults', null, 365, true], [$form->label(), $form->applies_to, $form->applies_until_age, $form->confirm_every_days, $form->family_emergency_contacts]);
+        $this->assertSame(['Notfallkontakt und Gesundheit', 'adults', null, 365, true], [$form->label(), $form->applies_to, $form->max_age, $form->confirm_every_days, $form->family_emergency_contacts]);
         $this->assertTrue($form->fields->every(fn ($f) => $f->helpText() !== null));
         $this->assertContains('kitchen', $form->fields->firstWhere('key', 'diet')->list_use ?? []);
 

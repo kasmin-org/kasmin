@@ -825,12 +825,18 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 1
+			count: 3
 			path: app/Filament/Resources/Events/Pages/ListEvents.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
+			count: 2
+			path: app/Filament/Resources/Events/Pages/ListEvents.php
+
+		-
+			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
+			identifier: callable.nonCallable
 			count: 2
 			path: app/Filament/Resources/Events/Pages/ListEvents.php
 
@@ -1143,7 +1149,7 @@ parameters:
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 13
+			count: 19
 			path: app/Filament/Resources/Forms/Schemas/FormForm.php
 
 		-
@@ -8589,6 +8595,18 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
+			count: 3
+			path: app/Support/Automations/Actions/FormReminder.php
+
+		-
+			message: '#^Method App\\Support\\Automations\\Actions\\FormReminder\:\:missing\(\) should return Illuminate\\Support\\Collection\<string, array\{App\\Models\\Event, array\{key\: string, children\: list\<App\\Models\\Person\>, recipients\: list\<App\\Models\\Person\>, participations\: list\<App\\Models\\Participation\>, for\: array\<int, list\<App\\Models\\Person\>\>\}, App\\Models\\Form\}\> but returns Illuminate\\Support\\Collection\<\(int\|string\), mixed\>\.$#'
+			identifier: return.type
+			count: 2
+			path: app/Support/Automations/Actions/FormReminder.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
 			count: 2
 			path: app/Support/Automations/Actions/GroupWaitlistOffer.php
 
@@ -8639,24 +8657,6 @@ parameters:
 			identifier: ternary.shortNotAllowed
 			count: 1
 			path: app/Support/Automations/Actions/RegistrationRounds.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: app/Support/Automations/Actions/SafetySheetReminder.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Support/Automations/Actions/SafetySheetReminder.php
-
-		-
-			message: '#^Method App\\Support\\Automations\\Actions\\SafetySheetReminder\:\:missing\(\) should return Illuminate\\Support\\Collection\<string, array\{App\\Models\\Event, array\{key\: string, children\: list\<App\\Models\\Person\>, recipients\: list\<App\\Models\\Person\>, participations\: list\<App\\Models\\Participation\>, for\: array\<int, list\<App\\Models\\Person\>\>\}\}\> but returns Illuminate\\Support\\Collection\<\(int\|string\), mixed\>\.$#'
-			identifier: return.type
-			count: 2
-			path: app/Support/Automations/Actions/SafetySheetReminder.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -16025,6 +16025,90 @@ parameters:
 			identifier: cast.string
 			count: 2
 			path: tests/Feature/Forms/FieldLabelsTest.php
+
+		-
+			message: '#^Binary operation "\." between ''form\:'' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Feature/Forms/FormSettingsMigrationTest.php
+
+		-
+			message: '#^Cannot call method up\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Feature/Forms/FormSettingsMigrationTest.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: tests/Feature/Forms/FormSettingsMigrationTest.php
+
+		-
+			message: '#^Parameter \#1 \$id of closure expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 5
+			path: tests/Feature/Forms/FormSettingsMigrationTest.php
+
+		-
+			message: '#^Binary operation "\." between ''/api/v1/forms/'' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Feature/Forms/FormSettingsTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with App\\Models\\Person will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 1
+			path: tests/Feature/Forms/FormSettingsTest.php
+
+		-
+			message: '#^Cannot access offset ''health_data'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/Forms/FormSettingsTest.php
+
+		-
+			message: '#^Cannot access offset ''mail_templates'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Feature/Forms/FormSettingsTest.php
+
+		-
+			message: '#^Cannot access offset ''max_age'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Feature/Forms/FormSettingsTest.php
+
+		-
+			message: '#^Cannot access offset ''reminder'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Feature/Forms/FormSettingsTest.php
+
+		-
+			message: '#^Cannot access offset ''send_reminders'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/Forms/FormSettingsTest.php
+
+		-
+			message: '#^Cannot access offset ''track_missing'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Feature/Forms/FormSettingsTest.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: tests/Feature/Forms/FormSettingsTest.php
+
+		-
+			message: '#^Casting to string something that''s already string\.$#'
+			identifier: cast.useless
+			count: 2
+			path: tests/Feature/Forms/FormSettingsTest.php
 
 		-
 			message: '#^Cannot access offset ''answers'' on mixed\.$#'

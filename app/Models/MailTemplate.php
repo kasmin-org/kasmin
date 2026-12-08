@@ -29,28 +29,29 @@ class MailTemplate extends BaseModel
     use Auditable;
     use HasInternalKey;
 
-    public const CATEGORIES = ['registration', 'waitlist', 'invoice', 'reminder', 'safety_sheet', 'event_information', 'newsletter', 'notification', 'system'];
+    public const CATEGORIES = ['registration', 'waitlist', 'invoice', 'reminder', 'forms', 'event_information', 'newsletter', 'notification', 'system'];
 
     /**
      * What a mail is about. The group decides which placeholders exist in the template: a mail to everybody knows no
      * invoice number. Recipient, salutation, family, children, organisation and links exist in every group.
      */
-    public const GROUPS = ['general', 'event', 'registration', 'invoice', 'membership'];
+    public const GROUPS = ['general', 'event', 'form', 'registration', 'invoice', 'membership'];
 
     /** Placeholders a group has in addition to the general ones. */
-    public const GROUP_FIELDS = ['general' => [], 'event' => ['event'], 'registration' => ['event', 'registration'], 'invoice' => ['invoice', 'event'], 'membership' => ['group', 'membership']];
+    public const GROUP_FIELDS = ['general' => [], 'event' => ['event'], 'form' => ['event', 'form'], 'registration' => ['event', 'registration'], 'invoice' => ['invoice', 'event'], 'membership' => ['group', 'membership']];
 
     /** The group of the standard templates; it is fixed for them. */
     public const STANDARD_GROUPS = [
         'registration_confirmation' => 'registration', 'application_welcome' => 'registration', 'round_offer' => 'registration', 'own_registration_notice' => 'registration',
         'waitlist_position' => 'registration', 'waitlist_offer' => 'registration', 'cancellation_confirmation' => 'registration', 'offer_expired' => 'registration', 'event_cancelled' => 'registration',
-        'safety_sheet_request' => 'event', 'safety_sheet_confirm' => 'event', 'safety_sheet_thanks' => 'event', 'safety_sheet_reminder' => 'event', 'event_information' => 'event',
+        'safety_sheet_request' => 'form', 'safety_sheet_confirm' => 'form', 'safety_sheet_thanks' => 'form', 'safety_sheet_reminder' => 'form', 'event_information' => 'event',
+        'form_request' => 'form', 'form_confirm' => 'form', 'form_reminder' => 'form', 'form_thanks' => 'form',
         'invoice' => 'invoice', 'payment_reminder' => 'invoice', 'payment_overdue' => 'invoice', 'payment_confirmation' => 'invoice',
         'group_place_offer' => 'membership', 'guardianship_ended' => 'general', 'newsletter' => 'general', 'membership_ended_nonpayment' => 'membership',
     ];
 
     /** The group of own templates of older versions, from what was their category. */
-    public const CATEGORY_GROUPS = ['registration' => 'registration', 'waitlist' => 'registration', 'invoice' => 'invoice', 'reminder' => 'event', 'safety_sheet' => 'event', 'event_information' => 'event', 'newsletter' => 'general', 'notification' => 'general', 'system' => 'general'];
+    public const CATEGORY_GROUPS = ['registration' => 'registration', 'waitlist' => 'registration', 'invoice' => 'invoice', 'reminder' => 'event', 'safety_sheet' => 'form', 'forms' => 'form', 'event_information' => 'event', 'newsletter' => 'general', 'notification' => 'general', 'system' => 'general'];
 
     protected $guarded = ['id'];
 

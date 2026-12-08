@@ -31,7 +31,7 @@ class Placeholders
     public const ADULT_AGE = 18;
 
     /**
-     * @param  array{event?: Event|null, participation?: Participation|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null, membership?: Membership|null, membership_end?: array{invoice?: string, cancelled?: list<string>}}  $about
+     * @param  array{event?: Event|null, participation?: Participation|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null, membership?: Membership|null, membership_end?: array{invoice?: string, cancelled?: list<string>}, form?: Form|null}  $about
      * @return array<string, mixed>
      */
     public function for(Person $recipient, string $locale, array $about = []): array
@@ -51,6 +51,7 @@ class Placeholders
             'registration' => isset($about['participation']) ? $this->participation($about['participation'], $locale) : null,
             'invoice' => isset($about['invoice']) ? $this->invoice($about['invoice'], $locale) : null,
             'membership' => isset($about['membership']) ? $this->membership($about['membership'], $about['membership_end'] ?? [], $locale) : null,
+            'form' => isset($about['form']) ? $this->form($about['form'], $children[0] ?? $recipient, $about['event'] ?? null, $locale) : null,
             'links' => [
                 'portal' => route('portal'),
                 'login' => ($about['login'] ?? true) ? $this->loginLink($recipient) : route('login'),
@@ -81,6 +82,7 @@ class Placeholders
             'registration' => null,
             'invoice' => isset($about['invoice']) ? $this->invoice($about['invoice'], $locale) : null,
             'membership' => null,
+            'form' => null,
             'links' => ['portal' => route('portal'), 'login' => route('login'), 'preferences' => ''],
         ];
     }
@@ -92,7 +94,22 @@ class Placeholders
     }
 
     /** Placeholders that depend on what a mail is about; the others exist in every mail. */
-    public const TOPICS = ['event', 'registration', 'invoice', 'group', 'membership'];
+    public const TOPICS = ['event', 'registration', 'invoice', 'group', 'membership', 'form'];
+
+    /**
+     * A person form a mail asks for (N4): its title, the link to it in the portal (for the first child of the mail, or the
+     * recipient; the portal asks to log in) and by when it is needed – the start of the event, when the mail is about one.
+     *
+     * @return array{title: string, link: string, due: string}
+     */
+    private function form(Form $form, Person $person, ?Event $event, string $locale): array
+    {
+        return [
+            'title' => $form->label(),
+            'link' => route('portal.form.edit', [$person->public_id, $form->id]),
+            'due' => $event !== null ? $this->date($event->starts_at, $locale, $locale === 'de' ? 'd.m.Y' : 'j F Y') : '',
+        ];
+    }
 
     /**
      * Example context for previews and validation. With a group (MailTemplate::GROUPS) only the placeholders of that
@@ -153,6 +170,7 @@ class Placeholders
             'event' => ['title' => 'Summer camp', 'starts_at' => '15.08.2027', 'ends_at' => '22.08.2027', 'location' => 'Example place', 'meeting_point' => 'Station'],
             'registration' => ['status' => 'Waitlist', 'waitlist_position' => 3, 'waitlist_total' => 9, 'child' => 'Kim Example', 'role' => 'Participant', 'answers' => array_map(fn (string $label) => '['.$label.']', self::answerFields()), 'by_payment' => false, 'offer_until' => '20.03.2027 23:59'],
             'invoice' => ['number' => 'R17', 'total' => '250,00 €', 'open' => '250,00 €', 'paid' => '0,00 €', 'due_on' => '01.06.2027', 'reference' => 'RF72R17', 'iban' => 'AT61 1904 3002 3457 3201', 'overdue' => false, 'children' => 'Kim Example'],
+            'form' => ['title' => 'Safety sheet', 'link' => 'https://example.org/portal/children/x/forms/1', 'due' => '15.08.2027'],
             'membership' => ['member' => 'Kim Example', 'type' => 'Member', 'starts_on' => '01.01.2025', 'ends_on' => '31.12.2026', 'invoice' => 'R17', 'cancelled' => 'R17, R23', 'never_paid' => false],
             'links' => ['portal' => 'https://example.org/portal', 'login' => 'https://example.org/login/link/x', 'preferences' => 'https://example.org/mail/preferences'],
         ];

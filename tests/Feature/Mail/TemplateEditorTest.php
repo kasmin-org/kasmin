@@ -333,7 +333,7 @@ class TemplateEditorTest extends TestCase
             $template->update(['group' => 'general']);
             $this->assertSame(MailTemplate::STANDARD_GROUPS[$template->key], $template->fresh()?->groupKey(), 'the group of a standard template cannot be changed');
         }
-        $this->assertSame(['general', 'event', 'registration', 'invoice', 'membership'], MailTemplate::GROUPS);
+        $this->assertSame(['general', 'event', 'form', 'registration', 'invoice', 'membership'], MailTemplate::GROUPS);
     }
 
     public function test_a_group_offers_and_accepts_only_its_placeholders(): void

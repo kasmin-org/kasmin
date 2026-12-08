@@ -47,7 +47,7 @@ class AdultSelfServiceTest extends TestCase
         app(Defaults::class)->install('en');
         // For everybody, without an age limit: the team fills in its own sheet.
         $this->sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
-        $this->sheet->update(['applies_until_age' => null]);
+        $this->sheet->update(['max_age' => null]);
         $this->sheet->load('fields');
     }
 
@@ -88,7 +88,7 @@ class AdultSelfServiceTest extends TestCase
         $this->assertSame('not_applicable', $forms->status($this->sheet, $child));
 
         // The age limit counts in addition.
-        $this->sheet->update(['applies_to' => 'all', 'applies_until_age' => 16]);
+        $this->sheet->update(['applies_to' => 'all', 'max_age' => 15]);
         $this->assertSame('not_applicable', $forms->status($this->sheet, $adult));
         $this->assertSame('missing', $forms->status($this->sheet, $child));
 
@@ -138,7 +138,7 @@ class AdultSelfServiceTest extends TestCase
 
     public function test_a_form_that_no_longer_applies_cannot_be_confirmed_either(): void
     {
-        $this->sheet->update(['applies_until_age' => 16]);
+        $this->sheet->update(['max_age' => 15]);
         [$guardian] = $this->adult('Alex');
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Doe', 'birth_date' => '2011-06-01']);
         app(Guardianships::class)->add($kim, $guardian, 'test');

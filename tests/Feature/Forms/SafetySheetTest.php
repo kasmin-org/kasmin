@@ -55,7 +55,7 @@ class SafetySheetTest extends TestCase
 
     public function test_default_forms_are_installed_with_help_texts(): void
     {
-        $this->assertSame(16, $this->sheet->applies_until_age);
+        $this->assertSame(15, $this->sheet->max_age);
         $this->assertGreaterThanOrEqual(14, $this->sheet->fields->count());
         // Package 02c: no severity of the allergy, medication as one free text, vaccinations as years since birth.
         $this->assertNull($this->sheet->fields->firstWhere('key', 'allergy_severity'));

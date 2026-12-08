@@ -50,10 +50,10 @@ class PortalController extends Controller
         ]);
     }
 
-    /** @return array<int, string> person id => status of the safety sheet (GP10) */
+    /** @return array<int, string> person id => status of the first form asked for for events, e.g. the safety sheet (GP10, N4) */
     private function sheets(Person $person): array
     {
-        $form = Form::query()->where('kind', 'person')->where('active', true)->where('family_emergency_contacts', true)->with('fields')->orderBy('sort')->first();
+        $form = Form::withSetting('track_missing')->with('fields')->first();
 
         return $form === null ? [] : $person->wards()->get()->mapWithKeys(fn (Person $c) => [$c->id => app(Forms::class)->status($form, $c)])->all();
     }

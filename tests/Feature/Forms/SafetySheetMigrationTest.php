@@ -40,7 +40,7 @@ class SafetySheetMigrationTest extends TestCase
      */
     private function oldForm(string $key, array $fields): Form
     {
-        $form = Form::query()->create(['key' => $key, 'name' => 'Sheet', 'applies_until_age' => $key === 'safety_sheet' ? 16 : null, 'applies_to' => $key === 'safety_sheet' ? 'all' : 'adults',
+        $form = Form::query()->create(['key' => $key, 'name' => 'Sheet', 'max_age' => $key === 'safety_sheet' ? 15 : null, 'applies_to' => $key === 'safety_sheet' ? 'all' : 'adults',
             'confirm_every_days' => 365, 'family_emergency_contacts' => true, 'sort' => 10]);
         foreach ($fields as $i => $field) {
             $form->fields()->create($field + ['sort' => ($i + 1) * 10]);

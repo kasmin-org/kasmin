@@ -37,7 +37,7 @@ class Engine
         'invoice_run' => Actions\InvoiceRun::class,
         'custom' => Actions\Custom::class,
         'send_template' => Actions\SendTemplate::class,
-        'safety_sheet_reminder' => Actions\SafetySheetReminder::class,
+        'safety_sheet_reminder' => Actions\FormReminder::class,
         'start_season' => Actions\StartSeason::class,
         'close_event' => Actions\CloseEvent::class,
         'age_notice' => Actions\AgeNotice::class,

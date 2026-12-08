@@ -6,6 +6,7 @@ use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
+use App\Models\MailTemplate;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Forms\Audience;
@@ -54,16 +55,34 @@ class FormForm
                     ->visible(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')->required(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')
                     ->dehydrated(false)
                     ->loadStateFromRelationshipsUsing(fn (Select $component, ?Form $record) => $component->state($record !== null ? Audience::groupIds($record) : [])),
-                TextInput::make('applies_until_age')->label(__('admin.form.applies_until_age'))->numeric()->minValue(1)->maxValue(120)->visible(fn ($get) => $get('kind') !== 'registration')
-                    ->hintIcon(...$hint('applies_until_age')),
+                // N4: from and up to which age (both included); before "applies until age" (exclusive).
+                TextInput::make('min_age')->label(__('admin.form.min_age'))->integer()->minValue(0)->maxValue(120)->visible(fn ($get) => $get('kind') !== 'registration')
+                    ->hintIcon(...$hint('min_age')),
+                TextInput::make('max_age')->label(__('admin.form.max_age'))->integer()->minValue(0)->maxValue(120)->visible(fn ($get) => $get('kind') !== 'registration')
+                    ->gte(fn ($get) => filled($get('min_age')) ? 'min_age' : null)->hintIcon(...$hint('max_age')),
                 TextInput::make('confirm_every_days')->label(__('admin.form.confirm_every_days'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('confirm_every_days')),
                 Toggle::make('family_emergency_contacts')->label(__('admin.form.family_emergency_contacts'))->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('family_emergency_contacts')),
-                TextInput::make('version')->label(__('admin.form.version'))->integer()->disabled()->dehydrated(false),
+                // The version is no field (N4): every answer keeps it; the history of the form shows it.
+            ]),
+            // N4: what the safety sheet did by its key, as settings of every person form.
+            Section::make(__('admin.form.behaviour'))->columnSpanFull()->columns(['md' => 2])->visible(fn ($get) => $get('kind') !== 'registration')->schema([
+                Toggle::make('health_data')->label(__('admin.form.health_data'))->hintIcon(...$hint('health_data')),
+                Toggle::make('track_missing')->label(__('admin.form.track_missing'))->hintIcon(...$hint('track_missing')),
+                Toggle::make('send_reminders')->label(__('admin.form.send_reminders'))->hintIcon(...$hint('send_reminders'))->live(),
+                Select::make('reminder_template_id')->label(__('admin.form.reminder_template'))->options(fn () => self::mailTemplates())->searchable()
+                    ->placeholder(__('admin.form.general_template'))->visible(fn ($get) => (bool) $get('send_reminders'))->hintIcon(...$hint('reminder_template')),
+                Select::make('request_template_id')->label(__('admin.form.request_template'))->options(fn () => self::mailTemplates())->searchable()
+                    ->placeholder(__('admin.form.general_template'))->visible(fn ($get) => (bool) $get('send_reminders')),
+                Select::make('confirm_template_id')->label(__('admin.form.confirm_template'))->options(fn () => self::mailTemplates())->searchable()
+                    ->placeholder(__('admin.form.general_template'))->visible(fn ($get) => (bool) $get('send_reminders')),
+                Select::make('thanks_template_id')->label(__('admin.form.thanks_template'))->options(fn () => self::mailTemplates())->searchable()
+                    ->placeholder(__('admin.form.no_thanks'))->hintIcon(...$hint('thanks_template')),
             ]),
             Section::make(__('admin.form.fields'))->columnSpanFull()->schema([
-                Repeater::make('fields')->relationship()->orderColumn('sort')->label(__('admin.form.fields'))->hiddenLabel()->collapsible()->cloneable()
+                // N4: every field starts collapsed; its label and type are in its title.
+                Repeater::make('fields')->relationship()->orderColumn('sort')->label(__('admin.form.fields'))->hiddenLabel()->collapsible()->collapsed()->cloneable()
                     ->itemLabel(fn (array $state) => (OneText::of($state['label'] ?? null) ?: '…').' · '.__('admin.form.types.'.($state['type'] ?? 'text')))
                     ->addActionLabel(__('admin.form.add_field'))->columns(['md' => 2])
                     // A label only once per form (R14).
@@ -92,6 +111,13 @@ class FormForm
                     ]),
             ]),
         ]);
+    }
+
+    /** @return array<int, string> the active mail templates for mails about forms (group "Forms" or "Event") */
+    private static function mailTemplates(): array
+    {
+        return MailTemplate::query()->where('active', true)->whereIn('group', ['form', 'event'])->orderBy('id')->get()
+            ->mapWithKeys(fn (MailTemplate $t) => [$t->id => $t->label()])->all();
     }
 
     /**

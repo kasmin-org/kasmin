@@ -117,10 +117,16 @@ class EventLists
             ->sortBy(fn (Participation $p) => mb_strtolower($p->person?->last_name.' '.$p->person?->first_name))->values();
     }
 
-    /** @return list<Form> safety sheets (forms with emergency contacts) */
+    /** @return list<Form> the forms with health data (N4: before, the forms with emergency contacts), for the lists of the safety role */
     public function safetyForms(): array
     {
-        return array_values(Form::query()->where('kind', 'person')->where('active', true)->where('family_emergency_contacts', true)->orderBy('sort')->with('fields')->get()->all());
+        return array_values(Form::withSetting('health_data')->with('fields')->get()->all());
+    }
+
+    /** @return list<Form> the forms asked for for events (N4): the list "Still missing" and its reminder */
+    public function trackedForms(): array
+    {
+        return array_values(Form::withSetting('track_missing')->with('fields')->get()->all());
     }
 
     /**
@@ -332,14 +338,14 @@ class EventLists
     }
 
     /**
-     * All non-confidential answers of the other forms, e.g. T-shirt sizes.
+     * All non-confidential answers of the forms without health data, e.g. T-shirt sizes.
      *
      * @param  Collection<int, Participation>  $participants
      */
     private function answers(Collection $participants): ListTable
     {
         $columns = [];
-        foreach (Form::query()->where('kind', 'person')->where('active', true)->where('family_emergency_contacts', false)->orderBy('sort')->with('fields')->get() as $form) {
+        foreach (Form::query()->where('kind', 'person')->where('active', true)->where('health_data', false)->orderBy('sort')->with('fields')->get() as $form) {
             foreach ($form->fields->reject(fn (FormField $f) => $f->isConfidential()) as $field) {
                 $columns[] = [$form, $field];
             }
@@ -377,8 +383,9 @@ class EventLists
     private function missing(Collection $participants): ListTable
     {
         $rows = [];
+        $forms = $this->trackedForms();
         foreach ($participants as $p) {
-            foreach ($this->safetyForms() as $form) {
+            foreach ($forms as $form) {
                 $status = $this->forms->status($form, $this->person($p));
                 if (in_array($status, ['missing', 'expired'], true)) {
                     // Adults fill in their own sheet (V7): their own phone instead of a legal guardian's.

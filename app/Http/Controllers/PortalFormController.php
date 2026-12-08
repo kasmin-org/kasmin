@@ -82,15 +82,19 @@ class PortalFormController extends Controller
         return to_route('portal.child', $person->public_id)->with('status', __('forms.saved', ['form' => $model->label()]));
     }
 
-    /** Thank-you mail for the safety sheet; the summary only if the legal guardian asks for it (SF18, SF19). */
+    /**
+     * Thank-you mail of a form that names one (N4; before: the safety sheet); the summary only if the legal guardian asks for
+     * it (SF18, SF19).
+     */
     private function thank(Request $request, Form $form, Person $child, FormResponse $response): void
     {
         $guardian = $this->guardian($request);
-        if (! $form->family_emergency_contacts || $guardian->is($child)) {
+        $template = $form->mailTemplate('thanks');
+        if ($template === null || $guardian->is($child)) {
             return;
         }
         $summary = $request->input('summary') === 'without_numbers';
-        $mail = app(Composer::class)->queue('safety_sheet_thanks', $guardian, ['children' => [$child]], attachments: $summary ? [['form_response_id' => $response->id]] : null);
+        $mail = app(Composer::class)->queue($template, $guardian, ['children' => [$child], 'form' => $form], attachments: $summary ? [['form_response_id' => $response->id]] : null);
         if ($summary && $mail !== null) {
             Audit::record('form.summary_sent', $child, null, ['form' => $form->key, 'confidential' => true]); // the safety sheet (Q6: safety data)
         }

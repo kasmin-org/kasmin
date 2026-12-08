@@ -51,7 +51,9 @@ class Forms
     public function statusText(Form $form, Person $person, ?string $status = null): string
     {
         $status ??= $this->status($form, $person);
-        if ($status === 'not_applicable' && ! Audience::applies($form, $person) && ! $this->appliedOnce($form, $person)) {
+        // Too young for the form, or never meant for the person: "does not apply"; grown out of it: "no longer needed".
+        $tooYoung = $form->min_age !== null && ($age = $person->ageAt()) !== null && $age < $form->min_age && $this->current($form, $person) === null;
+        if ($status === 'not_applicable' && ($tooYoung || (! Audience::applies($form, $person) && ! $this->appliedOnce($form, $person)))) {
             return (string) __('forms.status.does_not_apply');
         }
 
@@ -83,7 +85,7 @@ class Forms
     }
 
     /**
-     * not_applicable (not meant for children or adults like this person, V7, or the age limit reached), missing, expired
+     * not_applicable (not meant for children or adults like this person, V7, or younger or older than the form's ages), missing, expired
      * (confirmation too old) or confirmed.
      */
     public function status(Form $form, Person $person): string
@@ -91,7 +93,7 @@ class Forms
         if (! Audience::applies($form, $person)) {
             return 'not_applicable';
         }
-        if ($form->applies_until_age !== null && ($age = $person->ageAt()) !== null && $age >= $form->applies_until_age) {
+        if (! $this->ageFits($form, $person)) {
             return 'not_applicable';
         }
         $current = $this->current($form, $person);
@@ -102,6 +104,19 @@ class Forms
         return $this->periodOver($form, $person, $current->confirmed_at) ? 'expired' : 'confirmed';
     }
 
+    /**
+     * The age of the person is within the minimum and maximum age of the form (N4; both included). Without a birth date
+     * the form applies.
+     *
+     *   min 6, max 15:   age 5 ──► not applicable   6 … 15 ──► applies   16 ──► not applicable
+     */
+    public function ageFits(Form $form, Person $person): bool
+    {
+        $age = $person->ageAt();
+
+        return $age === null || (($form->min_age === null || $age >= $form->min_age) && ($form->max_age === null || $age <= $form->max_age));
+    }
+
     /** A confirmation given then is too old: older than the period of the form, or than the period of an upcoming event. */
     private function periodOver(Form $form, Person $person, CarbonInterface $confirmedAt): bool
     {
@@ -109,7 +124,7 @@ class Forms
             return true;
         }
         // Upcoming events may ask for a newer confirmation, from that number of days before the start (SF16).
-        if ($form->family_emergency_contacts && $this->periods()->isNotEmpty()) {
+        if ($form->track_missing && $this->periods()->isNotEmpty()) {
             foreach (Participation::query()->where('person_id', $person->id)->whereIn('event_id', $this->periods()->keys())->whereIn('status', ['registered', 'confirmed', 'offered'])->pluck('event_id') as $id) {
                 $event = $this->periods()->get($id);
                 if ($event === null) {
@@ -409,7 +424,7 @@ class Forms
         // Admin notification with field labels only, never values (NT03).
         if ($changed !== []) {
             $labels = $form->fields->whereIn('key', $changed)->map(fn (FormField $f) => $f->labelText())->implode(', ');
-            app(Notifier::class)->event($form->key === 'safety_sheet' || $form->family_emergency_contacts ? 'safety_updates' : 'profile_updates',
+            app(Notifier::class)->event($form->health_data ? 'safety_updates' : 'profile_updates',
                 __('forms.notify_changed', ['form' => $form->label(), 'name' => $person->fullName(), 'fields' => $labels]), url('/admin/people/'.$person->id));
         }
 

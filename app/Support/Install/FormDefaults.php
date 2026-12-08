@@ -23,7 +23,7 @@ class FormDefaults
         $this->create('safety_sheet', ['de' => 'Sicherheitsblatt', 'en' => 'Safety sheet'], [
             'de' => 'Diese Angaben brauchen wir, damit wir gut auf Ihr Kind aufpassen können. Sie sind vertraulich und nur für wenige Personen sichtbar.',
             'en' => 'We need this information to take good care of your child. It is confidential and visible only to a few people.',
-        ], appliesUntilAge: 16, confirmEveryDays: 365, emergency: true, sort: 10, fields: [
+        ], maxAge: 15, confirmEveryDays: 365, emergency: true, sort: 10, fields: [
             ['insurance_carrier', $carriers === null ? 'text' : 'select', ['de' => 'Krankenversicherung', 'en' => 'Health insurance'], ['de' => 'Name der Krankenkasse oder Versicherung.', 'en' => 'Name of the health insurance.'], 'health', ['insurance'], $carriers === null ? null : ['list' => $carriers, 'other' => true]],
             ['insurance_number', 'text', ['de' => 'Versicherungsnummer des Kindes', 'en' => 'Insurance number of the child'], ['de' => 'Wird nur im Notfall für Ärztin oder Arzt bzw. Krankenhaus verwendet.', 'en' => 'Only used in an emergency for a doctor or hospital.'], 'identity', ['insurance'], $format === null ? null : ['format' => $format]],
             ['co_insured_with', 'person', ['de' => 'Mitversichert bei', 'en' => 'Co-insured with'], ['de' => 'Eine erziehungsberechtigte oder andere Person und ihre Versicherungsnummer.', 'en' => 'A legal guardian or another person, and their insurance number.'], 'identity', ['insurance'], ['number' => true] + ($format === null ? [] : ['format' => $format])],
@@ -52,7 +52,7 @@ class FormDefaults
         $this->create('general_information', ['de' => 'Allgemeine Angaben', 'en' => 'General information'], [
             'de' => 'Nicht vertrauliche Angaben, die wir für Veranstaltungen brauchen.',
             'en' => 'Non-confidential information we need for events.',
-        ], appliesUntilAge: null, confirmEveryDays: 365, emergency: false, sort: 20, fields: [
+        ], maxAge: null, confirmEveryDays: 365, emergency: false, sort: 20, fields: [
             ['tshirt_size', 'select', ['de' => 'T-Shirt-Größe', 'en' => 'T-shirt size'], ['de' => 'Kinder wachsen – bitte jedes Jahr prüfen.', 'en' => 'Children grow – please check every year.'], 'normal', [], ['choices' => array_combine(
                 ['116', '128', '140', '152', '164', 'XS', 'S', 'M', 'L', 'XL', 'XXL'],
                 array_map(fn ($s) => ['de' => $s, 'en' => $s], ['116', '128', '140', '152', '164', 'XS', 'S', 'M', 'L', 'XL', 'XXL']),
@@ -66,15 +66,16 @@ class FormDefaults
      * @param  array<string, string>  $description
      * @param  list<array<int, mixed>>  $fields  [key, type, label, help, sensitivity, list_use, options?, required?, carry_over?]
      */
-    private function create(string $key, array $name, array $description, ?int $appliesUntilAge, ?int $confirmEveryDays, bool $emergency, int $sort, array $fields): void
+    private function create(string $key, array $name, array $description, ?int $maxAge, ?int $confirmEveryDays, bool $emergency, int $sort, array $fields): void
     {
         if (Form::query()->where('key', $key)->exists()) {
             return;
         }
+        // N4: the safety sheet contains health data, is asked for for events and reminded of, with its own mails.
         $form = Form::query()->create([
-            'key' => $key, 'name' => $name, 'description' => $description, 'applies_until_age' => $appliesUntilAge,
+            'key' => $key, 'name' => $name, 'description' => $description, 'max_age' => $maxAge,
             'confirm_every_days' => $confirmEveryDays, 'family_emergency_contacts' => $emergency, 'sort' => $sort,
-        ]);
+        ] + ($emergency ? ['health_data' => true, 'send_reminders' => true, 'track_missing' => true] + MailTemplateDefaults::safetySheetTemplates() : []));
         foreach ($fields as $i => $f) {
             $form->fields()->create([
                 'key' => $f[0], 'type' => $f[1], 'label' => $f[2], 'help' => $f[3], 'sensitivity' => $f[4], 'list_use' => $f[5],

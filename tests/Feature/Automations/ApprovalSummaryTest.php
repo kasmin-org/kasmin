@@ -131,7 +131,7 @@ class ApprovalSummaryTest extends TestCase
         // Switched off: every request is a mail of its own, at once, as before.
         Settings::set('approval_summary_time', '');
         $this->request('safety_sheet_reminders', 'Remind family Cedar');
-        $this->assertSame('Approval needed: Safety sheet reminders', $this->mails()->last()?->subject);
+        $this->assertSame('Approval needed: Form reminders', $this->mails()->last()?->subject);
         $this->assertSame(0, app(Approvals::class)->sendSummaries());
     }
 

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('save_form_definition')]
-#[Description('Creates a form or replaces its definition (new version, answers stay). Fields are matched by their key; a field without a key is new, and fields that are missing in the definition are removed. Keep the keys of get_form_definition. A person form only for members of some groups has applies_to "groups" and "groups": names or ids of existing groups.')]
+#[Description('Creates a form or replaces its definition (new version, answers stay). Fields are matched by their key; a field without a key is new, and fields that are missing in the definition are removed. Keep the keys of get_form_definition. A person form only for members of some groups has applies_to "groups" and "groups": names or ids of existing groups. Person forms: min_age/max_age (both included), health_data (lists of the safety role; switching it off needs health:write once there are answers), send_reminders, track_missing (list "Still missing", dashboard, portal tasks) and mail_templates {request, confirm, reminder, thanks}: internal keys of mail templates, null = the general ones.')]
 class SaveFormDefinition extends ApiTool
 {
     public const ENDPOINT = ['PUT', '/forms/{form}/definition'];

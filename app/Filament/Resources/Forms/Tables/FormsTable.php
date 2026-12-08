@@ -22,9 +22,9 @@ class FormsTable
             ->columns([
                 TextColumn::make('name')->label(__('admin.form.name'))->state(fn (Form $record) => $record->label()),
                 TextColumn::make('fields_count')->counts('fields')->label(__('admin.form.fields')),
-                TextColumn::make('version')->label(__('admin.form.version')),
+                TextColumn::make('version')->label(__('admin.form.version'))->toggleable(isToggledHiddenByDefault: true), // N4: shown in the history
                 TextColumn::make('applies_to')->label(__('admin.form.applies_to'))->formatStateUsing(fn ($state, $record) => $record->kind === 'person' ? ($state === 'groups' ? Group::query()->whereIn('id', Audience::groupIds($record))->orderBy('name')->pluck('name')->implode(', ') : (Audience::options()[$state] ?? $state)) : '–')->wrap(),
-                TextColumn::make('applies_until_age')->label(__('admin.form.applies_until_age')),
+                TextColumn::make('ages')->label(__('admin.form.ages'))->state(fn (Form $record) => Form::agesText($record->min_age, $record->max_age)),
                 IconColumn::make('active')->label(__('admin.form.active'))->boolean(),
             ])
             ->recordActions([

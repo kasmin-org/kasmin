@@ -3,7 +3,7 @@
 namespace App\Support\Lists;
 
 use App\Models\Event;
-use App\Models\MailTemplate;
+use App\Models\Form;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
@@ -14,7 +14,8 @@ use App\Support\Mail\Composer;
 use Illuminate\Support\Collection;
 
 /**
- * Families whose safety sheets are missing or not confirmed, and the reminder to selected ones (SF19a).
+ * Families whose forms asked for for events (with "Send reminders") are missing or not confirmed, and the reminder to
+ * selected ones (SF19a, N4).
  */
 class MissingSheets
 {
@@ -30,6 +31,8 @@ class MissingSheets
     }
 
     /**
+     * One mail per recipient and missing form, with the reminder template of the form (N4).
+     *
      * @param  list<string>  $keys
      * @return array{sent: int, skipped: int}
      */
@@ -37,13 +40,24 @@ class MissingSheets
     {
         $sent = $skipped = 0;
         $reminded = [];
-        $template = MailTemplate::query()->where('key', 'safety_sheet_reminder')->value('id');
-        foreach ($this->families($event, $role)->only($keys) as $family) {
-            foreach ($family['recipients'] as $recipient) {
-                $recent = OutgoingMail::query()->where('person_id', $recipient->id)->where('created_at', '>', now()->subHours(self::PAUSE_HOURS))
-                    ->where('mail_template_id', $template)->exists();
-                $mail = $recent ? null : $this->composer->queue('safety_sheet_reminder', $recipient, ['event' => $event, 'children' => Families::childrenFor($family, $recipient)]);
-                $mail === null ? $skipped++ : $sent++;
+        $forms = array_values(array_filter($this->lists->trackedForms(), fn (Form $form) => $form->send_reminders));
+        foreach ($this->families($event, $role, $forms)->only($keys) as $family) {
+            foreach ($forms as $form) {
+                $template = $form->mailTemplate('reminder');
+                $children = array_map(fn (Person $child) => $child->id, array_filter($family['children'], fn (Person $child) => in_array($this->forms->status($form, $child), ['missing', 'expired'], true)));
+                if ($template === null || $children === []) {
+                    continue;
+                }
+                foreach ($family['recipients'] as $recipient) {
+                    $for = array_values(array_filter(Families::childrenFor($family, $recipient), fn (Person $child) => in_array($child->id, $children, true)));
+                    if ($for === []) {
+                        continue;
+                    }
+                    $recent = OutgoingMail::query()->where('person_id', $recipient->id)->where('created_at', '>', now()->subHours(self::PAUSE_HOURS))
+                        ->where('mail_template_id', $template->id)->exists();
+                    $mail = $recent ? null : $this->composer->queue($template, $recipient, ['event' => $event, 'children' => $for, 'form' => $form]);
+                    $mail === null ? $skipped++ : $sent++;
+                }
             }
             array_push($reminded, ...array_map(fn (Person $p) => $p->id, $family['children']));
         }
@@ -52,10 +66,13 @@ class MissingSheets
         return ['sent' => $sent, 'skipped' => $skipped];
     }
 
-    /** @return Collection<string, array{key: string, children: list<Person>, recipients: list<Person>, participations: list<Participation>, for: array<int, list<Person>>}> */
-    private function families(Event $event, ?string $role): Collection
+    /**
+     * @param  list<Form>|null  $forms  the forms asked for for events (with "Send reminders" when reminding)
+     * @return Collection<string, array{key: string, children: list<Person>, recipients: list<Person>, participations: list<Participation>, for: array<int, list<Person>>}>
+     */
+    private function families(Event $event, ?string $role, ?array $forms = null): Collection
     {
-        $forms = $this->lists->safetyForms();
+        $forms ??= array_values(array_filter($this->lists->trackedForms(), fn (Form $form) => $form->send_reminders));
 
         return Families::group($this->lists->participants($event, $role)->filter(function (Participation $p) use ($forms): bool {
             foreach ($forms as $form) {

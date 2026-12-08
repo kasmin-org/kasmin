@@ -11,11 +11,14 @@ eingerichtet*:
 
 - **Kommandozeile:** `*/5 * * * * cd /pfad/zu/kasmin && /usr/bin/php8.4 artisan schedule:run >/dev/null 2>&1` – mit dem echten
   Ordner der Installation und dem PHP-Programm des Servers. Eine Webanfrage läuft in PHP-FPM, CGI oder LiteSpeed, deren Programm
-  `artisan` nicht ausführen kann; Kasmin nennt dann das `php` daneben (`PHP_BINDIR`), sonst einfach `php`
+  `artisan` nicht ausführen kann; Kasmin nennt dann das `php` derselben Version daneben (`php8.4` vor `php`, `PHP_BINDIR` – auf
+  einem Server mit mehreren PHP-Versionen ist einfaches `php` oft eine ältere), sonst einfach `php`
   (`App\Support\System\CronCommands`).
-- **Web-Cron:** `https://lager.example.org/system/cron?token=…` – die Adresse mit dem Token `KASMIN_HOOK_TOKEN`. Der Installer
-  schreibt auf Webhosting ein zufälliges Token mit 48 Zeichen in `.env`, wenn keines gesetzt ist. Die Adresse ist geheim: Die
-  Meldungs-Mail nennt nur die Kommandozeile, die Adresse steht auf der Seite Systemstatus.
+- **Web-Cron:** `https://lager.example.org/system/cron?token=…` – die Adresse mit dem Token des Web-Crons `KASMIN_CRON_TOKEN`.
+  Der Installer schreibt auf Webhosting ein zufälliges Token mit 48 Zeichen in `.env`, wenn keines gesetzt ist. Es öffnet
+  **nur** den Web-Cron: Die Adresse geht an einen Cron-Dienst, der damit keine Updates starten darf (`KASMIN_HOOK_TOKEN`, das der
+  Web-Cron ebenfalls annimmt, öffnet die Hooks für Updates; der Installer schreibt es nie – Prüfung von N2). Die Adresse ist
+  geheim: Die Meldungs-Mail nennt nur die Kommandozeile, die Adresse steht auf der Seite Systemstatus.
 
 In einem Container läuft der Zeitplaner von selbst; dort ist nichts einzurichten.
 
@@ -239,7 +242,7 @@ im Aufruf selbst (kein `proc_open()`, `KASMIN_CRON_MODE=in_process`), verschwind
 
 | | Kommandozeile (crontab) | Webadresse (`/system/cron`) |
 |---|---|---|
-| braucht | SSH oder einen Cronjob, der Befehle ausführt | `KASMIN_HOOK_TOKEN` in `.env`; einen Cronjob, der Webadressen aufruft |
+| braucht | SSH oder einen Cronjob, der Befehle ausführt | `KASMIN_CRON_TOKEN` (oder `KASMIN_HOOK_TOKEN`) in `.env`; einen Cronjob, der Webadressen aufruft |
 | üblich bei | eigenem oder virtuellem Server | Webhosting ohne SSH (die meisten Hoster) |
 | Grenzen | die von PHP auf der Kommandozeile (oft ohne Zeitgrenze) | die Anfrage läuft mit den Grenzen des Webservers; jede fällige Aufgabe wird von ihr als eigener PHP-Befehl gestartet – oder, ohne die PHP-Funktion `proc_open()`, in der Anfrage selbst ausgeführt (seit 0.48) |
 
@@ -254,8 +257,9 @@ allem, was Ihr Hoster anbietet.
 
 **Docker:** nicht nötig, der Container führt den Scheduler jede Minute selbst aus.
 
-**Webadresse:** Setzen Sie `KASMIN_HOOK_TOKEN` in `.env` (mindestens 32 zufällige Zeichen, etwa aus einem Passwortmanager)
-und legen Sie einen Cronjob an, der alle 5 Minuten diese Adresse aufruft:
+**Webadresse:** Der Installer setzt `KASMIN_CRON_TOKEN` in `.env`; sonst setzen Sie es selbst (mindestens 32 zufällige Zeichen,
+etwa aus einem Passwortmanager). Besser nicht `KASMIN_HOOK_TOKEN`: Es geht auch, aber wer es kennt, kann auch Updates starten.
+Legen Sie dann einen Cronjob an, der alle 5 Minuten diese Adresse aufruft:
 
 ```
 https://your-kasmin-domain.example/system/cron?token=YOUR_TOKEN
@@ -280,7 +284,7 @@ läuft doppelt.
 
 | Anzeichen | Ursache | Abhilfe |
 |---|---|---|
-| Benachrichtigung „Cronjob nicht eingerichtet“, der Cron-Dienst zeigt **404 Not Found** | falscher oder fehlender Token, oder `KASMIN_HOOK_TOKEN` ist leer oder kürzer als 32 Zeichen (dann ist die Adresse abgeschaltet) | den Token genau aus `.env` in die Adresse übernehmen (`?token=…`, keine Leerzeichen); einen mit mindestens 32 Zeichen setzen |
+| Benachrichtigung „Cronjob nicht eingerichtet“, der Cron-Dienst zeigt **404 Not Found** | falscher oder fehlender Token, oder `KASMIN_CRON_TOKEN` (und `KASMIN_HOOK_TOKEN`) ist leer oder kürzer als 32 Zeichen (dann ist die Adresse abgeschaltet) | den Token genau aus `.env` in die Adresse übernehmen (`?token=…`, keine Leerzeichen); einen mit mindestens 32 Zeichen setzen |
 | der Cron-Dienst zeigt **301/302**, und „ok“ erscheint nie | die Adresse beginnt mit `http://`, und der Server leitet auf `https://` um (viele Cron-Dienste folgen keiner Umleitung oder verlieren dabei den Token) | `https://…` direkt aufrufen |
 | der Cron-Dienst zeigt **200**, aber die Antwort ist eine HTML-Seite (die Anmeldeseite) | die Adresse ist falsch (z. B. `/admin/system/cron` oder ein fehlendes `/system/`), oder eine Umleitung führt zur Anmeldung | genau `https://<domain>/system/cron?token=…` verwenden; die richtige Antwort ist JSON mit `"ok":true` |
 | Zeitüberschreitungen oder **500/504** im Protokoll des Cron-Dienstes, Mails gehen verspätet hinaus | der Hoster oder der Cron-Dienst bricht Aufrufe nach wenigen Sekunden ab, oder der Server ist langsam | ein Aufruf hält sich an sein Budget und wird auch fertig, wenn der Aufrufer aufgibt; bricht der Hoster den PHP-Prozess selbst ab, bemerkt Kasmin das beim nächsten Aufruf und misst neu (das Budget wird kürzer); eine so abgebrochene Aufgabe macht nach höchstens 10 Minuten (Mails, Importe) bzw. einer Stunde weiter. *Systemstatus → Cronjob: Zeitbudget je Aufruf* zeigt, was gemessen wurde |

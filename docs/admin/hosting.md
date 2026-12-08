@@ -20,6 +20,8 @@ The set-up script unpacks Kasmin into the folder your domain points to; its `.ht
 
 ## The cron job (required)
 
+<a id="cron"></a>
+
 Without a cron job **no mail leaves Kasmin**. Kasmin shows the ready commands of your installation with a copy button: on the
 last page of the installer and under *Administration → System status → Cron job → Set up the cron job*.
 

@@ -20,6 +20,8 @@ Unterordner `public/` weiter. Auf Apache und LiteSpeed ist nichts zu tun. Auf **
 
 ## Der Cronjob (erforderlich)
 
+<a id="cron"></a>
+
 Ohne Cronjob **verlässt keine Mail Kasmin**. Kasmin zeigt die fertigen Befehle Ihrer Installation mit Kopier-Knopf: auf der
 letzten Seite des Installers und unter *Administration → Systemstatus → Cronjob → Cronjob einrichten*.
 

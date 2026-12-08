@@ -217,7 +217,9 @@ Servers. Nur Administratorinnen und Administratoren sehen sie, jede Ansicht wird
 Viele Webhosting-Pakete bieten keinen SSH-Zugang und führen Cronjobs nur als HTTP-Aufrufe aus. Kasmin bietet deshalb
 geschützte HTTP-Hooks. Sie sind **abgeschaltet**, solange `KASMIN_HOOK_TOKEN` nicht in `.env` gesetzt ist (mindestens 32 zufällige
 Zeichen). Das Token wird als `Authorization: Bearer <token>` gesendet; Dienste, die keine Header senden können, dürfen
-`?token=<token>` verwenden (nur Cron).
+`?token=<token>` verwenden (nur Cron). Der Web-Cron `/system/cron` öffnet sich auch mit seinem eigenen Token `KASMIN_CRON_TOKEN`,
+das der Installer schreibt und das sonst nichts öffnet – geben Sie einem Cron-Dienst dieses, nicht `KASMIN_HOOK_TOKEN` (Prüfung
+von N2).
 
 | Hook | Zweck |
 |---|---|

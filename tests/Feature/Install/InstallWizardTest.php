@@ -117,7 +117,7 @@ class InstallWizardTest extends TestCase
         mkdir($env);
         file_put_contents($env.'/.env', "APP_ENV=testing\n");
         $this->app->useEnvironmentPath($env);
-        config(['kasmin.hook_token' => null]);
+        config(['kasmin.hook_token' => null, 'kasmin.cron_token' => null]);
         $done = $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'action' => 'next', 'template' => 'club', 'defaults' => 'yes', 'accounting' => 'no', 'budgets' => '1', 'disclaimer' => '1'])
             ->assertOk()->assertSee('Kasmin is installed')->assertSee('The test mail to office@example.org was sent.')->assertSeeHtml('data-install-cron');
 
@@ -128,7 +128,9 @@ class InstallWizardTest extends TestCase
         // The cron job: the command line of this installation and the address of the web cron with its token.
         $done->assertSee(CronCommands::commandLine())->assertSeeHtml('data-cron-web');
         $this->assertNotNull(CronCommands::webUrl());
-        $this->assertMatchesRegularExpression('/^KASMIN_HOOK_TOKEN=[A-Za-z0-9]{48}$/m', (string) file_get_contents($env.'/.env'));
+        // Review of N2: a token of its own, which opens only the web cron – never KASMIN_HOOK_TOKEN (it would switch the hooks on).
+        $this->assertMatchesRegularExpression('/^KASMIN_CRON_TOKEN=[A-Za-z0-9]{48}$/m', (string) file_get_contents($env.'/.env'));
+        $this->assertStringNotContainsString('KASMIN_HOOK_TOKEN', (string) file_get_contents($env.'/.env'));
         @unlink($env.'/.env');
         @rmdir($env);
         $this->get('/install')->assertRedirect('/');
@@ -208,12 +210,16 @@ class InstallWizardTest extends TestCase
         $this->assertSame('/usr/bin/php', CronCommands::php('/usr/sbin/php-fpm8.4', '/usr/bin', fn (string $p) => $p === '/usr/bin/php'), 'PHP-FPM cannot run artisan');
         $this->assertSame('/opt/lsphp/bin/php', CronCommands::php('/opt/lsphp/bin/lsphp', '/opt/lsphp/bin', fn (string $p) => $p === '/opt/lsphp/bin/php'));
         $this->assertSame('php', CronCommands::php('/usr/lib/cgi-bin/php-cgi', '/nowhere', fn () => false));
+        // Review of N2: "php" is often another version than the one of the site – the one of the same version first.
+        $this->assertSame('/usr/bin/php8.4', CronCommands::php('/usr/sbin/php-fpm8.4', '/usr/bin', fn () => true, '8.4'));
         $this->assertStringStartsWith('*/5 * * * * cd '.base_path().' && ', CronCommands::commandLine());
         $this->assertStringEndsWith(' artisan schedule:run >/dev/null 2>&1', CronCommands::commandLine());
-        config(['kasmin.hook_token' => null]);
+        config(['kasmin.hook_token' => null, 'kasmin.cron_token' => null]);
         $this->assertNull(CronCommands::webUrl());
         config(['kasmin.hook_token' => str_repeat('t', 40)]);
-        $this->assertStringEndsWith('/system/cron?token='.str_repeat('t', 40), (string) CronCommands::webUrl());
+        $this->assertStringEndsWith('/system/cron?token='.str_repeat('t', 40), (string) CronCommands::webUrl(), 'an installation from before keeps its address');
+        config(['kasmin.cron_token' => str_repeat('c', 40)]);
+        $this->assertStringEndsWith('/system/cron?token='.str_repeat('c', 40), (string) CronCommands::webUrl(), 'the token of the web cron first');
     }
 
     public function test_the_web_installer_kasmin_install_and_a_container_use_the_one_installation_service(): void

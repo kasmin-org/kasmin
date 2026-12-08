@@ -214,7 +214,8 @@ the server. Only administrators see it, every view is recorded in the log, and t
 Many web hosting packages offer no SSH access and run cron jobs only as HTTP calls. Kasmin therefore offers
 protected HTTP hooks. They are **disabled** unless `KASMIN_HOOK_TOKEN` is set in `.env` (at least 32 random
 characters). The token is sent as `Authorization: Bearer <token>`; services that cannot send headers may use
-`?token=<token>` (cron only).
+`?token=<token>` (cron only). The web cron `/system/cron` also opens with its own token `KASMIN_CRON_TOKEN`, which the installer
+writes and which opens nothing else – give a cron service that one, not `KASMIN_HOOK_TOKEN` (review of N2).
 
 | Hook | Purpose |
 |---|---|

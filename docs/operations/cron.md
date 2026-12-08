@@ -10,11 +10,13 @@ Kasmin shows the commands of **this** installation with a copy button – on the
 
 - **command line:** `*/5 * * * * cd /path/of/kasmin && /usr/bin/php8.4 artisan schedule:run >/dev/null 2>&1` – with the real
   folder of the installation and the PHP program of the server. A web request runs in PHP-FPM, CGI or LiteSpeed, whose program
-  cannot run `artisan`; Kasmin then names the `php` next to it (`PHP_BINDIR`), else plain `php`
-  (`App\Support\System\CronCommands`).
-- **web cron:** `https://camp.example.org/system/cron?token=…` – the address with the token `KASMIN_HOOK_TOKEN`. The installer
-  writes a random token of 48 characters to `.env` on web hosting when none is set. The address is a secret: the notice mail
-  names only the command line, the address is on the system status page.
+  cannot run `artisan`; Kasmin then names the `php` of the same version next to it (`php8.4` before `php`, `PHP_BINDIR` –
+  on a server with several PHP versions plain `php` is often an older one), else plain `php` (`App\Support\System\CronCommands`).
+- **web cron:** `https://camp.example.org/system/cron?token=…` – the address with the token of the web cron `KASMIN_CRON_TOKEN`.
+  The installer writes a random token of 48 characters to `.env` on web hosting when none is set. It opens **only** the web
+  cron: the address goes to a cron service, so it must not be able to start updates (`KASMIN_HOOK_TOKEN`, which the web cron
+  accepts as well, opens the hooks for updates; the installer never writes it – review of N2). The address is a secret: the
+  notice mail names only the command line, the address is on the system status page.
 
 In a container the scheduler runs by itself; there is nothing to set up.
 
@@ -226,7 +228,7 @@ disappears.
 
 | | Command line (crontab) | Web address (`/system/cron`) |
 |---|---|---|
-| needs | SSH or a cron job that runs commands | `KASMIN_HOOK_TOKEN` in `.env`; a cron job that calls web addresses |
+| needs | SSH or a cron job that runs commands | `KASMIN_CRON_TOKEN` (or `KASMIN_HOOK_TOKEN`) in `.env`; a cron job that calls web addresses |
 | typical for | own or virtual server | shared web hosting without SSH (most hosters) |
 | limits | those of PHP on the command line (often no time limit) | the request runs with the limits of the web server; each due task is started from it as its own PHP command – or, without the PHP function `proc_open()`, run in the request itself (since 0.48) |
 
@@ -241,8 +243,9 @@ offers.
 
 **Docker:** not needed, the container runs the scheduler itself every minute.
 
-**Web address:** set `KASMIN_HOOK_TOKEN` in `.env` (at least 32 random characters, for example from a password
-manager) and create a cron job that calls this address every 5 minutes:
+**Web address:** the installer sets `KASMIN_CRON_TOKEN` in `.env`; otherwise set it yourself (at least 32 random characters,
+for example from a password manager). Better not `KASMIN_HOOK_TOKEN`: it works as well, but whoever knows it can also start
+updates. Then create a cron job that calls this address every 5 minutes:
 
 ```
 https://your-kasmin-domain.example/system/cron?token=YOUR_TOKEN
@@ -265,7 +268,7 @@ every minute; nothing runs twice.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| notification "Cron job not configured", the cron service shows **404 Not Found** | wrong or missing token, or `KASMIN_HOOK_TOKEN` is empty or shorter than 32 characters (then the address is switched off) | copy the token from `.env` into the address exactly (`?token=…`, no spaces); set one with at least 32 characters |
+| notification "Cron job not configured", the cron service shows **404 Not Found** | wrong or missing token, or `KASMIN_CRON_TOKEN` (and `KASMIN_HOOK_TOKEN`) is empty or shorter than 32 characters (then the address is switched off) | copy the token from `.env` into the address exactly (`?token=…`, no spaces); set one with at least 32 characters |
 | the cron service shows **301/302** and "ok" never appears | the address starts with `http://` and the server redirects to `https://` (many cron services do not follow redirects, or lose the token on the way) | call `https://…` directly |
 | the cron service shows **200**, but the answer is an HTML page (the login page) | the address is wrong (e.g. `/admin/system/cron` or a missing `/system/`), or a redirect leads to the login | use exactly `https://<domain>/system/cron?token=…`; the right answer is JSON with `"ok":true` |
 | timeouts or **500/504** in the log of the cron service, mails go out late | the hoster or the cron service stops calls after a few seconds, or the server is slow | a call keeps to its budget and finishes even when the caller gives up; if the hoster cuts the PHP process itself, Kasmin notices it with the next call and measures again (the budget becomes shorter); a task stopped this way goes on after at most 10 minutes (mails, imports) or an hour. *System status → Cron job: time budget* shows what was measured |

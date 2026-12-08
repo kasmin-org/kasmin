@@ -30,6 +30,8 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="KASMIN_PROOF_OF_WORK" value="false"/>
+        <!-- Review of N2: an installation in a test writes no token of the web cron into the .env of the working copy. -->
+        <env name="KASMIN_CRON_TOKEN" value="cron-token-of-the-tests-with-more-than-32-characters"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>

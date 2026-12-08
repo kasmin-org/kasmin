@@ -32,8 +32,9 @@ use Throwable;
  *                                  with ?reset=1 everything is deleted first
  * - GET|POST /system/cron        – runs the scheduler once (web cron, P03)
  *
- * All endpoints are disabled unless KASMIN_HOOK_TOKEN is set (at least 32 characters). The token is sent as
- * "Authorization: Bearer <token>" (or ?token= for cron services that cannot send headers).
+ * All endpoints are disabled unless KASMIN_HOOK_TOKEN is set (at least 32 characters) – the web cron also opens with its own
+ * KASMIN_CRON_TOKEN (review of N2), which opens nothing else. The token is sent as "Authorization: Bearer <token>" (or ?token=
+ * for cron services that cannot send headers).
  */
 class HookController extends Controller
 {
@@ -139,7 +140,8 @@ class HookController extends Controller
 
     public function cron(Request $request): JsonResponse
     {
-        $this->authorizeHook($request);
+        // Review of N2: the token of the web cron (KASMIN_CRON_TOKEN) opens only this address; KASMIN_HOOK_TOKEN opens it as well.
+        $this->authorizeHook($request, is_string($cronToken = config('kasmin.cron_token')) ? $cronToken : '');
         if (! Schema::hasTable('migrations')) {
             return response()->json(['ok' => false, 'message' => 'Not installed.'], 503);
         }
@@ -185,11 +187,15 @@ class HookController extends Controller
         return response()->view('system.updated', ['version' => config('kasmin.version'), 'report' => $updater->report]);
     }
 
-    private function authorizeHook(Request $request): void
+    /** @param  string  $also  a further token that opens this hook (the web cron: KASMIN_CRON_TOKEN) */
+    private function authorizeHook(Request $request, string $also = ''): void
     {
-        $expected = (string) config('kasmin.hook_token');
         $given = (string) ($request->bearerToken() ?? $request->query('token', ''));
-        abort_if(strlen($expected) < 32 || ! hash_equals($expected, $given), 404);
+        $valid = false;
+        foreach ([(string) config('kasmin.hook_token'), $also] as $expected) {
+            $valid = $valid || (strlen($expected) >= 32 && hash_equals($expected, $given));
+        }
+        abort_unless($valid, 404);
         // The schema check would block the upgrade itself.
         app(SchemaGuard::class)->status(fresh: true);
     }

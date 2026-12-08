@@ -424,7 +424,8 @@ class McpFilesTest extends TestCase
         $this->assertSame([$this->event->id, 'Packing list'], [$logged[1]->meta['event_id'] ?? null, $logged[1]->meta['title'] ?? null]);
         $this->assertSame($job->id, $logged[2]->meta['job'] ?? null);
         $this->assertSame(1, $logged[3]->meta['letters'] ?? null);
-        $meta = (string) json_encode($logged->pluck('meta')->all());
+        // Ids (event_id, job) are numbers of the database and may be anything, e.g. 400 on MySQL: only the other values count.
+        $meta = (string) json_encode($logged->pluck('meta')->map(fn ($m) => array_diff_key((array) $m, ['event_id' => 1, 'job' => 1]))->all());
         foreach (['Krause', 'Garden', 'Hilltown', '400'] as $secret) {
             $this->assertStringNotContainsString($secret, $meta, $secret);
         }

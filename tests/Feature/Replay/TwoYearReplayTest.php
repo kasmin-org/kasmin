@@ -17,6 +17,7 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\Accounting;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Automations\Engine;
@@ -841,7 +842,10 @@ class TwoYearReplayTest extends TestCase
             }
             $this->attempt('page /'.$uri, function () use ($uri): void {
                 $status = $this->get('/'.$uri)->getStatusCode();
-                $this->check(in_array($status, [200, 302], true), "page /{$uri} answers {$status}");
+                // A page of a part that is switched off answers 403 on purpose (package N5): cost centres, funds.
+                $off = (str_starts_with($uri, 'admin/cost-centers') && ! Accounting::costCenters())
+                    || (str_starts_with($uri, 'admin/funds') && ! Accounting::funds());
+                $this->check(in_array($status, $off ? [403] : [200, 302], true), "page /{$uri} answers {$status}");
             });
         }
     }

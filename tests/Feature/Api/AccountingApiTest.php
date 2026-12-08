@@ -149,7 +149,7 @@ class AccountingApiTest extends TestCase
     {
         $token = $this->token();
         $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertUnprocessable();
+        $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertStatus(409); // N5: switched off, not there
         Settings::set('use_cost_centers', '1');
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertCreated()
             ->assertJsonPath('data.kind', 'carries')->assertJsonPath('data.fund.name', 'General fund')->assertJsonPath('data.active_periods.0.name', '2027');
@@ -204,7 +204,7 @@ class AccountingApiTest extends TestCase
         $token = $this->token();
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         Settings::set('use_cost_centers', '1');
-        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents'])->assertUnprocessable();
+        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents'])->assertStatus(409); // N5: switched off, not there
         Settings::set('use_funds', '1');
         $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents', 'account' => 'Bank'])->assertCreated()
             ->assertJsonPath('data.account.name', 'Bank')->assertJsonPath('data.balance', 0)->assertJsonPath('data.deletable', true);
@@ -382,7 +382,8 @@ class AccountingApiTest extends TestCase
         CostCenter::query()->where('name', 'Camp')->delete();
         $this->withToken($token)->patchJson('/api/v1/settings', ['use_cost_centers' => false])->assertOk();
         $this->assertFalse(Settings::bool('use_cost_centers'));
-        $this->withToken($this->token())->patchJson('/api/v1/settings', ['use_cost_centers' => true])->assertForbidden();
+        // N5: a switch of the accounting settings – finance:write may change it, finance:read may not.
+        $this->withToken($this->token(['finance:read']))->patchJson('/api/v1/settings', ['use_cost_centers' => true])->assertForbidden();
     }
 
     public function test_bookings_of_documents_are_corrected_through_the_document_not_reversed(): void

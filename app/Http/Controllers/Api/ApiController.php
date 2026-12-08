@@ -7,9 +7,11 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\Person;
+use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Api\ApiContext;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -20,6 +22,22 @@ abstract class ApiController extends Controller
     protected function scope(string $scope): void
     {
         ApiContext::require($scope);
+    }
+
+    /**
+     * N5: a part of the accounting that is switched off is not there – also not through REST and MCP: 409 with the reason
+     * while "Use cost centres" or "Use funds" is off (checked after the scope).
+     */
+    protected function requireSwitch(string $switch): void
+    {
+        $on = match ($switch) {
+            'cost_centers' => Accounting::costCenters(),
+            'funds' => Accounting::funds(),
+            default => false,
+        };
+        if (! $on) {
+            throw new HttpResponseException(response()->json(['message' => (string) __('switches.off_api.'.$switch)], 409));
+        }
     }
 
     protected function person(string $id): Person

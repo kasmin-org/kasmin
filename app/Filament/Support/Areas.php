@@ -114,6 +114,19 @@ final class Areas
         return in_array($class, self::NEEDS_ACCOUNTING, true) && ! Accounting::used();
     }
 
+    /**
+     * Whether the page or resource is gone because its part of the accounting is switched off (N5: cost centres, funds) –
+     * also when its address is typed in; the menu leaves it out anyway (FinanceMenu).
+     */
+    public static function switchedOff(string $class): bool
+    {
+        return match ($class) {
+            Resources\CostCenters\CostCenterResource::class => ! Accounting::costCenters(),
+            Resources\Funds\FundResource::class => ! Accounting::funds(),
+            default => false,
+        };
+    }
+
     /** The area of a page or resource, or null (dashboard, user menu). */
     public static function of(string $class): ?string
     {

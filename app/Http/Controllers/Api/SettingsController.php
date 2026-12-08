@@ -63,9 +63,10 @@ class SettingsController extends ApiController
 
     /**
      * Settings that finance:write changes as well as settings:write, as treasurers do in the admin interface (Q47): the
-     * switches "Use accounting" and "Use account numbers" (package 19), both on the page of the accounting settings.
+     * switches of the page of the accounting settings – "Use accounting", "Use account numbers" (package 19) and, since N5,
+     * "Use cost centres", "Use funds" and "Use budgets".
      */
-    public const FINANCE = ['use_accounting', 'use_account_numbers'];
+    public const FINANCE = ['use_accounting', 'use_account_numbers', 'use_cost_centers', 'use_funds', Accounting::BUDGETS];
 
     /** The settings that can be changed with the API, and the retention periods of receipt files and IBAN copies (read only, Q42). */
     public function index(): JsonResponse
@@ -87,8 +88,9 @@ class SettingsController extends ApiController
      * approval) and expense_four_eyes (expense claims approved by a second person) also need the scope approvals:decide.
      * The four-eyes principle is switched on only with at least two people who can approve. The settings that are
      * changed only in the admin interface (bank data, retention periods …, BREAKING 0.40 for the retention periods of
-     * receipt files and IBAN copies) answer 422 with the list. A request that only changes use_accounting and
-     * use_account_numbers needs settings:write or finance:write (Q47, as treasurers in the admin interface); its answer is the
+     * receipt files and IBAN copies) answer 422 with the list. A request that only changes the switches of the
+     * accounting settings (use_accounting, use_account_numbers, use_cost_centers, use_funds, use_budgets) needs settings:write
+     * or finance:write (Q47, N5: as treasurers in the admin interface); its answer is the
      * settings as well.
      *
      * @throws AuthorizationException
@@ -103,7 +105,7 @@ class SettingsController extends ApiController
     public function update(Request $request): JsonResponse
     {
         $keys = array_keys($request->all());
-        // Q47: "Use accounting" and "Use account numbers" alone also with finance:write; everything else needs settings:write.
+        // Q47, N5: the switches of the accounting settings alone also with finance:write; everything else needs settings:write.
         if ($keys === [] || array_diff($keys, self::FINANCE) !== [] || ! ApiContext::allows('finance:write')) {
             $this->scope('settings:write');
         }

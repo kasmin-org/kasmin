@@ -74,12 +74,13 @@ class ChildrenSwitchTest extends TestCase
 
         // The global settings (administrators only) refuse it with the reason.
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        Livewire::test(GlobalSettingsPage::class)->fillForm([Children::SETTING => false])->call('save')->assertHasFormErrors([Children::SETTING]);
+        Livewire::test(GlobalSettingsPage::class)->set('data.'.Children::SETTING, false)->assertActionMounted('confirmSwitch')->callMountedAction()
+            ->assertNotified(__('switches.refused'))->assertSet('data.'.Children::SETTING, true);
         $this->assertTrue(Children::used());
 
         // An ended guardianship links nobody any more: then it can be switched off, and on again at any time.
         app(Guardianships::class)->end($child, $guardian, 'test');
-        Livewire::test(GlobalSettingsPage::class)->fillForm([Children::SETTING => false])->call('save')->assertHasNoFormErrors();
+        Livewire::test(GlobalSettingsPage::class)->set('data.'.Children::SETTING, false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertRedirect(GlobalSettingsPage::getUrl());
         Settings::flush();
         $this->assertFalse(Children::used());
         $this->assertDatabaseHas('audit_events', ['action' => 'settings.use_children_changed']);

@@ -274,21 +274,28 @@ class RetentionTest extends TestCase
         $this->travelTo('2030-01-02 10:00');
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         $page = Livewire::test(AccountingSettingsPage::class)
-            ->assertFormSet(['retention_receipts' => true, Retention::RECEIPT_YEARS => 7, 'retention_ibans' => false])
+            ->assertFormSet(['retention_receipts' => true, 'retention_ibans' => false])->assertSee('after 7 years')
             ->assertSee('With the saved periods the next nightly run deletes no receipt files and no IBAN copies.');
 
-        // Longer or kept for good: nothing more is deleted, no question.
-        $page->fillForm([Retention::RECEIPT_YEARS => 10])->call('save')->assertHasNoFormErrors();
+        // N5: a switch with a value – "change" opens the dialog. Longer or kept for good: nothing more is deleted, no question.
+        $page->mountAction('switchValues', ['key' => 'retention_receipts'])->assertActionDataSet([Retention::RECEIPT_YEARS => 7])
+            ->setActionData([Retention::RECEIPT_YEARS => 10])->callMountedAction()->assertHasNoActionErrors()->assertNotified(__('switches.saved_on'));
         $this->assertSame(10, Retention::receiptYears());
 
-        // 2 years: the receipts of the period 2026/27 (Kim's and the typed booking) are due; the IBAN copies switched on with 0 days.
-        $sentence = '2 receipt files and 2 IBAN copies will be deleted.';
-        $page = Livewire::test(AccountingSettingsPage::class)->fillForm([Retention::RECEIPT_YEARS => 2, 'retention_ibans' => true, Retention::IBAN_DAYS => 0])
-            ->assertSee('With these periods the next nightly run deletes 2 receipt files and 2 IBAN copies.')->assertSee('To confirm, type: '.$sentence);
-        $page->call('save')->assertHasFormErrors(['retention_confirmation']);
-        $page->fillForm(['retention_confirmation' => '2 receipt files will be deleted.'])->call('save')->assertHasFormErrors(['retention_confirmation']);
+        // 2 years: the receipts of the period 2026/27 (Kim's and the typed booking) are due – only with the typed sentence.
+        $first = '2 receipt files and no IBAN copies will be deleted.';
+        $page = Livewire::test(AccountingSettingsPage::class)->mountAction('switchValues', ['key' => 'retention_receipts'])->setActionData([Retention::RECEIPT_YEARS => 2]);
+        $page->callMountedAction()->assertHasActionErrors(['retention_confirmation']);
+        $page->setActionData(['retention_confirmation' => '2 receipt files will be deleted.'])->callMountedAction()->assertHasActionErrors(['retention_confirmation']);
         $this->assertSame([10, null], [Retention::receiptYears(), Retention::ibanDays()], 'nothing changed');
-        $page->fillForm(['retention_confirmation' => $sentence])->call('save')->assertHasNoFormErrors();
+        $page->setActionData(['retention_confirmation' => $first])->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame([2, null], [Retention::receiptYears(), Retention::ibanDays()]);
+
+        // The IBAN copies switched on with 0 days: the switch opens the dialog, again with the sentence.
+        $sentence = '2 receipt files and 2 IBAN copies will be deleted.';
+        Livewire::test(AccountingSettingsPage::class)->set('data.retention_ibans', true)->assertActionMounted('switchValues')
+            ->setActionData([Retention::IBAN_DAYS => 0])
+            ->setActionData(['retention_confirmation' => $sentence])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame([2, 0], [Retention::receiptYears(), Retention::ibanDays()]);
         $changed = AuditEvent::query()->where('action', 'accounting.retention_changed')->latest('id')->firstOrFail();
         $this->assertEquals(['receipt_files' => 2, 'iban_copies' => 2], $changed->meta['confirmed'] ?? null); // JSON key order differs on MySQL
@@ -345,7 +352,7 @@ class RetentionTest extends TestCase
 
         // Choosing the periods on the page resolves the notification.
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(AccountingSettingsPage::class)->assertFormSet(['retention_receipts' => false, 'retention_ibans' => false])->call('save')->assertHasNoFormErrors();
+        Livewire::test(AccountingSettingsPage::class)->assertFormSet(['retention_receipts' => false, 'retention_ibans' => false])->call('keepRetention')->assertNotified();
         $this->assertNull(SystemNotification::query()->where('key', Retention::CHOOSE)->whereNull('resolved_at')->first());
 
         // A new installation (nothing there yet) keeps the defaults.

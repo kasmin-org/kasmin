@@ -45,6 +45,7 @@ return [
         'deferral_typed' => 'Nothing is typed in on “:account”: Kasmin books there the income and expenses of events in a later period and moves them into the period of the event. Book on the income or expense account and choose the event.',
         'accounting_off' => 'The accounting is switched off: nothing is booked. Switch on “Use accounting” in the accounting settings first.',
         'budgets_off' => 'Budgets are switched off. Switch on “Use budgets” in the global settings first.',
+        'budgets_switched_off' => 'Budgets are switched off. Switch on “Use budgets” in the settings of the accounting first.',
         'deferral_nothing' => 'Nothing is deferred for “:event”.',
         'deferral_unknown' => 'Not a deposit deferred for “:event” – choose among those listed (Accounting → Deposits, GET /accounting/deferrals).',
         'event_cancelled_already' => '“:event” is cancelled already.',
@@ -334,6 +335,7 @@ return [
         'off_api' => 'The accounting is switched off (“Use accounting” in the accounting settings, use_accounting in PATCH /settings): Kasmin only invoices. Invoices, payments and refunds work as usual.',
         'budgets' => 'Use budgets', 'budgets_hint' => 'A plan per period and cost centre, compared with what was booked (report “Budget (plan and actual)”). Off: no budget dialog, no report and no budget columns; budgets entered before are kept and are back when it is switched on again.',
         'budgets_off_api' => 'Budgets are switched off (“Use budgets” in the global settings, use_budgets in PATCH /settings). The budgets stored are kept; switched on, they are back.',
+        'budgets_switched_off_api' => 'Budgets are switched off (“Use budgets” in the settings of the accounting, use_budgets in PATCH /settings). The budgets stored are kept; switched on, they are back.',
     ],
     'reports' => [
         'cut' => 'The page shows the first :shown of :rows rows. Excel, CSV and PDF contain all of them.', // 0.45

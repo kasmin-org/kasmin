@@ -20,6 +20,8 @@ class CostCentersSwitchOnPreview extends ApiTool
 
     protected string $scope = 'settings:write';
 
+    protected string $orScope = 'finance:write'; // N5: a switch of the accounting settings
+
     public function handle(Request $request): Response
     {
         return $this->callEndpoint($this->args($request));

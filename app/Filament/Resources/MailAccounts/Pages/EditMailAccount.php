@@ -4,16 +4,27 @@ namespace App\Filament\Resources\MailAccounts\Pages;
 
 use App\Filament\Resources\MailAccounts\MailAccountResource;
 use App\Filament\Support\ReturnsToView;
+use App\Filament\Support\Switches\HasInstantSwitches;
+use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\MailAccount;
+use App\Support\Auth\Permissions;
 use App\Support\Mail\Sender;
+use App\Support\Settings;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Section;
+use RuntimeException;
 use Throwable;
 
+/**
+ * The mail page (account and sender); since N5 the mail test mode is a switch that takes effect at once.
+ */
 class EditMailAccount extends EditRecord
 {
+    use HasInstantSwitches;
     use ReturnsToView;
     use SavesSender;
 
@@ -22,6 +33,53 @@ class EditMailAccount extends EditRecord
     public function getTitle(): string
     {
         return __('admin.mail.sending');
+    }
+
+    /**
+     * N5: the mail test mode – a switch that takes effect at once, with the address as its value (administrators only).
+     *
+     * @return array<string, InstantSwitch>
+     */
+    protected function instantSwitches(): array
+    {
+        return [
+            'mail_test_mode' => InstantSwitch::make('mail_test_mode', fn () => Sender::testAddress() !== null, function (bool $on, array $values): void {
+                $address = $on ? trim(is_string($values['mail_test_address'] ?? null) ? $values['mail_test_address'] : '') : '';
+                if ($on && filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
+                    throw new RuntimeException((string) __('validation.email', ['attribute' => __('admin.mail.test_mode_address')]));
+                }
+                self::storeTestAddress($address);
+            })->values(
+                fn () => [TextInput::make('mail_test_address')->label(__('admin.mail.test_mode_address'))->email()->maxLength(254)->required()],
+                fn () => ['mail_test_address' => Sender::testAddress() ?? (filled(Settings::get('mail_test_address_last')) ? Settings::get('mail_test_address_last') : null)],
+                fn () => ($address = Sender::testAddress()) !== null ? __('switches.mail_test.address', ['address' => $address]) : null,
+                __('switches.mail_test.off'),
+            ),
+        ];
+    }
+
+    protected function maySwitch(): bool
+    {
+        return Permissions::administrator() && static::canAccess(['record' => $this->getRecord()]);
+    }
+
+    protected function switchReloadUrl(): string
+    {
+        return static::getUrl(['record' => $this->getRecord()]);
+    }
+
+    /** As Filament's, but knowing the switches saved at once (HasInstantSwitches). */
+    protected function rememberData(): void
+    {
+        $this->rememberSavedData();
+    }
+
+    /** The section of the test mode on this page: its switch (MailAccountForm). */
+    public function testModeSection(): Section
+    {
+        return Section::make(__('admin.mail.test_mode'))->description(__('admin.mail.test_mode_hint').' '.__('switches.section_hint'))->visible(fn () => Permissions::administrator())->schema([
+            $this->instantToggle(Toggle::make('mail_test_mode')->label(__('admin.mail.test_mode_switch'))),
+        ]);
     }
 
     protected function mutateFormDataBeforeFill(array $data): array

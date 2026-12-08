@@ -3,7 +3,7 @@
 namespace Tests\Feature\Accounting;
 
 use App\Filament\Pages\AccountingReportsPage;
-use App\Filament\Pages\GlobalSettingsPage;
+use App\Filament\Pages\AccountingSettingsPage;
 use App\Filament\Resources\CostCenters\Pages\ManageCostCenters;
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Filament\Resources\Periods\Pages\ManagePeriods;
@@ -13,6 +13,7 @@ use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\CostCenters;
 use App\Support\Accounting\Journal;
@@ -86,6 +87,7 @@ class AccountingAdminTest extends TestCase
 
     public function test_deleting_a_cost_centre_needs_the_sentence_and_only_manual_bookings(): void
     {
+        Settings::set('use_cost_centers', '1'); // N5: the page is there only while cost centres are on
         $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $camp = CostCenter::query()->create(['name' => 'Camp']);
         $period->costCenters()->attach($camp->id);
@@ -105,18 +107,22 @@ class AccountingAdminTest extends TestCase
 
     public function test_switches_follow_the_rules(): void
     {
-        Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => false, 'use_funds' => true])->call('save')->assertHasFormErrors(['use_funds']);
-        // 0.42 (Q38): switched on with the dialog (preview first), not by saving the toggle – since 02e the toggle opens it.
+        // N5: the switches are in the accounting settings and take effect at once, under the rules of 0.42 and E1e/E1f.
+        $page = fn () => Livewire::test(AccountingSettingsPage::class);
         Settings::set('use_cost_centers', '0');
-        Livewire::test(GlobalSettingsPage::class)->assertFormFieldVisible('use_cost_centers')
-            ->fillForm(['use_cost_centers' => true, 'use_funds' => true])->call('save')->assertHasErrors(['data.use_cost_centers', 'data.use_funds']);
-        $this->assertFalse(Settings::bool('use_cost_centers'));
-        Livewire::test(GlobalSettingsPage::class)->callAction('switchOnCostCenters', ['create' => []])->assertHasNoActionErrors();
-        Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => true, 'use_funds' => true])->call('save')->assertHasNoFormErrors();
-        $this->assertTrue(Settings::bool('use_funds'));
+        // Funds need cost centres: the switch is locked, and refused on the server too.
+        $page()->set('data.use_funds', true)->assertSet('data.use_funds', false);
+        $this->assertFalse(Settings::bool('use_funds'));
+        // 0.42 (Q38): switched on with the dialog (preview first).
+        $page()->set('data.use_cost_centers', true)->assertActionMounted('switchOnCostCenters')->callMountedAction()->assertHasNoActionErrors();
+        $this->assertTrue(Accounting::costCenters());
+        $page()->set('data.use_funds', true)->assertNotified(__('switches.saved_on'))->assertRedirect(AccountingSettingsPage::getUrl());
+        $this->assertTrue(Accounting::funds());
         Fund::query()->create(['name' => 'Tents']);
-        Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => true, 'use_funds' => false])->call('save')->assertHasFormErrors(['use_funds']);
+        $page()->set('data.use_funds', false)->assertNotified(__('switches.refused'))->assertSet('data.use_funds', true);
+        $this->assertTrue(Accounting::funds());
         CostCenter::query()->create(['name' => 'Camp']);
-        Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => false, 'use_funds' => true])->call('save')->assertHasFormErrors();
+        $page()->set('data.use_cost_centers', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.refused'));
+        $this->assertTrue(Accounting::costCenters());
     }
 }

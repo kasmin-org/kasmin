@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Filament\Support\Switches\TimedNotification;
 use App\Filament\Support\Uploads;
 use App\Http\Middleware\RequiresAccounting;
 use App\Models\GroupRoleAssignment;
@@ -37,6 +38,7 @@ use Dedoc\Scramble\Support\Generator\Response as ScrambleResponse;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Dedoc\Scramble\Support\RouteInfo;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Facades\FilamentTimezone;
@@ -80,6 +82,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Permissions::CACHE, fn () => new \ArrayObject);
         // G3 (0.50): the people whose groups with rules are recalculated at the end of this request or command.
         $this->app->singleton(RuleGroupRefresh::class);
+        // N5: "Saved" for about five seconds, errors until they are closed (TimedNotification).
+        $this->app->bind(Notification::class, TimedNotification::class);
         // Package 11: points in time go to the database in UTC, whatever time zone the Carbon has (BindsTimesInUtc).
         Connection::resolverFor('mysql', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MySqlConnection($pdo, $database, $prefix, $config));
         Connection::resolverFor('mariadb', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MariaDbConnection($pdo, $database, $prefix, $config));

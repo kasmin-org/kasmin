@@ -102,9 +102,13 @@ class NewsletterTest extends TestCase
     public function test_settings_page(): void
     {
         $this->login('administrator');
-        Livewire::test(NewsletterSettingsPage::class)->fillForm([Newsletter::ENABLED => true, Newsletter::FORM => null])->call('save')->assertHasFormErrors([Newsletter::FORM]);
+        // N5: switches that take effect at once; the sign-up form is the value of the switch (its dialog).
+        $page = Livewire::test(NewsletterSettingsPage::class)->set('data.'.Newsletter::ENABLED, true)->assertActionMounted('switchValues')
+            ->setActionData([Newsletter::FORM => null])->callMountedAction()->assertHasActionErrors([Newsletter::FORM]);
         $this->assertFalse(Newsletter::enabled());
-        Livewire::test(NewsletterSettingsPage::class)->fillForm([Newsletter::ENABLED => true, Newsletter::FORM => $this->form->id, 'newsletter_ask' => false])->call('save')->assertHasNoFormErrors();
+        $page->setActionData([Newsletter::FORM => $this->form->id])->callMountedAction()->assertHasNoActionErrors()->assertSee('sign-up form');
+        Settings::set('newsletter_ask', '1');
+        Livewire::test(NewsletterSettingsPage::class)->set('data.newsletter_ask', false)->assertNotified(__('switches.saved_off'));
         $this->assertTrue(Newsletter::enabled());
         $this->assertSame($this->form->id, Newsletter::form()?->id);
         $this->assertFalse(Settings::bool('newsletter_ask'));

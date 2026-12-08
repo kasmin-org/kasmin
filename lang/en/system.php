@@ -63,7 +63,7 @@ return [
         'failed' => 'The upgrade did not finish. Nothing was lost: the backup made before is in the backup folder. Please try again; if it fails again, keep the details below for the support request.', 'details' => 'Details',
     ],
     'auto_update' => [
-        'title' => 'Automatic updates', 'enabled' => 'Install new versions automatically', 'days' => 'Days after the release', 'time' => 'Time of day',
+        'title' => 'Automatic updates', 'enabled' => 'Install new versions automatically', 'days' => 'Days after the release', 'time' => 'Time of day', 'times_hint' => 'When new versions are installed; the switch at the top turns automatic updates on and off.',
         'time_hint' => 'A few minutes before, Kasmin asks GitHub once a day for new versions – also when automatic updates are switched off.',
         'hint' => 'A new version is installed in the night once it has been out for this number of days. Administrators get a notice two days before and afterwards. If a newer version appears in between, the waiting time starts again, so a version that is corrected shortly after is skipped. Needs the cron job.',
         'notice_subject' => 'Update to :version on :date', 'notice' => 'Kasmin :version will be installed automatically on :date. A backup is made first. You do not have to do anything; you can also update earlier or switch automatic updates off in the settings. Changes: :url',

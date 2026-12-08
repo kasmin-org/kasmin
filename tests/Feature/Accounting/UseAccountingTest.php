@@ -67,7 +67,8 @@ class UseAccountingTest extends TestCase
     {
         $this->assertTrue(Accounting::used(), 'the behaviour of earlier versions');
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(AccountingSettingsPage::class)->assertFormSet(['use_accounting' => true])->fillForm(['use_accounting' => false])->call('save')->assertHasNoFormErrors();
+        // N5: takes effect at once, after the dialog with the consequences.
+        Livewire::test(AccountingSettingsPage::class)->assertFormSet(['use_accounting' => true])->set('data.use_accounting', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.saved_off'))->assertRedirect(AccountingSettingsPage::getUrl());
         $this->assertFalse(Accounting::used());
         $this->assertEquals(['use_accounting' => ['old' => true, 'new' => false]], AuditEvent::query()->where('action', 'accounting.use_changed')->sole()->changes);
 
@@ -193,7 +194,7 @@ class UseAccountingTest extends TestCase
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2027-03-01', 'amount_cents' => 1200, 'purpose' => 'Glue']);
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(AccountingSettingsPage::class)->fillForm(['use_accounting' => false])->call('save')->assertHasFormErrors(['use_accounting']);
+        Livewire::test(AccountingSettingsPage::class)->set('data.use_accounting', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.refused'))->assertSet('data.use_accounting', true);
         $this->assertTrue(Accounting::used());
         $claim->forceFill(['status' => 'rejected'])->save();
         $this->assertNull(Accounting::whyAccountingStays());
@@ -209,7 +210,7 @@ class UseAccountingTest extends TestCase
         // Now something is booked: never off again – in the admin interface and through REST.
         $why = Accounting::whyAccountingStays();
         $this->assertStringContainsString('cannot be switched off', (string) $why);
-        Livewire::test(AccountingSettingsPage::class)->fillForm(['use_accounting' => false])->call('save')->assertHasFormErrors(['use_accounting']);
+        Livewire::test(AccountingSettingsPage::class)->set('data.use_accounting', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.refused'))->assertSet('data.use_accounting', true);
         $this->withToken($token)->patchJson('/api/v1/settings', ['use_accounting' => false])->assertUnprocessable()->assertJsonValidationErrors('use_accounting');
         $this->assertTrue(Accounting::used());
         $this->assertSame(1, ExpenseClaim::query()->count());

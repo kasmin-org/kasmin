@@ -31,7 +31,7 @@ trait SavesSender
     {
         $this->sender = ['from_name' => (string) ($data['from_name'] ?? ''), 'from_address' => (string) ($data['from_address'] ?? ''), 'reply_to' => filled($data['reply_to'] ?? null) ? (string) $data['reply_to'] : null];
         if (array_key_exists('mail_test_mode', $data) && Permissions::administrator()) {
-            $this->testAddress = $data['mail_test_mode'] ? trim((string) ($data['mail_test_address'] ?? '')) : '';
+            $this->testAddress = $data['mail_test_mode'] ? trim(is_string($data['mail_test_address'] ?? null) ? $data['mail_test_address'] : '') : '';
         }
         unset($data['from_name'], $data['from_address'], $data['reply_to'], $data['mail_test_mode'], $data['mail_test_address']);
 
@@ -43,16 +43,25 @@ trait SavesSender
         $sender = SenderProfile::main() ?? new SenderProfile(['name' => 'Standard']);
         $sender->fill($this->sender + ['mail_account_id' => $account->id])->save();
         MailAccount::query()->whereKeyNot($account->id)->update(['is_default' => false]);
-        if ($this->testAddress !== null && $this->testAddress !== (string) Settings::get('mail_test_address')) {
-            $before = Sender::testAddress();
-            Settings::set('mail_test_address', $this->testAddress);
-            // 46B: switched off, the address is remembered and offered again when the test mode is switched on.
-            $remember = $this->testAddress !== '' ? $this->testAddress : $before;
-            if ($remember !== null) {
-                Settings::set('mail_test_address_last', $remember);
-            }
-            Audit::record('settings.updated', null, ['mail_test_address' => ['old' => $before, 'new' => $this->testAddress !== '' ? $this->testAddress : null]], ['section' => 'mail']);
+        if ($this->testAddress !== null) {
+            self::storeTestAddress($this->testAddress);
         }
+    }
+
+    /** Stores the address of the test mode ('' = off) with the old and the new one in the audit log. */
+    public static function storeTestAddress(string $address): void
+    {
+        if ($address === (string) Settings::get('mail_test_address')) {
+            return;
+        }
+        $before = Sender::testAddress();
+        Settings::set('mail_test_address', $address);
+        // 46B: switched off, the address is remembered and offered again when the test mode is switched on.
+        $remember = $address !== '' ? $address : $before;
+        if ($remember !== null) {
+            Settings::set('mail_test_address_last', $remember);
+        }
+        Audit::record('settings.updated', null, ['mail_test_address' => ['old' => $before, 'new' => $address !== '' ? $address : null]], ['section' => 'mail']);
     }
 
     /**

@@ -67,7 +67,7 @@ class PeriodsController extends AccountingController
     private function budgetsUsed(): void
     {
         if (! Accounting::budgets()) {
-            throw new HttpResponseException(response()->json(['message' => (string) __('accounting.switch.budgets_off_api')], 409));
+            throw new HttpResponseException(response()->json(['message' => (string) __('accounting.switch.budgets_switched_off_api')], 409));
         }
     }
 

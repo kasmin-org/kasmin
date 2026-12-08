@@ -2,16 +2,17 @@
 
 namespace App\Filament\Resources\MailAccounts\Schemas;
 
+use App\Filament\Resources\MailAccounts\Pages\EditMailAccount;
 use App\Models\MailAccount;
 use App\Support\Auth\Permissions;
 use App\Support\Install\MailSuggestions;
 use App\Support\Mail\MailEncryption;
 use App\Support\Settings;
 use App\Support\System\PublicUrl;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -22,6 +23,7 @@ class MailAccountForm
     public static function configure(Schema $schema): Schema
     {
         $hint = fn (string $k) => ['heroicon-m-question-mark-circle', __('admin.mail.hints.'.$k)];
+        $livewire = $schema->getLivewire();
 
         return $schema->components([
             // The sender is stored next to the account (SenderProfile); the pages read and write it.
@@ -32,13 +34,16 @@ class MailAccountForm
                     ->default(fn () => MailSuggestions::senderAddress(self::publicUrl())),
                 TextInput::make('reply_to')->label(__('admin.mail.reply_to'))->email()->maxLength(254)->hintIcon(...$hint('reply_to')),
             ]),
-            // Feedback round 02e (before: global settings): test mode as a toggle; the address only while it is on, then needed.
-            // Stored next to the account (settings mail_test_address; empty = off), by the pages (SavesSender).
-            Section::make(__('admin.mail.test_mode'))->description(__('admin.mail.test_mode_hint'))->columns(2)->visible(fn () => Permissions::administrator())->schema([
-                Toggle::make('mail_test_mode')->label(__('admin.mail.test_mode_switch'))->live()->columnSpanFull(),
-                TextInput::make('mail_test_address')->label(__('admin.mail.test_mode_address'))->email()->maxLength(254)
-                    ->visible(fn ($get) => (bool) $get('mail_test_mode'))->required(fn ($get) => (bool) $get('mail_test_mode')),
-            ]),
+            // Feedback round 02e (before: global settings): the address only while it is on, then needed. Stored next to the
+            // account (settings mail_test_address; empty = off). N5: on the mail page a switch that takes effect at once, with
+            // the address as its value (EditMailAccount); while the account is created, a check box of the form (SavesSender).
+            $livewire instanceof EditMailAccount
+                ? $livewire->testModeSection()
+                : Section::make(__('admin.mail.test_mode'))->description(__('admin.mail.test_mode_hint'))->columns(2)->visible(fn () => Permissions::administrator())->schema([
+                    Checkbox::make('mail_test_mode')->label(__('admin.mail.test_mode_switch'))->live()->columnSpanFull(),
+                    TextInput::make('mail_test_address')->label(__('admin.mail.test_mode_address'))->email()->maxLength(254)
+                        ->visible(fn ($get) => (bool) $get('mail_test_mode'))->required(fn ($get) => (bool) $get('mail_test_mode')),
+                ]),
             // 02e: how mails leave Kasmin decides who signs with DKIM. Only for a relay without signature and for direct
             // delivery Kasmin signs, so only then the DKIM fields are shown (hidden fields are not saved: data kept from
             // before stays as it is, unused).

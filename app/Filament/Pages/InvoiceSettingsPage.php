@@ -5,8 +5,10 @@ namespace App\Filament\Pages;
 use App\Filament\Resources\DocumentTemplates\DocumentTemplateResource;
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
+use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\DocumentTemplate;
 use App\Models\Person;
+use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\Iban;
@@ -19,10 +21,12 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
+use RuntimeException;
 
 /**
- * Settings of the invoices (part of S01): bank account for invoices and the EPC QR code, numbering, due dates, reminders and fees,
- * and which template prints what (package 20).
+ * Settings of the invoices (part of S01): at the top the switches that take effect at once (N5: numbers per year – a switch with
+ * the number format as its value – and the paid invoice attached to the confirmation); below them bank account for invoices
+ * and the EPC QR code, numbering, due dates, reminders and fees, and which template prints what (package 20).
  */
 class InvoiceSettingsPage extends SettingsPage
 {
@@ -56,14 +60,54 @@ class InvoiceSettingsPage extends SettingsPage
             ...array_map(DocumentTemplates::setting(...), array_keys(DocumentTemplates::PURPOSES))];
     }
 
-    protected static function switches(): array
-    {
-        return ['invoice_number_per_year', 'invoice_attach_paid'];
-    }
-
     protected static function section(): string
     {
         return 'invoices';
+    }
+
+    protected function instantSwitches(): array
+    {
+        return [
+            // N5: a switch with a value – numbers per year need a format with {year}; the dialog proposes one.
+            'invoice_number_per_year' => InstantSwitch::make('invoice_number_per_year', fn () => Settings::bool('invoice_number_per_year'), function (bool $on, array $values): void {
+                if ($on) {
+                    $format = trim((string) ($values['invoice_number_format'] ?? ''));
+                    if (! self::validFormat($format, true)) {
+                        throw new RuntimeException((string) __('admin.settings.number_format_invalid'));
+                    }
+                    if ($format !== Settings::get('invoice_number_format')) {
+                        Settings::set('invoice_number_format', $format);
+                        Audit::record('settings.updated', null, null, ['section' => 'invoices']);
+                    }
+                }
+                Settings::setSwitch('invoice_number_per_year', $on, 'invoices');
+            })->values(
+                fn () => [TextInput::make('invoice_number_format')->label(__('admin.settings.number_format'))->helperText(__('admin.settings.number_format_hint'))->required()
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (! self::validFormat((string) $value, true)) {
+                            $fail(__('admin.settings.number_format_invalid'));
+                        }
+                    })],
+                fn () => ['invoice_number_format' => self::yearlyProposal((string) Settings::get('invoice_number_format'))],
+                fn () => __('switches.invoices.format', ['format' => (string) Settings::get('invoice_number_format')]),
+                __('switches.invoices.per_year_off'),
+            ),
+            'invoice_attach_paid' => InstantSwitch::make('invoice_attach_paid', fn () => Settings::bool('invoice_attach_paid'), fn (bool $on) => Settings::setSwitch('invoice_attach_paid', $on, 'invoices')),
+        ];
+    }
+
+    /** Whether a number format has {number} – and {year} with numbers per year. */
+    public static function validFormat(string $format, bool $perYear): bool
+    {
+        return str_contains($format, '{number}') && (! $perYear || str_contains($format, '{year}'));
+    }
+
+    /** The format proposed when numbers per year are switched on: the current one, with {year} in front if it has none. */
+    public static function yearlyProposal(string $format): string
+    {
+        $format = trim($format) !== '' ? trim($format) : '{number}';
+
+        return str_contains($format, '{year}') ? $format : '{year}-'.$format;
     }
 
     protected function sections(): array
@@ -71,6 +115,10 @@ class InvoiceSettingsPage extends SettingsPage
         $hint = fn (string $key) => self::hint($key);
 
         return [
+            $this->switchesSection([
+                Toggle::make('invoice_number_per_year')->label(__('admin.settings.number_per_year'))->helperText(__('admin.settings.number_per_year_hint')),
+                Toggle::make('invoice_attach_paid')->label(__('admin.settings.attach_paid')),
+            ]),
             Section::make(__('admin.settings.bank'))->columns(3)->schema([
                 TextInput::make('organisation_iban')->label('IBAN')->maxLength(42)
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
@@ -84,17 +132,15 @@ class InvoiceSettingsPage extends SettingsPage
             Section::make(__('admin.settings.invoices'))->columns(3)->schema([
                 TextInput::make('invoice_number_format')->label(__('admin.settings.number_format'))->required()
                     ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get) {
-                        if (! str_contains((string) $value, '{number}') || ($get('invoice_number_per_year') && ! str_contains((string) $value, '{year}'))) {
+                        if (! self::validFormat((string) $value, (bool) $get('invoice_number_per_year'))) {
                             $fail(__('admin.settings.number_format_invalid'));
                         }
                     })->hintIcon(...$hint('number_format')),
                 TextInput::make('invoice_next_number')->label(__('admin.settings.next_number'))->numeric()->minValue(1)->required()->hintIcon(...$hint('next_number')),
-                Toggle::make('invoice_number_per_year')->label(__('admin.settings.number_per_year'))->inline(false)->hintIcon(...$hint('number_per_year')),
                 TextInput::make('invoice_due_days')->label(__('admin.settings.due_days'))->numeric()->minValue(0)->required(),
                 TextInput::make('invoice_reminder_days_before')->label(__('admin.settings.reminder_before'))->numeric()->minValue(0)->hintIcon(...$hint('reminder_before')),
                 TextInput::make('invoice_overdue_days')->label(__('admin.settings.overdue_days'))->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->hintIcon(...$hint('overdue_days')),
                 TextInput::make('invoice_overdue_fees')->label(__('admin.settings.overdue_fees'))->regex('/^\s*\d+([.,]\d{1,2})?(\s*;\s*\d+([.,]\d{1,2})?)*\s*$/')->placeholder('0')->hintIcon(...$hint('overdue_fees')),
-                Toggle::make('invoice_attach_paid')->label(__('admin.settings.attach_paid'))->inline(false),
             ]),
             // Package 20: which template prints what; an empty field uses the template of the invoices.
             Section::make(__('documents.settings.section'))->id('templates')->description(__('documents.settings.description'))->columns(['md' => 2])
@@ -108,7 +154,7 @@ class InvoiceSettingsPage extends SettingsPage
 
     protected function storing(string $key, mixed $value): mixed
     {
-        return in_array($key, ['organisation_iban', 'organisation_bic'], true) ? strtoupper(str_replace(' ', '', (string) $value)) : $value;
+        return in_array($key, ['organisation_iban', 'organisation_bic'], true) ? strtoupper(str_replace(' ', '', is_string($value) ? $value : '')) : $value;
     }
 
     public static function validIban(string $iban): bool

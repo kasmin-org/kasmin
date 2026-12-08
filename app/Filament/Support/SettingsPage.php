@@ -2,30 +2,49 @@
 
 namespace App\Filament\Support;
 
+use App\Filament\Support\Switches\HasInstantSwitches;
 use App\Support\Audit\Audit;
 use App\Support\Settings;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Pages\Concerns\HasUnsavedDataChangesAlert;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 /**
- * A page of settings (S01): fields stored in system_meta, a search over the fields and one save button. Since B11 the
- * settings are on three pages – organisation (Administration), invoices (Accounting) and global settings
- * (Administration, administrators only).
+ * A page of settings (S01): fields stored in system_meta and a search over the fields. Since B11 the settings are on
+ * several pages – organisation and global settings (Administration), invoices and accounting (Finance), newsletter.
+ *
+ * Package N5 – one rule for every settings page: at the top the switches, which take effect at once (HasInstantSwitches:
+ * "Saved" with "Undo", a dialog for consequences or values); below them sections of fields, each with its own "Save"
+ * (Enter in a field saves all of them). Leaving the page with unsaved changes asks first.
  *
  * @property-read Schema $form
  */
 abstract class SettingsPage extends Page
 {
+    use HasInstantSwitches;
+    use HasUnsavedDataChangesAlert;
+
+    /** Key prefix of a section that holds only switches. */
+    protected const string SWITCHES = 'switches';
+
     protected string $view = 'filament.pages.organisation-settings';
 
     /** @var array<string, mixed> */
     public array $data = [];
 
+    /** @var list<int> the sections of switches built for this request (spl_object_id) – they have no "Save" */
+    private array $switchSections = [];
+
     /** @return list<string> the settings on this page */
     abstract protected static function keys(): array;
 
-    /** @return list<string> settings that are switches */
+    /** @return list<string> settings that are check boxes of a section (stored as "1"/"0") */
     protected static function switches(): array
     {
         return [];
@@ -58,13 +77,64 @@ abstract class SettingsPage extends Page
         foreach (static::switches() as $key) {
             $data[$key] = Settings::bool($key);
         }
+        foreach ($this->instantSwitches() as $key => $switch) {
+            $data[$key] = $switch->isOn();
+        }
         $this->filling($data);
         $this->form->fill($data);
+        $this->rememberSavedData();
+    }
+
+    protected function maySwitch(): bool
+    {
+        return static::canAccess();
+    }
+
+    protected function switchReloadUrl(): string
+    {
+        return static::getUrl();
+    }
+
+    /** As Filament's, but knowing the switches saved at once (HasInstantSwitches). */
+    protected function rememberData(): void
+    {
+        $this->rememberSavedData();
     }
 
     public function form(Schema $schema): Schema
     {
-        return $schema->statePath('data')->components($this->sections());
+        $index = 0;
+        $components = array_map(function (mixed $component) use (&$index) {
+            if (! $component instanceof Section) {
+                return $component;
+            }
+            if (in_array(spl_object_id($component), $this->switchSections, true)) {
+                return $component;
+            }
+            $key = 'section-'.$index++;
+
+            // N5: every section of fields has its own "Save" (the warning about unsaved changes knows what is saved).
+            return $component->key($key, isInheritable: false)->footerActions([
+                Action::make('save_'.$key)->label(__('admin.settings.save'))->action(fn () => $this->save($key)),
+            ]);
+        }, $this->sections());
+
+        return $schema->statePath('data')->components($components);
+    }
+
+    /**
+     * A section of switches – they take effect at once; at the top of the page.
+     *
+     * @param  array<int, Toggle|Component>  $components
+     */
+    protected function switchesSection(array $components, ?string $heading = null, string|Closure|null $description = null, string $key = 'top'): Section
+    {
+        $section = Section::make($heading ?? __('switches.section'))->key(self::SWITCHES.'-'.$key, isInheritable: false)
+            ->description($description ?? (string) trans('switches.section_hint'))
+            ->schema(array_map(fn (mixed $c) => $c instanceof Toggle && $this->instantSwitch($c->getName()) !== null ? $this->instantToggle($c) : $c, $components));
+        $this->switchSections[] = spl_object_id($section);
+
+        return $section;
     }
 
     /** @return array{0: string, 1: string} icon and text of a hint */
@@ -73,12 +143,31 @@ abstract class SettingsPage extends Page
         return ['heroicon-m-question-mark-circle', __('admin.settings.'.$key.'_hint')];
     }
 
-    public function save(): void
+    /** Saves one section (its own "Save") or, without a name, every section of the page (Enter in a field). */
+    public function save(?string $section = null): void
     {
-        $data = $this->form->getState();
+        abort_unless(static::canAccess(), 403);
+        if ($section === null) {
+            $data = $this->form->getState();
+        } else {
+            $component = str_starts_with($section, 'section-') ? $this->form->getComponent($section) : null;
+            abort_unless($component instanceof Section, 404);
+            $data = $component->getChildSchema()?->getState() ?? [];
+        }
+        $this->persist($data);
+        if ($section === null) {
+            $this->rememberSavedData();
+        } else {
+            $this->markSaved(array_keys($data));
+        }
+    }
+
+    /** @param  array<string, mixed>  $data */
+    protected function persist(array $data): void
+    {
         foreach (array_unique([...static::keys(), ...static::switches()]) as $key) {
             if (! array_key_exists($key, $data)) {
-                continue; // sections this person may not change
+                continue; // sections this person may not change, or not saved now
             }
             $value = $data[$key];
             if (in_array($key, static::switches(), true)) {

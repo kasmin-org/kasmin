@@ -113,12 +113,13 @@ class FourEyesTest extends TestCase
         $this->get('/admin/settings/invoices')->assertOk();
         Livewire::test(InvoiceSettingsPage::class)->assertFormFieldDoesNotExist(FourEyes::SETTING);
 
-        Livewire::test(AccountingSettingsPage::class)->fillForm([FourEyes::SETTING => true])->call('save')
-            ->assertHasFormErrors([FourEyes::SETTING])->assertSee('At the moment only Toni Lee can');
+        Livewire::test(AccountingSettingsPage::class)->set('data.'.FourEyes::SETTING, true)->assertNotified(__('switches.refused'))
+            ->assertSet('data.'.FourEyes::SETTING, false);
+        $this->assertStringContainsString('At the moment only Toni Lee can', (string) FourEyes::whyNot());
         $this->assertFalse(FourEyes::on());
 
         $this->travel(1)->days();
-        Livewire::test(AccountingSettingsPage::class)->assertSee('Bo Lee, Toni Lee')->fillForm([FourEyes::SETTING => true])->call('save')->assertHasNoFormErrors();
+        Livewire::test(AccountingSettingsPage::class)->assertSee('Bo Lee, Toni Lee')->set('data.'.FourEyes::SETTING, true)->assertNotified(__('switches.saved_on'));
         $this->assertTrue(FourEyes::on());
         $this->assertNull($this->notification());
 
@@ -170,8 +171,8 @@ class FourEyesTest extends TestCase
             ->map(fn (AuditEvent $e) => [$e->changes[FourEyes::SETTING] ?? null, $e->meta['section'] ?? null])->all();
 
         $this->actingAs($toni)->withSession(['two_factor_passed' => true]);
-        Livewire::test(AccountingSettingsPage::class)->fillForm([FourEyes::SETTING => true])->call('save')->assertHasNoFormErrors();
-        Livewire::test(AccountingSettingsPage::class)->call('save')->assertHasNoFormErrors(); // unchanged: no entry
+        Livewire::test(AccountingSettingsPage::class)->set('data.'.FourEyes::SETTING, true)->assertNotified(__('switches.saved_on'));
+        Livewire::test(AccountingSettingsPage::class)->set('data.'.FourEyes::SETTING, true); // unchanged: no entry
         $this->assertEquals([[['old' => false, 'new' => true], 'accounting']], $changes()); // MySQL keeps JSON keys in its own order
 
         $token = ApiToken::issue($ada, 'test', ['settings:write'])['plain'];
@@ -219,10 +220,10 @@ class FourEyesTest extends TestCase
         // Switched off: resolved, and it stays off (an existing principle is never switched off by Kasmin itself).
         RoleAssignment::query()->where('person_id', $ada->id)->update(['ends_on' => null]);
         $this->actingAs($ada)->withSession(['two_factor_passed' => true]);
-        Livewire::test(AccountingSettingsPage::class)->assertFormSet([FourEyes::SETTING => true])->call('save')->assertHasNoFormErrors();
-        $this->assertTrue(FourEyes::on(), 'a principle that is on already can be saved with one approver');
+        Livewire::test(AccountingSettingsPage::class)->assertFormSet([FourEyes::SETTING => true]);
+        $this->assertTrue(FourEyes::on(), 'a principle that is on already stays on with one approver');
         $this->assertNotNull($this->notification());
-        Livewire::test(AccountingSettingsPage::class)->fillForm([FourEyes::SETTING => false])->call('save')->assertHasNoFormErrors();
+        Livewire::test(AccountingSettingsPage::class)->set('data.'.FourEyes::SETTING, false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.saved_off'));
         $this->assertFalse(FourEyes::on());
         $this->assertNull($this->notification());
     }

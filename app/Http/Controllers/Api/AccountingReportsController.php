@@ -45,7 +45,7 @@ class AccountingReportsController extends AccountingController
         $this->scope('finance:read');
         abort_unless(array_key_exists($report, (array) __('accounting.reports.kinds')), 404);
         if ($report === 'budget' && ! Accounting::budgets()) {
-            return response()->json(['message' => (string) __('accounting.switch.budgets_off_api')], 409); // "Use budgets" is off (0.39)
+            return response()->json(['message' => (string) __('accounting.switch.budgets_switched_off_api')], 409); // "Use budgets" is off (0.39)
         }
         $data = $request->validate([
             'date' => ['sometimes', 'nullable', 'date'], 'period' => ['sometimes', 'nullable'], 'cost_center' => ['sometimes', 'nullable'], 'account' => [$report === 'ledger' ? 'required' : 'sometimes', 'nullable'],

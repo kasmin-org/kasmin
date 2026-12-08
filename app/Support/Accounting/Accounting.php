@@ -61,11 +61,56 @@ final class Accounting
         }
     }
 
+    /**
+     * Switches "use cost centres" (N5, the switch of the accounting settings), with the old and the new value in the audit
+     * log. Off only as whyCostCentersStay() allows; on here only while there is nothing to set up – otherwise the set-up
+     * dialog (CostCenterSwitch, with its preview) switches them on.
+     *
+     * @throws AccountingException with the reason
+     */
+    public static function setCostCenters(bool $on, string $section): void
+    {
+        $before = self::costCenters();
+        if ($before === $on) {
+            return;
+        }
+        if (! $on && ($why = self::whyCostCentersStay()) !== null) {
+            throw new AccountingException($why);
+        }
+        if ($on && self::used() && app(CostCenterSwitch::class)->hasWork()) {
+            throw new AccountingException((string) __('switches.cost_centers.needs_dialog'));
+        }
+        Settings::set('use_cost_centers', $on ? '1' : '0');
+        Audit::record('accounting.cost_centers_changed', null, ['use_cost_centers' => ['old' => $before, 'new' => $on]], ['section' => $section]);
+    }
+
+    /**
+     * Switches "use funds" (N5), with the old and the new value in the audit log: on only with cost centres, off only with
+     * the general fund alone.
+     *
+     * @throws AccountingException with the reason
+     */
+    public static function setFunds(bool $on, string $section): void
+    {
+        $before = self::funds();
+        if ($before === $on) {
+            return;
+        }
+        if ($on && ! self::costCenters()) {
+            throw new AccountingException((string) __('accounting.switch.cost_centers_first'));
+        }
+        if (! $on && ($why = self::whyFundsStay()) !== null) {
+            throw new AccountingException($why);
+        }
+        Settings::set('use_funds', $on ? '1' : '0');
+        Audit::record('accounting.funds_changed', null, ['use_funds' => ['old' => $before, 'new' => $on]], ['section' => $section]);
+    }
+
     /** Stops what needs budgets while "use budgets" (or the accounting) is off. */
     public static function ensureBudgets(): void
     {
         if (! self::budgets()) {
-            throw AccountingException::because('budgets_off');
+            throw AccountingException::because('budgets_switched_off');
         }
     }
 

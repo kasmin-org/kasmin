@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Accounting;
 
-use App\Filament\Pages\GlobalSettingsPage;
+use App\Filament\Pages\AccountingSettingsPage;
 use App\Filament\Resources\EventSeries\Pages\EditEventSeries;
 use App\Filament\Resources\EventSeries\Schemas\EventSeriesForm;
 use App\Models\Account;
@@ -499,8 +499,11 @@ class CostCenterSwitchTest extends TestCase
         // The plain switch would skip the preview: refused while there is something to do.
         $this->withToken($settings)->patchJson('/api/v1/settings', ['use_cost_centers' => true])->assertJsonValidationErrors('use_cost_centers');
         $this->assertFalse(Accounting::costCenters());
-        $this->withToken($finance)->getJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();
-        $this->withToken($finance)->postJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();
+        // N5: the switch is in the accounting settings – finance:write may use it as well as settings:write, nothing less.
+        $events = ApiToken::issue($this->admin, 'test', ['finance:read', 'events:write'])['plain'];
+        $this->withToken($events)->getJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();
+        $this->withToken($events)->postJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();
+        $this->withToken($finance)->getJson('/api/v1/accounting/cost-centers/switch-on')->assertOk();
 
         $preview = $this->withToken($settings)->getJson('/api/v1/accounting/cost-centers/switch-on?'.http_build_query(['create' => [$this->camps->id]]))->assertOk();
         $preview->assertJsonPath('data.use_cost_centers', false)->assertJsonPath('data.total.lines', 3)->assertJsonPath('data.total.income', 400)->assertJsonPath('data.bookings', 1);
@@ -535,17 +538,17 @@ class CostCenterSwitchTest extends TestCase
     {
         $this->example();
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        $preview = GlobalSettingsPage::previewText(app(CostCenterSwitch::class)->preview([$this->camps->id]));
+        $preview = AccountingSettingsPage::previewText(app(CostCenterSwitch::class)->preview([$this->camps->id]));
         $this->assertStringContainsString('“Summer camp”: 3 lines – income '.Money::format(40000).', expenses '.Money::format(10000).', deposits still deferred '.Money::format(20000), $preview);
         $this->assertStringContainsString('stay on the standard cost centre “General”', $preview);
-        $this->assertStringContainsString('No booking line moves', GlobalSettingsPage::previewText(app(CostCenterSwitch::class)->preview([])));
+        $this->assertStringContainsString('No booking line moves', AccountingSettingsPage::previewText(app(CostCenterSwitch::class)->preview([])));
         // Feedback round 02e: a toggle in the section Accounting; switching it on opens the set-up dialog.
-        Livewire::test(GlobalSettingsPage::class)->assertFormFieldVisible('use_cost_centers')->assertSet('data.use_cost_centers', false)
+        Livewire::test(AccountingSettingsPage::class)->assertFormFieldVisible('use_cost_centers')->assertSet('data.use_cost_centers', false)
             ->set('data.use_cost_centers', true)->assertActionMounted('switchOnCostCenters')->assertActionDataSet(['create' => [$this->camps->id, $this->alumni->id]])
             ->setActionData(['create' => [$this->camps->id]])->callMountedAction()->assertHasNoActionErrors();
         $this->assertTrue(Accounting::costCenters());
         $this->assertSame([true, false], [$this->camps->refresh()->cost_center_id !== null, $this->alumni->refresh()->cost_center_id !== null]);
-        Livewire::test(GlobalSettingsPage::class)->assertFormFieldVisible('use_cost_centers')->assertSet('data.use_cost_centers', true)->assertActionHidden('switchOnCostCenters');
+        Livewire::test(AccountingSettingsPage::class)->assertFormFieldVisible('use_cost_centers')->assertSet('data.use_cost_centers', true)->assertActionHidden('switchOnCostCenters');
         $this->assertBalanced();
     }
 
@@ -553,15 +556,13 @@ class CostCenterSwitchTest extends TestCase
     {
         $this->example();
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        $page = Livewire::test(GlobalSettingsPage::class)->set('data.use_cost_centers', true)->assertActionMounted('switchOnCostCenters')
+        Livewire::test(AccountingSettingsPage::class)->set('data.use_cost_centers', true)->assertActionMounted('switchOnCostCenters')
             ->unmountAction()->assertSet('data.use_cost_centers', false);
         $this->assertFalse(Accounting::costCenters());
         $this->assertSame([null, null], [$this->camps->refresh()->cost_center_id, $this->alumni->refresh()->cost_center_id]);
 
-        // Saving the page never switches them on – only the dialog does (e.g. a form sent without the dialog).
-        $page->call('save')->assertHasNoFormErrors();
-        $this->assertFalse(Accounting::costCenters());
-        Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => true])->call('save')->assertHasErrors(['data.use_cost_centers']);
-        $this->assertFalse(Accounting::costCenters());
+        // Only the dialog switches them on: undoing a switch-off while there is something to set up is refused too.
+        $this->expectException(AccountingException::class);
+        Accounting::setCostCenters(true, 'test');
     }
 }

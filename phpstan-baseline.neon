@@ -207,24 +207,6 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
-			path: app/Filament/Pages/AccountingSettingsPage.php
-
-		-
-			message: '#^Only booleans are allowed in &&, mixed given on the left side\.$#'
-			identifier: booleanAnd.leftNotBoolean
-			count: 1
-			path: app/Filament/Pages/AccountingSettingsPage.php
-
-		-
-			message: '#^Only booleans are allowed in a negated boolean, mixed given\.$#'
-			identifier: booleanNot.exprNotBoolean
-			count: 1
-			path: app/Filament/Pages/AccountingSettingsPage.php
-
-		-
-			message: '#^Only booleans are allowed in an if condition, mixed given\.$#'
-			identifier: if.condNotBoolean
 			count: 2
 			path: app/Filament/Pages/AccountingSettingsPage.php
 
@@ -301,45 +283,15 @@ parameters:
 			path: app/Filament/Pages/EventListsPage.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Filament/Pages/GlobalSettingsPage.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 5
 			path: app/Filament/Pages/GlobalSettingsPage.php
 
 		-
-			message: '#^Only booleans are allowed in &&, mixed given on the left side\.$#'
-			identifier: booleanAnd.leftNotBoolean
-			count: 3
-			path: app/Filament/Pages/GlobalSettingsPage.php
-
-		-
-			message: '#^Only booleans are allowed in &&, mixed given on the right side\.$#'
-			identifier: booleanAnd.rightNotBoolean
-			count: 1
-			path: app/Filament/Pages/GlobalSettingsPage.php
-
-		-
-			message: '#^Only booleans are allowed in a negated boolean, mixed given\.$#'
-			identifier: booleanNot.exprNotBoolean
-			count: 5
-			path: app/Filament/Pages/GlobalSettingsPage.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\|bool\|float\|GMP\|int\|resource\|SimpleXMLElement\|string\|null, int\=\)\: int given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Filament/Pages/GlobalSettingsPage.php
-
-		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 13
+			count: 5
 			path: app/Filament/Pages/GlobalSettingsPage.php
 
 		-
@@ -415,26 +367,8 @@ parameters:
 			path: app/Filament/Pages/InvoiceSettingsPage.php
 
 		-
-			message: '#^Only booleans are allowed in &&, mixed given on the left side\.$#'
-			identifier: booleanAnd.leftNotBoolean
-			count: 1
-			path: app/Filament/Pages/InvoiceSettingsPage.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 1
-			path: app/Filament/Pages/NewsletterSettingsPage.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Pages/NewsletterSettingsPage.php
-
-		-
-			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
-			identifier: callable.nonCallable
 			count: 1
 			path: app/Filament/Pages/NewsletterSettingsPage.php
 
@@ -1491,7 +1425,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
+			count: 3
 			path: app/Filament/Resources/MailAccounts/Pages/CreateMailAccount.php
 
 		-
@@ -1503,7 +1437,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 5
+			count: 4
 			path: app/Filament/Resources/MailAccounts/Pages/EditMailAccount.php
 
 		-
@@ -16843,30 +16777,6 @@ parameters:
 			path: tests/Feature/Mail/MailTestModeTest.php
 
 		-
-			message: '#^Cannot call method assertFormFieldHidden\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Mail/MailTestModeTest.php
-
-		-
-			message: '#^Cannot call method assertFormFieldVisible\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Mail/MailTestModeTest.php
-
-		-
-			message: '#^Cannot call method assertFormSet\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Mail/MailTestModeTest.php
-
-		-
-			message: '#^Cannot call method assertHasFormErrors\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Mail/MailTestModeTest.php
-
-		-
 			message: '#^Cannot call method assertHasNoFormErrors\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -16875,13 +16785,7 @@ parameters:
 		-
 			message: '#^Cannot call method call\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 3
-			path: tests/Feature/Mail/MailTestModeTest.php
-
-		-
-			message: '#^Cannot call method fillForm\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 3
+			count: 1
 			path: tests/Feature/Mail/MailTestModeTest.php
 
 		-

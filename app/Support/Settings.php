@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Support\Audit\Audit;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -123,6 +124,19 @@ class Settings
     {
         DB::table('system_meta')->updateOrInsert(['key' => $key], ['value' => $value, 'updated_at' => now(), 'created_at' => now()]);
         self::$cache[$key] = $value;
+    }
+
+    /**
+     * Switches a setting that is on or off (N5: a switch that takes effect at once), with the old and the new value in the
+     * audit log when it changes.
+     */
+    public static function setSwitch(string $key, bool $on, string $section): void
+    {
+        $before = self::bool($key);
+        self::set($key, $on ? '1' : '0');
+        if ($before !== $on) {
+            Audit::record('settings.switch_changed', null, [$key => ['old' => $before, 'new' => $on]], ['section' => $section]);
+        }
     }
 
     public static function flush(): void

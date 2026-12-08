@@ -68,6 +68,8 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('favicon.svg'))
             ->defaultAvatarProvider(InitialsAvatar::class)
             ->globalSearchKeyBindings(['mod+k'])
+            // N5: leaving a form with unsaved changes asks first ("Discard changes?"); switches that take effect at once count as saved.
+            ->unsavedChangesAlerts()
             ->viteTheme('resources/css/filament/admin/theme.css')
             // Five areas at the top, the navigation on the left only of the open area (B11, Areas).
             ->navigationGroups(array_map(

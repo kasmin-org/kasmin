@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_cost_center')]
-#[Description('Creates a cost centre, active in all open periods. kind carries (default; its result goes into fund, default the general fund) or allocated (no fund; needs an allocation key in every period). Needs "Use cost centres" in the global settings.')]
+#[Description('Creates a cost centre, active in all open periods. kind carries (default; its result goes into fund, default the general fund) or allocated (no fund; needs an allocation key in every period). Needs "Use cost centres" in the accounting settings.')]
 class CreateCostCenter extends ApiTool
 {
     public const ENDPOINT = ['POST', '/accounting/cost-centers'];

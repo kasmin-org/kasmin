@@ -3,7 +3,7 @@
 namespace Tests\Feature\Accounting;
 
 use App\Filament\Pages\AccountingReportsPage;
-use App\Filament\Pages\GlobalSettingsPage;
+use App\Filament\Pages\AccountingSettingsPage;
 use App\Filament\Resources\Periods\Pages\ManagePeriods;
 use App\Models\Account;
 use App\Models\ApiToken;
@@ -111,8 +111,9 @@ class BudgetsOptionalTest extends TestCase
     public function test_switched_on_in_the_global_settings_the_budgets_are_back_and_it_is_logged(): void
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        Livewire::test(GlobalSettingsPage::class)->assertFormFieldVisible(Accounting::BUDGETS)->assertSchemaStateSet([Accounting::BUDGETS => false])
-            ->fillForm([Accounting::BUDGETS => true])->call('save')->assertHasNoFormErrors();
+        // N5: in the accounting settings, at once (and the page is loaded again for the menu).
+        Livewire::test(AccountingSettingsPage::class)->assertFormFieldVisible(Accounting::BUDGETS)->assertSchemaStateSet([Accounting::BUDGETS => false])
+            ->set('data.'.Accounting::BUDGETS, true)->assertNotified(__('switches.saved_on'))->assertRedirect(AccountingSettingsPage::getUrl());
         Settings::flush();
         $this->assertTrue(Accounting::budgets());
         $this->assertEquals([Accounting::BUDGETS => ['old' => false, 'new' => true]], AuditEvent::query()->where('action', 'accounting.budgets_changed')->sole()->changes);
@@ -131,7 +132,7 @@ class BudgetsOptionalTest extends TestCase
         $this->assertArrayHasKey('budget', app(ReportPack::class)->build($this->period)['tables']);
 
         // Saving the same value again logs no change.
-        Livewire::test(GlobalSettingsPage::class)->fillForm([Accounting::BUDGETS => true])->call('save')->assertHasNoFormErrors();
+        Livewire::test(AccountingSettingsPage::class)->set('data.'.Accounting::BUDGETS, true)->assertNotNotified();
         $this->assertSame(1, AuditEvent::query()->where('action', 'accounting.budgets_changed')->count());
     }
 
@@ -142,7 +143,7 @@ class BudgetsOptionalTest extends TestCase
         Accounting::set(false, 'test');
         $this->assertFalse(Accounting::budgets());
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        Livewire::test(GlobalSettingsPage::class)->assertFormFieldHidden(Accounting::BUDGETS)->call('save')->assertHasNoFormErrors();
+        Livewire::test(AccountingSettingsPage::class)->assertFormFieldHidden(Accounting::BUDGETS)->set('data.'.Accounting::BUDGETS, false)->assertNotNotified();
         Settings::flush();
         $this->assertSame('1', Settings::get(Accounting::BUDGETS)); // hidden, so kept as it was
     }
@@ -158,7 +159,7 @@ class BudgetsOptionalTest extends TestCase
                 $call();
                 $this->fail('Budgets were changed while they are not used.');
             } catch (AccountingException $e) {
-                $this->assertSame(__('accounting.errors.budgets_off'), $e->getMessage());
+                $this->assertSame(__('accounting.errors.budgets_switched_off'), $e->getMessage());
             }
         }
         $this->assertSame(2, Budget::query()->count());
@@ -172,7 +173,7 @@ class BudgetsOptionalTest extends TestCase
     public function test_rest_and_mcp_answer_409_while_off_and_set_the_switch(): void
     {
         $token = $this->token();
-        $message = __('accounting.switch.budgets_off_api');
+        $message = __('accounting.switch.budgets_switched_off_api');
         $this->withToken($token)->getJson('/api/v1/accounting/periods/2027/budgets')->assertStatus(409)->assertJsonPath('message', $message);
         $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Summer camp', 'amount' => 100]]])->assertStatus(409);
         $this->withToken($token)->postJson('/api/v1/accounting/periods/2028/budgets/copy', ['confirm_overwrite' => true])->assertStatus(409);

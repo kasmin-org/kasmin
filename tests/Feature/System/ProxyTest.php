@@ -416,7 +416,8 @@ class ProxyTest extends TestCase
         $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin')->assertOk()->assertSee('Requests come through Cloudflare')->assertSee('Open the proxy settings');
         $this->assertSame('warning', collect(app(SystemStatus::class)->checks())->firstWhere('key', 'proxy_warning')['status'] ?? null);
 
-        Livewire::test(GlobalSettingsPage::class)->fillForm([Proxy::ENABLED => true, Proxy::TYPE => 'cloudflare'])->call('save')->assertHasNoFormErrors();
+        Livewire::test(GlobalSettingsPage::class)->set('data.'.Proxy::ENABLED, true)->assertActionMounted('switchValues')
+            ->setActionData([Proxy::TYPE => 'cloudflare'])->callMountedAction()->assertHasNoActionErrors();
         $this->assertNotNull($warning->refresh()->resolved_at);
         $this->get('/admin')->assertOk()->assertDontSee('Requests come through Cloudflare');
     }
@@ -576,28 +577,29 @@ class ProxyTest extends TestCase
     public function test_the_settings_page_checks_the_addresses_logs_the_change_and_fetches_the_list_for_cloudflare(): void
     {
         $this->actingAs($this->administrator())->withSession(['two_factor_passed' => true]);
-        Livewire::test(GlobalSettingsPage::class)->assertSchemaStateSet([Proxy::ENABLED => false])->assertFormFieldHidden(Proxy::TYPE)
-            ->fillForm([Proxy::ENABLED => true, Proxy::TYPE => 'nginx'])->assertFormFieldVisible(Proxy::ADDRESSES)
-            ->assertSee('proxy_set_header')
-            ->fillForm([Proxy::ADDRESSES => '127.0.0.1, 0.0.0.0/0, example.org'])->call('save')
-            ->assertHasFormErrors([Proxy::ADDRESSES])
-            ->fillForm([Proxy::ADDRESSES => ''])->call('save')->assertHasFormErrors([Proxy::ADDRESSES => 'required'])
-            ->fillForm([Proxy::ADDRESSES => " 127.0.0.1 ,172.18.0.0/16\n::1 "])->call('save')->assertHasNoFormErrors();
+        // N5: a switch with values – switching on opens the dialog with the kind of proxy and its addresses.
+        $page = Livewire::test(GlobalSettingsPage::class)->assertSchemaStateSet([Proxy::ENABLED => false])->assertFormFieldDoesNotExist(Proxy::TYPE)
+            ->set('data.'.Proxy::ENABLED, true)->assertActionMounted('switchValues')
+            ->setActionData([Proxy::TYPE => 'nginx'])
+            ->setActionData([Proxy::ADDRESSES => '127.0.0.1, 0.0.0.0/0, example.org'])->callMountedAction()->assertHasActionErrors([Proxy::ADDRESSES])
+            ->setActionData([Proxy::ADDRESSES => ''])->callMountedAction()->assertHasActionErrors([Proxy::ADDRESSES => 'required']);
+        $this->assertFalse(Settings::bool(Proxy::ENABLED));
+        $page->setActionData([Proxy::ADDRESSES => " 127.0.0.1 ,172.18.0.0/16\n::1 "])->callMountedAction()->assertHasNoActionErrors()->assertSee('nginx · 127.0.0.1, 172.18.0.0/16, ::1');
         Settings::flush();
         $this->assertSame(['1', 'nginx', '127.0.0.1, 172.18.0.0/16, ::1'], [Settings::get(Proxy::ENABLED), Settings::get(Proxy::TYPE), Settings::get(Proxy::ADDRESSES)]);
         $entry = AuditEvent::query()->where('action', 'settings.proxy_changed')->sole();
         $this->assertEquals(['before' => ['enabled' => false, 'type' => null, 'addresses' => ''], 'after' => ['enabled' => true, 'type' => 'nginx', 'addresses' => '127.0.0.1, 172.18.0.0/16, ::1']], $entry->changes);
         $this->assertSame('system', $entry->category);
 
-        // Cloudflare: no field for addresses; the list is fetched at once.
+        // Cloudflare ("change" while on): no field for addresses; the list is fetched at once.
         $this->cloudflareAnswers(self::ANSWER);
-        Livewire::test(GlobalSettingsPage::class)->fillForm([Proxy::TYPE => 'cloudflare'])->assertFormFieldHidden(Proxy::ADDRESSES)
-            ->assertSee('CF-Connecting-IP')->call('save')->assertHasNoFormErrors()->assertNotified(__('proxy.fetched', ['count' => 3]));
+        Livewire::test(GlobalSettingsPage::class)->mountAction('switchValues', ['key' => Proxy::ENABLED])->setActionData([Proxy::TYPE => 'cloudflare'])
+            ->callMountedAction()->assertHasNoActionErrors()->assertNotified(__('proxy.fetched', ['count' => 3]));
         Http::assertSentCount(1);
         $this->assertSame(2, AuditEvent::query()->where('action', 'settings.proxy_changed')->count());
         $this->assertSame(self::VISITOR, $this->probe(self::CLOUDFLARE, ['CF-Connecting-IP' => self::VISITOR])['ip']);
 
-        // Saved again unchanged: no entry, no request.
+        // Saving the rest of the page: no entry, no request.
         Livewire::test(GlobalSettingsPage::class)->call('save')->assertHasNoFormErrors();
         $this->assertSame(2, AuditEvent::query()->where('action', 'settings.proxy_changed')->count());
         Http::assertSentCount(1);
@@ -605,8 +607,8 @@ class ProxyTest extends TestCase
         // A failed fetch says so.
         Settings::set(CloudflareIps::AT, now()->subDays(2)->toIso8601String());
         $this->cloudflareAnswers('', 502);
-        Livewire::test(GlobalSettingsPage::class)->fillForm([Proxy::ENABLED => false])->call('save')
-            ->fillForm([Proxy::ENABLED => true, Proxy::TYPE => 'cloudflare'])->call('save')->assertHasNoFormErrors()
+        Livewire::test(GlobalSettingsPage::class)->set('data.'.Proxy::ENABLED, false)->assertActionMounted('confirmSwitch')->callMountedAction()
+            ->set('data.'.Proxy::ENABLED, true)->setActionData([Proxy::TYPE => 'cloudflare'])->callMountedAction()->assertHasNoActionErrors()
             ->assertNotified(__('proxy.fetch_failed', ['error' => 'HTTP 502']));
     }
 

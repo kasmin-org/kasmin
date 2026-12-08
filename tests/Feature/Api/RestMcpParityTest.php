@@ -534,9 +534,11 @@ class RestMcpParityTest extends TestCase
         $this->assertSameDecision($events, 'delete_event_series', ['series' => $series->id, 'into' => $series->id], 422);
         $this->assertSameDecision($events, 'delete_event_series', ['series' => $series->id, 'into' => $other->id], 200);
 
-        // A global setting: settings:write, not finance:write – the tool is not offered and REST refuses as well.
-        $this->assertArrayNotHasKey('switch_on_cost_centers', $this->listed($finance));
-        $this->withToken($finance)->postJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();
+        // N5: a switch of the accounting settings – settings:write or finance:write; with neither the tool is not offered and REST refuses as well.
+        $this->assertArrayHasKey('switch_on_cost_centers', $this->listed($finance));
+        $reader = $this->token(['finance:read']);
+        $this->assertArrayNotHasKey('switch_on_cost_centers', $this->listed($reader));
+        $this->withToken($reader)->postJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();
         $settings = $this->token(['settings:write']);
         $this->assertSameDecision($settings, 'cost_centers_switch_on_preview', ['create' => [$series->id]], 200);
         $this->assertSameDecision($settings, 'switch_on_cost_centers', ['create' => [$series->id, $other->id]], 200);

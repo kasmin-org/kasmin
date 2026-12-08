@@ -8,14 +8,18 @@ use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\LocalTime;
 use App\Support\People\Children;
+use App\Support\Schema\SchemaGuard;
+use App\Support\Schema\SchemaStatus;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Normalizer;
 
 /**
  * Who may log in (V17, R26; 0.34). There is no switch "can log in": every person may log in who
@@ -52,7 +56,7 @@ final class Logins
         $query->whereNull('people.anonymised_at')
             ->where(function (Builder $q) use ($legacy): void {
                 $q->whereExists(fn (QueryBuilder $points) => $points->from('contact_points')->whereColumn('contact_points.person_id', 'people.id')
-                    ->where('contact_points.type', 'email'));
+                    ->where('contact_points.type', 'email')->when(self::purposesPending(), fn (QueryBuilder $p) => $p->whereJsonContains('contact_points.purposes', 'login')));
                 if ($legacy) {
                     $q->orWhereExists(fn (QueryBuilder $users) => $users->from('users')->whereColumn('users.person_id', 'people.id'));
                 }
@@ -187,7 +191,7 @@ final class Logins
      */
     public static function find(string $email): ?Person
     {
-        $email = Str::lower(trim($email));
+        $email = self::normalise($email);
         // While the upgrade is pending, the old account decides first, as before 0.34 (several people may still have the
         // purpose "login" on the address; the upgrade leaves it at the person of the account).
         $id = LegacyLogins::active() ? LegacyLogins::personWithAddress($email) : null;
@@ -200,7 +204,7 @@ final class Logins
     /** Whether another person (not anonymised) already logs in with this address. */
     public static function takenByOther(string $email, ?int $personId, ?int $exceptPoint = null): bool
     {
-        return self::loginPoints(ContactPoint::query())->where('value', Str::lower(trim($email)))
+        return self::loginPoints(ContactPoint::query())->where('value', self::normalise($email))
             ->when($personId !== null, fn ($q) => $q->where('person_id', '!=', $personId))
             ->when($exceptPoint !== null, fn ($q) => $q->whereKeyNot($exceptPoint))
             ->whereHas('person', fn (Builder $q) => $q->whereNull('anonymised_at'))->exists();
@@ -239,7 +243,30 @@ final class Logins
      */
     private static function loginPoints(Builder $query): Builder
     {
-        return $query->where('contact_points.type', 'email');
+        return $query->where('contact_points.type', 'email')
+            ->when(self::purposesPending(), fn (Builder $q) => $q->whereJsonContains('contact_points.purposes', 'login'));
+    }
+
+    /**
+     * While the update to N3 is pending (the files are new, the database still has several addresses per person with
+     * purposes), only an address with the purpose "login" logs in, as before: an administrator has to log in to press the
+     * upgrade button, and the same address may still be the information address of another person.
+     */
+    private static function purposesPending(): bool
+    {
+        return app(SchemaGuard::class)->status() === SchemaStatus::UpgradeRequired && Schema::hasColumn('contact_points', 'purposes');
+    }
+
+    /**
+     * An e-mail address as it is stored and looked up (N3): trimmed, in small letters and in Unicode NFC – "jürgen@…" typed
+     * with a combining umlaut is the same address as with the precomposed one, so it cannot be given to a second person.
+     */
+    public static function normalise(string $email): string
+    {
+        $email = trim($email);
+        $nfc = Normalizer::normalize($email);
+
+        return Str::lower(is_string($nfc) ? $nfc : $email);
     }
 
     /**

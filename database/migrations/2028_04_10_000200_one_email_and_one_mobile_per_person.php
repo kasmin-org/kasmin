@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\Schema;
  *     login of one person only), then the next one;
  *   - mobile: the primary number stays, otherwise the first one;
  *   - every other address and number is written into the new notes of the person (with its purposes) and into the audit
- *     log (person.contacts_reduced), then removed. The report of the update says how many people and entries.
+ *     log (person.contacts_reduced), then removed. The report of the update says how many people and entries;
+ *   - an address kept without the purpose "login" is a login from now on: the report names these people (the first 20).
  *
  * Then the purposes and the primary flag go, and the database allows one entry per person and kind. Running it again finds
  * nothing to do (the column "purposes" is gone after the first complete run; each person is done in a transaction).
@@ -118,6 +119,32 @@ return new class extends Migration
         if ($people > 0) {
             UpgradeReport::add('contacts_reduced', ['people' => $people, 'entries' => $entries]);
         }
+        $this->reportNewLogins($byPerson, $keep);
+    }
+
+    /**
+     * Every address is a login from now on. An address kept without the purpose "login" (an information address, one taken
+     * from a merged duplicate, one whose login the administration had taken away) opens the login of its person for the first
+     * time: the report names these people, so that the administration can check them (and lock a login that should not be).
+     *
+     * @param  array<int, list<array{id: int, type: string, value: string, purposes: list<string>, primary: bool, verified: string}>>  $byPerson
+     * @param  array<int, array<string, int>>  $keep
+     */
+    private function reportNewLogins(array $byPerson, array $keep): void
+    {
+        $ids = [];
+        foreach ($keep as $person => $kept) {
+            $point = isset($kept['email']) ? collect($byPerson[$person] ?? [])->firstWhere('id', $kept['email']) : null;
+            if (is_array($point) && ! in_array('login', $point['purposes'], true)) {
+                $ids[] = $person;
+            }
+        }
+        if ($ids === []) {
+            return;
+        }
+        $names = DB::table('people')->whereIn('id', array_slice($ids, 0, 20))->whereNull('anonymised_at')->orderBy('id')->get(['id', 'first_name', 'last_name'])
+            ->map(fn (object $row): string => trim(implode(' ', array_filter([$row->first_name ?? null, $row->last_name ?? null], is_string(...)))).' (#'.(is_numeric($row->id) ? (int) $row->id : 0).')');
+        UpgradeReport::add('contacts_new_logins', ['count' => count($ids), 'people' => $names->implode(', ').(count($ids) > 20 ? ' …' : '')]);
     }
 
     /** The language of the installation for the notes (the settings may not be readable yet on an old installation). */

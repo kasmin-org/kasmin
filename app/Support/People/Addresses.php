@@ -26,7 +26,7 @@ class Addresses
     /** The answer is always the same: whether another person logs in with the address is not revealed. */
     public function request(Person $person, string $email): void
     {
-        $email = Str::lower(trim($email));
+        $email = Logins::normalise($email);
         EmailChange::query()->where('person_id', $person->id)->delete();
         if (Logins::takenByOther($email, $person->id)) {
             return;

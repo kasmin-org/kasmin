@@ -54,7 +54,7 @@ class LoginController extends Controller
 
     public function send(Request $request): RedirectResponse
     {
-        $email = mb_strtolower(trim((string) $request->validate(['email' => ['required', 'email', 'max:254']])['email']));
+        $email = Logins::normalise((string) $request->validate(['email' => ['required', 'email', 'max:254']])['email']);
 
         return $this->sendTo($email);
     }

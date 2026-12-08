@@ -178,6 +178,7 @@ return [
         'utc_times' => 'Times are stored in UTC from now on: :values stored times (:rows rows, :columns date-time columns) were converted from the time zone :zone to UTC; :altered columns changed from TIMESTAMP to DATETIME. Times are still shown and entered in :zone; the time zone can now be changed at any time in the settings.',
         'event_memberships_ended_before_other' => 'Memberships for the duration of an event that overlapped a membership beginning during the event: :count now end on the day before it begins (audit log: membership.ended_before_other).',
         'contacts_reduced' => 'Every person now has exactly one e-mail address and one mobile number: :entries further addresses and numbers of :people people were removed. They are in the notes of each person and in the audit log (person.contacts_reduced).',
+        'contacts_new_logins' => 'Every e-mail address is now the login of its person: :count people can log in from now on with an address that was not meant for the login before (e.g. an address for information). Please check them; lock a login that should not be on the person page, or change the address: :people',
         'countries_normalised' => 'Countries: :count stored values were changed to the country code in capitals (e.g. "at" → "AT").',
         'countries_invalid' => ':count people have a country that is not a valid ISO country code. The value stays until somebody chooses the right country for the person: :people',
     ],

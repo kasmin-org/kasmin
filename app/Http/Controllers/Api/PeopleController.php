@@ -110,7 +110,7 @@ class PeopleController extends ApiController
             'first_name' => ['sometimes', 'string', 'max:120'], 'last_name' => ['sometimes', 'string', 'max:120'],
             'birth_date' => ['sometimes', 'nullable', 'date'], 'gender' => ['sometimes', 'nullable', 'string', 'max:32'],
             'street' => ['sometimes', 'nullable', 'string', 'max:200'], 'postal_code' => ['sometimes', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
-            'city' => ['sometimes', 'nullable', 'string', 'max:120'], 'country' => ['sometimes', 'nullable', 'string', Countries::rule()],
+            'city' => ['sometimes', 'nullable', 'string', 'max:120'], 'country' => ['sometimes', 'nullable', 'string', Countries::rule($model->country)],
             'postal_mail' => ['sometimes', 'boolean'],
             'email' => ['sometimes', 'nullable', 'email', 'max:254', ContactDetails::emailRule($model)], 'mobile' => ['sometimes', 'nullable', 'string', 'max:'.ContactDetails::MOBILE_MAX, 'regex:'.ContactDetails::MOBILE_PATTERN],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],

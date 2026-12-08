@@ -699,7 +699,7 @@ class PeopleImporter
      */
     private function contacts(Person $person, mixed $email, mixed $mobile): void
     {
-        foreach (['email' => Str::lower(trim((string) $email)), 'phone' => trim((string) $mobile)] as $type => $value) {
+        foreach (['email' => Logins::normalise((string) $email), 'phone' => trim((string) $mobile)] as $type => $value) {
             $point = $value !== '' ? $person->contactPoints()->where('type', $type)->first() : null;
             if ($value === '' || $point?->value === $value) {
                 continue;

@@ -39,7 +39,7 @@ class PersonForm
                 // N3: only valid ISO codes, searchable by code and name ("AT – Austria"); a stored invalid code stays visible.
                 Select::make('country')->label(__('admin.person.country'))->searchable()->placeholder('–')
                     ->options(fn (?Person $record) => Countries::options() + (filled($record?->country) && ! Countries::valid($record->country) ? [$record->country => $record->country] : []))
-                    ->rule(Countries::rule())->dehydrateStateUsing(fn (?string $state) => Countries::normalise($state)),
+                    ->rule(fn (?Person $record) => Countries::rule($record?->country))->dehydrateStateUsing(fn (?string $state) => Countries::normalise($state)),
             ]),
             // N3 (200B): one e-mail address and one mobile number, used for the login, information and invoices. Over the
             // full width, one below the other on a phone.

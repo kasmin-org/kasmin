@@ -42,7 +42,7 @@ class ContactPoint extends BaseModel
     {
         static::saving(function (ContactPoint $point) {
             if ($point->type === 'email') {
-                $point->value = mb_strtolower(trim($point->value));
+                $point->value = Logins::normalise($point->value);
             }
             if ($point->isDirty('value')) {
                 $point->forceFill(['bounced_at' => null, 'bounce_reason' => null]);

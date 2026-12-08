@@ -13,7 +13,6 @@ use App\Support\Mail\MailLinks;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -36,7 +35,7 @@ class Guardians
     /** The legal guardian gives the child an own login address; the first login with it confirms it. */
     public function createLogin(Person $child, Person $by, string $email): void
     {
-        $email = Str::lower(trim($email));
+        $email = Logins::normalise($email);
         if (! $this->mayHaveLogin($child) || Logins::takenByOther($email, $child->id)) {
             throw new RuntimeException(__('portal.login_not_possible'));
         }

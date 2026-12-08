@@ -9,7 +9,6 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * The contact data of a person (N3, decision 200B): exactly one e-mail address and one mobile number, used for the login,
@@ -38,7 +37,7 @@ final class ContactDetails
         $type = self::TYPES[$field];
         $value = trim((string) $value);
         if ($type === 'email') {
-            $value = Str::lower($value);
+            $value = Logins::normalise($value);
         }
         DB::transaction(function () use ($person, $type, $value): void {
             /** @var ContactPoint|null $point */
@@ -69,7 +68,7 @@ final class ContactDetails
 
             public function validate(string $attribute, mixed $value, Closure $fail): void
             {
-                $value = Str::lower(trim(is_scalar($value) ? (string) $value : ''));
+                $value = Logins::normalise(is_scalar($value) ? (string) $value : '');
                 if ($value !== '' && Logins::takenByOther($value, $this->person?->id)) {
                     $fail(__('people.login.address_taken', ['address' => $value]));
                 }
@@ -83,12 +82,14 @@ final class ContactDetails
 
     /**
      * The confirmed address of the person if the logged-in person may not change it, else null. Nobody logged in (cron,
-     * update, the confirmation link) or the person itself may; an administrator only while the login of the person is locked.
+     * update) may; an administrator only while the login of the person is locked. The person itself neither: it changes its
+     * address in the portal, where the new address is confirmed and the old one told (Addresses) – a session or a token
+     * of the person in wrong hands must not move the login to another mailbox without either.
      */
     public static function confirmedAddressLocked(?Person $person): ?string
     {
         $user = Auth::user();
-        if ($person === null || ! $person->exists || ! $user instanceof Person || $user->id === $person->id) {
+        if ($person === null || ! $person->exists || ! $user instanceof Person) {
             return null;
         }
         if ($user->isAdministrator() && $person->login_locked_at !== null) {

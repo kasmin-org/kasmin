@@ -57,5 +57,6 @@ return [
         'merged' => 'Beim Zusammenführen mit #:id nicht übernommen (:date):',
     ],
     'merge_contacts_hint' => 'Es bleibt je eine E-Mail-Adresse und Mobilnummer (Auswahl unten); was nicht bleibt, steht danach in den Notizen der Person. Eine Adresse des anderen Eintrags kommt nur mit, wenn sie unten gewählt ist.',
+    'merge_email_hint' => 'Die Adresse ist die Anmeldung. Ohne Auswahl behält der behaltene Eintrag seine eigene; die andere kommt in die Notizen.',
     'merge_confirmed_address' => 'Die Adresse :address des behaltenen Eintrags ist bestätigt; nur die Person selbst ändert sie (im Portal). Bitte diese Adresse behalten.',
 ];

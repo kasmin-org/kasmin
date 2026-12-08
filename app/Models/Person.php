@@ -146,6 +146,22 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
         return [];
     }
 
+    /**
+     * With an e-mail address or a mobile number to write, the person and its contact data are saved together: a refused
+     * address (another person's, a confirmed one, a token for an administrative person) leaves the person as it was – REST,
+     * MCP and the forms never change half of a request.
+     *
+     * @param  array{touch?: bool|null}  $options
+     */
+    public function save(array $options = []): bool
+    {
+        if ($this->pendingContacts === []) {
+            return parent::save($options);
+        }
+
+        return DB::transaction(fn (): bool => parent::save($options));
+    }
+
     private function savePendingContacts(): void
     {
         $pending = $this->pendingContacts;

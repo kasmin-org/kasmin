@@ -66,7 +66,12 @@ class DuplicatesPage extends Page
                     ->options(['first' => $first->fullName().' (#'.$first->id.')', 'second' => $second->fullName().' (#'.$second->id.')'])];
                 foreach (Duplicates::FIELDS as $field) {
                     [$a, $b] = [$this->text($first, $field), $this->text($second, $field)];
-                    if ($a !== $b) {
+                    if ($a !== $b && $field === 'email') {
+                        // N3: the address is the login. Nothing is chosen in advance – the default of the other fields would take
+                        // the address of the other record whenever the first has none or the second is kept, and a sign-up with
+                        // the name of the person would become its login. Without a choice the kept person keeps its own.
+                        $fields[] = Radio::make('field_email')->label(__('admin.person.email'))->helperText(__('people.merge_email_hint'))->options(['first' => $a, 'second' => $b]);
+                    } elseif ($a !== $b) {
                         $fields[] = Radio::make('field_'.$field)->label(__('admin.person.'.$field))->required()->default($a === '–' ? 'second' : 'first')->options(['first' => $a, 'second' => $b]);
                     }
                 }

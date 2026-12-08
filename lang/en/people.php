@@ -57,5 +57,6 @@ return [
         'merged' => 'Not taken over when merging with #:id (:date):',
     ],
     'merge_contacts_hint' => 'One e-mail address and one mobile number stay (chosen below); what does not stay is then in the notes of the person. An address of the other record only comes along when it is chosen below.',
+    'merge_email_hint' => 'The address is the login. Without a choice the kept record keeps its own; the other one goes into the notes.',
     'merge_confirmed_address' => 'The address :address of the kept record is confirmed; only the person changes it (in the portal). Please keep this address.',
 ];

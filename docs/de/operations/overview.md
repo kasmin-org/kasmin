@@ -11,6 +11,7 @@ alle, die Kasmin betreiben oder wissen wollen, warum es so funktioniert: Hinterg
 | [Hosting](hosting.md) | warum 128 MB und 30 Sekunden reichen, was der Server bieten muss, der Ordner der Domain, Reverse-Proxys und Cloudflare |
 | [Cronjob](cron.md) | die fertigen Befehle, was der Cronjob tut, das Zeitbudget eines Aufrufs, Webadresse oder Kommandozeile, typische Fehler |
 | [Kontaktdaten und Land](contact-details.md) | eine E-Mail-Adresse und eine Mobilnummer je Person, die Regeln, Zusammenführen, das Update älterer Daten, ISO-Länder |
+| [Einstellungen und Schalter](settings-switches.md) | die Regel der Einstellungsseiten (Schalter sofort, mit Folgen oder Wert, Formulare mit Speichern), Rückgängig, Rechte, ausgeschaltete Teile |
 
 Weitere Seiten folgen nach und nach (Datenbank, Sicherung, Update, Signaturen, Docker).
 

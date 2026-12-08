@@ -159,6 +159,25 @@ Prüfung scheitern – `vendor/bin/rector` ausführen, das Ergebnis durchsehen u
 - Beschriftete Formularfelder, Tastaturbedienung, sichtbarer Fokus, ausreichender Kontrast, Fehlermeldungen beim Feld,
   keine Information nur über Farbe.
 
+### Einstellungen, Schalter und Formulare (N5)
+
+- Ein **Schalter** (Toggle) wirkt sofort: beim Umlegen gespeichert, rechts oben *Gespeichert* mit *Rückgängig* (etwa 5
+  Sekunden, `role="status"`). Ein Schalter mit Folgen fragt zuerst in einem Dialog, der sie nennt; ein Schalter mit Wert
+  öffnet einen Dialog mit dem Wert (vorbelegt mit einem Vorschlag) und speichert beides zusammen, zeigt eingeschaltet
+  Wert und *ändern* und fragt vor dem Ausschalten kurz nach. Gebaut mit `App\Filament\Support\Switches\InstantSwitch`
+  und `HasInstantSwitches`; der Schalter ruft denselben Dienst wie REST (Prüfungen, Protokoll), *Rückgängig* nur über `Undo`.
+- **Formulare** (Text, Auswahl, Kontrollkästchen) werden mit *Speichern* gespeichert (auf Einstellungsseiten je
+  Abschnitt) und enthalten **keine Schalter**, nur Kontrollkästchen (`Checkbox`). Verlassen mit ungespeicherten
+  Änderungen fragt vorher (`unsavedChangesAlerts()`).
+- Einstellungsseiten: oben die Schalter, darunter Abschnitte mit eigenem *Speichern*.
+- Eine Spalte *Aktiv* einer Liste ist ein Schalter (`SwitchColumn`), nur mit dem Recht, den Eintrag zu bearbeiten, über
+  Modell oder Dienst; Ausschalten mit Folgen fragt vorher.
+- Ein Schalter erlaubt nie mehr als das Formular davor; er wird bei jedem Klick auf dem Server geprüft. Ein Schalter, der
+  einen Teil ausblendet, baut das Menü sofort neu auf, und der Teil ist auch per Adresse und REST/MCP weg (ein Test je
+  Schalter).
+- Fehler bleiben stehen, bis sie geschlossen werden (`TimedNotification`). Details:
+  [Einstellungen und Schalter](../operations/settings-switches.md).
+
 ## 9. Abhängigkeiten
 
 - So wenige wie möglich; jede neue Abhängigkeit braucht einen Grund, eine zur AGPL-3.0 passende Lizenz und aktive Pflege.

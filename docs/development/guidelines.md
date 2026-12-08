@@ -164,6 +164,22 @@ sets in `rector.php` rise with it.
 - Labelled form fields, keyboard operation, visible focus, sufficient contrast, error messages at the field, no
   information conveyed by colour alone.
 
+### Settings, switches and forms (N5)
+
+- A **switch** (toggle) takes effect at once: saved when flipped, *Saved* with *Undo* at the top right (about 5 seconds,
+  `role="status"`). A switch with consequences asks first in a dialog that names them; a switch with a value opens a
+  dialog with the value (filled in with a proposal) and saves both together, shows the value and *change* while on, and
+  asks briefly before switching off. Build it with `App\Filament\Support\Switches\InstantSwitch` and
+  `HasInstantSwitches`; the switch calls the same service as REST (checks, audit log), *Undo* only through `Undo`.
+- **Forms** (text, choice, check box) are saved with *Save* (per section on settings pages) and contain **no switches**,
+  only check boxes (`Checkbox`). Leaving with unsaved changes asks first (`unsavedChangesAlerts()`).
+- Settings pages: switches at the top, below them sections with their own *Save*.
+- A column *Active* of a list is a switch (`SwitchColumn`), only with the right to edit the record, through the model or
+  service; switching off with consequences asks first.
+- A switch never allows more than the form before it; it is checked on the server for every click. A switch that hides
+  a part rebuilds the menu at once, and the part is gone by address and REST/MCP as well (a test per switch).
+- Errors stay until they are closed (`TimedNotification`). Details: [settings and switches](../operations/settings-switches.md).
+
 ## 9. Dependencies
 
 - As few as possible; every new dependency needs a reason, a licence compatible with the AGPL-3.0 and active

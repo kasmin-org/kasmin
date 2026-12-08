@@ -141,7 +141,7 @@ Bücher in einem anderen Programm und wollen von Kasmin nur die Rechnungen. **Au
   Zahlungen werden nicht doppelt übernommen.
 - Rechnungsnummern sind in den Rechnungseinstellungen frei einstellbar (Format, nächste Nummer, Zähler je Jahr), so passen sie zu den
   Nummern des anderen Programms.
-- Die Schalter *Kostenstellen verwenden*, *Fonds verwenden* und *Budgets verwenden* der globalen Einstellungen sind ausgeblendet, solange sie aus ist.
+- Die Schalter *Kostenstellen verwenden*, *Fonds verwenden* und *Budgets verwenden* der Buchhaltungs-Einstellungen sind ausgeblendet, solange sie aus ist.
 
 ```text
  Buchhaltung verwenden: aus ───────► Rechnungen, Zahlungen, Rückzahlungen wie immer; nichts wird gebucht
@@ -764,7 +764,7 @@ der Buchhaltung eingetragen, eine Auslage noch nicht entschieden): Sie bucht sp�
 
 <a id="cost-centres"></a>
 
-*Globale Einstellungen → Buchhaltung → Kostenstellen verwenden* ist ein Schalter wie *Budgets verwenden* und *Fonds verwenden*
+*Finanzen → Einstellungen → Buchhaltung → Kostenstellen verwenden* (seit N5; vorher in den globalen Einstellungen) ist ein Schalter wie *Budgets verwenden* und *Fonds verwenden*
 (seit der Feedback-Runde 02e; vorher ein Knopf *Kostenstellen einschalten …* oben auf der Seite). Einschalten öffnet die
 Einrichtung mit Vorschau (siehe [Kostenstellen nachträglich einschalten](#kostenstellen-nachträglich-einschalten)); Ausschalten
 wird mit der Seite gespeichert. Intern hat jede Buchung immer eine Kostenstelle; es gibt immer eine
@@ -828,7 +828,7 @@ Abschnitt).
 
 Solange *Kostenstellen verwenden* aus ist, wird alles auf die Standard-Kostenstelle gebucht, und eine neue Reihe bekommt keine
 Kostenstelle. Das spätere Einschalten bucht Zeilen um und geht deshalb über einen Einrichtungsdialog (seit 0.42): Schalten Sie in
-den globalen Einstellungen im Abschnitt *Buchhaltung* den Schalter *Kostenstellen verwenden* ein (Administration). Gespeichert
+den Buchhaltungs-Einstellungen den Schalter *Kostenstellen verwenden* ein (seit N5 alle, die die Buchhaltungs-Einstellungen bearbeiten dürfen; vorher Administration in den globalen Einstellungen). Gespeichert
 wird **erst, wenn der Dialog abgeschlossen ist**:
 
 ```text
@@ -1084,7 +1084,7 @@ Fonds heißen auch **Rücklagen** (in einer österreichischen Vereinsbilanz meis
 Vorstandsbeschluss hineingebucht wird (*Geld in einen anderen Fonds umbuchen*, z. B. um für neue Zelte zu sparen). Ein Fonds kann nach
 einem Verlustjahr negativ werden; der Abschluss zeigt dann eine Warnung.
 
-Fonds sind **optional**: *Globale Einstellungen → Fonds verwenden* (nur mit Kostenstellen). Ausgeschaltet gehen alle Ergebnisse in den
+Fonds sind **optional**: *Finanzen → Einstellungen → Buchhaltung → Fonds verwenden* (nur mit Kostenstellen). Ausgeschaltet gehen alle Ergebnisse in den
 *Allgemeinen Fonds*, das freie Eigenkapital. Ein Fonds kann einem Bank- oder Kassakonto zugeordnet werden; Kasmin vergleicht dann das
 Konto mit der Summe seiner Fonds und zeigt die Differenz. Löschen lässt sich ein Fonds, wenn er nichts enthält und keine Kostenstelle ihn
 verwendet.
@@ -1272,7 +1272,7 @@ Diese Beispiele sind Tests von Kasmin.
 
 ### Budgets verwenden
 
-*Administration → Globale Einstellungen → Buchhaltung → Budgets verwenden* schaltet die Budgets ein und aus – neben *Kostenstellen
+*Finanzen → Einstellungen → Buchhaltung → Budgets verwenden* schaltet die Budgets ein und aus – neben *Kostenstellen
 verwenden* und *Fonds verwenden* und wie diese nur sichtbar, solange die [Buchhaltung verwendet wird](#buchhaltung-verwenden--oder-nur-rechnungen).
 Eine neue Installation hat sie **aus**, außer beim [Installieren](../operations/installation.md#buchhaltung) wurde das Häkchen *Budgets* gesetzt;
 eine Installation einer früheren Version, die Budgets hat, behält sie nach dem Update **ein**, eine ohne Budgets hat sie aus.
@@ -1940,9 +1940,18 @@ vermerkt es.
 <a id="accounting-settings"></a>
 
 *Buchhaltung → Einstellungen → Buchhaltung* enthält die Einstellungen, die zur Buchhaltung gehören, für die
-Rollen, die *Finanzen* bearbeiten dürfen (*Administration*, *Vorstand*, *Finanzen*); die Schalter *Kostenstellen
-verwenden*, *Fonds verwenden* und *Budgets verwenden* bleiben in den globalen Einstellungen, Bankkonto, Nummern und Erinnerungen der Rechnungen
-in den Rechnungseinstellungen.
+Rollen, die *Finanzen* bearbeiten dürfen (*Administration*, *Vorstand*, *Finanzen*). Seit N5 sind auch die Schalter
+*Kostenstellen verwenden*, *Fonds verwenden* und *Budgets verwenden* hier, direkt unter *Buchhaltung verwenden* (nur
+solange sie an ist; Fonds brauchen Kostenstellen); die globalen Einstellungen verweisen nur noch hierher. Bankkonto,
+Nummern und Erinnerungen der Rechnungen sind in den Rechnungseinstellungen.
+
+Jeder Schalter dieser Seite wirkt sofort: umgelegt ist er gespeichert, rechts oben steht etwa fünf Sekunden
+*Gespeichert* mit *Rückgängig*, und das Menü wird neu aufgebaut, wenn Seiten dazukommen oder wegfallen. *Buchhaltung
+verwenden*, das Ausschalten der Kostenstellen und des Vier-Augen-Prinzips fragen vorher nach und nennen die Folgen. Die
+Aufbewahrungsfristen sind Schalter mit Wert: Einschalten öffnet einen Dialog mit der Frist (vorgeschlagen 7 Jahre für
+Belegdateien, 60 Tage für IBAN-Kopien); eingeschaltet stehen Frist und *ändern* neben dem Schalter. Ausgeschaltete Teile
+sind auch per Adresse sowie über REST und MCP nicht erreichbar (409). Details:
+[Einstellungen und Schalter](../operations/settings-switches.md).
 
 | Einstellung | Bedeutung |
 |---|---|

@@ -6,6 +6,33 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- package N5 -->
+
+Settings in one way (package N5).
+
+### Changed (package N5)
+
+- **Switches take effect at once** on every settings page (accounting, invoices, global settings, newsletter, mail): saved
+  when flipped, *Saved* with *Undo* at the top right for about five seconds; switches with consequences (use accounting,
+  cost centres off, four-eyes principle off, children and legal guardians) ask first and name them. Sections of fields
+  have their own *Save*; leaving a form with unsaved changes asks first; errors stay until they are closed.
+- **Switches with a value**: the retention of receipt files and IBAN copies, the reverse proxy, numbers per year, the
+  newsletter and the mail test mode open a dialog with the value (proposal filled in); while on, the value and *change*
+  stand next to the switch.
+- **BREAKING:** *Use cost centres*, *Use funds* and *Use budgets* moved from the global settings to *Finance → Settings →
+  Accounting*, below *Use accounting*; whoever may edit the accounting settings switches them (REST: `finance:write` or
+  `settings:write`, also for `/accounting/cost-centers/switch-on`).
+- **BREAKING:** while cost centres or funds are switched off, their pages answer 403 and their REST/MCP endpoints 409.
+- The column *Active* of forms, public forms, automations, webhooks and organisations, and *Active*/*Required* of own
+  fields of people, are switches with one click (with the right to edit; switching off a public form with open
+  submissions asks first).
+- Forms contain no switches any more: 82 toggles in 27 forms and dialogs are check boxes.
+- The menu is built again at once after a switch that shows or hides parts.
+
+### Added (package N5)
+
+- Documentation *Settings and switches* (operations, de/en) and the rule in the development guidelines.
+
 <!-- package 14 -->
 
 Prefix of the tables and databases shared with other applications (package 14).

@@ -1,0 +1,86 @@
+# Einstellungen und Schalter
+
+> English version: [docs/operations/settings-switches.md](../../operations/settings-switches.md).
+
+Seit Paket N5 folgt jede Einstellungsseite der Verwaltung einer Regel. Diese Seite erklärt sie, warum sie so ist, und ihre
+Grenzen. Die Kurzfassung für Anwender:innen steht bei den Einstellungen selbst ([Buchhaltung](../admin/accounting.md#accounting-settings)).
+
+## Die Regel
+
+| Element | Verhalten |
+|---|---|
+| **Schalter** | wirkt sofort: umgelegt ist er gespeichert; rechts oben etwa 5 Sekunden *Gespeichert* mit *Rückgängig* |
+| Schalter **mit Folgen** | ein Dialog nennt zuerst die Folgen; *Abbrechen* lässt den Schalter zurückspringen |
+| Schalter **mit Wert** | Einschalten öffnet einen Dialog mit dem Wert, vorbelegt mit einem Vorschlag; Schalter und Wert werden zusammen gespeichert; eingeschaltet stehen Wert und *ändern* daneben; Ausschalten fragt kurz nach |
+| **Formular** (Text, Auswahl, Kontrollkästchen) | *Speichern* je Abschnitt (Enter in einem Feld speichert alle Abschnitte); rechts oben *Gespeichert*, ohne *Rückgängig*; Verlassen mit ungespeicherten Änderungen fragt *Änderungen verwerfen?* |
+| Spalte **Aktiv** in einer Liste | ein Schalter: ein Klick, sofort gespeichert, *Gespeichert* mit *Rückgängig*; nur mit dem Recht, den Eintrag zu bearbeiten |
+| Fehler | bleibt rechts oben stehen, bis er geschlossen wird; der Grund ist derselbe wie bei der REST-API |
+
+Hinweise stehen in einem Bereich mit `role="status"`: Screenreader sagen *Gespeichert* und Fehler an. Alle Dialoge lassen
+sich mit der Tastatur öffnen und schließen; der Fokus geht in den Dialog und zurück zum Schalter.
+
+```text
+ Schalter umlegen ──► Folgen? ──ja──► Dialog ──Abbrechen──► springt zurück
+        │                │              └──Ein-/Ausschalten──┐
+        │               nein                                 ▼
+        └─ mit Wert? ──ja──► Dialog mit Vorschlag ──► Dienst (Prüfungen, Protokoll)
+                                                       │            │
+                                                   abgelehnt    gespeichert
+                                                       │            │
+                                          Fehler bleibt,     „Gespeichert“ + „Rückgängig“ (5 s)
+                                          Schalter zurück    Menü neu, wenn Teile erscheinen/verschwinden
+```
+
+## Welche Einstellungen Schalter sind
+
+| Seite | Schalter, die sofort wirken | Schalter mit Wert |
+|---|---|---|
+| Finanzen → Einstellungen → Buchhaltung | Buchhaltung verwenden (fragt), Kostenstellen verwenden (Einrichtung beim Einschalten, fragt beim Ausschalten), Fonds verwenden, Budgets verwenden, Kontonummern, Vier-Augen-Prinzip (fragt beim Ausschalten) | Belegdateien löschen nach (Jahre, Vorschlag 7), IBAN-Kopien löschen nach (Tage, Vorschlag 60) |
+| Administration → Globale Einstellungen | Kinder und Erziehungsberechtigte verwenden (fragt), automatische Updates | Betrieb hinter einem Proxy (Art und Adressen) |
+| Finanzen → Einstellungen → Rechnungen | bezahlte Rechnung anhängen | eigene Nummern pro Jahr (Nummernformat, Vorschlag `{year}-…`) |
+| Kommunikation → Newsletter | auf öffentlichen Formularen fragen | Newsletter (Anmeldeformular) |
+| Kommunikation → Mail | – | Mail-Testmodus (Adresse) |
+
+Listen mit der Spalte *Aktiv* als Schalter: Formulare, öffentliche Formulare (fragt vor dem Ausschalten eines Formulars
+mit offenen Einsendungen: noch nicht bestätigte Links oder wartend auf Freigabe), Automationen, Webhooks,
+Organisationen, eigene Felder von Personen (auch *Pflichtfeld*; nie bei automatischen Nummern). Bewusst keine Schalter:
+API-Tokens (Sicherheitsdaten), Rollen (Administration), Einwilligungen, Mitgliedsarten (Beitrag), Mailvorlagen
+(Standard), Kostenstellen (berechnet), Teilnahmen (Platz reserviert), Mails (bearbeitet) – dort hat ein Klick Folgen, die
+das Formular braucht.
+
+In Formularen (Anlegen und Bearbeiten) gibt es keine Schalter mehr, nur Kontrollkästchen – sie werden mit dem Formular
+gespeichert.
+
+## Rückgängig
+
+*Rückgängig* schickt nur ein zufälliges Kennzeichen; was rückgängig gemacht wird, liegt fünf Minuten lang auf dem Server
+in der Sitzung, einmal, für die Seite, die die Änderung gemacht hat. Es geht durch dieselben Prüfungen wie ein Schalter von
+Hand: Rückgängig erlaubt nie mehr (Beispiel: die Buchhaltung wieder ausschalten, nachdem gebucht wurde, wird mit dem Grund
+abgelehnt). Eine Aufbewahrungsfrist, durch die der Nachtlauf mehr löschen würde, braucht wieder den eingetippten Satz –
+das Rückgängigmachen einer solchen Änderung wird abgelehnt; dafür den Dialog verwenden.
+
+## Rechte
+
+Jeder Schalter wird bei jedem Klick auf dem Server neu geprüft (die Seite, der Eintrag, die Regel des Dienstes). Seit N5
+gehören *Kostenstellen verwenden*, *Fonds verwenden* und *Budgets verwenden* zu den Buchhaltungs-Einstellungen: Wer sie
+bearbeiten darf (*Finanzen – bearbeiten*), schaltet sie – in der Verwaltung, über REST (`finance:write` oder
+`settings:write`, auch `POST /accounting/cost-centers/switch-on`) und über MCP. Vorher lagen sie in den globalen
+Einstellungen (Administration).
+
+## Ausgeschaltete Teile sind weg
+
+| Ausschalten | Verwaltung (Menü und Adresse) | REST / MCP |
+|---|---|---|
+| Buchhaltung verwenden | Seiten der Buchhaltung 403 | 409 |
+| Kostenstellen verwenden | *Kostenstellen* 403 | `/accounting/cost-centers…` 409 (Einschalten bleibt offen) |
+| Fonds verwenden | *Fonds* 403 | `/accounting/funds…` 409 |
+| Budgets verwenden | Budgetbericht und Dialoge weg | Budget-Endpunkte 409 |
+| Kinder und Erziehungsberechtigte verwenden | Erziehungsberechtigte und Kinder nicht angeboten | Verknüpfen einer erziehungsberechtigten Person 422 |
+| Newsletter | keine Aussendung als Newsletter | 422 |
+
+Ein Schalter, durch den Seiten erscheinen oder verschwinden, lädt die Seite neu, damit das Menü sofort stimmt.
+
+## Grenzen
+
+- Die Warnung bei ungespeicherten Änderungen ist die Frage des Browsers; ihren Wortlaut kann Kasmin nicht bestimmen.
+- *Rückgängig* gibt es nur, solange der Hinweis zu sehen ist (etwa 5 Sekunden; mit der Maus darüber bleibt er stehen).

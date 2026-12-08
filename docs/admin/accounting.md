@@ -136,7 +136,7 @@ program and only want Kasmin's invoices. Switched **off**, Kasmin only invoices:
   twice.
 - Invoice numbers are set freely in the invoice settings (format, next number, a counter per year), so they can follow the numbers of
   the other program.
-- The switches *Use cost centres*, *Use funds* and *Use budgets* of the global settings are hidden while it is off.
+- The switches *Use cost centres*, *Use funds* and *Use budgets* of the accounting settings are hidden while it is off.
 
 ```text
  Use accounting: off ──────────────► invoices, payments, refunds as always; nothing is booked
@@ -751,7 +751,7 @@ with the event later.
 
 <a id="cost-centres"></a>
 
-*Global settings → Accounting → Use cost centres* is a toggle like *Use budgets* and *Use funds* (since the feedback round
+*Finance → Settings → Accounting → Use cost centres* (since N5; before in the global settings) is a toggle like *Use budgets* and *Use funds* (since the feedback round
 02e; before, a button *Switch on cost centres …* at the top of the page). Switching it on opens the set-up with a preview (see
 [Switching cost centres on later](#switching-cost-centres-on-later)); switching it off is saved with the page. Internally every booking always has a cost centre; there is always one
 standard cost centre, *General*. Switched off, everything is booked on it and the field is hidden. It can be switched off again
@@ -811,7 +811,7 @@ of the series for you (next section).
 
 While *Use cost centres* is off, everything is booked on the standard cost centre and a new series gets no cost centre. Switching
 them on later moves booking lines, so it goes through a set-up dialog (since 0.42): switch on the toggle *Use cost centres* in the
-section *Accounting* of the global settings (administrators). The setting is saved **only when the dialog is finished**:
+accounting settings (since N5 for everybody who may edit the accounting settings; before administrators in the global settings). The setting is saved **only when the dialog is finished**:
 
 ```text
  Accounting                                     Set-up "Switch on cost centres"
@@ -1052,7 +1052,7 @@ them as **pots**: each fund collects the results of the cost centres that carry 
 moved to it by a decision of the board (*Move money to another fund*, e.g. to put money aside for new tents). A fund can become
 negative after a year with a loss; the closing then shows a warning.
 
-Funds are **optional**: *Global settings → Use funds* (only with cost centres). Switched off, all results go to the *General fund*,
+Funds are **optional**: *Finance → Settings → Accounting → Use funds* (only with cost centres). Switched off, all results go to the *General fund*,
 the free equity. A fund can be assigned to a bank or cash account; Kasmin then compares the account with the sum of its funds and
 shows the difference. A fund can be deleted when it holds nothing and no cost centre uses it.
 
@@ -1234,7 +1234,7 @@ These examples are tests of Kasmin.
 
 ### Use budgets
 
-*Administration → Global settings → Accounting → Use budgets* switches the budgets on and off – next to *Use cost centres* and
+*Finance → Settings → Accounting → Use budgets* switches the budgets on and off – next to *Use cost centres* and
 *Use funds*, and like them only shown while the [accounting is used](#use-accounting-or-only-invoicing). A new installation has
 them **off** unless the box *Budgets* was ticked in the [installer](../operations/installation.md#accounting); an installation of an earlier
 version that has budgets keeps them **on** after the update, one without budgets has them off.
@@ -1890,8 +1890,16 @@ tax adviser needs it to match the receipts. Only choose names if the tax adviser
 <a id="accounting-settings"></a>
 
 *Accounting → Settings → Accounting* holds the settings that belong to the accounting, for the roles that may
-edit *Finance* (*Administrator*, *Board*, *Treasurer*); the switches *Use cost centres*, *Use funds* and *Use budgets* stay in the global
-settings, the bank account, numbers and reminders of invoices in the invoice settings.
+edit *Finance* (*Administrator*, *Board*, *Treasurer*). Since N5 the switches *Use cost centres*, *Use funds* and *Use budgets*
+are here too, right below *Use accounting* (only while it is on; funds need cost centres); the global settings only point
+here. The bank account, numbers and reminders of invoices are in the invoice settings.
+
+Every switch on this page takes effect at once: flipped, it is saved, *Saved* with *Undo* shows at the top right for about
+five seconds, and the menu is built again when pages appear or disappear. *Use accounting*, switching off cost centres and
+the four-eyes principle ask first and name the consequences. The retention periods are switches with a value: switching
+on opens a dialog with the period (proposed: 7 years for receipt files, 60 days for IBAN copies); while on, the period and
+*change* stand next to the switch. Switched-off parts are gone also by address and through REST and MCP (409). Details:
+[Settings and switches](../operations/settings-switches.md).
 
 | Setting | Meaning |
 |---|---|

@@ -35,6 +35,11 @@ class FamiliesMigrationTest extends TestCase
         if (! Schema::hasColumn('people', 'payer_id')) {
             Schema::table('people', fn (Blueprint $table) => $table->unsignedBigInteger('payer_id')->nullable());
         }
+        // The primary flag of the numbers (up to N3): the update of 0.44 orders by it. SQLite takes an unknown column in quotes for a
+        // text and went on; MariaDB and MySQL refuse the query, and Alex was no emergency contact.
+        if (! Schema::hasColumn('contact_points', 'is_primary')) {
+            Schema::table('contact_points', fn (Blueprint $table) => $table->boolean('is_primary')->default(false));
+        }
         // Gone since 0.44 (P38): the invitations of further legal guardians (minimal, as far as the update uses them).
         if (! Schema::hasTable('guardian_invitations')) {
             Schema::create('guardian_invitations', function (Blueprint $table) {

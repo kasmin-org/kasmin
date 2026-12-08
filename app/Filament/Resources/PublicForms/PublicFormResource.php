@@ -61,6 +61,8 @@ class PublicFormResource extends Resource
         $is = fn (string ...$kinds) => fn ($get) => in_array($get('kind'), $kinds, true);
 
         return $schema->components([
+            // N4: "Active" first, as in the internal forms.
+            Toggle::make('active')->label(__('admin.form.active'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_active_hint') : null),
             Select::make('kind')->label(__('public.kind'))->options(__('public.kinds'))->required()->live(),
             TextInput::make('title')->label(__('public.title'))->required()->maxLength(150)->live(onBlur: true)
                 // Suggest the address from the title as long as it was not changed by hand.
@@ -102,7 +104,6 @@ class PublicFormResource extends Resource
             // The minimum age (B1): younger people are not taken; their legal guardian registers them in the portal.
             TextInput::make('min_age')->label(__('public.min_age'))->helperText(fn () => __(Children::used() ? 'public.min_age_help' : 'public.min_age_help_adults'))->numeric()->integer()->minValue(0)->maxValue(99)->required()
                 ->default(fn () => PublicForms::defaultMinimumAge())->suffix(__('public.years')),
-            Toggle::make('active')->label(__('admin.form.active'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_active_hint') : null),
             Toggle::make('on_start_page')->label(__('public.on_start_page'))->visible(fn ($get) => $get('kind') !== 'signup'),
         ]);
     }

@@ -125,7 +125,8 @@ class TrimStoredValuesMigrationTest extends TestCase
         $this->assertStringContainsString('2 encrypted values could not be read', Artisan::output());
         $this->assertSame([], UpgradeReport::pull());
         // The self-update calls kasmin:upgrade and puts the same lines on the page that ends the update (Updater::finish()).
-        $this->assertSame(['2 encrypted values could not be read with the key of the installation and were left as they are.'], UpgradeReport::pulled());
+        // Other migrations of the same run may add their own lines (e.g. package N3 on a database with several addresses).
+        $this->assertContains('2 encrypted values could not be read with the key of the installation and were left as they are.', UpgradeReport::pulled());
         $this->assertSame([], UpgradeReport::pulled());
     }
 }

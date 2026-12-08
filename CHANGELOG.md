@@ -727,6 +727,40 @@ Installer in steps and the documentation pilot "Operations & technology" (packag
 - The empty sender name of an installer is "Organisation via Kasmin"; a STARTTLS server without a port gets 25 (before 587).
 - The file with the access code, opened in the browser, says that it can only be read via FTP (with a link), status 403.
 
+### Fixed (review of package N2)
+
+- **ZIP way: checking the database again deleted the unpacked package.** The check of the files of the ZIP way works in the
+  folder of Kasmin itself; going back to step 2 and pressing *Check and continue* again (or choosing again after the check)
+  dropped that "working folder" – the whole folder with every file of Kasmin. Only the folder of a download is dropped now
+  (`ks_job_drop()`).
+- **ZIP way: every package failed the check.** The names of the list of checksums lost the dot in front (`.htaccess`,
+  `.env.example`), so these files counted as missing. A folder without the list (`installer/files.sha256`) is no longer taken
+  unchecked.
+- **Encrypted connection to the database was unencrypted without a CA file.** PDO asks for TLS only when it gets a CA file; the
+  CA file of the system was looked up under a key that does not exist (`default_cafile`), so the set-up refused every TLS
+  database without a file in the field, and Kasmin with `DB_SSL=tls` connected unencrypted (measured against MariaDB 11.8). Now
+  always with a CA file: the one entered, else the one of the system (`openssl.cafile`, `SSL_CERT_FILE`, the file of OpenSSL);
+  without any, the set-up asks for it and Kasmin fails instead of connecting unencrypted
+  ([installation](docs/operations/installation.md#step-2-database-encryption-and-access-code)).
+- **Security: the web cron got the token of the hooks.** The installer wrote `KASMIN_HOOK_TOKEN` into every installation on web
+  hosting and showed it in the address for a cron service – which then could also start updates and upgrades, and the hooks were
+  switched on everywhere. The web cron now has a token of its own, **`KASMIN_CRON_TOKEN`**, which opens only `/system/cron`; the
+  installer writes that one. An address with `KASMIN_HOOK_TOKEN` keeps working ([cron](docs/operations/cron.md)). Tests no longer
+  write a token into the `.env` of the working copy.
+- **Security: `setup.php` opened again when `.env` went missing.** Locked only by `.env`, the copy in the package opened the
+  set-up of an installed Kasmin after a move of the web space by FTP without hidden files – with a new modification time, i.e.
+  60 minutes without access code. The set-up also leaves the mark `storage/app/private/kasmin-configured.txt`; the script uploaded
+  on its own is locked the same way.
+- **Self-update: no downgrade and no lost run.** An update started in stages and continued later (*Go on*) was installed even when
+  this or a newer version had been installed meanwhile; it now stops with "Kasmin is up to date". Starting or discarding an update
+  waits for a stage of another one (the automatic update, the hook, a second page) instead of deleting its folder under it.
+- **Requirements of a release:** a `requirements.json` must name the version of its release (the signature names only the file).
+- **Cron job:** the command line names the PHP of the same version (`php8.4` before `php`, which is often an older one on servers
+  with several versions); the link "Where do I enter this?" leads to the section of the cron job (anchor `#cron`).
+- **CI on `develop`:** the tests of the release workflow (signed `requirements.json`, built set-up script), the prefix of the
+  tables in step 7, the list of the cron tasks in `docs/operations/cron.md` and the bar of the steps among the checked
+  unescaped outputs.
+
 ## [0.65.2] - 2026-12-07
 
 <!-- security review of the uploads -->

@@ -18,6 +18,8 @@ class TemplateEscapingTest extends TestCase
         'mail/layout.blade.php' => ['\App\Support\Mail\MailBody::START', '$body', '\App\Support\Mail\MailBody::END', 'nl2br(e($footer))'],
         'portal/child-create.blade.php' => ['nl2br(e($note))'],
         'livewire/system-update.blade.php' => ['$changes'],
+        // N2: the bar of the steps, built by ks_step_bar() of the set-up script – every text in it escaped (htmlspecialchars).
+        'install/show.blade.php' => ['$stepBar'],
         'filament/person-overview.blade.php' => ["\$links(\$o['guardians']) ?: '–'", "\$links(\$o['children']) ?: '–'"],
     ];
 

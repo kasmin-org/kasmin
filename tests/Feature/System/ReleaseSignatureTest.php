@@ -246,10 +246,15 @@ class ReleaseSignatureTest extends TestCase
         file_put_contents($this->dir.'/kasmin-setup.php.minisig', Minisign::sign($key, 'the script', 'timestamp:1 file:kasmin-v1.2.0.zip tag:v1.2.0'));
         $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'the signature of the set-up script names another file');
         file_put_contents($this->dir.'/kasmin-setup.php.minisig', Minisign::sign($key, 'the script', 'timestamp:1 file:kasmin-setup.php tag:v1.2.0'));
+        // N2: requirements.json of the release is signed and verified as well.
+        file_put_contents($this->dir.'/requirements.json', '{"version": "1.2.0"}');
+        $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'requirements.json without a signature');
+        file_put_contents($this->dir.'/requirements.json.minisig', Minisign::sign($key, '{"version": "1.2.0"}', 'timestamp:1 file:requirements.json tag:v1.2.0'));
         $ok = $verify('v1.2.0');
         $this->assertTrue($ok->isSuccessful(), $ok->getErrorOutput().$ok->getOutput());
         $this->assertStringContainsString('kasmin-v1.2.0.zip: signature valid (key '.$key['id'].')', $ok->getOutput());
         $this->assertStringContainsString('kasmin-setup.php: signature valid (key '.$key['id'].')', $ok->getOutput());
+        $this->assertStringContainsString('requirements.json: signature valid (key '.$key['id'].')', $ok->getOutput());
         file_put_contents($this->dir.'/kasmin-v1.2.0.zip.minisig', Minisign::sign(Minisign::keyPair(), 'the package', 'file:kasmin-v1.2.0.zip'));
         $this->assertFalse($verify('v1.2.0')->isSuccessful(), 'another key');
     }
@@ -312,17 +317,20 @@ class ReleaseSignatureTest extends TestCase
         };
         $this->assertStringNotContainsString('/tmp/pkg/*', $publishRun('publish'), 'only the files of a release are published');
         $this->assertStringContainsString('"kasmin-${TAG}.zip" "kasmin-${TAG}.zip.sha256" "kasmin-${TAG}.zip.minisig"', $publishRun('publish'));
-        $this->assertStringContainsString('kasmin-setup.php kasmin-setup.php.minisig', $publishRun('publish'), '101B: the set-up script with its signature');
+        $this->assertStringContainsString('kasmin-setup.php kasmin-setup.php.minisig requirements.json requirements.json.minisig', $publishRun('publish'), '101B: the set-up script with its signature; N2: requirements.json as well');
         $this->assertStringNotContainsString('minisig', $publishRun('publish-unsigned'));
         $this->assertStringNotContainsString('/tmp/pkg/*', $publishRun('publish-unsigned'));
-        // 101B: the set-up script comes from the checkout of the tag, never from the artifact of the job package.
+        // 101B: the set-up script comes from the checkout of the tag, never from the artifact of the job package (N2: built with
+        // the requirements and texts of the tag, plain PHP of the repository; requirements.json made from the checkout as well).
         $sign = collect($stepsOf('publish'))->first(fn ($step) => is_array($step) && ($step['name'] ?? null) === 'Sign the package');
         $signRun = is_array($sign) && is_string($sign['run'] ?? null) ? $sign['run'] : '';
-        $this->assertStringContainsString('cp installer/kasmin-setup.php /tmp/pkg/kasmin-setup.php', $signRun);
+        $this->assertStringContainsString('php installer/build-setup.php /tmp/pkg/kasmin-setup.php', $signRun);
+        $this->assertStringContainsString('file_get_contents("requirements.json")', $signRun);
+        $this->assertStringContainsString('> /tmp/pkg/requirements.json', $signRun);
         // Review before 0.65: no signature of the artifact survives – removed before anything is signed.
-        $this->assertLessThan((int) strpos($signRun, 'cp installer/kasmin-setup.php'), (int) strpos($signRun, 'rm -f /tmp/pkg/*.minisig'));
+        $this->assertLessThan((int) strpos($signRun, 'php installer/build-setup.php'), (int) strpos($signRun, 'rm -f /tmp/pkg/*.minisig'));
         $this->assertStringContainsString('rm -f /tmp/pkg/*.minisig', $signRun);
-        $this->assertStringContainsString('for file in "${name}.zip" "${name}.zip.sha256" kasmin-setup.php; do', $signRun);
+        $this->assertStringContainsString('for file in "${name}.zip" "${name}.zip.sha256" kasmin-setup.php requirements.json; do', $signRun);
     }
 
     /**

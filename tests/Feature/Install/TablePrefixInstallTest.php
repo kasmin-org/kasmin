@@ -125,7 +125,7 @@ class TablePrefixInstallTest extends TestCase
             return;
         }
         TablePrefix::$environmentUsing = fn () => $this->prefix; // DB_PREFIX in .env (the set-up script wrote it)
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()
+        $this->wizardStep(7)->assertOk() // N2: the prefix is in the last step
             ->assertSeeHtml('data-db-prefix-given')->assertDontSeeHtml('name="db_prefix"')
             ->assertSee($this->prefix === '' ? 'no prefix' : $this->prefix);
         // A prefix sent anyway (a changed form) does not count.
@@ -146,7 +146,7 @@ class TablePrefixInstallTest extends TestCase
         TablePrefix::$environmentUsing = fn () => null; // no DB_PREFIX anywhere: a .env written by hand
 
         $this->assertTrue(TablePrefix::choosable());
-        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()
+        $this->wizardStep(7)->assertOk() // N2: the prefix is in the last step
             ->assertSeeHtml('name="db_prefix"')->assertSeeHtml('value="kasmin_"');
 
         $this->post('/install', $this->form(['db_prefix' => 'Bad-Prefix']))->assertSessionHasErrors('db_prefix');

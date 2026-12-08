@@ -14,7 +14,7 @@ return [
     'save_confirm' => 'Save and confirm',
     'saved' => ':form has been saved and confirmed.',
     'confirmed' => ':form has been confirmed.',
-    'history' => 'History',
+    'earlier_forms' => 'Earlier forms', 'version_short' => 'version :version', 'history' => 'History',
     'changed' => 'changed: :fields',
     'unchanged' => 'confirmed unchanged',
     'yes' => 'Yes', 'no' => 'No', 'unknown' => 'unknown', 'none' => 'None', 'yes_describe' => 'Yes, namely:',

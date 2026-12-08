@@ -51,14 +51,38 @@ class PersonInfolist
         // Safety sheet and other forms: only for the safety role and administrators (SF20); every view is logged.
         $user = auth()->user();
         $allowed = $user instanceof Person && Permissions::allows($user, 'safety');
+        // N4: a form that does not apply to the person (e.g. the safety sheet of an adult above its maximum age) is not shown;
+        // one with answers is under "Earlier forms", collapsed.
         if ($allowed) {
-            foreach (Form::query()->where('kind', 'person')->where('active', true)->orderBy('sort')->with('fields')->get() as $form) {
+            $forms = Form::query()->where('kind', 'person')->where('active', true)->orderBy('sort')->with('fields')->get();
+            foreach ($forms as $form) {
                 $sections[] = Section::make($form->label())->collapsible()->collapsed()->columns(2)
+                    ->visible(fn (Person $record) => self::applies($form, $record))
                     ->schema(fn (Person $record) => self::formEntries($form, $record));
             }
+            $sections[] = Section::make(__('forms.earlier_forms'))->collapsible()->collapsed()
+                ->visible(fn (Person $record) => self::earlier($forms->values()->all(), $record) !== [])
+                ->schema(fn (Person $record) => array_map(fn (Form $form) => Section::make($form->label())->columns(2)->schema(self::formEntries($form, $record)), self::earlier($forms->values()->all(), $record)));
         }
 
         return $schema->components($sections);
+    }
+
+    /** Whether the form applies to the person (its status is not "not applicable"). */
+    private static function applies(Form $form, Person $person): bool
+    {
+        return app(Forms::class)->status($form, $person) !== 'not_applicable';
+    }
+
+    /**
+     * The forms that no longer apply to the person but have its answers.
+     *
+     * @param  array<int, Form>  $forms
+     * @return list<Form>
+     */
+    private static function earlier(array $forms, Person $person): array
+    {
+        return array_values(array_filter($forms, fn (Form $form) => ! self::applies($form, $person) && app(Forms::class)->current($form, $person) !== null));
     }
 
     /** @return list<TextEntry> */

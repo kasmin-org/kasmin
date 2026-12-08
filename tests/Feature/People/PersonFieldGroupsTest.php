@@ -402,8 +402,9 @@ class PersonFieldGroupsTest extends TestCase
 
         $admin = $this->admin();
         $this->actingAs($admin);
-        Livewire::test(ViewPerson::class, ['record' => $never->getRouteKey()])->assertOk()->assertSee('Does not apply');
-        Livewire::test(ViewPerson::class, ['record' => $left->getRouteKey()])->assertOk()->assertSee('No longer needed');
+        // N4: a form that does not apply (and has no answers) is not on the person page at all.
+        Livewire::test(ViewPerson::class, ['record' => $never->getRouteKey()])->assertOk()->assertDontSee('Camp sheet');
+        Livewire::test(ViewPerson::class, ['record' => $left->getRouteKey()])->assertOk()->assertDontSee('Camp sheet');
         $token = ApiToken::issue($admin, 'test', ['people:read'])['plain'];
         $this->withToken($token)->getJson('/api/v1/people/'.$never->public_id.'/forms')->assertOk()
             ->assertJsonPath('data.0.status', 'not_applicable')->assertJsonPath('data.0.status_text', 'Does not apply');

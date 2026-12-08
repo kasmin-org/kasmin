@@ -74,7 +74,8 @@ class Timeline
         $safety = Permissions::allows($viewer, 'safety');
         foreach (FormResponse::query()->where('person_id', $person->id)->with('form.fields')->latest('id')->limit($limit)->get() as $response) {
             $changed = $response->form?->fields->whereIn('key', $response->changed_keys ?? [])->filter(fn (FormField $f) => $safety || ! $f->isConfidential())->map(fn (FormField $f) => $f->labelText())->implode(', ');
-            $add($response->created_at, 'form', $response->form?->label().($response->confirmed_at !== null ? ' – '.__('forms.status.confirmed') : '').($changed !== null && $changed !== '' ? ': '.$changed : ''));
+            // N4: the version of the form the answer was given to is shown here, not in the form editor.
+            $add($response->created_at, 'form', $response->form?->label().' ('.__('forms.version_short', ['version' => $response->form_version]).')'.($response->confirmed_at !== null ? ' – '.__('forms.status.confirmed') : '').($changed !== null && $changed !== '' ? ': '.$changed : ''));
         }
         foreach ($this->log($viewer)->where('action', 'like', 'login.%')->where(fn ($q) => $q->where(fn ($q) => $q->where('actor_type', 'person')->where('actor_id', $person->id))->orWhere(fn ($q) => $q->where('subject_type', $person->getMorphClass())->where('subject_id', $person->id)))->latest('id')->limit($limit)->get() as $audit) {
             $add($this->date($audit->getAttribute('occurred_at')), 'login', (string) $audit->getAttribute('action'));

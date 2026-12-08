@@ -14,7 +14,7 @@ return [
     'save_confirm' => 'Speichern und bestätigen',
     'saved' => ':form wurde gespeichert und bestätigt.',
     'confirmed' => ':form wurde bestätigt.',
-    'history' => 'Verlauf',
+    'earlier_forms' => 'Frühere Formulare', 'version_short' => 'Version :version', 'history' => 'Verlauf',
     'changed' => 'geändert: :fields',
     'unchanged' => 'unverändert bestätigt',
     'yes' => 'Ja', 'no' => 'Nein', 'unknown' => 'unbekannt', 'none' => 'Keine', 'yes_describe' => 'Ja, nämlich:',

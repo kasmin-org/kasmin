@@ -380,8 +380,8 @@ The automation *Form reminders* first sends the request to fill in the form, or 
 be confirmed, and then reminders – one mail per family and form.
 
 *Events → Lists → Forms still missing* lists the families (for an adult: its own phone number); select some and send them a reminder with one click –
-each recipient gets one mail with its own children (needs the right to edit events or safety sheets; nobody is
-reminded twice within 12 hours).
+each recipient gets one mail per missing form with its own children (needs the right to edit events or safety sheets;
+nobody is reminded twice with the same template within 12 hours).
 
 Webhook `form.confirmed`: form, person and time, never values or field names.
 

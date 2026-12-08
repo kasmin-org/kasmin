@@ -178,7 +178,7 @@ Solange *Kinder und Erziehungsberechtigte verwenden* aus ist ([Familien](familie
 
 Ein Rechnungslauf nennt keine bestimmte Rate, denn er läuft für die Veranstaltung, mit der er gestartet wird: Seine Einstellung
 *Rate* ist die Stelle im Ratenplan dieser Veranstaltung – *1. Rate*, *2. Rate*, *3. Rate* oder *Letzte Rate*, in der Reihenfolge des
-Plans. Die Erinnerungen an das Sicherheitsblatt wählen ihr Formular über den Namen.
+Plans. Die Erinnerungen an Formulare wählen ihr Formular über den Namen; an ein gewähltes Formular wird nur erinnert, solange es *Erinnerungen schicken* hat (N4).
 
 ### Rechnungsläufe von Installationen vor 0.31
 

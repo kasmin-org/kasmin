@@ -86,6 +86,9 @@ are under **Earlier forms** (collapsed).
 - The general templates `form_*` are installed.
 - The counters of the reminder automation ("reminded twice already") get the form in their key, so a family is not reminded
   again from the start.
+- A reminder automation that names **another form** (*Form* in the automation, e.g. *General information*) keeps reminding of
+  it: that form gets *Send reminders* and the templates of the safety sheet for request, confirmation and reminder, the mails
+  it sent so far (review N4). It does not get *Contains health data* or *Ask for it for events*.
 
 Running the update again changes nothing.
 
@@ -94,12 +97,23 @@ Running the update again changes nothing.
 The form definition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form_definition` / `save_form_definition`) carries
 `min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` and `mail_templates`
 (`{"request": "safety_sheet_request", "confirm": …, "reminder": …, "thanks": …}`, internal keys; `null` = general template). A
-file of an older version with `applies_until_age` is read as maximum age minus one. The list of forms (`GET /api/v1/forms`)
+file of an older version with `applies_until_age` is read as maximum age minus one; if such a file has emergency contacts
+(`family_emergency_contacts: true`, a safety sheet exported before N4) it also gets `health_data`, `send_reminders` and
+`track_missing`, as the update gives them (review N4). The list of forms (`GET /api/v1/forms`)
 shows the ages and the three settings. The automation keeps its action key `safety_sheet_reminder`; without `config.form` it
-reminds of every form with *Send reminders*.
+reminds of every form with *Send reminders*, with `config.form` only of that form – and only while it has *Send reminders*:
+switching the setting off stops its reminders either way.
 
 ## Limits
 
-- One mail per family **and form**: with two forms missing, a family gets two mails.
+- One mail per family **and form**: with two forms missing, a family gets two mails – also by the button *Remind*, even when
+  both forms use the same template (e.g. the general *Form reminder*). The 12-hour pause of the button counts the mails of
+  earlier clicks only:
+
+  ```text
+  10:00  Remind ──► "Bike check" (form_reminder) ✓   "Photo consent" (form_reminder) ✓
+  14:00  Remind ──► both skipped (pause: a mail with this template within 12 hours)
+  ```
+
 - `{{ form.due }}` is the start of the event; a deadline of its own per form does not exist.
 - The dashboard counts the next four events within 120 days, per form.

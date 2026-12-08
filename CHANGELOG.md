@@ -910,6 +910,18 @@ Forms without a fixed safety sheet (package N4).
   saw its safety sheet ("No longer needed"): the person page listed every active form without asking whether it applies. The
   status was right; the page now hides such forms.
 
+### Fixed (review of package N4)
+
+- **The button *Remind* skipped the second form** when two missing forms used the same reminder template (e.g. the general
+  *Form reminder*): the 12-hour pause found the mail just sent for the first form. The pause counts the mails of earlier
+  clicks only; one mail per recipient and form.
+- **Switching off *Send reminders* did not stop the automation** when it names its form, as every automation does after the
+  update (`form: safety_sheet`). A chosen form is reminded of only while it has *Send reminders*. The update gives a form that a
+  reminder automation names (other than the safety sheet) *Send reminders* and the templates it used so far.
+- **A safety sheet from a definition file of an older version** (with `applies_until_age` and emergency contacts) was imported
+  without *Contains health data*: its answers were missing from the lists of the safety team. It gets the three settings, as
+  the update gives them. A new form showed its settings as `null` instead of `false` in REST/MCP.
+
 ## [0.65.0] - 2026-12-06
 
 <!-- package 13 -->

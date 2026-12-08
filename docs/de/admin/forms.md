@@ -386,8 +386,9 @@ Die Automation *Erinnerungen an Formulare* sendet zuerst die Bitte, das Formular
 es nur bestätigt werden muss –, und danach Erinnerungen; je Familie und Formular eine Mail.
 
 *Veranstaltungen → Listen → Fehlende Formulare* führt die Familien an (bei Erwachsenen mit der eigenen Telefonnummer); wählen Sie einige aus und senden Sie ihnen mit einem Klick eine Erinnerung –
-jede Empfängerin und jeder Empfänger bekommt eine Mail mit den eigenen Kindern (braucht das Recht, Veranstaltungen oder
-Sicherheitsblätter zu bearbeiten; niemand wird innerhalb von 12 Stunden zweimal erinnert).
+jede Empfängerin und jeder Empfänger bekommt je fehlendem Formular eine Mail mit den eigenen Kindern (braucht das Recht,
+Veranstaltungen oder Sicherheitsblätter zu bearbeiten; niemand wird innerhalb von 12 Stunden mit derselben Vorlage zweimal
+erinnert).
 
 Webhook `form.confirmed`: Formular, Person und Zeit, nie Werte oder Feldnamen.
 

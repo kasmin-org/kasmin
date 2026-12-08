@@ -174,7 +174,7 @@ While *Use children and legal guardians* is off ([Families](families.md)), *Noti
 
 An invoice run does not name one instalment, as it runs for whatever event it is started with: its setting
 *Instalment* is the position in the payment plan of that event – *1st instalment*, *2nd instalment*, *3rd instalment*
-or *Last instalment*, in the order of the plan. The safety sheet reminders choose their form by its name.
+or *Last instalment*, in the order of the plan. The form reminders choose their form by its name; a chosen form is reminded of only while it has *Send reminders* (N4).
 
 ### Invoice runs of installations from before 0.31
 

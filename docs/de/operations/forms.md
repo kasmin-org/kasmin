@@ -87,6 +87,10 @@ stehen unter **Frühere Formulare** (eingeklappt).
 - Die allgemeinen Vorlagen `form_*` werden installiert.
 - Die Zähler der Erinnerungs-Automation („schon zweimal erinnert“) bekommen das Formular in ihren Schlüssel, damit eine Familie
   nicht wieder von vorn erinnert wird.
+- Nennt eine Erinnerungs-Automation ein **anderes Formular** (*Formular* in der Automation, z. B. *Allgemeine Angaben*), erinnert
+  sie weiter daran: Dieses Formular bekommt *Erinnerungen schicken* und die Vorlagen des Sicherheitsblatts für Aufforderung,
+  Bestätigung und Erinnerung – die Mails, die es bisher bekam (Review N4). *Enthält Gesundheitsdaten* und *Für Veranstaltungen
+  verlangen* bekommt es nicht.
 
 Ein zweites Update ändert nichts mehr.
 
@@ -95,12 +99,23 @@ Ein zweites Update ändert nichts mehr.
 Die Formulardefinition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form_definition` / `save_form_definition`) enthält
 `min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` und `mail_templates`
 (`{"request": "safety_sheet_request", "confirm": …, "reminder": …, "thanks": …}`, interne Schlüssel; `null` = allgemeine Vorlage).
-Eine Datei einer älteren Version mit `applies_until_age` wird als Höchstalter minus eins gelesen. Die Liste der Formulare
+Eine Datei einer älteren Version mit `applies_until_age` wird als Höchstalter minus eins gelesen; hat eine solche Datei
+Notfallkontakte (`family_emergency_contacts: true`, ein vor N4 exportiertes Sicherheitsblatt), bekommt sie auch `health_data`,
+`send_reminders` und `track_missing`, wie beim Update (Review N4). Die Liste der Formulare
 (`GET /api/v1/forms`) zeigt die Alter und die drei Einstellungen. Die Automation behält ihren Aktionsschlüssel
-`safety_sheet_reminder`; ohne `config.form` erinnert sie an jedes Formular mit *Erinnerungen schicken*.
+`safety_sheet_reminder`; ohne `config.form` erinnert sie an jedes Formular mit *Erinnerungen schicken*, mit `config.form` nur an
+dieses – und nur, solange es *Erinnerungen schicken* hat: Ausschalten der Einstellung beendet seine Erinnerungen in beiden Fällen.
 
 ## Grenzen
 
-- Eine Mail je Familie **und Formular**: Fehlen zwei Formulare, bekommt eine Familie zwei Mails.
+- Eine Mail je Familie **und Formular**: Fehlen zwei Formulare, bekommt eine Familie zwei Mails – auch über den Knopf
+  *Erinnern*, selbst wenn beide Formulare dieselbe Vorlage verwenden (z. B. die allgemeine *Erinnerung Formular*). Die Pause
+  von 12 Stunden zählt nur Mails früherer Klicks:
+
+  ```text
+  10:00  Erinnern ──► „Fahrradcheck“ (form_reminder) ✓   „Fotoeinwilligung“ (form_reminder) ✓
+  14:00  Erinnern ──► beide übersprungen (Pause: Mail mit dieser Vorlage innerhalb von 12 Stunden)
+  ```
+
 - `{{ form.due }}` ist der Beginn der Veranstaltung; eine eigene Frist je Formular gibt es nicht.
 - Das Dashboard zählt die nächsten vier Veranstaltungen innerhalb von 120 Tagen, je Formular.

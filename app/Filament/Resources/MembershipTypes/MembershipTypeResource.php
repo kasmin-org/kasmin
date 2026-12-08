@@ -16,10 +16,10 @@ use App\Support\Records\UniqueName;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -69,7 +69,7 @@ class MembershipTypeResource extends Resource
                 ->helperText(fn (?MembershipType $record, Get $get) => $record !== null && Membership::query()->where('membership_type_id', $record->id)->exists()
                     ? __('event_memberships.duration_locked') : __('event_memberships.duration_hints.'.($get('validity') === 'event' ? 'event' : 'year'))),
             // Package 16 (5b): "Pays a fee" is "Membership fee", with what happens to those who do not pay.
-            Toggle::make('pays_fee')->label(__('admin.finance.membership_fee'))->helperText(__('memberships.membership_fee_hint'))->live(),
+            Checkbox::make('pays_fee')->label(__('admin.finance.membership_fee'))->helperText(__('memberships.membership_fee_hint'))->live(),
             // Package 17: the interval of the fee and when its invoices are made.
             Section::make(__('memberships.fee_section'))->visible(fn (Get $get) => (bool) $get('pays_fee'))->columns(['md' => 2])->columnSpanFull()->schema([
                 Select::make('fee_interval')->label(__('memberships.fee_interval'))->options(__('memberships.fee_intervals'))->default('year')->required()->live()
@@ -93,7 +93,7 @@ class MembershipTypeResource extends Resource
                     ->visible(fn (Get $get) => $get('validity') !== 'event' && $get('fee_interval') !== 'year')
                     ->helperText(fn (Get $get) => __('memberships.first_period_hints.'.($get('first_period') === 'full' ? 'full' : 'months'))),
                 // 148B (package 17b): whether the invoices Kasmin makes by itself wait for the approvers.
-                Toggle::make('fee_approval')->label(__('memberships.fee_approval'))->helperText(__('memberships.fee_approval_hint'))->default(true)->inline(false)
+                Checkbox::make('fee_approval')->label(__('memberships.fee_approval'))->helperText(__('memberships.fee_approval_hint'))->default(true)->inline(false)
                     ->visible(fn (Get $get) => $get('validity') !== 'event' && in_array($get('fee_run'), ['start', 'before'], true)),
                 TextInput::make('fee_due_days')->label(__('memberships.fee_due_days'))->numeric()->integer()->minValue(0)->maxValue(365)->suffix(__('memberships.days'))
                     ->visible(fn (Get $get) => $get('validity') !== 'event')->default(fn () => Settings::int('invoice_due_days'))->placeholder(fn () => (string) Settings::int('invoice_due_days'))
@@ -128,8 +128,8 @@ class MembershipTypeResource extends Resource
             ]),
             // Package 17: the joining fee has its own switch, independent of the membership fee; its invoice is made at once.
             Section::make(__('memberships.joining_fee'))->visible(fn (Get $get) => $get('validity') !== 'event')->columns(['md' => 3])->columnSpanFull()->schema([
-                Toggle::make('has_joining_fee')->label(__('memberships.has_joining_fee'))->helperText(__('memberships.has_joining_fee_hint'))->live()->dehydrated(false)->columnSpanFull()
-                    ->afterStateHydrated(fn (Toggle $component, ?MembershipType $record) => $component->state($record !== null && $record->joining_fee_cents > 0)),
+                Checkbox::make('has_joining_fee')->label(__('memberships.has_joining_fee'))->helperText(__('memberships.has_joining_fee_hint'))->live()->dehydrated(false)->columnSpanFull()
+                    ->afterStateHydrated(fn (Checkbox $component, ?MembershipType $record) => $component->state($record !== null && $record->joining_fee_cents > 0)),
                 Money::input('joining_fee_cents', __('memberships.joining_fee'))->helperText(__('memberships.joining_fee_amount_hint'))
                     ->visible(fn (Get $get) => (bool) $get('has_joining_fee'))->required(fn (Get $get) => (bool) $get('has_joining_fee'))->dehydratedWhenHidden()
                     ->dehydrateStateUsing(fn (mixed $state, Get $get) => (bool) $get('has_joining_fee') && $state !== null && $state !== '' ? Money::toCents($state) : 0),

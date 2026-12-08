@@ -15,10 +15,10 @@ use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Chart;
 use App\Support\Auth\Permissions;
 use BackedEnum;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
@@ -97,7 +97,7 @@ class AccountResource extends Resource
                 ->dehydrateStateUsing(fn (?string $state) => $state !== null ? strtoupper(str_replace(' ', '', $state)) : null),
             Select::make('default_cost_center_id')->searchable()->label(__('accounting.default_cost_center'))->options(fn () => CostCenter::query()->orderBy('name')->pluck('name', 'id')->all())
                 ->visible(fn (Get $get) => Accounting::costCenters() && in_array($typeOf($get('account_group_id')), ['income', 'expense'], true))->helperText(__('accounting.default_cost_center_hint')),
-            Toggle::make('active')->label(__('admin.form.active'))->default(true),
+            Checkbox::make('active')->label(__('admin.form.active'))->default(true),
         ];
     }
 

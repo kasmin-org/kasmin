@@ -21,9 +21,9 @@ use App\Support\Lists\ListTable;
 use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Toggle;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Text;
 use Filament\Support\Icons\Heroicon;
@@ -168,7 +168,7 @@ class AccountingReportsPage extends Page
                 ->schema([
                     Select::make('period')->label(__('accounting.period'))->options($periods)->default(fn () => $this->period)->required()->live(),
                     Radio::make('layout')->label(__('statements.export.layout'))->options(__('statements.export.layouts'))->default('kasmin')->required(),
-                    Toggle::make('names')->label(__('statements.export.names'))->helperText(__('statements.export.names_hint'))->default(false),
+                    Checkbox::make('names')->label(__('statements.export.names'))->helperText(__('statements.export.names_hint'))->default(false),
                     Text::make(function ($get) {
                         $period = Period::query()->find((int) $get('period'));
                         $missing = $period !== null ? app(JournalExport::class)->withoutNumber($period->starts_on, $period->ends_on) : 0;

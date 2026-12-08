@@ -6,20 +6,20 @@ use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\Organisations\Pages\ManageOrganisations;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
+use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Organisation;
 use App\Support\Accounting\Money;
 use App\Support\Finance\Iban;
 use App\Support\Finance\Organisations;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -64,6 +64,20 @@ class OrganisationResource extends Resource
         return false; // changed through the action "edit", which checks like REST and MCP
     }
 
+    /** N5: the switch "Active" of the list – for those who may use the action "edit". */
+    public static function canSwitch(Model $record): bool
+    {
+        return self::canCreate();
+    }
+
+    /** N5: the switch "Active" of the list changes the organisation through the service, like the action "edit". */
+    public static function switchColumn(Model $record, string $column, bool $on): void
+    {
+        if ($record instanceof Organisation && $column === 'active') {
+            app(Organisations::class)->update($record, ['active' => $on]);
+        }
+    }
+
     public static function canDelete(Model $record): bool
     {
         return false;
@@ -79,8 +93,8 @@ class OrganisationResource extends Resource
     {
         return [
             TextInput::make('name')->label(__('organisations.name'))->required()->maxLength(120),
-            Toggle::make('is_customer')->label(__('organisations.is_customer'))->helperText(__('organisations.is_customer_hint'))->default($kind === 'customer')->live(),
-            Toggle::make('is_supplier')->label(__('organisations.is_supplier'))->helperText(__('organisations.is_supplier_hint'))->default($kind !== 'customer')->live()
+            Checkbox::make('is_customer')->label(__('organisations.is_customer'))->helperText(__('organisations.is_customer_hint'))->default($kind === 'customer')->live(),
+            Checkbox::make('is_supplier')->label(__('organisations.is_supplier'))->helperText(__('organisations.is_supplier_hint'))->default($kind !== 'customer')->live()
                 ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get) {
                     if (! $value && ! $get('is_customer')) {
                         $fail(__('organisations.errors.kind'));
@@ -89,7 +103,7 @@ class OrganisationResource extends Resource
             TextInput::make('contact_person')->label(__('organisations.contact_person'))->maxLength(120),
             Textarea::make('address')->label(__('organisations.address'))->helperText(__('organisations.address_hint'))->rows(3)->maxLength(500),
             TextInput::make('email')->label(__('organisations.email'))->email()->maxLength(190),
-            Toggle::make('postal_mail')->label(__('organisations.postal_mail'))->helperText(__('organisations.postal_mail_hint')),
+            Checkbox::make('postal_mail')->label(__('organisations.postal_mail'))->helperText(__('organisations.postal_mail_hint')),
             TextInput::make('vat_id')->label(__('organisations.vat_id'))->helperText(__('organisations.vat_id_hint'))->maxLength(20),
             TextInput::make('iban')->label(__('accounting.suppliers.iban'))->maxLength(42)
                 ->helperText($organisation?->iban !== null ? __('accounting.suppliers.iban_keep', ['iban' => (string) $organisation->maskedIban()]) : __('accounting.suppliers.iban_hint'))
@@ -99,12 +113,12 @@ class OrganisationResource extends Resource
                         $fail(__('accounting.errors.iban'));
                     }
                 }),
-            Toggle::make('remove_iban')->label(__('accounting.suppliers.iban_remove'))->live()->visible($organisation?->iban !== null),
+            Checkbox::make('remove_iban')->label(__('accounting.suppliers.iban_remove'))->live()->visible($organisation?->iban !== null),
             TextInput::make('bic')->label(__('accounting.suppliers.bic'))->maxLength(11),
             TextInput::make('customer_number')->label(__('accounting.suppliers.customer_number'))->helperText(__('accounting.suppliers.customer_number_hint'))->maxLength(60)
                 ->visible(fn (Get $get) => (bool) $get('is_supplier')),
             Textarea::make('note')->label(__('accounting.suppliers.note'))->rows(2)->maxLength(2000),
-            Toggle::make('active')->label(__('accounting.suppliers.active'))->default(true),
+            Checkbox::make('active')->label(__('accounting.suppliers.active'))->default(true),
         ];
     }
 
@@ -146,7 +160,7 @@ class OrganisationResource extends Resource
                 ->state(fn (Organisation $record) => $record->is_customer ? Money::format(Organisations::open($record)['receivable']) : null)->placeholder('–'),
             TextColumn::make('payable')->label(__('organisations.payable'))->alignEnd()
                 ->state(fn (Organisation $record) => $record->is_supplier ? Money::format(Organisations::open($record)['payable']) : null)->placeholder('–'),
-            IconColumn::make('active')->label(__('accounting.suppliers.active'))->boolean(),
+            SwitchColumn::make('active', __('accounting.suppliers.active'), self::class), // N5: one click
         ])->filters([
             SelectFilter::make('kind')->label(__('organisations.kind'))
                 ->options(['customer' => __('organisations.customers'), 'supplier' => __('organisations.suppliers')])

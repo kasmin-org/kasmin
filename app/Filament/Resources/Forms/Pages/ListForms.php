@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Forms\Pages;
 
 use App\Filament\Resources\Forms\FormResource;
+use App\Filament\Support\Switches\UndoesSwitchColumns;
 use App\Support\Auth\Permissions;
 use App\Support\Forms\FormDefinitions;
 use Filament\Actions\Action;
@@ -15,6 +16,8 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class ListForms extends ListRecords
 {
+    use UndoesSwitchColumns; // N5: "Undo" of the switches in the column Active
+
     protected static string $resource = FormResource::class;
 
     protected function getHeaderActions(): array

@@ -14,10 +14,10 @@ use App\Support\Accounting\CostCenters;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Text;
@@ -92,7 +92,7 @@ class CostCenterResource extends Resource
             Action::make('active')->label(__('accounting.cost_centers.active_periods'))->icon('heroicon-o-calendar')->color('gray')
                 ->visible(fn () => self::canCreate())
                 ->schema(fn (CostCenter $record) => Period::query()->where('status', 'open')->oldest('starts_on')->get()
-                    ->map(fn (Period $p) => Toggle::make('p'.$p->id)->label($p->name)->default($p->costCenters()->whereKey($record->id)->exists())->disabled($record->is_default))->all())
+                    ->map(fn (Period $p) => Checkbox::make('p'.$p->id)->label($p->name)->default($p->costCenters()->whereKey($record->id)->exists())->disabled($record->is_default))->all())
                 ->action(function (CostCenter $record, array $data) {
                     $warnings = [];
                     foreach (Period::query()->where('status', 'open')->get() as $p) {

@@ -10,7 +10,7 @@ use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
-use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\Checkbox;
 use Filament\Notifications\Notification;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,7 +33,7 @@ class PostalActions
                 ->action(fn (Collection $records, array $data) => self::labels(Person::query()->whereKey($records->modelKeys())->orderBy('last_name')->orderBy('first_name')->get(), $data, 'people')),
             BulkAction::make('postal_mail')->label(__('letters.bulk_postal'))->icon('heroicon-o-envelope-open')
                 ->visible(fn () => Permissions::current('people', 'edit'))
-                ->schema([Toggle::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))->default(true)])
+                ->schema([Checkbox::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))->default(true)])
                 ->action(function (Collection $records, array $data) {
                     $count = 0;
                     foreach (Person::query()->whereKey($records->modelKeys())->whereNull('anonymised_at')->get() as $person) {

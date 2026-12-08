@@ -22,6 +22,7 @@ use App\Support\People\Children;
 use App\Support\Records\Records;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Field;
@@ -32,7 +33,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -74,7 +74,7 @@ class EventForm
                 DateTimePicker::make('ends_at')->label(__('admin.event.ends_at'))->required()->seconds(false)->afterOrEqual('starts_at'),
                 TextInput::make('location')->label(__('admin.event.location'))->maxLength(200),
                 TextInput::make('meeting_point')->label(__('admin.event.meeting_point'))->maxLength(200),
-                Toggle::make('registration_binding')->label(__('admin.event.binding'))->default(true)
+                Checkbox::make('registration_binding')->label(__('admin.event.binding'))->default(true)
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.binding_hint')),
                 DatePicker::make('age_reference_date')->label(__('admin.event.age_reference'))
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.age_reference_hint')),
@@ -87,7 +87,7 @@ class EventForm
                 DateTimePicker::make('announce_at')->label(__('admin.event.announce_at'))->seconds(false)->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.dates_hint')),
                 DateTimePicker::make('registration_opens_at')->label(__('admin.event.opens_at'))->seconds(false),
                 DateTimePicker::make('registration_closes_at')->label(__('admin.event.closes_at'))->seconds(false)->after('registration_opens_at'),
-                Toggle::make('public_page')->label(__('admin.event.public_page'))->inline(false)
+                Checkbox::make('public_page')->label(__('admin.event.public_page'))->inline(false)
                     ->helperText(fn (?Event $record) => $record !== null && ! $record->is_template && $record->public_page ? new HtmlString('<span style="overflow-wrap:anywhere">'.e(route('public.event', $record->public_id)).'</span>') : null),
                 FileUpload::make('image_path')->label(__('admin.event.image'))->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)->disk('local')->directory(Event::IMAGE_DIRECTORY)->visibility('private'),
                 Repeater::make('documents')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.event.documents'))->columnSpanFull()->columns(['md' => 3])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.event.add_document'))
@@ -98,13 +98,13 @@ class EventForm
                     ]),
                 DatePicker::make('answers_until')->label(__('admin.event.answers_until'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.answers_until_hint')),
                 DatePicker::make('reserve_reminder_on')->label(__('events.reserve_reminder_on'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.reserve_reminder_hint')),
-                Toggle::make('reserve_auto_release')->label(__('events.reserve_auto_release'))->inline(false),
+                Checkbox::make('reserve_auto_release')->label(__('events.reserve_auto_release'))->inline(false),
                 TextInput::make('safety_confirm_days')->label(__('admin.event.safety_confirm_days'))->numeric()->minValue(1)->maxValue(365)->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.safety_confirm_hint')),
                 Textarea::make('description')->label(__('admin.event.description'))->columnSpanFull(),
             ]),
             Section::make(__('events.bus.title'))->disabled(fn (?Event $record) => ! self::mayEdit($record))->columnSpanFull()->columns(2)
                 ->description(fn (?Event $record) => $record !== null ? Bus::summary($record) : null)->schema([
-                    Toggle::make('bus_booked')->label(__('events.bus.booked'))->inline(false)->live()->helperText(__('events.bus.booked_hint')),
+                    Checkbox::make('bus_booked')->label(__('events.bus.booked'))->inline(false)->live()->helperText(__('events.bus.booked_hint')),
                     TextInput::make('bus_seats')->label(__('events.bus.seats'))->numeric()->minValue(1)->maxValue(1000)->visible(fn ($get) => (bool) $get('bus_booked'))->required(fn ($get) => (bool) $get('bus_booked'))
                         ->helperText(__('events.bus.seats_hint')),
                 ]),
@@ -160,7 +160,7 @@ class EventForm
                             }),
                         TextInput::make('member_discount_percent')->label(__('event_memberships.member_discount_percent'))->numeric()->integer()->minValue(0)->maxValue(100)->default(0)->suffix('%')
                             ->dehydrateStateUsing(fn ($state) => (int) $state),
-                        Toggle::make('counts_as_sibling')->label(__('admin.finance.counts_as_sibling'))->default(true)->inline(false)->visible(fn () => Children::used())
+                        Checkbox::make('counts_as_sibling')->label(__('admin.finance.counts_as_sibling'))->default(true)->inline(false)->visible(fn () => Children::used())
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.counts_as_sibling_hint')),
                         Select::make('waitlist_order')->label(__('events.waitlist_order'))->multiple()->reorderable()->options(collect(__('events.waitlist_criteria'))->only(Waitlist::CRITERIA)->all())->columnSpanFull()
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.waitlist_order_hint')),
@@ -212,13 +212,13 @@ class EventForm
                         TextInput::make('due_days')->label(__('admin.finance.due_days'))->numeric()->minValue(0),
                         Select::make('membership_type_id')->searchable()->label(__('admin.finance.membership_type'))->options(fn () => MembershipType::query()->where('validity', 'year')->where('fee_interval', 'year')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                             ->visible(fn ($get) => $get('kind') === 'member')->required(fn ($get) => $get('kind') === 'member'),
-                        Toggle::make('refundable')->label(__('admin.finance.refundable'))->inline(false)->live(),
+                        Checkbox::make('refundable')->label(__('admin.finance.refundable'))->inline(false)->live(),
                         TextInput::make('refund_until_days')->label(__('admin.finance.refund_until_days'))->numeric()->minValue(0)->visible(fn ($get) => (bool) $get('refundable'))
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.refund_until_hint')),
-                        Toggle::make('confirms_place')->label(__('admin.finance.confirms_place'))->inline(false),
+                        Checkbox::make('confirms_place')->label(__('admin.finance.confirms_place'))->inline(false),
                         Select::make('paid_add_group_id')->searchable()->label(__('admin.finance.paid_add_group'))->options(fn () => Group::query()->where('kind', 'manual')->whereDoesntHave('roleAssignments')->orderBy('name')->pluck('name', 'id')->all()), // never a group with roles (V17)
                         Select::make('paid_remove_group_id')->searchable()->label(__('admin.finance.paid_remove_group'))->options(fn () => Group::query()->where('kind', 'manual')->orderBy('name')->pluck('name', 'id')->all()),
-                        Toggle::make('discounts_apply')->label(__('admin.finance.discounts_apply'))->default(true)->inline(false)
+                        Checkbox::make('discounts_apply')->label(__('admin.finance.discounts_apply'))->default(true)->inline(false)
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.discounts_apply_hint')),
                         AccountingFields::revenueAccount(__('accounting.fields.installment_revenue_hint')),
                         AccountingFields::costCenter(__('accounting.fields.installment_cost_center_hint')),

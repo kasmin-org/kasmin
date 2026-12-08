@@ -17,12 +17,12 @@ use App\Support\Forms\YearSinceBirth;
 use App\Support\People\Children;
 use App\Support\People\PersonFields;
 use App\Support\Records\UniqueName;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -40,7 +40,7 @@ class FormForm
 
         return $schema->components([
             Section::make(__('admin.form.singular'))->columnSpanFull()->columns(['md' => 2])->schema([
-                Toggle::make('active')->label(__('admin.form.active'))->default(true),
+                Checkbox::make('active')->label(__('admin.form.active'))->default(true),
                 Select::make('kind')->label(__('admin.form.kind'))->options(__('admin.form.kinds'))->default('person')->required()->live()->disabledOn('edit')->hintIcon(...$hint('kind')),
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(200)->rule(fn (?Form $record) => new UniqueName(Form::query(), $record?->getKey())),
                 Textarea::make('description')->label(__('admin.form.description')),
@@ -62,15 +62,15 @@ class FormForm
                     ->gte(fn ($get) => filled($get('min_age')) ? 'min_age' : null)->hintIcon(...$hint('max_age')),
                 TextInput::make('confirm_every_days')->label(__('admin.form.confirm_every_days'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('confirm_every_days')),
-                Toggle::make('family_emergency_contacts')->label(__('admin.form.family_emergency_contacts'))->visible(fn ($get) => $get('kind') !== 'registration')
+                Checkbox::make('family_emergency_contacts')->label(__('admin.form.family_emergency_contacts'))->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('family_emergency_contacts')),
                 // The version is no field (N4): every answer keeps it; the history of the form shows it.
             ]),
             // N4: what the safety sheet did by its key, as settings of every person form.
             Section::make(__('admin.form.behaviour'))->columnSpanFull()->columns(['md' => 2])->visible(fn ($get) => $get('kind') !== 'registration')->schema([
-                Toggle::make('health_data')->label(__('admin.form.health_data'))->hintIcon(...$hint('health_data')),
-                Toggle::make('track_missing')->label(__('admin.form.track_missing'))->hintIcon(...$hint('track_missing')),
-                Toggle::make('send_reminders')->label(__('admin.form.send_reminders'))->hintIcon(...$hint('send_reminders'))->live(),
+                Checkbox::make('health_data')->label(__('admin.form.health_data'))->hintIcon(...$hint('health_data')),
+                Checkbox::make('track_missing')->label(__('admin.form.track_missing'))->hintIcon(...$hint('track_missing')),
+                Checkbox::make('send_reminders')->label(__('admin.form.send_reminders'))->hintIcon(...$hint('send_reminders'))->live(),
                 Select::make('reminder_template_id')->label(__('admin.form.reminder_template'))->options(fn () => self::mailTemplates())->searchable()
                     ->placeholder(__('admin.form.general_template'))->visible(fn ($get) => (bool) $get('send_reminders'))->hintIcon(...$hint('reminder_template')),
                 Select::make('request_template_id')->label(__('admin.form.request_template'))->options(fn () => self::mailTemplates())->searchable()
@@ -105,8 +105,8 @@ class FormForm
                             ->hintIcon(...$hint('sensitivity')),
                         Select::make('list_use')->label(__('admin.form.list_use'))->multiple()->options(__('admin.form.lists')),
                         Select::make('scope')->label(__('admin.form.scope'))->options(__('admin.form.scopes'))->default('participant')->required()->visible(fn ($get) => $get('../../kind') === 'registration'),
-                        Toggle::make('required')->label(__('admin.form.required')),
-                        Toggle::make('carry_over')->label(__('admin.form.carry_over'))->default(true)->hintIcon(...$hint('carry_over')),
+                        Checkbox::make('required')->label(__('admin.form.required')),
+                        Checkbox::make('carry_over')->label(__('admin.form.carry_over'))->default(true)->hintIcon(...$hint('carry_over')),
                         ...self::options(),
                     ]),
             ]),
@@ -137,9 +137,9 @@ class FormForm
         return [
             $rows('options.choices', __('admin.form.choices'), __('admin.form.add_choice'))->visible($is('select', 'multiselect')),
             Select::make('options.list')->label(__('admin.form.choice_list'))->options(ChoiceLists::options())->visible($is('select', 'multiselect'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.form.hints.choice_list')),
-            Toggle::make('options.other')->label(__('admin.form.allow_other'))->inline(false)->visible($is('select', 'multiselect')),
+            Checkbox::make('options.other')->label(__('admin.form.allow_other'))->inline(false)->visible($is('select', 'multiselect')),
             $rows('options.fields', __('admin.form.sub_fields'), __('admin.form.add_field'))->visible($is('repeater')),
-            Toggle::make('options.number')->label(__('admin.form.with_number'))->inline(false)->visible($is('person')),
+            Checkbox::make('options.number')->label(__('admin.form.with_number'))->inline(false)->visible($is('person')),
             Select::make('options.person_field')->label(__('person_fields.singular'))->options(fn () => self::customFields())->required($is('person_field'))->visible($is('person_field'))
                 ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.question_hint')),
             Select::make('options.format')->label(__('admin.form.format'))->options(Formats::options())->visible($is('text', 'person'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.form.hints.format')),

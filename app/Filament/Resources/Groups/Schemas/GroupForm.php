@@ -12,11 +12,11 @@ use App\Models\Role;
 use App\Support\Auth\GroupRoles;
 use App\Support\Events\Waitlist;
 use App\Support\People\PersonFields;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -41,7 +41,7 @@ class GroupForm
                 Select::make('filter.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status'))->default(['registered', 'confirmed', 'attended'])->visible($kind('event')),
                 Select::make('filter.roles')->label(__('admin.event.role'))->multiple()->options(fn ($get) => EventRole::optionsOf(filled($get('event_id')) ? (int) $get('event_id') : null))->visible($kind('event')),
                 Textarea::make('description')->label(__('admin.form.description'))->rows(2)->columnSpanFull(),
-                Toggle::make('has_waitlist')->label(__('events.group_waitlist'))->inline(false)->live()->visible($kind('manual'))->disabled(fn (?Group $record) => $record !== null && GroupRoles::grantsRoles($record)),
+                Checkbox::make('has_waitlist')->label(__('events.group_waitlist'))->inline(false)->live()->visible($kind('manual'))->disabled(fn (?Group $record) => $record !== null && GroupRoles::grantsRoles($record)),
                 TextInput::make('capacity')->label(__('admin.event.capacity'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') === 'manual' && $get('has_waitlist')),
                 Select::make('waitlist_order')->label(__('events.waitlist_order'))->multiple()->reorderable()->options(collect(__('events.waitlist_criteria'))->only(Waitlist::CRITERIA)->all())
                     ->visible(fn ($get) => $get('kind') === 'manual' && $get('has_waitlist'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.waitlist_order_hint')),
@@ -78,7 +78,7 @@ class GroupForm
                 TextInput::make('to')->label(__('admin.group.max'))->maxLength(32)->visible(fn ($get) => $get('field') === 'person_field' && $get('op') === 'range'),
                 TextInput::make('min')->label(__('admin.group.min'))->numeric()->visible($number),
                 TextInput::make('max')->label(__('admin.group.max'))->numeric()->visible($number),
-                Toggle::make('not')->label(__('admin.group.not'))->inline(false),
+                Checkbox::make('not')->label(__('admin.group.not'))->inline(false),
             ]);
     }
 

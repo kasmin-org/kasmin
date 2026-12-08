@@ -6,17 +6,17 @@ use App\Filament\Resources\Webhooks\Pages\CreateWebhook;
 use App\Filament\Resources\Webhooks\Pages\EditWebhook;
 use App\Filament\Resources\Webhooks\Pages\ListWebhooks;
 use App\Filament\Support\InArea;
+use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Person;
 use App\Models\Webhook;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -56,7 +56,7 @@ class WebhookResource extends Resource
                 ->helperText(__('webhooks.url_hint')),
             CheckboxList::make('events')->label(__('webhooks.events'))->required()->columns(2)
                 ->options(collect(Webhook::EVENTS)->mapWithKeys(fn (string $e) => [$e => $e])->all()),
-            Toggle::make('active')->label(__('webhooks.active'))->default(true),
+            Checkbox::make('active')->label(__('webhooks.active'))->default(true),
         ]);
     }
 
@@ -65,7 +65,7 @@ class WebhookResource extends Resource
         return $table->columns([
             TextColumn::make('name')->label(__('webhooks.name'))->description(fn (Webhook $r) => $r->url),
             TextColumn::make('events')->label(__('webhooks.events'))->badge()->separator(','),
-            IconColumn::make('active')->label(__('webhooks.active'))->boolean(),
+            SwitchColumn::make('active', __('webhooks.active'), self::class), // N5: one click
         ])->recordActions([EditAction::make()]);
     }
 

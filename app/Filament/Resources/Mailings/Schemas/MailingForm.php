@@ -10,11 +10,11 @@ use App\Models\MailTemplate;
 use App\Support\Mail\Mailings;
 use App\Support\Mail\Newsletter;
 use App\Support\People\Children;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
@@ -40,14 +40,14 @@ class MailingForm
                 Select::make('document_ids')->label(__('admin.event.documents'))->multiple()->options(fn () => EventDocument::query()->with('event')->get()->filter(fn (EventDocument $d) => $d->event !== null)->mapWithKeys(fn (EventDocument $d) => [$d->id => $d->event?->title.': '.$d->title])->all())->columnSpanFull(),
             ]),
             Section::make(__('admin.mail.recipients'))->columns(2)->schema([
-                Toggle::make('is_newsletter')->label(__('newsletter.mailing'))->helperText(__('newsletter.mailing_hint'))->live()->columnSpanFull()
+                Checkbox::make('is_newsletter')->label(__('newsletter.mailing'))->helperText(__('newsletter.mailing_hint'))->live()->columnSpanFull()
                     ->visible(fn (?Mailing $record) => Newsletter::enabled() || (bool) $record?->is_newsletter),
                 Select::make('recipients.group_ids')->searchable()->label(__('admin.group.plural'))->multiple()->options(fn () => Group::query()->pluck('name', 'id')),
                 Select::make('recipients.event_id')->searchable()->label(__('admin.event.singular'))->live()->options(fn () => Event::query()->latest('starts_at')->pluck('title', 'id')),
                 Select::make('recipients.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status')),
                 Select::make('routing')->visible(fn () => Children::used())->dehydratedWhenHidden()->label(__('admin.mail.routing'))->options(__('admin.mail.audiences'))->default('guardians')->required()->hidden(fn ($get) => (bool) $get('is_newsletter')),
-                Toggle::make('one_per_family')->label(__('admin.mail.one_per_family'))->default(true)->hidden(fn ($get) => (bool) $get('is_newsletter') || ! Children::used()),
-                Toggle::make('edit_before_sending')->label(__('admin.mail.edit_before_sending')),
+                Checkbox::make('one_per_family')->label(__('admin.mail.one_per_family'))->default(true)->hidden(fn ($get) => (bool) $get('is_newsletter') || ! Children::used()),
+                Checkbox::make('edit_before_sending')->label(__('admin.mail.edit_before_sending')),
             ]),
         ]);
     }

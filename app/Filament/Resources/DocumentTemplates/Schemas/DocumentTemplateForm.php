@@ -13,13 +13,13 @@ use App\Support\Documents\PaySlipAt;
 use Closure;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Fieldset;
@@ -63,15 +63,15 @@ class DocumentTemplateForm
         return [
             Select::make('font')->label(__('documents.page.font'))->options(__('documents.fonts'))->default(Page::DEFAULTS['font'])->selectablePlaceholder(false)->columnSpan(['md' => 2]),
             self::number('font_size', 'pt', 6, 16)->label(__('documents.page.font_size'))->default(Page::DEFAULTS['font_size']),
-            Toggle::make('fold_marks')->label(__('documents.page.fold_marks'))->helperText(__('documents.page.fold_marks_hint'))->inline(false),
+            Checkbox::make('fold_marks')->label(__('documents.page.fold_marks'))->helperText(__('documents.page.fold_marks_hint'))->inline(false),
             self::number('margin_top', 'mm', 5, 80)->label(__('documents.page.margin_top'))->default(Page::DEFAULTS['margin_top']),
             self::number('margin_right', 'mm', 5, 60)->label(__('documents.page.margin_right'))->default(Page::DEFAULTS['margin_right']),
             self::number('margin_bottom', 'mm', 5, 80)->label(__('documents.page.margin_bottom'))->default(Page::DEFAULTS['margin_bottom']),
             self::number('margin_left', 'mm', 5, 60)->label(__('documents.page.margin_left'))->default(Page::DEFAULTS['margin_left']),
-            Toggle::make('header')->label(__('documents.page.header'))->live()->columnSpanFull(),
+            Checkbox::make('header')->label(__('documents.page.header'))->live()->columnSpanFull(),
             $text('header_text')->visible(fn (Get $get) => (bool) $get('header'))->helperText(__('documents.page.header_hint')),
-            Grid::make(1)->columnSpan(1)->visible(fn (Get $get) => (bool) $get('header'))->schema([$align('header_align'), Toggle::make('header_logo')->label(__('documents.logo'))]),
-            Toggle::make('footer')->label(__('documents.page.footer'))->live()->default(true)->columnSpanFull(),
+            Grid::make(1)->columnSpan(1)->visible(fn (Get $get) => (bool) $get('header'))->schema([$align('header_align'), Checkbox::make('header_logo')->label(__('documents.logo'))]),
+            Checkbox::make('footer')->label(__('documents.page.footer'))->live()->default(true)->columnSpanFull(),
             $text('footer_text')->visible(fn (Get $get) => (bool) $get('footer'))->helperText(__('documents.page.footer_hint')),
             Grid::make(1)->columnSpan(1)->visible(fn (Get $get) => (bool) $get('footer'))->schema([$align('footer_align')]),
         ];
@@ -128,7 +128,7 @@ class DocumentTemplateForm
             'letterhead' => [
                 Text::make(__('documents.help.letterhead')),
                 Grid::make(['md' => 3])->schema([
-                    Toggle::make('logo')->label(__('documents.logo'))->helperText(__('documents.logo_hint'))->default(false),
+                    Checkbox::make('logo')->label(__('documents.logo'))->helperText(__('documents.logo_hint'))->default(false),
                     self::number('logo_width', 'mm', 5, 170)->label(__('documents.fields.logo_width'))->default(40),
                     ColorPicker::make('color')->label(__('documents.fields.name_color'))->default('#1da029')->regex('/^#[0-9a-fA-F]{6}$/'),
                 ]),
@@ -139,9 +139,9 @@ class DocumentTemplateForm
                     Select::make('style')->label(__('documents.fields.style'))->options(__('documents.styles'))->default('normal')->selectablePlaceholder(false),
                     self::number('size', 'pt', 5, 30)->label(__('documents.fields.size'))->placeholder(__('documents.fields.size_page')),
                     ColorPicker::make('color')->label(__('documents.fields.color'))->regex('/^#[0-9a-fA-F]{6}$/'),
-                    Grid::make(1)->schema([Toggle::make('bold')->label(__('documents.fields.bold')), Toggle::make('italic')->label(__('documents.fields.italic'))]),
+                    Grid::make(1)->schema([Checkbox::make('bold')->label(__('documents.fields.bold')), Checkbox::make('italic')->label(__('documents.fields.italic'))]),
                 ]),
-                Toggle::make('remove_empty_lines')->label(__('documents.fields.remove_empty_lines'))->helperText(__('documents.fields.remove_empty_lines_hint'))->default(true),
+                Checkbox::make('remove_empty_lines')->label(__('documents.fields.remove_empty_lines'))->helperText(__('documents.fields.remove_empty_lines_hint'))->default(true),
             ],
             'image' => [
                 Grid::make(['md' => 3])->schema([
@@ -165,7 +165,7 @@ class DocumentTemplateForm
                     Select::make('placement')->label(__('documents.fields.placement'))->options(__('documents.placements'))->default('flow')->live()->selectablePlaceholder(false)->columnSpan(['md' => 3]),
                     self::number('window_x', 'mm', 0, 125)->label(__('documents.fields.window_x'))->visible(fn (Get $get) => $get('placement') === 'custom')->default(20),
                     self::number('window_y', 'mm', 0, 250)->label(__('documents.fields.window_y'))->visible(fn (Get $get) => $get('placement') === 'custom')->default(45),
-                    Toggle::make('sender_line')->label(__('documents.fields.sender_line'))->live()->default(true)->inline(false),
+                    Checkbox::make('sender_line')->label(__('documents.fields.sender_line'))->live()->default(true)->inline(false),
                 ]),
                 $text('sender_text', 1)->visible(fn (Get $get) => (bool) $get('sender_line'))->helperText(__('documents.fields.sender_text_hint')),
             ],
@@ -181,15 +181,15 @@ class DocumentTemplateForm
             'payment' => [
                 Text::make(__('documents.help.payment')),
                 Grid::make(['md' => 2])->schema([
-                    Toggle::make('bank_details')->label(__('documents.fields.bank_details'))->default(true),
-                    Toggle::make('girocode')->label(__('documents.fields.girocode_beside'))->helperText(__('documents.help.girocode'))->default(true),
+                    Checkbox::make('bank_details')->label(__('documents.fields.bank_details'))->default(true),
+                    Checkbox::make('girocode')->label(__('documents.fields.girocode_beside'))->helperText(__('documents.help.girocode'))->default(true),
                 ]),
             ],
             'girocode' => [
                 Text::make(__('documents.help.girocode')),
                 Grid::make(['md' => 2])->schema([
                     self::number('qr_size', 'mm', 20, 60)->label(__('documents.fields.qr_size'))->default(34),
-                    Toggle::make('caption')->label(__('documents.fields.caption'))->default(true)->inline(false),
+                    Checkbox::make('caption')->label(__('documents.fields.caption'))->default(true)->inline(false),
                 ]),
             ],
             'swiss_qr' => [
@@ -200,8 +200,8 @@ class DocumentTemplateForm
             'letter_body' => [
                 Text::make(__('documents.help.letter_body')),
                 Grid::make(['md' => 2])->schema([
-                    Toggle::make('subject')->label(__('documents.fields.subject'))->default(true),
-                    Toggle::make('enclosures')->label(__('documents.fields.enclosures'))->default(true),
+                    Checkbox::make('subject')->label(__('documents.fields.subject'))->default(true),
+                    Checkbox::make('enclosures')->label(__('documents.fields.enclosures'))->default(true),
                 ]),
             ],
             'spacer' => [self::number('height', 'mm', 1, 250)->label(__('documents.fields.height'))->default(10)->required()],
@@ -232,8 +232,8 @@ class DocumentTemplateForm
                 self::number('offset_x', 'mm', -30, 30)->label(__('documents.fields.offset_x'))->default(0)->step(0.5),
                 self::number('offset_y', 'mm', -30, 30)->label(__('documents.fields.offset_y'))->default(0)->step(0.5),
                 self::number('font_size', 'pt', 6, 14)->label(__('documents.fields.size'))->default(PaySlipAt::DEFAULTS['font_size']),
-                Toggle::make('amount')->label(__('documents.fields.slip_amount'))->default(true),
-                Toggle::make('receipt')->label(__('documents.fields.slip_receipt'))->default(true),
+                Checkbox::make('amount')->label(__('documents.fields.slip_amount'))->default(true),
+                Checkbox::make('receipt')->label(__('documents.fields.slip_receipt'))->default(true),
                 Select::make('purpose')->label(__('documents.fields.slip_purpose'))->options(__('documents.slip_purposes'))->default('reference')->selectablePlaceholder(false)->columnSpan(2),
             ]),
             Section::make(__('documents.fields.grid'))->description(__('documents.help.grid'))->collapsible()->collapsed()->columns(['md' => 4])->schema([

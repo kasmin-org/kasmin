@@ -7,11 +7,11 @@ use App\Support\Auth\Permissions;
 use App\Support\Countries;
 use App\Support\LocalTime;
 use App\Support\People\ContactDetails;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -55,7 +55,7 @@ class PersonForm
                     ->formatStateUsing(fn (?Person $record) => $record?->mobile)
                     ->disabled(fn (?Person $record) => Permissions::administrative($record) && ! Permissions::administrator()),
                 // Letters instead of mails (V10); suggested for a new person as long as it has no e-mail address.
-                Toggle::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))
+                Checkbox::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))
                     ->default(true)->columnSpanFull(),
             ]),
             // N3: notes of the administration, e.g. a second address or number that the update to one of each removed.

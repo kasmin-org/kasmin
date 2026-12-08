@@ -12,6 +12,7 @@ use App\Support\Mail\TemplateRenderer;
 use App\Support\People\Children;
 use App\Support\Records\UniqueName;
 use Closure;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -19,7 +20,6 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
@@ -41,7 +41,7 @@ class MailTemplateForm
                     ->disabled(fn (?MailTemplate $record) => (bool) $record?->is_standard)->dehydrated(fn (?MailTemplate $record) => ! $record?->is_standard)
                     ->helperText(fn ($get, ?MailTemplate $record) => __('admin.mail.group_fields.'.($get('group') ?: 'general')).($record?->is_standard ? ' '.__('admin.mail.group_fixed') : '')),
                 Select::make('audience')->visible(fn () => Children::used())->dehydratedWhenHidden()->label(__('admin.mail.audience'))->options(__('admin.mail.audiences'))->default('guardians')->required(),
-                Toggle::make('active')->label(__('admin.form.active'))->default(true),
+                Checkbox::make('active')->label(__('admin.form.active'))->default(true),
                 TextInput::make('version')->label(__('admin.form.version'))->integer()->disabled()->dehydrated(false),
                 FileUpload::make('attachments')->label(__('admin.mail.attachments'))->multiple()->disk('local')->directory(Mailings::ATTACHMENTS)->visibility('private')->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::lower(Str::random(6)).'-'.Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)).'.'.$file->guessExtension())->maxSize(5120)->maxFiles(5)
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->helperText(__('admin.mail.attachments_hint'))->columnSpanFull(),
@@ -63,7 +63,7 @@ class MailTemplateForm
                             ->rule(fn ($livewire) => self::templateRule('html', $livewire)),
                         Textarea::make('html_source')->label(__('admin.mail.source'))->rows(16)->required()->visible(fn ($get) => (bool) $get('source'))->extraInputAttributes(['style' => 'font-family:monospace', 'spellcheck' => 'false'])->hintActions(TemplateInserts::fieldActions('html_source'))
                             ->rule(fn ($livewire) => self::templateRule('html', $livewire)),
-                        Toggle::make('source')->label(__('admin.mail.source_view'))->live()->afterStateUpdated(function ($state, $get, $set) {
+                        Checkbox::make('source')->label(__('admin.mail.source_view'))->live()->afterStateUpdated(function ($state, $get, $set) {
                             $state ? $set('html_source', TemplateHtml::fromEditor($get('html'))) : $set('html', TemplateHtml::toEditor((string) $get('html_source')));
                         }),
                         Textarea::make('text')->label(__('admin.mail.text'))->rows(4)->helperText(__('admin.mail.text_hint'))->rule(fn ($livewire) => self::templateRule('text', $livewire)),

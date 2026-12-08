@@ -19,10 +19,10 @@ use App\Support\System\TimeBudget;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -214,9 +214,9 @@ class LetterResource extends Resource
      * "Then mark them as printed" for a PDF made at once (up to 40 letters, a Livewire action: POST with its token). More
      * letters are made in the background and marked with the button next to their download (0.46.1) – the hint says so.
      */
-    public static function markToggle(?int $count = null): Toggle
+    public static function markToggle(?int $count = null): Checkbox
     {
-        return Toggle::make('mark')->label(__('letters.mark_after'))->default(true)
+        return Checkbox::make('mark')->label(__('letters.mark_after'))->default(true)
             ->visible(fn () => self::mayMark() && ($count === null || ! PrintJobs::inBackground($count)))
             ->helperText(fn () => $count === null ? __('letters.jobs.mark_background', ['max' => Letters::perPdf()]) : null);
     }
@@ -250,7 +250,7 @@ class LetterResource extends Resource
             Select::make('layout')->label(__('letters.labels.sheet'))->options(Labels::options())->default('3x8')->required(),
             TextInput::make('start')->label(__('letters.labels.start'))->helperText(__('letters.labels.start_hint'))->integer()->minValue(1)->maxValue(24)->default(1),
             // Review 0.36, B3: one label per address (labels of people only; a letter needs its own envelope).
-            ...($people ? [Toggle::make('merge')->label(__('letters.labels.merge'))->helperText(__('letters.labels.merge_hint'))->default(false)
+            ...($people ? [Checkbox::make('merge')->label(__('letters.labels.merge'))->helperText(__('letters.labels.merge_hint'))->default(false)
                 ->hintAction(Action::make('merge_help')->label(__('letters.labels.merge_help'))->icon('heroicon-m-question-mark-circle')
                     ->url(Docs::url('admin/letters').(app()->getLocale() === 'de' ? '#4-adressetiketten' : '#4-address-labels'), shouldOpenInNewTab: true))] : []),
         ];

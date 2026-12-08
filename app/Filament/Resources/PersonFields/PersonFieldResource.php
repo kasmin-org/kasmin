@@ -5,6 +5,7 @@ namespace App\Filament\Resources\PersonFields;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
+use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Group;
 use App\Models\Person;
 use App\Models\PersonField;
@@ -18,21 +19,21 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -106,8 +107,8 @@ class PersonFieldResource extends Resource
                 Select::make('edit_area')->label(__('person_fields.edit_area'))->options(self::areas())->default('people')->required()->selectablePlaceholder(false)->disabled(fn (?PersonField $record) => self::areaLocked($record)),
             ]),
             Grid::make(2)->schema([
-                Toggle::make('required')->label(__('person_fields.required'))->helperText(__('person_fields.required_hint'))->visible(fn ($get) => $get('type') !== 'auto_number'),
-                Toggle::make('is_unique')->label(__('person_fields.is_unique'))->helperText(__('person_fields.is_unique_hint'))->visible($is('text', 'number')),
+                Checkbox::make('required')->label(__('person_fields.required'))->helperText(__('person_fields.required_hint'))->visible(fn ($get) => $get('type') !== 'auto_number'),
+                Checkbox::make('is_unique')->label(__('person_fields.is_unique'))->helperText(__('person_fields.is_unique_hint'))->visible($is('text', 'number')),
             ]),
             TextInput::make('reminder_days')->label(__('person_fields.reminder_days'))->helperText(__('person_fields.reminder_days_hint'))->integer()->minValue(1)->maxValue(3650)->visible($is('date')),
             Grid::make(3)->visible($is('auto_number'))->schema([
@@ -123,7 +124,7 @@ class PersonFieldResource extends Resource
             ]),
             Select::make('portal')->label(__('person_fields.portal'))->helperText(__('person_fields.portal_hint'))->default('hidden')->required()->selectablePlaceholder(false)->disabled(fn (?PersonField $record) => self::areaLocked($record))
                 ->options(fn ($get) => $get('type') === 'auto_number' ? array_diff_key((array) __('person_fields.portal_options'), ['editable' => 1]) : __('person_fields.portal_options')),
-            Toggle::make('active')->label(__('person_fields.active'))->helperText(__('person_fields.active_hint'))->default(true),
+            Checkbox::make('active')->label(__('person_fields.active'))->helperText(__('person_fields.active_hint'))->default(true),
         ])->columns(1);
     }
 
@@ -189,7 +190,8 @@ class PersonFieldResource extends Resource
         return $table->defaultSort('sort')->reorderable('sort', fn () => static::mayEdit())->columns([
             TextColumn::make('name')->label(__('person_fields.name'))->searchable(),
             TextColumn::make('type')->label(__('person_fields.type'))->formatStateUsing(fn ($state) => __('person_fields.types.'.$state)),
-            IconColumn::make('required')->label(__('person_fields.required'))->boolean(),
+            // N5: one click each; automatic numbers are never required (Kasmin gives them).
+            SwitchColumn::make('required', __('person_fields.required'), self::class, kind: 'required', allowed: fn (Model $record) => $record instanceof PersonField && $record->type !== 'auto_number'),
             TextColumn::make('view_area')->label(__('person_fields.view_area'))->formatStateUsing(fn ($state) => self::areas()[$state] ?? $state)->toggleable(),
             TextColumn::make('edit_area')->label(__('person_fields.edit_area'))->formatStateUsing(fn ($state) => self::areas()[$state] ?? $state)->toggleable(),
             TextColumn::make('portal')->label(__('person_fields.portal'))->formatStateUsing(fn ($state) => __('person_fields.portal_options.'.$state))->toggleable(),
@@ -200,7 +202,7 @@ class PersonFieldResource extends Resource
                 ->state(fn (PersonField $record) => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id'))
                 // Numbers still to give in blocks (0.45): shown until they are all given.
                 ->description(fn (PersonField $record) => $record->numbers_pending !== null ? __('person_fields.numbers_pending', ['count' => app(PersonFields::class)->pendingCount($record)]) : null),
-            IconColumn::make('active')->label(__('person_fields.active'))->boolean(),
+            SwitchColumn::make('active', __('person_fields.active'), self::class),
         ])->recordActions([
             EditAction::make()->mutateDataUsing(fn (array $data, PersonField $record) => self::clean($data, $record)),
             Action::make('assign_missing')->label(__('person_fields.assign_missing'))->icon('heroicon-o-hashtag')->color('gray')->requiresConfirmation()

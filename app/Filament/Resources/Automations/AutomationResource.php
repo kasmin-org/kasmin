@@ -10,6 +10,7 @@ use App\Filament\Resources\Groups\Schemas\GroupForm;
 use App\Filament\Support\AccountingFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
+use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Account;
 use App\Models\Automation;
 use App\Models\Event;
@@ -35,19 +36,18 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\RecordActionsPosition;
 use Filament\Tables\Table;
@@ -96,7 +96,7 @@ class AutomationResource extends Resource
             Section::make()->columnSpanFull()->columns(['md' => 2, 'xl' => 3])->schema([
                 TextInput::make('name')->label(__('automations.name'))->required()->maxLength(200)->rule(fn (?Automation $record) => new UniqueName(Automation::query(), $record?->getKey())),
                 Select::make('action')->label(__('automations.action'))->options(__('automations.actions'))->default('custom')->disabled()->dehydrated(false),
-                Toggle::make('active')->label(__('automations.active'))->inline(false)->hiddenOn('create'),
+                Checkbox::make('active')->label(__('automations.active'))->inline(false)->hiddenOn('create'),
                 // Package 18: some actions always ask the approvers (Engine::CONFIRM_ONLY) – no "automatic" for them.
                 Select::make('mode')->label(__('automations.mode'))->default('confirm')->required()
                     ->options(fn (?Automation $record) => array_filter((array) __('automations.modes'), fn ($key) => $key !== 'automatic' || ! in_array($record?->action, Engine::CONFIRM_ONLY, true), ARRAY_FILTER_USE_KEY))
@@ -140,7 +140,7 @@ class AutomationResource extends Resource
                 Select::make('config.target.roles')->label(__('admin.event.role'))->multiple()->options(fn () => EventRole::catalogue())->visible(fn (Get $get) => $get('config.target.source') === 'event'),
                 Select::make('config.target.group_id')->searchable()->label(__('admin.group.singular'))->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => $get('config.target.source') === 'group')->required(fn (Get $get) => $get('config.target.source') === 'group'),
                 Select::make('config.conditions.match')->label(__('admin.group.match'))->options(__('admin.group.matches'))->default('all'),
-                Toggle::make('config.once')->label(__('automations.once'))->inline(false),
+                Checkbox::make('config.once')->label(__('automations.once'))->inline(false),
                 GroupForm::rules('config.conditions.rules')->label(__('automations.conditions'))->hiddenLabel(false)->defaultItems(0)->columnSpanFull()->minItems(fn (Get $get) => $get('config.target.source') === 'people' ? 1 : 0),
             ]),
             Section::make(__('automations.steps_title'))->columnSpanFull()->visible($is('custom'))->schema([self::steps()]),
@@ -152,7 +152,7 @@ class AutomationResource extends Resource
                 Select::make('config.to')->label(__('automations.to'))->options(fn ($state) => self::recipients('automations.to_options', $state))->visible($is('send_template')),
                 Select::make('config.installment')->label(__('automations.installment_position'))->visible($is('invoice_run'))->selectablePlaceholder(false)->default(InstallmentPosition::DEFAULT)
                     ->options(fn (?Automation $record) => InstallmentPosition::options($record?->setting('installment')))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('automations.installment_position_hint')),
-                Toggle::make('config.send')->label(__('automations.send'))->inline(false)->visible($is('invoice_run', 'invoice_corrections', 'membership_invoices', 'membership_period_invoices', 'joining_fee_invoices')),
+                Checkbox::make('config.send')->label(__('automations.send'))->inline(false)->visible($is('invoice_run', 'invoice_corrections', 'membership_invoices', 'membership_period_invoices', 'joining_fee_invoices')),
                 TextInput::make('config.days')->label(__('automations.release_days'))->numeric()->minValue(0)->placeholder('14')->visible($is('payment_followup')),
                 TextInput::make('config.year')->label(__('automations.year'))->numeric()->minValue(2000)->maxValue(2100)->placeholder(LocalTime::now()->format('Y'))->visible($is('membership_invoices')),
                 TextInput::make('config.offer_days')->label(__('automations.offer_days'))->numeric()->minValue(1)->visible($is('waitlist_offer', 'group_waitlist_offer')),
@@ -178,7 +178,7 @@ class AutomationResource extends Resource
                 TextColumn::make('trigger')->label(__('automations.trigger'))->formatStateUsing(fn (string $state) => __('automations.triggers.'.$state))->toggleable(),
                 TextColumn::make('mode')->label(__('automations.mode'))->badge()->formatStateUsing(fn (string $state) => __('automations.modes.'.$state))
                     ->color(fn (string $state) => $state === 'automatic' ? 'warning' : 'gray'),
-                IconColumn::make('active')->label(__('automations.active'))->boolean(),
+                SwitchColumn::make('active', __('automations.active'), self::class, fn (Automation $record) => $record->label()), // N5: one click
                 TextColumn::make('last_run_at')->label(__('automations.last_run'))->since()->placeholder('–')->toggleable(),
             ])
             ->recordActions([

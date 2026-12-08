@@ -10,11 +10,11 @@ use App\Support\Auth\Permissions;
 use App\Support\Records\UniqueName;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -72,10 +72,10 @@ class RoleResource extends Resource
 
         return $schema->components([
             TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(80)->rule(fn (?Role $record) => new UniqueName(Role::query(), $record?->getKey())),
-            Toggle::make('is_admin')->label(__('roles.is_admin'))->live()->default(true)->disabled($admin),
+            Checkbox::make('is_admin')->label(__('roles.is_admin'))->live()->default(true)->disabled($admin),
             Select::make('scope')->label(__('roles.scope'))->options(__('roles.scopes'))->default('all')->required()->visible(fn (?Role $record) => $record?->key !== 'administrator')->hintIcon('heroicon-m-question-mark-circle', tooltip: __('roles.scope_hint')),
             // V14: enter events with oneself as organiser and edit only these.
-            Toggle::make('create_own_events')->label(__('calendar.role.create_own_events'))->default(false)->inline(false)
+            Checkbox::make('create_own_events')->label(__('calendar.role.create_own_events'))->default(false)->inline(false)
                 ->visible(fn ($get, ?Role $record) => (bool) $get('is_admin') && $record?->key !== 'administrator')->dehydrateStateUsing(fn ($state, $get) => (bool) $state && (bool) $get('is_admin'))
                 ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('calendar.role.create_own_events_hint')),
             Section::make(__('roles.permissions'))->columns(['md' => 3])->columnSpanFull()->visible(fn ($get, ?Role $record) => (bool) $get('is_admin') && $record?->key !== 'administrator')

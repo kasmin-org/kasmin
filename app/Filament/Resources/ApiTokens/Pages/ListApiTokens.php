@@ -9,9 +9,9 @@ use App\Support\Api\TokenScopes;
 use App\Support\Audit\Audit;
 use App\Support\LocalTime;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
@@ -38,7 +38,7 @@ class ListApiTokens extends ListRecords
                                 $fail(__('api.grid.required'));
                             }
                         }),
-                    Toggle::make('mcp')->label(__('api.mcp'))->helperText(__('api.mcp_hint'))->live(),
+                    Checkbox::make('mcp')->label(__('api.mcp'))->helperText(__('api.mcp_hint'))->live(),
                     // The summary in plain words; health data count only when ticked in the grid (the switch "Health and safety data"
                     // of the token, Q41, follows the scopes health:read / health:write).
                     Text::make(fn ($get) => TokenScopes::summary((array) ($get('scopes') ?? []), (bool) $get('mcp')))

@@ -21,13 +21,13 @@ use App\Support\LocalTime;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -85,7 +85,7 @@ final class RecurrenceActions
             ->schema([
                 Radio::make('scope')->label(__('calendar.recurrence.scope'))->options(__('calendar.recurrence.scopes'))->default('following')->required(),
                 Radio::make('what')->label(__('calendar.recurrence.what'))->options(__('calendar.recurrence.whats'))->default('changed')->required(),
-                Toggle::make('configuration')->label(__('calendar.recurrence.configuration'))->helperText(__('calendar.recurrence.configuration_hint')),
+                Checkbox::make('configuration')->label(__('calendar.recurrence.configuration'))->helperText(__('calendar.recurrence.configuration_hint')),
             ])
             ->action(function (array $data) use ($page, $event) {
                 $before = $event()->getAttributes();
@@ -146,12 +146,12 @@ final class RecurrenceActions
                 $c = $consequences();
                 $fields = self::depositFields($event());
                 if ($c['mails'] + $c['letters'] > 0) {
-                    $fields[] = Toggle::make('notify')->label(__('calendar.recurrence.cancel_notify'))->helperText(__('calendar.recurrence.cancel_notify_hint'))->default(true)->live();
+                    $fields[] = Checkbox::make('notify')->label(__('calendar.recurrence.cancel_notify'))->helperText(__('calendar.recurrence.cancel_notify_hint'))->default(true)->live();
                 }
                 // Review 0.35, K2: also cancel the registrations and the open invoices (with a credit note); off by default.
                 if ($c['registrations'] + $c['open_invoices'] > 0) {
                     $allowed = $c['open_invoices'] === 0 || Permissions::current('finance', 'edit');
-                    $fields[] = Toggle::make('cancel_registrations')->label(__('calendar.recurrence.cancel_with_registrations'))->default(false)->disabled(! $allowed)
+                    $fields[] = Checkbox::make('cancel_registrations')->label(__('calendar.recurrence.cancel_with_registrations'))->default(false)->disabled(! $allowed)
                         ->helperText(__('calendar.recurrence.cancel_with_registrations_hint').($allowed ? '' : ' '.__('calendar.recurrence.cancel_with_registrations_no_right')));
                 }
                 $fields[] = TextInput::make('confirm')->label(__('calendar.recurrence.cancel_confirm', ['word' => __('calendar.recurrence.cancel_word')]))

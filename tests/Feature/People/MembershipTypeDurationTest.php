@@ -10,8 +10,8 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Toggle;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +56,7 @@ class MembershipTypeDurationTest extends TestCase
         Livewire::test(ManageMembershipTypes::class)->mountAction('create')
             ->assertFormFieldExists('validity')->assertSchemaStateSet(['validity' => 'year', 'revenue_account_id' => $this->fees()])
             ->assertFormFieldExists('validity', fn (Select $field) => $field->getLabel() === 'Duration' && $field->getOptions() === ['year' => 'open-ended', 'event' => 'for the duration of an event'])
-            ->fillForm(['pays_fee' => true])->assertFormFieldExists('pays_fee', fn (Toggle $field) => $field->getLabel() === 'Membership fee')
+            ->fillForm(['pays_fee' => true])->assertFormFieldExists('pays_fee', fn (Checkbox $field) => $field->getLabel() === 'Membership fee')
             ->assertFormFieldExists('revenue_account_id', fn (Select $field) => $field->isRequired())
             ->fillForm(['name' => 'Supporter', 'fee_cents' => '30', 'revenue_account_id' => null])->callMountedAction()->assertHasActionErrors(['revenue_account_id' => 'required']);
         Livewire::test(ManageMembershipTypes::class)->callAction('create', data: ['name' => 'Supporter', 'pays_fee' => true, 'fee_cents' => '30'])->assertHasNoActionErrors();

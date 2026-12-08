@@ -22,12 +22,12 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
@@ -217,8 +217,8 @@ class SupplierInvoiceResource extends Resource
                 ->options(fn () => ExpenseClaims::moneyAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                 ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id),
             BookingDate::make('paid_on', __('accounting.suppliers.paid_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.payment_before_start')->required()->default(LocalTime::today())->maxDate(LocalTime::today()->addMonth()),
-            Toggle::make('sepa')->label(__('accounting.suppliers.sepa'))->helperText(__('accounting.suppliers.sepa_hint'))->default(true)->live()->visible($isBank),
-            Toggle::make('per_supplier')->label(__('accounting.suppliers.per_supplier'))->visible(fn (Get $get) => $many && $isBank($get) && (bool) $get('sepa')),
+            Checkbox::make('sepa')->label(__('accounting.suppliers.sepa'))->helperText(__('accounting.suppliers.sepa_hint'))->default(true)->live()->visible($isBank),
+            Checkbox::make('per_supplier')->label(__('accounting.suppliers.per_supplier'))->visible(fn (Get $get) => $many && $isBank($get) && (bool) $get('sepa')),
         ];
     }
 

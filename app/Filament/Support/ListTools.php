@@ -10,9 +10,9 @@ use App\Support\Lists\ListTable;
 use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\IconColumn;
@@ -45,7 +45,7 @@ trait ListTools
                 Action::make('save_view')->label(__('lists.save_view'))->icon('heroicon-o-plus')
                     ->schema([
                         TextInput::make('name')->label(__('lists.name'))->required()->maxLength(80),
-                        Toggle::make('shared')->label(__('lists.share_view')),
+                        Checkbox::make('shared')->label(__('lists.share_view')),
                     ])
                     ->action(fn (array $data) => $this->saveView(is_scalar($data['name'] ?? null) ? (string) $data['name'] : '', (bool) ($data['shared'] ?? false))),
                 Action::make('delete_view')->label(__('lists.delete_view'))->icon('heroicon-o-trash')->color('danger')

@@ -17,11 +17,11 @@ use App\Support\Accounting\Money;
 use App\Support\Finance\Iban;
 use App\Support\LocalTime;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Facades\DB;
@@ -63,7 +63,7 @@ class ManageExpenseClaims extends ManageRecords
                         ->mapWithKeys(fn (Advance $a) => [$a->id => $a->paid_on->isoFormat('L').' · '.Money::format($a->amount_cents).($a->purpose ? ' · '.$a->purpose : '')])->all()),
                 FileUpload::make('receipt')->label(__('accounting.expenses.admin.receipt'))->disk('local')->directory(ExpenseClaims::RECEIPTS)->visibility('private')
                     ->acceptedFileTypes(ExpenseClaims::RECEIPT_TYPES)->maxSize(ExpenseClaims::RECEIPT_MAX_KB),
-                Toggle::make('waived')->label(__('accounting.expenses.admin.waived')),
+                Checkbox::make('waived')->label(__('accounting.expenses.admin.waived')),
                 TextInput::make('iban')->label(__('accounting.expenses.admin.iban'))->maxLength(42)->helperText(__('accounting.expenses.admin.iban_keep'))
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
                         if (filled($value) && ! Iban::valid((string) $value)) {

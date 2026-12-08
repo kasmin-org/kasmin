@@ -13,10 +13,10 @@ use App\Support\Auth\Permissions;
 use App\Support\Events\Divisions;
 use App\Support\People\Children;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
@@ -66,9 +66,9 @@ class EventDivisions extends Page
                     TextInput::make('units')->label(__('events.divisions.units'))->numeric()->minValue(1)->maxValue(100)->default(4)->required(),
                     TextInput::make('capacity')->label(__('events.divisions.capacity'))->numeric()->minValue(1)->maxValue(500)->helperText(__('events.divisions.capacity_hint')),
                     CheckboxList::make('roles')->label(__('events.divisions.roles'))->options(fn () => EventRole::optionsOf($this->event()->id))->default($defaults('roles'))->columns(2)->required(),
-                    Toggle::make('balance_age')->label(__('events.divisions.balance_age'))->default($defaults('balance_age')),
-                    Toggle::make('balance_gender')->label(__('events.divisions.balance_gender'))->default($defaults('balance_gender'))->disabled(fn ($get) => (bool) $get('separate_gender')),
-                    Toggle::make('separate_gender')->label(__('events.divisions.separate_gender'))->default($defaults('separate_gender'))->live(),
+                    Checkbox::make('balance_age')->label(__('events.divisions.balance_age'))->default($defaults('balance_age')),
+                    Checkbox::make('balance_gender')->label(__('events.divisions.balance_gender'))->default($defaults('balance_gender'))->disabled(fn ($get) => (bool) $get('separate_gender')),
+                    Checkbox::make('separate_gender')->label(__('events.divisions.separate_gender'))->default($defaults('separate_gender'))->live(),
                     Select::make('siblings')->label(__('events.divisions.siblings'))->options(__('events.divisions.siblings_options'))->default($defaults('siblings'))->required()
                         ->visible(fn () => Children::used())->dehydratedWhenHidden(), // siblings only with children and legal guardians (V6)
                 ])

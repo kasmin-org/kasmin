@@ -6,7 +6,7 @@ With the standard content two forms are installed:
 - **Safety sheet** – emergency contacts, insurance, diet, intolerances, allergies, permanent medication (one free text),
   special medical needs, vaccinations against tetanus and TBE (a [year since birth](#year-since-birth), "no" or
   "unknown"), swimming, photo consents (internal and publication separately) and *Other important information you would
-  like to tell us* (carried over). Applies **until the age of 16** (configurable) and has to be **confirmed every year**.
+  like to tell us* (carried over). Applies **up to the age of 15** (*maximum age*, configurable) and has to be **confirmed every year**.
 - **General information** – T-shirt size and "I need new T-shirts".
 
 With the [template](../operations/installation.md#templates) *Club without children* the form **Emergency contact and health** is
@@ -27,8 +27,8 @@ Every person form says whom it is for (*For*), and that decides who fills it in:
 | Everybody (default) | both | each as above |
 | Only members of chosen groups (0.43) | people who are a member of at least one of the chosen groups today | as above: legal guardians for a child, the person itself otherwise |
 
-*Applies until age* counts in addition: the safety sheet of the camp template is for everybody **until 16**, so it
-applies to children and to the few people under 16 without a legal guardian. A person is an adult for its forms as soon
+*Minimum age* and *maximum age* (both included, since N4) count in addition: the safety sheet of the camp template is for
+everybody **up to 15**, so it applies to children and to the few people under 16 without a legal guardian. A person is an adult for its forms as soon
 as no guardianship is running any more – also a 17-year-old whose guardianship ended with *Guardianship ends at age*.
 While *Use children and legal guardians* is off, everybody is an adult.
 
@@ -51,16 +51,18 @@ While *Use children and legal guardians* is off, everybody is an adult.
 | For: adults | a child (Kim), without answers to the form | *Does not apply* |
 | For: adults | has answers to the form (e.g. filled in before a legal guardian was added) | *No longer needed* |
 
-*Applies until age* reached is always *No longer needed*; groups: see below.
+Older than the *maximum age* is always *No longer needed*, younger than the *minimum age* (without answers) *Does not apply*;
+groups: see below. The **person page** of the administration shows only forms that apply; answers to a form that no longer
+applies are under *Earlier forms* (collapsed).
 
 **Adults fill in their own forms** – the safety sheet included – in the portal under *My registrations* (their own page, with their forms),
 see the values of the last year pre-filled, check and confirm them once a year at the bottom of the form and keep their
 **emergency contacts** in the form itself (their own list starts at 1) or under *Emergency contacts*. The start page of the portal asks for a missing or
-expired sheet before an event the person is registered for, and the automation *Safety sheet reminders* writes to the
+expired sheet before an event the person is registered for, and the automation *Form reminders* writes to the
 person itself. Versions, encryption, rights and the audit log are the same as for children.
 
 **Example:** a camp wants its team (adults) to fill in a safety sheet too. Set the safety sheet to *For: everybody* and
-empty *Applies until age*. From then on the 40 counsellors see the sheet in the portal; the kitchen and medical lists of
+empty *Maximum age*. From then on the 40 counsellors see the sheet in the portal; the kitchen and medical lists of
 the camp show children and counsellors in one list. A club without children uses *For: adults*.
 
 ### Only for members of some groups
@@ -68,7 +70,7 @@ the camp show children and counsellors in one list. A club without children uses
 *For: Only members of chosen groups* with one or more **groups** – groups kept by hand and groups by rules alike – makes a
 form one for these people only. Everybody else sees nothing of it: no task in the portal, no reminder, the status *Does
 not apply* on the person page (API: `status` `not_applicable`, `status_text` "Does not apply"). Who fills it in is decided as always: the legal guardian for a child, the
-person itself otherwise. *Applies until age* counts in addition. A member of a **subgroup** only is no member of the group
+person itself otherwise. *Minimum* and *maximum age* count in addition. A member of a **subgroup** only is no member of the group
 (choose the subgroup as well).
 
 **Example:** the swimming course needs a form *Swimming permission*, the board needs none. With *For: Only members of chosen
@@ -90,7 +92,7 @@ guardian) are asked:
 |---|---|
 | was **never** in one of the groups of the form | *Does not apply* |
 | was in one of them once and left it (the membership has ended) | *No longer needed* |
-| reached *Applies until age* (and was in the groups once) | *No longer needed* |
+| older than the *maximum age* (and was in the groups once) | *No longer needed* |
 | is in one of the groups | *Still missing*, *Please confirm* or *Confirmed*, as for every form |
 
 In the example above Ben and Sam see *Does not apply*. Kim leaves the group *Swimming spring* in June: from then on her
@@ -110,7 +112,8 @@ Administrators edit forms under *Forms*: fields with type (text, long text, choi
 date, year or no/unknown, [year since birth](#year-since-birth) (person forms only), phone, e-mail, "none or text",
 repeatable group, person, consent, and in questions of an event *custom field*), labels and **help texts (tooltips)**,
 required, **confidentiality** (normal, health, ID/insurance number), carry-over to the next
-year and use in lists. Every change creates a new **form version**; existing answers keep theirs.
+year and use in lists. The fields start **collapsed**; their title shows label and type. Every change creates a new
+**form version**; existing answers keep theirs – the version is shown in the history of the person, not in the editor.
 
 "None" is a real answer and different from "not answered".
 
@@ -361,11 +364,22 @@ the form builder with its questions unchanged is still updated.
 
 ## Mails and reminders
 
-The automation *Safety sheet reminders* first sends the request to fill in the sheet, or the yearly confirmation if it
-only has to be confirmed, and then reminders. After confirming, the legal guardian gets a thank-you mail; switch off a
-mail template if you do not want it. Existing installations get the two new templates with the update.
+Every person form has **settings** (since N4, section *Behaviour*) – the safety sheet has all of them switched on:
 
-*Events → Lists → Safety sheets still missing* lists the families (for an adult: its own phone number); select some and send them a reminder with one click –
+| Setting | What it does |
+|---|---|
+| *Contains health data* | the answers are in the lists of the safety team; changes go to the notification *Safety sheets* |
+| *Ask for it for events* | list *Forms still missing*, dashboard, task in the portal |
+| *Send reminders* | automation *Form reminders* and the button *Remind*, with the **mail template for reminders** of the form (empty = the general template that names the form with `{{ form.title }}`) |
+| *Thank-you mail after filling in* | mail to the legal guardian after confirming (empty = none) |
+
+So a second form – e.g. a bike check before a cycling tour – can be asked for and reminded of like the safety sheet.
+Confidential fields stay encrypted and protected with or without *Contains health data*.
+
+The automation *Form reminders* first sends the request to fill in the form, or the yearly confirmation if it only has to
+be confirmed, and then reminders – one mail per family and form.
+
+*Events → Lists → Forms still missing* lists the families (for an adult: its own phone number); select some and send them a reminder with one click –
 each recipient gets one mail with its own children (needs the right to edit events or safety sheets; nobody is
 reminded twice within 12 hours).
 
@@ -380,3 +394,5 @@ Webhook `form.confirmed`: form, person and time, never values or field names.
   sent and is not stored with the mail; it can be sent for 48 hours.
 - In the admin interface only the **safety role** and **administrators** see the safety data; every view is logged.
 - Children with their own login see their safety sheet read-only; adults fill in their own.
+
+[Technical details →](../operations/forms.md)

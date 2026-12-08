@@ -81,7 +81,8 @@ exist. A mail to everybody knows no invoice number:
 | Group | For | Placeholders in addition to the general ones |
 |---|---|---|
 | General | mail to everybody or to a group, newsletter, mails about the login | none |
-| Event and forms | information about an event, safety sheet (request, reminder, thanks) | event |
+| Event | information about an event | event |
+| Forms | asking for a person form: request, yearly confirmation, reminder, thanks (since N4; the safety sheet and the general templates *Fill in a form* …) | event, form |
 | Registration and waitlist | confirmation, waitlist position, offer of a place, cancellation | event, registration |
 | Invoice and payment | invoice, payment reminder, overdue notice, payment confirmation | invoice, event |
 | Membership and groups | offer of a place in a group, membership ended on non-payment | group, membership |
@@ -114,6 +115,7 @@ available):
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | event |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | registration |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | invoice (invoice, reminder and payment mails), see [Invoices](invoices.md) |
+| `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | form (N4, group *Forms*): its name, its address in the portal (login needed) and the start of the event it is needed for – see [Form settings](../operations/forms.md#mail-templates-and-placeholders) |
 | `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | membership (package 18, template *Membership ended on non-payment*): the member, its type, first and last day, the unpaid invoice, the invoices cancelled with it (comma-separated) and whether it was never paid (ends on the day before its first day) – see [Memberships](memberships.md#ending-on-non-payment) |
 | `{{ organisation.name }}` | your organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | personal login link (limited, valid 30 days) and portal |
@@ -174,7 +176,7 @@ by the organisation stays. Examples: #0055aa (dark blue) 7.3:1, #2a9df4 (light b
 ## Mailings
 
 *Communication → Mailings*: template (those of the group *General*; with the participants of an event as recipients
-also *Event and forms* – other groups need data a mailing does not have, and mails of the system are never offered), recipients (groups, event participants with status), send to legal
+also *Event* – other groups need data a mailing does not have, and mails of the system are never offered), recipients (groups, event participants with status), send to legal
 guardians / the person / both (while *Use children and legal guardians* is off there is no such choice and no *One mail
 per recipient*: every mail goes to the person), and *One mail per recipient*: each recipient gets one mail that lists its own children – a legal guardian
 of two children one mail (with *Both* each child its own as well); switched off, one mail per child. *Prepare* renders all mails and holds them: page through them,

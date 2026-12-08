@@ -6,7 +6,7 @@ Mit den Standardinhalten werden zwei Formulare angelegt:
 - **Sicherheitsblatt** – Notfallkontakte, Versicherung, Ernährung, Unverträglichkeiten, Allergien, dauerhafte Medikation (ein
   Freitext), besondere medizinische Bedürfnisse, Impfungen gegen Tetanus und FSME (ein [Jahr seit Geburt](#jahr-seit-geburt), „nein“
   oder „unbekannt“), Schwimmen, Einwilligungen zu Fotos (intern und Veröffentlichung getrennt) und *Sonstige wichtige Informationen,
-  die Sie uns mitteilen möchten* (wird übernommen). Gilt **bis zum Alter von 16 Jahren** (einstellbar) und muss **jedes Jahr
+  die Sie uns mitteilen möchten* (wird übernommen). Gilt **bis zum Alter von 15 Jahren** (*Höchstalter*, einstellbar) und muss **jedes Jahr
   bestätigt** werden.
 - **Allgemeine Angaben** – T-Shirt-Größe und „Ich brauche neue T-Shirts“.
 
@@ -28,7 +28,8 @@ Jedes Personenformular sagt, für wen es ist (*Für*), und das entscheidet, wer 
 | Alle (Voreinstellung) | beide | jeweils wie oben |
 | Nur Mitglieder ausgewählter Gruppen (0.43) | Personen, die heute Mitglied mindestens einer der gewählten Gruppen sind | wie oben: für ein Kind die Erziehungsberechtigten, sonst die Person selbst |
 
-*Gilt bis zum Alter* zählt zusätzlich: Das Sicherheitsblatt der Vorlage für Lager ist für alle **bis 16** und gilt damit
+*Mindestalter* und *Höchstalter* (beide einschließlich, seit N4) zählen zusätzlich: Das Sicherheitsblatt der Vorlage für Lager
+ist für alle **bis 15** und gilt damit
 für Kinder und die wenigen Personen unter 16 ohne Erziehungsberechtigte. Für ihre Formulare ist eine Person erwachsen,
 sobald keine Erziehungsberechtigung mehr läuft – auch eine 17-Jährige, deren Erziehungsberechtigung mit *Erziehungsberechtigung
 endet mit Alter* geendet hat. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, sind alle erwachsen.
@@ -53,18 +54,20 @@ endet mit Alter* geendet hat. Solange *Kinder und Erziehungsberechtigte verwende
 | Für: Erwachsene | ein Kind (Kim), ohne Antworten zum Formular | *Gilt nicht* |
 | Für: Erwachsene | hat Antworten zum Formular (z. B. ausgefüllt, bevor eine erziehungsberechtigte Person dazukam) | *Nicht mehr nötig* |
 
-*Gilt bis zum Alter* erreicht ist immer *Nicht mehr nötig*; Gruppen: siehe unten.
+Älter als das *Höchstalter* ist immer *Nicht mehr nötig*, jünger als das *Mindestalter* (ohne Antworten) *Gilt nicht*; Gruppen:
+siehe unten. Die **Personenseite** der Verwaltung zeigt nur Formulare, die gelten; Antworten zu einem Formular, das nicht mehr
+gilt, stehen unter *Frühere Formulare* (eingeklappt).
 
 **Erwachsene füllen ihre Formulare selbst aus** – auch das Sicherheitsblatt – im Portal unter *Meine Anmeldungen*
 (ihrer eigenen Seite mit ihren Formularen), sehen die Werte des Vorjahres vorausgefüllt, prüfen und bestätigen sie einmal im Jahr
 unten im Formular und pflegen ihre **Notfallkontakte** im Formular selbst (ihre eigene Liste beginnt bei 1) oder unter
 *Notfallkontakte*. Die Startseite des
 Portals erinnert an ein fehlendes oder abgelaufenes Blatt vor einer Veranstaltung, für die die Person angemeldet ist, und
-die Automation *Erinnerungen Sicherheitsblatt* schreibt an die Person selbst. Versionen, Verschlüsselung, Rechte und
+die Automation *Erinnerungen an Formulare* schreibt an die Person selbst. Versionen, Verschlüsselung, Rechte und
 Protokoll sind dieselben wie bei Kindern.
 
 **Beispiel:** Ein Lager möchte, dass auch das Team (Erwachsene) ein Sicherheitsblatt ausfüllt. Stellen Sie das
-Sicherheitsblatt auf *Für: alle* und leeren Sie *Gilt bis zum Alter*. Ab dann sehen die 40 Betreuerinnen und Betreuer das
+Sicherheitsblatt auf *Für: alle* und leeren Sie *Höchstalter*. Ab dann sehen die 40 Betreuerinnen und Betreuer das
 Blatt im Portal; Küchen- und Gesundheitsliste des Lagers zeigen Kinder und Team in einer Liste. Ein Verein ohne Kinder
 verwendet *Für: Erwachsene*.
 
@@ -74,7 +77,7 @@ verwendet *Für: Erwachsene*.
 gleichermaßen – macht ein Formular zu einem Formular nur für diese Personen. Alle anderen sehen nichts davon: keine Aufgabe im
 Portal, keine Erinnerung, auf der Personenseite der Status *Gilt nicht* (API: `status` `not_applicable`, `status_text` „Gilt
 nicht“). Wer ausfüllt, entscheidet sich wie
-immer: für ein Kind die erziehungsberechtigte Person, sonst die Person selbst. *Gilt bis zum Alter* zählt zusätzlich. Wer nur Mitglied
+immer: für ein Kind die erziehungsberechtigte Person, sonst die Person selbst. *Mindest-* und *Höchstalter* zählen zusätzlich. Wer nur Mitglied
 einer **Untergruppe** ist, ist kein Mitglied der Gruppe (dann die Untergruppe mit auswählen).
 
 **Beispiel:** Der Schwimmkurs braucht ein Formular *Schwimmerlaubnis*, der Vorstand keines. Mit *Für: Nur Mitglieder
@@ -96,7 +99,7 @@ erziehungsberechtigte Person) gefragt:
 |---|---|
 | war **nie** in einer der Gruppen des Formulars | *Gilt nicht* |
 | war einmal in einer davon und hat sie verlassen (die Mitgliedschaft ist beendet) | *Nicht mehr nötig* |
-| hat *Gilt bis zum Alter* erreicht (und war einmal in den Gruppen) | *Nicht mehr nötig* |
+| ist älter als das *Höchstalter* (und war einmal in den Gruppen) | *Nicht mehr nötig* |
 | ist in einer der Gruppen | *Fehlt noch*, *Bitte bestätigen* oder *Bestätigt*, wie bei jedem Formular |
 
 Im Beispiel oben sehen Ben und Sam *Gilt nicht*. Kim verlässt die Gruppe *Schwimmkurs Frühling* im Juni: Ab dann ist ihr Status
@@ -116,7 +119,8 @@ Administratorinnen und Administratoren bearbeiten Formulare unter *Formulare*: F
 Datum, Jahr oder nein/unbekannt, [Jahr seit Geburt](#jahr-seit-geburt) (nur Personenformulare), Telefon, E-Mail, „Keine oder Text“,
 wiederholbare Gruppe, Person, Einwilligung und in Fragen einer Veranstaltung *Stammdatenfeld*), Bezeichnungen und **Hilfetexte (Tooltips)**,
 Pflichtfeld, **Vertraulichkeit** (normal, Gesundheit, Ausweis-/Versicherungsnummer), Übernahme ins nächste
-Jahr und Verwendung in Listen. Jede Änderung erzeugt eine neue **Version des Formulars**; bestehende Antworten behalten ihre.
+Jahr und Verwendung in Listen. Die Felder sind anfangs **eingeklappt**; ihr Titel zeigt Bezeichnung und Typ. Jede Änderung erzeugt
+eine neue **Version des Formulars**; bestehende Antworten behalten ihre – die Version steht im Verlauf der Person, nicht im Editor.
 
 „Keine“ ist eine echte Antwort und etwas anderes als „nicht beantwortet“.
 
@@ -366,11 +370,22 @@ Formular-Baukasten mit unveränderten Fragen noch einmal gespeichert wurde, wird
 
 ## Mails und Erinnerungen
 
-Die Automatisierung *Erinnerungen Sicherheitsblatt* sendet zuerst die Bitte, das Blatt auszufüllen – oder die jährliche Bestätigung, wenn es
-nur bestätigt werden muss –, und danach Erinnerungen. Nach der Bestätigung bekommt die erziehungsberechtigte Person eine Dankesmail; schalten Sie die
-Mailvorlage aus, wenn Sie das nicht möchten. Bestehende Installationen bekommen die zwei neuen Vorlagen mit dem Update.
+Jedes Personenformular hat **Einstellungen** (seit N4, Abschnitt *Verhalten*) – beim Sicherheitsblatt sind alle an:
 
-*Veranstaltungen → Listen → Fehlende Sicherheitsblätter* führt die Familien an (bei Erwachsenen mit der eigenen Telefonnummer); wählen Sie einige aus und senden Sie ihnen mit einem Klick eine Erinnerung –
+| Einstellung | Was sie bewirkt |
+|---|---|
+| *Enthält Gesundheitsdaten* | die Antworten stehen in den Listen des Sicherheitsteams; Änderungen gehen an die Benachrichtigung *Sicherheitsblätter* |
+| *Für Veranstaltungen verlangen* | Liste *Fehlende Formulare*, Dashboard, Aufgabe im Portal |
+| *Erinnerungen schicken* | Automation *Erinnerungen an Formulare* und Knopf *Erinnern*, mit der **Mailvorlage für Erinnerungen** des Formulars (leer = die allgemeine Vorlage, die das Formular mit `{{ form.title }}` nennt) |
+| *Dankesmail nach dem Ausfüllen* | Mail an die erziehungsberechtigte Person nach der Bestätigung (leer = keine) |
+
+So lässt sich ein zweites Formular – etwa ein Fahrrad-Check vor einer Radtour – wie das Sicherheitsblatt verlangen und erinnern.
+Vertrauliche Felder bleiben mit und ohne *Enthält Gesundheitsdaten* verschlüsselt und geschützt.
+
+Die Automation *Erinnerungen an Formulare* sendet zuerst die Bitte, das Formular auszufüllen – oder die jährliche Bestätigung, wenn
+es nur bestätigt werden muss –, und danach Erinnerungen; je Familie und Formular eine Mail.
+
+*Veranstaltungen → Listen → Fehlende Formulare* führt die Familien an (bei Erwachsenen mit der eigenen Telefonnummer); wählen Sie einige aus und senden Sie ihnen mit einem Klick eine Erinnerung –
 jede Empfängerin und jeder Empfänger bekommt eine Mail mit den eigenen Kindern (braucht das Recht, Veranstaltungen oder
 Sicherheitsblätter zu bearbeiten; niemand wird innerhalb von 12 Stunden zweimal erinnert).
 
@@ -385,3 +400,5 @@ Webhook `form.confirmed`: Formular, Person und Zeit, nie Werte oder Feldnamen.
   erzeugt und nicht mit der Mail gespeichert; sie kann 48 Stunden lang gesendet werden.
 - In der Verwaltung sehen nur die **Rolle Sicherheitsdaten** und **Administratorinnen und Administratoren** die Sicherheitsdaten; jede Ansicht wird protokolliert.
 - Kinder mit eigenem Zugang sehen ihr Sicherheitsblatt, können es aber nicht ändern; Erwachsene füllen ihr eigenes aus.
+
+[Technische Details →](../operations/forms.md)

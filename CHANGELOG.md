@@ -867,6 +867,49 @@ Contact data and country (package N3, decision 200B).
 - **A stored invalid country** (e.g. "UK" from before N3) blocked saving anything else of the person in the form and via REST.
   It may stay unchanged now; it still cannot be chosen anew.
 
+<!-- package N4 -->
+
+Forms without a fixed safety sheet (package N4).
+
+### Changed (package N4)
+
+- **What the safety sheet did by its key are settings of every person form.** Section *Behaviour* of a form: *Contains health
+  data* (lists of the safety team, notification *Safety sheets*, a child sees the form only once it is filled in), *Ask for it
+  for events* (list *Forms still missing*, dashboard box *Forms for events*, task in the portal, confirmation period of an event)
+  and *Send reminders* (automation *Form reminders*, button *Remind*). Any form can now be asked for and reminded of like the
+  safety sheet. Confidential fields stay encrypted and protected either way; switching *Contains health data* off once there are
+  answers needs the right to see health data (REST/MCP: `health:write`)
+  ([forms.md](docs/admin/forms.md#mails-and-reminders), [technical details](docs/operations/forms.md)).
+- **Mail templates per form.** *Mail template for reminders*, *for the first request*, *for the yearly confirmation* and the
+  *thank-you mail* are chosen at the form; empty = the new general standard templates *Fill in a form*, *Yearly confirmation of
+  a form*, *Form reminder* (empty thank-you mail = none). New placeholders `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}`
+  in the new group *Forms*. **BREAKING:** the category *Safety sheet* of the mail templates is *Forms* (`forms` in the API); the
+  group *Event and forms* is *Event*, and the four templates of the safety sheet are in the group *Forms* (no longer offered for
+  mailings). Their texts are unchanged.
+- **Minimum and maximum age per form.** **BREAKING:** *Applies until age* (`applies_until_age`, exclusive) is replaced by
+  `min_age` and `max_age` (both included); the update writes *until 16* as *maximum age 15*. Older definition files with
+  `applies_until_age` are still read.
+- **The person page shows only forms that apply.** A form that does not apply (e.g. the safety sheet of an adult older than
+  its maximum age) is no longer shown; answers to it are under *Earlier forms*, collapsed.
+- **After saving, an edit page returns to the view page** of the record where the resource has one (people); all edit pages
+  behave alike.
+- **Form editor:** the fields start collapsed; the version is no field any more (it is in the history of the person and
+  remains in every answer); in public forms *Active* is the first setting.
+- **Create event** is one button with a choice: *Start empty*, *From a template …*, *Use an existing event as the template …*
+  (as *Copy*). The form *Create event* has *Template (optional)* on top: it fills the form (dates move with the start) and
+  the roles, prices, payment plan, rounds and documents come with the new event. The separate button *From template* is gone.
+- The automation *Safety sheet reminders* is *Form reminders*; without a chosen form it reminds of every form with *Send
+  reminders*, one mail per family and form. Its counters keep their count across the update.
+- REST/MCP: the form definition carries `min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` and
+  `mail_templates` (internal keys); `GET /forms` shows them; the dashboard (`GET /dashboard`) names the form of each
+  row of `safety_sheets`.
+
+### Fixed (package N4)
+
+- **A form that no longer applied stayed on the person page.** An administrator who entered the birth date of an adult still
+  saw its safety sheet ("No longer needed"): the person page listed every active form without asking whether it applies. The
+  status was right; the page now hides such forms.
+
 ## [0.65.0] - 2026-12-06
 
 <!-- package 13 -->

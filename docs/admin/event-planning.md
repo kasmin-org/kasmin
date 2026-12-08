@@ -4,7 +4,10 @@
 
 - *Events → Event templates*: everything a new event starts with (roles, ages, prices, payment plan, cancellation rules,
   questions, documents, rounds). Three types are installed with the defaults.
-- *Events → From template* creates an event; *Copy* at an event makes the next one; *Save as template* keeps it as a type.
+- *Events → Create event* (since N4 one button with a choice): *Start empty*, *From a template …* or *Use an existing event as
+  the template …* (as *Copy*). The empty form also has *Template (optional)* on top: it fills the form, and roles, prices,
+  payment plan, rounds and documents come with the new event. *Copy* at an event makes the next one; *Save as template* keeps
+  it as a type.
 - All dates move by the same number of days. People, invoices and bookings are never copied. A new event is a draft.
 
 ## Status by date

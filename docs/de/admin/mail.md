@@ -81,7 +81,8 @@ es gibt. Eine Mail an alle kennt keine Rechnungsnummer:
 | Gruppe | Wofür | Platzhalter zusätzlich zu den allgemeinen |
 |---|---|---|
 | Allgemein | Mail an alle oder an eine Gruppe, Newsletter, Mails zur Anmeldung | keine |
-| Veranstaltung und Formulare | Infos zu einer Veranstaltung, Sicherheitsblatt (Bitte, Erinnerung, Dank) | Veranstaltung |
+| Veranstaltung | Infos zu einer Veranstaltung | Veranstaltung |
+| Formulare | Bitte um ein Personenformular: Aufforderung, jährliche Bestätigung, Erinnerung, Dank (seit N4; das Sicherheitsblatt und die allgemeinen Vorlagen *Formular ausfüllen* …) | Veranstaltung, Formular |
 | Anmeldung und Warteliste | Bestätigung, Wartelistenplatz, Platzangebot, Abmeldung | Veranstaltung, Anmeldung |
 | Rechnung und Zahlung | Rechnung, Zahlungserinnerung, Mahnung, Zahlungsbestätigung | Rechnung, Veranstaltung |
 | Mitgliedschaft und Gruppen | Platzangebot einer Gruppe, Mitgliedschaft wegen Nichtzahlung beendet | Gruppe, Mitgliedschaft |
@@ -114,6 +115,7 @@ zur Verfügung):
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | Veranstaltung |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | Anmeldung |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | Rechnung (Mails zu Rechnung, Erinnerung und Zahlung), siehe [Rechnungen](invoices.md) |
+| `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | Formular (N4, Gruppe *Formulare*): sein Name, seine Adresse im Portal (Anmeldung nötig) und der Beginn der Veranstaltung, für die es gebraucht wird – siehe [Einstellungen von Formularen](../operations/forms.md#mailvorlagen-und-platzhalter) |
 | `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | Mitgliedschaft (Paket 18, Vorlage *Mitgliedschaft wegen Nichtzahlung beendet*): das Mitglied, seine Art, erster und letzter Tag, die offene Rechnung, die mit ihr stornierten Rechnungen (mit Beistrich getrennt) und ob nie bezahlt wurde (endet mit dem Tag vor dem ersten Tag) – siehe [Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung) |
 | `{{ organisation.name }}` | Ihre Organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | persönlicher Anmeldelink (eingeschränkt, 30 Tage gültig) und Portal |
@@ -175,7 +177,7 @@ gewählte Farbe bleibt. Beispiele: #0055aa (Dunkelblau) 7,3:1, #2a9df4 (Hellblau
 ## Aussendungen
 
 *Kommunikation → Aussendungen*: Vorlage (jene der Gruppe *Allgemein*; mit den Teilnehmenden einer Veranstaltung als Empfängerkreis
-auch *Veranstaltung und Formulare* – andere Gruppen brauchen Daten, die eine Aussendung nicht hat, und Mails des Systems werden nie angeboten), Empfängerkreis (Gruppen, Teilnehmende einer Veranstaltung mit Status), senden an
+auch *Veranstaltung* – andere Gruppen brauchen Daten, die eine Aussendung nicht hat, und Mails des Systems werden nie angeboten), Empfängerkreis (Gruppen, Teilnehmende einer Veranstaltung mit Status), senden an
 Erziehungsberechtigte / die Person selbst / beide (solange *Kinder und Erziehungsberechtigte verwenden* aus ist, gibt es diese Wahl
 und *Eine Mail pro Empfänger:in* nicht: Jede Mail geht an die Person) und *Eine Mail pro Empfänger:in*: Jede Empfängerin und jeder Empfänger bekommt eine Mail mit den
 eigenen Kindern – eine erziehungsberechtigte Person mit zwei Kindern eine Mail (mit *Beide* zusätzlich jedes Kind seine eigene);

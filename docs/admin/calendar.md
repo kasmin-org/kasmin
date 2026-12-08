@@ -37,7 +37,7 @@ admin interface). Whoever has such a role:
 
 | Can | Cannot |
 |---|---|
-| create events – with *New event*, *From template* or *Copy* –, always with itself as organiser | enter somebody else as organiser, or take its name away |
+| create events – with *Create event* (empty, from a template or from an existing event) or *Copy* –, always with itself as organiser | enter somebody else as organiser, or take its name away |
 | see and edit the events it organises, with participants, waitlist, lists and schedule | edit events of others (unless another role allows it) |
 | repeat its events ([recurring dates](#recurring-dates)) and change them for several dates | delete an event once somebody is registered for it |
 | delete an own event while nobody is registered and no booking names it | change templates, series, settings |
@@ -187,7 +187,7 @@ The dialog shows *Added*, *Removed* and *Kept* before anything happens. Example:
 
 For events that come back every year with the same set-up (the general meeting, a holiday week), use an
 [event series](events.md#event-series-and-events) and a [template](event-planning.md#templates-and-copies) of that series:
-*From template* creates the event of this year in the series, with its roles, prices and registration form. Recurring dates
+*Create event → From a template …* creates the event of this year in the series, with its roles, prices and registration form. Recurring dates
 are for events that repeat within a season; both work together – create the first evening from the template, then repeat it.
 
 ### REST API and MCP

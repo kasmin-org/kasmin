@@ -39,7 +39,7 @@ anlegen** (für Rollen mit Verwaltungsoberfläche). Wer eine solche Rolle hat:
 
 | Kann | Kann nicht |
 |---|---|
-| Veranstaltungen anlegen – mit *Neue Veranstaltung*, *Aus Vorlage* oder *Kopieren* –, immer mit sich selbst als veranstaltender Person | eine andere Person eintragen oder den eigenen Namen entfernen |
+| Veranstaltungen anlegen – mit *Veranstaltung erstellen* (leer, aus Vorlage oder aus einer bestehenden Veranstaltung) oder *Kopieren* –, immer mit sich selbst als veranstaltender Person | eine andere Person eintragen oder den eigenen Namen entfernen |
 | die Veranstaltungen, die sie oder er veranstaltet, sehen und bearbeiten, mit Teilnehmenden, Warteliste, Listen und Ablauf | Veranstaltungen anderer bearbeiten (außer eine andere Rolle erlaubt es) |
 | die eigenen Veranstaltungen [wiederholen](#wiederkehrende-termine) und für mehrere Termine ändern | eine Veranstaltung löschen, sobald jemand angemeldet ist |
 | eine eigene Veranstaltung löschen, solange niemand angemeldet ist und keine Buchung sie nennt | Vorlagen, Reihen, Einstellungen ändern |
@@ -200,7 +200,7 @@ für mehrere Termine.
 
 Für Veranstaltungen, die jedes Jahr mit derselben Einrichtung wiederkommen (die Generalversammlung, eine Ferienwoche), nehmen
 Sie eine [Veranstaltungsreihe](events.md#veranstaltungsreihen-und-veranstaltungen) und eine
-[Vorlage](event-planning.md#vorlagen-und-kopien) dieser Reihe: *Aus Vorlage* legt die Veranstaltung dieses Jahres in der Reihe an,
+[Vorlage](event-planning.md#vorlagen-und-kopien) dieser Reihe: *Veranstaltung erstellen → Aus Vorlage …* legt die Veranstaltung dieses Jahres in der Reihe an,
 mit ihren Rollen, Preisen und ihrem Anmeldeformular. Wiederkehrende Termine sind für Veranstaltungen, die sich innerhalb einer
 Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage anlegen, dann wiederholen.
 

@@ -39,7 +39,9 @@ class Form extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['version' => 1, 'active' => true, 'kind' => 'person', 'applies_to' => 'all'];
+    protected $attributes = ['version' => 1, 'active' => true, 'kind' => 'person', 'applies_to' => 'all',
+        // As the columns (review N4): a new form shows its settings as "off", not as null (REST/MCP).
+        'health_data' => false, 'send_reminders' => false, 'track_missing' => false];
 
     protected function casts(): array
     {

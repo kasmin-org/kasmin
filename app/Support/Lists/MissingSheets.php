@@ -40,6 +40,10 @@ class MissingSheets
     {
         $sent = $skipped = 0;
         $reminded = [];
+        // The pause counts the mails sent before this reminder: two forms with the same template (e.g. the general one) each
+        // get their mail now (review N4).
+        $before = is_numeric($max = OutgoingMail::query()->max('id')) ? (int) $max : 0;
+        $done = []; // recipient:form, once per call
         $forms = array_values(array_filter($this->lists->trackedForms(), fn (Form $form) => $form->send_reminders));
         foreach ($this->families($event, $role, $forms)->only($keys) as $family) {
             foreach ($forms as $form) {
@@ -50,11 +54,12 @@ class MissingSheets
                 }
                 foreach ($family['recipients'] as $recipient) {
                     $for = array_values(array_filter(Families::childrenFor($family, $recipient), fn (Person $child) => in_array($child->id, $children, true)));
-                    if ($for === []) {
+                    if ($for === [] || isset($done[$recipient->id.':'.$form->id])) {
                         continue;
                     }
+                    $done[$recipient->id.':'.$form->id] = true;
                     $recent = OutgoingMail::query()->where('person_id', $recipient->id)->where('created_at', '>', now()->subHours(self::PAUSE_HOURS))
-                        ->where('mail_template_id', $template->id)->exists();
+                        ->where('id', '<=', $before)->where('mail_template_id', $template->id)->exists();
                     $mail = $recent ? null : $this->composer->queue($template, $recipient, ['event' => $event, 'children' => $for, 'form' => $form]);
                     $mail === null ? $skipped++ : $sent++;
                 }

@@ -64,6 +64,12 @@ class FormDefinitions
         // Files up to N4 say "applies until age" (exclusive): it becomes the maximum age (inclusive).
         if (array_key_exists('applies_until_age', $definition) && ! array_key_exists('max_age', $definition)) {
             $definition['max_age'] = is_numeric($definition['applies_until_age']) ? max(0, (int) $definition['applies_until_age'] - 1) : null;
+            // A safety sheet of such a file (a form with emergency contacts) gets the settings the update gives it (review N4);
+            // otherwise its health data would be missing from the lists of the safety role.
+            $settings = ['health_data', 'send_reminders', 'track_missing'];
+            if (in_array($definition['family_emergency_contacts'] ?? false, [true, 1, '1'], true) && array_intersect($settings, array_keys($definition)) === []) {
+                $definition += array_fill_keys($settings, true);
+            }
         }
         unset($definition['applies_until_age']);
         $data = validator($definition, $this->rules())->validate();

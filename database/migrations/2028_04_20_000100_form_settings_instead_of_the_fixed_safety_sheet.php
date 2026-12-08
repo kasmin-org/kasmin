@@ -54,13 +54,23 @@ return new class extends Migration
         }
 
         $templates = Schema::hasTable('mail_templates') ? DB::table('mail_templates')->whereIn('key', self::TEMPLATES)->pluck('id', 'key')->all() : [];
-        $flagged = DB::table('forms')->where('kind', 'person')->where(fn (Builder $q) => $q->where('key', 'safety_sheet')->orWhere('family_emergency_contacts', true))->pluck('id')->all();
+        $flagged = array_map(fn ($id): int => is_numeric($id) ? (int) $id : 0, DB::table('forms')->where('kind', 'person')->where(fn (Builder $q) => $q->where('key', 'safety_sheet')->orWhere('family_emergency_contacts', true))->pluck('id')->all());
         foreach ($flagged as $id) {
             $values = ['health_data' => true, 'send_reminders' => true, 'track_missing' => true];
             foreach (self::TEMPLATES as $kind => $key) {
                 $values[$kind.'_template_id'] = $templates[$key] ?? null;
             }
             DB::table('forms')->where('id', $id)->update($values);
+        }
+        // A reminder automation that names another form keeps reminding of it, with the mails it sent so far (review N4).
+        foreach ($this->remindedForms() as $id) {
+            if (! in_array($id, $flagged, true)) {
+                $values = ['send_reminders' => true];
+                foreach (self::TEMPLATES as $kind => $key) {
+                    $values[$kind.'_template_id'] = $kind === 'thanks' ? null : ($templates[$key] ?? null);
+                }
+                DB::table('forms')->where('id', $id)->update($values);
+            }
         }
 
         if (Schema::hasTable('mail_templates')) {
@@ -73,6 +83,25 @@ return new class extends Migration
         }
 
         $this->counters();
+    }
+
+    /** @return list<int> the forms the reminder automations name (before N4: "safety_sheet" when they name none) */
+    private function remindedForms(): array
+    {
+        if (! Schema::hasTable('automations')) {
+            return [];
+        }
+        $ids = [];
+        foreach (DB::table('automations')->where('action', 'safety_sheet_reminder')->get(['config']) as $automation) {
+            $config = is_string($automation->config) ? json_decode($automation->config, true) : null;
+            $key = is_array($config) && is_string($config['form'] ?? null) && $config['form'] !== '' ? $config['form'] : 'safety_sheet';
+            $id = DB::table('forms')->where('key', $key)->where('kind', 'person')->value('id');
+            if (is_numeric($id)) {
+                $ids[] = (int) $id;
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /** "event:3:household:5" of the reminder automation becomes "form:<id>:event:3:household:5" (one counter per form). */

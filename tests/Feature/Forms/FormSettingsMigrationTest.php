@@ -6,6 +6,7 @@ use App\Models\Automation;
 use App\Models\Form;
 use App\Models\MailTemplate;
 use App\Support\Install\Defaults;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -68,5 +69,24 @@ class FormSettingsMigrationTest extends TestCase
         $this->assertSame($text, $template->contents()->where('locale', 'en')->value('html'), 'the text stays');
         $this->assertSame(['form:'.$sheet.':event:3:family:5'], DB::table('automation_subjects')->where('automation_id', $reminders->id)->pluck('subject')->all());
         $this->assertSame(0, DB::table('mail_templates')->where('category', 'safety_sheet')->count());
+    }
+
+    /** Review N4: an automation that named another form keeps reminding of it, with the mails of the safety sheet as before. */
+    public function test_review_n4_the_form_a_reminder_automation_names_keeps_its_reminders(): void
+    {
+        app(Defaults::class)->install('en');
+        $general = Form::query()->where('key', 'general_information')->value('id');
+        Automation::query()->where('action', 'safety_sheet_reminder')->firstOrFail()->update(['config' => ['form' => 'general_information']]);
+        $this->before();
+
+        $migration = require base_path(self::MIGRATION);
+        $this->assertInstanceOf(Migration::class, $migration);
+        $this->assertTrue(method_exists($migration, 'up'));
+        $migration->up();
+
+        $row = (array) DB::table('forms')->where('id', $general)->first();
+        $ids = MailTemplate::query()->pluck('id', 'key');
+        $this->assertEquals([1, 0, 0, $ids['safety_sheet_request'], $ids['safety_sheet_reminder'], null],
+            [$row['send_reminders'], $row['health_data'], $row['track_missing'], $row['request_template_id'], $row['reminder_template_id'], $row['thanks_template_id']]);
     }
 }

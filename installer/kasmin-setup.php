@@ -122,6 +122,9 @@ const KASMIN_CHECK_BLOCK = 500;
 // N2: the state of the set-up between the steps (ks_state_read()); the list of checksums of the files of a package (ZIP way).
 const KASMIN_STATE_FILE = 'kasmin-setup-state.php';
 const KASMIN_MANIFEST = 'installer/files.sha256';
+// Review of N2: written with .env – while it is there the copy public/setup.php opens nothing, also when .env went missing later
+// (e.g. a move of the web space by FTP without hidden files): Kasmin is set up in this folder.
+const KASMIN_CONFIGURED_MARKER = 'storage/app/private/kasmin-configured.txt';
 const KASMIN_DOCS = 'https://www.kasmin.org/docs/latest/';
 // N2 (2, D): built into the script of a release by installer/build-setup.php from requirements.json and lang/*/setup.php; null in
 // the repository and in the package (public/setup.php reads the files of the code). Keep each on one line.
@@ -758,6 +761,9 @@ function ks_write_env(string $target, array $db, string $appUrl, bool $disclaime
     }
     file_put_contents($target.'/.env', $env);
     @chmod($target.'/.env', 0600);
+    // Review of N2: the mark that Kasmin is set up here (ks_setup_locked()), in storage/, which an update never replaces.
+    @mkdir(dirname($target.'/'.KASMIN_CONFIGURED_MARKER), 0700, true);
+    @file_put_contents($target.'/'.KASMIN_CONFIGURED_MARKER, 'Kasmin was set up in this folder on '.gmdate('Y-m-d H:i').' UTC. While this file exists, public/setup.php opens nothing.'."\n");
 
     return $token;
 }
@@ -1738,6 +1744,11 @@ function ks_release_requirements(array $release, ?callable $get = null): ?array
             }
         }
         $data = json_decode($text, true);
+        // Review of N2: the signature names only the file (requirements.json) – the version in it must be the one of the release,
+        // so that the file of another release is not taken for this one.
+        if (is_array($data) && isset($data['version']) && (! is_scalar($data['version']) || (string) $data['version'] !== ltrim($release['tag'], 'v'))) {
+            return null;
+        }
 
         return is_array($data) ? ks_normal_requirements($data) : null;
     } catch (Throwable) {
@@ -1966,6 +1977,21 @@ function ks_job_check(string $root): array
 }
 
 /**
+ * Drops the working folder of a job of the set-up script – only that of a download (ks_job_new(): a folder
+ * KASMIN_WORK_PREFIX… of its own). A check of files already there (ks_job_check(), the ZIP way) works in the folder of Kasmin
+ * itself, which is never deleted (review of N2: going back to step 2 or choosing again deleted the whole unpacked package).
+ *
+ * @param  array<string, mixed>  $job
+ */
+function ks_job_drop(array $job): void
+{
+    $work = (string) ($job['work'] ?? '');
+    if (is_array($job['source'] ?? null) && str_starts_with(basename($work), KASMIN_WORK_PREFIX)) {
+        ks_remove_tree($work);
+    }
+}
+
+/**
  * One piece of work of the job (see ks_job_new()). $range and $get replace the downloads in tests and in the self-update (which
  * downloads with the HTTP client of Laravel); $verify replaces the check of checksum and signature (the self-update checks with
  * the keys of its configuration and records a failure in the audit log).
@@ -2055,15 +2081,24 @@ function ks_job_step(array $job, ?callable $range = null, ?callable $get = null,
         case 'check':
             $list = $work.'/'.KASMIN_MANIFEST;
             $lines = is_file($list) ? (array) file($list, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [];
+            // Review of N2: without the list nothing was checked and every folder passed – now it is a damaged package.
+            if ($lines === []) {
+                throw new RuntimeException('The list of checksums '.KASMIN_MANIFEST.' is missing or empty, so the files cannot be checked. Unpack the whole package of the release again (kasmin-vX.Y.Z.zip). / Die Liste der Prüfsummen '.KASMIN_MANIFEST.' fehlt oder ist leer, daher lassen sich die Dateien nicht prüfen. Entpacken Sie das ganze Paket des Releases erneut (kasmin-vX.Y.Z.zip).');
+            }
             $bad = (array) ($job['bad'] ?? []);
             $index = (int) $job['index'];
             foreach (array_slice($lines, $index, KASMIN_CHECK_BLOCK) as $line) {
                 if (preg_match('/^([0-9a-f]{64}) [ *](.+)$/', (string) $line, $m) !== 1 || str_contains($m[2], '..')) {
+                    $bad[] = substr((string) preg_replace('/^[0-9a-f]{64} [ *]/', '', (string) $line), 0, 200); // no checksum of a file of the package
+
                     continue;
                 }
-                $file = $work.'/'.ltrim($m[2], './');
+                // Review of N2: only the "./" of find in front – ltrim($name, './') also took the dot of .htaccess and .env.example,
+                // so every package failed the check.
+                $name = (string) preg_replace('#^(\./)+#', '', $m[2]);
+                $file = $work.'/'.$name;
                 if (! is_file($file) || ! hash_equals($m[1], (string) hash_file('sha256', $file))) {
-                    $bad[] = ltrim($m[2], './');
+                    $bad[] = $name;
                 }
             }
             $index = min(count($lines), $index + KASMIN_CHECK_BLOCK);
@@ -2187,6 +2222,17 @@ function ks_unpacked_version(string $target): ?string
 }
 
 /**
+ * N2 (A), review: whether the copy public/setup.php in the folder $target must open nothing – Kasmin is set up there (.env, or the
+ * mark ks_write_env() leaves in storage/, which stays when .env goes missing), or it runs in a container.
+ */
+function ks_setup_locked(string $target, ?string $runtime = null): bool
+{
+    $runtime ??= (string) getenv('KASMIN_RUNTIME');
+
+    return is_file($target.'/.env') || is_file($target.'/'.KASMIN_CONFIGURED_MARKER) || $runtime === 'docker';
+}
+
+/**
  * The bytes in a human form for the progress: "12.5 MB".
  */
 function ks_megabytes(int|float|null $bytes): string
@@ -2212,9 +2258,31 @@ function ks_database_tls_options(array $db): array
         throw new RuntimeException("The CA certificate {$ca} cannot be read on this server. Upload it via FTP and enter its full path, or leave the field empty. / Das CA-Zertifikat {$ca} lässt sich auf diesem Server nicht lesen. Laden Sie es per FTP hoch und geben Sie den vollständigen Pfad an, oder lassen Sie das Feld leer.");
     }
     $attr = static fn (string $name): int => (int) constant(defined('Pdo\Mysql::ATTR_'.$name) ? 'Pdo\Mysql::ATTR_'.$name : 'PDO::MYSQL_ATTR_'.$name);
-    $ca = $ca !== '' ? $ca : (string) (openssl_get_cert_locations()['default_cafile'] ?? '');
+    // Review of N2: PDO asks for TLS only when a CA (or key, certificate, cipher) is given – "verify the certificate" alone
+    // connected unencrypted. So there is always a CA file: the one entered, else the one of the system.
+    $ca = $ca !== '' ? $ca : ks_default_ca();
+    if ($ca === '') {
+        throw new RuntimeException('This server has no list of certificate authorities, so the certificate of the database server cannot be checked. Enter the path of the CA certificate of your database server (ask your hoster for it, upload it via FTP). / Dieser Server hat keine Liste von Zertifizierungsstellen, daher lässt sich das Zertifikat des Datenbankservers nicht prüfen. Geben Sie den Pfad des CA-Zertifikats Ihres Datenbankservers an (beim Hosting erfragen, per FTP hochladen).');
+    }
 
-    return array_filter([$attr('SSL_CA') => $ca, $attr('SSL_VERIFY_SERVER_CERT') => true], static fn ($v): bool => $v !== '');
+    return [$attr('SSL_CA') => $ca, $attr('SSL_VERIFY_SERVER_CERT') => true];
+}
+
+/**
+ * The CA file of the system for TLS (review of N2): openssl.cafile of php.ini, SSL_CERT_FILE, or the file OpenSSL was built with
+ * (e.g. /etc/ssl/certs/ca-certificates.crt) – the first one that can be read; "" when there is none. config/database.php looks
+ * for it the same way.
+ */
+function ks_default_ca(): string
+{
+    $locations = function_exists('openssl_get_cert_locations') ? openssl_get_cert_locations() : [];
+    foreach ([ini_get('openssl.cafile'), getenv('SSL_CERT_FILE'), $locations['default_cert_file'] ?? null] as $file) {
+        if (is_string($file) && $file !== '' && is_file($file) && is_readable($file)) {
+            return $file;
+        }
+    }
+
+    return '';
 }
 
 /**
@@ -2412,10 +2480,16 @@ $tt = static fn (string $key, array $replace = []): string => htmlspecialchars(k
 $paragraphs = static fn (string $text): string => '<p>'.implode('</p><p>', array_map($h, explode("\n\n", $text))).'</p>';
 $docs = KASMIN_DOCS.'getting-started/web-hosting/';
 
-// N2 (A): once Kasmin is configured (.env written) the copy in the package opens nothing any more – an installed Kasmin keeps
-// public/setup.php (updates bring it back), so it must never set anything up again. In a container it never runs.
-if ($packaged && (is_file($target.'/.env') || getenv('KASMIN_RUNTIME') === 'docker')) {
+// N2 (A): once Kasmin is configured (.env written, or the mark of ks_write_env() in storage/) the copy in the package opens nothing
+// any more – an installed Kasmin keeps public/setup.php (updates bring it back), so it must never set anything up again. In a
+// container it never runs.
+if (ks_setup_locked($target)) { // review of N2: also the script uploaded on its own, should it not have deleted itself
     http_response_code(403);
+    if (str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')) { // a piece of step 3 sent again
+        header('Content-Type: application/json');
+        echo json_encode(['phase' => 'error', 'percent' => 0, 'text' => '', 'nonce' => '', 'error' => ks_t('locked.text', $lang)]);
+        exit;
+    }
     echo '<!DOCTYPE html><html lang="'.$lang.'"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kasmin Setup</title></head>'
         .'<body style="font-family:system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem"><h1>Kasmin Setup</h1><p data-setup-locked>'.$tt('locked.text').'</p><p><a href="/install">/install</a> · <a href="'.$h($docs).'">'.$tt('common.docs').'</a></p></body></html>';
     exit;
@@ -2542,7 +2616,7 @@ if ($post && $error === null && $step === 2 && ($_POST['action'] ?? '') === 'nex
             ks_mark_database_checked($_SESSION, max($window, $unlocked ? KASMIN_UNLOCK_TTL : 0));
             // A new database starts the version step again: a download of before is dropped.
             if (is_array($state['job'] ?? null)) {
-                ks_remove_tree((string) $state['job']['work']);
+                ks_job_drop($state['job']);
             }
             $state = ['owner' => $_SESSION['kasmin_owner'], 'db' => $db, 'address' => $address, 'server' => $server];
             ks_state_write($dir, $state);
@@ -2624,8 +2698,8 @@ if ($post && $error === null && $step === 3 && ($_POST['action'] ?? '') === 'nex
             $job = ks_job_new($target.'/'.KASMIN_WORK_PREFIX.bin2hex(random_bytes(8)), ['zip' => $release['zip'], 'sha' => $release['sha'], 'sig' => $release['sig'],
                 'name' => ks_package_name($release['tag']), 'allow_unsigned' => $allowUnsigned]) + ['target' => $target, 'keep' => [basename($scriptFile)], 'version' => $release['name']];
         }
-        if (is_array($state['job'] ?? null) && ($state['job']['phase'] ?? '') !== 'check') {
-            ks_remove_tree((string) $state['job']['work']);
+        if (is_array($state['job'] ?? null)) {
+            ks_job_drop($state['job']);
         }
         $state['job'] = $job;
         $state['app_url'] = $appUrl;
@@ -2638,9 +2712,7 @@ if ($post && $error === null && $step === 3 && ($_POST['action'] ?? '') === 'nex
 }
 // Back from the version: the download of before is dropped (a new choice starts it again).
 if ($post && $error === null && $step === 3 && ($_POST['action'] ?? '') === 'cancel' && $owned && is_array($state['job'] ?? null)) {
-    if (($state['job']['phase'] ?? '') !== 'check') {
-        ks_remove_tree((string) $state['job']['work']);
-    }
+    ks_job_drop($state['job']);
     unset($state['job']);
     ks_state_write($dir, $state);
     header('Location: ?step=3', true, 303);
@@ -2673,9 +2745,7 @@ $runStep = static function () use (&$state, $dir, $target, $scriptFile, $package
                 $job = ks_job_step($job);
             } catch (Throwable $e) {
                 // A damaged download starts again; the message says why.
-                if ($job['phase'] !== 'check') {
-                    ks_remove_tree((string) $job['work']);
-                }
+                ks_job_drop($job);
                 unset($state['job']);
                 ks_state_write($dir, $state);
 

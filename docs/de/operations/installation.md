@@ -77,9 +77,16 @@ eine **andere Version** gewählt, lädt das Skript deren `requirements.json` (si
 Server und **Port nebeneinander**, Name, Benutzer, Passwort, der Präfix der Tabellen – und die **Verschlüsselung der
 Verbindung**: ein Auswahlfeld *keine* / *verschlüsselte Verbindung (TLS)*. Erst bei TLS erscheint das optionale Feld für ein
 **CA-Zertifikat** (der vollständige Pfad einer Datei auf dem Server). Mit TLS wird das Zertifikat des Datenbankservers immer
-geprüft – mit der CA-Datei oder sonst mit den Zertifikaten des Systems –, und das Skript fragt den Server, ob die Sitzung
-wirklich verschlüsselt ist (`Ssl_cipher`); ein Server ohne TLS wird abgewiesen statt unverschlüsselt verwendet. `.env` bekommt
-`DB_SSL=tls` (und `MYSQL_ATTR_SSL_CA`), was `config/database.php` liest.
+geprüft – mit der CA-Datei oder sonst mit der CA-Datei des Systems (`openssl.cafile` der `php.ini`, `SSL_CERT_FILE` oder die
+Datei, mit der OpenSSL gebaut wurde, z. B. `/etc/ssl/certs/ca-certificates.crt`) –, und das Skript fragt den Server, ob die
+Sitzung wirklich verschlüsselt ist (`Ssl_cipher`); ein Server ohne TLS wird abgewiesen statt unverschlüsselt verwendet. `.env`
+bekommt `DB_SSL=tls` (und `MYSQL_ATTR_SSL_CA`), was `config/database.php` liest.
+
+PHP (PDO) verlangt TLS nur, wenn es eine CA-Datei bekommt – „Zertifikat prüfen“ allein verbindet unverschlüsselt. Deshalb gibt es
+immer eine: Hat der Server keine eigene CA-Datei (selten), fragt das Skript nach dem Pfad des CA-Zertifikats Ihres
+Datenbankservers, und Kasmin nimmt mit `DB_SSL=tls` ohne gefundene CA-Datei `storage/app/private/database-ca.pem` – eine
+Verbindung, die scheitert, bis diese Datei da ist, nie eine unverschlüsselte (Prüfung von N2; vorher wies die Einrichtung jede
+TLS-Datenbank ohne CA-Datei im Feld ab, und Kasmin lief unverschlüsselt).
 
 **Prüfen und weiter** meldet sich an der Datenbank an und prüft die **Speicher-Engine InnoDB** und die **Version** – mit
 derselben Funktion, die Kasmin verwendet (`ks_check_database_server()` und `ks_database_version()` in
@@ -122,9 +129,14 @@ einen Fortschrittsbalken und bietet an, ein begonnenes, nicht beendetes Update f
 Wer das entpackte Paket hochlädt (oder es im Dateimanager des Hostings entpackt), öffnet `https://<domain>/setup.php`: Das
 Paket enthält das Skript als `public/setup.php`. Es **findet Kasmin im Ordner**, zeigt die Version und **prüft** statt
 herunterzuladen **jede Datei gegen die Liste der Prüfsummen des Pakets** (`installer/files.sha256`, 500 Dateien je Anfrage): Ein
-unvollständiger Upload fällt auf und wird genannt. Danach derselbe Schritt 2 (Datenbank) und die Übergabe an `/install`. Sobald
-`.env` existiert – nach der Einrichtung, in einem installierten Kasmin, in einem Container –, öffnet `setup.php` nichts mehr
-(Status 403), auch nachdem ein Update die Datei zurückbringt.
+unvollständiger Upload fällt auf und wird genannt; ohne diese Liste (ein unvollständiges Paket oder keines eines Releases) wird
+nichts übernommen. Die Liste prüft nur gegen einen unvollständigen oder beschädigten Upload – wer die Dateien per FTP ändern
+kann, kann auch die Liste ändern. Danach derselbe Schritt 2 (Datenbank) und die Übergabe an `/install`. Sobald Kasmin
+eingerichtet ist – die Einrichtung schrieb `.env` und die Markierung `storage/app/private/kasmin-configured.txt`, in einem
+installierten Kasmin, in einem Container –, öffnet `setup.php` nichts mehr (Status 403), auch nachdem ein Update die Datei
+zurückbringt und auch, wenn `.env` später fehlt (etwa nach einem Umzug des Webspace per FTP ohne versteckte Dateien: ohne die
+Markierung begännen mit der neuen Änderungszeit wieder die 60 Minuten ohne Zugangscode). Um den Ordner ganz von vorn
+einzurichten, löschen Sie `.env` und die Markierung per FTP.
 
 ### Schritte 4–7 in /install
 
@@ -333,8 +345,8 @@ Passwort verschlüsselt mit dem Schlüssel der Installation.
 | Feld | Beispiel | Hinweis |
 |---|---|---|
 | Server (Host) | `smtp.example.org` | ein Hostname, ohne `https://` und ohne Port |
-| Verschlüsselung | *TLS (SSL), meist Port 465* oder *STARTTLS, meist Port 587* | Kasmin sendet **nur verschlüsselt** und prüft das Zertifikat; eine unverschlüsselte Wahl gibt es nicht |
-| Port | `465` | leer: 465 bei TLS, 587 bei STARTTLS |
+| Verschlüsselung | *TLS (SSL), meist Port 465*, *STARTTLS, meist Port 25 oder 587* oder *keine Verschlüsselung* | mit Verschlüsselung wird das Zertifikat geprüft, ohne Rückfall auf unverschlüsselt; *keine Verschlüsselung* nur für einen Mailserver des Hostings auf diesem Rechner oder in seinem internen Netz (sonst eine gelbe Warnung) |
+| Port | `25` | anfangs 25; leer: 465 bei TLS, 25 bei STARTTLS und ohne Verschlüsselung |
 | Benutzername | `lager@example.org` | oft die Mailadresse; leer, wenn der Server keine Anmeldung braucht |
 | Passwort | | wird verschlüsselt gespeichert; nach einem Fehler erneut eingeben (das Formular behält es nie) |
 | Absenderadresse | `lager@example.org` | viele Server senden nur mit der Adresse des Postfachs |

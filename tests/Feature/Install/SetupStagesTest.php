@@ -6,6 +6,7 @@ use App\Support\Install\Requirements;
 use App\Support\System\DatabaseServer;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Pdo\Mysql;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -226,7 +227,7 @@ class SetupStagesTest extends TestCase
         $stub = (string) file_get_contents(base_path('public/setup.php'));
         $this->assertStringContainsString("define('KASMIN_SETUP_TARGET', dirname(__DIR__));", $stub);
         $web = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
-        $this->assertStringContainsString("if (\$packaged && (is_file(\$target.'/.env') || getenv('KASMIN_RUNTIME') === 'docker')) {", $web);
+        $this->assertStringContainsString('if (ks_setup_locked($target)) {', $web);
     }
 
     public function test_the_copy_in_the_package_opens_nothing_once_kasmin_is_configured(): void
@@ -265,5 +266,112 @@ class SetupStagesTest extends TestCase
         // A semicolon in the CA path could add a key to the DSN: refused like in host and name.
         $this->expectExceptionMessage('semicolon');
         \ks_database_connect(['host' => 'localhost', 'port' => '3306', 'name' => 'k', 'user' => 'k', 'password' => 'p', 'tls' => 'tls', 'ca' => '/a;host=evil']);
+    }
+
+    /**
+     * Review of N2: the ZIP way checks the files in the folder of Kasmin itself – going back to step 2 and checking the database
+     * again (or choosing again after the check) deleted that "working folder": the whole unpacked package. Only the folder of a
+     * download is dropped now.
+     */
+    public function test_review_n2_dropping_a_job_never_deletes_the_folder_of_kasmin(): void
+    {
+        $root = $this->dir.'/kasmin';
+        File::ensureDirectoryExists($root.'/vendor');
+        File::put($root.'/artisan', '');
+        foreach (['check', 'checked'] as $phase) {
+            \ks_job_drop(['phase' => $phase] + \ks_job_check($root));
+            $this->assertFileExists($root.'/artisan', 'the files of Kasmin stay after a job of the phase '.$phase);
+        }
+        $work = $root.'/'.\KASMIN_WORK_PREFIX.'0123456789abcdef';
+        $download = \ks_job_new($work, ['zip' => 'https://example.org/k.zip', 'sha' => null, 'sig' => null, 'name' => null, 'allow_unsigned' => false]);
+        File::ensureDirectoryExists($work.'/unpack');
+        \ks_job_drop($download);
+        $this->assertDirectoryDoesNotExist($work, 'the folder of a download goes');
+        \ks_job_drop(['work' => $root] + $download);
+        $this->assertFileExists($root.'/artisan', 'never a folder that is not a working folder of the script');
+        // The page drops jobs only this way.
+        $this->assertStringNotContainsString("ks_remove_tree((string) \$state['job']['work'])", (string) file_get_contents(base_path('installer/kasmin-setup.php')));
+    }
+
+    /** Review of N2: without the list of checksums every folder passed the check of the ZIP way. */
+    public function test_review_n2_the_files_of_the_zip_way_are_not_taken_without_their_list_of_checksums(): void
+    {
+        File::ensureDirectoryExists($this->dir.'/app');
+        File::put($this->dir.'/app/a.php', 'a');
+        try {
+            \ks_job_step(\ks_job_check($this->dir));
+            $this->fail('a folder without installer/files.sha256 passed');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('files.sha256 is missing', $e->getMessage());
+        }
+        File::ensureDirectoryExists($this->dir.'/installer');
+        File::put($this->dir.'/.htaccess', 'h');
+        File::put($this->dir.'/'.\KASMIN_MANIFEST, hash('sha256', 'a')."  ./app/a.php\n".hash('sha256', 'h')."  ./.htaccess\n".hash('sha256', 'x')."  ./../outside.php\n");
+        $job = \ks_job_step(\ks_job_check($this->dir));
+        $this->assertSame('checked', $job['phase']);
+        // A file with a dot at the start (.htaccess, .env.example – in every package) is found (the check took the dot away).
+        $this->assertSame(['./../outside.php'], $job['bad'], 'only the line that leaves the folder counts as damaged');
+    }
+
+    /**
+     * Review of N2: PDO asks for TLS only with a CA file – "check the certificate" alone connected unencrypted (measured against
+     * MariaDB 11.8: Ssl_cipher empty), so the set-up refused every TLS database without a CA file, and Kasmin (config/database.php,
+     * the key default_cafile does not exist) ran unencrypted with DB_SSL=tls.
+     */
+    public function test_review_n2_an_encrypted_connection_always_has_a_ca_file(): void
+    {
+        $ca = Mysql::ATTR_SSL_CA;
+        $options = \ks_database_tls_options(['tls' => 'tls', 'ca' => '']);
+        $this->assertArrayHasKey($ca, $options, 'the CA file of the system');
+        $this->assertSame(\ks_default_ca(), $options[$ca]);
+        $this->assertFileIsReadable($options[$ca]);
+
+        $set = function (?string $value): void {
+            foreach (['DB_SSL' => $value, 'MYSQL_ATTR_SSL_CA' => null] as $name => $v) {
+                putenv($v === null ? $name : $name.'='.$v);
+                if ($v === null) {
+                    unset($_ENV[$name], $_SERVER[$name]);
+                } else {
+                    $_ENV[$name] = $_SERVER[$name] = $v;
+                }
+            }
+        };
+        $set('tls');
+        try {
+            /** @var array{connections: array{mariadb: array{options: array<int, mixed>}}} $config */
+            $config = require base_path('config/database.php');
+        } finally {
+            $set(null);
+        }
+        $this->assertSame(\ks_default_ca(), $config['connections']['mariadb']['options'][$ca] ?? null, 'Kasmin finds the same file');
+        $verify = constant(Mysql::class.'::ATTR_SSL_VERIFY_SERVER_CERT');
+        $this->assertIsInt($verify);
+        $this->assertTrue($config['connections']['mariadb']['options'][$verify] ?? false);
+    }
+
+    /**
+     * Review of N2: public/setup.php was locked only by .env – a web space moved by FTP without hidden files (no .env, and a new
+     * modification time: the 60 minutes without access code again) opened the set-up of an installed Kasmin. ks_write_env() now
+     * leaves a mark in storage/.
+     */
+    public function test_review_n2_the_set_up_stays_locked_when_env_goes_missing(): void
+    {
+        $this->assertFalse(\ks_setup_locked($this->dir, ''));
+        $this->assertTrue(\ks_setup_locked($this->dir, 'docker'));
+        copy(base_path('.env.example'), $this->dir.'/.env.example');
+        \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'k', 'user' => 'k', 'password' => 'p'], 'https://camp.example.org');
+        $this->assertTrue(\ks_setup_locked($this->dir, ''));
+        unlink($this->dir.'/.env');
+        $this->assertFileExists($this->dir.'/'.\KASMIN_CONFIGURED_MARKER);
+        $this->assertTrue(\ks_setup_locked($this->dir, ''), 'locked without .env as well');
+    }
+
+    /** Review of N2: the signature names only the file requirements.json – the one of another release is not taken. */
+    public function test_review_n2_the_requirements_of_a_release_must_name_its_version(): void
+    {
+        $release = ['tag' => 'v1.2.0', 'req' => \KASMIN_DOWNLOAD_PREFIX.'v1.2.0/requirements.json', 'reqsig' => null];
+        $json = fn (string $version) => fn (string $url): string => (string) json_encode(['version' => $version, 'php' => '8.4', 'extensions' => ['intl'], 'database' => ['mariadb' => '11.4']]);
+        $this->assertSame('8.4', \ks_release_requirements($release, $json('1.2.0'))['php'] ?? null);
+        $this->assertNull(\ks_release_requirements($release, $json('1.1.0')), 'the file of another release');
     }
 }

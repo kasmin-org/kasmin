@@ -72,9 +72,16 @@ of its own version before it has downloaded anything. When a **different version
 Server and **port next to each other**, name, user, password, the prefix of the tables – and the **encryption of the
 connection**: a dropdown *none* / *encrypted connection (TLS)*. Only with TLS the optional field for a **CA certificate**
 appears (the full path of a file on the server). With TLS the certificate of the database server is always checked – with the
-CA file, or else with the certificates of the system – and the script asks the server whether the session is really encrypted
+CA file, or else with the CA file of the system (`openssl.cafile` of `php.ini`, `SSL_CERT_FILE`, or the file OpenSSL was built
+with, e.g. `/etc/ssl/certs/ca-certificates.crt`) – and the script asks the server whether the session is really encrypted
 (`Ssl_cipher`); a server without TLS is refused instead of being used unencrypted. `.env` gets `DB_SSL=tls` (and
 `MYSQL_ATTR_SSL_CA`), which `config/database.php` reads.
+
+PHP (PDO) only asks for TLS when it is given a CA file – "check the certificate" alone connects unencrypted. So there is always
+one: should the server have no CA file of its own (rare), the script asks for the path of the CA certificate of your database
+server, and Kasmin with `DB_SSL=tls` and no CA file found uses `storage/app/private/database-ca.pem` – a connection that fails
+until that file is there, never an unencrypted one (review of N2; before, the set-up refused every TLS database without a CA
+file in the field, and Kasmin ran unencrypted).
 
 **Check and continue** logs in to the database and checks the **storage engine InnoDB** and the **version** – the same function
 Kasmin uses (`ks_check_database_server()` and `ks_database_version()` in `installer/kasmin-setup.php`, loaded by
@@ -115,9 +122,14 @@ and offers to go on with an update that was started and not finished.
 Whoever uploads the unpacked package (or unpacks it in the file manager of the hoster) opens
 `https://<domain>/setup.php`: the package contains the script as `public/setup.php`. It **finds Kasmin in the folder**, shows
 its version and – instead of downloading – **checks every file against the list of checksums of the package**
-(`installer/files.sha256`, 500 files per request): an incomplete upload is noticed and named. Then the same step 2 (database)
-and the hand-over to `/install`. Once `.env` exists – after the set-up, in an installed Kasmin, in a container – `setup.php`
-opens nothing any more (status 403), also after updates bring the file back.
+(`installer/files.sha256`, 500 files per request): an incomplete upload is noticed and named; without that list (a package
+that is not complete, or not one of a release) nothing is taken. The list is only a check against an incomplete or damaged
+upload – whoever can change the files via FTP can change the list as well. Then the same step 2 (database) and the hand-over to
+`/install`. Once Kasmin is set up – the set-up wrote `.env` and the mark `storage/app/private/kasmin-configured.txt`, in an
+installed Kasmin, in a container – `setup.php` opens nothing any more (status 403), also after updates bring the file back and
+also when `.env` goes missing later (e.g. a move of the web space by FTP without hidden files: without the mark, the 60 minutes
+without access code would start again with the new modification time). To set up the folder again from the start, delete
+`.env` and the mark via FTP.
 
 ### Steps 4–7 in /install
 
@@ -322,8 +334,8 @@ the installation.
 | Field | Example | Note |
 |---|---|---|
 | Server (host) | `smtp.example.org` | a host name, without `https://` and without a port |
-| Encryption | *TLS (SSL), usually port 465* or *STARTTLS, usually port 587* | Kasmin sends **only encrypted** and checks the certificate; there is no unencrypted choice |
-| Port | `465` | empty: 465 for TLS, 587 for STARTTLS |
+| Encryption | *TLS (SSL), usually port 465*, *STARTTLS, usually port 25 or 587* or *no encryption* | with encryption the certificate is checked and there is no fallback to unencrypted; *no encryption* only for a mail server of the hoster on this machine or in its internal network (a yellow warning otherwise) |
+| Port | `25` | 25 to begin with; empty: 465 for TLS, 25 for STARTTLS and without encryption |
 | User name | `camp@example.org` | often the mail address; empty if the server needs no login |
 | Password | | stored encrypted; after an error enter it again (it is never kept in the form) |
 | Sender address | `camp@example.org` | many servers send only from the address of the mailbox |

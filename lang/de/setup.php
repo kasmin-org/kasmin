@@ -94,6 +94,6 @@ return [
         'fallback' => 'Öffnet sich /install nicht: Das Einmal-Token steht als KASMIN_INSTALL_TOKEN in der Datei .env dieses Ordners (per FTP lesbar); /install fragt danach.',
     ],
     'locked' => [
-        'text' => 'Kasmin ist in diesem Ordner schon eingerichtet (die Datei .env gibt es). Das Setup-Skript ändert daran nichts mehr. Weiter geht es im Installationsassistenten /install – oder, wenn Kasmin installiert ist, auf der Startseite.',
+        'text' => 'Kasmin ist in diesem Ordner schon eingerichtet (die Datei .env oder storage/app/private/kasmin-configured.txt gibt es). Das Setup-Skript ändert daran nichts mehr. Weiter geht es im Installationsassistenten /install – oder, wenn Kasmin installiert ist, auf der Startseite. Um ganz von vorn einzurichten, löschen Sie beide Dateien per FTP.',
     ],
 ];

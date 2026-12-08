@@ -529,7 +529,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with: { php-version: "8.5", extensions: "intl, zip, gd, bcmath, pdo_sqlite", coverage: none }
+        with: { php-version: "8.5", extensions: "intl, zip, gd, bcmath, pdo_mysql", coverage: none }
+      - name: Test database without durability
+        run: php tests/ci/fast-database.php 127.0.0.1 3306 root
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: "24" }
       - name: Install a demo instance
@@ -684,10 +686,10 @@ jobs:
           for _ in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' db)" = healthy ] && break; sleep 1; done
           docker run -d --name kasmin --network kasmin -p 8080:80 \
             -e APP_KEY="base64:$(openssl rand -base64 32)" -e APP_ENV=production \
-            -e DB_CONNECTION=sqlite -e DB_DATABASE=/tmp/kasmin.sqlite \
-            -e SESSION_DRIVER=file -e CACHE_STORE=file -e KASMIN_TLS=off kasmin:ci
-          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8080/up && break; sleep 1; done
-          docker exec -u www-data kasmin sh -c 'touch /tmp/kasmin.sqlite && php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Admin" --admin-email=admin@example.org --template=camp --accept-disclaimer && php artisan kasmin:demo --locale=en --families=5 --staff=3 --force'
+            -e DB_CONNECTION=mariadb -e DB_HOST=db -e DB_DATABASE=kasmin -e DB_USERNAME=kasmin -e DB_PASSWORD=kasmin \
+            -e DB_PREFIX=kasmin_ -e SESSION_DRIVER=file -e CACHE_STORE=file -e KASMIN_TLS=off kasmin:ci
+          for _ in $(seq 1 60); do curl -sf http://127.0.0.1:8080/up && break; sleep 1; done
+          docker exec -u www-data kasmin sh -c 'php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Admin" --admin-email=admin@example.org --template=camp --accept-disclaimer && php artisan kasmin:demo --locale=en --families=5 --staff=3 --force'
       - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - run: npm ci --ignore-scripts --no-audit --no-fund

@@ -51,7 +51,7 @@ run d "${env_[@]}" -v "$W/bad:/certs:ro"; waitlog d "do not belong together"; ha
 stopped d || fail d "runs with a wrong key"; ok "wrong key stops the container"
 
 # 4. Wrong values stop the set-up; TLS off
-run e "${env_[@]}" -e KASMIN_MAIL_ENCRYPTION=none; waitlog e "KASMIN_MAIL_ENCRYPTION: must be"; has e "KASMIN_MAIL_ENCRYPTION: must be ssl or tls"
+run e "${env_[@]}" -e KASMIN_MAIL_ENCRYPTION=plain; waitlog e "KASMIN_MAIL_ENCRYPTION: must be"; has e "KASMIN_MAIL_ENCRYPTION: must be ssl, tls or none"
 run f "${env_[@]}" -e KASMIN_TLS=off; up f; in_ f sh -c "printf 'GET /login HTTP/1.0\r\nHost: camp.test\r\n\r\n' | nc 127.0.0.1 80" > "$W/r"; grep -q " 200 " "$W/r" || fail f "TLS off"; ok "TLS off answers on port 80"
 
 # 5. Let's Encrypt against Pebble

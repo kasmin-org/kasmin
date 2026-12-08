@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Form;
 use App\Models\PublicForm;
 use App\Support\Auth\ProofOfWork;
+use App\Support\Countries;
 use App\Support\Events\PublicForms;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\LocalTime;
@@ -148,7 +149,7 @@ class PublicFormController extends Controller
           + ($confirmAge ? ['age_confirmed' => ['accepted']] : [])
           + ($address !== 'no' ? [
               'street' => [$need, 'required_with:postal_code,city', 'nullable', 'string', 'max:200'], 'postal_code' => [$need, 'required_with:street', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
-              'city' => [$need, 'required_with:street', 'nullable', 'string', 'max:120'], 'country' => ['nullable', 'string', 'size:2', 'alpha'],
+              'city' => [$need, 'required_with:street', 'nullable', 'string', 'max:120'], 'country' => ['nullable', 'string', Countries::rule()],
           ] : [])
           + ($questions !== null ? $this->answers->rules($questions) : []), $form !== null ? ['age_confirmed.accepted' => PublicForms::tooYoungMessage($form)] : []);
         if ($form !== null && $birthDate && PublicForms::tooYoung($form, $data['birth_date'] ?? null)) {
@@ -161,7 +162,7 @@ class PublicFormController extends Controller
             }
         }
         if (isset($data['country'])) {
-            $data['country'] = mb_strtoupper((string) $data['country']);
+            $data['country'] = Countries::normalise($data['country']);
         }
 
         return $data;

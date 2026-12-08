@@ -50,4 +50,5 @@ return [
         'withdraw_early' => 'Withdraw the early login', 'withdraw_early_hint' => 'Until the minimum age, the person can no longer log in and is logged out everywhere.',
         'early_withdrawn' => 'The early login is withdrawn.', 'early_since' => 'May log in before the minimum age (since :date)',
     ],
+    'country_invalid' => '":code" is not a valid country code (ISO 3166-1, two letters, e.g. AT – Austria).',
 ];

@@ -177,6 +177,8 @@ return [
         'trimmed_unreadable' => ':count verschlüsselte Werte konnten mit dem Schlüssel der Installation nicht gelesen werden und blieben unverändert.',
         'utc_times' => 'Zeiten werden ab jetzt in UTC gespeichert: :values gespeicherte Zeiten (:rows Zeilen, :columns Datum-Zeit-Spalten) wurden aus der Zeitzone :zone nach UTC umgerechnet; :altered Spalten wurden von TIMESTAMP auf DATETIME umgestellt. Angezeigt und eingegeben werden Zeiten weiter in :zone; die Zeitzone kann jetzt jederzeit in den Einstellungen geändert werden.',
         'event_memberships_ended_before_other' => 'Mitgliedschaften für die Dauer einer Veranstaltung, die sich mit einer während der Veranstaltung beginnenden Mitgliedschaft überschnitten: :count enden jetzt am Tag vor deren Beginn (Protokoll: membership.ended_before_other).',
+        'countries_normalised' => 'Länder: :count gespeicherte Werte wurden auf den Ländercode in Großbuchstaben gebracht (z. B. „at“ → „AT“).',
+        'countries_invalid' => ':count Personen haben ein Land, das kein gültiger ISO-Ländercode ist. Der Wert bleibt, bis jemand bei der Person das richtige Land wählt: :people',
     ],
     'database_version' => [
         'label' => 'Version des Datenbankservers',

@@ -5,7 +5,9 @@
     <div class="grid gap-2 sm:grid-cols-3">
         <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.postal_code') }}</span><input name="postal_code" value="{{ old('postal_code', $subject->postal_code) }}" maxlength="16" autocomplete="postal-code" class="{{ $input }}"></label>
         <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.city') }}</span><input name="city" value="{{ old('city', $subject->city) }}" maxlength="120" autocomplete="address-level2" class="{{ $input }}"></label>
-        <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.country') }}</span><input name="country" value="{{ old('country', $subject->country) }}" maxlength="2" autocomplete="country" class="{{ $input }}"></label>
+        {{-- N3: only valid ISO codes; a native list, so that it works without JavaScript and typing the code jumps to it. --}}
+        <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.country') }}</span>
+            @include('public.country-select', ['selected' => old('country', $subject->country), 'empty' => '–', 'class' => $input])</label>
     </div>
     <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
 </form>

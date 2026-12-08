@@ -49,8 +49,8 @@
                         <label class="block sm:col-span-2"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.city') }}</span>
                             <input name="city" @required($askAddress === 'required') maxlength="120" value="{{ old('city') }}" autocomplete="address-level2" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
                     </div>
-                    <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.country') }} <span class="font-normal text-kasmin-700">({{ __('public_minors.country_hint') }})</span></span>
-                        <input name="country" maxlength="2" value="{{ old('country') }}" autocomplete="country" class="w-24 rounded-lg border border-kasmin-200 px-3 py-3 uppercase"></label>
+                    <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.country') }} <span class="font-normal text-kasmin-700">({{ __('public_minors.country_pick_hint') }})</span></span>
+                        @include('public.country-select', ['selected' => old('country'), 'empty' => __('public_minors.country_own'), 'class' => 'w-full rounded-lg border border-kasmin-200 px-3 py-3'])</label>
                 </fieldset>
             @endif
             @foreach ($fields as $field)

@@ -50,4 +50,5 @@ return [
         'withdraw_early' => 'Frühe Anmeldung zurücknehmen', 'withdraw_early_hint' => 'Bis zum Mindestalter kann sich die Person nicht mehr anmelden und wird überall abgemeldet.',
         'early_withdrawn' => 'Die frühe Anmeldung ist zurückgenommen.', 'early_since' => 'Darf sich vor dem Mindestalter anmelden (seit :date)',
     ],
+    'country_invalid' => '„:code“ ist kein gültiger Ländercode (ISO 3166-1, zwei Buchstaben, z. B. AT – Österreich).',
 ];

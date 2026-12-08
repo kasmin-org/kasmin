@@ -177,6 +177,8 @@ return [
         'trimmed_unreadable' => ':count encrypted values could not be read with the key of the installation and were left as they are.',
         'utc_times' => 'Times are stored in UTC from now on: :values stored times (:rows rows, :columns date-time columns) were converted from the time zone :zone to UTC; :altered columns changed from TIMESTAMP to DATETIME. Times are still shown and entered in :zone; the time zone can now be changed at any time in the settings.',
         'event_memberships_ended_before_other' => 'Memberships for the duration of an event that overlapped a membership beginning during the event: :count now end on the day before it begins (audit log: membership.ended_before_other).',
+        'countries_normalised' => 'Countries: :count stored values were changed to the country code in capitals (e.g. "at" → "AT").',
+        'countries_invalid' => ':count people have a country that is not a valid ISO country code. The value stays until somebody chooses the right country for the person: :people',
     ],
     'database_version' => [
         'label' => 'Version of the database server',

@@ -7,4 +7,5 @@ return [
     'address' => ['no' => 'Nein', 'optional' => 'Optional', 'required' => 'Pflicht'],
     'optional' => 'optional',
     'country_hint' => 'zwei Buchstaben, z. B. AT – leer für dieses Land',
+    'country_pick_hint' => 'zum Springen das Kürzel tippen, z. B. AT – leer für das eigene Land', 'country_own' => '– eigenes Land –',
 ];

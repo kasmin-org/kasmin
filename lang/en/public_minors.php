@@ -7,4 +7,5 @@ return [
     'address' => ['no' => 'No', 'optional' => 'Optional', 'required' => 'Required'],
     'optional' => 'optional',
     'country_hint' => 'two letters, e.g. AT – empty for this country',
+    'country_pick_hint' => 'type the code to jump to it, e.g. AT – empty for this country', 'country_own' => '– this country –',
 ];

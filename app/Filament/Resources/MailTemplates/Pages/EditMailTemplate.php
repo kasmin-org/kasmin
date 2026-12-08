@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MailTemplates\Pages;
 
 use App\Filament\Resources\MailTemplates\MailTemplateResource;
+use App\Filament\Support\ReturnsToView;
 use App\Models\MailTemplate;
 use App\Models\MailTemplateVersion;
 use App\Support\Mail\PreviewFrame;
@@ -17,6 +18,8 @@ use Illuminate\Support\HtmlString;
 
 class EditMailTemplate extends EditRecord
 {
+    use ReturnsToView;
+
     protected function beforeSave(): void
     {
         /** @var MailTemplate $template */

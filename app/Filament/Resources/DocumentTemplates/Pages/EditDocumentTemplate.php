@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\DocumentTemplates\Pages;
 
 use App\Filament\Resources\DocumentTemplates\DocumentTemplateResource;
+use App\Filament\Support\ReturnsToView;
 use App\Models\DocumentTemplate;
 use App\Support\Documents\Blocks;
 use App\Support\Documents\Data;
@@ -21,6 +22,8 @@ use Filament\Support\Enums\Width;
  */
 class EditDocumentTemplate extends EditRecord
 {
+    use ReturnsToView;
+
     protected static string $resource = DocumentTemplateResource::class;
 
     protected string $view = 'filament.document-templates.edit';

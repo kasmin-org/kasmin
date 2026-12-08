@@ -5,6 +5,7 @@ namespace App\Filament\Resources\EventSeries\Pages;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\EventSeries\EventSeriesResource;
 use App\Filament\Resources\EventSeries\Schemas\EventSeriesForm;
+use App\Filament\Support\ReturnsToView;
 use App\Models\CostCenter;
 use App\Models\EventSeries;
 use App\Models\Person;
@@ -21,6 +22,8 @@ use Illuminate\Support\Facades\DB;
 
 class EditEventSeries extends EditRecord
 {
+    use ReturnsToView;
+
     protected static string $resource = EventSeriesResource::class;
 
     protected function getHeaderActions(): array

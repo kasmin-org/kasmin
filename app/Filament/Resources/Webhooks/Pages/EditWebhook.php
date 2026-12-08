@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Webhooks\Pages;
 
 use App\Filament\Resources\Webhooks\WebhookResource;
+use App\Filament\Support\ReturnsToView;
 use App\Models\Webhook;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -13,6 +14,8 @@ use Illuminate\Support\Str;
 
 class EditWebhook extends EditRecord
 {
+    use ReturnsToView;
+
     protected static string $resource = WebhookResource::class;
 
     protected function getHeaderActions(): array

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Groups\Pages;
 
 use App\Filament\Resources\Groups\GroupResource;
 use App\Filament\Support\PostalActions;
+use App\Filament\Support\ReturnsToView;
 use App\Models\Group;
 use App\Support\People\GroupDeletion;
 use App\Support\People\GroupMembers;
@@ -14,6 +15,8 @@ use Illuminate\Support\Str;
 
 class EditGroup extends EditRecord
 {
+    use ReturnsToView;
+
     protected static string $resource = GroupResource::class;
 
     protected function afterSave(): void

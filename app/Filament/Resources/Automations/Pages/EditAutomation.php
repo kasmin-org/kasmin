@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Automations\Pages;
 
 use App\Filament\Resources\Automations\AutomationResource;
+use App\Filament\Support\ReturnsToView;
 use App\Models\Automation;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Engine;
@@ -13,6 +14,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditAutomation extends EditRecord
 {
+    use ReturnsToView;
+
     protected static string $resource = AutomationResource::class;
 
     protected function getHeaderActions(): array

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MailAccounts\Pages;
 
 use App\Filament\Resources\MailAccounts\MailAccountResource;
+use App\Filament\Support\ReturnsToView;
 use App\Models\MailAccount;
 use App\Support\Mail\Sender;
 use Filament\Actions\Action;
@@ -13,6 +14,7 @@ use Throwable;
 
 class EditMailAccount extends EditRecord
 {
+    use ReturnsToView;
     use SavesSender;
 
     protected static string $resource = MailAccountResource::class;

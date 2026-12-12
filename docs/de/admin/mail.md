@@ -188,7 +188,10 @@ gewählte Farbe bleibt. Beispiele: #0055aa (Dunkelblau) 7,3:1, #2a9df4 (Hellblau
 3. **Empfängerkreis:** Gruppen und eine Veranstaltung werden **zusammengezählt (ODER)** – alle aus einer der Gruppen plus die
    Teilnehmenden der Veranstaltung. Der **Status** (nur die Status, die bei der gewählten Veranstaltung vorkommen, mit Anzahl)
    filtert nur die Teilnehmenden, nie die Gruppen. Ist beides gewählt, lässt sich **Gruppen und Veranstaltung** auf **UND**
-   stellen: nur Teilnehmende (mit dem Status), die auch in einer der Gruppen sind.
+   stellen: nur Teilnehmende (mit dem Status), die auch in einer der Gruppen sind. **Einzelne Personen** kommen zusätzlich
+   dazu, gewählt mit der [Personenauswahl](groups.md#personen-in-formularen-auswählen); eine Gruppe oder Veranstaltung, die
+   Sie dort anklicken, übernimmt die Personen, die jetzt dabei sind (feste Liste), die Felder *Gruppen*, *Veranstaltung* und
+   *Status* ermitteln die Empfänger:innen dagegen erst beim Senden.
 4. **Senden an** Erziehungsberechtigte / die Person selbst / beide. Wer keine E-Mail-Adresse hat oder Briefe **per Post**
    bekommt, bekommt stattdessen einen Brief; bei *Beide* bekommt ein Kind ohne E-Mail-Adresse nichts Eigenes – seine
    Erziehungsberechtigten bekommen die Aussendung.

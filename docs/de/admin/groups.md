@@ -191,3 +191,26 @@ Gruppen von Hand können eine **Warteliste** und eine Zahl an Plätzen haben, z.
 die Personen auf die Liste; die Reihung funktioniert wie bei Veranstaltungen (siehe [Veranstaltungen](events.md)). Die
 Automatisierung *Freie Plätze in Gruppen anbieten* (standardmäßig aus) oder das Team bietet einen Platz bis zu einer Frist an;
 Erziehungsberechtigte nehmen im Portal an oder lehnen ab. Eine Person kann auf mehreren Wartelisten stehen.
+
+## Personen in Formularen auswählen
+
+Wo ein Formular nach einer Person fragt (zahlende Person einer Rechnung, Vorschuss, Auslage, Teilnahme, Mitglied einer
+Gruppe, erziehungsberechtigte Person, Organisation einer Veranstaltung, einzelne Empfänger:innen einer Aussendung …), öffnet
+sich dasselbe Feld **Personenauswahl**:
+
+- **Ohne Eingabe** erscheint die Liste sofort: die **Gruppen von Hand** als Überschriften, darunter ihre Personen
+  alphabetisch, am Ende **Ohne Gruppe**. Eine Person in zwei Gruppen steht in beiden; gewählt ist sie überall angehakt. Große
+  Gruppen zeigen zuerst 20 Personen, dann *weitere N anzeigen …*.
+- **Beim Tippen** kommt eine flache Trefferliste: jede Person einmal, dahinter grau ihre Gruppen („Vorstand,
+  Betreuer:innen“), die Fundstelle im Namen unterstrichen. Mehrere Wörter grenzen ein („ann mai“ findet Anna Maier); auch die
+  E-Mail-Adresse wird durchsucht.
+- **Bei Mehrfachauswahl** (z. B. einzelne Empfänger:innen einer Aussendung): Ein Klick auf eine Gruppen-Überschrift übernimmt
+  alle ihre Personen, jede danach einzeln entfernbar. Ganz oben stehen die **Veranstaltungen** (laufende, kommende und die der
+  letzten 12 Monate; ältere über die Suche) mit der Zahl der Teilnehmenden: Ein Klick übernimmt alle Teilnehmenden, der Pfeil
+  zeigt sie nach **Status** (angemeldet, Warteliste …) und nach den **Gruppen der Veranstaltung** (Zimmer, Dienste,
+  Kleingruppen). Das ist eine feste Liste zum Zeitpunkt des Klicks.
+- Tastatur: Pfeil nach unten öffnet die Liste und bewegt sich darin, Enter wählt, Escape schließt. Screenreader sagen an, was
+  hinzugefügt oder entfernt wurde.
+
+Das Feld zeigt nur Personen, die Ihre Rolle sehen darf; Gruppen und Veranstaltungen ohne solche Personen erscheinen nicht,
+und die Zahlen zählen nur diese Personen. [Technische Details →](../operations/person-picker.md)

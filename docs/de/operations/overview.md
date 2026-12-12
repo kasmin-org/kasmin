@@ -12,6 +12,7 @@ alle, die Kasmin betreiben oder wissen wollen, warum es so funktioniert: Hinterg
 | [Cronjob](cron.md) | die fertigen Befehle, was der Cronjob tut, das Zeitbudget eines Aufrufs, Webadresse oder Kommandozeile, typische Fehler |
 | [Kontaktdaten und Land](contact-details.md) | eine E-Mail-Adresse und eine Mobilnummer je Person, die Regeln, Zusammenführen, das Update älterer Daten, ISO-Länder |
 | [Einstellungen und Schalter](settings-switches.md) | die Regel der Einstellungsseiten (Schalter sofort, mit Folgen oder Wert, Formulare mit Speichern), Rückgängig, Rechte, ausgeschaltete Teile |
+| [Personenauswahl](person-picker.md) | das eine Feld zur Auswahl von Personen: was es zeigt, Rechte, Gruppen und Veranstaltungen auf einmal, die Suche, Leistung bei vielen Personen |
 | [Aussendungen](mailings.md) | ODER und UND von Gruppen und Veranstaltung, die Versandwege E-Mail und Post, wer ausgeschlossen ist und warum, Geschwister in einer Mail, die Schnellauswahl von *Senden ab* |
 
 Weitere Seiten folgen nach und nach (Datenbank, Sicherung, Update, Signaturen, Docker).

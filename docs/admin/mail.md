@@ -185,7 +185,9 @@ by the organisation stays. Examples: #0055aa (dark blue) 7.3:1, #2a9df4 (light b
 3. **Recipients:** groups and an event are **added up (OR)** – everybody in one of the groups plus the participants of the
    event. The **status** (only the statuses that occur at the chosen event, with their number) filters only the
    participants, never the groups. With both chosen, **Groups and event** can be switched to **AND**: only participants
-   (with the status) who are also in one of the groups.
+   (with the status) who are also in one of the groups. **Single people** come in addition, chosen with the
+   [people field](groups.md#choosing-people-in-forms); a group or event clicked there takes the people who are in it now (a
+   fixed list), while the fields *Groups*, *Event* and *Status* work out the recipients only when the mailing is sent.
 4. **Send to** legal guardians / the person / both. Who has no e-mail address or gets letters **by post** gets a letter
    instead; with *Both* a child without e-mail address gets nothing of its own – its legal guardians get the mailing.
 5. **Siblings in one mail** appears only when a family has two or more children among the recipients ("concerns 4

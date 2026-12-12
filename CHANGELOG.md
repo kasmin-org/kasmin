@@ -10,6 +10,38 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 - **Laravel 13.46.0** (and the dependencies it pulls): fixes an open-redirect bypass in `RedirectResponse::enforceSameOrigin()` (GHSA-fm9p-5jp3-v552, medium). Kasmin does not call the function itself.
 
+<!-- package 22 -->
+
+One field for choosing people (package 22).
+
+### Added (package 22)
+
+- **Choose people:** every field of the administration that asks for people (single invoice, advance, expense claim, flat
+  rate, overpayment, journal, participants, members and waitlist of a group, legal guardians and children, organiser, single
+  recipients of a mailing) is now the same field. Opened without typing it lists the **groups by hand** as headings with
+  their people in alphabetical order (a person in several groups appears in each, "No group" at the end, 20 per group, then
+  "show N more …"); typing gives a flat list with every person once, its groups in grey and the **found part underlined**
+  (first name, last name, e-mail address; several words narrow the search).
+- **Several people at once:** where several people are chosen, a click on a group heading takes all its people, each
+  removable afterwards. **Events** are on top (running, coming, last 12 months; older ones by the search) with the number of
+  participants; a click takes them all, the arrow shows them by status and by the groups of the event – a fixed list at the
+  moment of the click.
+- **Mailings:** new field *Single people* in the recipients, in addition to groups and event; its hint explains that the
+  fields *Groups*, *Event* and *Status* still work out the recipients only when the mailing is sent.
+- Documentation: [Groups → Choosing people in forms](docs/admin/groups.md#choosing-people-in-forms), the new page
+  [Choosing people](docs/operations/person-picker.md) under *Operations & technology*, and the mailing form in
+  [Mail](docs/admin/mail.md#mailings).
+
+### Changed (package 22)
+
+- The field shows only people the role may see: everybody with *People: view* or full access to the area of the field
+  (finance fields with *Finance*, organiser with *Events*, mailing recipients with *Mailings*), otherwise the people of the
+  own events and oneself. Groups and events without such people are left out and the numbers count only them; every id is
+  checked again when the form is saved. Anonymised people are never offered (the field *Add participant* offered them
+  before).
+- Keyboard and screen readers: arrow keys move through the list, Escape closes, chosen people have a *Remove* button, added
+  and removed people and the number of hits are announced; every entry is at least 44 pixels high.
+
 <!-- package 21 -->
 
 The form *Create mailing* (package 21).

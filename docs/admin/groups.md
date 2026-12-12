@@ -187,3 +187,25 @@ group). Through REST and MCP the same list comes as answer `409` until the delet
 Groups by hand can have a **waitlist** and a number of places, e.g. for future junior counsellors. People are listed by the team; the
 order works like for events (see [Events](events.md)). The automation *Offer free places in groups* (off by default) or the team offers
 a place until a deadline; legal guardians accept or decline in the portal. A person can be on several waitlists.
+
+## Choosing people in forms
+
+Wherever a form asks for a person (payer of an invoice, advance, expense claim, participant, member of a group, legal
+guardian, organiser, single recipients of a mailing …), the same field **Choose people** opens:
+
+- **Without typing**, the list appears at once: the **groups by hand** as headings, their people below in alphabetical
+  order, and **No group** at the end. A person in two groups appears in both; once chosen, it is ticked everywhere. Large
+  groups show 20 people first, then *show N more …*.
+- **Typing** gives a flat list of hits: every person once, its groups in grey behind it ("Board, Counsellors"), the found part
+  of the name underlined. Several words narrow the search ("ann mai" finds Anna Maier); the e-mail address is searched as
+  well.
+- **Choosing several people** (e.g. single recipients of a mailing): a click on a group heading takes all its people, each
+  one removable afterwards. On top are the **events** (running, coming and those of the last 12 months; older ones by the
+  search) with the number of participants: a click takes all participants, the arrow shows them by **status** (registered,
+  waitlist …) and by the **groups of the event** (rooms, duties, small groups). This is a fixed list of the moment of the
+  click.
+- Keyboard: arrow down opens the list and moves through it, Enter chooses, Escape closes. Screen readers announce what was
+  added or removed.
+
+The field lists only people your role may see; groups and events without any of them do not appear, and the numbers count
+only these people. [Technical details →](../operations/person-picker.md)

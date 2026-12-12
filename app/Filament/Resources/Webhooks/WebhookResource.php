@@ -19,6 +19,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Webhooks (AD81): URL, subscribed events, signing secret (shown once), delivery log.
@@ -46,6 +47,12 @@ class WebhookResource extends Resource
         $person = auth()->user();
 
         return $person instanceof Person && $person->isAdministrator();
+    }
+
+    /** N5: changed (also with the switch "Active" of the list, SwitchColumn) only by administrators, as the page is seen. */
+    public static function canEdit(Model $record): bool
+    {
+        return self::canViewAny();
     }
 
     public static function form(Schema $schema): Schema

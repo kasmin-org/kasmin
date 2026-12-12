@@ -19,7 +19,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use RuntimeException;
 
@@ -131,8 +130,9 @@ class InvoiceSettingsPage extends SettingsPage
             ]),
             Section::make(__('admin.settings.invoices'))->columns(3)->schema([
                 TextInput::make('invoice_number_format')->label(__('admin.settings.number_format'))->required()
-                    ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get) {
-                        if (! self::validFormat((string) $value, (bool) $get('invoice_number_per_year'))) {
+                    // N5: numbers per year as stored – the switch is saved at once, not with this section (the browser cannot choose).
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (! self::validFormat((string) $value, Settings::bool('invoice_number_per_year'))) {
                             $fail(__('admin.settings.number_format_invalid'));
                         }
                     })->hintIcon(...$hint('number_format')),

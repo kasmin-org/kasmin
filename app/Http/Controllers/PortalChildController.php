@@ -23,6 +23,7 @@ use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
+use App\Support\People\CoreFields;
 use App\Support\People\Duplicates;
 use App\Support\People\EventMemberships;
 use App\Support\People\GroupWaitlist;
@@ -54,12 +55,13 @@ class PortalChildController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        // N7 (204A): date of birth and gender only when the portal shows them – then required, as before (age limits; rooms
+        // are planned by gender, so "not specified" is no choice here); hidden, the portal neither asks nor requires them.
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
-            'birth_date' => ['required', 'date', 'before:'.LocalTime::today()->toDateString(), 'after:'.LocalTime::today()->subYears(25)->toDateString()],
-            'gender' => ['required', 'in:female,male,diverse'], // rooms are planned by gender, so "not specified" is no choice here
-        ]);
+        ] + (CoreFields::shownInPortal('birth_date') ? ['birth_date' => ['required', 'date', 'before:'.LocalTime::today()->toDateString(), 'after:'.LocalTime::today()->subYears(25)->toDateString()]] : [])
+          + (CoreFields::shownInPortal('gender') ? ['gender' => ['required', 'in:female,male,diverse']] : []));
         $guardian = $this->guardian($request);
         // The first child of somebody who has none is signing up: only with a sign-up form on (B16).
         abort_unless(SignUps::mayAddChildren($guardian), 403);

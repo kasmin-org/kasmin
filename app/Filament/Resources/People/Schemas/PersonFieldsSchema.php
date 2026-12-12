@@ -11,12 +11,13 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -24,8 +25,8 @@ use WeakMap;
 
 /**
  * The own fields of people (V8) on the person page: a section "More details" and one per section of fields (P8, 0.43)
- * in the view and in the form, with only the fields the user may see and that are for the person; the fields the user
- * may not edit are shown but locked. Kept apart from PersonForm and PersonInfolist, which only append the sections.
+ * in the view; in the form (N7, 204A) each input at its place among the fixed fields (PersonForm). Only the fields the user
+ * may see and that are for the person; the fields the user may not edit are shown but locked.
  */
 class PersonFieldsSchema
 {
@@ -58,30 +59,42 @@ class PersonFieldsSchema
         return PersonFields::appliesTo($field, $record, self::$groups[$record]);
     }
 
-    public static function form(): Group
-    {
-        $fields = self::visible();
-        $sections = array_map(fn (array $part) => Section::make($part[0])->columns(2)
-            ->visible(fn (?Person $record) => $part[1]->contains(fn (PersonField $f) => self::applies($f, $record)))
-            ->schema($part[1]->map(fn (PersonField $f) => self::input($f)->visible(fn (?Person $record) => self::applies($f, $record)))->all()), PersonFields::bySection($fields));
+    /** @var WeakMap<Person, array<int, mixed>>|null the values of the people shown, read once per page */
+    private static ?WeakMap $values = null;
 
-        return Group::make()->statePath('person_fields')->visible($fields->isNotEmpty())->schema($sections)
-            // Not part of the person: loaded and saved here, after the person is saved (also when it is created).
-            ->dehydrated(false)
-            ->loadStateFromRelationshipsUsing(function (Group $component, ?Person $record) use ($fields): void {
-                if ($record !== null) {
-                    $values = app(PersonFields::class)->values($record);
-                    $component->state($fields->mapWithKeys(fn (PersonField $f) => ['f'.$f->id => $values[$f->id] ?? null])->all());
+    /**
+     * N7 (204A): the inputs of the own fields the user may see, each at its place in the order of the page of the fields
+     * (PersonForm puts them between the fixed fields, by section). The state is data.person_fields.f<id>: not part of the
+     * person – loaded here and saved by saver() after the person is saved, all at once.
+     *
+     * @return list<array{field: PersonField, input: Field}>
+     */
+    public static function inputs(): array
+    {
+        return array_values(self::visible()->map(fn (PersonField $f) => ['field' => $f, 'input' => self::input($f, 'person_fields.f'.$f->id)->dehydrated(false)
+            ->visible(fn (?Person $record) => self::applies($f, $record))
+            ->afterStateHydrated(function (Field $component, ?Person $record) use ($f): void {
+                if ($record !== null && $record->exists) {
+                    self::$values ??= new WeakMap;
+                    self::$values[$record] ??= app(PersonFields::class)->values($record);
+                    $component->state(self::$values[$record][$f->id] ?? null);
                 }
-            })
-            ->saveRelationshipsUsing(fn (Group $component, Person $record) => self::save($record, (array) $component->getRawState(), $fields));
+            })])->all());
     }
 
-    private static function input(PersonField $field): Field
+    /** Saves the own fields of the form (after the person is saved, also when it is created), all or none. */
+    public static function saver(): Hidden
+    {
+        $fields = self::visible();
+
+        return Hidden::make('person_fields_saver')->dehydrated(false)->visible($fields->isNotEmpty())
+            ->saveRelationshipsUsing(fn (Get $get, Person $record) => self::save($record, (array) $get('person_fields'), $fields));
+    }
+
+    private static function input(PersonField $field, string $name): Field
     {
         $user = auth()->user();
         $locked = ! PersonFields::mayEdit($user instanceof Person ? $user : null, $field);
-        $name = 'f'.$field->id;
         $input = match ($field->type) {
             'number' => TextInput::make($name)->numeric()->maxValue(PersonFields::MAX_NUMBER)->minValue(-PersonFields::MAX_NUMBER),
             'date' => DatePicker::make($name),

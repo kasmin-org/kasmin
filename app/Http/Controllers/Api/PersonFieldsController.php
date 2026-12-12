@@ -9,6 +9,7 @@ use App\Models\PersonField;
 use App\Models\PersonFieldSection;
 use App\Models\PersonFieldValue;
 use App\Support\Auth\Permissions;
+use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
 use App\Support\Records\Records;
 use App\Support\Records\UniqueName;
@@ -37,6 +38,44 @@ class PersonFieldsController extends ApiController
         $this->scope('people:read');
 
         return response()->json(['data' => $this->fields->fields(true)->map(fn (PersonField $f) => $this->present($f))->values()]);
+    }
+
+    /**
+     * N7 (204A): the fixed fields of a person (first_name, last_name, birth_date, gender, email, mobile, address, country) with
+     * their names, place in the order (sort: the same scale as the own fields), section, whether the administration and the
+     * portal show them, required, what Kasmin needs them for and what stops working when one is hidden.
+     */
+    public function coreIndex(): JsonResponse
+    {
+        $this->scope('people:read');
+
+        return response()->json(['data' => array_map(CoreFields::present(...), CoreFields::ordered())]);
+    }
+
+    /** N7 (204A): changes a fixed field; only what is given changes. The type stays, a fixed field is never deleted. */
+    #[BodyParameter('name', 'Own name (at most 150 characters); null or empty: the standard name of the language.', type: 'string')]
+    #[BodyParameter('sort', 'Place in the order of the person form and the portal (the same scale as "sort" of the own fields).', type: 'integer')]
+    #[BodyParameter('section', 'The section (id or exact name, see GET /person-field-sections); null: none.', type: 'string')]
+    #[BodyParameter('shown_in_admin', 'Shown in the form and the view of a person (first_name, last_name, email: always).', type: 'boolean')]
+    #[BodyParameter('portal', 'visible or hidden: whether the portal asks for it (first_name, last_name, email: always visible).', type: 'string')]
+    #[BodyParameter('required', 'Required wherever it is shown (first_name, last_name: always; email: never). A required field is shown somewhere.', type: 'boolean')]
+    public function coreUpdate(Request $request, string $key): JsonResponse
+    {
+        $this->scope('settings:write');
+        abort_unless(in_array($key, CoreFields::KEYS, true), 404, (string) __('person_fields.core.errors.unknown', ['key' => $key]));
+        /** @var array<string, mixed> $data */
+        $data = $request->validate([
+            'name' => ['sometimes', 'nullable', 'string', 'max:150'], 'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
+            'section' => ['sometimes', 'nullable'], 'shown_in_admin' => ['sometimes', 'boolean'], 'portal' => ['sometimes', 'string', 'in:visible,hidden'],
+            'required' => ['sometimes', 'boolean'],
+        ]);
+        if (array_key_exists('section', $data)) {
+            $data['section_id'] = $data['section'] === null || $data['section'] === '' ? null : Records::require(PersonFieldSection::query(), $data['section'], 'section', key: null)->getKey();
+            unset($data['section']);
+        }
+        CoreFields::update($key, $data);
+
+        return response()->json(['data' => CoreFields::present($key)]);
     }
 
     /** Creates a custom field (V8). */

@@ -26,7 +26,7 @@
                 @foreach ($children as $child)
                     <a href="{{ route('portal.child', $child->public_id) }}" class="block rounded-xl border border-kasmin-100 p-4 hover:border-kasmin-600" data-child>
                         <h3 class="font-semibold">{{ $child->fullName() }}</h3>
-                        @if ($child->birth_date)
+                        @if ($child->birth_date && \App\Support\People\CoreFields::shownInPortal('birth_date'))
                             <p class="text-sm text-kasmin-700">{{ __('portal.age', ['age' => $child->ageAt()]) }}</p>
                         @endif
                         @if (in_array($sheets[$child->id] ?? null, ['missing', 'expired', 'confirmed'], true))<p class="mt-1 text-sm">{{ __('portal.sheet') }}: <strong>{{ __('forms.status.'.$sheets[$child->id]) }}</strong></p>@endif

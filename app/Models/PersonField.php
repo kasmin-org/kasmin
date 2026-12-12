@@ -5,11 +5,14 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\LocalTime;
+use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
  * An own field for people (V8): text, number, date, a choice of one (choice) or several (choices), or an automatic
@@ -19,7 +22,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $key
  * @property string $name
- * @property string $type
+ * @property string $type text, number, date, choice, choices, auto_number – or core: a fixed field of Kasmin (N7, CoreFields)
  * @property list<string>|null $choices
  * @property string|null $help
  * @property bool $required
@@ -65,8 +68,32 @@ class PersonField extends BaseModel
 
     protected $attributes = ['view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden', 'applies_to' => 'all'];
 
+    /** N7 (204A): the global scope that leaves out the fixed fields (type "core", CoreFields) – everything else sees own fields only. */
+    public const string CUSTOM = 'custom';
+
     protected static function booted(): void
     {
+        static::addGlobalScope(self::CUSTOM, fn (Builder $query) => $query->where($query->qualifyColumn('type'), '!=', CoreFields::TYPE));
+        // The fixed fields keep what Kasmin needs (CoreFields::guard), however they are changed; they are never deleted.
+        static::saving(function (PersonField $field): void {
+            if ($field->isCore() || $field->getOriginal('type') === CoreFields::TYPE) {
+                $field->type = CoreFields::TYPE;
+                CoreFields::guard($field);
+            }
+        });
+        static::saved(fn (PersonField $field) => $field->isCore() ? CoreFields::flush() : null);
+        // N7: a new own field without a place goes to the end of the one order of fixed and own fields (not before the names).
+        static::creating(function (PersonField $field): void {
+            if (! $field->isCore() && $field->sort === 0) {
+                $max = PersonField::query()->withoutGlobalScope(self::CUSTOM)->max('sort');
+                $field->sort = (is_numeric($max) ? (int) $max : 0) + 1;
+            }
+        });
+        static::deleting(function (PersonField $field): void {
+            if ($field->isCore()) {
+                throw ValidationException::withMessages(['field' => __('person_fields.core.errors.not_deletable')]);
+            }
+        });
         // Who may see a field is its area: only who may change the field itself moves it to another area, changes what the
         // portal shows, or deletes it with its values (otherwise the settings would open e.g. a field of the area safety).
         static::updating(function (PersonField $field): void {
@@ -80,6 +107,23 @@ class PersonField extends BaseModel
     protected function casts(): array
     {
         return ['choices' => 'array', 'required' => 'boolean', 'is_unique' => 'boolean', 'active' => 'boolean', 'sort' => 'integer', 'reminder_days' => 'integer', 'next_number' => 'integer', 'numbers_pending' => 'array'];
+    }
+
+    /** N7 (204A): a fixed field of Kasmin (first name, …), not an own field. */
+    public function isCore(): bool
+    {
+        return $this->type === CoreFields::TYPE;
+    }
+
+    /**
+     * The internal key of a new own field is unique among all rows, the fixed ones ("core:…") included.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    protected function internalKeyScope(Builder $query): Builder
+    {
+        return $query->withoutGlobalScope(self::CUSTOM);
     }
 
     /** @return HasMany<PersonFieldValue, $this> */

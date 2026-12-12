@@ -12,6 +12,7 @@ use App\Support\Countries;
 use App\Support\Mail\Notifier;
 use App\Support\People\Addresses;
 use App\Support\People\ContactDetails;
+use App\Support\People\CoreFields;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
 use Illuminate\Http\RedirectResponse;
@@ -58,7 +59,8 @@ class PortalProfileController extends Controller
     public function saveMobile(Request $request): RedirectResponse
     {
         $person = $this->person($request);
-        $request->validate(['mobile' => ContactDetails::mobileRules()]);
+        abort_unless(CoreFields::shownInPortal('mobile'), 404); // N7 (204A): hidden in the portal, it is not changed there
+        $request->validate(['mobile' => [...(CoreFields::required('mobile') ? ['required'] : []), ...ContactDetails::mobileRules()]]);
         $person->fill(['mobile' => $request->string('mobile')->toString()])->save();
         app(Notifier::class)->event('profile_updates', __('portal.notify_profile', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));
 
@@ -85,19 +87,23 @@ class PortalProfileController extends Controller
     }
 
     /**
-     * The fields of an address as entered in the portal.
+     * The fields of an address as entered in the portal. N7 (204A): only when the portal shows the address (else 404), required
+     * as set on the page of the fields; the country only when the portal shows it (else it stays as it is).
      *
-     * @return array{street: string|null, postal_code: string|null, city: string|null, country: string|null}
+     * @return array{street: string|null, postal_code: string|null, city: string|null, country?: string|null}
      */
     public static function address(Request $request): array
     {
+        abort_unless(CoreFields::shownInPortal('address'), 404);
+        $need = CoreFields::required('address') ? 'required' : 'nullable';
+        $country = CoreFields::shownInPortal('country');
         $data = $request->validate([
-            'street' => ['nullable', 'string', 'max:200'], 'postal_code' => ['nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
-            'city' => ['nullable', 'string', 'max:120'], 'country' => ['nullable', 'string', Countries::rule()],
-        ]);
+            'street' => [$need, 'string', 'max:200'], 'postal_code' => [$need, 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
+            'city' => [$need, 'string', 'max:120'],
+        ] + ($country ? ['country' => [CoreFields::required('country') ? 'required' : 'nullable', 'string', Countries::rule()]] : []));
         $value = fn (string $key): ?string => isset($data[$key]) && trim((string) $data[$key]) !== '' ? trim((string) $data[$key]) : null;
 
-        return ['street' => $value('street'), 'postal_code' => $value('postal_code'), 'city' => $value('city'), 'country' => Countries::normalise($value('country'))];
+        return ['street' => $value('street'), 'postal_code' => $value('postal_code'), 'city' => $value('city')] + ($country ? ['country' => Countries::normalise($value('country'))] : []);
     }
 
     public function export(Request $request): Response

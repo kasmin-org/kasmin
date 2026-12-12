@@ -3,6 +3,7 @@
 namespace App\Filament\Support\Switches;
 
 use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\On;
 
@@ -22,7 +23,9 @@ trait UndoesSwitchColumns
         if (! is_string($model) || ! is_subclass_of($model, Model::class) || ! is_string($resource) || ! is_subclass_of($resource, Resource::class) || ! is_string($column)) {
             return;
         }
-        $record = $model::query()->find($entry['id'] ?? null);
+        // N7: a resource whose list shows more than the model's own query (the fixed fields of the person fields) names it.
+        $query = method_exists($resource, 'switchQuery') ? $resource::switchQuery() : null;
+        $record = ($query instanceof Builder ? $query : $model::query())->find($entry['id'] ?? null);
         if ($record instanceof Model) {
             SwitchColumn::apply($resource, $record, $column, ($entry['on'] ?? false) === true, null, ($entry['kind'] ?? null) === 'required' ? 'required' : 'active', undo: true);
         }

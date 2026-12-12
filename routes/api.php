@@ -109,6 +109,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::patch('/person-fields/{field}', [PersonFieldsController::class, 'update']);
     Route::delete('/person-fields/{field}', [PersonFieldsController::class, 'destroy']);
     Route::post('/person-fields/{field}/numbers', [PersonFieldsController::class, 'numbers']);
+    Route::get('/person-core-fields', [PersonFieldsController::class, 'coreIndex']); // N7 (204A): the fixed fields
+    Route::patch('/person-core-fields/{key}', [PersonFieldsController::class, 'coreUpdate']);
     Route::get('/person-field-sections', [PersonFieldsController::class, 'sections']);
     Route::post('/person-field-sections', [PersonFieldsController::class, 'storeSection']);
     Route::patch('/person-field-sections/{section}', [PersonFieldsController::class, 'updateSection']);

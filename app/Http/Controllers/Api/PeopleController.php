@@ -8,6 +8,7 @@ use App\Support\Countries;
 use App\Support\Import\PeopleImporter;
 use App\Support\LocalTime;
 use App\Support\People\ContactDetails;
+use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -115,6 +116,7 @@ class PeopleController extends ApiController
             'email' => ['sometimes', 'nullable', 'email', 'max:254', ContactDetails::emailRule($model)], 'mobile' => ['sometimes', ...ContactDetails::mobileRules()],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
+        CoreFields::refuseEmptying($data); // N7 (204A): a required fixed field is not emptied
         if (array_key_exists('country', $data)) {
             $data['country'] = Countries::normalise($data['country']);
         }

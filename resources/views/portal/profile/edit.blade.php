@@ -7,25 +7,39 @@
     @if ($errors->any())<div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{{ $errors->first() }}</div>@endif
     @php($input = 'w-full rounded-lg border border-kasmin-200 px-3 py-3')
 
-    {{-- N3: one e-mail address (login, information, invoices) and one mobile number; a new address counts once it is confirmed. --}}
-    <h2 class="mb-2 text-lg font-semibold">{{ __('lists.email') }}</h2>
-    <div class="mb-6 rounded-xl border border-kasmin-100 p-4 text-sm">
-        @if ($email !== null)<p class="font-medium">{{ $email->value }}</p>@endif
-        <form method="post" action="{{ route('portal.profile.email') }}" class="mt-2 space-y-2">@csrf
-            <input type="email" name="email" required maxlength="254" placeholder="{{ __($email !== null ? 'portal.new_email' : 'portal.add_email') }}" aria-label="{{ __($email !== null ? 'portal.new_email' : 'portal.add_email') }}" class="{{ $input }}">
-            <button class="rounded-lg bg-white px-4 py-2 font-semibold ring-1 ring-kasmin-200">{{ __($email !== null ? 'portal.change' : 'portal.add_email') }}</button>
-            <p class="text-kasmin-700">{{ __('portal.email_hint') }}</p>
-        </form>
-    </div>
-
-    <h2 class="mb-2 text-lg font-semibold">{{ __('admin.person.mobile') }}</h2>
-    <form method="post" action="{{ route('portal.profile.mobile') }}" class="mb-6 space-y-2">@csrf
-        <input type="tel" name="mobile" value="{{ old('mobile', $person->mobile) }}" maxlength="40" autocomplete="tel" placeholder="{{ __('portal.add_phone') }}" aria-label="{{ __('admin.person.mobile') }}" class="{{ $input }}">
-        <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
-    </form>
-
-    <h2 class="mb-2 text-lg font-semibold">{{ __('admin.person.address') }}</h2>
-    @include('portal.profile.address', ['action' => route('portal.profile.address'), 'subject' => $person])
+    {{-- N3: one e-mail address (login, information, invoices) and one mobile number; a new address counts once it is confirmed.
+         N7 (204A): in the order of the page of the fields, with their names; the mobile number and the address only when the
+         portal shows them (the e-mail address always: it is the login). --}}
+    @foreach (\App\Support\People\CoreFields::ordered(['email', 'mobile', 'address']) as $core)
+        @switch($core)
+            @case('email')
+                <h2 class="mb-2 text-lg font-semibold">{{ \App\Support\People\CoreFields::label('email') }}</h2>
+                <div class="mb-6 rounded-xl border border-kasmin-100 p-4 text-sm">
+                    @if ($email !== null)<p class="font-medium">{{ $email->value }}</p>@endif
+                    <form method="post" action="{{ route('portal.profile.email') }}" class="mt-2 space-y-2">@csrf
+                        <input type="email" name="email" required maxlength="254" placeholder="{{ __($email !== null ? 'portal.new_email' : 'portal.add_email') }}" aria-label="{{ __($email !== null ? 'portal.new_email' : 'portal.add_email') }}" class="{{ $input }}">
+                        <button class="rounded-lg bg-white px-4 py-2 font-semibold ring-1 ring-kasmin-200">{{ __($email !== null ? 'portal.change' : 'portal.add_email') }}</button>
+                        <p class="text-kasmin-700">{{ __('portal.email_hint') }}</p>
+                    </form>
+                </div>
+                @break
+            @case('mobile')
+                @if (\App\Support\People\CoreFields::shownInPortal('mobile'))
+                    <h2 class="mb-2 text-lg font-semibold">{{ \App\Support\People\CoreFields::label('mobile') }}</h2>
+                    <form method="post" action="{{ route('portal.profile.mobile') }}" class="mb-6 space-y-2" data-core-field="mobile">@csrf
+                        <input type="tel" name="mobile" value="{{ old('mobile', $person->mobile) }}" maxlength="40" autocomplete="tel" placeholder="{{ __('portal.add_phone') }}" aria-label="{{ \App\Support\People\CoreFields::label('mobile') }}" @required(\App\Support\People\CoreFields::required('mobile')) class="{{ $input }}">
+                        <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
+                    </form>
+                @endif
+                @break
+            @case('address')
+                @if (\App\Support\People\CoreFields::shownInPortal('address'))
+                    <h2 class="mb-2 text-lg font-semibold">{{ \App\Support\People\CoreFields::label('address') }}</h2>
+                    @include('portal.profile.address', ['action' => route('portal.profile.address'), 'subject' => $person])
+                @endif
+                @break
+        @endswitch
+    @endforeach
     @include('portal.fields', ['subject' => $person])
 
     @if ($sessions !== [])

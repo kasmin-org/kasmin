@@ -12,6 +12,7 @@ use App\Models\PersonField;
 use App\Models\PersonFieldSection;
 use App\Models\PersonFieldValue;
 use App\Support\Auth\Permissions;
+use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
 use App\Support\Records\UniqueName;
 use BackedEnum;
@@ -27,6 +28,7 @@ use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -38,7 +40,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Own fields for people (V8), managed by roles with the right to edit the settings: name, type, required, order, who
- * sees and edits the field, the reminder before a date expires and the format of an automatic number.
+ * sees and edits the field, the reminder before a date expires and the format of an automatic number. N7 (204A): the fixed
+ * fields of Kasmin (first name, …, CoreFields) are in the same list and order, with a lock: rename, move, show or hide
+ * (administration and portal apart), required; their type stays and they cannot be deleted.
  */
 class PersonFieldResource extends Resource
 {
@@ -72,8 +76,28 @@ class PersonFieldResource extends Resource
         return array_combine(Permissions::AREAS, array_map(fn (string $area) => (string) ($labels[$area] ?? $area), Permissions::AREAS));
     }
 
+    /** N7 (204A): the list holds the fixed fields as well (the model leaves them out everywhere else). */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->withoutGlobalScope(PersonField::CUSTOM);
+    }
+
+    /**
+     * N7: "Undo" of a switch in the list finds a fixed field as well (UndoesSwitchColumns).
+     *
+     * @return Builder<PersonField>
+     */
+    public static function switchQuery(): Builder
+    {
+        return PersonField::query()->withoutGlobalScope(PersonField::CUSTOM);
+    }
+
     public static function form(Schema $schema): Schema
     {
+        $record = $schema->getRecord();
+        if ($record instanceof PersonField && $record->isCore()) {
+            return self::coreForm($schema, CoreFields::keyOf($record));
+        }
         $is = fn (string ...$types) => fn ($get) => in_array($get('type'), $types, true);
 
         return $schema->components([
@@ -126,6 +150,30 @@ class PersonFieldResource extends Resource
                 ->options(fn ($get) => $get('type') === 'auto_number' ? array_diff_key((array) __('person_fields.portal_options'), ['editable' => 1]) : __('person_fields.portal_options')),
             Checkbox::make('active')->label(__('person_fields.active'))->helperText(__('person_fields.active_hint'))->default(true),
         ])->columns(1);
+    }
+
+    /**
+     * N7 (204A): the dialog of a fixed field – what Kasmin needs it for and what stops working when it is hidden, then the
+     * name, the section, shown in the administration and in the portal, and required (each locked where Kasmin needs it).
+     */
+    private static function coreForm(Schema $schema, string $key): Schema
+    {
+        $shown = in_array($key, CoreFields::ALWAYS_SHOWN, true);
+        $requiredLocked = in_array($key, [...CoreFields::ALWAYS_REQUIRED, ...CoreFields::NEVER_REQUIRED], true);
+        $dependencies = CoreFields::dependencies($key);
+
+        return $schema->components(array_values(array_filter([
+            Callout::make(__('person_fields.core.purpose_label'))->description(CoreFields::purpose($key).' '.__('person_fields.core.locked'))->info()->icon('heroicon-o-lock-closed'),
+            $dependencies !== '' ? Callout::make(__('person_fields.core.dependencies_label'))->description($dependencies)->warning() : null,
+            TextInput::make('name')->label(__('person_fields.name'))->helperText(__('person_fields.core.name_hint', ['default' => CoreFields::defaultLabel($key)]))
+                ->placeholder(CoreFields::defaultLabel($key))->maxLength(150),
+            Select::make('section_id')->searchable()->preload()->label(__('person_fields.section_field'))->helperText(__('person_fields.section_field_hint'))->placeholder(__('person_fields.section'))
+                ->options(fn () => PersonFieldSection::query()->orderBy('sort')->orderBy('id')->pluck('name', 'id')->all()),
+            Checkbox::make('active')->label(__('person_fields.core.shown_admin'))->helperText(__('person_fields.core.shown_admin_hint'))->disabled($shown),
+            Select::make('portal')->label(__('person_fields.core.portal'))->helperText(__('person_fields.core.portal_hint'))->options(__('person_fields.core.portal_options'))
+                ->required()->selectablePlaceholder(false)->disabled($shown),
+            Checkbox::make('required')->label(__('person_fields.required'))->helperText(__('person_fields.core.required_hint'))->disabled($requiredLocked),
+        ])))->columns(1);
     }
 
     /** The area and the portal of a field are changed only by who may change the field itself (PersonFields::guardArea). */
@@ -187,24 +235,46 @@ class PersonFieldResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('sort')->reorderable('sort', fn () => static::mayEdit())->columns([
-            TextColumn::make('name')->label(__('person_fields.name'))->searchable(),
-            TextColumn::make('type')->label(__('person_fields.type'))->formatStateUsing(fn ($state) => __('person_fields.types.'.$state)),
-            // N5: one click each; automatic numbers are never required (Kasmin gives them).
-            SwitchColumn::make('required', __('person_fields.required'), self::class, kind: 'required', allowed: fn (Model $record) => $record instanceof PersonField && $record->type !== 'auto_number'),
-            TextColumn::make('view_area')->label(__('person_fields.view_area'))->formatStateUsing(fn ($state) => self::areas()[$state] ?? $state)->toggleable(),
-            TextColumn::make('edit_area')->label(__('person_fields.edit_area'))->formatStateUsing(fn ($state) => self::areas()[$state] ?? $state)->toggleable(),
-            TextColumn::make('portal')->label(__('person_fields.portal'))->formatStateUsing(fn ($state) => __('person_fields.portal_options.'.$state))->toggleable(),
+        // N7: the fixed and the own fields on one page (one order to drag; never so many that pages were needed).
+        return $table->defaultSort('sort')->reorderable('sort', fn () => static::mayEdit())->paginated(false)->columns([
+            // N7 (204A): a fixed field with a lock, its name (own or standard) and what Kasmin needs it for.
+            TextColumn::make('name')->label(__('person_fields.name'))->searchable()->wrap()
+                ->state(fn (PersonField $record) => $record->isCore() ? CoreFields::label(CoreFields::keyOf($record)) : $record->name)
+                ->icon(fn (PersonField $record) => $record->isCore() ? 'heroicon-m-lock-closed' : null)
+                ->description(fn (PersonField $record) => $record->isCore() ? CoreFields::purpose(CoreFields::keyOf($record)) : null),
+            TextColumn::make('type')->label(__('person_fields.type'))->formatStateUsing(fn ($state) => $state === CoreFields::TYPE ? __('person_fields.core.type') : __('person_fields.types.'.$state)),
+            // N5: one click each; automatic numbers are never required (Kasmin gives them); N7: fixed fields as CoreFields allows.
+            SwitchColumn::make('required', __('person_fields.required'), self::class, name: fn (PersonField $record) => $record->isCore() ? CoreFields::label(CoreFields::keyOf($record)) : $record->name, kind: 'required', allowed: fn (Model $record) => $record instanceof PersonField && $record->type !== 'auto_number'
+                && (! $record->isCore() || ! in_array(CoreFields::keyOf($record), [...CoreFields::ALWAYS_REQUIRED, ...CoreFields::NEVER_REQUIRED], true))),
+            TextColumn::make('view_area')->label(__('person_fields.view_area'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? '–' : (self::areas()[$state] ?? $state))->toggleable(),
+            TextColumn::make('edit_area')->label(__('person_fields.edit_area'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? '–' : (self::areas()[$state] ?? $state))->toggleable(),
+            TextColumn::make('portal')->label(__('person_fields.portal'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? __('person_fields.core.portal_options.'.($state === 'hidden' ? 'hidden' : 'visible')) : __('person_fields.portal_options.'.$state))->toggleable(),
             TextColumn::make('applies_to')->label(__('person_fields.applies_to'))->wrap()
                 ->formatStateUsing(fn ($state, PersonField $record) => $record->forGroups() ? PersonFields::groupNames($record) : __('person_fields.applies_to_options.all')),
             TextColumn::make('section.name')->label(__('person_fields.section_field'))->placeholder('–')->toggleable(),
-            TextColumn::make('people_count')->label(__('person_fields.values_count'))->alignEnd()
-                ->state(fn (PersonField $record) => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id'))
+            TextColumn::make('people_count')->label(__('person_fields.values_count'))->alignEnd()->placeholder('–')
+                ->state(fn (PersonField $record) => $record->isCore() ? null : PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id'))
                 // Numbers still to give in blocks (0.45): shown until they are all given.
                 ->description(fn (PersonField $record) => $record->numbers_pending !== null ? __('person_fields.numbers_pending', ['count' => app(PersonFields::class)->pendingCount($record)]) : null),
-            SwitchColumn::make('active', __('person_fields.active'), self::class),
+            // N7: for a fixed field "Active" is "shown in the administration"; hiding one Kasmin uses asks first (its dependencies).
+            SwitchColumn::make('active', __('person_fields.active'), self::class,
+                name: fn (PersonField $record) => $record->isCore() ? CoreFields::label(CoreFields::keyOf($record)) : $record->name,
+                confirm: fn (PersonField $record) => $record->isCore() && CoreFields::dependencies(CoreFields::keyOf($record)) !== '' ? CoreFields::dependencies(CoreFields::keyOf($record)) : null,
+                allowed: fn (Model $record) => ! ($record instanceof PersonField && $record->isCore() && in_array(CoreFields::keyOf($record), CoreFields::ALWAYS_SHOWN, true))),
         ])->recordActions([
-            EditAction::make()->mutateDataUsing(fn (array $data, PersonField $record) => self::clean($data, $record)),
+            EditAction::make()->mutateDataUsing(fn (array $data, PersonField $record) => $record->isCore() ? $data : self::clean($data, $record))
+                // N7: a fixed field changes through CoreFields (the same rules as REST and MCP).
+                ->using(function (PersonField $record, array $data): PersonField {
+                    /** @var array<string, mixed> $data */
+                    if (! $record->isCore()) {
+                        $record->update($data);
+
+                        return $record;
+                    }
+
+                    return CoreFields::update(CoreFields::keyOf($record), ['name' => $data['name'] ?? '', 'section_id' => $data['section_id'] ?? null]
+                        + array_filter(['shown_in_admin' => $data['active'] ?? null, 'portal' => $data['portal'] ?? null, 'required' => $data['required'] ?? null], fn ($v) => $v !== null));
+                }),
             Action::make('assign_missing')->label(__('person_fields.assign_missing'))->icon('heroicon-o-hashtag')->color('gray')->requiresConfirmation()
                 ->visible(fn (PersonField $record) => $record->type === 'auto_number' && $record->active && Permissions::current('people', 'edit') && ! self::areaLocked($record))
                 ->action(function (PersonField $record): void {
@@ -212,7 +282,7 @@ class PersonFieldResource extends Resource
                     $result = app(PersonFields::class)->assignInTime($record);
                     self::numbersDone($result);
                 }),
-            DeleteAction::make()->visible(fn (PersonField $record) => ! self::areaLocked($record))->modalDescription(fn (PersonField $record) => __('person_fields.delete_hint', ['count' => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')])),
+            DeleteAction::make()->visible(fn (PersonField $record) => ! $record->isCore() && ! self::areaLocked($record))->modalDescription(fn (PersonField $record) => __('person_fields.delete_hint', ['count' => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')])),
         ]);
     }
 

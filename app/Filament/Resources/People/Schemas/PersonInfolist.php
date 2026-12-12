@@ -9,6 +9,7 @@ use App\Support\Forms\Forms;
 use App\Support\Forms\FormValue;
 use App\Support\People\AgeToday;
 use App\Support\People\Children;
+use App\Support\People\CoreFields;
 use App\Support\People\Guardianships;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
@@ -21,20 +22,20 @@ class PersonInfolist
     {
         $sections = [
             Section::make(__('admin.person.section_person'))->columns(3)->schema([
-                TextEntry::make('first_name')->label(__('admin.person.first_name')),
-                TextEntry::make('last_name')->label(__('admin.person.last_name')),
-                TextEntry::make('birth_date')->label(__('admin.person.birth_date'))->date()->placeholder('–')
+                TextEntry::make('first_name')->label(CoreFields::label('first_name')), // N7 (204A): names and visibility from the page of the fields
+                TextEntry::make('last_name')->label(CoreFields::label('last_name')),
+                TextEntry::make('birth_date')->label(CoreFields::label('birth_date'))->date()->placeholder('–')->visible(CoreFields::shownInAdmin('birth_date'))
                     ->helperText(fn (Person $record) => AgeToday::text($record->birth_date)), // package 12b
                 // P38: exactly one legal guardian, who also pays for the child.
                 TextEntry::make('legal_guardian')->label(__('people.guardianship.title'))->visible(fn () => Children::used())
                     ->state(fn (Person $record) => Guardianships::guardianOf($record)?->fullName())->placeholder('–'),
-                TextEntry::make('address')->label(__('admin.person.address'))->state(fn (Person $record) => $record->addressLines() ?: null)->placeholder('–')
+                TextEntry::make('address')->label(CoreFields::label('address'))->visible(CoreFields::shownInAdmin('address'))->state(fn (Person $record) => $record->addressLines() ?: null)->placeholder('–')
                     ->formatStateUsing(fn (?string $state) => nl2br(e((string) $state)))->html(),
             ]),
             // N3: one e-mail address and one mobile number, over the full width, one below the other on a phone.
             Section::make(__('admin.person.section_contacts'))->columnSpanFull()->columns(['default' => 1, 'md' => 3])->schema([
-                TextEntry::make('email')->label(__('admin.person.email'))->placeholder('–')->copyable(),
-                TextEntry::make('mobile')->label(__('admin.person.mobile'))->placeholder('–')->copyable(),
+                TextEntry::make('email')->label(CoreFields::label('email'))->placeholder('–')->copyable(),
+                TextEntry::make('mobile')->label(CoreFields::label('mobile'))->placeholder('–')->copyable()->visible(CoreFields::shownInAdmin('mobile')),
                 // Letters instead of mails (V10); a hint where neither an e-mail address nor "by post" reaches the person.
                 TextEntry::make('postal')->label(__('letters.postal_mail'))->badge()
                     ->state(fn (Person $record) => $record->postal_mail ? __('letters.by_post') : ($record->suggestsPostalMail() ? __('letters.unreachable') : null))

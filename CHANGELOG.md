@@ -6,6 +6,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security
+
+- **Laravel 13.46.0** (and the dependencies it pulls): fixes an open-redirect bypass in `RedirectResponse::enforceSameOrigin()` (GHSA-fm9p-5jp3-v552, medium). Kasmin does not call the function itself; the update closes it in the framework.
+- Dependency updates from Dependabot since 0.65.2 (#222: Filament 5.12.4, GitHub Actions, npm).
+
 ## [0.65.2] - 2026-12-07
 
 <!-- security review of the uploads -->

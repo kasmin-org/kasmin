@@ -1620,11 +1620,6 @@ parameters:
 			count: 1
 			path: app/Filament/Resources/Mailings/Schemas/MailingForm.php
 
-		-
-			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
-			identifier: callable.nonCallable
-			count: 4
-			path: app/Filament/Resources/Mailings/Schemas/MailingForm.php
 
 		-
 			message: '#^Binary operation "\." between ''admin\.mail\.mailing…'' and mixed results in an error\.$#'
@@ -4551,7 +4546,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''newsletter'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/MailController.php
 
 		-

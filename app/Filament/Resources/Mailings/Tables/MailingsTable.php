@@ -34,9 +34,7 @@ class MailingsTable
             Action::make('review')->label(__('admin.mail.review'))->icon('heroicon-o-eye')->color('gray')->url(fn (Mailing $r) => MailingResource::getUrl('review', ['record' => $r])),
             Action::make('prepare')->label(__('admin.mail.prepare'))->icon('heroicon-o-document-magnifying-glass')
                 ->visible(fn (Mailing $r) => self::mayEdit() && in_array($r->status, ['draft', 'prepared'], true))
-                ->requiresConfirmation()->modalDescription(fn (Mailing $r) => __('admin.mail.prepare_hint', [
-                    'count' => count(app(Mailings::class)->plan($r)['mails']), 'excluded' => count(app(Mailings::class)->plan($r)['excluded']),
-                ]))
+                ->requiresConfirmation()->modalDescription(fn (Mailing $r) => __('admin.mail.prepare_hint', app(Mailings::class)->summary($r)))
                 ->action(function (Mailing $r): void {
                     try {
                         Notification::make()->title(__('admin.mail.prepared', ['count' => app(Mailings::class)->prepare($r)]))->success()->send();

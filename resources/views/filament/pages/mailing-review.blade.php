@@ -7,6 +7,9 @@
             @else
                 <p class="text-sm">{{ __('admin.mail.not_prepared') }}</p>
             @endif
+            @if ($summary !== null)
+                <p class="text-sm" style="margin-top:.5rem"><strong>{{ __('admin.mail.preview_counts') }}:</strong> {{ $summary }}</p>
+            @endif
             @if ($mayEdit)
                 <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem">
                     @if ($mailing->status === 'sending')<x-filament::button size="sm" color="warning" icon="heroicon-o-pause" wire:click="pause">{{ __('admin.mail.pause') }}</x-filament::button>@endif

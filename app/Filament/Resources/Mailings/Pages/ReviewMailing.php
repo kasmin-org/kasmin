@@ -67,13 +67,17 @@ class ReviewMailing extends Page
         $mailing = $this->mailing()->refresh();
         $counts = $mailing->mails()->toBase()->selectRaw('status, count(*) as number')->groupBy('status')->pluck('number', 'status')->map(fn ($n) => (int) $n)->all();
         $mail = $mailing->mails()->orderBy('id')->skip($this->position)->first();
+        $plan = in_array($mailing->status, ['draft', 'prepared', 'waiting'], true) ? app(Mailings::class)->plan($mailing) : null;
 
         return [
             'mailing' => $mailing, 'counts' => $counts, 'total' => array_sum($counts),
             'done' => array_sum(array_intersect_key($counts, array_flip(['sent', 'failed', 'bounced', 'cancelled']))),
             'mail' => $mail, 'frame' => $mail instanceof OutgoingMail ? PreviewFrame::make(MailLinks::preview($mail->html, '#'), $mail->subject, 520) : null,
             'attachments' => $mail instanceof OutgoingMail ? array_values(array_filter(array_map(fn (array $a) => $a['name'] ?? (isset($a['document_id']) ? __('admin.event.document') : null), $mail->attachments ?? []))) : [],
-            'excluded' => in_array($mailing->status, ['draft', 'prepared', 'waiting'], true) ? app(Mailings::class)->plan($mailing)['excluded'] : [],
+            'excluded' => $plan['excluded'] ?? [],
+            // Package 21: mails, letters and people left out before sending.
+            'summary' => $plan !== null ? __('admin.mail.preview_counts_text', ['mails' => count(array_filter($plan['mails'], fn (array $m) => $m['channel'] === 'mail')),
+                'letters' => count(array_filter($plan['mails'], fn (array $m) => $m['channel'] === 'post')), 'excluded' => count($plan['excluded'])]) : null,
             'mayEdit' => Permissions::current('mailings', 'edit'),
         ];
     }

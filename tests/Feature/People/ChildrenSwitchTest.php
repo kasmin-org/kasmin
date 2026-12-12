@@ -156,7 +156,8 @@ class ChildrenSwitchTest extends TestCase
 
         Settings::set(Children::SETTING, '1');
         Livewire::test(CreateForm::class)->assertFormFieldExists('applies_to', fn (Select $field) => array_keys($field->getOptions()) === ['all', 'children', 'adults', 'groups']);
-        Livewire::test(CreateMailing::class)->assertFormFieldIsVisible('one_per_family');
+        // Package 21 (127): "siblings in one mail" only shows when a family has two or more children among the recipients.
+        Livewire::test(CreateMailing::class)->assertFormFieldIsVisible('routing')->assertFormFieldIsHidden('one_per_family');
         $this->get('/events/'.$event->public_id)->assertOk()->assertSee(__('public.register_child'));
     }
 

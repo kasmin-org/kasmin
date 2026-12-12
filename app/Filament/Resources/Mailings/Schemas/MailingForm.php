@@ -93,8 +93,8 @@ class MailingForm
                     ->helperText(__('admin.mail.routing_hint'))->hidden(fn (Get $get) => (bool) $get('is_newsletter')),
                 // "Siblings in one mail" (127): only when a family has two or more children among the recipients.
                 Checkbox::make('one_per_family')->label(__('admin.mail.one_per_family'))->default(true)->live()
-                    ->helperText(fn (Get $get, ?Mailing $record) => __('admin.mail.one_per_family_hint', ['count' => self::summary($get, $record)['families']]))
-                    ->visible(fn (Get $get, ?Mailing $record) => ! (bool) $get('is_newsletter') && Children::used() && $get('routing') !== 'person' && self::summary($get, $record)['families'] > 0),
+                    ->helperText(fn (Get $get, ?Mailing $record) => __('admin.mail.one_per_family_hint', ['count' => self::summary($get)['families']]))
+                    ->visible(fn (Get $get, ?Mailing $record) => ! (bool) $get('is_newsletter') && Children::used() && $get('routing') !== 'person' && self::summary($get)['families'] > 0),
                 // The ways (126): e-mail and post, at least one; a newsletter only by e-mail.
                 Checkbox::make('by_email')->label(__('admin.mail.by_email'))->default(true)->live()->disabled(fn (Get $get) => (bool) $get('is_newsletter'))->dehydrated()
                     ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
@@ -106,7 +106,7 @@ class MailingForm
                     ->disabled(fn (Get $get) => (bool) $get('is_newsletter'))->dehydrated(),
                 Checkbox::make('edit_before_sending')->label(__('admin.mail.edit_before_sending')),
                 TextEntry::make('preview_counts')->label(__('admin.mail.preview_counts'))->columnSpanFull()
-                    ->state(fn (Get $get, ?Mailing $record) => __('admin.mail.preview_counts_text', self::summary($get, $record)))
+                    ->state(fn (Get $get, ?Mailing $record) => __('admin.mail.preview_counts_text', self::summary($get)))
                     ->extraAttributes(['aria-live' => 'polite']),
             ]),
         ]);
@@ -184,7 +184,7 @@ class MailingForm
      *
      * @return array{mails: int, letters: int, excluded: int, families: int}
      */
-    private static function summary(Get $get, ?Mailing $record): array
+    private static function summary(Get $get): array
     {
         $newsletter = (bool) $get('is_newsletter');
         $recipients = [

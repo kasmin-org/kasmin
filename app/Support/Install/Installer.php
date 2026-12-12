@@ -158,6 +158,7 @@ class Installer
         app(InstallToken::class)->forget(); // the token of /install opens nothing any more
         InstallMail::forgetEnv(); // the data of the set-up script are in the database now
         CronCommands::ensureToken(); // N2: the address of the web cron is ready on the last page
+        ConfiguredMarker::ensure('installation'); // N7 (211B): the set-up script opens nothing any more, also without .env
 
         return $person;
     }

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Support\Backup\DatabaseBackup;
+use App\Support\Install\ConfiguredMarker;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use App\Support\System\EnvUpgrade;
@@ -49,6 +50,7 @@ class UpgradeCommand extends Command
 
             $this->call('migrate', ['--force' => true]);
             $guard->recordCodeVersion();
+            ConfiguredMarker::ensure('update'); // N7 (211B): also an installation of before N2 or without the set-up script
             $this->info('Database is at version '.$guard->codeVersion().'.');
             // Package 07: what the migrations changed in the data (e.g. how many values were trimmed).
             $changed = UpgradeReport::pull();

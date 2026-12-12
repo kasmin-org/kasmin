@@ -4,6 +4,7 @@ namespace Tests\Feature\Install;
 
 use App\Models\MailAccount;
 use App\Models\SenderProfile;
+use App\Support\Install\ConfiguredMarker;
 use App\Support\Install\InstallMail;
 use App\Support\Mail\SmtpCheck;
 use App\Support\Mail\SmtpCheckFailed;
@@ -203,7 +204,9 @@ class InstallMailTest extends TestCase
             '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--template' => 'camp', '--accounting' => 'no'];
 
         // Without a terminal and without options: no mail server, with a warning.
+        @unlink(ConfiguredMarker::path());
         $this->artisan('kasmin:install', $options + ['--no-interaction' => true])->expectsOutputToContain('No mail server is set up')->assertSuccessful(); // @phpstan-ignore method.nonObject
+        $this->assertFileExists(ConfiguredMarker::path(), 'N7 (211B): the set-up script opens nothing after an installation without it');
         $this->assertNull(MailAccount::main());
 
         // Options: tested; a failed test stops a script.

@@ -175,14 +175,33 @@ by the organisation stays. Examples: #0055aa (dark blue) 7.3:1, #2a9df4 (light b
 
 ## Mailings
 
-*Communication → Mailings*: template (those of the group *General*; with the participants of an event as recipients
-also *Event* – other groups need data a mailing does not have, and mails of the system are never offered), recipients (groups, event participants with status), send to legal
-guardians / the person / both (while *Use children and legal guardians* is off there is no such choice and no *One mail
-per recipient*: every mail goes to the person), and *One mail per recipient*: each recipient gets one mail that lists its own children – a legal guardian
-of two children one mail (with *Both* each child its own as well); switched off, one mail per child. *Prepare* renders all mails and holds them: page through them,
-edit single mails if wanted, then *Send*. People who opted out, have no address or a bad address are excluded and listed.
-People **by post** get a letter instead (also an invitation to the general meeting): it is held with the mailing and goes to
-*Communication → To print* when the mailing is sent – see [Letters for people without e-mail](letters.md).
+*Communication → Mailings → Create*, from top to bottom:
+
+1. **Template** (those of the group *General*; with an event also *Event*), **Send from** – type a time or pick one of the
+   **quick choice** to its right (*Now*, *Today 19:00*, *Tomorrow 08:00*, *Tomorrow 19:00*, *Next Saturday 10:00*, *Next
+   Sunday 19:00*, *In a week*; in the time zone of the settings; empty = at once when sent).
+2. **Attachments** are your own files for this mailing only. **Attach documents of an event** offers the documents uploaded
+   with an event (field *Documents* of the event); those of the chosen event come first.
+3. **Recipients:** groups and an event are **added up (OR)** – everybody in one of the groups plus the participants of the
+   event. The **status** (only the statuses that occur at the chosen event, with their number) filters only the
+   participants, never the groups. With both chosen, **Groups and event** can be switched to **AND**: only participants
+   (with the status) who are also in one of the groups.
+4. **Send to** legal guardians / the person / both. Who has no e-mail address or gets letters **by post** gets a letter
+   instead; with *Both* a child without e-mail address gets nothing of its own – its legal guardians get the mailing.
+5. **Siblings in one mail** appears only when a family has two or more children among the recipients ("concerns 4
+   families"): one mail per legal guardian naming all children (`{{ children }}`); off, one mail per child (e.g. when the
+   text holds data of one child).
+6. **By e-mail** and **By post** – both on (default): a mail, else a letter; only e-mail: who has no address or is by
+   post is left out; only post: everybody with a complete postal address gets a letter. A newsletter goes only by e-mail.
+7. The **preview** counts mails, letters and people left out while you change the form.
+
+*Prepare* renders all mails and holds them: page through them, edit single mails if wanted, then *Send*. Nobody gets the
+mailing twice. People left out are listed with the reason: *unsubscribed*, *no address* (neither e-mail nor a complete
+postal address), *only e-mail*, *bad address*, *no e-mail address*, *not subscribed*. Letters go to *Communication → To print*
+when the mailing is sent – see [Letters for people without e-mail](letters.md). REST and MCP have the same fields
+(`combine`, `by_email`, `by_post`, `one_per_family`, `scheduled_at`; `GET /mailings/{number}` has the `counts`).
+
+[Technical details →](../operations/mailings.md)
 
 A prepared mailing that is changed afterwards (template, recipients, routing, newsletter, attachments) is a draft again: the held
 mails are deleted, and *Prepare* makes them anew.

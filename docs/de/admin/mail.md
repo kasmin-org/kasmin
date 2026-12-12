@@ -176,15 +176,38 @@ gewählte Farbe bleibt. Beispiele: #0055aa (Dunkelblau) 7,3:1, #2a9df4 (Hellblau
 
 ## Aussendungen
 
-*Kommunikation → Aussendungen*: Vorlage (jene der Gruppe *Allgemein*; mit den Teilnehmenden einer Veranstaltung als Empfängerkreis
-auch *Veranstaltung* – andere Gruppen brauchen Daten, die eine Aussendung nicht hat, und Mails des Systems werden nie angeboten), Empfängerkreis (Gruppen, Teilnehmende einer Veranstaltung mit Status), senden an
-Erziehungsberechtigte / die Person selbst / beide (solange *Kinder und Erziehungsberechtigte verwenden* aus ist, gibt es diese Wahl
-und *Eine Mail pro Empfänger:in* nicht: Jede Mail geht an die Person) und *Eine Mail pro Empfänger:in*: Jede Empfängerin und jeder Empfänger bekommt eine Mail mit den
-eigenen Kindern – eine erziehungsberechtigte Person mit zwei Kindern eine Mail (mit *Beide* zusätzlich jedes Kind seine eigene);
-ausgeschaltet eine Mail pro Kind. *Vorbereiten* erstellt alle Mails und hält sie zurück: Blättern Sie sie durch,
-bearbeiten Sie auf Wunsch einzelne Mails, dann *Senden*. Wer sich abgemeldet hat, keine Adresse oder eine unzustellbare Adresse hat, wird ausgenommen und angeführt.
-Personen **per Post** bekommen stattdessen einen Brief (auch eine Einladung zur Generalversammlung): Er wird mit der Aussendung
-zurückgehalten und kommt beim Senden unter *Kommunikation → Zu drucken* – siehe [Briefe für Personen ohne E-Mail](letters.md).
+*Kommunikation → Aussendungen → Erstellen*, von oben nach unten:
+
+1. **Vorlage** (jene der Gruppe *Allgemein*; mit einer Veranstaltung auch *Veranstaltung*), **Senden ab** – eine Zeit
+   eintippen oder rechts daneben aus der **Schnellauswahl** wählen (*Jetzt*, *Heute 19:00*, *Morgen 08:00*, *Morgen 19:00*,
+   *Nächster Samstag 10:00*, *Nächster Sonntag 19:00*, *In einer Woche*; in der Zeitzone der Einstellungen; leer = sofort
+   beim Senden).
+2. **Anhänge** sind eigene Dateien nur für diese Aussendung. **Dokumente einer Veranstaltung anhängen** bietet die Dokumente
+   an, die bei einer Veranstaltung hochgeladen sind (Feld *Dokumente* der Veranstaltung); die der gewählten Veranstaltung
+   stehen zuerst.
+3. **Empfängerkreis:** Gruppen und eine Veranstaltung werden **zusammengezählt (ODER)** – alle aus einer der Gruppen plus die
+   Teilnehmenden der Veranstaltung. Der **Status** (nur die Status, die bei der gewählten Veranstaltung vorkommen, mit Anzahl)
+   filtert nur die Teilnehmenden, nie die Gruppen. Ist beides gewählt, lässt sich **Gruppen und Veranstaltung** auf **UND**
+   stellen: nur Teilnehmende (mit dem Status), die auch in einer der Gruppen sind.
+4. **Senden an** Erziehungsberechtigte / die Person selbst / beide. Wer keine E-Mail-Adresse hat oder Briefe **per Post**
+   bekommt, bekommt stattdessen einen Brief; bei *Beide* bekommt ein Kind ohne E-Mail-Adresse nichts Eigenes – seine
+   Erziehungsberechtigten bekommen die Aussendung.
+5. **Geschwister in einer Mail zusammenfassen** erscheint nur, wenn eine Familie zwei oder mehr Kinder im Empfängerkreis hat
+   („betrifft 4 Familien“): eine Mail je erziehungsberechtigter Person mit allen Kindern (`{{ children }}`); aus eine Mail je
+   Kind (z. B. wenn der Text Daten eines Kindes enthält).
+6. **Per E-Mail** und **Per Post** – beide an (Standard): eine Mail, sonst ein Brief; nur E-Mail: Wer keine Adresse hat oder
+   per Post ist, entfällt; nur Post: Alle mit vollständiger Postanschrift bekommen einen Brief. Ein Newsletter geht nur per
+   E-Mail.
+7. Die **Vorschau** zählt Mails, Briefe und Ausgeschlossene, während Sie das Formular ändern.
+
+*Vorbereiten* erstellt alle Mails und hält sie zurück: Blättern Sie sie durch, bearbeiten Sie auf Wunsch einzelne Mails, dann
+*Senden*. Niemand bekommt die Aussendung doppelt. Ausgeschlossene werden mit Grund angeführt: *abgemeldet*, *keine Adresse*
+(weder E-Mail noch vollständige Postanschrift), *nur E-Mail*, *unzustellbare Adresse*, *keine E-Mail-Adresse*, *nicht für den
+Newsletter eingetragen*. Briefe kommen beim Senden unter *Kommunikation → Zu drucken* – siehe
+[Briefe für Personen ohne E-Mail](letters.md). REST und MCP haben dieselben Felder (`combine`, `by_email`, `by_post`,
+`one_per_family`, `scheduled_at`; `GET /mailings/{number}` hat die `counts`).
+
+[Technische Details →](../operations/mailings.md)
 
 Wird eine vorbereitete Aussendung danach geändert (Vorlage, Empfängerkreis, Senden an, Newsletter, Anhänge), ist sie wieder ein
 Entwurf: Die zurückgehaltenen Mails werden gelöscht, und *Vorbereiten* erstellt sie neu.

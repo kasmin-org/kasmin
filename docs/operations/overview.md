@@ -12,6 +12,7 @@ Kasmin or wants to know why it works the way it does: backgrounds, measurements,
 | [Cron job](cron.md) | the ready commands, what the cron job does, the time budget of a call, web address or command line, typical errors |
 | [Contact data and country](contact-details.md) | one e-mail address and one mobile number per person, the rules, merging, the update of older data, ISO countries |
 | [Settings and switches](settings-switches.md) | the rule of the settings pages (switches at once, with consequences or values, forms with Save), undo, rights, parts switched off |
+| [Mailings](mailings.md) | OR and AND of groups and event, the ways e-mail and post, who is left out and why, siblings in one mail, the quick choice of *Send from* |
 
 More pages follow step by step (database, backups, updates, signatures, Docker).
 

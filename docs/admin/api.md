@@ -892,7 +892,10 @@ Scopes `mail:read` / `mail:write`.
   Restoring makes a new version; nothing is lost.
 - Newsletter ([Newsletter](newsletter.md)): `GET /newsletter`, `PATCH /newsletter` (`settings:write`: `enabled`, `form`, `ask`),
   `GET /newsletter/subscribers`; a mailing with `"newsletter": true` goes only to subscribed people.
-- `GET|POST /mailings` (`template` = id or name of the template), `GET /mailings/{number}`, `POST /mailings/{number}/prepare`,
+- `GET|POST /mailings` (`template` = id or name of the template; `combine` = `or` (default) or `and` for groups and event,
+  `by_email` and `by_post` (default both `true`, at least one; a newsletter only by e-mail), `one_per_family`, `scheduled_at`),
+  `GET /mailings/{number}` (recipients with their `channel` `mail` or `post`, `excluded` with the reason, `counts` of mails,
+  letters, excluded and families), `POST /mailings/{number}/prepare`,
   `POST /mailings/{number}/release` (asks for the approval unless the token has `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – the mail log with the stored text. **Personal login and approval
   links are never part of the answer**: stored mails hold a placeholder, the link is only made when a mail is sent.

@@ -61,7 +61,7 @@ consent; Kasmin records who did it and when.
 
 - **Recipients**: without groups, event or people, the mailing goes to **everybody subscribed**. With groups, an event or people,
   it goes to those of them who are subscribed; the others are listed in the review as *not subscribed to the newsletter*.
-- **To the person itself**: routing and *One mail per recipient* do not apply – a newsletter goes to the subscribed person, one mail
+- **To the person itself**: routing, *Siblings in one mail* and *By post* do not apply – a newsletter goes to the subscribed person, one mail
   each, also to a subscribed child with its own address (and not to its legal guardians).
 - **Link to unsubscribe**: every newsletter mail carries, below the text, *You get this newsletter because you subscribed to it.
   Unsubscribe* – a signed link without login, valid as long as the mail is kept. Mail programs get the same address as

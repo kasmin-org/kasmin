@@ -10,6 +10,38 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 - **Laravel 13.46.0** (and the dependencies it pulls): fixes an open-redirect bypass in `RedirectResponse::enforceSameOrigin()` (GHSA-fm9p-5jp3-v552, medium). Kasmin does not call the function itself.
 
+<!-- package 21 -->
+
+The form *Create mailing* (package 21).
+
+### Added (package 21)
+
+- **AND/OR between groups and event:** groups and an event are added up as before (OR); switched to **AND**, only the
+  participants of the event (with the status filter) who are also in one of the groups get the mailing. The form explains the
+  recipients; REST/MCP `combine` (`or`, `and`).
+- **Ways e-mail and post:** two check boxes, both on by default (a mail, else a letter). Only e-mail leaves out who has no
+  e-mail address or gets letters by post (reason *only e-mail*); only post sends a letter to everybody with a complete postal
+  address, also with an e-mail address. At least one way; a newsletter only by e-mail. Opt-outs count for both ways.
+  REST/MCP `by_email`, `by_post`.
+- **Preview** of the numbers in the form – mails, letters, left out – and the same on *Prepare* and *Review*; REST/MCP
+  `GET /mailings/{number}` has `counts` and the `channel` of each recipient.
+- **Quick choice next to *Send from*:** now, today 19:00, tomorrow 08:00 / 19:00, next Saturday 10:00, next Sunday 19:00, in a
+  week – a real point in time in the time zone of the settings. REST/MCP `create_mailing` also takes `scheduled_at` and
+  `one_per_family`.
+- Documentation: [Mailings](docs/operations/mailings.md) in *Operations & technology* (de/en).
+
+### Changed (package 21)
+
+- **Without e-mail address a letter, without any address nobody:** in a mailing a person without e-mail address gets a letter
+  if it has a complete postal address (street, postal code, town), also when it is not set to *by post*; who has neither is
+  left out with the reason *no address* (before: *no e-mail address*). A person *by post* without postal address gets a mail.
+- **Siblings in one mail** (before *One mail per recipient*) shows only when a family has two or more children among the
+  recipients, with the number of families; otherwise it is hidden and has no effect – everybody gets one mail.
+- **Status** offers only the statuses that occur at the chosen event, with their number; statuses that no longer fit drop out
+  of the choice; without an event the field is hidden.
+- **Attach documents of an event** (before *Documents*): the documents of the chosen event come first, with a hint and a link to
+  the event; the difference to *Attachments* is explained.
+
 <!-- package N6 -->
 
 E-mail addresses in small letters (package N6).

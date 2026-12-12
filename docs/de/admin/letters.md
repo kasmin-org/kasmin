@@ -47,6 +47,11 @@ Kasmin würde der Person etwas mailen (Rechnung, Mahnung, Aussendung, Automation
   └─ per Post aus, keine Adresse ──► nichts (wie bisher) – die Personenliste zeigt diese Personen
 ```
 
+**Aussendungen** (Paket 21) gehen weiter: Eine Person ohne E-Mail-Adresse bekommt dort ebenfalls einen Brief, wenn sie eine
+vollständige Postanschrift hat (Straße, Postleitzahl, Ort); ohne sie entfällt sie mit dem Grund *keine Adresse*. Eine
+Aussendung kann auch nur per Post gehen – dann bekommen alle mit vollständiger Postanschrift einen Brief – oder nur per E-Mail
+([Mail → Aussendungen](mail.md#aussendungen)).
+
 - *Per Post* geht auch einer E-Mail-Adresse vor: Wer Papier will, bekommt Papier.
 - Ein **Kind** mit einer erziehungsberechtigten Person bekommt seine Post weiter über sie (sie bekommt einen Brief, wenn *sie* per
   Post ist). Eine erwachsene Person per Post ohne erziehungsberechtigte Person bekommt die Mails „an die Person“ selbst statt niemand.

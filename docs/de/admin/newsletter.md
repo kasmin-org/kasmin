@@ -63,7 +63,7 @@ Kategorie *Newsletter* schaltet ihn beim Auswählen ein). Dann gilt:
 - **Empfänger:innen**: Ohne Gruppen, Veranstaltung oder Personen geht die Aussendung an **alle Eingetragenen**. Mit Gruppen, einer
   Veranstaltung oder Personen geht sie an die Eingetragenen davon; die anderen stehen in der Prüfung als *nicht für den Newsletter
   eingetragen*.
-- **An die Person selbst**: Empfänger:innen-Regel und *Eine Mail pro Empfänger:in* gelten nicht – ein Newsletter geht an die eingetragene
+- **An die Person selbst**: Empfänger:innen-Regel, *Geschwister in einer Mail zusammenfassen* und *Per Post* gelten nicht – ein Newsletter geht an die eingetragene
   Person, je eine Mail, auch an ein eingetragenes Kind mit eigener Adresse (und nicht an seine Erziehungsberechtigten).
 - **Link zum Abmelden**: Jede Newsletter-Mail trägt unter dem Text *Sie bekommen diesen Newsletter, weil Sie sich dafür eingetragen
   haben. Abmelden* – ein signierter Link ohne Login, gültig, solange die Mail aufgehoben wird. Mailprogramme bekommen dieselbe

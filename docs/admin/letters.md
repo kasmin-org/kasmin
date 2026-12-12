@@ -44,6 +44,11 @@ Kasmin would mail something to the person (invoice, reminder, mailing, automatio
   └─ by post off, no address ─────► nothing (as before) – the list of people shows these people
 ```
 
+**Mailings** (package 21) go further: a person without e-mail address gets a letter there too, if it has a complete postal
+address (street, postal code, town); without one it is left out with the reason *no address*. A mailing can also go only
+by post – then everybody with a complete postal address gets a letter – or only by e-mail
+([Mail → Mailings](mail.md#mailings)).
+
 - *By post* also wins over an e-mail address: who wants paper gets paper.
 - A **child** with a legal guardian keeps getting its mails through it (it gets a letter if *it* is by post). An
   adult by post without a legal guardian gets the mails "to the person" itself instead of nobody. A mailing "to the person

@@ -27,13 +27,14 @@ class Composer
      * @param  array{event?: Event|null, participation?: Participation|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null, membership?: Membership|null, membership_end?: array{invoice?: string, cancelled?: list<string>}, form?: Form|null}  $about
      * @param  list<array<string, mixed>>|null  $attachments  generated attachments, e.g. [['invoice_id' => 1, 'paid' => false]] (MT08)
      */
-    public function queue(string|MailTemplate $template, Person $recipient, array $about = [], string $kind = 'transactional', string $status = 'queued', ?int $mailingId = null, ?array $attachments = null): ?OutgoingMail
+    public function queue(string|MailTemplate $template, Person $recipient, array $about = [], string $kind = 'transactional', string $status = 'queued', ?int $mailingId = null, ?array $attachments = null, ?bool $letter = null): ?OutgoingMail
     {
         $template = is_string($template) ? MailTemplate::query()->where('key', $template)->where('active', true)->with('contents')->first() : $template;
         $address = $recipient->primaryEmail();
         // By post (V10): the mail becomes a letter of the print queue instead – also without an e-mail address. A newsletter is
         // never a letter (it is subscribed to with an address and unsubscribed by its link).
-        $letter = $recipient->postal_mail && $kind !== 'newsletter' && $recipient->getAttribute('anonymised_at') === null;
+        // A mailing decides the way itself (package 21: e-mail, post or both) and passes it.
+        $letter = ($letter ?? $recipient->postal_mail) && $kind !== 'newsletter' && $recipient->getAttribute('anonymised_at') === null;
         if ($template === null || ($address === null && ! $letter)) {
             return null;
         }

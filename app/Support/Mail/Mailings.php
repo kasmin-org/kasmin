@@ -37,24 +37,64 @@ class Mailings
             return Person::query()->whereIn('id', Newsletter::subscribers())->with(['guardians'])->get();
         }
         $ids = collect($r['person_ids'] ?? []);
+        $members = collect();
         if (! empty($r['group_ids'])) {
             foreach (Group::query()->whereIn('id', $r['group_ids'])->get() as $group) {
                 $this->groups->update($group);
-                $ids = $ids->merge($this->groups->withSubgroups($group));
+                $members = $members->merge($this->groups->withSubgroups($group));
             }
         }
+        $participants = collect();
         if (! empty($r['event_id'])) {
-            $ids = $ids->merge(Participation::query()->where('event_id', $r['event_id'])
-                ->unless(empty($r['statuses'] ?? []), fn ($q) => $q->whereIn('status', $r['statuses'] ?? []))->pluck('person_id'));
+            $participants = Participation::query()->where('event_id', $r['event_id'])
+                ->unless(empty($r['statuses'] ?? []), fn ($q) => $q->whereIn('status', $r['statuses'] ?? []))->pluck('person_id');
         }
+        $members = $members->map(fn ($id) => is_numeric($id) ? (int) $id : 0)->unique();
+        $participants = $participants->map(fn ($id) => is_numeric($id) ? (int) $id : 0)->unique();
+        // Package 21: OR (the default) adds groups and event up; AND takes the participants (with the status filter) who are
+        // also in one of the groups. Single people (person_ids) always come in addition.
+        $ids = $ids->merge(self::combinesWithAnd($r) ? $participants->intersect($members) : $members->merge($participants));
 
         return Person::query()->whereIn('id', $ids->unique())->with(['guardians'])->get();
     }
 
     /**
-     * Final recipients with what each mail is about; excluded people with the reason (MM04, MM05).
+     * Whether groups and event are combined with AND (package 21): only with both chosen; otherwise there is nothing to
+     * intersect and the one chosen counts.
      *
-     * @return array{mails: list<array{to: Person, children: list<Person>}>, excluded: list<array{person: Person, reason: string}>}
+     * @param  array<string, mixed>  $recipients
+     */
+    public static function combinesWithAnd(array $recipients): bool
+    {
+        return ($recipients['combine'] ?? 'or') === 'and' && ($recipients['group_ids'] ?? []) !== [] && ($recipients['event_id'] ?? null) !== null;
+    }
+
+    /** A letter needs a complete postal address: street, postal code and town (package 21, 125). */
+    public static function hasPostalAddress(Person $person): bool
+    {
+        return $person->getAttribute('anonymised_at') === null && trim((string) $person->street) !== ''
+            && trim((string) $person->postal_code) !== '' && trim((string) $person->city) !== '';
+    }
+
+    /**
+     * The numbers for the preview of the form and the review (package 21): mails, letters, people left out, and the
+     * families with two or more children among the recipients (only then "siblings in one mail" means something).
+     *
+     * @return array{mails: int, letters: int, excluded: int, families: int}
+     */
+    public function summary(Mailing $mailing): array
+    {
+        $plan = $this->plan($mailing);
+        $letters = count(array_filter($plan['mails'], fn (array $m) => $m['channel'] === 'post'));
+
+        return ['mails' => count($plan['mails']) - $letters, 'letters' => $letters, 'excluded' => count($plan['excluded']), 'families' => $plan['families']];
+    }
+
+    /**
+     * Final recipients with what each mail is about and its way (mail or post); excluded people with the reason (MM04,
+     * MM05, package 21); the number of families with two or more children among the recipients.
+     *
+     * @return array{mails: list<array{to: Person, children: list<Person>, channel: 'mail'|'post'}>, excluded: list<array{person: Person, reason: string}>, families: int}
      */
     public function plan(Mailing $mailing): array
     {
@@ -76,11 +116,20 @@ class Mailings
             $optedOut = [...$optedOut, ...Optouts::people('optout_series', (int) $seriesId)];
         }
         $groupIds = array_map(intval(...), $mailing->recipients['group_ids'] ?? []);
-        if (count($groupIds) === 1 && empty($mailing->recipients['event_id'])) {
+        // With AND every recipient is in the one group: its opt-out counts as well (package 21).
+        if (count($groupIds) === 1 && (empty($mailing->recipients['event_id']) || self::combinesWithAnd($mailing->recipients))) {
             $optedOut = [...$optedOut, ...Optouts::people('optout_group', $groupIds[0])];
         }
         $private = $this->privateSubjects($mailing);
+        // The ways (package 21, 126): a newsletter is only e-mail; otherwise e-mail, post or both (both: a mail, else a letter).
+        $byEmail = $subscribed !== null || $mailing->by_email !== false;
+        $byPost = $subscribed === null && $mailing->by_post !== false;
+        if (! $byEmail && ! $byPost) {
+            $byEmail = true; // never nothing at all: the form, REST and MCP refuse it anyway
+        }
 
+        $deliveries = [];
+        $children = [];
         foreach ($this->subjects($mailing) as $subject) {
             if ($subscribed !== null && ! in_array($subject->id, $subscribed, true)) {
                 $excluded[] = ['person' => $subject, 'reason' => 'not_subscribed'];
@@ -99,30 +148,70 @@ class Mailings
 
                     continue;
                 }
-                // By post (V10): a letter of the print queue; a newsletter is never a letter. To "person and legal guardians" a
-                // person without e-mail address gets no letter of its own while its legal guardians get the mailing (as Routing,
-                // F4): a child entered without e-mail address is suggested "by post".
-                $guardiansGetIt = $route === 'both' && $target->id === $subject->id && $subject->guardians->isNotEmpty() && $target->primaryEmail() === null;
-                $letter = $target->postal_mail && $subscribed === null && ! $guardiansGetIt;
-                if ($target->primaryEmail() === null && ! $letter) {
+                $email = $target->primaryEmail();
+                // To "person and legal guardians" a person without e-mail address gets nothing of its own while its legal
+                // guardians get the mailing (as Routing, F4): a child entered without e-mail address is suggested "by post".
+                if ($route === 'both' && $target->id === $subject->id && $subject->guardians->isNotEmpty() && $email === null) {
                     $excluded[] = ['person' => $target, 'reason' => 'no_email'];
 
                     continue;
                 }
-                if (! $letter && $target->contactPoints()->where('type', 'email')->where('value', $target->primaryEmail())->whereNotNull('bounced_at')->exists()) {
-                    $excluded[] = ['person' => $target, 'reason' => 'bad_address'];
+                $channel = $this->channel($target, $email, $byEmail, $byPost, $subscribed !== null);
+                if (! in_array($channel, ['mail', 'post'], true)) {
+                    $excluded[] = ['person' => $target, 'reason' => $channel];
 
                     continue;
                 }
-                $key = $mailing->one_per_family || $subscribed !== null ? 'p'.$target->id : 'p'.$target->id.'-'.$subject->id;
-                $mails[$key] ??= ['to' => $target, 'children' => []];
+                $deliveries[] = [$target, $subject, $channel];
                 if ($target->id !== $subject->id) {
-                    $mails[$key]['children'][] = $subject;
+                    $children[$target->id][$subject->id] = true;
                 }
             }
         }
+        $families = count(array_filter($children, fn (array $of) => count($of) >= 2));
+        // N3: one mail per person. Only where a family has two or more children among the recipients may the mailing ask for
+        // one mail per child ("siblings in one mail" off, 127); otherwise the switch is hidden and does nothing.
+        $perChild = ! $mailing->one_per_family && $subscribed === null && $families > 0;
+        foreach ($deliveries as [$target, $subject, $channel]) {
+            $key = $perChild ? 'p'.$target->id.'-'.$subject->id : 'p'.$target->id;
+            $mails[$key] ??= ['to' => $target, 'children' => [], 'channel' => $channel];
+            if ($target->id !== $subject->id) {
+                $mails[$key]['children'][] = $subject;
+            }
+        }
 
-        return ['mails' => array_values($mails), 'excluded' => $excluded];
+        return ['mails' => array_values($mails), 'excluded' => $excluded, 'families' => $families];
+    }
+
+    /**
+     * The way to one recipient, or the reason it is left out (package 21, 125, 126):
+     *
+     * - e-mail and post (the default): a mail; a letter instead for people "by post" or without e-mail address; without a
+     *   complete postal address no letter – a mail if there is an address, else left out ("no_address").
+     * - only e-mail: a mail; who has no address or is "by post" is left out ("only_email").
+     * - only post: a letter to everybody with a complete postal address, also with an e-mail address; else "no_address".
+     * - a newsletter: only e-mail; without address "no_email".
+     */
+    private function channel(Person $target, ?string $email, bool $byEmail, bool $byPost, bool $newsletter): string
+    {
+        $letter = $byPost && (! $byEmail || $target->postal_mail || $email === null);
+        if ($letter && self::hasPostalAddress($target)) {
+            return 'post';
+        }
+        if ($letter && ($email === null || ! $byEmail)) {
+            return 'no_address';
+        }
+        if ($email === null) {
+            return $newsletter ? 'no_email' : 'only_email';
+        }
+        if (! $byPost && ! $newsletter && $target->postal_mail) {
+            return 'only_email';
+        }
+        if ($target->contactPoints()->where('type', 'email')->where('value', $email)->whereNotNull('bounced_at')->exists()) {
+            return 'bad_address';
+        }
+
+        return 'mail';
     }
 
     /**
@@ -161,7 +250,7 @@ class Mailings
         $count = 0;
         foreach ($this->plan($mailing)['mails'] as $mail) {
             $created = $this->composer->queue($template, $mail['to'], ['children' => $mail['children']],
-                $mailing->is_newsletter ? 'newsletter' : 'mailing', 'held', $mailing->id, $this->attachments($mailing) ?: null);
+                $mailing->is_newsletter ? 'newsletter' : 'mailing', 'held', $mailing->id, $this->attachments($mailing) ?: null, $mail['channel'] === 'post');
             if ($created !== null && $mailing->sender_profile_id !== null) {
                 $created->forceFill(['sender_profile_id' => $mailing->sender_profile_id])->save();
             }

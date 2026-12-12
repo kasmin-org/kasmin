@@ -170,7 +170,7 @@ class LettersTest extends TestCase
             'recipients' => ['group_ids' => [$group->id]], 'routing' => 'person']);
         $plan = app(Mailings::class)->plan($mailing);
         $this->assertEqualsCanonicalizing([$this->kim->id, $email->id], array_map(fn (array $m) => $m['to']->id, $plan['mails']));
-        $this->assertSame([['Noel', 'no_email']], array_map(fn (array $e) => [$e['person']->first_name, $e['reason']], $plan['excluded']));
+        $this->assertSame([['Noel', 'no_address']], array_map(fn (array $e) => [$e['person']->first_name, $e['reason']], $plan['excluded']));
         $this->assertSame(2, app(Mailings::class)->prepare($mailing));
         $this->assertSame(['mail' => 'held', 'post' => 'held'], OutgoingMail::query()->pluck('status', 'channel')->all());
         app(Mailings::class)->send($mailing);

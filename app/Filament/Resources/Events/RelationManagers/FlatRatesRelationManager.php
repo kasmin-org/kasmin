@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Events\RelationManagers;
 
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Support\Money as MoneyInput;
+use App\Filament\Support\PersonPicker;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Event;
@@ -151,14 +152,9 @@ class FlatRatesRelationManager extends RelationManager
             ->modalDescription(fn (EventFlatRate $record) => __('accounting.flat_rates.assign_hint', ['name' => $record->name, 'rate' => $record->rate()]))
             ->fillForm(fn () => ['quantity' => 1, 'date' => FlatRates::defaultDate($this->event())->toDateString()])
             ->schema(fn (EventFlatRate $record) => [
-                Select::make('person_id')->label(__('accounting.expenses.admin.person'))->required()->searchable()
-                    ->options(fn () => FlatRates::team($this->event()))
-                    // Anybody else only for those who may see the people; the others choose from the team of the event.
-                    ->getSearchResultsUsing(fn (string $search) => $this->mayChooseAnybody()
-                        ? Person::query()->whereNull('anonymised_at')->where(fn ($query) => $query->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))
-                            ->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all()
-                        : array_filter(FlatRates::team($this->event()), fn (string $name) => str_contains(mb_strtolower($name), mb_strtolower($search))))
-                    ->getOptionLabelUsing(fn ($value) => $this->mayChooseAnybody() ? Person::query()->whereKey((int) $value)->first()?->fullName() : (FlatRates::team($this->event())[(int) $value] ?? null))
+                // Anybody else only for those who may see the people; the others choose from the team of the event.
+                PersonPicker::make('person_id')->label(__('accounting.expenses.admin.person'))->required()->fullAccessIn(['finance'])
+                    ->onlyAmong(fn () => $this->mayChooseAnybody() ? null : array_keys(FlatRates::team($this->event())))
                     ->helperText(fn () => $this->mayChooseAnybody() ? __('accounting.flat_rates.person_hint') : __('accounting.flat_rates.person_team_hint')),
                 TextInput::make('quantity')->label(__('accounting.flat_rates.quantity', ['unit' => EventFlatRate::unitLabel($record->unit, 2)]))
                     ->numeric()->minValue(0.01)->maxValue(100000)->required()->visible(! $record->fixed()),

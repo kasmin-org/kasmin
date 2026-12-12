@@ -7,6 +7,7 @@ use App\Filament\Resources\ExpenseClaims\ExpenseClaimResource;
 use App\Filament\Support\AccountingFields;
 use App\Filament\Support\ListTools;
 use App\Filament\Support\Money as MoneyInput;
+use App\Filament\Support\PersonPicker;
 use App\Models\Account;
 use App\Models\Advance;
 use App\Models\CostCenter;
@@ -46,9 +47,7 @@ class ManageExpenseClaims extends ManageRecords
         return Action::make('enter')->label(__('accounting.expenses.admin.enter'))->icon('heroicon-o-plus')->visible(fn () => ExpenseClaimResource::canCreate())
             ->modalDescription(__('accounting.expenses.admin.enter_hint'))->modalWidth('3xl')
             ->schema([
-                Select::make('person_id')->label(__('accounting.expenses.admin.person'))->searchable()->required()->live()
-                    ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
-                    ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
+                PersonPicker::make('person_id')->label(__('accounting.expenses.admin.person'))->fullAccessIn(['finance'])->required()->live(),
                 DatePicker::make('date')->label(__('accounting.expenses.admin.date'))->required()->default(LocalTime::today())->maxDate(LocalTime::today()),
                 MoneyInput::input('amount_cents', __('accounting.expenses.admin.amount'))->required()->minValue(0.01),
                 TextInput::make('purpose')->label(__('accounting.expenses.admin.purpose'))->maxLength(250)->required(),

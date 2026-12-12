@@ -2,16 +2,17 @@
 
 namespace App\Filament\Resources\People\RelationManagers;
 
+use App\Filament\Support\PersonPicker;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\People\Children;
 use App\Support\People\Guardianships;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -50,11 +51,9 @@ class GuardiansRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        $search = fn () => Select::make('guardian')->label(__('people.guardianship.title'))->required()->searchable()
-            ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->whereKeyNot($this->child()->id)
-                ->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()
-                ->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName().($p->birth_date ? ' ('.$p->birth_date->isoFormat('L').')' : '')])->all())
-            ->getOptionLabelUsing(fn ($value) => Person::query()->find((int) $value)?->fullName());
+        $search = fn () => PersonPicker::make('guardian')->label(__('people.guardianship.title'))->required()
+            ->modifyPeopleQueryUsing(fn (Builder $query) => $query->whereKeyNot($this->child()->id))
+            ->detailUsing(fn (Person $p) => $p->birth_date ? '('.$p->birth_date->isoFormat('L').')' : null);
         $has = fn () => Guardianships::guardianId($this->child()->id) !== null;
 
         return $table->recordTitleAttribute('last_name')->columns([

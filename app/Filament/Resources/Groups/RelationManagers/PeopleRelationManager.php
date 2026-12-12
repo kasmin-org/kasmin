@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\Groups\RelationManagers;
 
+use App\Filament\Support\PersonPicker;
 use App\Models\Group;
 use App\Models\Person;
 use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
 use App\Support\People\GroupMembers;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\RecordActionsPosition;
@@ -51,9 +51,7 @@ class PeopleRelationManager extends RelationManager
             Action::make('update')->label(__('admin.group.update'))->icon('heroicon-o-arrow-path')->color('gray')->visible(fn () => $this->group()->kind !== 'manual')
                 ->action(fn () => app(GroupMembers::class)->updateWithDependents($this->group())),
             Action::make('add')->label(__('admin.group.add'))->icon('heroicon-o-plus')->visible(fn () => $this->mayChange())
-                ->schema([Select::make('person_id')->label(__('admin.person.singular'))->searchable()->required()
-                    ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
-                    ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName())])
+                ->schema([PersonPicker::make('person_id')->label(__('admin.person.singular'))->required()])
                 ->action(fn (array $data) => GroupMembers::join($this->group(), (int) $data['person_id'], 'manual')),
         ])->recordActions([
             Action::make('remove')->label(__('admin.group.remove'))->icon('heroicon-o-x-mark')->color('danger')->requiresConfirmation()->visible(fn () => $this->mayChange())

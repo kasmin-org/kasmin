@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Groups\RelationManagers;
 
+use App\Filament\Support\PersonPicker;
 use App\Filament\Support\WaitlistActions;
 use App\Models\Group;
 use App\Models\GroupWaitlistEntry;
@@ -15,7 +16,6 @@ use App\Support\Schema\Tables;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -103,9 +103,7 @@ class WaitlistRelationManager extends RelationManager
             ->headerActions([
                 Action::make('add')->label(__('admin.group.add'))->icon('heroicon-o-plus')->visible(fn () => self::mayEdit())
                     ->schema([
-                        Select::make('person_id')->label(__('admin.person.singular'))->searchable()->required()
-                            ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
-                            ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
+                        PersonPicker::make('person_id')->label(__('admin.person.singular'))->required(),
                         TextInput::make('note')->label(__('events.waitlist_note'))->maxLength(250)->helperText(__('events.waitlist_note_hint')),
                     ])
                     ->action(function (array $data) {

@@ -4,6 +4,7 @@ namespace Tests\Feature\Accounting;
 
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\RelationManagers\FlatRatesRelationManager;
+use App\Filament\Support\PersonPicker;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\CostCenter;
@@ -26,7 +27,6 @@ use App\Support\Accounting\Periods;
 use App\Support\Events\EventCopier;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
-use Filament\Forms\Components\Select;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -220,13 +220,15 @@ class FlatRatesTest extends TestCase
         $this->assertInstanceOf(FlatRatesRelationManager::class, $component);
         $select = null;
         foreach ($component->getSchema('mountedActionSchema0')?->getFlatComponents() ?? [] as $field) {
-            $select = $field instanceof Select && $field->getName() === 'person_id' ? $field : $select;
+            $select = $field instanceof PersonPicker && $field->getName() === 'person_id' ? $field : $select;
         }
-        $this->assertInstanceOf(Select::class, $select);
-        $this->assertSame([], $select->getSearchResults('Kim'));
-        $this->assertSame([$team->id => 'Tess Lee'], $select->getSearchResults('tess'));
+        $this->assertInstanceOf(PersonPicker::class, $select);
+        $found = fn (string $search) => array_column($select->searchPeople($search)['people'], 'label', 'id');
+        $this->assertSame([], $found('Kim'));
+        $this->assertSame([$team->id => 'Tess Lee'], $found('tess'));
+        $this->assertSame([$team->id], array_column($select->browsePeople()['groups'][0]['people'], 'id'), 'also without a search');
         $this->actingAs($this->treasurer);
-        $this->assertSame([$this->kim->id => 'Kim Lee'], $select->getSearchResults('Kim'), 'the finance roles find anybody');
+        $this->assertSame([$this->kim->id => 'Kim Lee'], $found('Kim'), 'the finance roles find anybody');
     }
 
     public function test_with_the_four_eyes_principle_a_second_person_approves(): void

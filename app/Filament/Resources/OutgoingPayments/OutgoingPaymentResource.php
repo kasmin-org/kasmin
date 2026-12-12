@@ -6,6 +6,7 @@ use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\OutgoingPayments\Pages\ManageOutgoingPayments;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
+use App\Filament\Support\PersonPicker;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\ExpenseClaim;
@@ -190,11 +191,8 @@ class OutgoingPaymentResource extends Resource
                 Select::make('entry_ids')->label(__('accounting.bank.overpaid_bookings'))->multiple()->searchable()->visible(fn (Get $get) => $get('kind') === 'overpaid')
                     ->options(fn () => app(BankReconciliation::class)->candidates($record, true)->mapWithKeys(fn (array $c) => [$c['entry']->id => $c['entry']->number.' · '.$c['entry']->date->isoFormat('L').' · '.$c['entry']->text.' · '.Money::format($c['cents'])])->all())
                     ->helperText(__('accounting.bank.overpaid_bookings_hint')),
-                Select::make('person_id')->label(__('accounting.expenses.admin.person'))->searchable()
+                PersonPicker::make('person_id')->label(__('accounting.expenses.admin.person'))->fullAccessIn(['finance'])
                     ->required(fn (Get $get) => $get('kind') === 'overpaid')->visible(fn (Get $get) => $get('kind') === 'overpaid')
-                    ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))
-                        ->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
-                    ->getOptionLabelUsing(fn ($value) => Person::query()->find((int) $value)?->fullName())
                     ->helperText(__('accounting.bank.overpaid_person_hint')),
             ])
             ->action(fn (OutgoingPayment $record, array $data) => self::done(CostCenterResource::attempt(fn () => app(BankReconciliation::class)->book($record, [

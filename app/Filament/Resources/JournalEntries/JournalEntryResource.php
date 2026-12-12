@@ -11,6 +11,7 @@ use App\Filament\Support\BookingLinks;
 use App\Filament\Support\ExportableColumn;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
+use App\Filament\Support\PersonPicker;
 use App\Models\Account;
 use App\Models\Advance;
 use App\Models\CostCenter;
@@ -125,9 +126,7 @@ class JournalEntryResource extends Resource
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.event_hint')),
                 Select::make('fund')->searchable()->label(__('accounting.fund'))->visible(fn ($get) => Accounting::funds() && $isFund($get))
                     ->options(fn () => Fund::query()->orderByDesc('is_default')->orderBy('name')->pluck('name', 'id')->all()),
-                Select::make('person_id')->label(__('accounting.reports.person'))->visible($isPersonal)->searchable()
-                    ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($query) => $query->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
-                    ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
+                PersonPicker::make('person_id')->label(__('accounting.reports.person'))->visible($isPersonal)->fullAccessIn(['finance']),
                 Select::make('supplier_id')->label(__('accounting.suppliers.singular'))->visible($isPerSupplier)->searchable()
                     ->options(fn () => Organisation::query()->suppliers()->orderBy('name')->pluck('name', 'id')->all()),
                 // Instead of a person: an organisation of the address book on its receivables and credits (V11).

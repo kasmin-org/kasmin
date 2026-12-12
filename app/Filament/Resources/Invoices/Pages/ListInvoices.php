@@ -8,6 +8,7 @@ use App\Filament\Resources\Organisations\OrganisationResource;
 use App\Filament\Support\AccountingFields;
 use App\Filament\Support\ListTools;
 use App\Filament\Support\Money;
+use App\Filament\Support\PersonPicker;
 use App\Models\Account;
 use App\Models\Event;
 use App\Models\EventInstallment;
@@ -42,10 +43,8 @@ class ListInvoices extends ListRecords
                     // A person, or an organisation of the address book (V11): a firm, an organiser, a municipality.
                     ToggleButtons::make('recipient')->label(__('organisations.invoice_to'))->inline()->live()->default('person')
                         ->options(['person' => __('organisations.to_person'), 'organisation' => __('organisations.to_organisation')]),
-                    Select::make('payer_id')->label(__('finance.recipient'))->searchable()->required(fn (Get $get) => $get('recipient') !== 'organisation')
-                        ->visible(fn (Get $get) => $get('recipient') !== 'organisation')
-                        ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
-                        ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
+                    PersonPicker::make('payer_id')->label(__('finance.recipient'))->fullAccessIn(['finance'])->required(fn (Get $get) => $get('recipient') !== 'organisation')
+                        ->visible(fn (Get $get) => $get('recipient') !== 'organisation'),
                     Select::make('organisation_id')->label(__('organisations.singular'))->searchable()->required(fn (Get $get) => $get('recipient') === 'organisation')
                         ->visible(fn (Get $get) => $get('recipient') === 'organisation')
                         ->options(fn () => Organisation::query()->where('active', true)->orderByDesc('is_customer')->orderBy('name')->pluck('name', 'id')->all())

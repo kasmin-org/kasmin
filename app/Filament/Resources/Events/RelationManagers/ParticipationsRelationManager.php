@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Events\RelationManagers;
 
 use App\Filament\Support\Money;
 use App\Filament\Support\PeopleBulkActions;
+use App\Filament\Support\PersonPicker;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\FormField;
@@ -102,9 +103,7 @@ class ParticipationsRelationManager extends RelationManager
                 // Out of turn, with a reason (RR03).
                 Action::make('offer')->visible(fn () => $this->mayEdit() && Permissions::current('people'))->label(__('admin.event.offer_place'))->icon('heroicon-o-gift')->color('gray')
                     ->schema([
-                        Select::make('person_id')->label(__('admin.person.singular'))->searchable()->required()
-                            ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
-                            ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
+                        PersonPicker::make('person_id')->label(__('admin.person.singular'))->required(),
                         Select::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf((int) $this->getOwnerRecord()->getKey()))->default(fn () => array_key_first(EventRole::optionsOf((int) $this->getOwnerRecord()->getKey())))->required()->live(),
                         DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(LocalTime::today()),
                         Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250),
@@ -120,9 +119,7 @@ class ParticipationsRelationManager extends RelationManager
                     }),
                 CreateAction::make()->visible(fn () => $this->mayEdit() && Permissions::current('people'))->label(__('admin.event.add_participant'))
                     ->schema([
-                        Select::make('person_id')->label(__('admin.person.singular'))->searchable()->required()
-                            ->getSearchResultsUsing(fn (string $search) => Person::query()->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%")->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
-                            ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
+                        PersonPicker::make('person_id')->label(__('admin.person.singular'))->required(),
                         Select::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf((int) $this->getOwnerRecord()->getKey()))->default(fn () => array_key_first(EventRole::optionsOf((int) $this->getOwnerRecord()->getKey())))->required()->live(),
                         // V3: the consent to the membership for the duration, given elsewhere (e.g. on paper).
                         Checkbox::make('membership_consent')->label(__('event_memberships.consent_recorded'))->inline(false)

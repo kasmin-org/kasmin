@@ -7,6 +7,7 @@ use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\ListTools;
 use App\Filament\Support\Money as MoneyInput;
+use App\Filament\Support\PersonPicker;
 use App\Models\Account;
 use App\Models\Person;
 use App\Support\Accounting\Advances;
@@ -28,9 +29,7 @@ class ManageAdvances extends ManageRecords
         return [...$this->listTools(),
             Action::make('hand_out')->label(__('accounting.expenses.admin.hand_out'))->icon('heroicon-o-plus')->visible(fn () => AdvanceResource::canCreate())
                 ->schema([
-                    Select::make('person_id')->label(__('accounting.expenses.admin.person'))->searchable()->required()
-                        ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
-                        ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
+                    PersonPicker::make('person_id')->label(__('accounting.expenses.admin.person'))->fullAccessIn(['finance'])->required(),
                     MoneyInput::input('amount_cents', __('accounting.expenses.admin.amount'))->required(),
                     Select::make('account_id')->label(__('accounting.expenses.admin.from'))->required()->options(fn () => AdvanceResource::moneyAccounts())
                         ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'cash')?->id),

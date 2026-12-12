@@ -97,7 +97,7 @@ class NotificationButtonsTest extends TestCase
             'MembershipOverlaps::NOTIFICATION' => MembershipOverlaps::NOTIFICATION, 'Retention::CHOOSE' => Retention::CHOOSE];
         $keys = array_map(fn (string $k) => $constants[$k] ?? (str_contains($k, '::') ? $this->fail('unknown constant '.$k) : $k), array_unique($keys));
         // Raised with a suffix (php_lowest:8.3, kasmin_update:1.2.3), and the notifications of earlier updates (migrations).
-        $keys = [...$keys, 'php_lowest:8.3', 'kasmin_update:1.2.3', 'signup_form_off', 'expense_flat_rates_moved', 'one_legal_guardian_per_child', Retention::CHOOSE];
+        $keys = [...$keys, 'php_lowest:8.3', 'kasmin_update:1.2.3', 'signup_form_off', 'expense_flat_rates_moved', 'one_legal_guardian_per_child', 'email_case_collisions', Retention::CHOOSE];
         $this->assertGreaterThanOrEqual(15, count($keys));
         foreach ($keys as $key) {
             $links = NotificationTargets::for($key);

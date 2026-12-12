@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\NormalisesEmails;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
@@ -58,7 +59,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Event extends BaseModel
 {
-    use Auditable, HasUlids;
+    use Auditable, HasUlids, NormalisesEmails;
 
     /** Folder of the images of events on the private disk; the public page serves only files of it. */
     public const IMAGE_DIRECTORY = 'event-images';
@@ -234,5 +235,11 @@ class Event extends BaseModel
     public function isOpenForRegistration(): bool
     {
         return $this->status === 'open';
+    }
+
+    /** @return list<string> */
+    public function emailAttributes(): array
+    {
+        return ['contact_email'];
     }
 }

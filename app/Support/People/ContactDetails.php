@@ -5,6 +5,7 @@ namespace App\Support\People;
 use App\Models\ContactPoint;
 use App\Models\Person;
 use App\Support\Auth\Logins;
+use App\Support\Input\EmailAddress;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Auth;
@@ -37,7 +38,7 @@ final class ContactDetails
         $type = self::TYPES[$field];
         $value = trim((string) $value);
         if ($type === 'email') {
-            $value = Logins::normalise($value);
+            $value = EmailAddress::normalise($value);
         }
         DB::transaction(function () use ($person, $type, $value): void {
             /** @var ContactPoint|null $point */
@@ -68,7 +69,7 @@ final class ContactDetails
 
             public function validate(string $attribute, mixed $value, Closure $fail): void
             {
-                $value = Logins::normalise(is_scalar($value) ? (string) $value : '');
+                $value = EmailAddress::normalise(is_scalar($value) ? (string) $value : '');
                 if ($value !== '' && Logins::takenByOther($value, $this->person?->id)) {
                     $fail(__('people.login.address_taken', ['address' => $value]));
                 }

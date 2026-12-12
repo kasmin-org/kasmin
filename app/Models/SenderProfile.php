@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\NormalisesEmails;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class SenderProfile extends BaseModel
 {
-    use Auditable;
+    use Auditable, NormalisesEmails;
 
     protected $guarded = ['id'];
 
@@ -36,5 +37,11 @@ class SenderProfile extends BaseModel
         $account = MailAccount::main();
 
         return ($account === null ? null : self::query()->where('mail_account_id', $account->id)->orderBy('id')->first()) ?? self::query()->orderBy('id')->first();
+    }
+
+    /** @return list<string> */
+    public function emailAttributes(): array
+    {
+        return ['from_address', 'reply_to'];
     }
 }

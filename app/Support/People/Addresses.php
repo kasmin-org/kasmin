@@ -10,6 +10,7 @@ use App\Models\Person;
 use App\Support\Accounting\FourEyes;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
+use App\Support\Input\EmailAddress;
 use App\Support\Mail\MailLinks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -26,7 +27,7 @@ class Addresses
     /** The answer is always the same: whether another person logs in with the address is not revealed. */
     public function request(Person $person, string $email): void
     {
-        $email = Logins::normalise($email);
+        $email = EmailAddress::normalise($email);
         EmailChange::query()->where('person_id', $person->id)->delete();
         if (Logins::takenByOther($email, $person->id)) {
             return;

@@ -9,6 +9,7 @@ use App\Models\FormResponse;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Input\EmailAddress;
 use App\Support\Mail\Notifier;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
@@ -372,6 +373,12 @@ class Forms
             $value = $values[$field->key] ?? null;
             if ($field->type === 'repeater' && is_array($value)) {
                 $value = array_values(array_filter($value, fn ($row) => is_array($row) && array_filter($row, fn ($v) => $v !== null && $v !== '') !== []));
+            }
+            // An address in one spelling (N6), as everywhere: a field of the type "email" and the address of a contact in a list.
+            if ($field->type === 'email') {
+                $value = EmailAddress::value($value);
+            } elseif ($field->type === 'repeater' && is_array($value)) {
+                $value = array_map(fn ($row) => is_array($row) && array_key_exists('email', $row) ? array_replace($row, ['email' => EmailAddress::value($row['email'])]) : $row, $value);
             }
             if ($field->type === YearSinceBirth::TYPE && is_int($value)) {
                 $value = (string) $value; // a year sent as a number by the API is stored as text, like the portal sends it

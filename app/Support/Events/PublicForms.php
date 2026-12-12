@@ -14,6 +14,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
 use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\Input\EmailAddress;
 use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
@@ -248,7 +249,7 @@ class PublicForms
      */
     public function person(array $data): Person
     {
-        $email = Logins::normalise((string) $data['email']);
+        $email = EmailAddress::normalise((string) $data['email']);
         $phone = is_string($data['phone'] ?? null) ? trim($data['phone']) : '';
         $person = $this->existing($data);
         $address = self::address($data);
@@ -288,7 +289,7 @@ class PublicForms
      */
     private function existing(array $data): ?Person
     {
-        $email = Logins::normalise((string) ($data['email'] ?? ''));
+        $email = EmailAddress::normalise((string) ($data['email'] ?? ''));
         $name = Str::lower(trim(($data['first_name'] ?? '').' '.($data['last_name'] ?? '')));
         $ids = ContactPoint::query()->where('type', 'email')->where('value', $email)->pluck('person_id');
 

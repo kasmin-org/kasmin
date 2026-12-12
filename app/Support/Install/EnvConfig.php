@@ -5,6 +5,7 @@ namespace App\Support\Install;
 use App\Models\MailAccount;
 use App\Models\SenderProfile;
 use App\Support\Audit\Audit;
+use App\Support\Input\EmailAddress;
 use App\Support\Mail\MailEncryption;
 use App\Support\Settings;
 use Illuminate\Support\Str;
@@ -226,7 +227,7 @@ class EnvConfig
                 Settings::set($key, $value);
             }
         }
-        Settings::set('initial_admin_email', Str::lower($adminEmail));
+        Settings::set('initial_admin_email', EmailAddress::normalise($adminEmail));
         $mail = $this->columns(self::MAIL);
         $installed = MailAccount::main();
         if ($installed !== null) {

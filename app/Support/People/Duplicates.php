@@ -7,6 +7,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
+use App\Support\Input\EmailAddress;
 use App\Support\LocalTime;
 use App\Support\Schema\Tables;
 use Illuminate\Database\QueryException;
@@ -214,7 +215,7 @@ class Duplicates
     {
         $keys = [];
         foreach ($person->contactPoints->where('type', 'email') as $point) {
-            $keys[] = 'mail:'.Str::lower((string) $point->value);
+            $keys[] = 'mail:'.EmailAddress::normalise((string) $point->value);
         }
         $keys[] = 'name:'.$this->plain($person->fullName());
         if ($person->birth_date !== null) {
@@ -228,17 +229,19 @@ class Duplicates
     {
         $sameBirth = $a->birth_date !== null && $b->birth_date !== null && $a->birth_date->isSameDay($b->birth_date);
         $otherBirth = $a->birth_date !== null && $b->birth_date !== null && ! $sameBirth;
-        if ($this->plain($a->fullName()) === $this->plain($b->fullName())) {
-            return $otherBirth ? null : ($sameBirth ? 'name_birth' : 'name');
+        if ($this->plain($a->fullName()) === $this->plain($b->fullName()) && ! $otherBirth) {
+            return $sameBirth ? 'name_birth' : 'name';
         }
         $sounds = $this->sound($a->first_name) === $this->sound($b->first_name) && $this->sound($a->last_name) === $this->sound($b->last_name);
         if ($sounds && $sameBirth) {
             return 'sound_birth';
         }
-        $mails = fn (Person $p) => $p->contactPoints->where('type', 'email')->map(fn ($c) => Str::lower((string) $c->value))->all();
+        $mails = fn (Person $p) => $p->contactPoints->where('type', 'email')->map(fn ($c) => EmailAddress::normalise((string) $c->value))->all();
 
-        // Families share addresses, so the first names must sound alike too.
-        return ! $otherBirth && array_intersect($mails($a), $mails($b)) !== [] && $this->sound($a->first_name) === $this->sound($b->first_name) ? 'mail' : null;
+        // An address belongs to one person only (N3): two people with the same address – in another spelling, left so by the
+        // update to N6 because it would otherwise have become the address of the other one – are always a pair to check,
+        // whatever their names and birth dates.
+        return array_intersect($mails($a), $mails($b)) !== [] ? 'mail' : null;
     }
 
     private function plain(string $text): string

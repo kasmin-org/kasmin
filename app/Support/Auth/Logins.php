@@ -6,6 +6,7 @@ use App\Models\ContactPoint;
 use App\Models\Person;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\Input\EmailAddress;
 use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\Schema\SchemaGuard;
@@ -17,9 +18,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Normalizer;
 
 /**
  * Who may log in (V17, R26; 0.34). There is no switch "can log in": every person may log in who
@@ -191,7 +190,7 @@ final class Logins
      */
     public static function find(string $email): ?Person
     {
-        $email = self::normalise($email);
+        $email = EmailAddress::normalise($email);
         // While the upgrade is pending, the old account decides first, as before 0.34 (several people may still have the
         // purpose "login" on the address; the upgrade leaves it at the person of the account).
         $id = LegacyLogins::active() ? LegacyLogins::personWithAddress($email) : null;
@@ -204,7 +203,7 @@ final class Logins
     /** Whether another person (not anonymised) already logs in with this address. */
     public static function takenByOther(string $email, ?int $personId, ?int $exceptPoint = null): bool
     {
-        return self::loginPoints(ContactPoint::query())->where('value', self::normalise($email))
+        return self::loginPoints(ContactPoint::query())->where('value', EmailAddress::normalise($email))
             ->when($personId !== null, fn ($q) => $q->where('person_id', '!=', $personId))
             ->when($exceptPoint !== null, fn ($q) => $q->whereKeyNot($exceptPoint))
             ->whereHas('person', fn (Builder $q) => $q->whereNull('anonymised_at'))->exists();
@@ -230,7 +229,7 @@ final class Logins
         if ($email === null) {
             return;
         }
-        $point = $person->contactPoints()->where('type', 'email')->where('value', Str::lower($email))->whereNull('verified_at')->first();
+        $point = $person->contactPoints()->where('type', 'email')->where('value', EmailAddress::normalise($email))->whereNull('verified_at')->first();
         if ($point !== null) {
             $point->forceFill(['verified_at' => now()])->saveQuietly();
             Audit::record('address.confirmed_by_login', $person, null, ['method' => $method]);
@@ -255,18 +254,6 @@ final class Logins
     private static function purposesPending(): bool
     {
         return app(SchemaGuard::class)->status() === SchemaStatus::UpgradeRequired && Schema::hasColumn('contact_points', 'purposes');
-    }
-
-    /**
-     * An e-mail address as it is stored and looked up (N3): trimmed, in small letters and in Unicode NFC – "jürgen@…" typed
-     * with a combining umlaut is the same address as with the precomposed one, so it cannot be given to a second person.
-     */
-    public static function normalise(string $email): string
-    {
-        $email = trim($email);
-        $nfc = Normalizer::normalize($email);
-
-        return Str::lower(is_string($nfc) ? $nfc : $email);
     }
 
     /**

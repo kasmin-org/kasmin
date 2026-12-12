@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\LoginToken;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Input\EmailAddress;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
@@ -115,7 +116,7 @@ class LoginLinks
             'browser_hash' => $bound ? $browserHash : null,
             'purpose' => $purpose,
             'scope' => $scope,
-            'sent_to' => $column === 'person_id' && $sentTo !== null ? Str::lower(trim($sentTo)) : null,
+            'sent_to' => $column === 'person_id' && $sentTo !== null ? EmailAddress::normalise($sentTo) : null,
             'expires_at' => now()->addMinutes($minutes),
             'event_id' => $eventId,
             'created_ip' => app()->runningInConsole() ? null : request()->ip(),
@@ -142,7 +143,7 @@ class LoginLinks
      */
     public function mayMail(string $email): bool
     {
-        $key = 'login-mail|'.hash('sha256', mb_strtolower(trim($email)));
+        $key = 'login-mail|'.hash('sha256', EmailAddress::normalise($email));
         if (RateLimiter::tooManyAttempts($key, self::MAILS_PER_ADDRESS)) {
             return false;
         }

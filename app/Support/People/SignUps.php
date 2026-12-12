@@ -15,6 +15,7 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Events\PublicForms;
+use App\Support\Input\EmailAddress;
 use App\Support\Language;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Newsletter;
@@ -79,7 +80,7 @@ class SignUps
             'public_form_id' => $form->id,
         ]);
         // The page of the code asks to confirm the address – also when it was known and a login mail went out instead.
-        $request->session()->put(self::SESSION_KEY, ['id' => $id, 'email' => Str::lower(trim((string) $data['email']))]);
+        $request->session()->put(self::SESSION_KEY, ['id' => $id, 'email' => EmailAddress::normalise((string) $data['email'])]);
 
         return to_route('login.code')->with('email', $data['email']);
     }
@@ -91,7 +92,7 @@ class SignUps
      */
     public function request(array $data): ?int
     {
-        $email = Str::lower(trim($data['email']));
+        $email = EmailAddress::normalise($data['email']);
         if (! $this->links->mayMail($email)) {
             return null; // Same answer as always; the address gets no further mail for a while.
         }
@@ -125,7 +126,7 @@ class SignUps
     public function redeemCode(SignUp $signUp, string $code, #[\SensitiveParameter] ?string $browser): bool
     {
         $this->refusal = null;
-        $key = 'sign-up-code-failures|'.hash('sha256', Str::lower(trim((string) ($signUp->data['email'] ?? ''))));
+        $key = 'sign-up-code-failures|'.hash('sha256', EmailAddress::normalise((string) ($signUp->data['email'] ?? '')));
         $hash = $signUp->data['code_hash'] ?? null;
         if (! is_string($hash) || RateLimiter::tooManyAttempts($key, self::CODE_FAILURES)) {
             return false;

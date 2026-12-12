@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\NormalisesEmails;
 use App\Support\Finance\Iban;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -30,7 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Organisation extends BaseModel
 {
-    use Auditable;
+    use Auditable, NormalisesEmails;
 
     protected $guarded = ['id'];
 
@@ -95,5 +96,11 @@ class Organisation extends BaseModel
     public function hasAddress(): bool
     {
         return trim((string) $this->address) !== '';
+    }
+
+    /** @return list<string> */
+    public function emailAttributes(): array
+    {
+        return ['email'];
     }
 }

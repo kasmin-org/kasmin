@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\NormalisesEmails;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class EmergencyContact extends BaseModel
 {
-    use Auditable;
+    use Auditable, NormalisesEmails;
 
     protected $guarded = ['id'];
 
@@ -36,5 +37,11 @@ class EmergencyContact extends BaseModel
     public function fromPerson(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'from_person_id');
+    }
+
+    /** @return list<string> */
+    public function emailAttributes(): array
+    {
+        return ['email'];
     }
 }

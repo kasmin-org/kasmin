@@ -6,7 +6,7 @@ return [
     'merge_hint' => 'Everything of the other record moves to the kept one: the legal guardian and children, emergency contacts, registrations, invoices, mails, forms. This cannot be undone.',
     'merge_guardians' => 'The two records have different legal guardians. Every child has exactly one: please end or change the guardianship of one of them first.',
     'merge_login_hint' => 'Its e-mail addresses move without the purpose “Login”: where the person logs in with one, give it again (person form).', 'merge_roles' => 'The other record has administrative roles. Remove them first, so a merge never gives more rights.', 'merge_invoiced' => 'Both records have an invoiced registration for the same event. Cancel one of them first.',
-    'reasons' => ['name_birth' => 'Same name and date of birth', 'name' => 'Same name', 'sound_birth' => 'Similar name, same date of birth', 'mail' => 'Same e-mail address, similar first name'],
+    'reasons' => ['name_birth' => 'Same name and date of birth', 'name' => 'Same name', 'sound_birth' => 'Similar name, same date of birth', 'mail' => 'Same e-mail address'],
     'children_switch' => [
         'title' => 'Children and legal guardians', 'use' => 'Use children and legal guardians',
         'intro' => 'For clubs with children: legal guardians register their children, pay for them and see them in the portal; siblings get the sibling discount.',

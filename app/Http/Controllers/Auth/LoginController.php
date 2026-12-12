@@ -11,6 +11,7 @@ use App\Support\Auth\AdminLoginNotice;
 use App\Support\Auth\LegacyLogins;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
+use App\Support\Input\EmailAddress;
 use App\Support\Mail\MailLinks;
 use App\Support\People\SignUps;
 use App\Support\Proxy\ProxyMonitor;
@@ -54,7 +55,7 @@ class LoginController extends Controller
 
     public function send(Request $request): RedirectResponse
     {
-        $email = Logins::normalise((string) $request->validate(['email' => ['required', 'email', 'max:254']])['email']);
+        $email = EmailAddress::normalise((string) $request->validate(['email' => ['required', 'email', 'max:254']])['email']);
 
         return $this->sendTo($email);
     }
@@ -217,7 +218,7 @@ class LoginController extends Controller
         $browser = is_string($browser) ? $browser : null;
         // The code of a confirmation mail of a sign-up in this browser (02b); once confirmed, codes are login codes again.
         $pending = $request->session()->get(SignUps::SESSION_KEY);
-        $signUp = is_array($pending) && is_int($pending['id'] ?? null) && ($pending['email'] ?? null) === mb_strtolower(trim((string) $data['email']))
+        $signUp = is_array($pending) && is_int($pending['id'] ?? null) && ($pending['email'] ?? null) === EmailAddress::normalise((string) $data['email'])
             ? $this->signUps->pending($pending['id']) : null;
         if ($signUp !== null) {
             if (! $this->signUps->redeemCode($signUp, (string) $data['code'], $browser)) {

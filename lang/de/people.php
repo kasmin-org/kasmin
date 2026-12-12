@@ -6,7 +6,7 @@ return [
     'merge_hint' => 'Alles vom anderen Eintrag wechselt zum behaltenen: die erziehungsberechtigte Person und Kinder, Notfallkontakte, Anmeldungen, Rechnungen, Mails, Formulare. Das kann nicht rückgängig gemacht werden.',
     'merge_guardians' => 'Beide Einträge haben eine unterschiedliche erziehungsberechtigte Person. Jedes Kind hat genau eine: bitte zuerst bei einem Eintrag die Erziehungsberechtigung beenden oder wechseln.',
     'merge_login_hint' => 'Seine E-Mail-Adressen kommen ohne die Verwendung „Anmeldung“ mit: Meldet sich die Person mit einer davon an, diese Verwendung wieder setzen (Formular der Person).', 'merge_roles' => 'Der andere Eintrag hat Verwaltungsrollen. Bitte zuerst entfernen, damit ein Zusammenführen nie mehr Rechte gibt.', 'merge_invoiced' => 'Beide Einträge haben eine verrechnete Anmeldung zur selben Veranstaltung. Bitte zuerst eine stornieren.',
-    'reasons' => ['name_birth' => 'Gleicher Name und gleiches Geburtsdatum', 'name' => 'Gleicher Name', 'sound_birth' => 'Ähnlicher Name, gleiches Geburtsdatum', 'mail' => 'Gleiche E-Mail-Adresse, ähnlicher Vorname'],
+    'reasons' => ['name_birth' => 'Gleicher Name und gleiches Geburtsdatum', 'name' => 'Gleicher Name', 'sound_birth' => 'Ähnlicher Name, gleiches Geburtsdatum', 'mail' => 'Gleiche E-Mail-Adresse'],
     'children_switch' => [
         'title' => 'Kinder und Erziehungsberechtigte', 'use' => 'Kinder und Erziehungsberechtigte verwenden',
         'intro' => 'Für Vereine mit Kindern: Erziehungsberechtigte melden ihre Kinder an, zahlen für sie und sehen sie im Portal; Geschwister bekommen den Geschwisterrabatt.',

@@ -6,6 +6,7 @@ use App\Console\Commands\ImportPeopleCommand;
 use App\Models\ArchivedInvoice;
 use App\Models\ContactPoint;
 use App\Support\Files\StoredFiles;
+use App\Support\Input\EmailAddress;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -55,7 +56,7 @@ class InvoiceArchive
                 'issued_on' => $this->date($row['date']), 'payer_name' => $row['name'] !== '' ? mb_substr($row['name'], 0, 200) : null,
                 'total_cents' => $total, 'status' => $this->status($row['status'], $row['paid']), 'paid_on' => $this->date($row['paid']),
                 'note' => $row['note'] !== '' ? mb_substr($row['note'], 0, 250) : null,
-                'person_id' => $row['email'] !== '' ? ContactPoint::query()->where('type', 'email')->where('value', mb_strtolower($row['email']))->value('person_id') : null,
+                'person_id' => $row['email'] !== '' ? ContactPoint::query()->where('type', 'email')->where('value', EmailAddress::normalise($row['email']))->value('person_id') : null,
             ];
             $existing = ArchivedInvoice::query()->where('number', $row['number'])->first();
             $existing?->update($values) ?? ArchivedInvoice::query()->create(['number' => mb_substr($row['number'], 0, 60)] + $values);

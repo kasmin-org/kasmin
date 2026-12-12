@@ -4,6 +4,7 @@ namespace App\Support\Install;
 
 use App\Models\MailAccount;
 use App\Models\SenderProfile;
+use App\Support\Input\EmailAddress;
 use App\Support\Mail\MailEncryption;
 use App\Support\Mail\SmtpCheck;
 use App\Support\Mail\SmtpCheckFailed;
@@ -76,7 +77,7 @@ final readonly class InstallMail
             'encryption' => $encryption,
             'username' => $text('smtp_username'),
             'password' => $password,
-            'from_address' => mb_strtolower((string) $text('mail_from_address')),
+            'from_address' => EmailAddress::normalise((string) $text('mail_from_address')),
             'from_name' => $text('mail_from_name') ?? ($organisation !== '' ? MailSuggestions::senderName($organisation) : null), // N2: "<organisation> via Kasmin"
         ];
     }

@@ -180,6 +180,8 @@ return [
         'contacts_reduced' => 'Every person now has exactly one e-mail address and one mobile number: :entries further addresses and numbers of :people people were removed. They are in the notes of each person and in the audit log (person.contacts_reduced).',
         'contacts_new_logins' => 'Every e-mail address is now the login of its person: :count people can log in from now on with an address that was not meant for the login before (e.g. an address for information). Please check them; lock a login that should not be on the person page, or change the address: :people',
         'countries_normalised' => 'Countries: :count stored values were changed to the country code in capitals (e.g. "at" → "AT").',
+        'emails_lowercased' => 'E-mail addresses: :count stored addresses were written in small letters (e.g. "Max@Example.org" → "max@example.org").',
+        'emails_case_collisions' => ':count e-mail addresses were left as they were: in small letters they would have belonged to another person. Nothing was merged; please check them on the page "Duplicates" (see the system notification): :addresses',
         'countries_invalid' => ':count people have a country that is not a valid ISO country code. The value stays until somebody chooses the right country for the person: :people',
     ],
     'database_version' => [
@@ -304,7 +306,7 @@ return [
         'system_status' => 'Open the system status', 'accounting_settings' => 'Open the accounting settings', 'periods' => 'Open the periods',
         'forms' => 'Open the forms', 'overlapping_people' => 'Show the people concerned', 'update' => 'Open the update',
         'guide' => 'Guide', 'guide_open' => 'Open the guide', 'public_forms' => 'Open the public forms', 'events' => 'Open the events',
-        'people' => 'Open the people', 'open' => 'Open',
+        'people' => 'Open the people', 'duplicates' => 'Open the duplicates', 'open' => 'Open',
     ],
     'notifications' => [
         'title' => 'System notifications',

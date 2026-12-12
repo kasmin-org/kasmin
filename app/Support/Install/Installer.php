@@ -4,6 +4,7 @@ namespace App\Support\Install;
 
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Input\EmailAddress;
 use App\Support\LocalTime;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
@@ -15,7 +16,6 @@ use App\Support\System\Disclaimer;
 use App\Support\System\PublicUrl;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -85,7 +85,7 @@ class Installer
 
         $this->defaults->install($defaults, $template);
 
-        $email = Str::lower($adminEmail);
+        $email = EmailAddress::normalise($adminEmail);
         [$first, $last] = array_pad(explode(' ', trim($adminName), 2), 2, '');
         $person = Person::query()->create(['first_name' => $first, 'last_name' => $last, 'locale' => $locale, 'email' => $email]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id'), 'starts_on' => LocalTime::today()->toDateString()]);
@@ -153,7 +153,7 @@ class Installer
             PublicUrl::confirm($request->publicUrl);
         }
         if ($request->disclaimer !== null) {
-            app(Disclaimer::class)->accept($request->disclaimer, $request->adminName.' <'.Str::lower($request->adminEmail).'>');
+            app(Disclaimer::class)->accept($request->disclaimer, $request->adminName.' <'.EmailAddress::normalise($request->adminEmail).'>');
         }
         app(InstallToken::class)->forget(); // the token of /install opens nothing any more
         InstallMail::forgetEnv(); // the data of the set-up script are in the database now

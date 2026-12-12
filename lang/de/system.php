@@ -180,6 +180,8 @@ return [
         'contacts_reduced' => 'Jede Person hat jetzt genau eine E-Mail-Adresse und eine Mobilnummer: Bei :people Personen wurden :entries weitere Adressen und Nummern entfernt. Sie stehen in den Notizen der jeweiligen Person und im Audit-Protokoll (person.contacts_reduced).',
         'contacts_new_logins' => 'Jede E-Mail-Adresse ist jetzt die Anmeldung ihrer Person: :count Personen können sich ab jetzt mit einer Adresse anmelden, die bisher nicht für die Anmeldung bestimmt war (z. B. eine Adresse für Informationen). Bitte prüfen; eine Anmeldung, die nicht sein soll, auf der Personenseite sperren oder die Adresse ändern: :people',
         'countries_normalised' => 'Länder: :count gespeicherte Werte wurden auf den Ländercode in Großbuchstaben gebracht (z. B. „at“ → „AT“).',
+        'emails_lowercased' => 'E-Mail-Adressen: :count gespeicherte Adressen wurden in Kleinbuchstaben geschrieben (z. B. „Max@Example.org“ → „max@example.org“).',
+        'emails_case_collisions' => ':count E-Mail-Adressen blieben unverändert: In Kleinbuchstaben hätten sie einer anderen Person gehört. Nichts wurde zusammengelegt; bitte auf der Seite „Doppelte Einträge“ prüfen (siehe Systemmeldung): :addresses',
         'countries_invalid' => ':count Personen haben ein Land, das kein gültiger ISO-Ländercode ist. Der Wert bleibt, bis jemand bei der Person das richtige Land wählt: :people',
     ],
     'database_version' => [
@@ -304,7 +306,7 @@ return [
         'system_status' => 'Systemstatus öffnen', 'accounting_settings' => 'Buchhaltungs-Einstellungen öffnen', 'periods' => 'Perioden öffnen',
         'forms' => 'Formulare öffnen', 'overlapping_people' => 'Betroffene Personen anzeigen', 'update' => 'Aktualisierung öffnen',
         'guide' => 'Anleitung', 'guide_open' => 'Anleitung öffnen', 'public_forms' => 'Öffentliche Formulare öffnen', 'events' => 'Veranstaltungen öffnen',
-        'people' => 'Personen öffnen', 'open' => 'Öffnen',
+        'people' => 'Personen öffnen', 'duplicates' => 'Doppelte Einträge öffnen', 'open' => 'Öffnen',
     ],
     'notifications' => [
         'title' => 'Systemmeldungen',

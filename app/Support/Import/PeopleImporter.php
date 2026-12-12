@@ -18,6 +18,7 @@ use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
 use App\Support\Countries;
+use App\Support\Input\EmailAddress;
 use App\Support\Input\TrimInput;
 use App\Support\LocalTime;
 use App\Support\People\Children;
@@ -629,7 +630,7 @@ class PeopleImporter
     private function guardianKey(array $row, int $n, string $family): string
     {
         $text = fn (string $key): string => isset($row[$key]) && is_scalar($row[$key]) ? trim((string) $row[$key]) : '';
-        $email = Str::lower($text("guardian{$n}_email"));
+        $email = EmailAddress::normalise($text("guardian{$n}_email"));
         $last = $text("guardian{$n}_last_name") !== '' ? $text("guardian{$n}_last_name") : $text('last_name');
 
         return $email !== '' ? 'mail:'.$email : 'name:'.Str::lower($text("guardian{$n}_first_name").'|'.$last.'|'.$family);
@@ -640,7 +641,7 @@ class PeopleImporter
     {
         $first = trim((string) ($row["guardian{$n}_first_name"] ?? ''));
         $last = trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'];
-        $email = Str::lower(trim((string) ($row["guardian{$n}_email"] ?? '')));
+        $email = EmailAddress::normalise((string) ($row["guardian{$n}_email"] ?? ''));
         $key = $this->guardianKey($row, $n, isset($row['family']) && is_scalar($row['family']) ? (string) $row['family'] : 'row-'.(++$this->rowsWithoutFamily));
         // Between two blocks (minutes with the cron job) the person may have been anonymised: then not again (review after 0.45).
         if (isset($this->guardians[$key]) && ($known = Person::query()->whereNull('anonymised_at')->find($this->guardians[$key])) !== null) {
@@ -672,7 +673,7 @@ class PeopleImporter
         $first = trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? ''));
         $name = mb_substr(trim($first.' '.(trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'])), 0, 120);
         $phone = mb_substr(trim((string) ($row["guardian{$n}_mobile"] ?? '')), 0, 40);
-        $email = Str::lower(trim((string) ($row["guardian{$n}_email"] ?? '')));
+        $email = EmailAddress::normalise((string) ($row["guardian{$n}_email"] ?? ''));
         // An emergency contact has a name and a phone number, as everywhere else (portal, person page, REST, MCP): otherwise it
         // could not be saved again. The row says what was left out (notes()).
         if ($first === '' || $phone === '') {
@@ -699,7 +700,7 @@ class PeopleImporter
      */
     private function contacts(Person $person, mixed $email, mixed $mobile): void
     {
-        foreach (['email' => Logins::normalise((string) $email), 'phone' => trim((string) $mobile)] as $type => $value) {
+        foreach (['email' => EmailAddress::normalise((string) $email), 'phone' => trim((string) $mobile)] as $type => $value) {
             $point = $value !== '' ? $person->contactPoints()->where('type', $type)->first() : null;
             if ($value === '' || $point?->value === $value) {
                 continue;
@@ -840,7 +841,7 @@ class PeopleImporter
             }
         }
         $row['locale'] = in_array($row['locale'] ?? null, ['de', 'en'], true) ? $row['locale'] : $locale;
-        $row['email'] = ! empty($row['email']) ? Str::lower((string) $row['email']) : null;
+        $row['email'] = ! empty($row['email']) ? EmailAddress::normalise((string) $row['email']) : null;
         $row['postal_mail'] = self::yesNo($row['postal_mail'] ?? null);
 
         return $row;

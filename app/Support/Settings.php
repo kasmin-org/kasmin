@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Support\Audit\Audit;
+use App\Support\Input\EmailAddress;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -10,6 +11,9 @@ use Illuminate\Support\Facades\DB;
  */
 class Settings
 {
+    /** The settings with an e-mail address: stored in one spelling (N6, App\Support\Input\EmailAddress). */
+    public const array EMAILS = ['organisation_email', 'mail_test_address', 'mail_test_address_last', 'initial_admin_email'];
+
     /** Organisation and invoice settings with their defaults. */
     public const DEFAULTS = [
         'organisation_name' => null,
@@ -122,6 +126,9 @@ class Settings
 
     public static function set(string $key, ?string $value): void
     {
+        if (in_array($key, self::EMAILS, true) && $value !== null) {
+            $value = EmailAddress::normalise($value);
+        }
         DB::table('system_meta')->updateOrInsert(['key' => $key], ['value' => $value, 'updated_at' => now(), 'created_at' => now()]);
         self::$cache[$key] = $value;
     }

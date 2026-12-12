@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Input\EmailAddress;
 use App\Support\Install\Defaults;
 use App\Support\Install\EnvConfig;
 use App\Support\Install\InstallationRefused;
@@ -171,7 +172,7 @@ class InstallController extends Controller
         }
         $smtp = InstallMail::settings($data, $organisation);
         $test = $request->boolean('mail_skip_test') ? 'skipped' : 'passed';
-        $to = self::text($data['mail_test_to'] ?? '') !== '' ? mb_strtolower(self::text($data['mail_test_to'])) : null;
+        $to = self::text($data['mail_test_to'] ?? '') !== '' ? EmailAddress::normalise(self::text($data['mail_test_to'])) : null;
         if ($test === 'passed') {
             try {
                 if ($to !== null) {
@@ -231,7 +232,7 @@ class InstallController extends Controller
         $request->session()->forget([self::WIZARD, InstallToken::SESSION_KEY]);
 
         return view('install.done', ['version' => config('kasmin.version'), 'mailTest' => $smtp === null ? 'none' : self::text($data['mail_test'] ?? 'passed'),
-            'mailTestTo' => $data['mail_test_to'] ?? null, 'adminEmail' => mb_strtolower(self::text($data['admin_email'] ?? null))]);
+            'mailTestTo' => $data['mail_test_to'] ?? null, 'adminEmail' => EmailAddress::normalise(self::text($data['admin_email'] ?? null))]);
     }
 
     /**
@@ -267,9 +268,9 @@ class InstallController extends Controller
             $test = $request->boolean('mail_skip_test') ? 'skipped' : 'passed';
             if ($test === 'passed') {
                 try {
-                    app(InstallMail::class)->test($mail, mb_strtolower(self::text($data['admin_email'])), self::text($data['locale']));
+                    app(InstallMail::class)->test($mail, EmailAddress::normalise(self::text($data['admin_email'])), self::text($data['locale']));
                 } catch (SmtpCheckFailed $e) {
-                    return back()->withInput($request->except('smtp_password'))->withErrors(['mail' => InstallMail::failure($e, mb_strtolower(self::text($data['admin_email'])))]);
+                    return back()->withInput($request->except('smtp_password'))->withErrors(['mail' => InstallMail::failure($e, EmailAddress::normalise(self::text($data['admin_email'])))]);
                 }
             }
         }
@@ -287,7 +288,7 @@ class InstallController extends Controller
         }
         $request->session()->forget([self::WIZARD, InstallToken::SESSION_KEY]);
 
-        return view('install.done', ['version' => config('kasmin.version'), 'mailTest' => $test, 'mailTestTo' => null, 'adminEmail' => mb_strtolower(self::text($data['admin_email']))]);
+        return view('install.done', ['version' => config('kasmin.version'), 'mailTest' => $test, 'mailTestTo' => null, 'adminEmail' => EmailAddress::normalise(self::text($data['admin_email']))]);
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Models\Concerns\Auditable;
 use App\Support\Accounting\FourEyes;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
+use App\Support\Input\EmailAddress;
 use App\Support\People\ContactDetails;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,8 +42,10 @@ class ContactPoint extends BaseModel
     protected static function booted(): void
     {
         static::saving(function (ContactPoint $point) {
-            if ($point->type === 'email') {
-                $point->value = Logins::normalise($point->value);
+            // Only a new or changed address is normalised (N6): an address the update left as it was, because in small letters
+            // it would be the address of another person, stays so when its confirmation or a bounce is saved.
+            if ($point->type === 'email' && $point->isDirty(['value', 'type'])) {
+                $point->value = EmailAddress::normalise($point->value);
             }
             if ($point->isDirty('value')) {
                 $point->forceFill(['bounced_at' => null, 'bounce_reason' => null]);
@@ -76,7 +79,7 @@ class ContactPoint extends BaseModel
         static::deleted(fn (ContactPoint $point) => $point->type === 'email' ? FourEyes::checkAfterCommit() : null);
         // Links and codes sent to an address end when it is removed or changed: they open the person whose address it was.
         $endLinks = fn (ContactPoint $point, mixed $person, mixed $address) => $point->type === 'email' && is_string($address) && is_numeric($person)
-            ? LoginToken::query()->where('person_id', (int) $person)->where('sent_to', mb_strtolower($address))->delete() : null;
+            ? LoginToken::query()->where('person_id', (int) $person)->where('sent_to', EmailAddress::normalise($address))->delete() : null;
         static::updated(fn (ContactPoint $point) => $point->wasChanged(['value', 'person_id']) ? $endLinks($point, $point->getOriginal('person_id'), $point->getOriginal('value')) : null);
         static::deleted(fn (ContactPoint $point) => $endLinks($point, $point->person_id, $point->value));
     }

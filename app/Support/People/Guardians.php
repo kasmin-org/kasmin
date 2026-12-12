@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
+use App\Support\Input\EmailAddress;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
@@ -35,7 +36,7 @@ class Guardians
     /** The legal guardian gives the child an own login address; the first login with it confirms it. */
     public function createLogin(Person $child, Person $by, string $email): void
     {
-        $email = Logins::normalise($email);
+        $email = EmailAddress::normalise($email);
         if (! $this->mayHaveLogin($child) || Logins::takenByOther($email, $child->id)) {
             throw new RuntimeException(__('portal.login_not_possible'));
         }

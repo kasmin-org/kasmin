@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
  *   accounting_booking          Open the periods                        Guide
  *   form_duplicate_labels       Open the forms                          Guide
  *   membership_overlaps         Show the people concerned (filtered)    Open the system status
+ *   email_case_collisions       Open the duplicates (update to N6)      Guide (login)
  *   kasmin_update:*             Open the update (page in Kasmin)        –
  *   cron_*, php_lowest:*, app_debug, database_version, files_exposed
  *                               Open the guide                          Open the system status
@@ -36,7 +37,7 @@ final class NotificationTargets
 {
     /** The labels of the buttons, in lang/<locale>/system.php under "notification_actions". */
     public const array ACTIONS = ['proxy_settings', 'public_url', 'key_backup', 'system_status', 'accounting_settings', 'periods', 'forms',
-        'overlapping_people', 'update', 'guide', 'guide_open', 'public_forms', 'events', 'people'];
+        'overlapping_people', 'update', 'guide', 'guide_open', 'public_forms', 'events', 'people', 'duplicates'];
 
     /**
      * The links of a notification by its key; null where no target is known.
@@ -66,6 +67,7 @@ final class NotificationTargets
             $key === 'signup_form_off' => [url('/admin/public-forms'), 'public_forms', $guide('admin/registration'), 'guide'],
             $key === 'expense_flat_rates_moved' => [url('/admin/events'), 'events', $guide('admin/expenses'), 'guide'],
             $key === 'one_legal_guardian_per_child' => [url('/admin/people'), 'people', $guide('admin/families'), 'guide'],
+            $key === 'email_case_collisions' => [url('/admin/duplicates'), 'duplicates', $guide('admin/login'), 'guide'],
             default => [null, null, null, null],
         };
 

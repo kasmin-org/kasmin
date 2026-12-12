@@ -5,6 +5,7 @@ namespace App\Support\People;
 use App\Models\EmergencyContact;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Input\EmailAddress;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -36,7 +37,7 @@ class EmergencyContacts
                 continue;
             }
             $rows[] = ['name' => mb_substr($name, 0, 120), 'relation' => ($r = trim((string) ($contact['relation'] ?? ''))) !== '' ? mb_substr($r, 0, 60) : null,
-                'phone' => mb_substr($phone, 0, 40), 'email' => ($e = mb_strtolower(trim((string) ($contact['email'] ?? '')))) !== '' ? mb_substr($e, 0, 254) : null, 'note' => ($n = trim((string) ($contact['note'] ?? ''))) !== '' ? mb_substr($n, 0, 250) : null];
+                'phone' => mb_substr($phone, 0, 40), 'email' => ($e = EmailAddress::normalise((string) ($contact['email'] ?? ''))) !== '' ? mb_substr($e, 0, 254) : null, 'note' => ($n = trim((string) ($contact['note'] ?? ''))) !== '' ? mb_substr($n, 0, 250) : null];
         }
         $rows = array_slice($rows, 0, self::MAX);
         if ($source === 'portal') {
@@ -50,7 +51,7 @@ class EmergencyContacts
             $stored->each(fn (EmergencyContact $c) => $c->delete());
             foreach ($rows as $sort => $row) {
                 $link = $links->first(fn (EmergencyContact $c) => mb_strtolower(trim($c->name)) === mb_strtolower(is_string($row['name']) ? $row['name'] : ''))
-                    ?? ($row['email'] !== null ? $links->first(fn (EmergencyContact $c) => mb_strtolower((string) $c->email) === $row['email']) : null);
+                    ?? ($row['email'] !== null ? $links->first(fn (EmergencyContact $c) => EmailAddress::normalise((string) $c->email) === $row['email']) : null);
                 if ($link !== null) {
                     $links = $links->reject(fn (EmergencyContact $c) => $c->is($link));
                 }
@@ -224,6 +225,6 @@ class EmergencyContacts
     {
         $text = fn (string $key, int $length) => mb_substr(trim((string) (is_scalar($row[$key] ?? null) ? $row[$key] : '')), 0, $length);
 
-        return ['name' => $text('name', 120), 'relation' => $text('relation', 60), 'phone' => $text('phone', 40), 'email' => mb_strtolower($text('email', 254)), 'note' => $text('note', 250)];
+        return ['name' => $text('name', 120), 'relation' => $text('relation', 60), 'phone' => $text('phone', 40), 'email' => EmailAddress::normalise($text('email', 254)), 'note' => $text('note', 250)];
     }
 }

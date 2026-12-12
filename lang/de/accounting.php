@@ -44,7 +44,6 @@ return [
         'suspense_typed' => 'Auf „:account“ wird nichts eingegeben: Kasmin führt es aus den Zahlungen, die noch nicht zugeordnet sind. Ordnen Sie die Zahlung zu, machen Sie ein Guthaben daraus oder buchen Sie sie auf ein anderes Konto (Zahlungen).',
         'deferral_typed' => 'Auf „:account“ wird nichts eingegeben: Kasmin bucht dort Erträge und Aufwände für Veranstaltungen in einer späteren Periode und bucht sie in die Periode der Veranstaltung um. Buchen Sie auf das Ertrags- oder Aufwandskonto und wählen Sie die Veranstaltung.',
         'accounting_off' => 'Die Buchhaltung ist ausgeschaltet: Es wird nichts gebucht. Schalten Sie zuerst „Buchhaltung verwenden“ in den Buchhaltungseinstellungen ein.',
-        'budgets_off' => 'Budgets sind ausgeschaltet. Schalten Sie zuerst „Budgets verwenden“ in den Globalen Einstellungen ein.',
         'budgets_switched_off' => 'Budgets sind ausgeschaltet. Schalten Sie zuerst „Budgets verwenden“ in den Einstellungen der Buchhaltung ein.',
         'deferral_nothing' => 'Für „:event“ ist nichts abgegrenzt.',
         'deferral_unknown' => 'Keine für „:event“ abgegrenzte Anzahlung – wählen Sie aus den aufgelisteten (Buchhaltung → Anzahlungen, GET /accounting/deferrals).',
@@ -334,7 +333,6 @@ return [
         'open_documents' => 'Auslagen (:claims) oder Eingangsrechnungen (:invoices) sind noch offen: zuerst entscheiden und bezahlen – solange die Buchhaltung aus ist, könnte sie niemand bearbeiten.',
         'off_api' => 'Die Buchhaltung ist ausgeschaltet („Buchhaltung verwenden“ in den Buchhaltungseinstellungen, use_accounting in PATCH /settings): Kasmin stellt nur Rechnungen. Rechnungen, Zahlungen und Rückzahlungen gehen wie gewohnt.',
         'budgets' => 'Budgets verwenden', 'budgets_hint' => 'Ein Plan je Periode und Kostenstelle, verglichen mit dem Gebuchten (Bericht „Budget (Plan und Ist)“). Aus: kein Budget-Dialog, kein Bericht und keine Budget-Spalten; schon eingegebene Budgets bleiben gespeichert und sind beim Einschalten wieder da.',
-        'budgets_off_api' => 'Budgets sind ausgeschaltet („Budgets verwenden“ in den Globalen Einstellungen, use_budgets in PATCH /settings). Gespeicherte Budgets bleiben erhalten und sind beim Einschalten wieder da.',
         'budgets_switched_off_api' => 'Budgets sind ausgeschaltet („Budgets verwenden“ in den Einstellungen der Buchhaltung, use_budgets in PATCH /settings). Gespeicherte Budgets bleiben erhalten und sind beim Einschalten wieder da.',
     ],
     'reports' => [

@@ -33,6 +33,14 @@ Settings in one way (package N5).
 
 - Documentation *Settings and switches* (operations, de/en) and the rule in the development guidelines.
 
+### Fixed (review of package N5)
+
+- The number format of the invoice settings is checked against *numbers per year* as stored: a browser showing the
+  switch off no longer lets a format without `{year}` in while numbers per year are on.
+- The column *Active* of webhooks is switched only by administrators (the resource had no edit right of its own).
+- The installer and the installation guide name *Accounting → Settings → Accounting* for budgets, cost centres and funds;
+  two translations that still named the global settings and were no longer used are removed.
+
 <!-- package 14 -->
 
 Prefix of the tables and databases shared with other applications (package 14).

@@ -63,6 +63,10 @@ switches *Use cost centres*, *Use funds* and *Use budgets* belong to the account
 (*Finance – edit*) switches them – in the admin interface, over REST (`finance:write` or `settings:write`, also
 `POST /accounting/cost-centers/switch-on`) and over MCP. Before, they were in the global settings (administrators).
 
+A field of a section is checked against the switch **as stored**, not as the browser shows it: while *numbers per year*
+is on, a number format without `{year}` is refused (example: `R-{number}` → error; `{year}-R-{number}` → saved). The
+column *Active* of webhooks is switched only by administrators, like the page.
+
 ## Switched-off parts are gone
 
 | Switch off | Admin interface (menu and address) | REST / MCP |

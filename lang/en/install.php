@@ -50,7 +50,7 @@ return [
     'accounting' => 'Use accounting?',
     'accounting_hint' => 'With the accounting Kasmin keeps the books: periods, bookings, expense claims, suppliers, fixed assets and reports. Without it Kasmin only invoices (invoices, payments, refunds) – useful when the bookkeeping is done in another program. It can be switched on later.',
     'accounting_yes' => 'Yes, use the accounting', 'accounting_no' => 'No, only invoices',
-    'accounting_parts' => 'With the accounting (can be switched on and off later in the global settings):',
+    'accounting_parts' => 'With the accounting (can be switched on and off later under Accounting → Settings → Accounting):',
     'parts' => ['budgets' => 'Budgets', 'cost_centers' => 'Cost centres', 'funds' => 'Funds'],
     'parts_hint' => [
         'budgets' => 'A plan per period and cost centre, compared with what was booked.',
@@ -140,7 +140,7 @@ You only need the accounting if Kasmin is to keep the books. Without it Kasmin i
         'with_children' => "With children (children's and youth camp)", 'without_children' => 'Without children (club, adults)',
         'defaults_camp' => 'Forms (among them the safety sheet), mail templates, the automations of a camp, roles and help texts.',
         'defaults_club' => 'A form "Emergency contact and health" for adults, mail templates, membership types, roles and help texts – without a safety sheet and without children.',
-        'accounting_parts' => 'Which parts of the accounting? (can be switched on and off later in the global settings)',
+        'accounting_parts' => 'Which parts of the accounting? (can be switched on and off later under Accounting → Settings → Accounting)',
         'summary_mail_none' => 'No mail server – on web hosting the mail with your login link does not arrive.',
     ],
 ];

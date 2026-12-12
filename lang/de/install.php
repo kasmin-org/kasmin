@@ -50,7 +50,7 @@ return [
     'accounting' => 'Buchhaltung verwenden?',
     'accounting_hint' => 'Mit der Buchhaltung führt Kasmin die Bücher: Perioden, Buchungen, Auslagen, Lieferant:innen, Anlagen und Berichte. Ohne sie stellt Kasmin nur Rechnungen (Rechnungen, Zahlungen, Rückzahlungen) – gut, wenn die Buchhaltung in einem anderen Programm geführt wird. Sie lässt sich später einschalten.',
     'accounting_yes' => 'Ja, Buchhaltung verwenden', 'accounting_no' => 'Nein, nur Rechnungen',
-    'accounting_parts' => 'Mit der Buchhaltung (lässt sich später in den Globalen Einstellungen ein- und ausschalten):',
+    'accounting_parts' => 'Mit der Buchhaltung (lässt sich später unter Buchhaltung → Einstellungen → Buchhaltung ein- und ausschalten):',
     'parts' => ['budgets' => 'Budgets', 'cost_centers' => 'Kostenstellen', 'funds' => 'Fonds'],
     'parts_hint' => [
         'budgets' => 'Ein Plan je Periode und Kostenstelle, verglichen mit dem Gebuchten.',
@@ -140,7 +140,7 @@ Die Buchhaltung brauchen Sie nur, wenn Kasmin die Bücher führen soll. Ohne sie
         'with_children' => 'Mit Kindern (Kinder- und Jugendlager)', 'without_children' => 'Ohne Kinder (Verein, Erwachsene)',
         'defaults_camp' => 'Formulare (u. a. Sicherheitsblatt), Mailvorlagen, Automatisierungen eines Lagers, Rollen und Hilfetexte.',
         'defaults_club' => 'Ein Formular „Notfallkontakt und Gesundheit“ für Erwachsene, Mailvorlagen, Mitgliedsarten, Rollen und Hilfetexte – ohne Sicherheitsblatt und ohne Kinder.',
-        'accounting_parts' => 'Welche Teile der Buchhaltung? (lassen sich später in den Globalen Einstellungen ein- und ausschalten)',
+        'accounting_parts' => 'Welche Teile der Buchhaltung? (lassen sich später unter Buchhaltung → Einstellungen → Buchhaltung ein- und ausschalten)',
         'summary_mail_none' => 'Kein Mailserver – die Mail mit Ihrem Anmeldelink kommt auf Webhosting nicht an.',
     ],
 ];

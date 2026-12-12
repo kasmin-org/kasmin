@@ -67,6 +67,10 @@ bearbeiten darf (*Finanzen – bearbeiten*), schaltet sie – in der Verwaltung,
 `settings:write`, auch `POST /accounting/cost-centers/switch-on`) und über MCP. Vorher lagen sie in den globalen
 Einstellungen (Administration).
 
+Ein Feld eines Abschnitts wird gegen den Schalter **wie gespeichert** geprüft, nicht wie ihn der Browser zeigt: Solange
+*eigene Nummern pro Jahr* an ist, wird ein Nummernformat ohne `{year}` abgelehnt (Beispiel: `R-{number}` → Fehler;
+`{year}-R-{number}` → gespeichert). Die Spalte *Aktiv* der Webhooks schalten nur Administrator:innen, wie die Seite.
+
 ## Ausgeschaltete Teile sind weg
 
 | Ausschalten | Verwaltung (Menü und Adresse) | REST / MCP |

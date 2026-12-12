@@ -577,9 +577,9 @@ The installers ask whether Kasmin keeps the books, and what of the accounting is
 | Question | Default | Off means | Later |
 |---|---|---|---|
 | **Use accounting?** | yes | Kasmin only invoices: invoices, payments, refunds; no periods, bookings, expense claims, reports ([details](../admin/accounting.md#use-accounting-or-only-invoicing)) | *Accounting → Settings → Accounting* |
-| **Budgets** (only with the accounting) | off | no budget dialog, no report *Budget (plan and actual)*, no budget columns ([details](../admin/accounting.md#use-budgets)) | *Administration → Global settings* |
-| **Cost centres** (only with the accounting) | off | everything is booked on the standard cost centre, the field is not shown ([details](../admin/accounting.md#cost-centres)) | *Administration → Global settings* |
-| **Funds** (only with cost centres) | off | all results go to the general fund ([details](../admin/accounting.md#funds)) | *Administration → Global settings* |
+| **Budgets** (only with the accounting) | off | no budget dialog, no report *Budget (plan and actual)*, no budget columns ([details](../admin/accounting.md#use-budgets)) | *Accounting → Settings → Accounting* |
+| **Cost centres** (only with the accounting) | off | everything is booked on the standard cost centre, the field is not shown ([details](../admin/accounting.md#cost-centres)) | *Accounting → Settings → Accounting* |
+| **Funds** (only with cost centres) | off | all results go to the general fund ([details](../admin/accounting.md#funds)) | *Accounting → Settings → Accounting* |
 
 ```text
  Use accounting? ── no ──► only invoices (budgets, cost centres and funds stay off)

@@ -7,6 +7,7 @@ use App\Filament\Support\RecurrenceActions;
 use App\Models\Event;
 use App\Models\EventRecurrence;
 use App\Support\Calendar\Recurrences;
+use App\Support\LocalTime;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
 
@@ -57,7 +58,7 @@ class EventRecurrencePage extends Page
         return [
             'event' => $this->event(), 'rule' => $recurrence?->rule()->describe(),
             'dates' => $dates->map(fn (Event $e) => [
-                'event' => $e, 'day' => $service->day($e), 'moved' => $service->day($e) !== $e->starts_at->toDateString(),
+                'event' => $e, 'day' => $service->day($e), 'moved' => $service->day($e) !== LocalTime::date($e->starts_at)->toDateString(),
                 'url' => EventResource::canView($e) ? EventResource::getUrl('edit', ['record' => $e]) : null,
             ])->all(),
         ];

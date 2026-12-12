@@ -9,8 +9,10 @@ use App\Models\ExpenseClaim;
 use App\Models\Invoice;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
+use App\Support\Events\DayShift;
 use App\Support\Events\EventCopier;
 use App\Support\Events\Organisers;
+use App\Support\LocalTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
@@ -48,7 +50,7 @@ class Recurrences
      */
     public function preview(Event $event, array $rule): array
     {
-        return RecurrenceRule::fromInput($rule, $event->starts_at)->dates();
+        return RecurrenceRule::fromInput($rule, LocalTime::date($event->starts_at))->dates(); // N7 (226B): the local day of the start
     }
 
     /**
@@ -67,7 +69,7 @@ class Recurrences
         if ($event->is_template || $event->getAttribute('recurrence_id') !== null) {
             throw ValidationException::withMessages(['event' => __('calendar.recurrence.errors.already')]);
         }
-        $parsed = RecurrenceRule::fromInput($rule, $event->starts_at);
+        $parsed = RecurrenceRule::fromInput($rule, LocalTime::date($event->starts_at));
         $days = $parsed->dates();
         if (count($days) < 2) {
             throw ValidationException::withMessages(['until' => __('calendar.recurrence.errors.no_dates')]);
@@ -139,7 +141,7 @@ class Recurrences
     private function plan(EventRecurrence $recurrence, RecurrenceRule $given, Carbon|CarbonImmutable $from, bool $lock): array
     {
         $first = $recurrence->events()->first();
-        if ($first !== null && CarbonImmutable::parse($from->toDateString())->lt(CarbonImmutable::parse($first->starts_at->toDateString()))) {
+        if ($first !== null && CarbonImmutable::parse($from->toDateString())->lt(CarbonImmutable::parse(LocalTime::date($first->starts_at)->toDateString()))) {
             throw ValidationException::withMessages(['from' => __('calendar.recurrence.errors.from')]);
         }
         // The new rule starts on its first day that fits the pattern, and is kept with it as first day.
@@ -324,7 +326,7 @@ class Recurrences
     {
         $date = $event->getAttribute('recurrence_date');
 
-        return $date !== null ? Carbon::parse((string) $date)->toDateString() : $event->starts_at->toDateString();
+        return $date !== null ? Carbon::parse((string) $date)->toDateString() : LocalTime::date($event->starts_at)->toDateString();
     }
 
     /**
@@ -363,15 +365,14 @@ class Recurrences
     /** @param  list<string>  $columns */
     private function carry(Event $from, Event $target, array $columns): void
     {
-        $days = (int) round(CarbonImmutable::parse($from->starts_at->toDateString())->diffInDays(CarbonImmutable::parse($target->starts_at->toDateString()), false));
+        $days = DayShift::days($from->starts_at, $target->starts_at); // N7 (226B): local calendar days
         foreach ($columns as $column) {
             if ($column === 'time') {
-                $start = $target->starts_at->copy()->setTimeFrom($from->starts_at);
+                $start = DayShift::atTimeOf($target->starts_at, $from->starts_at); // the local time of day
                 $target->setAttribute('ends_at', $start->copy()->addSeconds((int) $from->starts_at->diffInSeconds($from->ends_at)));
                 $target->setAttribute('starts_at', $start);
             } elseif (in_array($column, self::RELATIVE, true)) {
-                $value = $from->getAttribute($column);
-                $target->setAttribute($column, $value instanceof Carbon ? $value->copy()->addDays($days) : null);
+                $target->setAttribute($column, DayShift::column($from, $column, $days));
             } else {
                 // Raw values: casts must not encode JSON a second time.
                 $target->setRawAttributes([$column => $from->getAttributes()[$column] ?? null] + $target->getAttributes());

@@ -46,22 +46,17 @@ final class EventTemplates
         if (! is_string($start) || $start === '') {
             return;
         }
-        $days = self::days($template->starts_at, Carbon::parse($start, LocalTime::timezone()));
+        $days = DayShift::daysTo($template->starts_at, Carbon::parse($start, LocalTime::timezone())->toDateString());
         foreach (EventCopier::DATES as $field) {
             $date = $template->getAttribute($field);
             if ($field === 'starts_at' || ! $date instanceof Carbon) {
                 continue;
             }
-            $moved = $date->copy()->addDays($days);
+            $moved = DayShift::column($template, $field, $days); // N7 (226B): the local time of day stays, as EventCopier
+            if ($moved === null) {
+                continue;
+            }
             $set($field, in_array($field, self::DAYS, true) ? $moved->format('Y-m-d') : LocalTime::local($moved)?->format('Y-m-d H:i:s'));
         }
-    }
-
-    /** Calendar days between the local day of the template's start and the chosen day, as EventCopier counts them. */
-    private static function days(Carbon $templateStart, Carbon $start): int
-    {
-        $from = LocalTime::local($templateStart) ?? $templateStart;
-
-        return (int) Carbon::parse($from->toDateString(), 'UTC')->diffInDays(Carbon::parse($start->toDateString(), 'UTC'), false);
     }
 }

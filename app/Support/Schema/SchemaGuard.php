@@ -2,6 +2,7 @@
 
 namespace App\Support\Schema;
 
+use App\Support\System\UpdateHistory;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -106,6 +107,10 @@ class SchemaGuard
         // A version without changes to the database needs no upgrade; only the number is written down.
         if ($dbVersion !== null && version_compare($dbVersion, $this->codeVersion(), '<')) {
             rescue(fn () => $this->recordCodeVersion(), report: false);
+            // N7 (238): an update without migrations is noticed here – no kasmin:upgrade may follow (files replaced by hand).
+            if (! UpdateHistory::$upgrading) {
+                rescue(fn () => UpdateHistory::record($dbVersion, $this->codeVersion(), true, [], false), report: false);
+            }
         }
 
         return SchemaStatus::Ok;

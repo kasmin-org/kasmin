@@ -331,4 +331,16 @@ return [
         'copy' => 'Kopieren', 'copied' => 'Kopiert ✓',
         'notice_command' => 'Befehl für die Kommandozeile: :command – die Adresse für einen Web-Cron steht unter Administration → Systemstatus.',
     ],
+    // N7 (238): the history of the updates on the page Updates.
+    'update_history' => [
+        'title' => 'Update-Verlauf',
+        'intro' => 'Jedes Update dieser Installation – automatisch, in Kasmin gestartet oder mit von Hand ersetzten Dateien – mit Datum, Versionen und vollständigem Bericht. Der Bericht kann Namen von Personen enthalten; nur Administrator:innen sehen ihn.',
+        'empty' => 'Noch kein Update aufgezeichnet (der Verlauf beginnt mit dieser Version).',
+        'when' => 'Datum', 'versions' => 'Version', 'kind' => 'Art', 'status' => 'Ergebnis', 'report' => 'Bericht',
+        'from_to' => ':from → :to', 'unknown' => 'unbekannt',
+        'kinds' => ['automatic' => 'Automatisches Update', 'self_update' => 'Update in Kasmin', 'manual' => 'Dateien von Hand ersetzt'],
+        'statuses' => ['done' => 'erledigt', 'failed' => 'fehlgeschlagen'],
+        'show_report' => 'Bericht anzeigen', 'no_report' => 'Keine weiteren Meldungen.', 'changes' => 'Änderungen dieser Versionen',
+        'started' => 'Begonnen: :time',
+    ],
 ];

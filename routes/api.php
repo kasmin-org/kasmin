@@ -49,6 +49,7 @@ use App\Http\Controllers\Api\RolesController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\SupplierInvoicesController;
 use App\Http\Controllers\Api\UnclearPaymentsController;
+use App\Http\Controllers\Api\UpdateHistoryController;
 use App\Http\Controllers\Api\WebhooksController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\Idempotency;
@@ -392,4 +393,5 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::patch('/settings', [SettingsController::class, 'update']);
 
     Route::get('/audit', [AuditController::class, 'index']);
+    Route::get('/system/updates', [UpdateHistoryController::class, 'index']); // N7 (238)
 });

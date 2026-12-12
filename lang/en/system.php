@@ -331,4 +331,16 @@ return [
         'copy' => 'Copy', 'copied' => 'Copied ✓',
         'notice_command' => 'Command for the command line: :command – the address for a web cron is under Administration → System status.',
     ],
+    // N7 (238): the history of the updates on the page Updates.
+    'update_history' => [
+        'title' => 'Update history',
+        'intro' => 'Every update of this installation – automatic, started in Kasmin or with files replaced by hand – with its date, versions and full report. The report can name people; only administrators see it.',
+        'empty' => 'No update recorded yet (the history begins with this version).',
+        'when' => 'Date', 'versions' => 'Version', 'kind' => 'How', 'status' => 'Result', 'report' => 'Report',
+        'from_to' => ':from → :to', 'unknown' => 'unknown',
+        'kinds' => ['automatic' => 'Automatic update', 'self_update' => 'Update in Kasmin', 'manual' => 'Files replaced by hand'],
+        'statuses' => ['done' => 'done', 'failed' => 'failed'],
+        'show_report' => 'Show report', 'no_report' => 'No further messages.', 'changes' => 'Changes of these versions',
+        'started' => 'Started: :time',
+    ],
 ];

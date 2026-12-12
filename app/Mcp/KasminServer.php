@@ -104,7 +104,7 @@ class KasminServer extends Server
         Tools\MarkLettersPdfPrinted::class, // 0.46.1: marking the letters of the file, not the download
         Tools\ListSenderProfiles::class, Tools\CreateSenderProfile::class, Tools\UpdateSenderProfile::class,
         // Privacy, settings, webhooks, audit log
-        Tools\ListConsents::class, Tools\ListDeletionRequests::class, Tools\ExportPersonData::class, Tools\AnonymisePerson::class,
+        Tools\ListConsents::class, Tools\ListDeletionRequests::class, Tools\ListUpdateHistory::class, Tools\ExportPersonData::class, Tools\AnonymisePerson::class,
         Tools\GetSettings::class, Tools\UpdateSettings::class, Tools\ListWebhooks::class, Tools\UpdateWebhook::class, Tools\DeleteWebhook::class,
         Tools\ReadAuditLog::class,
     ];

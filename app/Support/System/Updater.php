@@ -7,6 +7,7 @@ use App\Support\Backup\DatabaseBackup;
 use App\Support\Install\Requirements;
 use App\Support\LocalTime;
 use FilesystemIterator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -392,7 +393,7 @@ class Updater
         }
 
         $token = Str::random(48);
-        File::put(storage_path('framework/kasmin-update.json'), (string) json_encode(['token' => hash('sha256', $token), 'expires' => now()->addMinutes(30)->timestamp, 'version' => $release['version']]));
+        File::put(storage_path('framework/kasmin-update.json'), (string) json_encode(['token' => hash('sha256', $token), 'expires' => now()->addMinutes(30)->timestamp, 'version' => $release['version'], 'started' => now()->toIso8601String()]));
 
         return url('/system/update/finish?token='.$token);
     }
@@ -427,6 +428,7 @@ class Updater
         Opcache::reset(); // another PHP process may have compiled old files in the meantime (P06)
         $this->report = app(EnvUpgrade::class)->apply(); // 0.47.1: kasmin:upgrade does it as well, then there is nothing left
         AutoUpdate::keepReport($this->report); // the page of this request is seen by nobody when the automatic update calls it
+        UpdateHistory::selfUpdate($this->report, isset($state['started']) && is_string($state['started']) ? Carbon::parse($state['started']) : null); // N7 (238): kasmin:upgrade writes the entry
 
         $ok = Artisan::call('kasmin:upgrade', ['--no-backup' => true]) === 0;
         // Package 07: what the migrations changed in the data, on the page that ends the update and in the mail of the automatic one.

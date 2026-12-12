@@ -116,7 +116,7 @@ class FormForm
     /** @return array<int, string> the active mail templates for mails about forms (group "Forms" or "Event") */
     private static function mailTemplates(): array
     {
-        return MailTemplate::query()->where('active', true)->whereIn('group', ['form', 'event'])->orderBy('id')->get()
+        return MailTemplate::query()->where('active', true)->whereIn('group', Form::MAIL_TEMPLATE_GROUPS)->orderBy('id')->get()
             ->mapWithKeys(fn (MailTemplate $t) => [$t->id => $t->label()])->all();
     }
 

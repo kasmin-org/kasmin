@@ -200,7 +200,8 @@ class FormDefinitions
             'max_age' => ['nullable', 'integer', 'min:0', 'max:120'],
             'health_data' => ['boolean'], 'send_reminders' => ['boolean'], 'track_missing' => ['boolean'],
             'mail_templates' => ['sometimes', 'nullable', 'array:'.implode(',', array_keys(Form::MAILS))],
-            'mail_templates.*' => ['nullable', 'string', Rule::exists('mail_templates', 'key')],
+            // N7 (225B): only templates of the groups the admin interface offers (Forms, Event); others are refused with 422.
+            'mail_templates.*' => ['nullable', 'string', Rule::exists('mail_templates', 'key')->whereIn('group', Form::MAIL_TEMPLATE_GROUPS)],
             'confirm_every_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'family_emergency_contacts' => ['boolean'], 'active' => ['boolean'],
             'fields' => ['required', 'array', 'min:1', 'max:200'],

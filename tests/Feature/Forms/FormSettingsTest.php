@@ -228,6 +228,11 @@ class FormSettingsTest extends TestCase
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'get_form_definition', 'arguments' => ['form' => 'Old sheet']]])->assertOk();
         $viaMcp = (array) json_decode((string) $mcp->json('result.content.0.text'), true);
         $this->assertSame([15, true, 'form_reminder'], [$viaMcp['data']['max_age'] ?? null, $viaMcp['data']['track_missing'] ?? null, $viaMcp['data']['mail_templates']['reminder'] ?? null]);
+
+        // N7 (225B): only templates of the groups the admin interface offers (Forms, Event) – an invoice template is refused.
+        $this->withToken($token)->putJson('/api/v1/forms/Old%20sheet/definition', ['mail_templates' => ['reminder' => 'payment_reminder']] + $old)->assertStatus(422)
+            ->assertJsonValidationErrors('mail_templates.reminder');
+        $this->withToken($token)->putJson('/api/v1/forms/Old%20sheet/definition', ['mail_templates' => ['reminder' => 'event_information']] + $old)->assertOk();
     }
 
     public function test_create_event_offers_empty_template_and_existing_event(): void

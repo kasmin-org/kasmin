@@ -68,6 +68,9 @@ class Form extends BaseModel
     }
 
     /** The mail kinds of a form and their general standard templates (N4): used when the form names none. */
+    /** N7 (225B): the groups of mail templates a form may use for its mails – the admin interface offers only these, REST and MCP refuse others. */
+    public const array MAIL_TEMPLATE_GROUPS = ['form', 'event'];
+
     public const array MAILS = ['request' => 'form_request', 'confirm' => 'form_confirm', 'reminder' => 'form_reminder', 'thanks' => 'form_thanks'];
 
     /**

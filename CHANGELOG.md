@@ -6,6 +6,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security (dependencies)
+
+- **Laravel 13.46.0** (and the dependencies it pulls): fixes an open-redirect bypass in `RedirectResponse::enforceSameOrigin()` (GHSA-fm9p-5jp3-v552, medium). Kasmin does not call the function itself.
+
 <!-- package N6 -->
 
 E-mail addresses in small letters (package N6).

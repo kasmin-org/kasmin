@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Pdo\Mysql;
 use RuntimeException;
 use Symfony\Component\Process\Process;
+use Tests\Support\Minisign;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -373,5 +374,27 @@ class SetupStagesTest extends TestCase
         $json = fn (string $version) => fn (string $url): string => (string) json_encode(['version' => $version, 'php' => '8.4', 'extensions' => ['intl'], 'database' => ['mariadb' => '11.4']]);
         $this->assertSame('8.4', \ks_release_requirements($release, $json('1.2.0'))['php'] ?? null);
         $this->assertNull(\ks_release_requirements($release, $json('1.1.0')), 'the file of another release');
+    }
+
+    /** N7 (212B): once a release key is configured, requirements.json counts only with a valid signature (fail closed). */
+    public function test_n7_with_a_release_key_the_requirements_count_only_with_a_valid_signature(): void
+    {
+        $key = Minisign::keyPair();
+        $keys = [$key['id'] => $key['public']];
+        $url = \KASMIN_DOWNLOAD_PREFIX.'v1.2.0/requirements.json';
+        $json = '{"version":"1.2.0","php":"8.4","extensions":["intl"],"database":{"mariadb":"11.4"}}';
+        $files = [$url => $json, $url.'.minisig' => Minisign::sign($key, $json, 'timestamp:1 file:requirements.json tag:v1.2.0')];
+        $get = function (string $u) use (&$files): string {
+            return $files[$u] ?? throw new RuntimeException('not found');
+        };
+        $signed = ['tag' => 'v1.2.0', 'req' => $url, 'reqsig' => $url.'.minisig'];
+        $this->assertSame('8.4', \ks_release_requirements($signed, $get, $keys)['php'] ?? null);
+        $this->assertNull(\ks_release_requirements(['reqsig' => null] + $signed, $get, $keys), 'no signature: the own requirements');
+        $this->assertSame('8.4', \ks_release_requirements(['reqsig' => null] + $signed, $get, [])['php'] ?? null, 'without a key as before');
+        $files[$url.'.minisig'] = Minisign::sign($key, '{"version":"1.2.0","php":"7.0"}', 'timestamp:1 file:requirements.json tag:v1.2.0');
+        $this->assertNull(\ks_release_requirements($signed, $get, $keys), 'a signature of another content');
+        $other = Minisign::keyPair();
+        $files[$url.'.minisig'] = Minisign::sign($other, $json, 'timestamp:1 file:requirements.json tag:v1.2.0');
+        $this->assertNull(\ks_release_requirements($signed, $get, $keys), 'signed with an unknown key');
     }
 }

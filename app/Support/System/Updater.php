@@ -448,7 +448,25 @@ class Updater
             return $fallback;
         }
         try {
-            $data = Http::timeout(15)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->get((string) $release['requirements'])->throw()->json();
+            $url = self::text($release['requirements']);
+            $get = fn (string $u): string => Http::timeout(15)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->get($u)->throw()->body();
+            $text = $get($url);
+            // N7 (212B): once a release key is configured, the file of a stable release counts only with a valid signature (fail
+            // closed: without one, or with one that does not verify, the requirements of this version count) – as the set-up script.
+            if (ReleaseSignature::required() && preg_match('/^v\d+\.\d+\.\d+$/', self::text($release['tag'] ?? null)) === 1) {
+                $file = (string) tempnam(sys_get_temp_dir(), 'ksreq');
+                try {
+                    file_put_contents($file, $text);
+                    ReleaseSignature::verify($file, $get($url.'.minisig'), 'requirements.json');
+                } finally {
+                    @unlink($file);
+                }
+            }
+            $data = json_decode($text, true);
+            // As the set-up script (review of N2): the signature names only the file – its version must be the one of the release.
+            if (! is_array($data) || (isset($data['version']) && (! is_scalar($data['version']) || (string) $data['version'] !== ltrim(self::text($release['tag'] ?? null), 'v')))) {
+                return $fallback;
+            }
 
             return ['php' => (string) ($data['php'] ?? $fallback['php']), 'extensions' => array_values(array_map(strval(...), (array) ($data['extensions'] ?? $fallback['extensions']))),
                 'database' => array_map(strval(...), array_filter((array) ($data['database'] ?? []), is_scalar(...)))];

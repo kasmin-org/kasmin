@@ -1716,29 +1716,37 @@ function ks_release_problems(array $spec, ?array $server, string $lang, ?callabl
 }
 
 /**
- * N2 (2): the requirements.json of a release (an asset of the release, as the package). With KASMIN_RELEASE_KEYS its signature
- * must verify when the release has one (requirements.json is signed from N2 on); a release without the file or with a file
- * that cannot be read is checked with the requirements of this script (null).
+ * N2 (2): the requirements.json of a release (an asset of the release, as the package). N7 (212B): once KASMIN_RELEASE_KEYS
+ * holds a key, the file counts only with a valid signature (requirements.json is signed from N2 on) – a file without one, or
+ * with one that does not verify, is ignored (fail closed), except for a development build or a pre-release, which are never
+ * signed. A release without the file, or whose file is ignored or cannot be read, is checked with the requirements of this
+ * script (null). $keys: the public keys (tests), KASMIN_RELEASE_KEYS by default.
  *
  * @param  array{tag: string, req?: ?string, reqsig?: ?string}  $release
  * @param  (callable(string): string)|null  $get
+ * @param  array<string, string>|null  $keys
  * @return array{php: string, extensions: list<string>, database: array<string, string>}|null
  */
-function ks_release_requirements(array $release, ?callable $get = null): ?array
+function ks_release_requirements(array $release, ?callable $get = null, ?array $keys = null): ?array
 {
     $url = $release['req'] ?? null;
     if (! is_string($url) || $url !== KASMIN_DOWNLOAD_PREFIX.$release['tag'].'/requirements.json') {
         return null;
     }
+    $keys ??= KASMIN_RELEASE_KEYS;
+    $signed = $keys !== [] && ! ks_never_signed($release['tag']);
+    $sig = $release['reqsig'] ?? null;
+    if ($signed && $sig !== $url.'.minisig') {
+        return null; // a key is configured, the file has no signature: its own requirements count
+    }
     $get ??= static fn (string $u): string => ks_http_get($u, 15);
     try {
         $text = $get($url);
-        $sig = $release['reqsig'] ?? null;
-        if (KASMIN_RELEASE_KEYS !== [] && is_string($sig) && $sig === $url.'.minisig') {
+        if ($signed) {
             $file = tempnam(sys_get_temp_dir(), 'ksreq');
             try {
                 file_put_contents((string) $file, $text);
-                ks_minisign_verify((string) $file, $get($sig), 'requirements.json');
+                ks_minisign_verify((string) $file, $get($url.'.minisig'), 'requirements.json', $keys);
             } finally {
                 @unlink((string) $file);
             }

@@ -223,4 +223,28 @@ class SignedUpdateTest extends TestCase
         }
         $this->assertNull($updater->job(), 'the old job is dropped');
     }
+
+    /** N7 (212B): with a public key, the requirements.json of a release counts only with a valid signature (fail closed). */
+    public function test_n7_with_a_public_key_the_requirements_of_a_release_count_only_with_their_signature(): void
+    {
+        config(['kasmin.release_keys' => [$this->key['id'] => $this->key['public']]]);
+        $json = '{"version":"1.2.0","php":"99.0.0","extensions":[],"database":{}}';
+        $php = function (?string $minisig) use ($json): string {
+            $assets = [['name' => 'kasmin-v1.2.0.zip', 'browser_download_url' => self::BASE.'kasmin-v1.2.0.zip'], ['name' => 'requirements.json', 'browser_download_url' => self::BASE.'requirements.json']];
+            Http::swap(new Factory);
+            Http::fake([
+                'api.github.com/repos/kasmin-org/kasmin/releases?*' => Http::response([['tag_name' => 'v1.2.0', 'html_url' => 'https://example.org/1.2.0', 'published_at' => '2027-02-01T10:00:00Z', 'assets' => $assets]]),
+                self::BASE.'requirements.json' => Http::response($json),
+                self::BASE.'requirements.json.minisig' => $minisig === null ? Http::response('', 404) : Http::response($minisig),
+            ]);
+            Cache::flush();
+            $this->assertTrue(app(Releases::class)->check(Releases::BY_HOOK));
+            $label = collect(app(Updater::class)->precheck('1.2.0')['checks'])->first(fn (array $c) => str_starts_with($c['label'], 'PHP '.PHP_VERSION));
+
+            return $label['label'] ?? '';
+        };
+        $this->assertStringEndsWith('>= 99.0.0', $php(Minisign::sign($this->key, $json, 'timestamp:1 file:requirements.json tag:v1.2.0')), 'signed: its requirements count');
+        $this->assertStringEndsNotWith('>= 99.0.0', $php(null), 'without a signature: the requirements of this version');
+        $this->assertStringEndsNotWith('>= 99.0.0', $php(Minisign::sign($this->key, '{"php":"1.0"}', 'timestamp:1 file:requirements.json tag:v1.2.0')), 'a signature of another file');
+    }
 }

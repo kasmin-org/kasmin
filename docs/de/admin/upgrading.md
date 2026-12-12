@@ -223,6 +223,16 @@ automatische Update wartet nicht auf eine Prüfung: Es installiert die neueste V
 ihre Tage um sind. Eine neue Version ist deshalb spätestens in der Nacht nach ihrer Veröffentlichung bekannt (oder sofort mit
 *Auf Aktualisierung prüfen*).
 
+## Update-Verlauf
+
+*Administration → Updates* zeigt unter dem Update jedes Update dieser Installation, das neueste zuerst: **Datum**, **von →
+nach**, **Art** (*Automatisches Update*, *Update in Kasmin*, *Dateien von Hand ersetzt*), **erledigt** oder **fehlgeschlagen**
+und mit *Bericht anzeigen* den vollständigen Bericht – die Sicherung, was das Update an den Daten und in `.env` geändert hat,
+und die Änderungen der Versionen dazwischen. Die Einträge bleiben dauerhaft. Der Bericht kann Namen von Personen enthalten;
+deshalb sehen den Verlauf nur Administrator:innen.
+
+[Technische Details →](../operations/update-history.md)
+
 ## Warum Kasmin nach einem Zurück auf eine ältere Version nicht startet
 
 Wurde die Datenbank von einer neueren Version von Kasmin aktualisiert, darf älterer Code nicht mit ihr arbeiten: Er könnte Daten falsch lesen oder

@@ -6,6 +6,55 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- follow-up N7 -->
+
+Follow-up package N7: fixed fields on the page of the custom fields, update history, floating *Save* and answers to open
+questions of N2–N5 (numbers of the answers in brackets).
+
+### Added (follow-up N7)
+
+- **Fixed fields on the page of the custom fields (204A).** *People → Custom fields* lists first name, last name, date of
+  birth, gender, e-mail address, mobile number, address and country with a lock, in **one order** with the custom fields: drag
+  them, rename them (empty: the standard name), put them into a section, show or hide them in the administration and in the
+  portal apart, make them required. Under each name: what Kasmin needs it for; hiding one Kasmin uses (date of birth → age
+  limits, …) asks first and names what stops working. Names and e-mail address are always shown, the names always required,
+  the e-mail address never; a required field is shown somewhere; the type stays and a fixed field cannot be deleted. The
+  person form follows the order and the settings (first the fields without a section under *Person*, then each section;
+  custom fields between the fixed ones), the view of a person the names and the hiding, the portal (own data, adding a child,
+  the page of a child) the order, names, hiding and required – what it does not show it neither asks for nor takes. REST
+  `GET /person-core-fields`, `PATCH /person-core-fields/{key}`, MCP `list_person_core_fields`, `update_person_core_field`;
+  `PATCH /people/{id}` refuses to empty a required fixed field
+  ([Custom fields](docs/admin/person-fields.md#fixed-fields-of-kasmin), [Fixed fields](docs/operations/fixed-person-fields.md)).
+- **Update history (238).** *Administration → Updates* lists every update with its date, from → to, how (automatic, in
+  Kasmin, files by hand), done or failed, and the full report (backup, changes of the data and of `.env`, the changes of the
+  versions in between) – kept for good, only for administrators (the report can name people). REST `GET /system/updates`
+  (`audit:read`), MCP `list_update_history` ([Update history](docs/operations/update-history.md)).
+- **Floating *Save* (229, supplement).** On every form of the administration (create, edit) and every settings page,
+  *Unsaved changes* with *Save* appears at the bottom right as soon as something is unsaved, moves along while scrolling and
+  disappears once it is saved; a normal button for the keyboard, announced once to screen readers, the focus goes to the
+  heading when it disappears ([Settings and switches](docs/operations/settings-switches.md#the-rule)).
+
+### Changed (follow-up N7)
+
+- **The marker "Kasmin is set up" (211B)** `storage/app/private/kasmin-configured.txt` is also written by the installation
+  itself (web installer, `kasmin:install`, container) and by every update (`kasmin:upgrade`) – installations without the
+  set-up script or from before N2 get it with their next update ([Installation](docs/operations/installation.md)).
+- **`requirements.json` only with a valid signature (212B)** once a release key is configured – in the set-up script and the
+  update in Kasmin; without a signature, with one that does not verify or with the version of another release, the
+  requirements of the own version count (fail closed).
+- **Mobile numbers are checked the same everywhere (215A):** digits, spaces and `+ ( ) / . -`, at most 40 characters, on the
+  trimmed value – now also in the person form (before any text), public forms, the numbers of legal guardians over REST and
+  the import (the row is refused) ([Contact data](docs/operations/contact-details.md)).
+- **Mail templates of a form over REST/MCP (225B)** only from the groups *Forms* and *Event*, as in the admin interface;
+  others are refused with 422.
+- **Dates move by local calendar days (226B)** when an event is copied, made from *Template (optional)*, gets the parts of a
+  template (prices, payment plan, registration rounds) or a series: an event that starts after local midnight no longer gets
+  its parts a day off, and a time keeps its local time of day across summer time ([Event planning](docs/admin/event-planning.md)).
+- **Undo of a retention period (230A)** that would let the nightly run delete more now says so: how much it would delete, and
+  to flip the switch by hand and type the sentence (before: "The confirmation sentence is wrong").
+- CI: the job *Webhoster limits* runs its suite once more when PHP itself crashed (a segmentation fault in the kernel log);
+  any other failure fails at once ([CI](docs/development/ci.md#webhoster-limits-since-045)).
+
 <!-- package 22 -->
 
 One field for choosing people (package 22).

@@ -312,7 +312,10 @@ Scopes `people:read` / `people:write`.
   bestimmter Gruppen: `PATCH /people/{id}/fields` lehnt einen Wert für alle anderen mit 422 ab (Leeren geht), und
   `GET /people/{id}/fields` liefert ein solches Feld mit `"applies": false` und `value: null`. `section` (ID oder Name)
   stellt ein Feld unter eine Überschrift; die Feldgruppen: `GET /person-field-sections` (`people:read`),
-  `POST /person-field-sections`, `PATCH|DELETE /person-field-sections/{section}` (`settings:write`; `name`, `sort`).
+  `POST /person-field-sections`, `PATCH|DELETE /person-field-sections/{section}` (`settings:write`; `name`, `sort`). Die festen
+  Felder (N7): `GET /person-core-fields` (`people:read`), `PATCH /person-core-fields/{key}` (`settings:write`; `name`, `sort`,
+  `section`, `shown_in_admin`, `portal` visible/hidden, `required`; [Regeln](../operations/fixed-person-fields.md#die-regeln));
+  `PATCH /people/{id}` lehnt ab, ein Pflichtfeld zu leeren (`422`).
 - Doppelte Einträge: `GET /duplicates` führt die Paare an, die wahrscheinlich dieselbe Person sind, mit dem Grund.
   `POST /duplicates/merge` (`keep`, `duplicate` und `fields` wie `{"birth_date": "duplicate"}` für die Werte,
   die vom doppelten Eintrag kommen sollen) verschiebt alles zur Person, die bleibt, und löscht den doppelten Eintrag – das
@@ -1067,6 +1070,8 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
   [Datenschutz](privacy.md#kategorien-des-protokolls) –, `action` als Anfang, z. B. `login.`, `actor_type`, `from`, `to`). Jeder
   Eintrag hat seine `category`; nur die Kategorien, die die Person des Tokens sehen darf, werden gezeigt. Personen haben die
   Akteursart `person` (BREAKING 0.34: bis 0.33 `user`; das Update ändert die alten Einträge).
+- `GET /system/updates` (`audit:read`; N7): der [Update-Verlauf](../operations/update-history.md), das neueste zuerst, `limit`
+  1–500 (100); je mit `from`, `to`, `kind`, `status`, `started_at`, `finished_at`, `report`.
 
   **`from` und `to` (100B, ab 0.65).** Ohne Offset werden beide in der Zeitzone der Einstellungen gelesen (Paket 11). Ein
   **Datum allein** in `to` (`2027-08-01`) schließt **den ganzen lokalen Tag** ein – bis zur nächsten lokalen Mitternacht, wie der
@@ -1161,7 +1166,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Die erziehungsberechtigte Person (die auch zahlt) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` (`set_payer` entfällt seit 0.44) | `people:read` / `people:write` |
 | Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (mit dem Schalter *Gesundheits- und Sicherheitsdaten*; ein Token für KI-Assistenten nur mit „Alle Daten“) |
 | Mitgliedschaften | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
-| Stammdatenfelder | `list_person_fields`, `list_person_field_sections`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (Felder des Bereichs *Sicherheit*: `health:read`, `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten*) |
+| Stammdatenfelder | `list_person_fields`, `list_person_field_sections`, `list_person_core_fields`, `update_person_core_field` (`settings:write`), `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (Felder des Bereichs *Sicherheit*: `health:read`, `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten*) |
 | Rollen | `list_roles`, `list_person_roles`, `list_group_roles` / `assign_role`, `remove_role`, `assign_group_role`, `remove_group_role` | `people:read` / `roles:write` **und** `approvals:decide` |
 | Doppelte Einträge | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Gruppen | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
@@ -1196,7 +1201,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Mailprotokoll, Absenderprofile | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
 | Briefe für Personen ohne E-Mail | `list_letters`, `download_letters_part` (`GET /letters/pdf`), `download_labels` (`GET /labels`, `people:read`) / `mark_letters_printed` | `mail:read` oder `finance:read` / `mail:write` oder `finance:write` (nur mit `finance:*` nur die Briefe zu Rechnungen und an Organisationen, seit 0.39.1) |
 | Briefe-PDF im Hintergrund (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (die Datei als eingebettete Ressource, höchstens 8 MB – größere über REST; das PDF mit Namen, Anschriften und Rechnungen geht dann an den Anbieter des Assistenten) / `mark_letters_pdf_printed` (0.46.1: die Briefe der Datei, einmal) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) / `mail:write` oder `finance:write` |
-| Datenschutz | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` und `people:read` / `privacy:write` |
+| Datenschutz | `list_consents`, `list_deletion_requests`, `list_update_history` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` und `people:read` / `privacy:write` |
 | Einstellungen, Webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` nur mit `use_accounting`: auch `finance:write`, 0.40) |
 | Audit-Protokoll | `read_audit_log` | `audit:read` |
 

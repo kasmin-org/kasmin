@@ -189,6 +189,9 @@ Jedes Land einer Adresse ist ein **gültiger ISO-3166-1-Alpha-2-Code**, gespeich
 - Eine Adresse je Person heißt auch ein Postfach für alle Mails dieser Person; eine Familienadresse ist die Adresse einer Person.
 - Die **Notizen** zeigt das Portal nicht, sie sind aber Teil der Kopie der Daten, die die Person herunterladen kann (Auskunft nach
   der DSGVO). Was dort steht, sollte die Person lesen dürfen.
-- Eine Mobilnummer ist im Portal und in der API beliebiger Text aus Ziffern und `+ ( ) / . -` (bis 40 Zeichen); das Formular der
-  Person nimmt wie bisher jeden Text bis 40 Zeichen. Gegen einen Nummernplan wird nicht geprüft.
+- Eine Mobilnummer besteht aus Ziffern, Leerzeichen und `+ ( ) / . -` (bis 40 Zeichen) – seit N7 überall gleich geprüft, am Wert
+  ohne Leerzeichen am Anfang und Ende: Formular der Person, Portal, öffentliche Formulare, REST (auch `guardian1_mobile` und
+  `guardian2_mobile`), MCP und Import (eine Zeile mit anderer Mobilnummer wird abgelehnt, wie eine mit ungültiger
+  E-Mail-Adresse). `ContactDetails::validMobile()` und `mobileRules()`. Gegen einen Nummernplan wird nicht geprüft; die
+  Telefonnummern von Notfallkontakten bleiben freier Text (*„(02133) 40421, abends“*).
 - Länder, die nicht in der ISO-Liste stehen (z. B. frei vergebene Codes), lassen sich nicht wählen.

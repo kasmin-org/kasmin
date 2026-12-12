@@ -65,7 +65,10 @@ MariaDB and MySQL). Kasmin reads it (`App\Support\Install\Requirements`), `php a
 the release workflow **builds it into the set-up script** of the release (`installer/build-setup.php`, together with the texts
 of the pages from `lang/*/setup.php`). That solves the chicken-and-egg problem: the script checks step 1 with the requirements
 of its own version before it has downloaded anything. When a **different version** is chosen in step 3, the script loads the
-`requirements.json` of that release (signed like the package) and checks again.
+`requirements.json` of that release (signed like the package) and checks again. Since N7 this file counts only with a valid
+signature once a release key is configured (fail closed, the same in the set-up script and the update in Kasmin): without a
+signature, with one that does not verify or with the version of another release, the requirements of the own version count.
+Development builds and pre-releases are never signed.
 
 ### Step 2: database, encryption and access code
 
@@ -128,8 +131,10 @@ upload – whoever can change the files via FTP can change the list as well. The
 `/install`. Once Kasmin is set up – the set-up wrote `.env` and the mark `storage/app/private/kasmin-configured.txt`, in an
 installed Kasmin, in a container – `setup.php` opens nothing any more (status 403), also after updates bring the file back and
 also when `.env` goes missing later (e.g. a move of the web space by FTP without hidden files: without the mark, the 60 minutes
-without access code would start again with the new modification time). To set up the folder again from the start, delete
-`.env` and the mark via FTP.
+without access code would start again with the new modification time). Since N7 the installation itself writes the mark as well
+(`Installer::complete()`: the web installer, `kasmin:install`, a container) and every update (`kasmin:upgrade`, which also the
+update in Kasmin and the automatic update run) – an installation without the set-up script or from before N2 gets it with its
+next update. To set up the folder again from the start, delete `.env` and the mark via FTP.
 
 ### Steps 4–7 in /install
 

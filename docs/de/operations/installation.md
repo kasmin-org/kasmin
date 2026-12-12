@@ -70,7 +70,10 @@ die ältesten MariaDB- und MySQL-Versionen). Kasmin liest sie (`App\Support\Inst
 kasmin:requirements` gibt sie aus, und der Release-Workflow **baut sie in das Setup-Skript** des Releases ein
 (`installer/build-setup.php`, zusammen mit den Texten der Seiten aus `lang/*/setup.php`). Damit ist die Henne-Ei-Frage gelöst:
 Das Skript prüft Schritt 1 mit den Voraussetzungen der eigenen Version, bevor es etwas heruntergeladen hat. Wird in Schritt 3
-eine **andere Version** gewählt, lädt das Skript deren `requirements.json` (signiert wie das Paket) und prüft erneut.
+eine **andere Version** gewählt, lädt das Skript deren `requirements.json` (signiert wie das Paket) und prüft erneut. Seit N7
+zählt diese Datei nur mit gültiger Signatur, sobald ein Release-Schlüssel eingetragen ist (im Zweifel abgelehnt, gleich im
+Setup-Skript und beim Update in Kasmin): Ohne Signatur, mit einer, die nicht passt, oder mit der Version eines anderen Releases
+gelten die Voraussetzungen der eigenen Version. Entwicklungsstände und Vorabversionen sind nie signiert.
 
 ### Schritt 2: Datenbank, Verschlüsselung und Zugangscode
 
@@ -135,8 +138,10 @@ kann, kann auch die Liste ändern. Danach derselbe Schritt 2 (Datenbank) und die
 eingerichtet ist – die Einrichtung schrieb `.env` und die Markierung `storage/app/private/kasmin-configured.txt`, in einem
 installierten Kasmin, in einem Container –, öffnet `setup.php` nichts mehr (Status 403), auch nachdem ein Update die Datei
 zurückbringt und auch, wenn `.env` später fehlt (etwa nach einem Umzug des Webspace per FTP ohne versteckte Dateien: ohne die
-Markierung begännen mit der neuen Änderungszeit wieder die 60 Minuten ohne Zugangscode). Um den Ordner ganz von vorn
-einzurichten, löschen Sie `.env` und die Markierung per FTP.
+Markierung begännen mit der neuen Änderungszeit wieder die 60 Minuten ohne Zugangscode). Seit N7 schreibt auch die Installation
+selbst die Markierung (`Installer::complete()`: Web-Installer, `kasmin:install`, Container) und jedes Update (`kasmin:upgrade`,
+das auch das Update in Kasmin und das automatische Update ausführen) – eine Installation ohne Setup-Skript oder von vor N2
+bekommt sie mit dem nächsten Update. Um den Ordner ganz von vorn einzurichten, löschen Sie `.env` und die Markierung per FTP.
 
 ### Schritte 4–7 in /install
 

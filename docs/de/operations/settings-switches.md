@@ -13,11 +13,20 @@ Grenzen. Die Kurzfassung für Anwender:innen steht bei den Einstellungen selbst 
 | Schalter **mit Folgen** | ein Dialog nennt zuerst die Folgen; *Abbrechen* lässt den Schalter zurückspringen |
 | Schalter **mit Wert** | Einschalten öffnet einen Dialog mit dem Wert, vorbelegt mit einem Vorschlag; Schalter und Wert werden zusammen gespeichert; eingeschaltet stehen Wert und *ändern* daneben; Ausschalten fragt kurz nach |
 | **Formular** (Text, Auswahl, Kontrollkästchen) | *Speichern* je Abschnitt (Enter in einem Feld speichert alle Abschnitte); rechts oben *Gespeichert*, ohne *Rückgängig*; Verlassen mit ungespeicherten Änderungen fragt *Änderungen verwerfen?* |
+| **Schwebendes Speichern** (N7) | sobald ein Formular oder eine Einstellungsseite Ungespeichertes enthält, erscheint rechts unten *Ungespeicherte Änderungen* mit *Speichern* und wandert beim Scrollen mit; es sendet das Formular wie sein eigenes *Speichern* (Einstellungsseiten: alle Abschnitte) und verschwindet, sobald alles gespeichert ist |
 | Spalte **Aktiv** in einer Liste | ein Schalter: ein Klick, sofort gespeichert, *Gespeichert* mit *Rückgängig*; nur mit dem Recht, den Eintrag zu bearbeiten |
 | Fehler | bleibt rechts oben stehen, bis er geschlossen wird; der Grund ist derselbe wie bei der REST-API |
 
 Hinweise stehen in einem Bereich mit `role="status"`: Screenreader sagen *Gespeichert* und Fehler an. Alle Dialoge lassen
 sich mit der Tastatur öffnen und schließen; der Fokus geht in den Dialog und zurück zum Schalter.
+
+Das schwebende *Speichern* (seit N7) steht auf jeder Seite, die einen Eintrag anlegt oder bearbeitet, und auf jeder
+Einstellungsseite – nicht in Listen, deren Dialoge eigene Knöpfe haben, und nicht für Schalter, die sofort gespeichert werden.
+Es prüft wie die Warnung vor dem Verlassen der Seite (die Daten des Formulars gegen den Hash des Gespeicherten) und schaut etwa
+zweimal je Sekunde nach. Es ist ein normaler Knopf in der Tab-Reihenfolge nach dem Formular, mit sichtbarem Fokus; ein
+Screenreader hört einmal *Ungespeicherte Änderungen*, wenn es erscheint (eigener Bereich mit `role="status"`). Während des
+Speicherns ist es gesperrt, wie der Knopf des Formulars. Verschwindet es nach dem Speichern, während
+es den Fokus hatte, geht der Fokus auf die Überschrift der Seite.
 
 ```text
  Schalter umlegen ──► Folgen? ──ja──► Dialog ──Abbrechen──► springt zurück
@@ -57,7 +66,10 @@ gespeichert.
 in der Sitzung, einmal, für die Seite, die die Änderung gemacht hat. Es geht durch dieselben Prüfungen wie ein Schalter von
 Hand: Rückgängig erlaubt nie mehr (Beispiel: die Buchhaltung wieder ausschalten, nachdem gebucht wurde, wird mit dem Grund
 abgelehnt). Eine Aufbewahrungsfrist, durch die der Nachtlauf mehr löschen würde, braucht wieder den eingetippten Satz –
-das Rückgängigmachen einer solchen Änderung wird abgelehnt; dafür den Dialog verwenden.
+das Rückgängigmachen einer solchen Änderung wird abgelehnt; dafür den Dialog verwenden. Seit N7 sagt die Meldung genau das:
+*Rückgängig ist hier nicht möglich: Mit dem früheren Zeitraum würde der Nachtlauf 2 Belegdateien und keine IBAN-Kopien
+löschen. Das braucht Ihre Bestätigung – schalten Sie den Schalter von Hand um und tippen Sie im Dialog den angezeigten Satz
+ein.*
 
 ## Rechte
 

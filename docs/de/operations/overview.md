@@ -13,6 +13,8 @@ alle, die Kasmin betreiben oder wissen wollen, warum es so funktioniert: Hinterg
 | [Kontaktdaten und Land](contact-details.md) | eine E-Mail-Adresse und eine Mobilnummer je Person, die Regeln, Zusammenführen, das Update älterer Daten, ISO-Länder |
 | [Einstellungen und Schalter](settings-switches.md) | die Regel der Einstellungsseiten (Schalter sofort, mit Folgen oder Wert, Formulare mit Speichern), Rückgängig, Rechte, ausgeschaltete Teile |
 | [Personenauswahl](person-picker.md) | das eine Feld zur Auswahl von Personen: was es zeigt, Rechte, Gruppen und Veranstaltungen auf einmal, die Suche, Leistung bei vielen Personen |
+| [Feste Felder einer Person](fixed-person-fields.md) | die festen Felder auf der Seite der Stammdatenfelder: Speicherung, Regeln, die sichern, was Kasmin braucht, wo sie gelten, REST/MCP, Grenzen |
+| [Update-Verlauf](update-history.md) | jedes Update mit seinem Bericht: wo er geschrieben wird, was er enthält, wer ihn sieht |
 | [Aussendungen](mailings.md) | ODER und UND von Gruppen und Veranstaltung, die Versandwege E-Mail und Post, wer ausgeschlossen ist und warum, Geschwister in einer Mail, die Schnellauswahl von *Senden ab* |
 
 Weitere Seiten folgen nach und nach (Datenbank, Sicherung, Update, Signaturen, Docker).

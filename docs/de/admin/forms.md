@@ -221,7 +221,9 @@ enthält einen internen Schlüssel des Formulars und jedes Felds, den Kasmin ein
 IDs sind in jeder Installation andere, die Schlüssel bleiben gleich. Ein Formular, das aus demselben Formular exportiert wurde – oder, wenn es
 keines gibt, das Formular mit demselben Namen –, bekommt eine neue Version; Felder werden über ihren Schlüssel zugeordnet, Felder, die nicht in
 der Datei stehen, werden entfernt, Antworten bleiben. Dasselbe Format gilt für die API (`GET`/`PUT /api/v1/forms/{form}/definition`,
-`{form}` = ID oder Name) und MCP (`get_form_definition`, `save_form_definition`).
+`{form}` = ID oder Name) und MCP (`get_form_definition`, `save_form_definition`). Die Mailvorlagen eines Formulars
+(`mail_templates`) kommen wie in der Verwaltung nur aus den Gruppen *Formulare* und *Veranstaltung*; eine andere Vorlage (z. B.
+eine Rechnungsvorlage) wird mit 422 abgelehnt (seit N7).
 
 Formulare haben eindeutige Namen. Ein Feld behält seinen internen Schlüssel, wenn sich seine Bezeichnung ändert. Früher gegebene Antworten und
 Platzhalter in Mailvorlagen funktionieren also weiter.

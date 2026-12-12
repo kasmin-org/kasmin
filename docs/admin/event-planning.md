@@ -8,7 +8,8 @@
   the template …* (as *Copy*). The empty form also has *Template (optional)* on top: it fills the form, and roles, prices,
   payment plan, rounds and documents come with the new event. *Copy* at an event makes the next one; *Save as template* keeps
   it as a type.
-- All dates move by the same number of days. People, invoices and bookings are never copied. A new event is a draft.
+- All dates move by the same number of days – local calendar days, also for an event that starts after midnight; a time keeps
+  its local time of day across summer time (since N7). People, invoices and bookings are never copied. A new event is a draft.
 
 ## Status by date
 

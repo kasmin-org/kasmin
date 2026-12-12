@@ -215,7 +215,9 @@ internal key of the form and of each field, which Kasmin makes once from the nam
 different in every installation, the keys stay the same. A form that was exported from the same form – or, without
 such a form, the form with the same name – gets a new version; fields are matched by their key, fields that are not in
 the file are removed, answers stay. The same format works with the API (`GET`/`PUT /api/v1/forms/{form}/definition`,
-`{form}` = id or name) and MCP (`get_form_definition`, `save_form_definition`).
+`{form}` = id or name) and MCP (`get_form_definition`, `save_form_definition`). The mail templates of a form
+(`mail_templates`) come, as in the admin interface, only from the groups *Forms* and *Event*; another template (e.g. an invoice
+template) is refused with 422 (since N7).
 
 Forms have unique names. A field keeps its internal key when its label changes, so answers given before and
 placeholders in mail templates keep working.

@@ -70,6 +70,24 @@ empty for them in the lists. When Kim joins the team (and once 18), the groups m
 *School class* is hidden (its value is kept), *Car* appears – at once when the team is changed (since 0.50), with the hourly
 run on the birthday itself.
 
+## Fixed fields of Kasmin
+
+Since N7 the same page *People → Custom fields* lists the **fixed fields** as well – first name, last name, date of birth,
+gender, e-mail address, mobile number, address and country – marked with a lock and the type *Fixed (Kasmin)*, in **one
+order** with the custom fields. Under each name it says what Kasmin needs the field for.
+
+- **Order:** drag the rows. The order is the order of the person form and of the portal; fields without a section come
+  first under *Person*, then each [section](#16-sections-headings). A fixed field can be put into a section as well.
+- **Rename:** *Edit* → *Name*; empty gives the standard name back.
+- **Show or hide:** *Active* (in the list) or *Shown in the administration*, and *In the portal* (in the dialog) – apart.
+  Hiding a field Kasmin uses asks first and names what stops working, for example *date of birth → age limits*.
+- **Required:** the switch *Required* – it counts wherever the field is shown (person form, portal); REST and MCP refuse to
+  empty it.
+- **Locked:** first and last name and the e-mail address are always shown; the names are always required, the e-mail address
+  never (children often have none). The type never changes, and a fixed field cannot be deleted.
+
+[Technical details →](../operations/fixed-person-fields.md)
+
 ## 1. Creating a field
 
 *People → Custom fields → New* (roles with the right to edit *Settings*: administrators and the board; the others do

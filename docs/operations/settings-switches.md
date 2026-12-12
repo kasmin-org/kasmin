@@ -13,11 +13,18 @@ limits. The short version for users is on the pages of the settings themselves (
 | Switch **with consequences** | a dialog names the consequences first; *Cancel* lets the switch spring back |
 | Switch **with a value** | switching on opens a dialog with the value, filled in with a proposal; switch and value are saved together; while on, the value and *change* stand next to it; switching off asks briefly |
 | **Form** (text, choice, check box) | *Save* per section (Enter in a field saves all sections); *Saved* at the top right, without *Undo*; leaving with unsaved changes asks *Discard changes?* |
+| **Floating Save** (N7) | as soon as a form or a settings page holds something unsaved, *Unsaved changes* with *Save* appears at the bottom right and moves along while scrolling; it sends the form as its own *Save* (settings pages: every section) and disappears once everything is saved |
 | Column **Active** in a list | a switch: one click, saved at once, *Saved* with *Undo*; only with the right to edit the record |
 | Error | stays at the top right until it is closed; the reason is the one the REST API gives as well |
 
 Notifications are in a region with `role="status"`: screen readers announce *Saved* and errors. All dialogs are opened and
 closed with the keyboard; the focus goes into the dialog and back to the switch.
+
+The floating *Save* (since N7) is on every page that creates or edits a record and on every settings page – not on lists,
+whose dialogs have their own buttons, and not for switches, which are saved at once. It uses the same check as the warning
+before leaving the page (the data of the form against the hash of what was saved) and looks again about twice a second. It is
+a normal button in the tab order after the form, with a visible focus; a screen reader hears *Unsaved changes* once when it
+appears (a separate region with `role="status"`). While saving it is disabled, like the button of the form. When it disappears after saving while it had the focus, the focus goes to the heading of the page.
 
 ```text
  flip switch ──► consequences? ──yes──► dialog ──Cancel──► springs back
@@ -54,7 +61,9 @@ Inside forms (create and edit) there are no switches any more, only check boxes 
 *Undo* sends only a random token; what it undoes is kept on the server in the session for five minutes, once, for the page
 that made the change. It goes through the same checks as a switch by hand: an undo never allows more (example: switching
 the accounting back off after something was booked is refused with the reason). A retention period that would let the
-nightly run delete more needs the typed sentence again – undoing such a change is refused; use the dialog.
+nightly run delete more needs the typed sentence again – undoing such a change is refused; use the dialog. Since N7 the message
+says so: *Undo is not possible here: with the earlier period, the nightly run would delete 2 receipt files and no IBAN copies.
+That needs your confirmation – flip the switch by hand and type the sentence the dialog shows.*
 
 ## Rights
 

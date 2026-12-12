@@ -13,6 +13,8 @@ Kasmin or wants to know why it works the way it does: backgrounds, measurements,
 | [Contact data and country](contact-details.md) | one e-mail address and one mobile number per person, the rules, merging, the update of older data, ISO countries |
 | [Settings and switches](settings-switches.md) | the rule of the settings pages (switches at once, with consequences or values, forms with Save), undo, rights, parts switched off |
 | [Choosing people](person-picker.md) | the one field for choosing people: what it lists, rights, groups and events at once, the search, performance with many people |
+| [Fixed fields of a person](fixed-person-fields.md) | the fixed fields on the page of the custom fields: how they are stored, the rules that keep what Kasmin needs, where they apply, REST/MCP, limits |
+| [Update history](update-history.md) | every update with its report: where it is written, what it holds, who sees it |
 | [Mailings](mailings.md) | OR and AND of groups and event, the ways e-mail and post, who is left out and why, siblings in one mail, the quick choice of *Send from* |
 
 More pages follow step by step (database, backups, updates, signatures, Docker).

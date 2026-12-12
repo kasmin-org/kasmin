@@ -70,6 +70,26 @@ in den Listen leer. Kommt Kim ins Team (und ist 18), schieben die Gruppen Kim vo
 wird verborgen (der Wert bleibt gespeichert), *Auto* erscheint – sofort, wenn das Team geändert wird (seit 0.50), mit dem
 stündlichen Lauf am Geburtstag selbst.
 
+## Feste Felder von Kasmin
+
+Seit N7 zeigt dieselbe Seite *Personen → Stammdatenfelder* auch die **festen Felder** – Vorname, Nachname, Geburtsdatum,
+Geschlecht, E-Mail-Adresse, Mobilnummer, Adresse und Land –, mit einem Schloss und dem Typ *Fest (Kasmin)*, in **einer
+Reihenfolge** mit den eigenen Feldern. Unter jedem Namen steht, wofür Kasmin das Feld braucht.
+
+- **Reihenfolge:** Zeilen ziehen. Sie ist die Reihenfolge des Personenformulars und des Portals; Felder ohne Abschnitt
+  stehen zuerst unter *Person*, dann jede [Feldgruppe](#16-feldgruppen-überschriften). Auch ein festes Feld kann in eine
+  Feldgruppe.
+- **Umbenennen:** *Bearbeiten* → *Name*; leer gibt den Standardnamen zurück.
+- **Ein- und ausblenden:** *Aktiv* (in der Liste) bzw. *In der Verwaltung angezeigt* und *Im Portal* (im Dialog) – getrennt.
+  Ein Feld auszublenden, das Kasmin verwendet, fragt zuerst und nennt, was dann nicht mehr geht, z. B. *Geburtsdatum →
+  Altersgrenzen*.
+- **Pflicht:** der Schalter *Pflichtfeld* – er gilt überall, wo das Feld angezeigt wird (Personenformular, Portal); REST und
+  MCP lehnen ab, es zu leeren.
+- **Gesperrt:** Vor- und Nachname und die E-Mail-Adresse sind immer angezeigt; die Namen sind immer Pflicht, die
+  E-Mail-Adresse nie (Kinder haben oft keine). Der Typ ändert sich nie, ein festes Feld lässt sich nicht löschen.
+
+[Technische Details →](../operations/fixed-person-fields.md)
+
 ## 1. Ein Feld anlegen
 
 *Personen → Stammdatenfelder → Neu* (Rollen mit dem Recht, *Einstellungen* zu bearbeiten: Administrator:innen und

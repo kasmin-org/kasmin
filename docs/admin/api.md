@@ -299,7 +299,10 @@ Scopes `people:read` / `people:write`.
   field one for the members of some groups only: `PATCH /people/{id}/fields` refuses a value for anybody else with 422 (emptying is allowed), and
   `GET /people/{id}/fields` gives such a field with `"applies": false` and `value: null`. `section` (id or name) puts a
   field under a heading; the sections: `GET /person-field-sections` (`people:read`), `POST /person-field-sections`,
-  `PATCH|DELETE /person-field-sections/{section}` (`settings:write`; `name`, `sort`).
+  `PATCH|DELETE /person-field-sections/{section}` (`settings:write`; `name`, `sort`). The fixed fields (N7): `GET /person-core-fields`
+  (`people:read`), `PATCH /person-core-fields/{key}` (`settings:write`; `name`, `sort`, `section`, `shown_in_admin`, `portal`
+  visible/hidden, `required`; [rules](../operations/fixed-person-fields.md#the-rules)); `PATCH /people/{id}` refuses to empty a
+  required fixed field (`422`).
 - Duplicates: `GET /duplicates` lists the pairs that are probably the same person with the reason.
   `POST /duplicates/merge` (`keep`, `duplicate`, and `fields` such as `{"birth_date": "duplicate"}` for the values
   that should come from the duplicate) moves everything to the person to keep and deletes the duplicate – this
@@ -1021,6 +1024,8 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   [Data protection](privacy.md#categories-of-the-audit-log) –, `action` as a prefix, e.g. `login.`, `actor_type`, `from`, `to`).
   Every entry has its `category`; only the categories the person of the token may see are listed. People are the actor type
   `person` (BREAKING 0.34: up to 0.33 `user`; the update changes the old entries).
+- `GET /system/updates` (`audit:read`; N7): the [update history](../operations/update-history.md), newest first, `limit` 1–500
+  (100); each with `from`, `to`, `kind`, `status`, `started_at`, `finished_at`, `report`.
 
   **`from` and `to` (100B, since 0.65).** Without an offset both are read in the time zone of the settings (package 11). A
   **date alone** in `to` (`2027-08-01`) includes **that whole local day** – up to the next local midnight, as the filter of the
@@ -1115,7 +1120,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | The legal guardian (who also pays) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` (`set_payer` is gone since 0.44) | `people:read` / `people:write` |
 | Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (with the switch *Health and safety data*; a token for AI assistants only with "All data") |
 | Memberships | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
-| Custom fields | `list_person_fields`, `list_person_field_sections`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (fields of the area *Safety*: `health:read`, `health:write` with the switch *Health and safety data*) |
+| Custom fields | `list_person_fields`, `list_person_field_sections`, `list_person_core_fields`, `update_person_core_field` (`settings:write`), `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (fields of the area *Safety*: `health:read`, `health:write` with the switch *Health and safety data*) |
 | Roles | `list_roles`, `list_person_roles`, `list_group_roles` / `assign_role`, `remove_role`, `assign_group_role`, `remove_group_role` | `people:read` / `roles:write` **and** `approvals:decide` |
 | Duplicates | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Groups | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
@@ -1150,7 +1155,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Mail log, sender profiles | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
 | Letters for people without e-mail | `list_letters`, `download_letters_part` (`GET /letters/pdf`), `download_labels` (`GET /labels`, `people:read`) / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations, since 0.39.1) |
 | Letters PDF in the background (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as an embedded resource, at most 8 MB – larger via REST; the PDF with names, addresses and invoices then goes to the provider of the assistant) / `mark_letters_pdf_printed` (0.46.1: the letters of the file, once) | `mail:read` or `finance:read` (labels also `people:read`) / `mail:write` or `finance:write` |
-| Privacy | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` and `people:read` / `privacy:write` |
+| Privacy | `list_consents`, `list_deletion_requests`, `list_update_history` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` and `people:read` / `privacy:write` |
 | Settings, webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` with only `use_accounting`: also `finance:write`, 0.40) |
 | Audit log | `read_audit_log` | `audit:read` |
 

@@ -181,6 +181,9 @@ Every country of an address is a **valid ISO 3166-1 alpha-2 code**, stored in ca
 - One address per person also means one mailbox for all mails of that person; a family address is the address of one person.
 - The portal does not show the **notes**, but they are part of the copy of the data the person can download (right of access,
   GDPR). Whatever is written there, the person may read.
-- A mobile number is any text of digits and `+ ( ) / . -` (up to 40 characters) in the portal and the API; the person form takes
-  any text up to 40 characters, as before. It is not checked against a numbering plan.
+- A mobile number consists of digits, spaces and `+ ( ) / . -` (up to 40 characters) – since N7 checked the same way everywhere,
+  on the value without spaces at the beginning and end: the person form, the portal, public forms, REST (also `guardian1_mobile`
+  and `guardian2_mobile`), MCP and the import (a row with another mobile number is refused, as one with an invalid e-mail
+  address). `ContactDetails::validMobile()` and `mobileRules()`. It is not checked against a numbering plan; the phone numbers of
+  emergency contacts stay free text (*"(02133) 40421, evenings"*).
 - Countries that are not in the ISO list (e.g. user-assigned codes) cannot be chosen.

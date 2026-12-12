@@ -8,7 +8,8 @@
   Veranstaltung als Vorlage verwenden …* (wie *Kopieren*). Das leere Formular hat oben auch *Vorlage (optional)*: Sie füllt das
   Formular vor, und Rollen, Preise, Ratenplan, Runden und Dokumente kommen mit der neuen Veranstaltung. *Kopieren* bei einer
   Veranstaltung erstellt die nächste; *Als Vorlage speichern* behält sie als Art.
-- Alle Termine verschieben sich um gleich viele Tage. Personen, Rechnungen und Buchungen werden nie kopiert. Eine neue Veranstaltung ist
+- Alle Termine verschieben sich um gleich viele Tage – Kalendertage der eigenen Zeitzone, auch bei einer Veranstaltung, die nach
+  Mitternacht beginnt; eine Uhrzeit bleibt über die Sommerzeit gleich (seit N7). Personen, Rechnungen und Buchungen werden nie kopiert. Eine neue Veranstaltung ist
   ein Entwurf.
 
 ## Status nach Termin

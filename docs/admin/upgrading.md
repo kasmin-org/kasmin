@@ -211,6 +211,15 @@ a day, before 0.47.1 one installation alone asked up to 60 times an hour after t
 not wait for a check: it installs the newest version of the last successful check once its days are over. A new release is
 therefore known at the latest the night after it was published (or at once with *Check for updates*).
 
+## Update history
+
+*Administration → Updates* lists below the update every update of this installation, newest first: the **date**, **from →
+to**, **how** (*Automatic update*, *Update in Kasmin*, *Files replaced by hand*), **done** or **failed**, and with *Show
+report* the full report – the backup, what the update changed in the data and in `.env`, and the changes of the versions in
+between. The entries are kept for good. The report can name people, so only administrators see the history.
+
+[Technical details →](../operations/update-history.md)
+
 ## Why Kasmin refuses to start after a downgrade
 
 If the database was upgraded by a newer Kasmin version, older code must not work with it: it could misread or

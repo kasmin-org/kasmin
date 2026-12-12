@@ -210,6 +210,10 @@ class AccountingSettingsPage extends SettingsPage
     {
         $retention = app(Retention::class);
         $due = $retention->needsConfirmation($years, $days);
+        if ($due !== null && $this->undoingSwitch) {
+            // N7 (230A): "Undo" sends no typed sentence – say what the earlier period would delete and where to confirm it.
+            throw new RuntimeException((string) __('accounting.retention.undo_needs_confirmation', ['what' => Retention::counts($due['receipts'], $due['ibans'])]));
+        }
         if ($due !== null && trim((string) ($values['retention_confirmation'] ?? '')) !== Retention::confirmation($due['receipts'], $due['ibans'])) {
             throw new RuntimeException((string) __('accounting.errors.confirmation'));
         }

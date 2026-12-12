@@ -76,6 +76,9 @@ trait HasInstantSwitches
         }
     }
 
+    /** N7 (230A): whether the switch is being set back by "Undo" (a service can word its refusal for it). */
+    protected bool $undoingSwitch = false;
+
     /**
      * Switches through its service; refused, the toggle springs back and the reason is shown until it is closed.
      *
@@ -86,6 +89,7 @@ trait HasInstantSwitches
         $switch = $this->instantSwitch($key);
         abort_unless($switch !== null && $this->maySwitch() && $switch->mayChange(), 403);
         $before = ['on' => $switch->isOn(), 'values' => $switch->hasValues() ? $switch->fill() : []];
+        $this->undoingSwitch = $undo;
         try {
             $switch->apply($on, $values);
         } catch (AccountingException|RuntimeException $e) {
@@ -94,6 +98,8 @@ trait HasInstantSwitches
             $first = collect($e->errors())->flatten()->first();
 
             return $this->switchRefused(is_string($first) ? $first : $e->getMessage());
+        } finally {
+            $this->undoingSwitch = false;
         }
         $this->resyncSwitches();
         $keys = [$key];

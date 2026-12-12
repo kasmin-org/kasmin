@@ -23,6 +23,7 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use App\Support\System\CronTasks;
 use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -305,6 +306,25 @@ class RetentionTest extends TestCase
         Artisan::call('kasmin:accounting:retention');
         $this->assertNull($docs['kim']->refresh()->receipt_path);
         $this->assertNotNull($docs['robin']->refresh()->receipt_path);
+    }
+
+    /** N7 (230A): "Undo" back to a period that would delete more cannot send the typed sentence – the message says so. */
+    public function test_n7_undo_back_to_a_period_that_deletes_more_says_why_and_where_to_confirm(): void
+    {
+        $this->documents();
+        Settings::set(Retention::IBAN_DAYS, Retention::NEVER);
+        Settings::set(Retention::RECEIPT_YEARS, '2');
+        $this->travelTo('2030-01-02 10:00');
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        Livewire::test(AccountingSettingsPage::class)->mountAction('switchValues', ['key' => 'retention_receipts'])
+            ->setActionData([Retention::RECEIPT_YEARS => 10])->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame(10, Retention::receiptYears());
+        $tokens = array_keys((array) session('kasmin.undo', []));
+        $message = 'Undo is not possible here: with the earlier period, the nightly run would delete 2 receipt files and no IBAN copies. '
+            .'That needs your confirmation – flip the switch by hand and type the sentence the dialog shows.';
+        Livewire::test(AccountingSettingsPage::class)->call('undoSwitch', (string) end($tokens))
+            ->assertNotified(Notification::make()->title(__('switches.refused'))->body($message)->danger());
+        $this->assertSame(10, Retention::receiptYears(), 'nothing more is deleted without the sentence');
     }
 
     public function test_only_files_in_the_receipt_folders_and_no_file_another_record_still_needs(): void

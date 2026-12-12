@@ -444,7 +444,7 @@ return [
         'iban_days' => 'Tage nach der Auszahlung', 'iban_days_hint' => '0 = in der Nacht nach der Auszahlung.',
         'iban_days_latest' => 'Spätestens Tage nach der Auszahlung', 'iban_days_latest_hint' => 'Gelöscht, sobald der Kontoauszug die Auszahlung bestätigt (Bankabgleich), spätestens nach diesen Tagen (Standard 60; 0 = in der Nacht nach der Auszahlung).',
         'warning' => 'Mit diesen Fristen löscht der nächste Nachtlauf :what. Sie lassen sich nicht wiederherstellen: Die Datensicherungen der Datenbank enthalten keine Belegdateien und IBAN-Kopien nur, bis sie ausgetauscht werden.',
-        'confirm' => 'Zur Bestätigung eintippen: :sentence', 'confirm_sentence' => ':what werden gelöscht.',
+        'undo_needs_confirmation' => 'Rückgängig ist hier nicht möglich: Mit dem früheren Zeitraum würde der Nachtlauf :what löschen. Das braucht Ihre Bestätigung – schalten Sie den Schalter von Hand um und tippen Sie im Dialog den angezeigten Satz ein.', 'confirm' => 'Zur Bestätigung eintippen: :sentence', 'confirm_sentence' => ':what werden gelöscht.',
         'both' => ':receipts und :ibans', 'receipt_count' => '{0} keine Belegdateien|{1} 1 Belegdatei|[2,*] :count Belegdateien', 'iban_count' => '{0} keine IBAN-Kopien|{1} 1 IBAN-Kopie|[2,*] :count IBAN-Kopien',
         'api_confirm' => 'Mit diesen Fristen löscht der nächste Nachtlauf :what. Zeigen Sie das der Person und senden Sie "confirm_receipt_files": :receipts und "confirm_iban_copies": :ibans, um sie zu ändern.',
         'deleted' => 'Beleg nach der Aufbewahrungsfrist gelöscht am :date',

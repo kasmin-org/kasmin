@@ -322,8 +322,21 @@ jobs:
       # process of its own, as a request starts fresh (a long process fragments its memory); OPcache
       # as at every hoster (otherwise the compiled code counts towards the limit). Each test asserts the peak memory and the
       # time of every operation. See docs/development/ci.md.
+      # N7: when PHP itself crashed (a segmentation fault of php in the kernel log, which is not a fault of Kasmin), the suite
+      # runs once more; a second crash or any other failure fails the job.
       - name: Heavy operations within 128 MB and 30 s
-        run: php -d opcache.enable_cli=1 -d memory_limit=128M vendor/bin/phpunit -c phpunit.webhoster.xml --log-junit=junit.xml
+        run: |
+          crashes() { sudo dmesg 2>/dev/null | grep -ciE 'php.*(segfault|general protection)|traps: php' || true; }
+          webhoster() { php -d opcache.enable_cli=1 -d memory_limit=128M vendor/bin/phpunit -c phpunit.webhoster.xml --log-junit=junit.xml; }
+          before=$(crashes)
+          if webhoster; then exit 0; fi
+          if [ "$(crashes)" -gt "$before" ]; then
+            echo "::warning::PHP crashed (segmentation fault in the kernel log) - the webhoster tests run once more."
+            sudo dmesg --ctime 2>/dev/null | grep -iE 'segfault|general protection|traps:' | tail -n 5 || true
+            webhoster
+          else
+            exit 1
+          fi
       - name: Measured time and memory
         if: ${{ always() }}
         run: cat storage/logs/webhoster-limits.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true

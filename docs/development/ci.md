@@ -524,6 +524,12 @@ there, `memory_get_peak_usage()` from there, and asserts the peak memory of the 
 included: stricter than a request) and the time. The data are made by factories before (time and memory of making them do
 not count). Every measurement is written to `storage/logs/webhoster-limits.md` and shown in the summary of the job.
 
+**A crash of PHP is retried once (N7).** A test process that ends without a result because PHP itself crashed – a
+*segmentation fault* of `php` in the kernel log (`dmesg`), seen a few times on the runners and not caused by Kasmin – fails the
+step only when it happens again: the step counts these lines of the kernel log before the suite, and if the suite fails
+with more of them afterwards, it prints them as a warning and runs the whole suite once more. Any other failure (a test
+above the limits, an error) fails at once; the step *Crashed processes* still shows the kernel log of a failed job.
+
 | Test | Operations |
 |---|---|
 | `LettersAndLabelsTest` | letters PDF of 40 letters with their invoices (the synchronous maximum), 200 labels, labels of the letters; 120 letters in the background (0.46): every block of 40 in a request of its own, then with the time budget of a request, the download and the labels |

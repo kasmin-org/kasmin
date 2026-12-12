@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Mailings\Schemas;
 
 use App\Filament\Resources\Events\EventResource;
+use App\Filament\Support\PersonPicker;
 use App\Models\Event;
 use App\Models\EventDocument;
 use App\Models\Group;
@@ -85,6 +86,9 @@ class MailingForm
                     ->options(fn (Get $get) => collect(self::statusCounts(self::eventId($get)))
                         ->mapWithKeys(fn (int $count, string $status) => [$status => __('events.status.'.$status).' ('.$count.')'])->all())
                     ->visible(fn (Get $get) => filled($get('recipients.event_id'))),
+                // Package 22: single people in addition – a group or event clicked here is a fixed list of today.
+                PersonPicker::make('recipients.person_ids')->label(__('person_picker.mailing_label'))->multiple()->fullAccessIn(['mailings'])->live()
+                    ->helperText(__('person_picker.mailing_hint'))->columnSpanFull(),
                 Select::make('routing')->visible(fn () => Children::used())->dehydratedWhenHidden()->label(__('admin.mail.routing'))->options(__('admin.mail.audiences'))->default('guardians')->required()->live()
                     ->helperText(__('admin.mail.routing_hint'))->hidden(fn (Get $get) => (bool) $get('is_newsletter')),
                 // "Siblings in one mail" (127): only when a family has two or more children among the recipients.
@@ -187,7 +191,7 @@ class MailingForm
             'group_ids' => self::ints($get('recipients.group_ids')),
             'event_id' => self::eventId($get),
             'statuses' => self::strings($get('recipients.statuses')),
-            'person_ids' => $record !== null ? ($record->recipients['person_ids'] ?? []) : [],
+            'person_ids' => self::ints($get('recipients.person_ids')),
             'combine' => $get('recipients.combine') === 'and' ? 'and' : 'or',
         ];
         $attributes = [

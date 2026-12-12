@@ -6,10 +6,6 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
-### Security (dependencies)
-
-- **Laravel 13.46.0** (and the dependencies it pulls): fixes an open-redirect bypass in `RedirectResponse::enforceSameOrigin()` (GHSA-fm9p-5jp3-v552, medium). Kasmin does not call the function itself.
-
 <!-- package 22 -->
 
 One field for choosing people (package 22).
@@ -881,6 +877,13 @@ Installer in steps and the documentation pilot "Operations & technology" (packag
 - **CI on `develop`:** the tests of the release workflow (signed `requirements.json`, built set-up script), the prefix of the
   tables in step 7, the list of the cron tasks in `docs/operations/cron.md` and the bar of the steps among the checked
   unescaped outputs.
+
+## [0.65.3] - 2026-12-12
+
+### Security
+
+- **Laravel 13.46.0** (and the dependencies it pulls): fixes an open-redirect bypass in `RedirectResponse::enforceSameOrigin()` (GHSA-fm9p-5jp3-v552, medium). Kasmin does not call the function itself; the update closes it in the framework.
+- Dependency updates from Dependabot since 0.65.2 (#222: Filament 5.12.4, GitHub Actions, npm).
 
 ## [0.65.2] - 2026-12-07
 
@@ -4806,7 +4809,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.2...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.3...develop
+[0.65.3]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.3
 [0.65.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.2
 [0.65.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.1
 [0.65.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.0

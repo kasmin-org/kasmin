@@ -209,8 +209,9 @@ line; there it appears at once with JavaScript, and without JavaScript after sen
 
 ## Duplicates
 
-*People → Duplicates* (administrator, board) lists probable duplicates: same name, similar name and same date of birth, or same
-address and similar first name. **Merge** lets you choose each field; everything else moves to the kept record. This cannot
+*People → Duplicates* (administrator, board) lists probable duplicates: same name, similar name and same date of birth, or the same
+e-mail address (an address belongs to one person only, so two people with it are always listed – also when the update to N6
+left one of them in another spelling, see [Login](login.md#e-mail-addresses-in-small-letters)). **Merge** lets you choose each field; everything else moves to the kept record. This cannot
 be undone. A merge never gives more rights, and it is refused if both have an invoiced registration for the same event or
 different legal guardians (every child has exactly one).
 

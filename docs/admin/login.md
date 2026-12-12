@@ -366,6 +366,18 @@ matter of chance.
    Toni  ◄── own address toni@example.org (or none)
 ```
 
+## E-mail addresses in small letters
+
+Kasmin stores every e-mail address in small letters (N6) – of people, organisations, the sender and its reply-to address, the
+address of the organisation, the mail test mode, events, emergency contacts and the answers of forms. Whatever is typed or
+imported (`Max.Muster@Example.org`) is saved as `max.muster@example.org`; spaces at the ends are removed. The login and the
+search find an address however it is written.
+
+**After the update:** addresses stored before are written in small letters. If an address would then belong to two people
+(`Max@example.org` of one, `max@example.org` of another), it stays as it is and nothing is merged. A system notification names
+these addresses and people; its button opens *People → Duplicates*, where the pair is listed: merge it if it is one person,
+otherwise give one of them another address. [Technical details →](../operations/contact-details.md#e-mail-addresses-in-small-letters)
+
 ## Protected login addresses
 
 - A **confirmed** address cannot be changed or removed in the person form ("The confirmed address … is changed by the person in

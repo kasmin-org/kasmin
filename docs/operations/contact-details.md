@@ -1,7 +1,7 @@
 # Contact data and country – technical details
 
 Since package N3 every person has **one e-mail address and one mobile number**, and every country of an address is a **valid
-ISO 3166-1 code**. This page explains why, the rules behind it, what the update did with older data, and the limits. The short
+ISO 3166-1 code**; since N6 every e-mail address in Kasmin is stored in small letters. This page explains why, the rules behind it, what the update did with older data, and the limits. The short
 version for daily work is on the pages [Login](../admin/login.md), [Import](../admin/import.md) and [My data](../portal/my-data.md).
 
 ## Why one address and one number
@@ -102,6 +102,61 @@ changes nothing.
  Lee  kim@…        (Information, primary)          Lee  lee@…
       lee@…        (Information)                        notes: kim@… (Information)
 ```
+
+## E-mail addresses in small letters
+
+Since package N6 **every** e-mail address in Kasmin is stored in one spelling: without spaces at its ends, in Unicode NFC and in
+small letters. Before, only the address of a person was (N3); the address of an organisation, the sender, the settings and the
+others kept what was typed.
+
+**Why:** `Max.Muster@Example.org` and `max.muster@example.org` reach the same mailbox. The part before the `@` may be
+case-sensitive by the standard (RFC 5321), but no common provider makes use of it. One spelling makes lists, exports, the
+search for duplicates and comparisons in PHP (and on SQLite) simple and exact; MariaDB and MySQL compare without regard to
+capitals anyway (collation `utf8mb4_unicode_ci`).
+
+**Where – one place, not per form:**
+
+| What | Where it is normalised |
+|---|---|
+| The function itself | `App\Support\Input\EmailAddress::normalise()` (trim, NFC, `mb_strtolower`) |
+| Address of a person (admin, portal, public forms, sign-up, import, REST, MCP, installer) | model `ContactPoint` |
+| Organisations, sender and reply-to address, contact address of an event, emergency contacts, pending change of an address | trait `NormalisesEmails` of the model |
+| Address of the organisation, address of the mail test mode | `Settings::set()` (`Settings::EMAILS`) |
+| Answers of a form field of the type *e-mail*, addresses in a list of contacts of a form | `Forms::save()` |
+| Lookups (login, sign-up, "taken by another person", links and codes, duplicates, import) | the same function on what is typed |
+
+Only a new or changed value is normalised. A value nobody touches stays as it is – that matters for the addresses the update left
+unchanged (below): confirming such an address or a bounce does not change it.
+
+Unicode: `mb_strtolower` writes `Ä` as `ä` and the capital `ẞ` as `ß`; `ß` stays `ß` (it is never turned into `ss`). Note that
+MariaDB/MySQL with `utf8mb4_unicode_ci` compare `ß` and `ss` as equal – a person with `straße@…` and one with `strasse@…` cannot
+both be stored there, on SQLite they can.
+
+Not changed: the mail log (`to_address` of sent mails, `from_address` of received ones) – it records what was sent and received.
+
+### The update
+
+The migration `2028_04_30_000100_email_addresses_in_small_letters` normalises the stored addresses once (in PHP: SQL `LOWER()`
+knows no NFC). For the addresses of people one rule decides:
+
+```text
+ before                          after                         why
+ Kim  Kim@Example.ORG            Kim  kim@example.org          nobody else has it
+ Max  Max@example.org            Max  Max@example.org  (kept)  in small letters it would be Maxi's
+ Maxi max@example.org            Maxi max@example.org
+```
+
+- An address that would become the address of **another person** stays as it is. Nothing is merged and no person gets the
+  spelling of another one – the login of each stays where it was (MariaDB/MySQL: the older entry, as before; SQLite: the exact
+  spelling).
+- The report of the update says how many addresses were changed and names the addresses left unchanged with their people (the
+  first 20). A system notification (key `email_case_collisions`) says the same; its button opens *People → Duplicates*, which
+  lists every pair of people with the same address, whatever their names and birth dates. Merge them there, or give one of them
+  another address; then the remaining address is written in small letters with the next save.
+- Organisations, sender, events, emergency contacts and the settings have no such conflict and are all normalised.
+- Pending changes of an address (encrypted, valid for a short time) are not touched; the confirmation stores the new address
+  normalised.
+- Running it again changes nothing.
 
 ## Country
 

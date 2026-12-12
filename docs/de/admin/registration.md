@@ -222,7 +222,9 @@ nach dem Geburtsdatum fragen, zeigen dieselbe Zeile; dort erscheint sie mit Java
 ## Doppelte Einträge
 
 *Personen → Doppelte Einträge* (Administration, Vorstand) führt wahrscheinliche Doppelte an: gleicher Name, ähnlicher Name und gleiches
-Geburtsdatum, oder gleiche Adresse und ähnlicher Vorname. Mit **Zusammenführen** wählen Sie jedes Feld aus; alles andere wechselt zum
+Geburtsdatum, oder gleiche E-Mail-Adresse (eine Adresse gehört nur einer Person, zwei Personen damit stehen deshalb immer hier –
+auch wenn das Update auf N6 eine davon anders geschrieben gelassen hat, siehe
+[Anmeldung](login.md#e-mail-adressen-in-kleinbuchstaben)). Mit **Zusammenführen** wählen Sie jedes Feld aus; alles andere wechselt zum
 behaltenen Eintrag. Das kann nicht rückgängig gemacht werden. Ein Zusammenführen gibt nie mehr Rechte. Es wird abgelehnt, wenn beide
 Einträge eine verrechnete Anmeldung zur selben Veranstaltung oder unterschiedliche erziehungsberechtigte Personen haben (jedes Kind
 hat genau eine).

@@ -386,6 +386,19 @@ ist nie Zufall.
    Toni  ◄── eigene Adresse toni@example.org (oder keine)
 ```
 
+## E-Mail-Adressen in Kleinbuchstaben
+
+Kasmin speichert jede E-Mail-Adresse in Kleinbuchstaben (N6) – von Personen, Organisationen, Absender und Antwortadresse, die
+Adresse der Organisation, den Testmodus der Mails, Veranstaltungen, Notfallkontakte und die Antworten von Formularen. Was
+eingegeben oder importiert wird (`Max.Muster@Example.org`), wird als `max.muster@example.org` gespeichert; Leerzeichen am Rand
+fallen weg. Anmeldung und Suche finden eine Adresse, wie immer sie geschrieben ist.
+
+**Nach dem Update:** Bisher gespeicherte Adressen werden in Kleinbuchstaben geschrieben. Würde eine Adresse dadurch zwei Personen
+gehören (`Max@example.org` der einen, `max@example.org` der anderen), bleibt sie, wie sie ist, und nichts wird zusammengelegt.
+Eine Systemmeldung nennt diese Adressen und Personen; ihr Knopf öffnet *Personen → Doppelte Einträge*, wo das Paar steht: Ist
+es eine Person, zusammenführen; sonst einer der beiden eine andere Adresse geben.
+[Technische Details →](../operations/contact-details.md#e-mail-adressen-in-kleinbuchstaben)
+
 ## Geschützte Anmelde-Adressen
 
 - Eine **bestätigte** Adresse kann im Formular der Person nicht geändert oder entfernt werden („Die bestätigte Adresse … ändert

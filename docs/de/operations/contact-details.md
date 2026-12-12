@@ -1,7 +1,7 @@
 # Kontaktdaten und Land – technische Details
 
 Seit Paket N3 hat jede Person **eine E-Mail-Adresse und eine Mobilnummer**, und jedes Land einer Adresse ist ein **gültiger
-ISO-3166-1-Code**. Diese Seite erklärt, warum, welche Regeln dahinterstehen, was das Update mit älteren Daten gemacht hat, und die
+ISO-3166-1-Code**; seit N6 wird jede E-Mail-Adresse in Kasmin in Kleinbuchstaben gespeichert. Diese Seite erklärt, warum, welche Regeln dahinterstehen, was das Update mit älteren Daten gemacht hat, und die
 Grenzen. Die Kurzfassung für die tägliche Arbeit steht auf den Seiten [Anmelden](../admin/login.md), [Import](../admin/import.md)
 und [Meine Daten](../portal/my-data.md).
 
@@ -107,6 +107,63 @@ bearbeitet; ein zweiter Lauf der Migration ändert nichts.
  Lee  kim@…        (Informationen, primär)          Lee  lee@…
       lee@…        (Informationen)                       Notizen: kim@… (Informationen)
 ```
+
+## E-Mail-Adressen in Kleinbuchstaben
+
+Seit Paket N6 wird **jede** E-Mail-Adresse in Kasmin in einer Schreibweise gespeichert: ohne Leerzeichen am Rand, in Unicode NFC
+und in Kleinbuchstaben. Vorher galt das nur für die Adresse einer Person (N3); die Adresse einer Organisation, der Absender, die
+Einstellungen und die anderen behielten, was eingegeben wurde.
+
+**Warum:** `Max.Muster@Example.org` und `max.muster@example.org` erreichen dasselbe Postfach. Der Teil vor dem `@` darf laut
+Standard (RFC 5321) Groß und Klein unterscheiden, kein gängiger Anbieter macht davon aber Gebrauch. Eine Schreibweise macht
+Listen, Exporte, die Suche nach doppelten Einträgen und Vergleiche in PHP (und auf SQLite) einfach und genau; MariaDB und MySQL
+vergleichen ohnehin ohne Groß/Klein (Kollation `utf8mb4_unicode_ci`).
+
+**Wo – an einer Stelle, nicht je Formular:**
+
+| Was | Wo es vereinheitlicht wird |
+|---|---|
+| Die Funktion selbst | `App\Support\Input\EmailAddress::normalise()` (Trim, NFC, `mb_strtolower`) |
+| Adresse einer Person (Verwaltung, Portal, öffentliche Formulare, Registrierung, Import, REST, MCP, Installer) | Modell `ContactPoint` |
+| Organisationen, Absender und Antwortadresse, Kontaktadresse einer Veranstaltung, Notfallkontakte, offene Adressänderung | Trait `NormalisesEmails` des Modells |
+| Adresse der Organisation, Adresse des Testmodus der Mails | `Settings::set()` (`Settings::EMAILS`) |
+| Antworten eines Formularfelds vom Typ *E-Mail*, Adressen in einer Kontaktliste eines Formulars | `Forms::save()` |
+| Suchen (Anmeldung, Registrierung, „hat schon eine andere Person“, Links und Codes, Dubletten, Import) | dieselbe Funktion auf das Eingegebene |
+
+Vereinheitlicht wird nur ein neuer oder geänderter Wert. Ein Wert, den niemand anfasst, bleibt, wie er ist – wichtig für die
+Adressen, die das Update unverändert gelassen hat (unten): Eine Bestätigung oder ein Bounce ändert sie nicht.
+
+Unicode: `mb_strtolower` schreibt `Ä` als `ä` und das große `ẞ` als `ß`; `ß` bleibt `ß` (es wird nie zu `ss`). Achtung: MariaDB/MySQL
+mit `utf8mb4_unicode_ci` vergleichen `ß` und `ss` als gleich – eine Person mit `straße@…` und eine mit `strasse@…` lassen sich
+dort nicht beide speichern, auf SQLite schon.
+
+Nicht geändert: das Mail-Protokoll (`to_address` gesendeter, `from_address` empfangener Mails) – es hält fest, was gesendet und
+empfangen wurde.
+
+### Das Update
+
+Die Migration `2028_04_30_000100_email_addresses_in_small_letters` vereinheitlicht die gespeicherten Adressen einmal (in PHP: SQL
+`LOWER()` kennt kein NFC). Für die Adressen von Personen entscheidet eine Regel:
+
+```text
+ vorher                          nachher                          warum
+ Kim  Kim@Example.ORG            Kim  kim@example.org             niemand sonst hat sie
+ Max  Max@example.org            Max  Max@example.org  (bleibt)   klein geschrieben wäre es Maxis
+ Maxi max@example.org            Maxi max@example.org
+```
+
+- Eine Adresse, die dadurch die Adresse **einer anderen Person** würde, bleibt, wie sie ist. Nichts wird zusammengelegt, keine
+  Person bekommt die Schreibweise einer anderen – die Anmeldung jeder Person bleibt, wo sie war (MariaDB/MySQL: wie bisher der
+  ältere Eintrag; SQLite: die genaue Schreibweise).
+- Der Update-Bericht sagt, wie viele Adressen geändert wurden, und nennt die unverändert gelassenen Adressen mit ihren Personen (die
+  ersten 20). Eine Systemmeldung (Schlüssel `email_case_collisions`) sagt dasselbe; ihr Knopf öffnet *Personen → Doppelte
+  Einträge*, wo jedes Paar von Personen mit derselben Adresse steht, egal welche Namen und Geburtsdaten. Dort zusammenführen
+  oder einer der beiden eine andere Adresse geben; beim nächsten Speichern wird die verbleibende Adresse klein geschrieben.
+- Organisationen, Absender, Veranstaltungen, Notfallkontakte und die Einstellungen haben keinen solchen Konflikt und werden alle
+  vereinheitlicht.
+- Offene Adressänderungen (verschlüsselt, kurz gültig) bleiben unberührt; die Bestätigung speichert die neue Adresse
+  vereinheitlicht.
+- Ein zweiter Lauf ändert nichts.
 
 ## Land
 

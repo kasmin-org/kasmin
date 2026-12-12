@@ -6,6 +6,24 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- package N6 -->
+
+E-mail addresses in small letters (package N6).
+
+### Changed (package N6)
+
+- **Every e-mail address is stored in small letters** – trimmed and in Unicode NFC as before for people (N3), now also for
+  organisations, the sender and its reply-to address, the address of the organisation, the mail test mode, the contact address
+  of events, emergency contacts, pending address changes and the answers of form fields of the type *e-mail*. In one place for
+  every way in (admin interface, portal, public forms, sign-up, import, REST, MCP, installer): `EmailAddress::normalise()`, the
+  model trait `NormalisesEmails`, `Settings::EMAILS`. The login and the search still find an address however it is typed
+  ([contact-details.md](docs/operations/contact-details.md#e-mail-addresses-in-small-letters)).
+- **The update** writes the stored addresses in small letters. An address of a person that would thereby become the address of
+  another person stays as it is – nothing is merged, nobody gets the address of another person; the report of the update and a
+  system notification (button to *People → Duplicates*) name these addresses and people.
+- **Duplicates:** two people with the same e-mail address are always listed now, whatever their names and birth dates (before,
+  their first names had to sound alike) – an address belongs to one person only.
+
 <!-- package N5 -->
 
 Settings in one way (package N5).

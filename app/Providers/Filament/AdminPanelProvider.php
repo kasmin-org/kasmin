@@ -9,6 +9,7 @@ use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Support\AccountingGuide;
 use App\Filament\Support\Areas;
 use App\Filament\Support\FinanceMenu;
+use App\Filament\Support\FloatingSave;
 use App\Filament\Support\InitialsAvatar;
 use App\Filament\Support\PageExplanation;
 use App\Filament\Support\SettingsSearch;
@@ -117,6 +118,8 @@ class AdminPanelProvider extends PanelProvider
             // Package 16 (4b): the button "Guide" at the top right of every page of the area Accounting.
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (array $scopes) => ($guide = AccountingGuide::forScopes($scopes)) !== null
                 ? view('filament.guide-button', ['url' => $guide]) : '')
+            // N7 (229): the floating "Save" on every page with a form and the warning about unsaved changes (forms, settings).
+            ->renderHook(PanelsRenderHook::PAGE_END, fn (array $scopes) => FloatingSave::on($scopes) ? view('filament.floating-save') : '')
             // Package 19: the page "Bank and cash accounts" is gone – its comparison with the statement is on the page of the bank import.
             ->authenticatedRoutes(function () {
                 Route::get('accounting/money', fn () => redirect(PaymentResource::getUrl('index')))->name('accounting.money');

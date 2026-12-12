@@ -32,6 +32,34 @@ final class ContactDetails
     /** What a mobile number may contain where it is typed in (portal, REST, MCP): digits, +, brackets, slash, spaces, dots, dashes. */
     public const string MOBILE_PATTERN = '/^[0-9+()\/ .-]+$/';
 
+    /**
+     * N7 (215A): whether a mobile number may be stored – the same check everywhere it is typed in (administration, portal,
+     * public forms, REST, MCP, import), on the trimmed value: digits, +, brackets, slash, spaces, dots and dashes, at most
+     * MOBILE_MAX characters. Empty is valid (no number).
+     */
+    public static function validMobile(mixed $value): bool
+    {
+        if ($value === null) {
+            return true;
+        }
+        if (! is_string($value) && ! is_int($value)) {
+            return false;
+        }
+        $value = trim((string) $value); // a number from a spreadsheet counts as its digits
+
+        return $value === '' || (mb_strlen($value) <= self::MOBILE_MAX && preg_match(self::MOBILE_PATTERN, $value) === 1);
+    }
+
+    /**
+     * The rules of a mobile number in a request or a form (N7, 215A), with the message at the field.
+     *
+     * @return list<mixed>
+     */
+    public static function mobileRules(): array
+    {
+        return ['nullable', 'string', 'max:'.self::MOBILE_MAX, new MobileNumber];
+    }
+
     /** Sets (or with null/'' removes) the e-mail address or the mobile number of a saved person. */
     public static function set(Person $person, string $field, ?string $value): void
     {

@@ -11,6 +11,7 @@ use App\Support\Events\PublicForms;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\LocalTime;
 use App\Support\Mail\Newsletter;
+use App\Support\People\ContactDetails;
 use App\Support\People\EventMemberships;
 use App\Support\People\SignUps;
 use Illuminate\Http\RedirectResponse;
@@ -139,10 +140,11 @@ class PublicFormController extends Controller
         $need = $address === 'required' ? 'required' : 'nullable';
         $confirmAge = $form !== null && ! $birthDate && PublicForms::asksAgeConfirmation($form);
 
+        // N7 (215A): the phone is the mobile number of the person, checked as everywhere (ContactDetails::mobileRules()).
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
-            'phone' => ['nullable', 'string', 'max:40'],
+            'phone' => ContactDetails::mobileRules(),
             'privacy' => ['accepted'],
         ] + ($email ? ['email' => ['required', 'email', 'max:254']] : [])
           + ($birthDate ? ['birth_date' => ['required', 'date', 'before:'.LocalTime::today()->toDateString(), 'after:1900-01-01']] : [])

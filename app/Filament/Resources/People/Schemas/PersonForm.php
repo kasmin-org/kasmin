@@ -52,7 +52,7 @@ class PersonForm
                     ->live(onBlur: true)->afterStateUpdated(fn (mixed $state, Set $set, string $operation) => $operation === 'create' ? $set('postal_mail', blank($state)) : null)
                     ->rule(fn (?Person $record) => ContactDetails::emailRule($record)),
                 TextInput::make('mobile')->label(__('admin.person.mobile'))->type('tel')->maxLength(ContactDetails::MOBILE_MAX)
-                    ->formatStateUsing(fn (?Person $record) => $record?->mobile)
+                    ->formatStateUsing(fn (?Person $record) => $record?->mobile)->rules(ContactDetails::mobileRules()) // N7 (215A)
                     ->disabled(fn (?Person $record) => Permissions::administrative($record) && ! Permissions::administrator()),
                 // Letters instead of mails (V10); suggested for a new person as long as it has no e-mail address.
                 Checkbox::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))

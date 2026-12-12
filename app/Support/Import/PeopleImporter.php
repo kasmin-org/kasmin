@@ -705,6 +705,12 @@ class PeopleImporter
             if ($value === '' || $point?->value === $value) {
                 continue;
             }
+            // N7 (215A): the same check as everywhere else; the row says what was left out.
+            if ($type === 'phone' && ! ContactDetails::validMobile($value)) {
+                $this->rowMessages[] = "mobile number {$value} has characters that are not allowed (digits, spaces and + ( ) / . - only) or is longer than ".ContactDetails::MOBILE_MAX.' – not stored';
+
+                continue;
+            }
             if ($type === 'email') {
                 $problem = match (true) {
                     Logins::takenByOther($value, $person->id) => "e-mail address {$value} belongs to another person – not stored",
@@ -881,6 +887,10 @@ class PeopleImporter
             if (! empty($row[$field]) && filter_var($row[$field], FILTER_VALIDATE_EMAIL) === false) {
                 $messages[] = "{$field} is not an e-mail address";
             }
+        }
+        // N7 (215A): the mobile number of the person as everywhere else (the numbers of legal guardians: the row says it in a note).
+        if (! ContactDetails::validMobile($row['mobile'] ?? null)) {
+            $messages[] = 'mobile may contain only digits, spaces and + ( ) / . - (at most '.ContactDetails::MOBILE_MAX.' characters)';
         }
         // N3: only valid codes, so that every address can be shown and printed with its country.
         $country = Countries::normalise($row['country'] ?? null);

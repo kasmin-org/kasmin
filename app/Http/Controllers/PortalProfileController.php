@@ -58,7 +58,7 @@ class PortalProfileController extends Controller
     public function saveMobile(Request $request): RedirectResponse
     {
         $person = $this->person($request);
-        $request->validate(['mobile' => ['nullable', 'string', 'max:'.ContactDetails::MOBILE_MAX, 'regex:'.ContactDetails::MOBILE_PATTERN]]);
+        $request->validate(['mobile' => ContactDetails::mobileRules()]);
         $person->fill(['mobile' => $request->string('mobile')->toString()])->save();
         app(Notifier::class)->event('profile_updates', __('portal.notify_profile', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));
 

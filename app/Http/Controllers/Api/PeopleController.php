@@ -67,13 +67,13 @@ class PeopleController extends ApiController
         $row = $request->validate([
             'first_name' => ['required', 'string', 'max:120'], 'last_name' => ['required', 'string', 'max:120'],
             'birth_date' => ['nullable', 'date'], 'gender' => ['nullable', 'string', 'max:32'],
-            'email' => ['nullable', 'email', 'max:254'], 'mobile' => ['nullable', 'string', 'max:'.ContactDetails::MOBILE_MAX, 'regex:'.ContactDetails::MOBILE_PATTERN],
+            'email' => ['nullable', 'email', 'max:254'], 'mobile' => ContactDetails::mobileRules(),
             'street' => ['nullable', 'string', 'max:200'], 'postal_code' => ['nullable', 'string', 'max:16'], 'city' => ['nullable', 'string', 'max:100'],
             'groups' => ['nullable', 'string', 'max:500'], 'membership_type' => ['nullable', 'string', 'max:64'],
             'guardian1_first_name' => ['nullable', 'string', 'max:100'], 'guardian1_last_name' => ['nullable', 'string', 'max:100'],
-            'guardian1_email' => ['nullable', 'email', 'max:254'], 'guardian1_mobile' => ['nullable', 'string', 'max:'.ContactDetails::MOBILE_MAX],
+            'guardian1_email' => ['nullable', 'email', 'max:254'], 'guardian1_mobile' => ContactDetails::mobileRules(),
             'guardian2_first_name' => ['nullable', 'string', 'max:100'], 'guardian2_last_name' => ['nullable', 'string', 'max:100'],
-            'guardian2_email' => ['nullable', 'email', 'max:254'], 'guardian2_mobile' => ['nullable', 'string', 'max:'.ContactDetails::MOBILE_MAX],
+            'guardian2_email' => ['nullable', 'email', 'max:254'], 'guardian2_mobile' => ContactDetails::mobileRules(),
             'source_id' => ['nullable', 'string', 'max:120'], 'postal_mail' => ['sometimes', 'boolean'],
             'country' => ['nullable', 'string', Countries::rule()], 'fields' => ['nullable', 'array', 'max:100'],
         ]);
@@ -112,7 +112,7 @@ class PeopleController extends ApiController
             'street' => ['sometimes', 'nullable', 'string', 'max:200'], 'postal_code' => ['sometimes', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
             'city' => ['sometimes', 'nullable', 'string', 'max:120'], 'country' => ['sometimes', 'nullable', 'string', Countries::rule($model->country)],
             'postal_mail' => ['sometimes', 'boolean'],
-            'email' => ['sometimes', 'nullable', 'email', 'max:254', ContactDetails::emailRule($model)], 'mobile' => ['sometimes', 'nullable', 'string', 'max:'.ContactDetails::MOBILE_MAX, 'regex:'.ContactDetails::MOBILE_PATTERN],
+            'email' => ['sometimes', 'nullable', 'email', 'max:254', ContactDetails::emailRule($model)], 'mobile' => ['sometimes', ...ContactDetails::mobileRules()],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
         if (array_key_exists('country', $data)) {

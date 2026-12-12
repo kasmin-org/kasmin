@@ -102,8 +102,11 @@ class MailController extends ApiController
         $plan = app(Mailings::class)->plan($model);
 
         return response()->json(['data' => $this->presentMailing($model) + [
-            'recipients' => array_map(fn (array $m) => ['id' => $m['to']->public_id, 'name' => $m['to']->fullName(), 'about' => array_map(fn (Person $c) => $c->fullName(), $m['children'])], $plan['mails']),
+            'recipients' => array_map(fn (array $m) => ['id' => $m['to']->public_id, 'name' => $m['to']->fullName(), 'channel' => $m['channel'], 'about' => array_map(fn (Person $c) => $c->fullName(), $m['children'])], $plan['mails']),
             'excluded' => array_map(fn (array $e) => ['id' => $e['person']->public_id, 'name' => $e['person']->fullName(), 'reason' => $e['reason']], $plan['excluded']),
+            // Package 21: the preview of the form – mails, letters, left out, families with two or more children.
+            'counts' => ['mails' => count(array_filter($plan['mails'], fn (array $m) => $m['channel'] === 'mail')), 'letters' => count(array_filter($plan['mails'], fn (array $m) => $m['channel'] === 'post')),
+                'excluded' => count($plan['excluded']), 'families' => $plan['families']],
         ]]);
     }
 
@@ -120,16 +123,29 @@ class MailController extends ApiController
             'statuses' => ['nullable', 'array'], 'statuses.*' => ['string', 'max:20'],
             'routing' => ['nullable', Rule::in(['guardians', 'person', 'both'])],
             'one_per_family' => ['nullable', 'boolean'],
+            'combine' => ['nullable', Rule::in(['or', 'and'])], // package 21: groups and event added up (or) or intersected (and)
+            'by_email' => ['nullable', 'boolean'], 'by_post' => ['nullable', 'boolean'], // package 21: the ways, at least one
             'scheduled_at' => ['nullable', 'date'],
             'newsletter' => ['nullable', 'boolean'], // R26: only to subscribed people, without recipients to all of them
         ]);
         if (($data['newsletter'] ?? false) && ! Newsletter::enabled()) {
             throw ValidationException::withMessages(['newsletter' => [(string) __('newsletter.off')]]);
         }
+        $newsletter = $request->boolean('newsletter');
+        // A newsletter goes only by e-mail (R26); otherwise at least one way (126).
+        $byEmail = $newsletter || $request->boolean('by_email', true);
+        $byPost = ! $newsletter && $request->boolean('by_post', true);
+        if ($newsletter && $request->boolean('by_post')) {
+            throw ValidationException::withMessages(['by_post' => [(string) __('admin.mail.by_post_hint')]]);
+        }
+        if (! $byEmail && ! $byPost) {
+            throw ValidationException::withMessages(['by_email' => [(string) __('admin.mail.no_way')]]);
+        }
         $mailing = Mailing::query()->create([
             'name' => $data['name'], 'mail_template_id' => Records::require(MailTemplate::query(), $data['template'], 'template')->id, 'routing' => $data['routing'] ?? 'guardians', 'one_per_family' => $data['one_per_family'] ?? true, 'scheduled_at' => LocalTime::parse($data['scheduled_at'] ?? null),
-            'is_newsletter' => (bool) ($data['newsletter'] ?? false),
+            'is_newsletter' => $newsletter, 'by_email' => $byEmail, 'by_post' => $byPost,
             'recipients' => [
+                'combine' => $request->input('combine') === 'and' ? 'and' : 'or',
                 'group_ids' => array_map(intval(...), $data['groups'] ?? []),
                 'event_id' => isset($data['event']) ? Event::query()->where('public_id', $data['event'])->firstOrFail()->id : null,
                 'statuses' => $data['statuses'] ?? [],
@@ -182,6 +198,7 @@ class MailController extends ApiController
     /** @return array<string, mixed> */
     private function presentMailing(Mailing $m): array
     {
-        return ['id' => $m->id, 'name' => $m->name, 'template' => $m->getAttribute('mail_template_id'), 'template_name' => $m->template?->label(), 'status' => $m->status, 'routing' => $m->routing, 'one_per_family' => $m->one_per_family, 'newsletter' => $m->is_newsletter, 'mails_count' => (int) $m->getAttribute('mails_count')];
+        return ['id' => $m->id, 'name' => $m->name, 'template' => $m->getAttribute('mail_template_id'), 'template_name' => $m->template?->label(), 'status' => $m->status, 'routing' => $m->routing, 'one_per_family' => $m->one_per_family, 'newsletter' => $m->is_newsletter,
+            'combine' => $m->recipients['combine'] ?? 'or', 'by_email' => $m->by_email, 'by_post' => $m->by_post, 'scheduled_at' => LocalTime::iso($m->scheduled_at), 'mails_count' => (int) $m->getAttribute('mails_count')];
     }
 }

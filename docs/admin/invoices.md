@@ -11,7 +11,7 @@ nothing. In the portal, everybody sees the invoices they pay.
 
 <a id="invoice-settings"></a>
 
-*Accounting → Settings → Invoices*:
+*Finance → Settings → Invoices*:
 
 | Setting | Meaning |
 |---|---|
@@ -28,7 +28,7 @@ nothing. In the portal, everybody sees the invoices they pay.
 | Attach the paid invoice | the payment confirmation contains the invoice marked "paid" |
 | Templates of invoices and letters (package 20) | which template prints invoices, membership fees, invoices of events, payment reminders, credit notes and letters – see [Templates](templates.md#8-which-template-prints-what) |
 
-**How the invoice looks** is a template since package 20 (*Accounting → Settings → Templates*): letterhead, address, items,
+**How the invoice looks** is a template since package 20 (*Finance → Settings → Templates*): letterhead, address, items,
 payment information, GiroCode, a Swiss QR-bill or the content of a pre-printed Austrian payment slip, with a live preview
 while editing. After the update the standard template prints the invoice exactly as before. Details: [Templates of
 invoices and letters](templates.md).
@@ -149,7 +149,7 @@ reminder after it follows the setting *Reminders after … days*.
 
 ## 3. Invoice run
 
-*Accounting → Invoices → Invoice run*: choose the event and the instalment. Kasmin creates one **draft** per paying person
+*Finance → Invoices → Invoice run*: choose the event and the instalment. Kasmin creates one **draft** per paying person
 (all registered, confirmed or offered participants; waitlist entries are not invoiced): everything this person pays for in
 the instalment – all children it pays for and its own registration if it takes part itself. An invoice is never split
 between people. For a child the payer is its legal guardian (see [Who pays](families.md#who-pays)); who
@@ -168,7 +168,7 @@ IBAN, amount and reference automatically. Since package 20 its place (or a Swiss
 ### Single invoices
 
 For anything that is not an instalment of an event – a camp T-shirt, a lost key, tents lent to another group –
-*Accounting → Invoices → Single invoice* writes a **draft** for one person – or, with *Invoice to: an organisation*, for a
+*Finance → Invoices → Single invoice* writes a **draft** for one person – or, with *Invoice to: an organisation*, for a
 firm, an organiser or a municipality of the [address book](organisations.md) (since 0.37) –: the recipient and any number
 of lines, each with a description and an amount. Check it, then use *Issue and send* as for every other invoice. The same
 through REST (`POST /invoices` with `payer` or `organisation`) and MCP (`create_invoice`).
@@ -238,9 +238,9 @@ Good to know:
 <a id="payments"></a>
 
 - **Record payment** on an invoice for cash or single transfers (partial payments possible).
-- **Bank import** (*Accounting → Bank → Incoming payments → Bank import*): upload the CSV or Excel (XLSX) export of your bank account
+- **Bank import** (*Finance → Payments → Incoming → Bank import*): upload the CSV or Excel (XLSX) export of your bank account
   and enter which column holds date, amount, reference and (optional) name and IBAN. The mapping is remembered.
-  Incoming payments are matched with the invoices here; outgoing lines (negative amounts) go to *Accounting → Outgoing
+  Incoming payments are matched with the invoices here; outgoing lines (negative amounts) go to *Finance → Outgoing
   payments* and are matched with the payouts already booked, see [Bank reconciliation](bank-reconciliation.md). With more
   than one bank account the import asks which one the statement belongs to. A row is skipped when the same file is imported again (rows that are alike within one file are all imported). The
   file is deleted afterwards.
@@ -270,7 +270,7 @@ Good to know:
   otherwise use *Split*. What is left stays unassigned.
 - **Too much paid**: the rest becomes a **credit** of the payer of the invoice with a refund proposal. Use it for another
   invoice or pay it back.
-- **Refunds** (*Accounting → Invoices → Refunds*): amount, payer, IBAN and reason. Make the bank transfer, then mark it as
+- **Refunds** (*Finance → Invoices → Refunds*): amount, payer, IBAN and reason. Make the bank transfer, then mark it as
   *Paid back* – or *Keep as credit*. Kasmin never transfers money itself.
 - When an invoice is paid in full, the payer gets the **payment confirmation** (template *Payment confirmation*,
   optionally with the paid invoice attached), and subscribers of the notification topic *payments* are informed.
@@ -311,7 +311,7 @@ and nothing changes. Nobody types bookings on *Unclear payments* by hand – Kas
 keeps it from the payments and – since 0.41 – from the outgoing lines of the bank statement that are not matched yet
 (money that left the account, booked *Unclear payments* to *Bank*; see
 [Bank reconciliation](bank-reconciliation.md#lines-not-matched-yet-on-unclear-payments-041)), so it is always exactly what is
-not assigned or matched yet; the report *Open items* shows both on their own rows. The page *Accounting → Bank and cash
+not assigned or matched yet; the report *Open items* shows both on their own rows. The page *Finance → Bank and cash
 accounts* shows the open amount and how many payments wait; the report *Open items* lists it as *not assigned yet*, the
 balance sheet under the liabilities. Assign or book them before you close a period, so the year closes with the right
 receivables and income.
@@ -439,7 +439,7 @@ one ([Children and their legal guardian](families.md)).
 
 ## 7. Bookings
 
-As soon as the accounting has started – with its first period (*Accounting → Periods*) – Kasmin books
+As soon as the accounting has started – with its first period (*Finance → Periods*) – Kasmin books
 the documents of this page in the double-entry accounting by itself. Nobody types these bookings, and they are never
 changed: what changes later is a booking of its own.
 
@@ -482,7 +482,7 @@ Good to know:
 - If a booking fails – e.g. because no period covers its day yet, or its period is closed –, the invoice or payment is
   saved anyway and its booking waits; administrators get the system notification *A booking failed*, which names the
   period in the way and links to the periods. Kasmin never creates a period by itself: create the missing period
-  (*Accounting → Periods → New period*) – this books the waiting documents of its days at once – or reopen the
+  (*Finance → Periods → New period*) – this books the waiting documents of its days at once – or reopen the
   closed one and use **Book missing documents** on the same page (also REST `POST /accounting/book-documents`, MCP
   `book_documents`). Kasmin also tries every night. Every document is booked only once, so all of this can run at any
   time. With a command line, `php artisan kasmin:book-documents` does the same – an alternative only. See

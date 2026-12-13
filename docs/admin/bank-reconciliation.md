@@ -7,9 +7,9 @@ booking that already paid it. A matched line only **confirms** that booking – 
 without a booking (bank fees, a direct debit, a transfer typed into online banking only) are listed and booked from
 the list; the other way round, Kasmin lists the payouts that no statement shows.
 
-Who can use it: *Accounting → Bank → Outgoing payments* for the roles with the right *Finance* (*Administrator*, *Board*,
+Who can use it: *Finance → Payments → Outgoing* for the roles with the right *Finance* (*Administrator*, *Board*,
 *Treasurer*); *Auditors* see everything but change nothing. The accounting must have started (a first period under
-*Accounting → Periods*). Incoming money of the same statement is matched with invoices, see
+*Finance → Periods*). Incoming money of the same statement is matched with invoices, see
 [Invoices and payments](invoices.md).
 
 ## 1. Paid when triggered, confirmed by the statement
@@ -46,7 +46,7 @@ bank did it.
  └──────────────────────────────┘          └──────────────────────────────────┘
 ```
 
-When nothing is left under *Not on the statement*, the balance of the bank account in Kasmin (*Accounting → Bank and cash
+When nothing is left under *Not on the statement*, the balance of the bank account in Kasmin (*Finance → Bank and cash
 accounts*) is the balance of the statement – from the import on, whether the lines are matched yet or not: the incoming
 payments not assigned yet and the outgoing lines not matched yet wait on *Unclear payments* (see below and
 [Invoices and payments → Unclear payments](invoices.md#unclear-payments)).
@@ -102,11 +102,11 @@ bank stays 57.40 lower, *Unclear payments* is 0, the expenses are on their accou
 
 ## 2. Importing the statement
 
-*Accounting → Bank → Incoming payments → Bank import* or *Accounting → Bank → Outgoing payments → Bank import* – it is the same import: upload
+*Finance → Payments → Incoming → Bank import* or *Finance → Payments → Outgoing → Bank import* – it is the same import: upload
 the CSV or Excel (XLSX) export of the bank account and give the columns of date, amount, reference and, if the bank
 exports them, the name and the IBAN of the other side. The columns are remembered.
 
-- Lines with a **negative amount** are outgoing payments and come to *Outgoing payments*; positive ones are incoming
+- Lines with a **negative amount** are outgoing payments and come to *Payments → Outgoing*; positive ones are incoming
   payments for the invoices.
 - With **more than one bank account** in the chart of accounts the import asks which account the statement belongs to.
   Each account is reconciled on its own: a line of the savings account never confirms a payout from the current
@@ -200,7 +200,7 @@ order:
 
 ## 4. The list: confirm, match, book, ignore, reset
 
-*Accounting → Bank → Outgoing payments* shows the open lines first (filter *Status*: not matched, suggestion, matched,
+*Finance → Payments → Outgoing* shows the open lines first (filter *Status*: not matched, suggestion, matched,
 ignored); the navigation shows how many are open. Each line has:
 
 - **Confirm suggestion** – one click; or select several lines and *Confirm suggestions*.
@@ -210,7 +210,7 @@ ignored); the navigation shows how many are open. Each line has:
 - **Book** – for money that left the account without a booking in Kasmin (see below).
 - **Ignore** – for a line that needs no booking in Kasmin, e.g. from before the accounting started; with a reason.
 - **Reset** – a matched or ignored line is open again (a wrong match). The bookings stay as they are; a booking made
-  from the line is reversed under *Accounting → Bookings* if it was wrong. A line that was reset gets **only suggestions
+  from the line is reversed under *Finance → Bookings* if it was wrong. A line that was reset gets **only suggestions
   from then on**, so the same wrong booking is not matched again by itself.
 - **Show bookings** – the bookings the line confirms or suggests, with their lines.
 
@@ -252,7 +252,7 @@ the number of days before the last line.
 | a payout of the last days | wait for the next statement – it may still be on its way |
 | the SEPA file was never uploaded | upload it now (or transfer the money by hand); the next statement confirms the payout – more than 60 days after the payout, match the line by hand |
 | a supplier payment that did not happen | *Supplier invoices → Reverse a payment*: the amount is open again |
-| a typed booking that was wrong | reverse it under *Accounting → Bookings* |
+| a typed booking that was wrong | reverse it under *Finance → Bookings* |
 | the statement of that time was not imported | import it |
 
 A transfer the bank sent back (e.g. a wrong IBAN) shows on the statement twice: −61.70 and, a few days later, +61.70.
@@ -330,7 +330,7 @@ to look in online banking whether the transfer was really made. If it was made l
   bookings* offers them from a year before to a month after the line.
 - A **SEPA file paid only in part** by the bank (one transfer refused) does not match its total; match the line by hand
   with the transfers that were made.
-- **Advances** handed out in online banking are not booked from the line: hand the advance out under *Accounting →
+- **Advances** handed out in online banking are not booked from the line: hand the advance out under *Finance →
   Expense claims & advances → Advances* with the day of the line, then *Match again*.
 - The rules never change a booking, and *Reset* never deletes one. Everything that matches, books or resets locks the
   line and checks it again, so two people working on the same line at once do it once.

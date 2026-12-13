@@ -5,9 +5,9 @@ by a certain day. Kasmin keeps these **supplier invoices** with the PDF or photo
 [accounting](accounting.md) as soon as they arrive, shows what is still to pay and when, and pays them – one at a time,
 in parts, or many at once with a **SEPA file** for online banking.
 
-Who can use it: *Accounting → Bookings → Supplier invoices* and *Accounting → Invoices → Suppliers & organisations* for the roles with the right *Finance*
+Who can use it: *Finance → Bookings → Supplier invoices* and *Finance → Invoices → Suppliers & organisations* for the roles with the right *Finance*
 (*Administrator*, *Board*, *Treasurer*); *Auditors* see everything but change nothing. The accounting must have started
-(a first period under *Accounting → Periods*). With *Use accounting* switched off the pages are not there (see
+(a first period under *Finance → Periods*). With *Use accounting* switched off the pages are not there (see
 [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)).
 
 Money that a member of the team paid out of their own pocket is not a supplier invoice but an
@@ -15,7 +15,7 @@ Money that a member of the team paid out of their own pocket is not a supplier i
 
 ## 1. Suppliers
 
-Suppliers are entries of the **address book** (since 0.37; *Accounting → Invoices → Suppliers & organisations*, see
+Suppliers are entries of the **address book** (since 0.37; *Finance → Invoices → Suppliers & organisations*, see
 [Address book](organisations.md)) – the same list as the organisations that get invoices, so a municipality that rents
 the hall and pays for a performance is one entry. A supplier is an entry with *Supplier* switched on; the form of an
 invoice offers only those and makes a new one with the *+* next to the field. Entering a supplier invoice for an entry
@@ -38,7 +38,7 @@ from the people: see [Address book](organisations.md#1-an-entry-of-the-address-b
 
 ## 2. Entering an invoice
 
-*Accounting → Bookings → Supplier invoices → Enter supplier invoice*:
+*Finance → Bookings → Supplier invoices → Enter supplier invoice*:
 
 | Field | Meaning |
 |---|---|
@@ -72,7 +72,7 @@ file, is corrected by cancelling (section 5) and entering the invoice again.
 **Invoices from before the start of the accounting** (dated before the first period) can be entered so that they can
 be paid from Kasmin, but they are **not booked**, and they are not part of the opening Kasmin makes: their expense belongs
 to the time before. Type in what is still open of them as a booking on the start day – *Funds (equity)* with the *General fund* to *Payables to
-suppliers* with the supplier on the line (*Accounting → Bookings → Record a booking → Simple booking* offers the supplier on that account). Their payments are booked as usual. If the first period is later moved
+suppliers* with the supplier on the line (*Finance → Bookings → Record a booking → Simple booking* offers the supplier on that account). Their payments are booked as usual. If the first period is later moved
 to start earlier, Kasmin books these invoices then (as it does with the invoices it issues).
 
 The **dates** of the invoice, of a payment and of a cancellation are checked like every date that is booked (see
@@ -103,7 +103,7 @@ the accounting is allowed; the field then says that the invoice, payment or canc
   IBAN against the invoice before you upload the SEPA file: Hillside Lodge, IBAN AT48 3200 0000 1234 5864*. Compare it with
   the invoice: an IBAN changed by somebody else is seen before the money leaves.
 - A direct debit that arrives before the payment is recorded can be booked straight from its line of the bank statement
-  (*Accounting → Bank → Outgoing payments → Book*, see [Bank reconciliation](bank-reconciliation.md)).
+  (*Finance → Payments → Outgoing → Book*, see [Bank reconciliation](bank-reconciliation.md)).
 
 Each payment is booked on its day:
 
@@ -134,9 +134,9 @@ moment pay it once; the second one gets a message that it is paid.
 
 - The list shows the **open** invoices first (filter *Status*), the earliest due at the top. Overdue ones are red; the
   navigation shows how many are overdue or due within a week.
-- *Accounting → Reports → Open supplier invoices* lists every invoice still to pay on a day: supplier, number, invoice
+- *Finance → Reports → Open supplier invoices* lists every invoice still to pay on a day: supplier, number, invoice
   date, due date, amount, paid, open and the days overdue, with the total – as Excel, CSV or PDF.
-- *Accounting → Reports → Open items* shows the payables **per supplier**, next to what payers owe and what the
+- *Finance → Reports → Open items* shows the payables **per supplier**, next to what payers owe and what the
   organisation owes people.
 
 ## 5. Cancelling the rest

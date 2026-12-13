@@ -7,8 +7,10 @@ use App\Support\Auth\Permissions;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Mail log (ML01–ML03): every mail with status; resend with one click.
@@ -31,6 +33,8 @@ class OutgoingMailsTable
             SelectFilter::make('status')->label(__('admin.event.status'))->options(__('admin.mail.statuses')),
             SelectFilter::make('kind')->label(__('admin.mail.kind'))->options(__('admin.mail.kinds')),
             SelectFilter::make('channel')->label(__('letters.channel'))->options(['mail' => __('letters.channels.mail'), 'post' => __('letters.channels.post')]),
+            // G19 (B4): the row "Mail log: undeliverable (30 days)" of the dashboard opens the log with this filter.
+            Filter::make('undeliverable')->label(__('admin.mail.undeliverable_filter'))->query(fn (Builder $query) => OutgoingMail::undeliverableRecently($query)),
         ])->recordActions([
             ViewAction::make(),
             Action::make('resend')->label(__('admin.mail.resend'))->icon('heroicon-o-arrow-path')->requiresConfirmation()

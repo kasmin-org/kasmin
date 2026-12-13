@@ -49,7 +49,7 @@ Regeln, die immer gelten (Portal, Verwaltung, Import, REST und MCP):
   diesem Geburtstag endet die Erziehungsberechtigung von selbst, und beide werden benachrichtigt;
 - eine Person mit Verwaltungsrolle verknüpfen nur Administrator:innen als Kind (eine erziehungsberechtigte Person sieht und
   ändert die Daten des Kindes im Portal);
-- zwei Einträge eines Kindes mit unterschiedlicher erziehungsberechtigter Person werden nicht als Dubletten zusammengeführt –
+- zwei Einträge eines Kindes mit unterschiedlicher erziehungsberechtigter Person werden nicht als doppelte Einträge zusammengeführt –
   zuerst eine Erziehungsberechtigung beenden oder wechseln.
 
 **Warum nur eine?** In der Praxis meldet eine Person an und zahlt, und alles andere folgte daraus: wer die Rechnung bekommt,

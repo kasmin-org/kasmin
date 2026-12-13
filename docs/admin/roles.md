@@ -146,9 +146,9 @@ auditor reads the whole accounting and changes nothing:
 
 | Can read | Where |
 |---|---|
-| every booking with its lines, who booked it and when, and its **receipt file** (photo or PDF) | *Accounting → Bookings* (*Show*, *Receipt*) |
-| the periods: dates, status, closed on and by, the reason of the last reopening, active cost centres, allocation keys and – while a period is open – what a closing would book now | *Accounting → Periods → Details* |
-| every report as Excel, CSV or PDF, the **report pack** and the **export for the tax adviser** | *Accounting → Reports* |
+| every booking with its lines, who booked it and when, and its **receipt file** (photo or PDF) | *Finance → Bookings* (*Show*, *Receipt*) |
+| the periods: dates, status, closed on and by, the reason of the last reopening, active cost centres, allocation keys and – while a period is open – what a closing would book now | *Finance → Periods → Details* |
+| every report as Excel, CSV or PDF, the **report pack** and the **export for the tax adviser** | *Finance → Reports* |
 | expense claims with their receipts, advances, bank and cash accounts, chart of accounts, cost centres, funds | *Accounting* |
 | invoices (also as PDF), payments, refunds, the invoice archive | *Accounting* |
 | events with their prices, instalments and participants, to compare them with the invoices | *Events* |

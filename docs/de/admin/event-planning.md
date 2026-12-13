@@ -4,7 +4,7 @@
 
 - *Veranstaltungen → Veranstaltungsvorlagen*: alles, womit eine neue Veranstaltung beginnt (Rollen, Altersgrenzen, Preise, Ratenplan,
   Stornobedingungen, Fragen, Dokumente, Runden). Mit den Standardinhalten werden drei Arten angelegt.
-- *Veranstaltungen → Veranstaltung erstellen* (seit N4 ein Knopf mit Auswahl): *Leer beginnen*, *Aus Vorlage …* oder *Bestehende
+- *Veranstaltungen → Veranstaltung anlegen* (seit N4 ein Knopf mit Auswahl): *Leer beginnen*, *Aus Vorlage …* oder *Bestehende
   Veranstaltung als Vorlage verwenden …* (wie *Kopieren*). Das leere Formular hat oben auch *Vorlage (optional)*: Sie füllt das
   Formular vor, und Rollen, Preise, Ratenplan, Runden und Dokumente kommen mit der neuen Veranstaltung. *Kopieren* bei einer
   Veranstaltung erstellt die nächste; *Als Vorlage speichern* behält sie als Art.

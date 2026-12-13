@@ -39,7 +39,7 @@ anlegen** (für Rollen mit Verwaltungsoberfläche). Wer eine solche Rolle hat:
 
 | Kann | Kann nicht |
 |---|---|
-| Veranstaltungen anlegen – mit *Veranstaltung erstellen* (leer, aus Vorlage oder aus einer bestehenden Veranstaltung) oder *Kopieren* –, immer mit sich selbst als veranstaltender Person | eine andere Person eintragen oder den eigenen Namen entfernen |
+| Veranstaltungen anlegen – mit *Veranstaltung anlegen* (leer, aus Vorlage oder aus einer bestehenden Veranstaltung) oder *Kopieren* –, immer mit sich selbst als veranstaltender Person | eine andere Person eintragen oder den eigenen Namen entfernen |
 | die Veranstaltungen, die sie oder er veranstaltet, sehen und bearbeiten, mit Teilnehmenden, Warteliste, Listen und Ablauf | Veranstaltungen anderer bearbeiten (außer eine andere Rolle erlaubt es) |
 | die eigenen Veranstaltungen [wiederholen](#wiederkehrende-termine) und für mehrere Termine ändern | eine Veranstaltung löschen, sobald jemand angemeldet ist |
 | eine eigene Veranstaltung löschen, solange niemand angemeldet ist und keine Buchung sie nennt | Vorlagen, Reihen, Einstellungen ändern |
@@ -200,7 +200,7 @@ für mehrere Termine.
 
 Für Veranstaltungen, die jedes Jahr mit derselben Einrichtung wiederkommen (die Generalversammlung, eine Ferienwoche), nehmen
 Sie eine [Veranstaltungsreihe](events.md#veranstaltungsreihen-und-veranstaltungen) und eine
-[Vorlage](event-planning.md#vorlagen-und-kopien) dieser Reihe: *Veranstaltung erstellen → Aus Vorlage …* legt die Veranstaltung dieses Jahres in der Reihe an,
+[Vorlage](event-planning.md#vorlagen-und-kopien) dieser Reihe: *Veranstaltung anlegen → Aus Vorlage …* legt die Veranstaltung dieses Jahres in der Reihe an,
 mit ihren Rollen, Preisen und ihrem Anmeldeformular. Wiederkehrende Termine sind für Veranstaltungen, die sich innerhalb einer
 Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage anlegen, dann wiederholen.
 
@@ -366,9 +366,9 @@ Anzahlung (keines gesetzt):
 | nicht angehakt | bleibt abgegrenzt und wird **angehalten**: Kasmin bucht sie nicht mehr ins Ergebnis der Periode der Veranstaltung um – z. B. die 400,00 der Familien, die erstattet werden; die mit der Veranstaltung gebuchte Rückzahlung nimmt die Anzahlung von selbst zurück |
 | keine vorhanden | der Dialog zeigt nichts zu Anzahlungen |
 
-Was angehalten ist, lässt sich später unter *Buchhaltung → Buchungen → Anzahlungen* ins Ergebnis buchen (*Jetzt ins Ergebnis buchen*). Häkchen,
+Was angehalten ist, lässt sich später unter *Finanzen → Buchungen → Anzahlungen* ins Ergebnis buchen (*Jetzt ins Ergebnis buchen*). Häkchen,
 Tag und Grund gibt es nur für Personen, die die Finanzen bearbeiten dürfen (*Finanzen: bearbeiten*); ohne dieses Recht nennt der
-Dialog die Anzahlungen, Kasmin hält sie an, und die Kassierin entscheidet unter *Buchhaltung → Buchungen → Anzahlungen*. Absagen und Buchung sind
+Dialog die Anzahlungen, Kasmin hält sie an, und die Kassierin entscheidet unter *Finanzen → Buchungen → Anzahlungen*. Absagen und Buchung sind
 ein Schritt: Hat der Tag keine offene Periode, ändert sich nichts – auch die Veranstaltung bleibt, wie sie war.
 
 **Findet doch statt:** Das Anhalten wird aufgehoben, die noch nicht gebuchten Anzahlungen werden wie üblich in die Periode der

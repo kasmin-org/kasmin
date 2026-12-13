@@ -207,9 +207,9 @@ line; there it appears at once with JavaScript, and without JavaScript after sen
   Age today: 10 years                    This date is in the future – please check it.
 ```
 
-## Duplicates
+## Duplicate entries
 
-*People → Duplicates* (administrator, board) lists probable duplicates: same name, similar name and same date of birth, or the same
+*People → Duplicate entries* (administrator, board) lists probable duplicates: same name, similar name and same date of birth, or the same
 e-mail address (an address belongs to one person only, so two people with it are always listed – also when the update to N6
 left one of them in another spelling, see [Login](login.md#e-mail-addresses-in-small-letters)). **Merge** lets you choose each field; everything else moves to the kept record. This cannot
 be undone. A merge never gives more rights, and it is refused if both have an invoiced registration for the same event or

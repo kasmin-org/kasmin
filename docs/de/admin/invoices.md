@@ -11,7 +11,7 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 
 <a id="invoice-settings"></a>
 
-*Buchhaltung → Einstellungen → Rechnungen*:
+*Finanzen → Einstellungen → Rechnungen*:
 
 | Einstellung | Bedeutung |
 |---|---|
@@ -28,7 +28,7 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 | Bezahlte Rechnung anhängen | die Zahlungsbestätigung enthält die Rechnung mit dem Vermerk „bezahlt“ |
 | Vorlagen für Rechnungen und Briefe (Paket 20) | welche Vorlage Rechnungen, Mitgliedsbeiträge, Rechnungen von Veranstaltungen, Zahlungserinnerungen, Gutschriften und Briefe druckt – siehe [Vorlagen](templates.md#8-welche-vorlage-druckt-was) |
 
-**Wie die Rechnung aussieht**, ist seit Paket 20 eine Vorlage (*Buchhaltung → Einstellungen → Vorlagen*): Briefkopf, Adresse,
+**Wie die Rechnung aussieht**, ist seit Paket 20 eine Vorlage (*Finanzen → Einstellungen → Vorlagen*): Briefkopf, Adresse,
 Posten, Zahlungshinweis, GiroCode, eine Schweizer QR-Rechnung oder der Inhalt eines vorgedruckten österreichischen
 Zahlscheins, mit Live-Vorschau beim Bearbeiten. Nach dem Update druckt die Standardvorlage die Rechnung genau wie bisher.
 Einzelheiten: [Vorlagen für Rechnungen und Briefe](templates.md).
@@ -152,7 +152,7 @@ Mahnung danach folgt der Einstellung *Mahnungen nach … Tagen*.
 
 ## 3. Rechnungslauf
 
-*Buchhaltung → Rechnungen → Rechnungslauf*: Wählen Sie die Veranstaltung und die Rate. Kasmin erstellt einen **Entwurf** pro zahlender
+*Finanzen → Rechnungen → Rechnungslauf*: Wählen Sie die Veranstaltung und die Rate. Kasmin erstellt einen **Entwurf** pro zahlender
 Person (alle Teilnehmenden, die angemeldet oder bestätigt sind oder ein Platzangebot haben; Einträge auf der Warteliste werden nicht
 verrechnet): alles, wofür diese Person bei der Rate zahlt – alle Kinder, für die sie zahlt, und die eigene Anmeldung, wenn sie selbst
 teilnimmt. Eine Rechnung wird nie auf mehrere Personen aufgeteilt. Für ein Kind zahlt seine erziehungsberechtigte Person (siehe
@@ -172,7 +172,7 @@ steht (oder ob stattdessen eine Schweizer QR-Rechnung gedruckt wird).
 ### Einzelrechnungen
 
 Für alles, was keine Rate einer Veranstaltung ist – ein Lager-T-Shirt, ein verlorener Schlüssel, Zelte, die eine andere Gruppe
-ausborgt –, schreibt *Buchhaltung → Rechnungen → Einzelrechnung* einen **Entwurf** für eine Person – oder, mit *Rechnung an: eine
+ausborgt –, schreibt *Finanzen → Rechnungen → Einzelrechnung* einen **Entwurf** für eine Person – oder, mit *Rechnung an: eine
 Organisation*, für eine Firma, einen Veranstalter oder eine Gemeinde aus dem [Adressbuch](organisations.md) (seit 0.37) –: die
 Empfängerin bzw. den Empfänger und beliebig viele Positionen mit Beschreibung und Betrag. Prüfen Sie ihn und verwenden Sie dann
 *Ausstellen und senden* wie bei jeder anderen Rechnung. Dasselbe geht über REST (`POST /invoices` mit `payer` oder `organisation`)
@@ -242,9 +242,9 @@ Gut zu wissen:
 <a id="payments"></a>
 
 - **Zahlung erfassen** bei einer Rechnung für Barzahlungen oder einzelne Überweisungen (Teilzahlungen sind möglich).
-- **Bankimport** (*Buchhaltung → Bank → Zahlungseingänge → Bankimport*): Laden Sie den CSV- oder Excel-Export (XLSX) Ihres Bankkontos hoch
+- **Bankimport** (*Finanzen → Zahlungen → Eingänge → Bankimport*): Laden Sie den CSV- oder Excel-Export (XLSX) Ihres Bankkontos hoch
   und geben Sie an, in welcher Spalte Datum, Betrag, Verwendungszweck und (optional) Name und IBAN stehen. Die Zuordnung der Spalten wird gemerkt.
-  Eingänge werden hier den Rechnungen zugeordnet; Ausgänge (negative Beträge) kommen zu *Buchhaltung → Bank → Zahlungsausgänge*
+  Eingänge werden hier den Rechnungen zugeordnet; Ausgänge (negative Beträge) kommen zu *Finanzen → Zahlungen → Ausgänge*
   und werden den schon gebuchten Auszahlungen zugeordnet, siehe [Bankabgleich](bank-reconciliation.md). Gibt es mehr als ein
   Bankkonto, fragt der Import, zu welchem der Auszug gehört. Eine Zeile wird übersprungen, wenn dieselbe Datei noch einmal importiert wird (gleiche Zeilen in einer Datei werden alle importiert). Die Datei wird
   danach gelöscht.
@@ -274,7 +274,7 @@ Gut zu wissen:
   sonst verwenden Sie *Aufteilen*. Der Rest bleibt nicht zugeordnet.
 - **Zu viel bezahlt**: Der Rest wird ein **Guthaben** der zahlenden Person der Rechnung mit einem Vorschlag zur Rückzahlung. Verwenden Sie es für eine andere
   Rechnung oder zahlen Sie es zurück.
-- **Rückzahlungen** (*Buchhaltung → Rechnungen → Rückzahlungen*): Betrag, zahlungspflichtige Person, IBAN und Grund. Überweisen Sie bei der Bank und markieren Sie die Rückzahlung dann als
+- **Rückzahlungen** (*Finanzen → Rechnungen → Rückzahlungen*): Betrag, zahlungspflichtige Person, IBAN und Grund. Überweisen Sie bei der Bank und markieren Sie die Rückzahlung dann als
   *Zurückgezahlt* – oder *Als Guthaben behalten*. Kasmin überweist nie selbst Geld.
 - Ist eine Rechnung vollständig bezahlt, bekommt die zahlende Person die **Zahlungsbestätigung** (Vorlage *Zahlungsbestätigung*,
   auf Wunsch mit der bezahlten Rechnung im Anhang), und wer das Benachrichtigungsthema *Zahlungen* abonniert hat, wird informiert.
@@ -315,7 +315,7 @@ dieselbe Zahlung im selben Moment, bekommt die zweite *Diese Zahlung wurde inzwi
 führt das Konto aus den Zahlungen und – seit 0.41 – aus den noch nicht zugeordneten Zahlungsausgängen des Kontoauszugs (Geld, das
 vom Konto gegangen ist, gebucht *Ungeklärte Zahlungen* an *Bank*; siehe
 [Bankabgleich](bank-reconciliation.md#noch-nicht-zugeordnete-zeilen-auf-ungeklärte-zahlungen-041)), es ist also immer genau das,
-was noch nicht zugeordnet ist; der Bericht *Offene Posten* zeigt beides in eigenen Zeilen. Die Seite *Buchhaltung → Bank- und
+was noch nicht zugeordnet ist; der Bericht *Offene Posten* zeigt beides in eigenen Zeilen. Die Seite *Finanzen → Bank- und
 Kassakonten* zeigt den offenen Betrag und wie viele Zahlungen warten; der Bericht *Offene Posten* führt es als *noch nicht
 zugeordnet*, die Bilanz unter den Verbindlichkeiten. Ordnen oder buchen Sie sie, bevor Sie eine Periode abschließen, damit das Jahr
 mit den richtigen Forderungen und Erträgen schließt.
@@ -447,7 +447,7 @@ gehen an die neue ([Kinder und ihre erziehungsberechtigte Person](families.md)).
 
 ## 7. Buchungen
 
-Sobald die Buchhaltung begonnen hat – mit ihrer ersten Periode (*Buchhaltung → Perioden*) –, bucht
+Sobald die Buchhaltung begonnen hat – mit ihrer ersten Periode (*Finanzen → Perioden*) –, bucht
 Kasmin die Belege dieser Seite selbst in der doppelten Buchhaltung. Niemand tippt diese Buchungen, und sie werden nie
 geändert: Was sich später ändert, ist eine eigene Buchung.
 
@@ -491,7 +491,7 @@ Gut zu wissen:
 - Schlägt eine Buchung fehl – z. B. weil noch keine Periode ihren Tag abdeckt oder ihre Periode abgeschlossen ist –, wird
   die Rechnung oder Zahlung trotzdem gespeichert, und ihre Buchung wartet; die Administration bekommt die Systemmeldung
   *Eine Buchung ist fehlgeschlagen*, die die betroffene Periode nennt und auf die Buchungsperioden verlinkt. Kasmin legt nie
-  selbst eine Periode an: Legen Sie die fehlende Periode an (*Buchhaltung → Perioden → Neue
+  selbst eine Periode an: Legen Sie die fehlende Periode an (*Finanzen → Perioden → Neue
   Periode*) – das bucht die wartenden Belege ihrer Tage sofort – oder öffnen Sie die abgeschlossene wieder und verwenden Sie
   **Fehlende Belege buchen** auf derselben Seite (auch REST `POST /accounting/book-documents`, MCP `book_documents`). Kasmin
   versucht es außerdem jede Nacht. Jeder Beleg wird nur einmal gebucht, all das kann also jederzeit laufen. Mit

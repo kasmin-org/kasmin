@@ -601,10 +601,10 @@ Die Installer fragen, ob Kasmin die Bücher führt und was von der Buchhaltung v
 
 | Frage | Standard | Aus bedeutet | Später |
 |---|---|---|---|
-| **Buchhaltung verwenden?** | ja | Kasmin stellt nur Rechnungen: Rechnungen, Zahlungen, Rückzahlungen; keine Perioden, Buchungen, Auslagen, Berichte ([Details](../admin/accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) | *Buchhaltung → Einstellungen → Buchhaltung* |
-| **Budgets** (nur mit Buchhaltung) | aus | kein Budget-Dialog, kein Bericht *Budget (Plan und Ist)*, keine Budget-Spalten ([Details](../admin/accounting.md#budgets-verwenden)) | *Buchhaltung → Einstellungen → Buchhaltung* |
-| **Kostenstellen** (nur mit Buchhaltung) | aus | alles wird auf die Standard-Kostenstelle gebucht, das Feld ist ausgeblendet ([Details](../admin/accounting.md#kostenstellen)) | *Buchhaltung → Einstellungen → Buchhaltung* |
-| **Fonds** (nur mit Kostenstellen) | aus | alle Ergebnisse gehen in den Allgemeinen Fonds ([Details](../admin/accounting.md#fonds)) | *Buchhaltung → Einstellungen → Buchhaltung* |
+| **Buchhaltung verwenden?** | ja | Kasmin stellt nur Rechnungen: Rechnungen, Zahlungen, Rückzahlungen; keine Perioden, Buchungen, Auslagen, Berichte ([Details](../admin/accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) | *Finanzen → Einstellungen → Buchhaltung* |
+| **Budgets** (nur mit Buchhaltung) | aus | kein Budget-Dialog, kein Bericht *Budget (Plan und Ist)*, keine Budget-Spalten ([Details](../admin/accounting.md#budgets-verwenden)) | *Finanzen → Einstellungen → Buchhaltung* |
+| **Kostenstellen** (nur mit Buchhaltung) | aus | alles wird auf die Standard-Kostenstelle gebucht, das Feld ist ausgeblendet ([Details](../admin/accounting.md#kostenstellen)) | *Finanzen → Einstellungen → Buchhaltung* |
+| **Fonds** (nur mit Kostenstellen) | aus | alle Ergebnisse gehen in den Allgemeinen Fonds ([Details](../admin/accounting.md#fonds)) | *Finanzen → Einstellungen → Buchhaltung* |
 
 ```text
  Buchhaltung verwenden? ── nein ──► nur Rechnungen (Budgets, Kostenstellen und Fonds bleiben aus)

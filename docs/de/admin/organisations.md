@@ -12,13 +12,13 @@ Ein Eintrag im Adressbuch ist
 - oder **beides**: Die Gemeinde, die dem Verein ihren Saal vermietet (Lieferantin) und den Auftritt beim Stadtfest bezahlt
   (Kundin), ist ein Eintrag mit einem Namen, einer Anschrift und einer UID-Nummer.
 
-Wer es nutzen kann: *Buchhaltung → Rechnungen → Lieferant:innen & Organisationen* für die Rollen mit dem Recht *Finanzen* (*Administration*, *Vorstand*,
+Wer es nutzen kann: *Finanzen → Rechnungen → Lieferant:innen & Organisationen* für die Rollen mit dem Recht *Finanzen* (*Administration*, *Vorstand*,
 *Finanzen*); die *Rechnungsprüfung* sieht es und ändert nichts. Das Adressbuch gehört zur Rechnungsstellung: Es gibt es auch,
 solange *Buchhaltung verwenden* ausgeschaltet ist (nur Eingangsrechnungen brauchen die Buchhaltung).
 
 ## 1. Ein Eintrag im Adressbuch
 
-*Buchhaltung → Rechnungen → Lieferant:innen & Organisationen → Neue Organisation* (oder direkt im Formular einer Einzelrechnung oder einer Eingangsrechnung, mit
+*Finanzen → Rechnungen → Lieferant:innen & Organisationen → Neue Organisation* (oder direkt im Formular einer Einzelrechnung oder einer Eingangsrechnung, mit
 dem *+* neben dem Feld):
 
 | Feld | Bedeutung |
@@ -47,14 +47,14 @@ Belegen, also auch ohne Buchhaltung. Filter: *Ist* (Kund:innen, Lieferant:innen)
   andere zu geben, in der REST-API wie über MCP (die IBAN entscheidet, wohin Geld geht; Entfernen geht immer).
 
 **Warum Organisationen keine Personen sind:** Personen sind in Kasmin Mitglieder, Teilnehmende, Erziehungsberechtigte und das
-Team. Sie haben ein Portal, bekommen Aussendungen, stehen in Listen und Statistiken, werden auf Dubletten geprüft und auf
+Team. Sie haben ein Portal, bekommen Aussendungen, stehen in Listen und Statistiken, werden auf doppelte Einträge geprüft und auf
 Wunsch anonymisiert. Eine Gemeinde oder eine Firma ist nichts davon – als Person angelegt, stünde sie in Verteilerlisten,
 verfälschte die Statistik und bräuchte Felder, die Personen nicht haben (eine UID-Nummer, eine Ansprechperson statt Vor- und
 Nachname). Darum ist das Adressbuch getrennt, und darum dient ein Eintrag zugleich als Kund:in und Lieferant:in.
 
 ## 2. Rechnungen und Gutschriften an eine Organisation
 
-*Buchhaltung → Rechnungen → Einzelrechnung*, *Rechnung an: eine Organisation*, dann die Organisation und die Positionen – wie
+*Finanzen → Rechnungen → Einzelrechnung*, *Rechnung an: eine Organisation*, dann die Organisation und die Positionen – wie
 für eine Person (siehe [Rechnungen → Einzelrechnungen](invoices.md#einzelrechnungen)), mit Ertragskonto und Kostenstelle jeder
 Position. Danach *Ausstellen und senden*.
 
@@ -124,7 +124,7 @@ Details einer Buchung, die REST-Antworten der Buchungen (`organisation` einer Ze
 
 - Eine Rechnung von **vor dem Beginn der Buchhaltung** ist Teil der Eröffnung, mit der Organisation in ihrer Zeile
   (*Forderungen (Gemeinde Hügeldorf)* an den Allgemeinen Fonds), und ihre spätere Zahlung wird von dort aus gebucht.
-- Eine **getippte Buchung** nennt auf *Forderungen* und *Guthaben* eine Organisation statt einer Person (*Buchhaltung →
+- Eine **getippte Buchung** nennt auf *Forderungen* und *Guthaben* eine Organisation statt einer Person (*Finanzen →
   Buchungen → Buchung erfassen → Einfache Buchung* bietet dort das Feld an; REST `lines.*.organisation`, MCP `create_booking`) – z. B. für das, was
   eine Organisation vor Kasmin schuldete. Eine Zeile gehört einer Person **oder** einer Organisation, nie beiden.
 - Eine Lieferant:in, die auch Kund:in ist, hat zwei Arten offener Posten: *Verbindlichkeiten aus Lieferungen* (was der Verein

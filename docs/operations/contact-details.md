@@ -150,7 +150,7 @@ knows no NFC). For the addresses of people one rule decides:
   spelling of another one – the login of each stays where it was (MariaDB/MySQL: the older entry, as before; SQLite: the exact
   spelling).
 - The report of the update says how many addresses were changed and names the addresses left unchanged with their people (the
-  first 20). A system notification (key `email_case_collisions`) says the same; its button opens *People → Duplicates*, which
+  first 20). A system notification (key `email_case_collisions`) says the same; its button opens *People → Duplicate entries*, which
   lists every pair of people with the same address, whatever their names and birth dates. Merge them there, or give one of them
   another address; then the remaining address is written in small letters with the next save.
 - Organisations, sender, events, emergency contacts and the settings have no such conflict and are all normalised.

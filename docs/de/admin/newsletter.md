@@ -106,7 +106,7 @@ Informations-Mails, einzelne Veranstaltungsreihen und Gruppen, Löschung der Dat
 
 *Portal → Profil → Newsletter*: *Sie bekommen den Newsletter* / *Sie bekommen den Newsletter nicht* mit einem Knopf zum Ändern.
 Solange der Newsletter aus ist, sehen den Abschnitt nur noch Eingetragene, damit sie sich abmelden können. Eine Vorschau des Portals
-durch eine Administratorin oder einen Administrator (*Als Erziehungsberechtigte ansehen*) ändert nichts.
+durch eine Administratorin oder einen Administrator (*Als Erziehungsberechtigte anzeigen*) ändert nichts.
 
 ## Grenzen
 

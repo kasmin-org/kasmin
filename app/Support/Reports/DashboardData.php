@@ -111,7 +111,7 @@ class DashboardData
             'duplicates' => count(app(Duplicates::class)->all()),
             'bad_addresses' => ContactPoint::query()->where('type', 'email')->whereNotNull('bounced_at')->count(),
             'deletion_requests' => Consent::query()->where('kind', 'deletion_request')->where('granted', true)->count(),
-            'bounced' => OutgoingMail::query()->whereIn('status', ['bounced', 'failed'])->where('created_at', '>=', now()->subDays(30))->count(),
+            'bounced' => OutgoingMail::undeliverableRecently(OutgoingMail::query())->count(),
             'unmatched_payments' => Payment::query()->whereIn('match', ['suggested', 'unmatched'])->count(),
         ];
     }

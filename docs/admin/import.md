@@ -175,7 +175,7 @@ families can have a legal guardian of the same name (e.g. *Anna Huber*); merged,
 
 A legal guardian **without an e-mail address** is the same person only within one family – the rows of the same `family`
 key, or of a family found by e-mail or phone. Otherwise each row gets its own person; two people of the same name then
-appear under *People → Duplicates* and can be merged there if they are the same person.
+appear under *People → Duplicate entries* and can be merged there if they are the same person.
 
 **Legal guardians in another order** (review 0.44, 12A; package 09): rows of one family often name the two legal guardians in
 another order – row 1 *Alex, Sam*, row 2 *Sam, Alex*. An e-mail address or phone of a legal guardian joins the rows whichever
@@ -197,7 +197,7 @@ For files of your own that do not fit the wizard (several tables, values to tran
 
 <a id="invoice-archive"></a>
 
-*Accounting → Invoices → Archive* keeps old invoices to look them up. They are **read-only**: nothing is sent, reminded or booked for them.
+*Finance → Invoices → Archive* keeps old invoices to look them up. They are **read-only**: nothing is sent, reminded or booked for them.
 
 **Import invoices** (treasurers and administrators) takes
 

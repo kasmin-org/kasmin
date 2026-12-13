@@ -6,10 +6,10 @@ Text, Rechnungsposten, Zahlungscodes …), die Sie hinzufügen, löschen und ver
 Bearbeiten das echte PDF. Nach dem Update ändert sich von selbst nichts: Die Rechnung und der Brief, die Kasmin bisher
 gedruckt hat, sind die beiden **Standardvorlagen** und drucken genau wie vorher.
 
-Wer es verwenden kann: *Buchhaltung → Einstellungen → Vorlagen*. Wer die Rechnungen ändern darf (*Finanzen: bearbeiten*,
+Wer es verwenden kann: *Finanzen → Einstellungen → Vorlagen*. Wer die Rechnungen ändern darf (*Finanzen: bearbeiten*,
 z. B. *Finanzen*/Kassier) oder die Einstellungen (*Administration*), legt Vorlagen an, bearbeitet, dupliziert und löscht
 sie; wer die Finanzen nur ansehen darf (*Rechnungsprüfung*), sieht sie und ihre Beispiel-PDFs an. Welche Vorlage was druckt,
-steht in *Buchhaltung → Einstellungen → Rechnungen* (Abschnitt 8).
+steht in *Finanzen → Einstellungen → Rechnungen* (Abschnitt 8).
 
 ## 1. So funktioniert es
 
@@ -264,7 +264,7 @@ Seite ausgefüllt; beide Blätter kommen dann aus dem Fach mit den vorgedruckten
 
 ## 8. Welche Vorlage druckt was
 
-*Buchhaltung → Einstellungen → Rechnungen*, Abschnitt **Vorlagen für Rechnungen und Briefe**:
+*Finanzen → Einstellungen → Rechnungen*, Abschnitt **Vorlagen für Rechnungen und Briefe**:
 
 | Zweck | Verwendet für | Leer |
 |---|---|---|

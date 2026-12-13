@@ -211,9 +211,9 @@ mails are deleted, and *Prepare* makes them anew.
 *Review* shows the finished mails one by one, who is left out, and the progress while sending. A mailing can be paused,
 continued and cancelled there.
 
-## Bad addresses
+## Undeliverable addresses
 
-*Communication → Bad addresses* lists addresses that do not exist (permanent error or bounce; notices about a delay do not count).
+*Communication → Undeliverable addresses* lists addresses that do not exist (permanent error or bounce; notices about a delay do not count).
 Mailings leave them out; invoices and other single mails are still tried. The mark goes away when the address is changed or with
 *Address works again*. Bounces need an account with IMAP.
 

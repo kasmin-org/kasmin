@@ -2,7 +2,7 @@
 
 Kasmin keeps a double-entry bookkeeping: every booking has lines with debit and credit, and both sides add up to the
 same amount. Invoices, payments, refunds and expenses are booked automatically; everything else is typed in under
-*Accounting → Bookings → Record a booking*. You find everything in the area **Accounting** – its menu is explained in
+*Finance → Bookings → Record a booking*. You find everything in the area **Accounting** – its menu is explained in
 [The menu of the accounting](#menu).
 
 Expense claims of the team and advances: see [Expense claims and advances](expenses.md). Invoices of suppliers (camp houses,
@@ -14,29 +14,29 @@ return that was wrong: see [Correcting mistakes](correcting-mistakes.md).
 archive, bookings, expense claims, advances, supplier invoices, the address book, fixed assets,
 deposits, reports, the chart of accounts, the opening balance sheet, cost centres, funds, periods (with the budget) and the invoice
 and accounting settings – has a button **Guide** at the top right. It opens the matching section of this documentation in a new
-tab, in the language of the installation (German or English), and for the version installed: *Accounting → Periods* opens
-[Periods](#periods), *Accounting → Overview* opens [Chart of accounts](#chart-of-accounts), *Edit opening balance sheet*
+tab, in the language of the installation (German or English), and for the version installed: *Finance → Periods* opens
+[Periods](#periods), *Finance → Overview* opens [Chart of accounts](#chart-of-accounts), *Edit opening balance sheet*
 opens [Opening balance sheet](#opening-balance). These pages have no link *Help for this page* under the heading (since December
 2026): one way to the documentation is enough, and the button leads straight to the section that fits, whereas the link would
 only lead to the top of the page of the documentation. All other pages of the admin interface keep the link.
 
-## The menu of the accounting
+## The menu of the area Finance
 
 <a id="menu"></a>
 
-Since package 19b the area **Accounting** has **ten entries** instead of about twenty. Pages that belong together are
-**tabs** at the top of each of them – e.g. *Bank* with the incoming and the outgoing payments – and the **booking period** you
+Since package 19b the area **Finance** has **ten entries** instead of about twenty. Pages that belong together are
+**tabs** at the top of each of them – e.g. *Payments* with the tabs *Incoming* and *Outgoing* – and the **booking period** you
 work in stands at the top of the menu:
 
 ```text
- Accounting
+ Finance
  ├─ Booking period 2027 ▾        ← the period you work in, see below
  ├─ Overview                     balance sheet and income statement of the period
  ├─ Chart of accounts            edit groups and accounts
  ├─ Budget                       plan and actual
  ├─ Bookings ───────────────── [Bookings] [Supplier invoices] [Fixed assets] [Deposits]
  ├─ Invoices ───────────────── [Invoices] [Refunds] [Archive] [Suppliers & organisations]
- ├─ Bank ───────────────────── [Incoming payments] [Outgoing payments]
+ ├─ Payments ───────────────── [Incoming] [Outgoing]
  ├─ Expense claims & advances ─ [Expense claims] [Advances]
  ├─ Reports
  ├─ Periods
@@ -50,7 +50,7 @@ work in stands at the top of the menu:
 | **Budget** | plan and actual of the booking period ([Budget](#budget)); only while *Use budgets* is on | – |
 | **Bookings** | the list of all bookings and *Record a booking* ([Bookings](#bookings)); tabs *Supplier invoices*, *Fixed assets*, *Deposits* | – |
 | **Invoices** | invoices and credit notes; tabs *Refunds*, *Archive* (the invoice archive), *Suppliers & organisations* (the address book) | ✓ |
-| **Bank** | *Incoming payments* with the bank import and the balances compared with the bank statement; *Outgoing payments* | ✓ (incoming payments only) |
+| **Payments** | tabs *Incoming* with the bank import and the balances compared with the bank statement, *Outgoing* | ✓ (*Incoming* only) |
 | **Expense claims & advances** | tabs *Expense claims* and *Advances* | – |
 | **Reports** | all reports, the report pack and the export for the tax adviser ([Reports](#reports)) | – |
 | **Periods** | periods, closing, allocation keys, entering the budget ([Periods](#periods)) | – |
@@ -60,8 +60,8 @@ work in stands at the top of the menu:
 
 | Before | Now |
 |---|---|
-| Payments | *Bank → Incoming payments* |
-| Outgoing payments | *Bank → Outgoing payments* |
+| Payments | *Payments → Incoming* |
+| Outgoing payments | *Payments → Outgoing* |
 | Refunds, Invoice archive, Address book | *Invoices → Refunds*, *→ Archive*, *→ Suppliers & organisations* |
 | Supplier invoices, Fixed assets, Deposits | *Bookings → Supplier invoices*, *→ Fixed assets*, *→ Deposits* |
 | Expense claims, Advances | *Expense claims & advances* |
@@ -73,7 +73,7 @@ work in stands at the top of the menu:
 
 - **The addresses stay.** Every page keeps its address (e.g. `/admin/payments`, `/admin/outgoing-payments`): bookmarks, links in
   mails and in this documentation keep working, and the page marks the entry of the menu it belongs to now. Only the page *Bank
-  and cash accounts* of before package 19 is gone; its address leads to *Bank → Incoming payments*.
+  and cash accounts* of before package 19 is gone; its address leads to *Payments → Incoming*.
 - **The rights stay.** Every page checks the permissions of the role as before; an entry, and a tab, is shown only to whom may
   open it. Auditors (*Finance: view*) see no *Chart of accounts* (the editing view), no *Record a booking*, and under
   *Settings* only the cost centres and funds, to read; a role without *Finance* sees no area *Accounting* at all. A number at an entry adds up the numbers of its tabs – e.g. at *Bank* the payments to assign
@@ -121,7 +121,7 @@ and to, the day of the balance sheet) and the list of the **bookings** open with
 
 ## Use accounting, or only invoicing
 
-*Accounting → Settings → Accounting → Use accounting* (on by default). Some organisations keep their books in another
+*Finance → Settings → Accounting → Use accounting* (on by default). Some organisations keep their books in another
 program and only want Kasmin's invoices. Switched **off**, Kasmin only invoices:
 
 | Stays | Is gone (pages, REST, MCP) |
@@ -142,7 +142,7 @@ program and only want Kasmin's invoices. Switched **off**, Kasmin only invoices:
  Use accounting: off ──────────────► invoices, payments, refunds as always; nothing is booked
         │ switch on
         ▼
- Accounting → Periods → New period (e.g. from 01.04.2027)
+ Finance → Periods → New period (e.g. from 01.04.2027)
         │  Kasmin books every document dated from 01.04.2027 on
         │  and makes the opening of what was open on that day
         ▼
@@ -196,7 +196,7 @@ paying person (see [Families](families.md#who-pays)).
 
 <a id="chart-of-accounts"></a>
 
-*Accounting → Overview* (since package 19; up to 19b the page was called *Chart of accounts*) shows the accounts the way
+*Finance → Overview* (since package 19; up to 19b the page was called *Chart of accounts*) shows the accounts the way
 organisations know them from their bookkeeping: **two columns side by side**, for the period chosen at the top – first the
 [booking period](#booking-period) of the menu.
 
@@ -269,7 +269,7 @@ funds themselves; groups of the equity are for other equity accounts (e.g. one t
 
 ### Editing the chart of accounts
 
-*Accounting → Chart of accounts* (roles that may edit *Finance*; also *Overview → Edit chart of accounts*) lists per type its
+*Finance → Chart of accounts* (roles that may edit *Finance*; also *Overview → Edit chart of accounts*) lists per type its
 groups with their accounts:
 
 ```text
@@ -306,7 +306,7 @@ while membership types book their fees on this account (Youth). Choose another i
 
 ### Account numbers
 
-*Accounting → Settings → Accounting → Use account numbers* is **off** in a new installation: the chart works with names
+*Finance → Settings → Accounting → Use account numbers* is **off** in a new installation: the chart works with names
 only – no field *Number*, no number in front of the name. Switch it on when your tax adviser takes the bookings into accounting
 software (the [export](#export-for-the-tax-adviser) in the layout *BMD/DATEV* needs the account numbers of their chart of
 accounts); then every account has the field *Number*, the lists show it in front of the name and the overview can **sort by
@@ -328,7 +328,7 @@ new order –, `delete_account_group`), the account with `group` – see [API](a
 <a id="periods"></a>
 
 A period is a span of dates, e.g. 19 October to 18 October, so that a membership fee invoiced in autumn belongs to the
-year of the next summer camp. *Accounting → Periods → New period*: the first period starts the accounting; every
+year of the next summer camp. *Finance → Periods → New period*: the first period starts the accounting; every
 further one follows the one before without a gap and takes over its active cost centres and allocation keys – its budget only
 when *Take over the budgets of the previous period* is ticked ([Budget](#taking-over-the-budget-of-the-previous-period); the box is
 only there while [budgets are used](#use-budgets)).
@@ -384,7 +384,7 @@ Every booking needs an **open period on its day**. What happens when there is no
  booking "Payment …" on 03.01.2028: Bank 300.00 to Receivables 300.00 – notification solved
 ```
 
-- **The period is missing** (the year has started, but nobody created the period yet): *Accounting → Periods →
+- **The period is missing** (the year has started, but nobody created the period yet): *Finance → Periods →
   New period*. Creating it books every waiting document of its days at once. Moving the last period's end later, or the first
   period's start earlier (*Change name and dates*), books the documents of the days it covers now in the same way.
 - **The period is closed** (e.g. a payment with a date in a year that is already closed): Kasmin never moves the booking to
@@ -620,7 +620,7 @@ that are reopened with it – every later closed period, because their opening v
 
 <a id="bookings"></a>
 
-*Accounting → Bookings* (since package 19b) is the one list of all bookings – typed in or made by Kasmin from invoices,
+*Finance → Bookings* (since package 19b) is the one list of all bookings – typed in or made by Kasmin from invoices,
 payments, expense claims, supplier invoices and the closing. It opens with the [booking period](#booking-period) of the menu,
 the newest booking first:
 
@@ -688,7 +688,7 @@ REST and MCP give the same per booking – `origin`, `source` (the document) and
 
 ### A simple booking
 
-*Accounting → Bookings → Record a booking → Simple booking*: date, text, receipt number and receipt (photo or PDF), and any number of lines –
+*Finance → Bookings → Record a booking → Simple booking*: date, text, receipt number and receipt (photo or PDF), and any number of lines –
 e.g. one shop receipt for food and material paid in cash:
 
 | Account | Debit | Credit |
@@ -1336,10 +1336,10 @@ dated 1 January. Created in advance (e.g. in November 2028), the nightly run mov
 | The event is moved into a period that **has begun** (or into the year of the payment) | moved at once, dated on the first day of that period – never before the latest booking of the deposit |
 | The event is **postponed** into a later period after they were moved | the move is taken back, dated today (*Deposit … deferred again*), and they wait for the new period |
 | The event is **postponed** into a later period after income or expenses were booked with it **straight into the result** (the event was in the period of the booking then) | they are deferred in their period – dated today, or on its last day if today is later, never before the latest of them – (kind *Deferred: event postponed*) and wait for the new period like a deposit; moved back into that period, they are moved back. Only open periods: a closed period keeps its result |
-| The event is **cancelled** | since 0.42 the dialog of cancelling asks *Book deposits into the result now?* with a tick per deposit and holds the others ([Calendar → Deposits of a cancelled event](calendar.md#deposits-of-a-cancelled-event)); held, Kasmin no longer moves them, *Take place after all* takes the hold back. Also by hand: *Accounting → Bookings → Deposits → Hold*. A refund booked **with the event** while it is still in a later period takes the deposit back by itself (the credit goes on *Prepaid expenses* too). What is lost: **Book into the result now** (date and reason) – on the real account and cost centre, final |
+| The event is **cancelled** | since 0.42 the dialog of cancelling asks *Book deposits into the result now?* with a tick per deposit and holds the others ([Calendar → Deposits of a cancelled event](calendar.md#deposits-of-a-cancelled-event)); held, Kasmin no longer moves them, *Take place after all* takes the hold back. Also by hand: *Finance → Bookings → Deposits → Hold*. A refund booked **with the event** while it is still in a later period takes the deposit back by itself (the credit goes on *Prepaid expenses* too). What is lost: **Book into the result now** (date and reason) – on the real account and cost centre, final |
 | A booking for an event whose period has begun already (an old receipt booked late) | deferred in its own year and moved at once into the year of the event |
 
-*Accounting → Bookings → Deposits* lists every event with something deferred: the amounts on both accounts, the day they will be moved and the
+*Finance → Bookings → Deposits* lists every event with something deferred: the amounts on both accounts, the day they will be moved and the
 hold. The **closing preview** shows *Deposits moved into this period* (booked, or *when closing*) and *Deposits deferred into later
 periods*, and warns when an event of the period is held.
 
@@ -1411,13 +1411,13 @@ in progress.
 
 <a id="money-accounts"></a>
 
-The page *Accounting → Bank and cash accounts* is gone since package 19 (its old address leads to the page of the bank import):
+The page *Finance → Bank and cash accounts* is gone since package 19 (its old address leads to the page of the bank import):
 
 | Before on *Bank and cash accounts* | Now |
 |---|---|
-| the balance of every bank and cash account | *Accounting → Overview* ([chart of accounts](#chart-of-accounts)), balance sheet, group *Cash and bank* of the assets |
+| the balance of every bank and cash account | *Finance → Overview* ([chart of accounts](#chart-of-accounts)), balance sheet, group *Cash and bank* of the assets |
 | the ledger of an account | a click on the account in the overview, or on an account in the list of the bookings |
-| the balance on the bank statement to compare, the funds assigned to an account, the unclear payments | *Accounting → Bank → Incoming payments*, the page of the **bank import**: the box *Bank and cash accounts* above the list |
+| the balance on the bank statement to compare, the funds assigned to an account, the unclear payments | *Finance → Payments → Incoming*, the page of the **bank import**: the box *Bank and cash accounts* above the list |
 
 On the page of the payments, the box *Bank and cash accounts* shows per bank and cash account the balance today; type in the
 **balance on the bank statement** (as you type amounts: `5700`, `5.700,00` or `5,700.00`) and it says whether it matches or how
@@ -1425,7 +1425,7 @@ much the difference is. With funds it lists the funds
 assigned to the account. *Ledger* opens all lines of the account with the running balance.
 
 The bank import matches the lines of the statement with the bookings: incoming money with the invoices, outgoing money with the
-payouts already booked (*Accounting → Bank → Outgoing payments*) – see [Bank reconciliation](bank-reconciliation.md).
+payouts already booked (*Finance → Payments → Outgoing*) – see [Bank reconciliation](bank-reconciliation.md).
 
 The balance of a bank account matches the statement also while payments are not assigned yet: every imported payment is booked
 on the day it was paid, the ones nobody has assigned yet against the system account **Unclear payments** (see
@@ -1436,7 +1436,7 @@ unclear and how many payments wait. Nothing is typed in on *Unclear payments* by
 
 <a id="reports"></a>
 
-*Accounting → Reports*:
+*Finance → Reports*:
 
 | Report | Shows | Of |
 |---|---|---|
@@ -1765,7 +1765,7 @@ your organisation needs (see the table above).
 
 ## Report pack for the audit
 
-*Accounting → Reports → Report pack (PDF)*, choose the period: one PDF for the auditors with
+*Finance → Reports → Report pack (PDF)*, choose the period: one PDF for the auditors with
 
 1. a **cover page**: organisation, period with its dates and status (closed on … by …, or *open – provisional*), the reason of the
    last reopening, when and by whom the pack was made, key figures (income, expenditure and surplus on a cash basis, result of the
@@ -1783,14 +1783,14 @@ Every page has the title, the date of the pack and *Page n / m*. The pack contai
 marked confidential. Creating it is recorded in the audit log (*accounting.report_pack_created*), also through REST
 (`GET /accounting/report-pack`, as JSON or PDF) and MCP (`get_report_pack`, the content as tables). Best made after the period is
 closed – before, the cover says that every figure is provisional. Receipt files are not part of the pack: the auditors open them in
-*Accounting → Bookings* (*Receipt*), each view is logged.
+*Finance → Bookings* (*Receipt*), each view is logged.
 
 Who audits gets the role **Auditor** – it reads everything of the accounting and changes nothing; see
 [Roles and permissions](roles.md#auditors).
 
 ## Export for the tax adviser
 
-*Accounting → Reports → Export for the tax adviser*: all bookings of a period as a CSV file (semicolons), in one of two layouts.
+*Finance → Reports → Export for the tax adviser*: all bookings of a period as a CSV file (semicolons), in one of two layouts.
 Every export is recorded in the audit log (*accounting.journal_exported*, with the layout and whether names were included); also
 through REST (`GET /accounting/journal-export`) and MCP (`export_journal`).
 
@@ -1866,7 +1866,7 @@ Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);B
 - It is **not** the DATEV format with its header line (*EXTF*) and fixed columns, which needs the numbers of the tax adviser and the
   client. Both programs import a CSV file with a **field assignment** that the tax adviser sets up once with the table above.
 - The import needs the **account numbers of the chart of accounts of your tax adviser**. Give your accounts these numbers
-  (switch on *Use account numbers* in the accounting settings, then *Accounting → Chart of accounts → ✎ → Number*); an account without a number appears with its name and the import will
+  (switch on *Use account numbers* in the accounting settings, then *Finance → Chart of accounts → ✎ → Number*); an account without a number appears with its name and the import will
   refuse the row. The export window says how many accounts of the period have no number – and, while *Use account numbers* is
   off, that it has to be switched on for them (numbers typed in before go into the export anyway; they are only not shown).
 - **No VAT:** the tax code stays empty. If the organisation is liable for VAT, the tax adviser adds it.
@@ -1889,7 +1889,7 @@ tax adviser needs it to match the receipts. Only choose names if the tax adviser
 
 <a id="accounting-settings"></a>
 
-*Accounting → Settings → Accounting* holds the settings that belong to the accounting, for the roles that may
+*Finance → Settings → Accounting* holds the settings that belong to the accounting, for the roles that may
 edit *Finance* (*Administrator*, *Board*, *Treasurer*). Since N5 the switches *Use cost centres*, *Use funds* and *Use budgets*
 are here too, right below *Use accounting* (only while it is on; funds need cost centres); the global settings only point
 here. The bank account, numbers and reminders of invoices are in the invoice settings.

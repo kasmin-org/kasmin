@@ -59,7 +59,7 @@ return [
         'check_files' => 'Dateien prüfen und weiter',
         'version' => 'Version', 'branch' => 'Branch',
         'development' => 'Entwicklungsmodus (Branch statt Release – nicht für den Echtbetrieb)',
-        'changes' => 'Änderungen ansehen',
+        'changes' => 'Änderungen anzeigen',
         'unsigned_mark' => 'nicht signiert',
         'unsigned' => 'Eine Version ohne Signatur trotzdem installieren (eine ältere Version, eine Entwicklungs- oder Vorabversion): Ihre Herkunft lässt sich nicht prüfen (nur die Prüfsumme). Nur stabile Versionen sind signiert.',
         'folder' => 'Kasmin wird in diesen Ordner entpackt; seine .htaccess leitet jede Anfrage an den Unterordner public/ weiter:',

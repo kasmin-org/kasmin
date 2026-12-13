@@ -7,7 +7,7 @@ Brief** – Rechnungen, Mahnungen, Einladungen, Aussendungen und die Mails von A
 *Kommunikation → Zu drucken*, und werden gemeinsam als **ein PDF fürs Fensterkuvert** gedruckt. **Adressetiketten** für eine
 Auswahl von Personen, eine Gruppe oder die Briefe ergänzen das (seit 0.37). Seit 0.46 entsteht ein PDF mit **mehr als 40
 Briefen** **im Hintergrund** und kommt als eine Datei (Abschnitt 2a). Seit Paket 20 ist das **Aussehen der Briefe** eine Vorlage
-(*Buchhaltung → Einstellungen → Vorlagen*): Adresse links oder rechts, Briefkopf, Falzmarken, Schrift und Ränder – siehe
+(*Finanzen → Einstellungen → Vorlagen*): Adresse links oder rechts, Briefkopf, Falzmarken, Schrift und Ränder – siehe
 [Vorlagen für Rechnungen und Briefe](templates.md); die Standardvorlage druckt die Briefe genau wie bisher.
 
 Wer es nutzen kann: die Seite *Zu drucken* und das PDF die Rollen mit dem Recht *Aussendungen und Mail-Protokoll* oder

@@ -115,7 +115,7 @@ Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle
 öffentliche Adresse, Zeitzone und KI-Einstellungen und die Notfall-Sperre einer Anmeldung.
 
 **Rollen und API-Tokens.** Ein Token handelt für die Administratorin oder den Administrator, die oder der es erstellt hat, aber
-nur mit den angekreuzten Scopes. Seit Paket 02e zeigt der Dialog *Token erstellen* sie nach Bereichen wie die Zeilen oben –
+nur mit den angekreuzten Scopes. Seit Paket 02e zeigt der Dialog *Token anlegen* sie nach Bereichen wie die Zeilen oben –
 *Personen*, *Veranstaltungen*, *Sicherheitsblatt / Gesundheitsdaten*, *Kommunikation*, *Buchhaltung*, *Automationen*,
 *Administration* – mit den Spalten *Lesen*, *Schreiben* und *Admin* und einer Zeile *Global / Alles*, die nie Gesundheitsdaten
 oder SEPA-Dateien enthält. Beispiel: Ein Token für die Website der Organisation braucht nur *Veranstaltungen: Lesen*, eines für
@@ -156,9 +156,9 @@ die ganze Buchhaltung und ändert nichts:
 
 | Kann lesen | Wo |
 |---|---|
-| jede Buchung mit ihren Zeilen, wer sie wann gebucht hat, und ihre **Belegdatei** (Foto oder PDF) | *Buchhaltung → Buchungen* (*Anzeigen*, *Beleg*) |
-| die Perioden: Daten, Stand, abgeschlossen am und von, Grund der letzten Wiedereröffnung, aktive Kostenstellen, Umlageschlüssel und – solange eine Periode offen ist – was ein Abschluss jetzt buchen würde | *Buchhaltung → Perioden → Details* |
-| jeden Bericht als Excel, CSV oder PDF, das **Berichtspaket** und den **Export für die Steuerberatung** | *Buchhaltung → Berichte* |
+| jede Buchung mit ihren Zeilen, wer sie wann gebucht hat, und ihre **Belegdatei** (Foto oder PDF) | *Finanzen → Buchungen* (*Anzeigen*, *Beleg*) |
+| die Perioden: Daten, Stand, abgeschlossen am und von, Grund der letzten Wiedereröffnung, aktive Kostenstellen, Umlageschlüssel und – solange eine Periode offen ist – was ein Abschluss jetzt buchen würde | *Finanzen → Perioden → Details* |
+| jeden Bericht als Excel, CSV oder PDF, das **Berichtspaket** und den **Export für die Steuerberatung** | *Finanzen → Berichte* |
 | Auslagen mit ihren Belegen, Vorschüsse, Kontenplan (mit den Ständen der Bank- und Kassakonten und der Eröffnungsbilanz), Kostenstellen, Fonds | *Buchhaltung* |
 | Rechnungen (auch als PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv | *Buchhaltung* |
 | Veranstaltungen mit Preisen, Raten und Teilnehmenden, um sie mit den Rechnungen zu vergleichen | *Veranstaltungen* |

@@ -95,7 +95,7 @@ Alles andere ist eine **fremde Tabelle**. Kasmin liest sie nicht, ändert sie ni
 | Sicherungen | nur die Tabellen von Kasmin kommen in die Sicherung |
 | Wiederherstellen | nur die Tabellen von Kasmin werden gelöscht und neu angelegt |
 | Systemstatus | zählt die Tabellen von Kasmin; die Prüfung der Speicher-Engine (InnoDB) und ihr Knopf *Umstellen* sehen nur sie an |
-| Dubletten zusammenführen | sucht Verweise auf eine Person nur in den Tabellen von Kasmin |
+| Doppelte Einträge zusammenführen | sucht Verweise auf eine Person nur in den Tabellen von Kasmin |
 
 ## Sicherungen und Wiederherstellen in einer geteilten Datenbank
 

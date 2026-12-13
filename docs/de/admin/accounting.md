@@ -1,7 +1,7 @@
 # Buchhaltung
 
 Kasmin führt eine doppelte Buchhaltung: Jede Buchung hat Zeilen mit Soll und Haben, und beide Seiten ergeben denselben Betrag.
-Rechnungen, Zahlungen, Rückzahlungen und Auslagen werden automatisch gebucht; alles andere geben Sie unter *Buchhaltung →
+Rechnungen, Zahlungen, Rückzahlungen und Auslagen werden automatisch gebucht; alles andere geben Sie unter *Finanzen →
 Buchungen → Buchung erfassen* ein. Alles finden Sie im Bereich **Buchhaltung** – sein Menü erklärt
 [Das Menü der Buchhaltung](#menu).
 
@@ -14,30 +14,30 @@ Rückzahlung war falsch: siehe [Fehler korrigieren](correcting-mistakes.md).
 Rechnungsarchiv, Buchungen, Auslagen, Vorschüsse, Eingangsrechnungen, das Adressbuch, Anlagen,
 Anzahlungen, Berichte, der Kontenplan, die Eröffnungsbilanz, Kostenstellen, Fonds, Perioden (mit dem Budget) und die Rechnungs- und
 Buchhaltungseinstellungen – hat oben rechts einen Knopf **Anleitung**. Er öffnet den passenden Abschnitt dieser Dokumentation in
-einem neuen Tab, in der Sprache der Installation (Deutsch oder Englisch) und für die installierte Version: *Buchhaltung →
-Perioden* öffnet [Perioden](#periods), *Buchhaltung → Übersicht* öffnet [Kontenplan](#chart-of-accounts), *Eröffnungsbilanz
+einem neuen Tab, in der Sprache der Installation (Deutsch oder Englisch) und für die installierte Version: *Finanzen →
+Perioden* öffnet [Perioden](#periods), *Finanzen → Übersicht* öffnet [Kontenplan](#chart-of-accounts), *Eröffnungsbilanz
 bearbeiten* öffnet [Eröffnungsbilanz](#opening-balance). Diese Seiten haben unter der Überschrift keinen Link *Hilfe zu
 dieser Seite* (seit Dezember 2026): Ein Weg zur Dokumentation genügt, und der Knopf führt gleich zum passenden Abschnitt,
 während der Link nur an den Anfang der Seite der Dokumentation führen würde. Alle anderen Seiten der Verwaltung behalten den
 Link.
 
-## Das Menü der Buchhaltung
+## Das Menü der Finanzen
 
 <a id="menu"></a>
 
-Seit Paket 19b hat der Bereich **Buchhaltung** **zehn Einträge** statt etwa zwanzig. Seiten, die zusammengehören, sind **Tabs**
-oben auf jeder von ihnen – z. B. *Bank* mit den Zahlungseingängen und -ausgängen –, und die **Buchungsperiode**, in der Sie
+Seit Paket 19b hat der Bereich **Finanzen** **zehn Einträge** statt etwa zwanzig. Seiten, die zusammengehören, sind **Tabs**
+oben auf jeder von ihnen – z. B. *Zahlungen* mit den Tabs *Eingänge* und *Ausgänge* –, und die **Buchungsperiode**, in der Sie
 arbeiten, steht oben im Menü:
 
 ```text
- Buchhaltung
+ Finanzen
  ├─ Buchungsperiode 2027 ▾        ← die Periode, in der Sie arbeiten, siehe unten
  ├─ Übersicht                     Bilanz und Erfolgsrechnung der Periode
  ├─ Kontenplan                    Gruppen und Konten bearbeiten
  ├─ Budget                        Plan und Ist
  ├─ Buchungen ──────────────── [Buchungen] [Eingangsrechnungen] [Anlagen] [Anzahlungen]
  ├─ Rechnungen ─────────────── [Rechnungen] [Rückzahlungen] [Archiv] [Lieferant:innen & Organisationen]
- ├─ Bank ───────────────────── [Zahlungseingänge] [Zahlungsausgänge]
+ ├─ Zahlungen ──────────────── [Eingänge] [Ausgänge]
  ├─ Auslagen & Vorschüsse ──── [Auslagen] [Vorschüsse]
  ├─ Berichte
  ├─ Perioden
@@ -51,7 +51,7 @@ arbeiten, steht oben im Menü:
 | **Budget** | Plan und Ist der Buchungsperiode ([Budget](#budget)); nur solange *Budgets verwenden* eingeschaltet ist | – |
 | **Buchungen** | die Liste aller Buchungen und *Buchung erfassen* ([Buchungen](#bookings)); Tabs *Eingangsrechnungen*, *Anlagen*, *Anzahlungen* | – |
 | **Rechnungen** | Rechnungen und Gutschriften; Tabs *Rückzahlungen*, *Archiv* (das Rechnungsarchiv), *Lieferant:innen & Organisationen* (das Adressbuch) | ✓ |
-| **Bank** | *Zahlungseingänge* mit dem Bankimport und dem Vergleich der Stände mit dem Kontoauszug; *Zahlungsausgänge* | ✓ (nur Zahlungseingänge) |
+| **Zahlungen** | Tabs *Eingänge* mit dem Bankimport und dem Vergleich der Stände mit dem Kontoauszug, *Ausgänge* | ✓ (nur *Eingänge*) |
 | **Auslagen & Vorschüsse** | Tabs *Auslagen* und *Vorschüsse* | – |
 | **Berichte** | alle Berichte, das Berichtspaket und der Export für die Steuerberatung ([Berichte](#reports)) | – |
 | **Perioden** | Perioden, Abschluss, Umlageschlüssel, Budget eintragen ([Perioden](#periods)) | – |
@@ -61,8 +61,8 @@ arbeiten, steht oben im Menü:
 
 | Vorher | Jetzt |
 |---|---|
-| Zahlungen | *Bank → Zahlungseingänge* |
-| Zahlungsausgänge | *Bank → Zahlungsausgänge* |
+| Zahlungen | *Zahlungen → Eingänge* |
+| Zahlungsausgänge | *Zahlungen → Ausgänge* |
 | Rückzahlungen, Rechnungsarchiv, Adressbuch | *Rechnungen → Rückzahlungen*, *→ Archiv*, *→ Lieferant:innen & Organisationen* |
 | Eingangsrechnungen, Anlagen, Anzahlungen | *Buchungen → Eingangsrechnungen*, *→ Anlagen*, *→ Anzahlungen* |
 | Auslagen, Vorschüsse | *Auslagen & Vorschüsse* |
@@ -74,8 +74,8 @@ arbeiten, steht oben im Menü:
 
 - **Die Adressen bleiben.** Jede Seite behält ihre Adresse (z. B. `/admin/payments`, `/admin/outgoing-payments`): Lesezeichen,
   Links in Mails und in dieser Dokumentation funktionieren weiter, und die Seite markiert den Eintrag des Menüs, zu dem sie jetzt
-  gehört. Nur die Seite *Bank- und Kassakonten* von vor Paket 19 gibt es nicht mehr; ihre Adresse führt zu *Bank →
-  Zahlungseingänge*.
+  gehört. Nur die Seite *Bank- und Kassakonten* von vor Paket 19 gibt es nicht mehr; ihre Adresse führt zu *Zahlungen →
+  Eingänge*.
 - **Die Rechte bleiben.** Jede Seite prüft die Rechte der Rolle wie bisher; ein Eintrag und ein Tab erscheinen nur, wenn man die
   Seite öffnen darf. Die Rechnungsprüfung (*Finanzen: ansehen*) sieht keinen *Kontenplan* (die Bearbeitungsansicht), kein *Buchung
   erfassen* und unter *Einstellungen* nur die Kostenstellen und Fonds, zum Lesen; eine Rolle ohne *Finanzen* sieht den Bereich
@@ -126,7 +126,7 @@ gilt für Ihre Sitzung – andere behalten ihre, und nach dem nächsten Anmelden
 
 ## Buchhaltung verwenden – oder nur Rechnungen
 
-*Buchhaltung → Einstellungen → Buchhaltung → Buchhaltung verwenden* (standardmäßig ein). Manche Vereine führen ihre
+*Finanzen → Einstellungen → Buchhaltung → Buchhaltung verwenden* (standardmäßig ein). Manche Vereine führen ihre
 Bücher in einem anderen Programm und wollen von Kasmin nur die Rechnungen. **Aus**geschaltet stellt Kasmin nur Rechnungen:
 
 | Bleibt | Fällt weg (Seiten, REST, MCP) |
@@ -147,7 +147,7 @@ Bücher in einem anderen Programm und wollen von Kasmin nur die Rechnungen. **Au
  Buchhaltung verwenden: aus ───────► Rechnungen, Zahlungen, Rückzahlungen wie immer; nichts wird gebucht
         │ einschalten
         ▼
- Buchhaltung → Perioden → Neue Periode (z. B. ab 01.04.2027)
+ Finanzen → Perioden → Neue Periode (z. B. ab 01.04.2027)
         │  Kasmin bucht jeden Beleg ab dem 01.04.2027
         │  und legt die Eröffnung an, was an diesem Tag offen war
         ▼
@@ -201,7 +201,7 @@ Namen, bis Sie ihn ändern. Guthaben gehören der zahlenden Person (siehe [Famil
 
 <a id="chart-of-accounts"></a>
 
-*Buchhaltung → Übersicht* (seit Paket 19; bis 19b hieß die Seite *Kontenplan*) zeigt die Konten so, wie Vereine sie aus ihrer
+*Finanzen → Übersicht* (seit Paket 19; bis 19b hieß die Seite *Kontenplan*) zeigt die Konten so, wie Vereine sie aus ihrer
 Buchhaltung kennen: **zwei Spalten nebeneinander**, für die oben gewählte Periode – zuerst die
 [Buchungsperiode](#booking-period) des Menüs.
 
@@ -273,7 +273,7 @@ Fonds selbst; Gruppen des Eigenkapitals sind für andere Eigenkapitalkonten (z. 
 
 ### Kontenplan bearbeiten
 
-*Buchhaltung → Kontenplan* (Rollen, die *Finanzen* bearbeiten dürfen; auch *Übersicht → Kontenplan bearbeiten*) listet je Art
+*Finanzen → Kontenplan* (Rollen, die *Finanzen* bearbeiten dürfen; auch *Übersicht → Kontenplan bearbeiten*) listet je Art
 ihre Gruppen mit ihren Konten:
 
 ```text
@@ -296,7 +296,7 @@ ihre Gruppen mit ihren Konten:
   anzeigen* blendet sie auch hier aus.
 - **Buchungen** zeigt, wie viele Buchungen ein Konto hat. Ein Konto mit Buchungen oder ein Systemkonto lässt sich nicht löschen –
   schalten Sie es stattdessen inaktiv; den Mistkübel gibt es nur, wo Löschen geht.
-- **Konto erstellen** am Ende einer Gruppe fragt nur den **Namen** (und die Nummer, wenn Nummern verwendet werden): Die Art ist die
+- **Konto anlegen** am Ende einer Gruppe fragt nur den **Namen** (und die Nummer, wenn Nummern verwendet werden): Die Art ist die
   der Gruppe, das Konto steht am Ende der Gruppe und ist aktiv. **+ Gruppe** fügt einer Art eine Gruppe hinzu, an ihrem Ende.
 - **✎** bei einem Konto ändert Namen, Nummer, Gruppe (eine Gruppe einer anderen Art ändert die Art), Geldkonto und IBAN (Vermögen),
   die Standard-Kostenstelle (Erträge und Aufwände) und aktiv. ✎ bei einer Gruppe benennt sie um; gelöscht wird eine Gruppe nur, solange
@@ -310,7 +310,7 @@ Ertragskonto.*
 
 ### Kontonummern
 
-*Buchhaltung → Einstellungen → Buchhaltung → Kontonummern verwenden* ist in einer neuen Installation **aus**: Der
+*Finanzen → Einstellungen → Buchhaltung → Kontonummern verwenden* ist in einer neuen Installation **aus**: Der
 Kontenplan arbeitet nur mit Namen – kein Feld *Nummer*, keine Nummer vor dem Namen. Schalten Sie es ein, wenn Ihre Steuerberatung
 die Buchungen in eine Buchhaltungssoftware übernimmt (der [Export](#export-für-die-steuerberatung) im Aufbau *BMD/DATEV* braucht die
 Kontonummern aus deren Kontenplan); dann hat jedes Konto das Feld *Nummer*, die Listen zeigen sie vor dem Namen, und die Übersicht
@@ -332,7 +332,7 @@ neuen Reihenfolge –, `delete_account_group`), das Konto mit `group` – siehe 
 <a id="periods"></a>
 
 Eine Periode ist ein Zeitraum, z. B. 19. Oktober bis 18. Oktober, damit ein im Herbst verrechneter Mitgliedsbeitrag zum Jahr des
-nächsten Sommerlagers gehört. *Buchhaltung → Perioden → Neue Periode*: Die erste Periode startet die
+nächsten Sommerlagers gehört. *Finanzen → Perioden → Neue Periode*: Die erste Periode startet die
 Buchhaltung; jede weitere folgt lückenlos auf die vorige und übernimmt deren aktive Kostenstellen und Umlageschlüssel – ihr Budget nur,
 wenn *Budgets der vorigen Periode übernehmen* angekreuzt ist ([Budget](#budget-der-vorigen-periode-übernehmen); das Kästchen gibt es
 nur, solange [Budgets verwendet werden](#budgets-verwenden)).
@@ -388,7 +388,7 @@ Jede Buchung braucht eine **offene Periode an ihrem Tag**. Was passiert, wenn es
  Buchung „Zahlung …“ am 03.01.2028: Bank 300,00 an Forderungen 300,00 – Systemmeldung erledigt
 ```
 
-- **Die Periode fehlt** (das Jahr hat begonnen, aber niemand hat die Periode angelegt): *Buchhaltung → Perioden → Neue Periode*. Das Anlegen bucht sofort jeden wartenden Beleg ihrer Tage. Wird das Ende der letzten Periode
+- **Die Periode fehlt** (das Jahr hat begonnen, aber niemand hat die Periode angelegt): *Finanzen → Perioden → Neue Periode*. Das Anlegen bucht sofort jeden wartenden Beleg ihrer Tage. Wird das Ende der letzten Periode
   nach hinten oder der Beginn der ersten nach vorne verschoben (*Name und Daten ändern*), bucht Kasmin genauso die Belege der Tage,
   die sie jetzt abdeckt.
 - **Die Periode ist abgeschlossen** (z. B. eine Zahlung mit einem Datum in einem schon abgeschlossenen Jahr): Kasmin verschiebt die
@@ -628,7 +628,7 @@ und fragt nach einer Begründung.
 
 <a id="bookings"></a>
 
-*Buchhaltung → Buchungen* (seit Paket 19b) ist die eine Liste aller Buchungen – eingegeben oder von Kasmin aus Rechnungen,
+*Finanzen → Buchungen* (seit Paket 19b) ist die eine Liste aller Buchungen – eingegeben oder von Kasmin aus Rechnungen,
 Zahlungen, Auslagen, Eingangsrechnungen und dem Abschluss gemacht. Sie öffnet mit der [Buchungsperiode](#booking-period) des
 Menüs, die neueste Buchung zuerst:
 
@@ -696,7 +696,7 @@ Formular dorthin. REST und MCP geben je Buchung dasselbe – `origin`, `source` 
 
 ### Eine einfache Buchung
 
-*Buchhaltung → Buchungen → Buchung erfassen → Einfache Buchung*: Datum, Text, Belegnummer und Beleg (Foto oder PDF) und beliebig viele Zeilen – z. B. ein
+*Finanzen → Buchungen → Buchung erfassen → Einfache Buchung*: Datum, Text, Belegnummer und Beleg (Foto oder PDF) und beliebig viele Zeilen – z. B. ein
 Einkauf für Verpflegung und Material, bar bezahlt:
 
 | Konto | Soll | Haben |
@@ -1375,10 +1375,10 @@ mit Datum 1. Jänner. Im Voraus angelegt (z. B. im November 2028), bucht der Nac
 | Die Veranstaltung wird in eine Periode verschoben, die **begonnen hat** (oder ins Jahr der Zahlung) | sofort umgebucht, mit dem ersten Tag dieser Periode – nie vor der letzten Buchung der Anzahlung |
 | Die Veranstaltung wird nach dem Umbuchen in eine spätere Periode **verschoben** | die Umbuchung wird zurückgenommen, mit Datum heute (*Anzahlung … wieder abgegrenzt*), und sie warten auf die neue Periode |
 | Die Veranstaltung wird in eine spätere Periode **verschoben**, nachdem Erträge oder Aufwände mit ihr **direkt ins Ergebnis** gebucht wurden (die Veranstaltung lag damals in der Periode der Buchung) | sie werden in ihrer Periode abgegrenzt – mit Datum heute oder, wenn heute später ist, dem letzten Tag der Periode, nie vor der letzten von ihnen – (Art *Abgegrenzt: Veranstaltung verschoben*) und warten wie eine Anzahlung auf die neue Periode; zurück in diese Periode verschoben, werden sie zurückgebucht. Nur offene Perioden: Eine abgeschlossene Periode behält ihr Ergebnis |
-| Die Veranstaltung wird **abgesagt** | seit 0.42 fragt der Dialog beim Absagen *Anzahlungen sofort ins Ergebnis buchen?* mit einem Häkchen je Anzahlung und hält die anderen an ([Kalender → Anzahlungen einer abgesagten Veranstaltung](calendar.md#anzahlungen-einer-abgesagten-veranstaltung)); angehalten bucht Kasmin sie nicht mehr um, *Findet doch statt* hebt das auf. Auch von Hand: *Buchhaltung → Buchungen → Anzahlungen → Anhalten*. Eine Rückzahlung, **mit der Veranstaltung** gebucht, solange sie noch in einer späteren Periode liegt, nimmt die Anzahlung von selbst zurück (die Gutschrift kommt auch auf *Geleistete Anzahlungen*). Was verloren ist: **Jetzt ins Ergebnis buchen** (Datum und Grund) – auf das eigentliche Konto und die Kostenstelle, endgültig |
+| Die Veranstaltung wird **abgesagt** | seit 0.42 fragt der Dialog beim Absagen *Anzahlungen sofort ins Ergebnis buchen?* mit einem Häkchen je Anzahlung und hält die anderen an ([Kalender → Anzahlungen einer abgesagten Veranstaltung](calendar.md#anzahlungen-einer-abgesagten-veranstaltung)); angehalten bucht Kasmin sie nicht mehr um, *Findet doch statt* hebt das auf. Auch von Hand: *Finanzen → Buchungen → Anzahlungen → Anhalten*. Eine Rückzahlung, **mit der Veranstaltung** gebucht, solange sie noch in einer späteren Periode liegt, nimmt die Anzahlung von selbst zurück (die Gutschrift kommt auch auf *Geleistete Anzahlungen*). Was verloren ist: **Jetzt ins Ergebnis buchen** (Datum und Grund) – auf das eigentliche Konto und die Kostenstelle, endgültig |
 | Eine Buchung für eine Veranstaltung, deren Periode schon begonnen hat (ein alter Beleg, spät gebucht) | in ihrem eigenen Jahr abgegrenzt und sofort ins Jahr der Veranstaltung umgebucht |
 
-*Buchhaltung → Buchungen → Anzahlungen* zeigt jede Veranstaltung mit Abgrenzungen: die Beträge auf beiden Konten, den Tag der Umbuchung und das
+*Finanzen → Buchungen → Anzahlungen* zeigt jede Veranstaltung mit Abgrenzungen: die Beträge auf beiden Konten, den Tag der Umbuchung und das
 Anhalten. Die **Abschlussvorschau** zeigt *In diese Periode umgebuchte Anzahlungen* (gebucht oder *beim Abschluss*) und *In spätere
 Perioden abgegrenzte Anzahlungen* und warnt, wenn eine Veranstaltung der Periode angehalten ist.
 
@@ -1452,13 +1452,13 @@ umgelegt und in den Fonds übertragen. Während ein Abschluss läuft, warten Buc
 
 <a id="money-accounts"></a>
 
-Die Seite *Buchhaltung → Bank- und Kassakonten* gibt es seit Paket 19 nicht mehr (ihre alte Adresse führt zur Seite des Bankimports):
+Die Seite *Finanzen → Bank- und Kassakonten* gibt es seit Paket 19 nicht mehr (ihre alte Adresse führt zur Seite des Bankimports):
 
 | Früher auf *Bank- und Kassakonten* | Jetzt |
 |---|---|
-| der Stand jedes Bank- und Kassakontos | *Buchhaltung → Übersicht* ([Kontenplan](#chart-of-accounts)), Bilanz, Gruppe *Flüssige Mittel* der Aktiva |
+| der Stand jedes Bank- und Kassakontos | *Finanzen → Übersicht* ([Kontenplan](#chart-of-accounts)), Bilanz, Gruppe *Flüssige Mittel* der Aktiva |
 | das Kontoblatt eines Kontos | ein Klick auf das Konto in der Übersicht oder auf ein Konto in der Liste der Buchungen |
-| der Stand laut Kontoauszug zum Vergleich, die einem Konto zugeordneten Fonds, die ungeklärten Zahlungen | *Buchhaltung → Bank → Zahlungseingänge*, die Seite des **Bankimports**: der Kasten *Bank- und Kassakonten* über der Liste |
+| der Stand laut Kontoauszug zum Vergleich, die einem Konto zugeordneten Fonds, die ungeklärten Zahlungen | *Finanzen → Zahlungen → Eingänge*, die Seite des **Bankimports**: der Kasten *Bank- und Kassakonten* über der Liste |
 
 Auf der Seite der Zahlungen zeigt der Kasten *Bank- und Kassakonten* je Bank- und Kassakonto den Stand von heute; tippen Sie den
 **Stand laut Kontoauszug** ein (so, wie man Beträge tippt: `5700`, `5.700,00` oder `5,700.00`), und er sagt, ob er übereinstimmt oder wie
@@ -1466,7 +1466,7 @@ groß die Differenz ist. Mit Fonds listet er die Fonds, die
 dem Konto zugeordnet sind. *Kontoblatt* öffnet alle Zeilen des Kontos mit dem laufenden Stand.
 
 Der Bankimport ordnet die Zeilen des Auszugs den Buchungen zu: Eingänge den Rechnungen, Ausgänge den schon gebuchten Auszahlungen
-(*Buchhaltung → Bank → Zahlungsausgänge*) – siehe [Bankabgleich](bank-reconciliation.md).
+(*Finanzen → Zahlungen → Ausgänge*) – siehe [Bankabgleich](bank-reconciliation.md).
 
 Der Stand eines Bankkontos stimmt auch dann mit dem Auszug überein, wenn Zahlungen noch nicht zugeordnet sind: Jede importierte
 Zahlung wird am Tag der Zahlung gebucht, die noch nicht zugeordneten gegen das Systemkonto **Ungeklärte Zahlungen** (siehe
@@ -1477,7 +1477,7 @@ noch ungeklärt ist und wie viele Zahlungen warten. Auf *Ungeklärte Zahlungen* 
 
 <a id="reports"></a>
 
-*Buchhaltung → Berichte*:
+*Finanzen → Berichte*:
 
 | Bericht | Zeigt | Für |
 |---|---|---|
@@ -1812,7 +1812,7 @@ Organisation braucht (siehe Tabelle oben).
 
 ## Berichtspaket für die Rechnungsprüfung
 
-*Buchhaltung → Berichte → Berichtspaket (PDF)*, Periode wählen: ein PDF für die Rechnungsprüfer:innen mit
+*Finanzen → Berichte → Berichtspaket (PDF)*, Periode wählen: ein PDF für die Rechnungsprüfer:innen mit
 
 1. einem **Deckblatt**: Organisation, Periode mit Daten und Stand (abgeschlossen am … von …, oder *offen – vorläufig*), Grund der letzten
    Wiedereröffnung, wann und von wem das Paket erstellt wurde, Kennzahlen (Einnahmen, Ausgaben und Überschuss nach Zahlung, Ergebnis der
@@ -1829,14 +1829,14 @@ Jede Seite trägt den Titel, das Datum des Pakets und *Seite n / m*. Das Paket e
 als vertraulich gekennzeichnet. Das Erstellen wird im Protokoll vermerkt (*accounting.report_pack_created*), auch über REST
 (`GET /accounting/report-pack`, als JSON oder PDF) und MCP (`get_report_pack`, der Inhalt als Tabellen). Am besten erstellen Sie es nach
 dem Abschluss der Periode – davor sagt das Deckblatt, dass alle Zahlen vorläufig sind. Belegdateien sind nicht Teil des Pakets: Die
-Rechnungsprüfer:innen öffnen sie unter *Buchhaltung → Buchungen* (*Beleg*), jede Ansicht wird protokolliert.
+Rechnungsprüfer:innen öffnen sie unter *Finanzen → Buchungen* (*Beleg*), jede Ansicht wird protokolliert.
 
 Wer prüft, bekommt die Rolle **Rechnungsprüfung** – sie liest die ganze Buchhaltung und ändert nichts; siehe
 [Rollen und Rechte](roles.md#rechnungsprüfung).
 
 ## Export für die Steuerberatung
 
-*Buchhaltung → Berichte → Export für die Steuerberatung*: alle Buchungen einer Periode als CSV-Datei (Strichpunkte), in einem von zwei
+*Finanzen → Berichte → Export für die Steuerberatung*: alle Buchungen einer Periode als CSV-Datei (Strichpunkte), in einem von zwei
 Aufbauten. Jeder Export wird im Protokoll vermerkt (*accounting.journal_exported*, mit dem Aufbau und ob Namen dabei waren); auch über
 REST (`GET /accounting/journal-export`) und MCP (`export_journal`).
 
@@ -1913,7 +1913,7 @@ Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);B
   bzw. des Mandanten braucht. Beide Programme importieren eine CSV-Datei mit einer **Feldzuordnung**, die die Steuerberatung einmal mit der
   Tabelle oben einrichtet.
 - Der Import braucht die **Kontonummern aus dem Kontenplan Ihrer Steuerberatung**. Geben Sie Ihren Konten diese Nummern (schalten Sie *Kontonummern
-  verwenden* in den Buchhaltungseinstellungen ein, dann *Buchhaltung → Kontenplan → ✎ → Nummer*); ein Konto ohne Nummer erscheint mit seinem Namen, und der Import lehnt die Zeile ab. Das
+  verwenden* in den Buchhaltungseinstellungen ein, dann *Finanzen → Kontenplan → ✎ → Nummer*); ein Konto ohne Nummer erscheint mit seinem Namen, und der Import lehnt die Zeile ab. Das
   Exportfenster sagt, wie viele Konten der Periode keine Nummer haben – und, solange *Kontonummern verwenden* aus ist, dass es dafür
   einzuschalten ist (die Nummern selbst gehen auch dann in den Export, sie werden nur nicht angezeigt).
 - **Keine Umsatzsteuer:** Der Steuercode bleibt leer. Ist die Organisation umsatzsteuerpflichtig, ergänzt ihn die Steuerberatung.
@@ -1939,7 +1939,7 @@ vermerkt es.
 
 <a id="accounting-settings"></a>
 
-*Buchhaltung → Einstellungen → Buchhaltung* enthält die Einstellungen, die zur Buchhaltung gehören, für die
+*Finanzen → Einstellungen → Buchhaltung* enthält die Einstellungen, die zur Buchhaltung gehören, für die
 Rollen, die *Finanzen* bearbeiten dürfen (*Administration*, *Vorstand*, *Finanzen*). Seit N5 sind auch die Schalter
 *Kostenstellen verwenden*, *Fonds verwenden* und *Budgets verwenden* hier, direkt unter *Buchhaltung verwenden* (nur
 solange sie an ist; Fonds brauchen Kostenstellen); die globalen Einstellungen verweisen nur noch hierher. Bankkonto,

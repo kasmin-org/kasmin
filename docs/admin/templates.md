@@ -6,9 +6,9 @@ text, invoice items, payment codes …) that you add, remove and move. A **live 
 After the update nothing changes by itself: the invoice and the letter Kasmin printed so far are the two **standard
 templates**, and they print exactly as before.
 
-Who can use it: *Accounting → Settings → Templates*. Who may change the invoices (*Finance: edit*, e.g. *Treasurer*) or the
+Who can use it: *Finance → Settings → Templates*. Who may change the invoices (*Finance: edit*, e.g. *Treasurer*) or the
 settings (*Administrator*) creates, edits, duplicates and deletes templates; who may only view the finance (*Auditor*) looks
-at them and their sample PDFs. Which template prints what is set in *Accounting → Settings → Invoices* (section 8).
+at them and their sample PDFs. Which template prints what is set in *Finance → Settings → Invoices* (section 8).
 
 ## 1. How it works
 
@@ -257,7 +257,7 @@ with the pre-printed slips.
 
 ## 8. Which template prints what
 
-*Accounting → Settings → Invoices*, section **Templates of invoices and letters**:
+*Finance → Settings → Invoices*, section **Templates of invoices and letters**:
 
 | Purpose | Used for | Empty |
 |---|---|---|

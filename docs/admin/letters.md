@@ -6,7 +6,7 @@ leave them out: a person marked **by post** gets everything Kasmin would mail to
 the reminders, the invitations, the mailings and the mails of automations. The letters wait on one page, *Communication
 → To print*, and are printed together as **one PDF for window envelopes**. **Address labels** for a selection of people,
 a group or the letters complete it (since 0.37). Since 0.46 a PDF of **more than 40 letters** is made **in the background**
-and offered as one file (section 2a). Since package 20 the **look of the letters** is a template (*Accounting → Settings →
+and offered as one file (section 2a). Since package 20 the **look of the letters** is a template (*Finance → Settings →
 Templates*): address on the left or on the right, letterhead, fold marks, fonts and margins – see
 [Templates of invoices and letters](templates.md); the standard template prints the letters exactly as before.
 

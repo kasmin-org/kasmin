@@ -3,14 +3,14 @@
 ## Navigation
 
 The admin interface has five **areas**, shown at the top next to the logo: **People**, **Events**, **Communication**,
-**Accounting** and **Administration**. The navigation on the left shows only the pages of the open area:
+**Finance** and **Administration**. The navigation on the left shows only the pages of the open area:
 
 | Area | Pages |
 |---|---|
-| People | People, Groups, Membership types, Custom fields; *Maintenance:* Duplicates, Import people, Imports |
+| People | People, Groups, Membership types, Custom fields; *Maintenance:* Duplicate entries, Import people, Imports |
 | Events | Events, Event series, New season, Lists, Calendar and website, Statistics; *Forms:* Forms, Public forms, Submissions; *Automations:* Automations, Runs and approvals; *Templates:* Event templates |
-| Communication | Mailings, Mail templates, Mail log, To print, Bad addresses, Consents and opt-outs, Newsletter |
-| Accounting | Invoices, Payments, Outgoing payments, Refunds, Invoice archive, Bookings, Expense claims, Advances, Supplier invoices, Address book, Fixed assets, Deposits, Reports; *Settings:* Chart of accounts (with the opening balance sheet), Cost centres, Funds, Periods, Invoice settings, Accounting settings. With *Use accounting* off only Invoices, Payments, Refunds, Invoice archive, Address book and the two settings pages (see [Accounting](accounting.md#use-accounting-or-only-invoicing)) |
+| Communication | Mailings, Mail templates, Mail log, To print, Undeliverable addresses, Consents and opt-outs, Newsletter |
+| Finance | Overview, Chart of accounts, Budget, Bookings, Invoices, Payments (tabs *Incoming*, *Outgoing*), Expense claims & advances, Reports, Periods, Settings ([the menu of the area Finance](accounting.md#menu)). With *Use accounting* off only Invoices, Payments and Settings (see [Accounting](accounting.md#use-accounting-or-only-invoicing)) |
 | Administration | Global settings, Organisation, Roles, E-mail sending, Deletion and retention, Audit log, API tokens, Webhooks; *System:* System status, Backups, Update |
 
 The **logo** at the top left opens the start page (the dashboard); there is no entry for it among the areas, so that
@@ -23,15 +23,15 @@ the left of the dashboard.
 The bar at the top adapts to the width of the window, so it never scrolls sideways:
 
 ```
-from 1440 px    [logo]  People  Events  Communication  Accounting  Administration   [Search …    ]  bell  user
-1024–1439 px    [logo]  People  Events  Communication  Accounting  Administration              (Q)  bell  user
+from 1440 px    [logo]  People  Events  Communication  Finance  Administration   [Search …    ]  bell  user
+1024–1439 px    [logo]  People  Events  Communication  Finance  Administration              (Q)  bell  user
 below 1024 px   (menu)  [Search …]  bell  user        – the areas are in the menu
 ```
 
 Between 1024 and 1279 px the areas show their names without icons. `(Q)` is the search button: a click, `Ctrl+K`
 (Mac: `⌘K`) or the Tab key opens the search field over the bar; it closes again when you click elsewhere. The
 navigation on the left is compact, so that an area with a usual number of pages fits on a laptop screen
-(1366 × 768) without a scroll bar; only a long area such as *Accounting* scrolls on small screens.
+(1366 × 768) without a scroll bar; only a long area such as *Finance* scrolls on small screens.
 
 ## Dashboard
 
@@ -40,9 +40,11 @@ The start page of the admin interface shows:
 - **One block per event series** with its next event (or the latest, if none is coming): days until the start,
   registrations, waitlist, places still open before the waitlist starts, free reserve places, places per role, the
   last three registrations and – for finance roles – invoices paid / open / overdue with sums.
-- **To do**: approvals waiting, registration requests to confirm, registrations of the last 7 days, deletion
-  requests, undeliverable mails, payments to assign. Every line links to the list.
-- **Finance** (finance roles): open and overdue invoices, payments to assign, last bank import.
+- **To do**: approvals waiting, registration requests to confirm, registrations of the last 7 days, *Submissions to
+  review*, *Possible duplicate entries*, *Undeliverable addresses*, deletion requests, *Mail log: undeliverable (30 days)*
+  and *Assign payments*. Every line links to the list and is named like its menu entry; *Mail log: undeliverable (30 days)*
+  opens the mail log with the filter *Undeliverable (30 days)* already set.
+- **Finance** (finance roles): open and overdue invoices, assign payments, last bank import.
 - **Safety sheets** of the next events: confirmed / missing – counts only, no content.
 - **Next automation runs** in the coming 14 days and failed runs.
 

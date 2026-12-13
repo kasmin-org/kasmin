@@ -9,7 +9,7 @@ return [
     'last_import' => 'Last bank import',
     'todo' => [
         'approvals' => 'Approvals waiting', 'requests' => 'Registration requests to confirm', 'new_registrations' => 'Registrations in the last 7 days',
-        'submissions' => 'Applications and forms to review', 'duplicates' => 'Possible duplicates', 'bad_addresses' => 'Addresses that do not work', 'deletion_requests' => 'Deletion requests', 'bounced' => 'Undeliverable mails (30 days)', 'unmatched_payments' => 'Payments to assign',
+        'submissions' => 'Submissions to review', 'duplicates' => 'Possible duplicate entries', 'bad_addresses' => 'Undeliverable addresses', 'deletion_requests' => 'Deletion requests', 'bounced' => 'Mail log: undeliverable (30 days)', 'unmatched_payments' => 'Assign payments',
     ],
     'changed' => 'changed since the last event',
 ];

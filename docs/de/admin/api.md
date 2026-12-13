@@ -7,7 +7,7 @@ ihre Anmeldung gesperrt ist: Die Sperre widerruft alle ihre Tokens, siehe [Anmel
 
 ## API-Tokens
 
-*Administration → API-Tokens* (Administratorinnen und Administratoren): **Token erstellen**, dann einen Namen, die Scopes und ein Ablaufdatum wählen. Das Token
+*Administration → API-Tokens* (Administratorinnen und Administratoren): **Token anlegen**, dann einen Namen, die Scopes und ein Ablaufdatum wählen. Das Token
 (`kas_…`) wird **einmal** angezeigt – kopieren Sie es in das andere System. Widerrufen Sie Tokens, die Sie nicht mehr brauchen; die Liste zeigt, wann
 jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API steht im Audit-Protokoll, mit dem Token als Akteur.
 
@@ -727,7 +727,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   Jeder Export wird protokolliert (`accounting.journal_exported`).
 - **Buchhaltung verwenden:** `use_accounting` in `GET|PATCH /settings` (`settings:write`, MCP `update_settings`; eine Anfrage,
   die nur `use_accounting` ändert, geht seit 0.40 auch mit `finance:write`, wie Kassier:innen den Schalter auf der Seite
-  *Buchhaltung → Einstellungen* umlegen): `false` = nur
+  *Finanzen → Einstellungen* umlegen): `false` = nur
   Rechnungen (siehe [Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)); ausschalten nur,
   solange nichts gebucht ist und keine Auslage oder Eingangsrechnung offen ist, sonst `422` mit dem Grund. Solange sie aus ist,
   antworten alle Endpunkte unter `/accounting/` und die der Auslagen, Vorschüsse, Pauschalen und `POST /payments/{id}/book-elsewhere`
@@ -1104,8 +1104,8 @@ und speichert nichts von der Anfrage:
 
 | Einstellung | Wo in der Verwaltung | Warum nur dort | Über die API lesbar |
 |---|---|---|---|
-| `retention_receipt_years` | Buchhaltung → Einstellungen → Aufbewahrung | löscht Belegdateien (0.40, Q42) | ja |
-| `retention_iban_days` | Buchhaltung → Einstellungen → Aufbewahrung | löscht IBAN-Kopien (0.40, Q42) | ja |
+| `retention_receipt_years` | Finanzen → Einstellungen → Aufbewahrung | löscht Belegdateien (0.40, Q42) | ja |
+| `retention_iban_days` | Finanzen → Einstellungen → Aufbewahrung | löscht IBAN-Kopien (0.40, Q42) | ja |
 | `retention_safety_years`, `retention_invoice_years` | Organisation (auch Datenschutz) | löschen Gesundheits- und Sicherheitsdaten, Rechnungen anonymisierter Personen | nein |
 | `retention_audit_years`, `audit_ip_days` | Organisation | löschen das Audit-Protokoll, seine IP-Adressen | nein |
 | `retention_mail_years` | Organisation | löscht das Mailprotokoll | nein |

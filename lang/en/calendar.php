@@ -60,9 +60,9 @@ return [
         'cancel_sent' => '{0} No e-mail is queued.|{1} 1 e-mail is queued.|[2,*] :count e-mails are queued.',
         'cancel_letters_queued' => '{1} 1 letter is waiting under To print.|[2,*] :count letters are waiting under To print.',
         'cancelled_done' => 'The event is cancelled.',
-        'deposits' => 'Book deposits into the result now?', 'deposits_hint' => 'Deposits deferred for this event. Ticked ones are booked into the result now, on their account and cost centre (e.g. a deposit that is lost). The others stay deferred and held – e.g. until they are paid back; book them later on Accounting → Deposits.',
+        'deposits' => 'Book deposits into the result now?', 'deposits_hint' => 'Deposits deferred for this event. Ticked ones are booked into the result now, on their account and cost centre (e.g. a deposit that is lost). The others stay deferred and held – e.g. until they are paid back; book them later on Finance → Deposits.',
         'deposits_reason' => 'Event cancelled: :event',
-        'deposits_no_right' => 'Deposits are deferred for this event (:list). Kasmin holds them; somebody with Finance: edit books what is lost into the result on Accounting → Deposits.',
+        'deposits_no_right' => 'Deposits are deferred for this event (:list). Kasmin holds them; somebody with Finance: edit books what is lost into the result on Finance → Deposits.',
         'deposits_held' => 'Its deposits are held: Kasmin no longer moves them into the result of its period.', 'reinstate_hint' => 'The event takes place again with the status chosen here: its deposits are no longer held and the reminders of its open invoices go on. Registrations and invoices cancelled with the event stay cancelled, and nobody gets a mail – tell the people yourself, e.g. with a mailing. Recorded in the audit log.', 'reinstate' => 'Take place after all', 'reinstated' => 'The event takes place again (status: :status).',
         'skipped' => ['closed' => 'cancelled or over', 'rights' => 'you may not edit it', 'registrations' => 'registrations or invoices', 'booked' => 'invoices or bookings name it', 'flat_rates' => 'flat rates are assigned'],
         'text' => [

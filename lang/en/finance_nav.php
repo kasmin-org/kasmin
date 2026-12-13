@@ -4,13 +4,13 @@
 return [
     'sections' => [
         'overview' => 'Overview', 'chart' => 'Chart of accounts', 'budget' => 'Budget', 'journal' => 'Bookings', 'invoices' => 'Invoices',
-        'bank' => 'Bank', 'expenses' => 'Expense claims & advances', 'reports' => 'Reports', 'periods' => 'Periods', 'settings' => 'Settings',
+        'bank' => 'Payments', 'expenses' => 'Expense claims & advances', 'reports' => 'Reports', 'periods' => 'Periods', 'settings' => 'Settings',
     ],
     'tabs' => [
         'overview' => 'Overview', 'opening' => 'Opening balance sheet', 'chart' => 'Chart of accounts', 'budget' => 'Budget',
         'journal' => 'Bookings', 'supplier_invoices' => 'Supplier invoices', 'assets' => 'Fixed assets', 'deposits' => 'Deposits',
         'invoices' => 'Invoices', 'refunds' => 'Refunds', 'archive' => 'Archive', 'organisations' => 'Suppliers & organisations',
-        'incoming' => 'Incoming payments', 'outgoing' => 'Outgoing payments',
+        'incoming' => 'Incoming', 'outgoing' => 'Outgoing',
         'expense_claims' => 'Expense claims', 'advances' => 'Advances', 'reports' => 'Reports', 'periods' => 'Periods',
         'invoice_settings' => 'Invoices', 'document_templates' => 'Templates', 'accounting_settings' => 'Accounting', 'cost_centers' => 'Cost centres', 'funds' => 'Funds',
     ],

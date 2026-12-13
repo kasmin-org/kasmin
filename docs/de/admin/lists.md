@@ -50,7 +50,7 @@ Beispiel:
 
 Hat die neu gewählte Veranstaltung die gewählte Rolle nicht, gilt wieder *Alle Rollen*. Dieselbe durchsuchbare Auswahl gibt es
 unter *Statistik* (Veranstaltung, Rolle), *Neue Saison* (die Veranstaltung, die kopiert wird), in der Vorschau einer
-Mailvorlage (Veranstaltung) und unter *Buchhaltung → Berichte* (Periode, Kostenstelle, Konto); und jede Auswahl der Verwaltung,
+Mailvorlage (Veranstaltung) und unter *Finanzen → Berichte* (Periode, Kostenstelle, Konto); und jede Auswahl der Verwaltung,
 deren Einträge mit den Jahren mehr werden – Veranstaltungen, Gruppen, Veranstaltungsreihen, Veranstaltungsvorlagen,
 Mailvorlagen, Formulare, öffentliche Formulare, Mitgliedschaftsarten, Konten, Kostenstellen, Fonds, Perioden, Vorschüsse –,
 lässt sich durch Tippen durchsuchen (ein Test prüft diese Regel auch für neue Auswahlfelder).

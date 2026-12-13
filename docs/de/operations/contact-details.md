@@ -128,7 +128,7 @@ vergleichen ohnehin ohne Groß/Klein (Kollation `utf8mb4_unicode_ci`).
 | Organisationen, Absender und Antwortadresse, Kontaktadresse einer Veranstaltung, Notfallkontakte, offene Adressänderung | Trait `NormalisesEmails` des Modells |
 | Adresse der Organisation, Adresse des Testmodus der Mails | `Settings::set()` (`Settings::EMAILS`) |
 | Antworten eines Formularfelds vom Typ *E-Mail*, Adressen in einer Kontaktliste eines Formulars | `Forms::save()` |
-| Suchen (Anmeldung, Registrierung, „hat schon eine andere Person“, Links und Codes, Dubletten, Import) | dieselbe Funktion auf das Eingegebene |
+| Suchen (Anmeldung, Registrierung, „hat schon eine andere Person“, Links und Codes, doppelte Einträge, Import) | dieselbe Funktion auf das Eingegebene |
 
 Vereinheitlicht wird nur ein neuer oder geänderter Wert. Ein Wert, den niemand anfasst, bleibt, wie er ist – wichtig für die
 Adressen, die das Update unverändert gelassen hat (unten): Eine Bestätigung oder ein Bounce ändert sie nicht.

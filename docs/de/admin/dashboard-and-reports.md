@@ -3,14 +3,14 @@
 ## Navigation
 
 Die Verwaltung hat fünf **Bereiche**, oben neben dem Logo: **Personen**, **Veranstaltungen**, **Kommunikation**,
-**Buchhaltung** und **Administration**. Die Navigation links zeigt nur die Seiten des geöffneten Bereichs:
+**Finanzen** und **Administration**. Die Navigation links zeigt nur die Seiten des geöffneten Bereichs:
 
 | Bereich | Seiten |
 |---|---|
 | Personen | Personen, Gruppen, Mitgliedsarten, Stammdatenfelder; *Pflege:* Doppelte Einträge, Personen importieren, Importe |
 | Veranstaltungen | Veranstaltungen, Veranstaltungsreihen, Neue Saison, Listen, Kalender und Website, Statistik; *Formulare:* Formulare, Öffentliche Formulare, Einsendungen; *Automatisierungen:* Automatisierungen, Läufe und Freigaben; *Vorlagen:* Veranstaltungsvorlagen |
 | Kommunikation | Aussendungen, Mailvorlagen, Mailprotokoll, Zu drucken, Unzustellbare Adressen, Einwilligungen und Abmeldungen, Newsletter |
-| Buchhaltung | Rechnungen, Zahlungen, Zahlungsausgänge, Rückzahlungen, Rechnungsarchiv, Buchungen, Auslagen, Vorschüsse, Eingangsrechnungen, Adressbuch, Anlagen, Anzahlungen, Berichte; *Einstellungen:* Kontenplan (mit der Eröffnungsbilanz), Kostenstellen, Fonds, Buchungsperioden, Rechnungseinstellungen, Buchhaltungseinstellungen. Mit *Buchhaltung verwenden* aus nur Rechnungen, Zahlungen, Rückzahlungen, Rechnungsarchiv, Adressbuch und die beiden Einstellungsseiten (siehe [Buchhaltung](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) |
+| Finanzen | Übersicht, Kontenplan, Budget, Buchungen, Rechnungen, Zahlungen (Reiter *Eingänge*, *Ausgänge*), Auslagen & Vorschüsse, Berichte, Perioden, Einstellungen ([das Menü der Finanzen](accounting.md#menu)). Mit *Buchhaltung verwenden* aus nur Rechnungen, Zahlungen und Einstellungen (siehe [Buchhaltung](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) |
 | Administration | Globale Einstellungen, Organisation, Rollen, E-Mail-Versand, Löschung und Aufbewahrung, Audit-Protokoll, API-Tokens, Webhooks; *System:* Systemstatus, Datensicherungen, Aktualisierung |
 
 Das **Logo** oben links öffnet die Startseite (das Dashboard); unter den Bereichen hat es keinen eigenen Eintrag, damit die Leiste auf
@@ -22,15 +22,15 @@ stehen die Bereiche oben im Menü, mit **Dashboard** als erstem Eintrag; am Comp
 Die Leiste oben passt sich der Breite des Fensters an und lässt sich nie seitlich scrollen:
 
 ```
-ab 1440 px        [Logo]  Personen  Veranstaltungen  Kommunikation  Buchhaltung  Administration   [Suchen …   ]  Glocke  Person
-1024–1439 px      [Logo]  Personen  Veranstaltungen  Kommunikation  Buchhaltung  Administration             (Q)  Glocke  Person
+ab 1440 px        [Logo]  Personen  Veranstaltungen  Kommunikation  Finanzen  Administration   [Suchen …   ]  Glocke  Person
+1024–1439 px      [Logo]  Personen  Veranstaltungen  Kommunikation  Finanzen  Administration             (Q)  Glocke  Person
 unter 1024 px     (Menü)  [Suchen …]  Glocke  Person        – die Bereiche stehen im Menü
 ```
 
 Zwischen 1024 und 1279 px zeigen die Bereiche ihre Namen ohne Symbole. `(Q)` ist die Such-Schaltfläche: ein Klick, `Strg+K`
 (Mac: `⌘K`) oder die Tabulatortaste öffnet das Suchfeld über der Leiste; ein Klick daneben schließt es wieder. Die Navigation links ist
 kompakt, damit ein Bereich mit üblich vielen Seiten auf einen Laptop-Bildschirm (1366 × 768) ohne Bildlaufleiste passt; nur ein langer
-Bereich wie *Buchhaltung* scrollt auf kleinen Bildschirmen.
+Bereich wie *Finanzen* scrollt auf kleinen Bildschirmen.
 
 ## Dashboard
 
@@ -39,9 +39,11 @@ Die Startseite der Verwaltung zeigt:
 - **Einen Block pro Veranstaltungsreihe** mit ihrer nächsten Veranstaltung (oder der letzten, wenn keine bevorsteht): Tage bis zum Beginn,
   Anmeldungen, Warteliste, freie Plätze vor der Warteliste, freie Reserveplätze, Plätze pro Rolle, die
   letzten drei Anmeldungen und – für Finanzrollen – Rechnungen bezahlt / offen / überfällig mit Summen.
-- **Zu erledigen**: wartende Freigaben, Anmeldeanfragen zu bestätigen, Anmeldungen der letzten 7 Tage, Löschanfragen,
-  unzustellbare E-Mails, Zahlungen zuzuordnen. Jede Zeile führt zur Liste.
-- **Finanzen** (Finanzrollen): offene und überfällige Rechnungen, Zahlungen zuzuordnen, letzter Bankimport.
+- **Zu erledigen**: wartende Freigaben, Anmeldeanfragen zu bestätigen, Anmeldungen der letzten 7 Tage, *Einsendungen zu prüfen*,
+  *Mögliche doppelte Einträge*, *Unzustellbare Adressen*, Löschanfragen, *Mailprotokoll: unzustellbar (30 Tage)* und *Zahlungen
+  zuordnen*. Jede Zeile führt zur Liste und heißt wie ihr Menüpunkt; *Mailprotokoll: unzustellbar (30 Tage)* öffnet das
+  Mailprotokoll schon mit dem Filter *Unzustellbar (30 Tage)*.
+- **Finanzen** (Finanzrollen): offene und überfällige Rechnungen, Zahlungen zuordnen, letzter Bankimport.
 - **Sicherheitsblätter** der nächsten Veranstaltungen: bestätigt / fehlen – nur Zahlen, kein Inhalt.
 - **Nächste Automatisierungen** in den kommenden 14 Tagen und fehlgeschlagene Läufe.
 
@@ -51,10 +53,10 @@ Die Startseite der Verwaltung zeigt:
 Rechnungen (nach Nummer, Zahlungsreferenz oder zahlungspflichtiger Person). Auf Bildschirmen schmaler als 1440 px ist das Feld eine
 Lupen-Schaltfläche neben der Glocke (siehe [Navigation](#navigation)).
 
-## Als Erziehungsberechtigte ansehen
+## Als Erziehungsberechtigte anzeigen
 
 Auf der Seite einer Person können Administratorinnen und Administratoren (nur diese Rolle, weil Sicherheitsblätter sichtbar sind) **Als
-Erziehungsberechtigte ansehen** verwenden. Das öffnet das Portal genau so, wie diese Person es sieht – nur zum Lesen; in der Vorschau
+Erziehungsberechtigte anzeigen** verwenden. Das öffnet das Portal genau so, wie diese Person es sieht – nur zum Lesen; in der Vorschau
 kann nichts geändert werden. Ein Balken zeigt die Vorschau an und beendet sie. Beginn und Ende stehen im Audit-Protokoll.
 
 ## Statistik

@@ -57,7 +57,7 @@ Ab einem Alter, das Ihre Organisation festlegt (oft **14**), können Sie Ihrem K
 
 1. Öffnen Sie auf der Seite des Kindes **Eigener Zugang für das Kind**.
 2. Geben Sie **die eigene E-Mail-Adresse des Kindes** ein (nicht Ihre: Eine Adresse gehört nur zu einer Person).
-3. Tippen Sie auf **Zugang erstellen**. Das Kind bekommt sofort eine Anmeldemail.
+3. Tippen Sie auf **Zugang anlegen**. Das Kind bekommt sofort eine Anmeldemail.
 
 Was das Kind mit eigenem Zugang tun kann:
 

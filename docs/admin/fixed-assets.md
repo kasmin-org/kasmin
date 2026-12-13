@@ -6,7 +6,7 @@ and the following ones too cheap. Kasmin therefore keeps them in an **asset regi
 years of use – the **depreciation**. A tent for 1,200.00 that lasts five years costs each year 240.00, and the balance
 sheet shows what the tent is still worth.
 
-Who can use it: *Accounting → Bookings → Fixed assets* for the roles with the right *Finance*; *Auditors* see everything but change
+Who can use it: *Finance → Bookings → Fixed assets* for the roles with the right *Finance*; *Auditors* see everything but change
 nothing. The accounting must have started (a first period).
 
 ## 1. What is a fixed asset?
@@ -21,7 +21,7 @@ Confirm the limits that apply to you with your tax adviser.
 
 ## 2. Registering an asset
 
-*Accounting → Bookings → Fixed assets → Register asset*:
+*Finance → Bookings → Fixed assets → Register asset*:
 
 | Field | Meaning |
 |---|---|
@@ -108,7 +108,7 @@ results of the cost centres in the preview already contain it:
 
 ```
 Close the period
-  0. deposits of events of the period      moved into it first (see Accounting → Bookings → Deposits)
+  0. deposits of events of the period      moved into it first (see Finance → Bookings → Deposits)
   1. depreciation of the fixed assets      booked on the cost centre of each asset
   2. allocation of the allocated cost centres  depreciation of the administration is allocated too
   3. results into the funds                    income and expenses back to 0
@@ -176,7 +176,7 @@ months before (450.00) and a book value at the start of 2,550.00.
 
 ## 7. The report: asset schedule
 
-*Accounting → Reports → Fixed assets* for a period lists every asset with **book value at the start**, **additions**
+*Finance → Reports → Fixed assets* for a period lists every asset with **book value at the start**, **additions**
 (bought in the period), **depreciation**, **disposals** (book value that left) and **book value at the end** – the
 *asset schedule* (*Anlagenspiegel*) an auditor expects. Below the total it shows the **balance of each asset account**
 in the books and, if it differs from the register, the difference. While the period is open the report is

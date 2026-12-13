@@ -12,13 +12,13 @@ An entry of the address book is
 - or **both**: the municipality that rents the club its hall (supplier) and pays for the performance at the festival
   (customer) is one entry with one name, one address and one VAT number.
 
-Who can use it: *Accounting → Invoices → Suppliers & organisations* for the roles with the permission *Finance* (*Administrator*, *Board*,
+Who can use it: *Finance → Invoices → Suppliers & organisations* for the roles with the permission *Finance* (*Administrator*, *Board*,
 *Treasurer*); *Auditors* see it and change nothing. The address book is part of the invoicing: it is there also while
 *Use accounting* is off (only supplier invoices need the accounting).
 
 ## 1. An entry of the address book
 
-*Accounting → Invoices → Suppliers & organisations → New organisation* (or straight from the form of a single invoice or of a supplier invoice,
+*Finance → Invoices → Suppliers & organisations → New organisation* (or straight from the form of a single invoice or of a supplier invoice,
 with the *+* next to the field):
 
 | Field | Meaning |
@@ -54,7 +54,7 @@ is kept apart, and why one entry serves as customer and supplier at once.
 
 ## 2. Invoices and credit notes to an organisation
 
-*Accounting → Invoices → Single invoice*, *Invoice to: an organisation*, then the organisation and the lines – as for a
+*Finance → Invoices → Single invoice*, *Invoice to: an organisation*, then the organisation and the lines – as for a
 person (see [Invoices → Single invoices](invoices.md#single-invoices)), with the income account and the cost centre of
 every line. Then *Issue and send*.
 
@@ -125,7 +125,7 @@ booking, the REST answers of the bookings (`organisation` of a line) and the led
 
 - An invoice from **before the start of the accounting** is part of the opening with the organisation on its line
   (*Receivables (Municipality of Hilltown)* against the general fund), and its later payment is booked from there.
-- A **typed booking** names an organisation instead of a person on *Receivables* and *Credits* (*Accounting → Bookings →
+- A **typed booking** names an organisation instead of a person on *Receivables* and *Credits* (*Finance → Bookings →
   New booking* offers the field there; REST `lines.*.organisation`, MCP `create_booking`) – e.g. for what an organisation
   owed before Kasmin. A line belongs to a person **or** an organisation, never to both.
 - A supplier that is also a customer has two kinds of open items: *Payables to suppliers* (what the organisation owes it)

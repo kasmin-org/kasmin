@@ -17,7 +17,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, recurring dates, the addresses of the calendar feeds, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan, cancelling), series, templates, recurring dates, rounds and documents, register, change participations, offer places, groups and rooms |
 | `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement. Releasing money (approving and paying out expense claims, paying supplier invoices, also by booking an outgoing line as their payment) also needs `approvals:decide` (0.40), as does booking deposits into the result (0.42), handing out an advance, writing off its rest, marking a refund as done and booking money paid too much as an advance (package 08) |
 | `finance:sepa` | SEPA files (pain.001) of payouts of expense claims and of supplier payments, in `sepa_xml` (0.40). Without it the payout is only recorded. Give it only to tokens a person controls |
-| `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses, sender profiles and the letters to print (incl. PDF) / change and restore templates, create, prepare and release mailings, mark letters as printed |
+| `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, undeliverable addresses, sender profiles and the letters to print (incl. PDF) / change and restore templates, create, prepare and release mailings, mark letters as printed |
 | `automations:read` | read automations and runs, dry runs |
 | `automations:write` | change automations: active, mode, trigger, settings, approvers. It can switch an approval off – give it only to tokens a person controls. A token for AI assistants also needs `approvals:decide` for changes to an approval (REST and MCP) |
 | `automations:run` | start runs – **as approval requests** (the approvers decide) |
@@ -695,7 +695,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   interface, with `format` `json` its `headers` and `rows`. The layouts are described in [Accounting](accounting.md#export-for-the-tax-adviser).
   Every export is logged (`accounting.journal_exported`).
 - **Use accounting:** `use_accounting` in `GET|PATCH /settings` (`settings:write`, MCP `update_settings`; a request that only
-  changes `use_accounting` also works with `finance:write`, as treasurers switch it on the page *Accounting → Settings*, since 0.40): `false` = only invoicing
+  changes `use_accounting` also works with `finance:write`, as treasurers switch it on the page *Finance → Settings*, since 0.40): `false` = only invoicing
   (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)); switched off only while nothing is booked and no
   expense claim or supplier invoice is open, else `422` with the reason. While it is off, every endpoint under `/accounting/` and
   those of expense claims, advances, flat rates and `POST /payments/{id}/book-elsewhere` answer **`409`** with the reason (MCP: the
@@ -1058,8 +1058,8 @@ and saves nothing of the request:
 
 | Setting | Where in the admin interface | Why only there | Readable via the API |
 |---|---|---|---|
-| `retention_receipt_years` | Accounting → Settings → Retention | deletes receipt files (0.40, Q42) | yes |
-| `retention_iban_days` | Accounting → Settings → Retention | deletes IBAN copies (0.40, Q42) | yes |
+| `retention_receipt_years` | Finance → Settings → Retention | deletes receipt files (0.40, Q42) | yes |
+| `retention_iban_days` | Finance → Settings → Retention | deletes IBAN copies (0.40, Q42) | yes |
 | `retention_safety_years`, `retention_invoice_years` | Organisation (also Data protection) | delete health and safety data, invoices of anonymised people | no |
 | `retention_audit_years`, `audit_ip_days` | Organisation | delete the audit log, its IP addresses | no |
 | `retention_mail_years` | Organisation | deletes the mail log | no |
@@ -1532,7 +1532,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Mail templates: read, preview, change | yes | yes | yes | – |
 | Mail template versions, restore | yes | yes | yes | – |
 | Mailings: create, prepare, release | yes | yes | yes | – |
-| Sent mails, bad addresses | yes | yes | yes | – |
+| Sent mails, undeliverable addresses | yes | yes | yes | – |
 | Letters for people without e-mail (To print), address labels | yes | yes (letters, PDF, mark as printed, labels as PDF; the PDF in the background with its own call to mark it, 0.46.1) | part (list, mark as printed; the PDF in the background: start, status, continue, download up to 8 MB, mark as printed) | n/a for MCP: the files of `GET /letters/pdf` and `GET /labels` |
 | Mail accounts, sender profiles | yes | part (sender profiles) | part (sender profiles) | n/a for accounts and passwords |
 | Automations: read, change, preview, run, approvals | yes | yes | yes | – |

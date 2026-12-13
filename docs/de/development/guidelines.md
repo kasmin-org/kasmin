@@ -36,6 +36,32 @@ Werkzeug sich widersprechen, gilt die Regel, und das Werkzeug wird angepasst.
 - **Alles auch über die API.** Was die Oberfläche kann, kann auch die REST-API; der MCP-Server (für KI-Assistenten) reicht
   REST-Aufrufe nur durch (siehe 4).
 
+### Begriffe (Glossar)
+
+Ein Begriff je Sache – gleich im Menü, im Seitentitel, auf dem Dashboard, in Hilfetexten, Meldungen und in der Doku (GUI-Review
+12/2026, G19). Eine Zeile des Dashboards heißt wie der Menüpunkt, den ihr Link öffnet. Ein Menüpfad in einem Text nennt den
+Bereich, nicht den Teil (*Finanzen → Einstellungen → Buchhaltung*). Neue Texte verwenden diese Begriffe; die englische Spalte
+ist die Übersetzung.
+
+| | Begriff (Deutsch) | English | Bedeutung und Grenzen |
+|---|---|---|---|
+| B1 | **Finanzen** | Finance | der ganze Bereich: Kopfmenü, Dashboard-Kachel, Recht *Finanzen* einer Rolle |
+| | **Buchhaltung** | Accounting | nur der einschaltbare Teil: Kontenplan, Buchungen, Perioden, Berichte und deren Einstellungen (*Buchhaltung verwenden*) |
+| B2 | **Doppelte Einträge** | Duplicate entries | nie „Dubletten“; Dashboard *Mögliche doppelte Einträge* (Possible duplicate entries) |
+| B3 | **Zahlungen** | Payments | Menü und Seitentitel; Reiter *Eingänge* / *Ausgänge* (Incoming / Outgoing); Dashboard *Zahlungen zuordnen* (Assign payments). „Bank“ nur als Kontoart (Bankkonto) und in *Bankverbindung* |
+| B4 | **Unzustellbare Adressen** | Undeliverable addresses | Liste und Dashboard; die zweite Zeile *Mailprotokoll: unzustellbar (30 Tage)* (Mail log: undeliverable (30 days)) öffnet das Mailprotokoll gefiltert |
+| B5 | **Einsendungen** | Submissions | Dashboard *Einsendungen zu prüfen* (Submissions to review), wie das Menü |
+| B6 | **Anmeldung** | Registration | der Datensatz, auch auf der Warteliste oder abgesagt (Unterseite *Anmeldungen* einer Veranstaltung) |
+| | **Teilnehmende** | Participants | nur bestätigte Personen |
+| B7 | **Anzeigen** | View | überall, auch im Titel (*R1 anzeigen*), nie „ansehen“ |
+| | **… anlegen** | New … / Create … | statt „Erstellen“, auf dem Knopf und im Titel (*Person anlegen*); Dokumente und Dateien werden weiter *erstellt* (*Lagermappe erstellen*) |
+| | **Als Entwurf speichern** | Save as draft | Aussendungen (G35) |
+| | **Suchen** | Search | jedes Suchfeld, oben wie in Tabellen |
+| B8 | **Aussendung**, **Erziehungsberechtigte**, **Lieferant:innen & Organisationen** | Mailing, legal guardians, Suppliers & organisations | bleiben so |
+
+Texte von Filament, die davon abweichen, werden in `lang/vendor/<Paket>/de/` überschrieben (nur die betroffenen Schlüssel);
+`tests/Feature/System/GlossaryTermsTest.php` prüft die Begriffe.
+
 ## 3. Grundlagen und Standards
 
 | Bereich | Standard / Quelle |

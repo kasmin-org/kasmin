@@ -1,6 +1,7 @@
 @php
     $money = fn (int $c) => \App\Models\Invoice::money($c);
     $grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem';
+    // G19: every row is named like the menu entry it opens; the undeliverable mails open the mail log filtered (B4).
     $links = [
         'approvals' => \App\Filament\Resources\AutomationRuns\AutomationRunResource::getUrl('index'),
         'requests' => \App\Filament\Resources\Events\EventResource::getUrl('index'),
@@ -9,7 +10,7 @@
         'duplicates' => \App\Filament\Pages\DuplicatesPage::getUrl(),
         'bad_addresses' => \App\Filament\Resources\BadAddresses\BadAddressResource::getUrl('index'),
         'deletion_requests' => \App\Filament\Pages\PrivacyPage::getUrl(),
-        'bounced' => \App\Filament\Resources\OutgoingMails\OutgoingMailResource::getUrl('index'),
+        'bounced' => \App\Filament\Resources\OutgoingMails\OutgoingMailResource::getUrl('index', ['filters' => ['undeliverable' => ['isActive' => true]]]),
         'unmatched_payments' => \App\Filament\Resources\Payments\PaymentResource::getUrl('index'),
     ];
     // No links to pages the role may not open.

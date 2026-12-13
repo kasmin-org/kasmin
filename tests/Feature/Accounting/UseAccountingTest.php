@@ -118,10 +118,10 @@ class UseAccountingTest extends TestCase
     {
         Account::query()->create(['name' => 'Savings', 'type' => 'asset', 'money' => 'bank']); // a second bank account
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(ListPayments::class)->mountAction('import')->assertFormFieldVisible('account_id')->assertMountedActionModalSee('Outgoing payments');
+        Livewire::test(ListPayments::class)->mountAction('import')->assertFormFieldVisible('account_id')->assertMountedActionModalSee('Payments → Outgoing');
         Accounting::set(false, 'test');
         Livewire::test(ListPayments::class)->mountAction('import')->assertFormFieldHidden('account_id')
-            ->assertMountedActionModalDontSee('Outgoing payments')->assertMountedActionModalSee('are skipped');
+            ->assertMountedActionModalDontSee('Payments → Outgoing')->assertMountedActionModalSee('are skipped');
     }
 
     /** Off, the receipt files of the accounting are not reachable by their address either. */

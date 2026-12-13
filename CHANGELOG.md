@@ -6,6 +6,24 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- N9a -->
+
+Package N9a (GUI review 12/2026, part 1 of 3): public forms and portal, and one term per thing (findings G2, G9, G12, G19,
+G27, G33, G37, G38).
+
+### Changed (N9a)
+
+- **One term per thing (G19).** A glossary B1–B8 in the development guidelines
+  ([Terms](docs/development/guidelines.md#terms-glossary)) and the texts follow it: the area at the top is **Finance**
+  (German *Finanzen*); *Accounting* is only the part that can be switched on. The menu entry *Bank* is now **Payments** with
+  the tabs **Incoming** / **Outgoing**, and both pages are titled *Payments*. *Duplicates* are **Duplicate entries**, *Bad
+  addresses* **Undeliverable addresses**, the list of registrations of an event is titled **Registrations** (it also holds the
+  waiting list). The rows of the dashboard are named like the menu entries they open (*Submissions to review*, *Possible
+  duplicate entries*, *Undeliverable addresses*, *Assign payments*), and **Mail log: undeliverable (30 days)** opens the mail log
+  with the new filter *Undeliverable (30 days)*. German only: *… anlegen* instead of *Erstellen* (button and title), *anzeigen*
+  instead of *ansehen* (*R1 anzeigen*), *Suchen* in every search field. Menu paths in messages and in the documentation name
+  the area (*Finance → Settings → Accounting*).
+
 <!-- follow-up N8 -->
 
 Follow-up package N8: anonymising also cleans the update history; lists, export, import and public forms follow the fixed

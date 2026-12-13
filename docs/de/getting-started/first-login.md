@@ -83,7 +83,7 @@ Administrierenden, bis das erledigt ist. Einzelheiten: [System → Schlüssel si
 Öffnen Sie `https://lager.example.org/portal`. Als erste Person mit Administrationsrechten haben Sie keine Kinder, darum
 sagt das Portal, dass Ihr Konto für die Verwaltung ist, und bietet **Zur Verwaltungsoberfläche** an. Um das Portal so zu
 sehen, wie eine Familie es sieht, öffnen Sie eine Person in der Verwaltung (*Personen → Personen*) und tippen auf **Als
-Erziehungsberechtigte ansehen**: Das Portal öffnet sich nur lesend, genau so, wie diese Person es sieht, und die Vorschau
+Erziehungsberechtigte anzeigen**: Das Portal öffnet sich nur lesend, genau so, wie diese Person es sieht, und die Vorschau
 wird im Audit-Protokoll vermerkt.
 
 ## Nächster Schritt

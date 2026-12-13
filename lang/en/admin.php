@@ -93,7 +93,7 @@ return [
         'reserve_places' => 'Reserve places', 'reserve_hint' => 'Not given out; the waitlist starts earlier. Only the team assigns them by hand with a reason.',
         'min_age' => 'Minimum age', 'max_age' => 'Maximum age', 'registered_by' => 'Registered by',
         'registered_by_options' => ['guardian' => 'Legal guardians', 'self' => 'The person', 'admin' => 'Team only'],
-        'participants' => 'Participants', 'waitlist_position' => 'Waitlist', 'reserve' => 'Reserve place', 'registered_at' => 'Registered at',
+        'participants' => 'Registrations', 'waitlist_position' => 'Waitlist', 'reserve' => 'Reserve place', 'registered_at' => 'Registered at',
         'add_participant' => 'Register a person', 'assign_reserve' => 'Assign reserve place', 'reserve_reason' => 'Reason (internal)',
         'change_status' => 'Change status', 'occupied' => 'Occupancy', 'waitlist_short' => 'WL',
     ],
@@ -134,7 +134,7 @@ return [
     'mail' => [
         'test_mode' => 'Mail test mode', 'test_mode_hint' => 'For trying Kasmin out: while it is on, every mail – also login links – goes only to the address below, with the real recipient in the subject. A yellow bar on every page and the system status show it.',
         'test_mode_switch' => 'Send every mail to one test address', 'test_mode_address' => 'Send everything to',
-        'bad_address' => 'Bad address', 'bad_addresses' => 'Bad addresses', 'address_works' => 'Address works again', 'no_bad_addresses' => 'No bad addresses',
+        'bad_address' => 'Undeliverable address', 'bad_addresses' => 'Undeliverable addresses', 'address_works' => 'Address works again', 'no_bad_addresses' => 'No undeliverable addresses',
         'preview_person' => 'Preview for', 'preview_search' => 'Narrow the list (first or last name)', 'preview_result' => 'Person', 'preview_sample' => 'Example', 'preview_width' => 'Width', 'preview_desktop' => 'Computer', 'preview_phone' => 'Phone',
         'preview_for' => 'Data of :name; what is missing there is example data.', 'preview_example' => 'Example data.', 'preview_links' => 'Personal links are not shown.',
         'test_self' => 'Test mail to me', 'test_sent' => 'The test mail to :to is in the queue.', 'text_part' => 'Plain-text version',
@@ -158,7 +158,7 @@ return [
         'template' => 'Mail template', 'template_plural' => 'Mail templates',
         'attachments' => 'Attachments', 'attachments_hint' => 'PDF, JPG or PNG, at most 5 files of 5 MB. Large attachments make mails slow and are often rejected; a document at the event is usually better.', 'needs_approval' => 'This mailing is large: it is sent after an approval.', 'waiting' => 'Waiting for approval.',
         'mailing' => 'Mailing', 'mailing_plural' => 'Mailings',
-        'log' => 'Mail', 'log_plural' => 'Mail log',
+        'undeliverable_filter' => 'Undeliverable (30 days)', 'log' => 'Mail', 'log_plural' => 'Mail log',
         'name' => 'Name', 'is_default' => 'Default account', 'host' => 'Server', 'port' => 'Port', 'encryption' => 'Encryption',
         'username' => 'User name', 'password' => 'Password', 'sent_folder' => 'Folder for sent mails',
         'imap_hint' => 'Optional. With IMAP Kasmin can store copies of sent mails and assign replies and bounces.',
@@ -204,7 +204,7 @@ return [
     'help' => ['title' => 'Opens the documentation of this version in a new tab', 'link' => 'Help for this page', 'guide' => 'Guide'],
     'overview' => ['title' => 'Overview', 'roles' => 'Roles', 'memberships' => 'Memberships', 'login' => 'Login', 'last_login' => 'last login', 'never' => 'never', 'second_factor' => 'second factor', 'yes' => 'yes', 'no' => 'no', 'no_login' => 'No login yet', 'mails' => 'Mails to the legal guardian', 'invoice_recipient' => 'Invoices go to', 'invoice_recipient_auto' => 'first legal guardian'],
     'bulk' => ['add_to_group' => 'Add to a group', 'remove_from_group' => 'Remove from a group', 'manual_only' => 'Only groups that are filled by hand. Groups by rules and of events fill themselves.', 'added' => '{0} Everybody was in the group already.|{1} One person added.|[2,*] :count people added.', 'removed' => '{0} Nobody was in the group.|{1} One person removed.|[2,*] :count people removed.', 'mailing' => 'Write to the selected', 'mailing_hint' => 'Creates a mailing as a draft for the selected people. You see the preview and send it there; rules for approvals apply.', 'selection' => 'Selection of :date', 'status' => 'Change the status', 'status_hint' => 'Cancellations are not done here: they need a reason and inform the people concerned.', 'status_done' => '{0} Nothing changed.|{1} One registration changed.|[2,*] :count registrations changed.'],
-    'areas' => ['label' => 'Areas', 'dashboard' => 'Dashboard', 'people' => 'People', 'events' => 'Events', 'communication' => 'Communication', 'finance' => 'Accounting', 'administration' => 'Administration', 'home' => 'Kasmin – go to the dashboard', 'search' => 'Search'],
+    'areas' => ['label' => 'Areas', 'dashboard' => 'Dashboard', 'people' => 'People', 'events' => 'Events', 'communication' => 'Communication', 'finance' => 'Finance', 'administration' => 'Administration', 'home' => 'Kasmin – go to the dashboard', 'search' => 'Search'],
     'combobox_none' => 'No match – only the entries of the list can be chosen.',
     // 02h: what each page of the navigation is for, under its heading (PageExplanation) – with two examples from different areas.
     'explanations' => [

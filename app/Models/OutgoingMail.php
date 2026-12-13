@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -88,5 +89,17 @@ class OutgoingMail extends BaseModel
     public function mailing(): BelongsTo
     {
         return $this->belongsTo(Mailing::class);
+    }
+
+    /**
+     * The mails that could not be delivered (bounced or failed) in the last 30 days: the row "Mail log: undeliverable (30 days)"
+     * of the dashboard counts them, and its link opens the mail log with the same filter (G19, B4).
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public static function undeliverableRecently(Builder $query): Builder
+    {
+        return $query->whereIn('status', ['bounced', 'failed'])->where('created_at', '>=', now()->subDays(30));
     }
 }

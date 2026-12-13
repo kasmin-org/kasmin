@@ -375,7 +375,7 @@ search find an address however it is written.
 
 **After the update:** addresses stored before are written in small letters. If an address would then belong to two people
 (`Max@example.org` of one, `max@example.org` of another), it stays as it is and nothing is merged. A system notification names
-these addresses and people; its button opens *People → Duplicates*, where the pair is listed: merge it if it is one person,
+these addresses and people; its button opens *People → Duplicate entries*, where the pair is listed: merge it if it is one person,
 otherwise give one of them another address. [Technical details →](../operations/contact-details.md#e-mail-addresses-in-small-letters)
 
 ## Protected login addresses
@@ -562,7 +562,7 @@ invoices; **legal guardians** their children; members of a **group** get the off
   address in advance); otherwise it goes into the
   notes of the kept person: a record somebody else made – e.g. a sign-up with the name of the person – must never become a way
   into the kept person by itself. A confirmed address of the kept person is never replaced by a merge. The mobile number of the
-  duplicate is taken over when the kept person has none. A merge still never gives more rights ([Registration](registration.md#duplicates)).
+  duplicate is taken over when the kept person has none. A merge still never gives more rights ([Registration](registration.md#duplicate-entries)).
 
 ## Advantages
 

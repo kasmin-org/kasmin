@@ -38,6 +38,32 @@ here and a tool contradict each other, the rule wins and the tool is adjusted.
 - **Everything through the API as well.** What the user interface can do, the REST API can do; the MCP server (for AI
   assistants) only passes REST calls through (see 4).
 
+### Terms (glossary)
+
+One term per thing – the same in the menu, the page title, on the dashboard, in help texts, messages and the documentation
+(GUI review 12/2026, G19). A row of the dashboard is named like the menu entry its link opens. A menu path in a text names the
+area, not the part (*Finance → Settings → Accounting*). New texts use these terms. The terms were decided in German; the
+English column is their translation.
+
+| | German | English | Meaning and limits |
+|---|---|---|---|
+| B1 | **Finanzen** | **Finance** | the whole area: header menu, dashboard tile, the right *Finance* of a role |
+| | **Buchhaltung** | **Accounting** | only the part that can be switched on: chart of accounts, bookings, periods, reports and their settings (*Use accounting*) |
+| B2 | **Doppelte Einträge** | **Duplicate entries** | never "Dubletten"; dashboard *Possible duplicate entries* |
+| B3 | **Zahlungen** | **Payments** | menu and page title; tabs *Incoming* / *Outgoing* (Eingänge / Ausgänge); dashboard *Assign payments* (Zahlungen zuordnen). "Bank" only as a kind of account (bank account) and in *bank details* (Bankverbindung) |
+| B4 | **Unzustellbare Adressen** | **Undeliverable addresses** | list and dashboard; the second row *Mail log: undeliverable (30 days)* opens the mail log filtered |
+| B5 | **Einsendungen** | **Submissions** | dashboard *Submissions to review*, like the menu |
+| B6 | **Anmeldung** | **Registration** | the record, also on the waiting list or cancelled (sub-page *Registrations* of an event) |
+| | **Teilnehmende** | **Participants** | only confirmed people |
+| B7 | **Anzeigen** | **View** | everywhere, also in the title (*R1 anzeigen*), never "ansehen" |
+| | **… anlegen** | **New … / Create …** | instead of "Erstellen", on the button and in the title (*Person anlegen*); documents and files are still *erstellt* (created) |
+| | **Als Entwurf speichern** | **Save as draft** | mailings (G35) |
+| | **Suchen** | **Search** | every search field, at the top as in tables |
+| B8 | **Aussendung**, **Erziehungsberechtigte**, **Lieferant:innen & Organisationen** | Mailing, legal guardians, Suppliers & organisations | stay as they are |
+
+Texts of Filament that differ are overridden in `lang/vendor/<package>/de/` (only the keys concerned);
+`tests/Feature/System/GlossaryTermsTest.php` checks the terms.
+
 ## 3. Foundations and standards
 
 | Area | Standard / source |

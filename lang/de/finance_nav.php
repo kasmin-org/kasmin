@@ -1,16 +1,16 @@
 <?php
 
-// Paket 19b: das Menü der Buchhaltung (zehn Abschnitte mit Tabs) und die Buchungsperiode oben in der Seitenleiste.
+// Paket 19b: das Menü der Finanzen (zehn Abschnitte mit Tabs) und die Buchungsperiode oben in der Seitenleiste.
 return [
     'sections' => [
         'overview' => 'Übersicht', 'chart' => 'Kontenplan', 'budget' => 'Budget', 'journal' => 'Buchungen', 'invoices' => 'Rechnungen',
-        'bank' => 'Bank', 'expenses' => 'Auslagen & Vorschüsse', 'reports' => 'Berichte', 'periods' => 'Perioden', 'settings' => 'Einstellungen',
+        'bank' => 'Zahlungen', 'expenses' => 'Auslagen & Vorschüsse', 'reports' => 'Berichte', 'periods' => 'Perioden', 'settings' => 'Einstellungen',
     ],
     'tabs' => [
         'overview' => 'Übersicht', 'opening' => 'Eröffnungsbilanz', 'chart' => 'Kontenplan', 'budget' => 'Budget',
         'journal' => 'Buchungen', 'supplier_invoices' => 'Eingangsrechnungen', 'assets' => 'Anlagen', 'deposits' => 'Anzahlungen',
         'invoices' => 'Rechnungen', 'refunds' => 'Rückzahlungen', 'archive' => 'Archiv', 'organisations' => 'Lieferant:innen & Organisationen',
-        'incoming' => 'Zahlungseingänge', 'outgoing' => 'Zahlungsausgänge',
+        'incoming' => 'Eingänge', 'outgoing' => 'Ausgänge',
         'expense_claims' => 'Auslagen', 'advances' => 'Vorschüsse', 'reports' => 'Berichte', 'periods' => 'Perioden',
         'invoice_settings' => 'Rechnungen', 'document_templates' => 'Vorlagen', 'accounting_settings' => 'Buchhaltung', 'cost_centers' => 'Kostenstellen', 'funds' => 'Fonds',
     ],

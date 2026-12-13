@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\Pages;
 
 use App\Filament\Resources\People\PersonResource;
+use App\Filament\Support\RelationTabsAsSelect;
 use App\Filament\Support\ReturnsToView;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -11,6 +12,7 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditPerson extends EditRecord
 {
+    use RelationTabsAsSelect; // G34: the tabs below the person as a select list on a phone
     use ReturnsToView;
 
     protected static string $resource = PersonResource::class;

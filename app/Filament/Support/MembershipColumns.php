@@ -54,13 +54,14 @@ final class MembershipColumns
     {
         return [
             TextColumn::make('membership_type')->label(__('memberships.column_type'))->toggleable()->placeholder('–')
-                ->state(fn (Person $record) => self::label($record))->badge()
+                ->state(fn (Person $record) => self::label($record))->badge()->wrap() // G32: a long type wraps (on a phone also by the theme)
                 ->color(fn (Person $record) => ($m = self::shown($record)) === null ? 'gray' : match (Memberships::status($m)) {
                     'running' => 'success', 'future' => 'info', default => 'gray',
                 }),
-            TextColumn::make('membership_since')->label(__('memberships.column_since'))->toggleable()->date()->placeholder('–')
+            // G32: since and until only on request (and never on a phone); the badge says whether it runs.
+            TextColumn::make('membership_since')->label(__('memberships.column_since'))->toggleable(isToggledHiddenByDefault: true)->visibleFrom('md')->date()->placeholder('–')
                 ->state(fn (Person $record) => self::shown($record)?->getAttribute('starts_on')?->toDateString()),
-            TextColumn::make('membership_until')->label(__('memberships.column_until'))->toggleable()->date()->placeholder('–')
+            TextColumn::make('membership_until')->label(__('memberships.column_until'))->toggleable(isToggledHiddenByDefault: true)->visibleFrom('md')->date()->placeholder('–')
                 ->state(fn (Person $record) => self::shown($record)?->getAttribute('ends_on')?->toDateString()),
         ];
     }
@@ -82,8 +83,8 @@ final class MembershipColumns
         return Filter::make('membership_state')->label(__('memberships.filter'))->schema([
             Select::make('type')->searchable()->label(__('memberships.type'))->placeholder(__('memberships.all_types'))
                 ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()),
-            Select::make('state')->label(__('memberships.filter_state'))->options(__('memberships.filter_states')),
-            DatePicker::make('on')->label(__('memberships.filter_on')),
+            Select::make('state')->label(__('memberships.filter_state'))->placeholder(__('filament-tables::table.filters.select.placeholder'))->options(__('memberships.filter_states')),
+            DatePicker::make('on')->label(__('memberships.filter_on'))->helperText(__('memberships.filter_on_hint')),
             // Members for the duration of an event can be left out (V3).
             Select::make('validity')->label(__('event_memberships.filter_validity'))->placeholder(__('memberships.all_types'))->options(__('event_memberships.filter_durations')),
         ])->query(fn (Builder $query, array $data) => self::apply($query, $data))

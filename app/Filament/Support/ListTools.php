@@ -151,7 +151,8 @@ trait ListTools
 
             return null;
         }
-        $columns = array_values(array_filter($this->getTable()->getVisibleColumns(), fn (Column $c) => $c instanceof TextColumn || $c instanceof IconColumn));
+        // A column only for phones (hiddenFrom, G32) repeats what the columns of a computer show: not in the export.
+        $columns = array_values(array_filter($this->getTable()->getVisibleColumns(), fn (Column $c) => ($c instanceof TextColumn || $c instanceof IconColumn) && $c->getHiddenFrom() === null));
         $rows = [];
         foreach ($query->get() as $record) {
             $rows[] = array_map(fn (Column $column) => $this->exportValue($column, $record), $columns);

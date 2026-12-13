@@ -6,6 +6,7 @@ use App\Filament\Resources\People\PersonResource;
 use App\Filament\Support\CalendarLinkAction;
 use App\Filament\Support\LoginActions;
 use App\Filament\Support\NewsletterAction;
+use App\Filament\Support\RelationTabsAsSelect;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
@@ -17,6 +18,8 @@ use Filament\Resources\Pages\ViewRecord;
 
 class ViewPerson extends ViewRecord
 {
+    use RelationTabsAsSelect; // G34: the tabs below the person as a select list on a phone
+
     protected static string $resource = PersonResource::class;
 
     private function person(): Person

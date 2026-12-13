@@ -30,12 +30,13 @@ class EventsTable
                 ->url(fn () => EventResource::getUrl('create'))->visible(fn () => EventResource::canCreate())])
             ->modifyQueryUsing(fn ($query) => $query->with('organiser'))
             ->columns([
+                // G32: on a phone the title, the status and the places; the other columns from a tablet on.
                 TextColumn::make('title')->label(__('admin.event.title'))->searchable()->sortable(),
-                TextColumn::make('series.name')->label(__('admin.event.series'))->toggleable(),
-                TextColumn::make('organiser')->label(__('calendar.organiser.label'))->state(fn (Event $record) => Organisers::name($record))->toggleable(),
-                TextColumn::make('starts_at')->label(__('admin.event.starts_at'))->date()->sortable(),
+                TextColumn::make('series.name')->label(__('admin.event.series'))->toggleable()->visibleFrom('md'),
+                TextColumn::make('organiser')->label(__('calendar.organiser.label'))->state(fn (Event $record) => Organisers::name($record))->toggleable()->visibleFrom('md'),
+                TextColumn::make('starts_at')->label(__('admin.event.starts_at'))->date()->sortable()->visibleFrom('md'),
                 TextColumn::make('status')->label(__('admin.event.status'))->formatStateUsing(fn (string $state) => __('events.event_status.'.$state))->badge(),
-                TextColumn::make('occupied')->label(__('admin.event.occupied'))
+                TextColumn::make('occupied')->label(__('admin.event.occupied'))->wrap()
                     ->state(fn (Event $record) => $record->roles->map(fn ($r) => $r->label().': '.$r->occupied().($r->capacity !== null ? '/'.$r->capacity : '').' · '.__('admin.event.waitlist_short').' '.$r->waitlistLength())->implode(' | ')),
             ])
             ->recordActions([

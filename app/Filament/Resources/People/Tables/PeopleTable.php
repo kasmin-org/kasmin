@@ -45,14 +45,21 @@ class PeopleTable
             ->columns([
                 // N8 (241B): the fixed fields by their own names; a field hidden in the administration has no column (and no
                 // column in the export, which takes the columns of the list), no filter.
-                TextColumn::make('last_name')->label(fn () => CoreFields::label('last_name'))->searchable()->sortable(),
-                TextColumn::make('first_name')->label(fn () => CoreFields::label('first_name'))->searchable()->sortable(),
-                TextColumn::make('birth_date')->label(fn () => CoreFields::label('birth_date'))->date()->placeholder('–')->sortable()->toggleable()
-                    ->visible(fn () => CoreFields::shownInAdmin('birth_date')),
+                // G32: on a phone one column with the name and the age below it; the membership badge next to it. Only there – the
+                // export leaves it out (ListTools), as it shows what the columns of a computer show.
+                TextColumn::make('full_name')->label(__('admin.person.singular'))->hiddenFrom('md')
+                    ->state(fn (Person $record) => trim($record->last_name.' '.$record->first_name))
+                    ->description(fn (Person $record) => CoreFields::shownInAdmin('birth_date') && ($age = $record->ageAt()) !== null ? __('admin.person.age').' '.$age : null)
+                    ->searchable(['last_name', 'first_name'])->sortable(['last_name', 'first_name']),
+                TextColumn::make('last_name')->label(fn () => CoreFields::label('last_name'))->searchable()->sortable()->visibleFrom('md'),
+                TextColumn::make('first_name')->label(fn () => CoreFields::label('first_name'))->searchable()->sortable()->visibleFrom('md'),
+                // G32: fewer columns at first – the age instead of the date of birth; the date and the city can be switched on.
+                TextColumn::make('birth_date')->label(fn () => CoreFields::label('birth_date'))->date()->placeholder('–')->sortable()->toggleable(isToggledHiddenByDefault: true)
+                    ->visible(fn () => CoreFields::shownInAdmin('birth_date'))->visibleFrom('md'),
                 TextColumn::make('age')->label(__('admin.person.age'))->state(fn (Person $record) => $record->ageAt())->placeholder('–')
-                    ->visible(fn () => CoreFields::shownInAdmin('birth_date')),
+                    ->visible(fn () => CoreFields::shownInAdmin('birth_date'))->visibleFrom('md'),
                 TextColumn::make('city')->label(fn () => CoreFields::columnLabel('city'))->searchable()->sortable()->toggleable(isToggledHiddenByDefault: true)
-                    ->visible(fn () => CoreFields::shownInAdmin('address')),
+                    ->visible(fn () => CoreFields::shownInAdmin('address'))->visibleFrom('md'),
                 ...MembershipColumns::columns(), // V2
             ])
             ->filters([
@@ -103,7 +110,8 @@ class PeopleTable
                         ->relationship('participations', 'status'),
                 ]))),
             ])
-            ->recordActions([ViewAction::make(), EditAction::make()])
+            // G32: on a phone the row itself opens the person; the two buttons would push the list sideways.
+            ->recordActions([ViewAction::make()->extraAttributes(['class' => 'kasmin-phone-hidden']), EditAction::make()->extraAttributes(['class' => 'kasmin-phone-hidden'])])
             ->toolbarActions([BulkActionGroup::make([...PeopleBulkActions::make(), MembershipColumns::endAction(), ...PostalActions::bulk()])]);
     }
 }

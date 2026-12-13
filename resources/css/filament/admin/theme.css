@@ -170,3 +170,102 @@
     opacity: 0.45;
     filter: grayscale(1);
 }
+
+/*
+ * Package N9c (GUI review 12/2026): lists, phones, accessibility. Explained in docs/operations/admin-lists.md.
+ */
+
+/* G17: the number at the filter button only while filters are on (ListDefaults sets data-active-filters). */
+[data-active-filters='0'] .fi-icon-btn-badge-ctn {
+    display: none;
+}
+
+/* G18: the menu of the bulk actions is 24 rem wide (ListDefaults); an entry wraps instead of being cut off. */
+.fi-ta-header-toolbar .fi-dropdown-list-item-label {
+    white-space: normal;
+}
+
+/*
+ * G28: a clear focus ring for the keyboard on links, buttons, menus, tabs and check boxes – 2 px in the primary colour with a
+ * gap of 2 px. Fields keep the ring of their frame (Filament). Only :focus-visible: a click with the mouse shows no ring.
+ */
+:is(a, button, summary, [role='button'], [role='tab'], [role='menuitem'], [role='option'], [tabindex]:not([tabindex='-1']), input[type='checkbox'], input[type='radio']):focus-visible {
+    outline: 2px solid var(--primary-600) !important;
+    outline-offset: 2px !important;
+}
+
+.dark :is(a, button, summary, [role='button'], [role='tab'], [role='menuitem'], [role='option'], [tabindex]:not([tabindex='-1']), input[type='checkbox'], input[type='radio']):focus-visible {
+    outline-color: var(--primary-400) !important;
+}
+
+/* G29: placeholders readable – gray-500 on white (about 4.8:1), gray-400 on the dark background, instead of about 2.6:1. */
+.fi-body input::placeholder,
+.fi-body textarea::placeholder,
+.fi-body .fi-select-input-placeholder {
+    color: var(--color-gray-500);
+    opacity: 1;
+}
+
+.dark .fi-body input::placeholder,
+.dark .fi-body textarea::placeholder,
+.dark .fi-body .fi-select-input-placeholder {
+    color: var(--color-gray-400);
+}
+
+/*
+ * G33: on a phone (below 768 px) everything to tap is at least 44 × 44 px: buttons, icon buttons (menu, bell, user menu, the
+ * actions of a row), entries of the menu on the left and of drop-down menus, tabs, pages; check boxes 22 px.
+ */
+@media (width < 48rem) {
+    .fi-btn,
+    .fi-icon-btn,
+    .fi-link,
+    .fi-dropdown-list-item,
+    .fi-sidebar-item-btn,
+    .fi-sidebar-group-btn,
+    .fi-tabs-item,
+    .fi-pagination-item-btn,
+    .fi-user-menu-trigger,
+    .fi-topbar-open-sidebar-btn,
+    .fi-topbar-close-sidebar-btn {
+        min-height: 2.75rem;
+    }
+
+    .fi-icon-btn,
+    .fi-user-menu-trigger,
+    .fi-topbar-open-sidebar-btn,
+    .fi-topbar-close-sidebar-btn {
+        min-width: 2.75rem;
+        justify-content: center;
+    }
+
+    .fi-checkbox-input {
+        width: 1.375rem;
+        height: 1.375rem;
+    }
+
+    /* A link in a cell (a clickable row, the number of an invoice) is at least as high as a finger. */
+    .fi-ta-cell a.fi-ta-col,
+    .fi-ta-cell a.fi-ta-text-item {
+        min-height: 2.75rem;
+    }
+
+    /* G32: a long badge in a list wraps instead of pushing the list sideways (e.g. the type of a membership). */
+    .fi-ta-cell .fi-badge {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        text-align: start;
+        justify-content: flex-start;
+    }
+
+    /* G32: a button of a row that the row itself repeats (the row opens the record) is left out on a phone. */
+    .kasmin-phone-hidden {
+        display: none;
+    }
+
+    /* G34: the tabs below a record are a select list (RelationTabsAsSelect); the row of tabs only from 768 px on. */
+    .kasmin-relation-tabs > .fi-tabs {
+        display: none;
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Events\RelationManagers;
 
+use App\Filament\Support\FlagColumn;
 use App\Filament\Support\Money;
 use App\Filament\Support\PeopleBulkActions;
 use App\Filament\Support\PersonPicker;
@@ -39,7 +40,6 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\RecordActionsPosition;
 use Filament\Tables\Filters\SelectFilter;
@@ -79,21 +79,23 @@ class ParticipationsRelationManager extends RelationManager
     {
         return $table
             ->defaultSort('registered_at')
+            ->modelLabel(__('lists.registration'))->pluralModelLabel(__('lists.registrations')) // G18: "Actions for 3 registrations"
             ->description(fn () => $this->getOwnerRecord() instanceof Event ? Bus::summary($this->getOwnerRecord()) : null)
             ->columns([
                 TextColumn::make('person.last_name')->label(__('admin.person.singular'))
                     ->formatStateUsing(fn (Participation $record) => $record->person?->fullName())->searchable(['first_name', 'last_name']),
-                TextColumn::make('role_key')->label(__('admin.event.role'))->formatStateUsing(fn (string $state) => EventRole::nameIn($this->getOwnerRecord() instanceof Event ? $this->getOwnerRecord() : null, $state))->badge(),
-                TextColumn::make('travel')->label(__('events.bus.travel'))->badge()->visible(fn () => (bool) $this->getOwnerRecord()->getAttribute('bus_booked'))
+                // G32: on a phone the person and the status; the other columns from a tablet on.
+                TextColumn::make('role_key')->label(__('admin.event.role'))->visibleFrom('md')->formatStateUsing(fn (string $state) => EventRole::nameIn($this->getOwnerRecord() instanceof Event ? $this->getOwnerRecord() : null, $state))->badge(),
+                TextColumn::make('travel')->label(__('events.bus.travel'))->badge()->visibleFrom('md')->visible(fn () => (bool) $this->getOwnerRecord()->getAttribute('bus_booked'))
                     ->state(fn (Participation $record) => in_array($record->status, Bus::STATUSES, true) ? Bus::travel($record) : null)
                     ->formatStateUsing(fn (string $state, Participation $record) => $state === 'car' && ! Bus::adult($record) ? __('events.bus.car_child') : __('events.bus.'.$state))->color(fn (string $state) => $state === 'car' ? 'gray' : 'info')->placeholder('–'),
                 TextColumn::make('status')->label(__('admin.event.status'))->formatStateUsing(fn (string $state) => __('events.status.'.$state))->badge()
                     ->color(fn (string $state) => match ($state) {
                         'registered', 'confirmed', 'attended' => 'success', 'waitlist', 'requested', 'offered' => 'warning', default => 'gray',
                     }),
-                TextColumn::make('waitlist')->label(__('admin.event.waitlist_position'))->state(fn (Participation $record) => $record->waitlistPosition()),
-                IconColumn::make('reserve_place')->label(__('admin.event.reserve'))->boolean()->tooltip(fn (Participation $record) => $record->getAttribute('reserve_reason')),
-                TextColumn::make('registered_at')->label(__('admin.event.registered_at'))->dateTime()->sortable(),
+                TextColumn::make('waitlist')->label(__('admin.event.waitlist_position'))->visibleFrom('md')->state(fn (Participation $record) => $record->waitlistPosition()),
+                FlagColumn::make('reserve_place', __('admin.event.reserve'), __('admin.event.reserve'))->visibleFrom('md')->tooltip(fn (Participation $record) => $record->getAttribute('reserve_reason')),
+                TextColumn::make('registered_at')->label(__('admin.event.registered_at'))->dateTime()->sortable()->visibleFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('admin.event.status'))->options(__('events.status')),

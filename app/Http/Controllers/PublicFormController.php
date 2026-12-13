@@ -9,6 +9,7 @@ use App\Support\Auth\ProofOfWork;
 use App\Support\Countries;
 use App\Support\Events\PublicForms;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\Input\EmailWithDomain;
 use App\Support\LocalTime;
 use App\Support\Mail\Newsletter;
 use App\Support\People\ContactDetails;
@@ -145,7 +146,7 @@ class PublicFormController extends Controller
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
             'privacy' => ['accepted'],
-        ] + (PublicForms::asksPhone($form) ? ['phone' => ContactDetails::mobileRules()] : []) + ($email ? ['email' => ['required', 'email', 'max:254']] : [])
+        ] + (PublicForms::asksPhone($form) ? ['phone' => ContactDetails::mobileRules()] : []) + ($email ? ['email' => ['required', 'email', new EmailWithDomain, 'max:254']] : [])
           + ($birthDate ? ['birth_date' => ['required', 'date', 'before:'.LocalTime::today()->toDateString(), 'after:1900-01-01']] : [])
           + ($confirmAge ? ['age_confirmed' => ['accepted']] : [])
           + ($address !== 'no' ? [
@@ -153,7 +154,7 @@ class PublicFormController extends Controller
               'city' => [$need, 'required_with:street', 'nullable', 'string', 'max:120'],
           ] : [])
           + ($form !== null && PublicForms::asksCountry($form) ? ['country' => ['nullable', 'string', Countries::rule()]] : [])
-          + ($questions !== null ? $this->answers->rules($questions) : []), $form !== null ? ['age_confirmed.accepted' => PublicForms::tooYoungMessage($form)] : []);
+          + ($questions !== null ? $this->answers->rules($questions) : []), PublicForms::messages($form), PublicForms::attributes()); // G2: names and messages as on the form
         if ($form !== null && $birthDate && PublicForms::tooYoung($form, $data['birth_date'] ?? null)) {
             throw ValidationException::withMessages(['too_young' => PublicForms::tooYoungMessage($form)]);
         }

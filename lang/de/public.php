@@ -28,10 +28,19 @@ return [
     'min_age' => 'Mindestalter', 'years' => 'Jahre', 'from_age' => 'ab :age', 'everybody' => 'alle',
     'min_age_help' => 'Wer jünger ist, wird nicht angenommen; die erziehungsberechtigte Person meldet im Portal an. Formulare ohne Geburtsdatum (Newsletter, Registrierung) fragen mit einem Häkchen „Ich bin mindestens … Jahre alt“. 0: alle.',
     'min_age_hint' => 'Dieses Formular ist für Personen ab :age Jahren. Kinder meldet ihre erziehungsberechtigte Person im Portal an.',
-    'too_young' => 'Dieses Formular ist für Personen ab :age Jahren. Bitte lass dich von deiner erziehungsberechtigten Person anmelden.',
-    'too_young_link' => 'Zur Anmeldung im Portal (für deine erziehungsberechtigte Person)',
+    'too_young' => 'Dieses Formular ist für Personen ab :age Jahren. Bitte lassen Sie sich von Ihrer erziehungsberechtigten Person anmelden.',
+    'too_young_link' => 'Zur Anmeldung im Portal (für Ihre erziehungsberechtigte Person)',
     'age_confirmation' => 'Ich bin mindestens :age Jahre alt.',
     // Without children and legal guardians (V6): only the minimum age (review after 0.44).
     'for_age' => 'Dieses Formular ist für Personen ab :age Jahren.',
     'min_age_help_adults' => 'Wer jünger ist, wird nicht angenommen. Formulare ohne Geburtsdatum (Newsletter, Registrierung) fragen mit einem Häkchen „Ich bin mindestens … Jahre alt“. 0: alle.',
+    // G2, G9, G12, G37 (GUI-Review 12/2026): Meldungen am Feld, Pflichtfelder, Prüfung beim Verlassen, Anrede „Sie“.
+    'age_confirmation_required' => 'Bitte bestätigen Sie, dass Sie mindestens :age Jahre alt sind.',
+    'email_invalid' => 'Bitte geben Sie eine gültige E-Mail-Adresse an, z. B. name@example.org.',
+    'privacy_required' => 'Bitte bestätigen Sie, dass Sie die Datenschutzerklärung gelesen haben.',
+    'field_required' => 'Bitte füllen Sie dieses Feld aus.',
+    'date_invalid' => 'Bitte geben Sie ein gültiges Datum an.',
+    'required_note' => 'Felder mit * müssen ausgefüllt werden.',
+    'errors_summary' => 'Bitte prüfen Sie die markierten Angaben.',
+    'attributes' => ['privacy' => 'Datenschutzerklärung', 'age_confirmed' => 'Bestätigung des Alters', 'membership_consent' => 'Mitgliedschaft', 'newsletter' => 'Newsletter'],
 ];

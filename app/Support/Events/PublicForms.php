@@ -30,6 +30,7 @@ use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -182,6 +183,71 @@ class PublicForms
     public static function tooYoungMessage(PublicForm $form): string
     {
         return (string) __(Children::used() ? 'public.too_young' : 'public.for_age', ['age' => self::minimumAge($form)]);
+    }
+
+    /**
+     * G37: the message at the tick "I am at least … years old" when it is left empty – a request to confirm, in the form of
+     * address of the page ("Sie"). The text for children (tooYoungMessage()) only comes when a date of birth is too young.
+     */
+    public static function ageConfirmationMessage(PublicForm $form): string
+    {
+        return (string) __('public.age_confirmation_required', ['age' => self::minimumAge($form)]);
+    }
+
+    /**
+     * G38: the text of the consent with the words "privacy policy" as a link to the policy of the organisation (setting
+     * privacy_policy_url, opened in a new tab); null while no address is set – then the text without a link.
+     */
+    public static function privacyConsentHtml(): ?HtmlString
+    {
+        $url = trim((string) Settings::get('privacy_policy_url'));
+        if ($url === '') {
+            return null;
+        }
+        $link = '<a href="'.e($url).'" target="_blank" rel="noopener" class="font-medium underline" data-privacy-policy>'.e((string) __('portal.privacy_policy')).'</a>';
+
+        return new HtmlString(str_replace(':policy', $link, e((string) __('portal.privacy_consent_linked', ['policy' => ':policy']))));
+    }
+
+    /**
+     * G2: the names of the fields of a public form in its messages – the names the form shows (the own names of the fixed
+     * fields, N8), not the technical ones ("last_name", "privacy").
+     *
+     * @return array<string, string>
+     */
+    public static function attributes(): array
+    {
+        $names = [];
+        foreach (['first_name', 'last_name', 'email', 'birth_date', 'country'] as $key) {
+            $names[$key] = CoreFields::label($key);
+        }
+        $names['phone'] = CoreFields::label('mobile');
+        foreach (['street', 'postal_code', 'city'] as $key) {
+            $names[$key] = (string) __('admin.person.'.$key);
+        }
+
+        foreach ((array) __('public.attributes') as $key => $name) {
+            $names[(string) $key] = is_string($name) ? $name : '';
+        }
+        // In English a name stands in the middle of the sentence ("The last name field is required."); German nouns keep their capital.
+        if (app()->getLocale() === 'en') {
+            $names = array_map(lcfirst(...), $names);
+        }
+
+        return $names;
+    }
+
+    /**
+     * G2, G37: the messages of a public form that say what to do, instead of the general ones of the language files.
+     *
+     * @return array<string, string>
+     */
+    public static function messages(?PublicForm $form): array
+    {
+        return [
+            'email.email' => (string) __('public.email_invalid'),
+            'privacy.accepted' => (string) __('public.privacy_required'),
+        ] + ($form !== null ? ['age_confirmed.accepted' => self::ageConfirmationMessage($form)] : []);
     }
 
     /** The hint above the date of birth: who is younger is registered by the legal guardian – while children are used (V6). */

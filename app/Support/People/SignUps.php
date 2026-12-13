@@ -16,6 +16,7 @@ use App\Support\Auth\Logins;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Events\PublicForms;
 use App\Support\Input\EmailAddress;
+use App\Support\Input\EmailWithDomain;
 use App\Support\Language;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Newsletter;
@@ -68,9 +69,9 @@ class SignUps
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:254'],
+            'email' => ['required', 'email', new EmailWithDomain, 'max:254'],
             'privacy' => ['accepted'],
-        ] + (PublicForms::asksAgeConfirmation($form) ? ['age_confirmed' => ['accepted']] : []), ['age_confirmed.accepted' => PublicForms::tooYoungMessage($form)]);
+        ] + (PublicForms::asksAgeConfirmation($form) ? ['age_confirmed' => ['accepted']] : []), PublicForms::messages($form), PublicForms::attributes());
         if (! ProofOfWork::valid($request->input('pow'))) {
             return back()->withInput()->withErrors(['pow' => __('public.check_failed')]);
         }

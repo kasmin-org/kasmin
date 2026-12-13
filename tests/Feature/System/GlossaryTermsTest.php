@@ -24,7 +24,7 @@ class GlossaryTermsTest extends TestCase
 
     public function test_the_german_terms_follow_the_glossary(): void
     {
-        $de = fn (string $key, array $replace = []) => (string) __($key, $replace, 'de');
+        $de = fn (string $key, string $label = '') => (string) __($key, $label === '' ? [] : ['label' => $label], 'de');
         // B1: "Finanzen" is the whole area; "Buchhaltung" only the part that can be switched on.
         $this->assertSame('Finanzen', $de('admin.areas.finance'));
         $this->assertSame('Finanzen', $de('api.grid.areas.finance'));
@@ -42,9 +42,9 @@ class GlossaryTermsTest extends TestCase
         // B6: the list of an event holds all registrations, also on the waiting list.
         $this->assertSame('Anmeldungen', $de('admin.event.participants'));
         // B7: "anzeigen", "… anlegen" and "Suchen" – also in the texts of Filament.
-        $this->assertSame('R1 anzeigen', $de('filament-panels::resources/pages/view-record.title', ['label' => 'R1']));
-        $this->assertSame('Person anlegen', $de('filament-panels::resources/pages/create-record.title', ['label' => 'Person']));
-        $this->assertSame('Person anlegen', $de('filament-actions::create.single.label', ['label' => 'Person']));
+        $this->assertSame('R1 anzeigen', $de('filament-panels::resources/pages/view-record.title', 'R1'));
+        $this->assertSame('Person anlegen', $de('filament-panels::resources/pages/create-record.title', 'Person'));
+        $this->assertSame('Person anlegen', $de('filament-actions::create.single.label', 'Person'));
         $this->assertSame('Anlegen', $de('filament-panels::resources/pages/create-record.form.actions.create.label'));
         $this->assertSame('Anlegen', $de('filament-forms::components.select.actions.create_option.label'));
         $this->assertSame('Anzeigen', $de('filament-actions::view.single.label'));
@@ -89,7 +89,7 @@ class GlossaryTermsTest extends TestCase
             ->assertSee('Unzustellbare Adressen')->assertDontSee('Dubletten');
         $link = OutgoingMailResource::getUrl('index', ['filters' => ['undeliverable' => ['isActive' => true]]]);
         $this->assertStringContainsString('/admin/outgoing-mails?filters%5Bundeliverable%5D%5BisActive%5D=1', $link);
-        $page->assertSee(e($link), false);
+        $page->assertSeeHtml(e($link));
 
         // The filter of the link shows what the row counts: undeliverable in the last 30 days.
         Livewire::test(ListOutgoingMails::class)->filterTable('undeliverable')

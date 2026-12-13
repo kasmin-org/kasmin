@@ -121,7 +121,7 @@ class PublicFormMinimumAgeTest extends TestCase
         Settings::set('newsletter_enabled', '1');
         PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true, 'min_age' => 16]);
         $this->from('/f/news')->post('/f/news', ['first_name' => 'Mia', 'last_name' => 'Lee', 'email' => 'mia@example.org', 'locale' => 'en', 'privacy' => '1'])
-            ->assertSessionHasErrors(['age_confirmed' => 'This form is for people aged 16 or older.']);
+            ->assertSessionHasErrors(['age_confirmed' => 'Please confirm that you are at least 16 years old.']);
     }
 
     public function test_the_minimum_age_is_chosen_per_form_and_0_takes_everybody(): void
@@ -179,7 +179,10 @@ class PublicFormMinimumAgeTest extends TestCase
         PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true, 'min_age' => 16]);
         $this->get('/f/news')->assertOk()->assertSee('I am at least 16 years old.')->assertSeeHtml('name="age_confirmed"')->assertDontSeeHtml('name="birth_date"');
         $mail = ['first_name' => 'Mia', 'last_name' => 'Lee', 'email' => 'mia@example.org', 'locale' => 'en', 'privacy' => '1'];
-        $this->from('/f/news')->post('/f/news', $mail)->assertSessionHasErrors(['age_confirmed' => 'This form is for people aged 16 or older. Please let your legal guardian register you.']);
+        // G37: a tick left empty asks to confirm – it does not assume a child (that text comes only with a date of birth).
+        $this->from('/f/news')->post('/f/news', $mail)->assertSessionHasErrors(['age_confirmed' => 'Please confirm that you are at least 16 years old.']);
+        $this->followingRedirects()->from('/f/news')->post('/f/news', $mail)->assertDontSee('Please let your legal guardian register you')
+            ->assertDontSee('To the login of the portal')->assertSeeHtml('id="age_confirmed-error"');
         $this->from('/f/news')->post('/f/news', $mail + ['age_confirmed' => '1'])->assertSessionHasNoErrors();
         PublicForm::query()->where('slug', 'news')->update(['min_age' => 0]);
         $this->get('/f/news')->assertOk()->assertDontSeeHtml('name="age_confirmed"');

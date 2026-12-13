@@ -25,6 +25,30 @@ address without your knowing. If you do not confirm, the data you sent is delete
 If your organisation already knows you (same e-mail address **and** name), the form adds to what it knows – it never
 overwrites your data. The page never says whether an address is known.
 
+## Required fields and errors
+
+Fields with a red **\*** must be filled in (above the form: *Fields marked \* are required.*). If something is wrong, the
+message stands **directly below the field**, and the field has a red frame:
+
+```text
+ Last name *
+ ┌──────────────────────────────┐
+ │                              │   ← red frame
+ └──────────────────────────────┘
+ The last name field is required.
+
+ E-mail address *
+ ┌──────────────────────────────┐
+ │ eva@x                        │
+ └──────────────────────────────┘
+ Please enter a valid e-mail address, e.g. name@example.org.
+```
+
+- The page checks the e-mail address, mobile number, dates and required fields **as soon as you leave a field**, not only
+  when you send. When you send, the cursor jumps to the first field with an error.
+- What you typed stays – the ticks too.
+- Forgot the tick *I am at least 18 years old*? Then it says *Please confirm that you are at least 18 years old.*
+
 ## Registering without an account
 
 With a form *Register for an event* you register **yourself** – without logging in first. The form asks for your name,
@@ -33,7 +57,8 @@ the event, and shows when the registration opens and closes. After the confirmat
 you can log in to the portal with the same address to see your registration.
 
 **Children are not registered with a public form.** Every form has a minimum age (usually 18). Whoever is younger gets
-*This form is for people aged 18 or older. Please let your legal guardian register you.* and a link to the portal:
+below the date of birth *This form is for people aged 18 or older. Please let your legal guardian register you.* and a
+link to the portal:
 children are registered by their legal guardian in the portal (see [Registrations](registrations.md)).
 
 ## Signing up as a family
@@ -64,3 +89,5 @@ Every common browser has JavaScript switched on. If a form does not send, check 
 ## On the website of your organisation
 
 Your organisation can show a form directly on its website. It works the same way: send, confirm the mail, done.
+
+Technical details → [Public forms and portal](../operations/public-forms.md)

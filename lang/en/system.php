@@ -146,6 +146,11 @@ return [
         'on' => 'APP_DEBUG is switched on: an error shows its details to everybody – with the SQL and data of people. Set APP_DEBUG=false in the file .env of the installation (via FTP or the file manager of your hoster).',
         'notification_title' => 'Error details are switched on (APP_DEBUG)',
     ],
+    // G38: the privacy policy of the public forms.
+    'privacy_policy' => [
+        'label' => 'Privacy policy',
+        'missing' => 'No address of the privacy policy: public forms and the sign-up ask whether it was read but cannot link it. Enter the address under Administration → Organisation.',
+    ],
     'log' => [
         'label' => 'Log',
         'single' => 'The log is one file that grows without limit (LOG_STACK=single). Set LOG_STACK=daily and LOG_DAILY_DAYS=14 in the file .env: one file per day, kept for 14 days.',

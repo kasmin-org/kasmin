@@ -152,6 +152,9 @@ Europe/Vienna nach UTC umgerechnet*).
   misst, auch wenn Mails oder Importe warten. Der Knopf steht im Audit-Log, wie jede Änderung des Budgets. Wie die Messung
   geht: [Hosting → Wie Kasmin das Budget misst](../operations/cron.md#wie-kasmin-das-budget-misst)
 - alte Mails, die in der Warteschlange warten
+- **Datenschutzerklärung** (seit N9a): eine **Warnung**, solange *Administration → Organisation → Adresse der
+  Datenschutzerklärung* leer ist – öffentliche Formulare können sie dann nicht verlinken (siehe
+  [Datenschutz](privacy.md#datenschutzerklärung-in-öffentlichen-formularen))
 - **Mail-Testmodus**: eine Warnung mit der Adresse, solange jede Mail an eine Testadresse geht – ein- und ausgeschaltet unter
   [E-Mail-Versand → Testmodus](mail.md#testmodus) (seit der Feedback-Runde 02e; vorher in den globalen Einstellungen)
 - Datenbank: Produkt und Version des Servers (zum Beispiel „MariaDB 11.4“) und die Schemaversion; ein **Fehler** (rot, seit

@@ -132,7 +132,8 @@
     </div>
     @if ($childInvoices->isNotEmpty())
         <h2 class="mb-2 mt-6 text-lg font-semibold">{{ __('finance.invoices') }}</h2>
-        <ul class="text-sm">@foreach ($childInvoices as $i)<li class="py-1"><a class="underline" href="{{ route('portal.invoice.pdf', $i) }}" target="_blank" rel="noopener">{{ $i->number }}</a> · {{ \App\Models\Invoice::money($i->total_cents, $i->currency) }} · {{ __('finance.status.'.($i->isOverdue() ? 'overdue' : $i->status)) }}</li>@endforeach</ul>
+        {{-- G38: the link says that it opens a PDF; G33: the whole row can be tapped. --}}
+        <ul class="divide-y divide-kasmin-100 text-sm">@foreach ($childInvoices as $i)<li><a class="flex min-h-11 flex-wrap items-center gap-x-1 py-2" href="{{ route('portal.invoice.pdf', $i) }}" target="_blank" rel="noopener" data-invoice-pdf><span class="underline">{{ __('finance.type.'.$i->type) }} {{ $i->number }} (PDF)</span> · {{ \App\Models\Invoice::money($i->total_cents, $i->currency) }} · {{ __('finance.status.'.($i->isOverdue() ? 'overdue' : $i->status)) }}</a></li>@endforeach</ul>
     @endif
     @if ($consents->isNotEmpty())
         <h2 class="mb-2 mt-6 text-lg font-semibold">{{ __('portal.consents') }}</h2>

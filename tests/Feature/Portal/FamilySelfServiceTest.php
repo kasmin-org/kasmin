@@ -202,7 +202,7 @@ class FamilySelfServiceTest extends TestCase
         $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->guardian, [['description' => 'Camp', 'amount_cents' => 5000]]));
         $invoice->lines()->update(['person_id' => $this->child->id]);
         Consent::query()->create(['person_id' => $this->child->id, 'kind' => 'photos', 'granted' => true, 'text' => 'Photos for the album']);
-        $this->actingAs($this->person)->get('/portal')->assertOk()->assertSee('Open tasks')->assertSee('Safety sheet of Kim is missing')->assertSee('Pay invoice '.$invoice->number)->assertSee('add your address')->assertSee('AT61 1904 3002 3457 3201')->assertSeeHtml('data:image/png;base64')->assertSee('Safety sheet:');
+        $this->actingAs($this->person)->get('/portal')->assertOk()->assertSee('Please do')->assertSee('Safety sheet of Kim is missing')->assertSee('Pay invoice '.$invoice->number)->assertSee('add your address')->assertSee('AT61 1904 3002 3457 3201')->assertSeeHtml('data:image/png;base64')->assertSee('Safety sheet:');
         $this->get(route('portal.child', $this->child->public_id))->assertSee((string) $invoice->number)->assertSee('Photos for the album');
         $this->post('/portal/profile/address', ['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna'])->assertSessionHasNoErrors();
         app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $this->child, ['swimmer' => 'yes'], $this->guardian);

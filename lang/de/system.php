@@ -146,6 +146,11 @@ return [
         'on' => 'APP_DEBUG ist eingeschaltet: Ein Fehler zeigt allen seine Details – mit dem SQL und Daten von Personen. Setzen Sie APP_DEBUG=false in der Datei .env der Installation (per FTP oder im Dateimanager Ihres Hostings).',
         'notification_title' => 'Fehlerdetails sind eingeschaltet (APP_DEBUG)',
     ],
+    // G38: die Datenschutzerklärung der öffentlichen Formulare.
+    'privacy_policy' => [
+        'label' => 'Datenschutzerklärung',
+        'missing' => 'Keine Adresse der Datenschutzerklärung: Öffentliche Formulare und die Registrierung fragen, ob sie gelesen wurde, können sie aber nicht verlinken. Tragen Sie die Adresse unter Administration → Organisation ein.',
+    ],
     'log' => [
         'label' => 'Protokoll',
         'single' => 'Das Protokoll ist eine einzige Datei, die ohne Grenze wächst (LOG_STACK=single). Setzen Sie LOG_STACK=daily und LOG_DAILY_DAYS=14 in der Datei .env: eine Datei pro Tag, 14 Tage aufbewahrt.',

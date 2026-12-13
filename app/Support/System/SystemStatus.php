@@ -2,6 +2,8 @@
 
 namespace App\Support\System;
 
+use App\Filament\Pages\OrganisationSettingsPage;
+use App\Filament\Support\SettingsSearch;
 use App\Livewire\SystemUpdate;
 use App\Support\Backup\Backups;
 use App\Support\Backup\RemoteBackup;
@@ -14,6 +16,7 @@ use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use App\Support\Schema\Tables;
+use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -82,6 +85,8 @@ class SystemStatus
         }
         // 02e: the public address (links of every mail) – red while it is missing or invalid, with the proposal.
         $checks[] = PublicUrl::check();
+        // G38: the privacy policy, linked at the consent of the public forms – a warning while it is missing.
+        $checks[] = self::privacyPolicyCheck();
         // P08 (0.46.2): in production one log file per day and only warnings and errors.
         if (app()->isProduction() && ($problem = self::logProblem()) !== null) {
             $checks[] = ['key' => 'log', 'label' => __('system.log.label'), 'status' => 'warning', 'detail' => __('system.log.'.$problem), 'url' => self::docsUrl('admin/system')];
@@ -430,6 +435,21 @@ class SystemStatus
         $found = $php['version'] !== null ? 'PHP '.$php['version'].' ('.$php['sapi'].')' : null;
 
         return (string) __($found === null ? 'system.cron_php.none' : 'system.cron_php.wrong', ['path' => $php['path'], 'found' => $found, 'expected' => $php['expected']]);
+    }
+
+    /**
+     * G38 (GUI review 12/2026): the public forms and the sign-up ask to confirm that the privacy policy was read – and link it
+     * from the setting "Address of the privacy policy" (Administration → Organisation). While it is missing, a warning.
+     *
+     * @return array<string, mixed>
+     */
+    public static function privacyPolicyCheck(): array
+    {
+        $url = trim((string) Settings::get('privacy_policy_url'));
+        $settings = OrganisationSettingsPage::getUrl().SettingsSearch::fragment((string) __('admin.settings.organisation'), (string) __('admin.settings.privacy_policy_url'));
+
+        return ['key' => 'privacy_policy', 'label' => __('system.privacy_policy.label'), 'status' => $url === '' ? 'warning' : 'ok', 'url' => $settings,
+            'detail' => $url === '' ? __('system.privacy_policy.missing') : $url];
     }
 
     public static function docsUrl(string $page): string

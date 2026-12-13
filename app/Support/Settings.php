@@ -20,6 +20,7 @@ class Settings
         'organisation_address' => '',
         'organisation_email' => '',
         'organisation_website' => '',
+        'privacy_policy_url' => '',       // G38: the privacy policy, linked at the consent of the public forms
         'organisation_iban' => '',
         'organisation_bic' => '',
         'organisation_bank' => '',

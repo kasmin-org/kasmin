@@ -52,7 +52,7 @@ class OrganisationSettingsPage extends SettingsPage
 
     protected static function keys(): array
     {
-        return ['organisation_name', 'organisation_address', 'organisation_email', 'organisation_website', 'organisation_legal_footer', 'mail_logo', 'mail_color', 'mail_footer',
+        return ['organisation_name', 'organisation_address', 'organisation_email', 'organisation_website', 'privacy_policy_url', 'organisation_legal_footer', 'mail_logo', 'mail_color', 'mail_footer',
             'own_event_days', 'min_login_age', 'guardian_until_age', 'own_registrations', 'gender_note_female', 'gender_note_male', 'gender_note_diverse',
             'retention_safety_years', 'retention_mail_years', 'retention_invoice_years', 'audit_ip_days', 'retention_audit_years'];
     }
@@ -72,6 +72,9 @@ class OrganisationSettingsPage extends SettingsPage
                 TextInput::make('organisation_email')->label(__('admin.settings.email'))->email(),
                 Textarea::make('organisation_address')->label(__('admin.settings.address'))->rows(3),
                 TextInput::make('organisation_website')->label(__('admin.settings.website'))->url(),
+                // G38: linked at the consent of every public form and the sign-up; missing, the system status warns.
+                TextInput::make('privacy_policy_url')->label(__('admin.settings.privacy_policy_url'))->url()->maxLength(500)
+                    ->helperText(__('admin.settings.privacy_policy_url_hint'))->columnSpanFull(),
                 Textarea::make('organisation_legal_footer')->label(__('admin.settings.legal_footer'))->rows(3)->columnSpanFull()
                     ->hintIcon(...$hint('legal_footer')),
             ]),

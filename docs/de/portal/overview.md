@@ -32,11 +32,11 @@ zutrifft:
  ┌──────────────────────────────────────────────┐
  │ Guten Tag, Alex Beispiel           Abmelden  │
  │                                              │
- │ Offene Aufgaben (Dringendes fett)            │
+ │ Bitte erledigen (Dringendes fett)            │
  │ Meine Veranstaltungen (Team)                 │
- │ Kinder       (eine Karte je Kind)            │
+ │ Kinder       (eine Karte je Kind, Details →) │
  │   Notfallkontakte                            │
- │ Meine Daten · Meine Anmeldungen · Auslagen … │
+ │ Meine Daten · Eigene Anmeldungen · Auslagen …│
  │ [ Kind hinzufügen ]                          │
  │ Mitgliedschaft                               │
  │ Rechnungen                                   │
@@ -44,11 +44,19 @@ zutrifft:
  └──────────────────────────────────────────────┘
 ```
 
-- **Offene Aufgaben** sammelt, was auf Sie wartet: ein Platz von der Warteliste, offene Fragen einer Anmeldung, ein
-  fehlendes oder zu bestätigendes Sicherheitsblatt, eine Rechnung, eine fehlende Adresse. Jede Aufgabe ist ein Link auf
-  die Seite, auf der Sie sie erledigen. Dringendes (ein Angebot, eine überfällige Rechnung, ein fehlendes Sicherheitsblatt)
-  steht fett und zuerst.
-- **Kinder** zeigt eine Karte je Kind mit Alter, Stand des Sicherheitsblatts und Anmeldungen.
+- **Bitte erledigen** sammelt, was auf Sie wartet: ein Platz von der Warteliste, offene Fragen einer Anmeldung, ein
+  fehlendes oder zu bestätigendes Sicherheitsblatt, jedes andere fehlende Formular Ihrer Kinder und von Ihnen (z. B.
+  *Allgemeine Angaben*), eine Rechnung, eine fehlende Adresse. Jede Aufgabe ist ein Link auf die Seite, auf der Sie sie
+  erledigen. Dringendes (ein Angebot, eine überfällige Rechnung, ein fehlendes Sicherheitsblatt) steht fett und zuerst.
+- **Kinder** zeigt eine Karte je Kind mit Alter, Stand des Sicherheitsblatts, weiteren fehlenden Formularen
+  (*Allgemeine Angaben: Fehlt noch*) und Anmeldungen. Die ganze Karte ist ein Link (**Details →**) auf die Seite des Kindes.
+- **Eigene Anmeldungen (Erwachsene)** ist Ihre eigene Seite mit Ihren Anmeldungen und Formularen. Mit Kindern steht der Link
+  nur da, wenn es dort etwas gibt (eigene Anmeldungen, Veranstaltungen für Erwachsene oder eigene Formulare); ohne Kinder
+  heißt er *Meine Anmeldungen*.
+- **Rechnungen**: *Rechnung R1 (PDF)* öffnet die Rechnung als PDF; *Zahlungsdaten* zeigt IBAN, Betrag und QR-Code.
+
+Oben auf jeder Seite steht der Name Ihrer Organisation. Technische Details →
+[Öffentliche Formulare und Portal](../operations/public-forms.md#die-startseite-des-portals-g27)
 - **Mitgliedschaft** listet Ihre Mitgliedschaften ([Rechnungen und Zahlungen](invoices.md) erklärt die Beiträge).
 
 ## Die Seiten des Portals

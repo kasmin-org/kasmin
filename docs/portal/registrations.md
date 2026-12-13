@@ -1,7 +1,8 @@
 # Registrations
 
 You register your children – and yourself, for events meant for adults – in the portal. Children are registered on
-their own page, your own registrations are under **My registrations** on the overview. Both pages work the same way.
+their own page, your own registrations are under **My registrations** on the overview (with children: **Own registrations
+(adults)**). Both pages work the same way.
 
 ## Registering for an event
 

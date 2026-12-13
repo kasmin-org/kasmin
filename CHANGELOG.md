@@ -11,8 +11,31 @@ All notable changes to Kasmin are documented in this file. The format is based o
 Package N9a (GUI review 12/2026, part 1 of 3): public forms and portal, and one term per thing (findings G2, G9, G12, G19,
 G27, G33, G37, G38).
 
+### Added (N9a)
+
+- **Privacy policy linked on public forms (G38).** New setting *Administration → Organisation → Address of the privacy
+  policy* (REST/MCP `privacy_policy_url`): every public form and the sign-up link it at the tick *I have read the privacy
+  policy …* (in a new tab). While it is missing, the system status shows a warning *Privacy policy*. The head of the portal and
+  of the public forms shows the name of the organisation next to the Kasmin logo, and invoices in the portal say *Invoice R1
+  (PDF)* ([Data protection](docs/admin/privacy.md#privacy-policy-on-public-forms)).
+
 ### Changed (N9a)
 
+- **Start page of the portal (G27, G33).** *Open tasks* is now **Please do** and also lists the other missing forms of each
+  child and of the adult (e.g. *General information*), not only the forms asked for for an event. The card of a child says
+  **Details →** and names its missing forms. With children, *My registrations* is **Own registrations (adults)** and shown
+  only when there are own registrations, events open for adults or own forms. Links, ticks, invoice rows and expandable
+  parts of the portal are at least 44 px high; an invoice row can be tapped as a whole
+  ([The portal](docs/portal/overview.md#the-overview-page)).
+- **Public forms: messages at the field (G2, G9, G12, G37).** After sending, each message stands below its field, which gets
+  a red frame (`aria-invalid`, `aria-describedby`) and the focus; above the form only *Please check the marked fields.* The
+  messages use the names the form shows (*Nachname*, *Datenschutzerklärung* instead of *last name*, *privacy*) and say what to
+  do. An e-mail address needs a domain with a dot (*eva@x* is refused, also for the sign-up and the public API). Required
+  fields have the red star, with a note above the form. The browser checks required fields, the e-mail address, the mobile
+  number and dates when a field is left and before sending (without JavaScript the browser's own check stays). An empty tick
+  *I am at least 18 years old* now says *Please confirm that you are at least 18 years old.*; the text for children comes only
+  with a date of birth under the minimum age, in German now with *Sie* like the rest of the page. Ticks are 20 px and their
+  whole row (44 px) can be tapped ([Public forms and portal](docs/operations/public-forms.md)).
 - **One term per thing (G19).** A glossary B1–B8 in the development guidelines
   ([Terms](docs/development/guidelines.md#terms-glossary)) and the texts follow it: the area at the top is **Finance**
   (German *Finanzen*); *Accounting* is only the part that can be switched on. The menu entry *Bank* is now **Payments** with

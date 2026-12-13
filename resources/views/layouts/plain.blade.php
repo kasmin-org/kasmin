@@ -25,10 +25,16 @@
     {{-- Help link of the portal pages (like the admin pages): the page of the portal handbook of the installed version. --}}
     @php($helpUrl = \App\Support\System\Docs::forPortalRoute(request()->route()?->getName()))
     @unless (request()->boolean('embed'))
+        {{-- G38: the name of the organisation in the head of the portal and the public forms, so it is clear whose page it is;
+             not during the installation and the upgrade, where there may be no database yet. --}}
+        @php($organisation = request()->routeIs('install*', 'system.*') ? '' : trim(\App\Support\Mail\Placeholders::organisationName()))
         <div class="mb-6 flex items-center justify-between gap-4">
-            <img src="/brand/kasmin-logo-horizontal.svg" alt="Kasmin" class="h-10">
+            <div class="flex min-w-0 items-center gap-3">
+                <img src="/brand/kasmin-logo-horizontal.svg" alt="Kasmin" class="{{ $organisation !== '' && $organisation !== 'Kasmin' ? 'h-8' : 'h-10' }}">
+                @if ($organisation !== '' && $organisation !== 'Kasmin')<p class="min-w-0 border-l border-kasmin-200 pl-3 font-semibold leading-tight text-kasmin-900" data-organisation-name>{{ $organisation }}</p>@endif
+            </div>
             @if ($helpUrl)
-                <a href="{{ $helpUrl }}" target="_blank" rel="noopener" data-help-link title="{{ __('admin.help.title') }}" class="inline-flex items-center gap-1 text-sm text-kasmin-700 underline">
+                <a href="{{ $helpUrl }}" target="_blank" rel="noopener" data-help-link title="{{ __('admin.help.title') }}" class="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm text-kasmin-700 underline">
                     <span aria-hidden="true" class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-current text-xs font-bold no-underline">?</span>{{ __('admin.help.link') }}</a>
             @endif
         </div>

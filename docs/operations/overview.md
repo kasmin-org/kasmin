@@ -16,6 +16,7 @@ Kasmin or wants to know why it works the way it does: backgrounds, measurements,
 | [Fixed fields of a person](fixed-person-fields.md) | the fixed fields on the page of the custom fields: how they are stored, the rules that keep what Kasmin needs, where they apply, REST/MCP, limits |
 | [Update history](update-history.md) | every update with its report: where it is written, what it holds, who sees it |
 | [Mailings](mailings.md) | OR and AND of groups and event, the ways e-mail and post, who is left out and why, siblings in one mail, the quick choice of *Send from* |
+| [Public forms and portal](public-forms.md) | messages at the field, required fields, the check when a field is left, age and form of address, the privacy policy, the tasks of the portal, touch targets on phones |
 
 More pages follow step by step (database, backups, updates, signatures, Docker).
 

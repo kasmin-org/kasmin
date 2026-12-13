@@ -148,6 +148,8 @@ Europe/Vienna to UTC*).
   cron job measures, also when mails or imports wait. The button is written to the audit log, as every change of the budget.
   How the measurement works: [Hosting → How Kasmin measures the budget](../operations/cron.md#how-kasmin-measures-the-budget)
 - old mails waiting in the queue
+- **privacy policy** (since N9a): a **warning** while *Administration → Organisation → Address of the privacy policy* is
+  empty – public forms then cannot link it (see [Data protection](privacy.md#privacy-policy-on-public-forms))
 - **Mail test mode**: a warning with the address while every mail goes to one test address – switched on and off under
   [E-mail sending → Test mode](mail.md#test-mode) (since the feedback round 02e; before, in the global settings)
 - database: product and version of the server (for example "MariaDB 11.4") and the schema version; an **error** (red,

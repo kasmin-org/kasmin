@@ -25,7 +25,7 @@ class UpdateSettings extends ApiTool
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->argsWithClear($request, ['organisation_address', 'organisation_email', 'organisation_website', 'organisation_legal_footer', 'digest_time', 'approval_days', 'approval_summary_time']));
+        return $this->callEndpoint($this->argsWithClear($request, ['organisation_address', 'organisation_email', 'organisation_website', 'privacy_policy_url', 'organisation_legal_footer', 'digest_time', 'approval_days', 'approval_summary_time']));
     }
 
     /** @return array<string, Type> */
@@ -36,6 +36,7 @@ class UpdateSettings extends ApiTool
             'organisation_address' => $schema->string()->description('address'),
             'organisation_email' => $schema->string()->description('e-mail address'),
             'organisation_website' => $schema->string()->description('website (URL)'),
+            'privacy_policy_url' => $schema->string()->description('address (URL) of the privacy policy, linked at the consent of the public forms; empty: the system status warns'),
             'organisation_legal_footer' => $schema->string()->description('legal footer of invoices and mails'),
             'invoice_due_days' => $schema->integer()->description('days until an invoice is due'),
             'invoice_reminder_days_before' => $schema->integer()->description('days before the due date for the reminder'),
@@ -51,7 +52,7 @@ class UpdateSettings extends ApiTool
             'use_funds' => $schema->boolean()->description('use funds (needs cost centres); switched off only with the general fund alone'),
             'use_budgets' => $schema->boolean()->description('use budgets of the periods: false = no budgets, no report budget and no budget columns (the budget tools answer HTTP 409); stored budgets stay and are back when switched on'),
             'expense_four_eyes' => $schema->boolean()->description('expense claims are approved by a second person (not the one who entered it, not the person it is for); switched on only with at least two people who can approve. Needs approvals:decide'),
-            'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: organisation_address, organisation_email, organisation_website, organisation_legal_footer, digest_time, approval_days, approval_summary_time'),
+            'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: organisation_address, organisation_email, organisation_website, privacy_policy_url, organisation_legal_footer, digest_time, approval_days, approval_summary_time'),
         ];
     }
 }

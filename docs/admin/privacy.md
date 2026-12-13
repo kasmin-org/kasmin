@@ -1,5 +1,13 @@
 # Data protection: deletion, retention, audit log
 
+## Privacy policy on public forms
+
+*Administration → Organisation → Address of the privacy policy* (since N9a), e.g. `https://www.example.org/privacy`. Every
+public form and the sign-up ask for the tick *I have read the privacy policy and agree …*; with the address, the words
+*privacy policy* link it (in a new tab, so nothing typed is lost). While the address is missing, the text has no link and the
+[system status](system.md#system-status) shows a **warning**. REST/MCP: `privacy_policy_url` in `PATCH /settings` /
+`update_settings`. More: [Public forms and portal](../operations/public-forms.md#privacy-policy-and-organisation-g38).
+
 ## Deletion requests
 
 People can request the deletion of their data with the link in every mail, or in the portal: *Delete my data*, with the

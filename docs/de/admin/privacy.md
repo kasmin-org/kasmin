@@ -1,5 +1,14 @@
 # Datenschutz: Löschung, Aufbewahrung, Audit-Protokoll
 
+## Datenschutzerklärung in öffentlichen Formularen
+
+*Administration → Organisation → Adresse der Datenschutzerklärung* (seit N9a), z. B. `https://www.example.org/datenschutz`.
+Jedes öffentliche Formular und die Registrierung fragen nach dem Häkchen *Ich habe die Datenschutzerklärung gelesen und bin …
+einverstanden*; mit der Adresse ist das Wort *Datenschutzerklärung* ein Link darauf (in einem neuen Tab, damit nichts
+Eingegebenes verloren geht). Solange die Adresse fehlt, steht der Text ohne Link, und der [Systemstatus](system.md#systemstatus)
+zeigt eine **Warnung**. REST/MCP: `privacy_policy_url` in `PATCH /settings` / `update_settings`. Mehr:
+[Öffentliche Formulare und Portal](../operations/public-forms.md#datenschutzerklärung-und-organisation-g38).
+
 ## Löschanfragen
 
 Personen können mit dem Link in jeder Mail die Löschung ihrer Daten beantragen oder im Portal: *Meine Daten löschen*, mit dem

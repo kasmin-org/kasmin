@@ -1,7 +1,8 @@
 # Anmeldungen
 
 Sie melden Ihre Kinder – und sich selbst, bei Veranstaltungen für Erwachsene – im Portal an. Kinder werden auf ihrer
-eigenen Seite angemeldet, Ihre eigenen Anmeldungen stehen unter **Meine Anmeldungen** auf der Übersicht. Beide Seiten
+eigenen Seite angemeldet, Ihre eigenen Anmeldungen stehen unter **Meine Anmeldungen** auf der Übersicht (mit Kindern: **Eigene Anmeldungen
+(Erwachsene)**). Beide Seiten
 funktionieren gleich.
 
 ## Zu einer Veranstaltung anmelden

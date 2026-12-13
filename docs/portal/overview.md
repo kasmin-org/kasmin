@@ -31,11 +31,11 @@ After the login you land on the **overview** (address `…/portal`). From top to
  ┌──────────────────────────────────────────────┐
  │ Hello, Alex Example                 Log out  │
  │                                              │
- │ Open tasks   (things to do, urgent ones bold)│
+ │ Please do    (things to do, urgent ones bold)│
  │ My events (team)                             │
- │ Children     (one card per child)            │
+ │ Children     (one card per child, Details →) │
  │   Emergency contacts                         │
- │ My data · My registrations · Expenses …      │
+ │ My data · Own registrations · Expenses …     │
  │ [ Add a child ]                              │
  │ Membership                                   │
  │ Invoices                                     │
@@ -43,11 +43,19 @@ After the login you land on the **overview** (address `…/portal`). From top to
  └──────────────────────────────────────────────┘
 ```
 
-- **Open tasks** collects what is waiting for you: a place offered from the waitlist, questions of a registration that
-  are still open, a safety sheet that is missing or has to be confirmed, an invoice to pay, a missing address. Each task
-  is a link to the page where you do it. Urgent ones (an offer, an overdue invoice, a missing safety sheet) are bold and
-  come first.
-- **Children** shows a card per child with its age, the state of its safety sheet and its registrations.
+- **Please do** collects what is waiting for you: a place offered from the waitlist, questions of a registration that
+  are still open, a safety sheet that is missing or has to be confirmed, every other missing form of your children and of
+  you (e.g. *General information*), an invoice to pay, a missing address. Each task is a link to the page where you do it.
+  Urgent ones (an offer, an overdue invoice, a missing safety sheet) are bold and come first.
+- **Children** shows a card per child with its age, the state of its safety sheet, other missing forms (*General
+  information: Still missing*) and its registrations. The whole card is a link (**Details →**) to the page of the child.
+- **Own registrations (adults)** is your own page with your registrations and forms. With children the link is there only
+  when there is something on it (own registrations, events for adults or own forms); without children it is called *My
+  registrations*.
+- **Invoices**: *Invoice R1 (PDF)* opens the invoice as a PDF; *Payment data* shows IBAN, amount and QR code.
+
+The name of your organisation stands at the top of every page. Technical details →
+[Public forms and portal](../operations/public-forms.md#the-start-page-of-the-portal-g27)
 - **Membership** lists your memberships ([Invoices and payments](invoices.md) explains the fees).
 
 ## The pages of the portal

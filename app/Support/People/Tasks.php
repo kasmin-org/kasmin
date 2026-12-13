@@ -27,6 +27,8 @@ class Tasks
     {
         $tasks = [];
         $forms = Form::withSetting('track_missing')->with('fields')->get(); // N4: the forms asked for for events
+        // G27: the other forms of a person (e.g. "General information") are asked for always, not only for an event.
+        $other = Form::query()->where('kind', 'person')->where('active', true)->where('track_missing', false)->orderBy('sort')->get();
         foreach ([$person, ...$person->wards()->get()->all()] as $member) {
             $active = $member->participations()->with('event')->get()->filter(fn (Participation $p) => $p->visibleInPortal($person) && $p->event !== null && $p->event->ends_at->isFuture());
             foreach ($active->where('status', 'offered') as $p) {
@@ -44,10 +46,15 @@ class Tasks
             }
             // The forms asked for for events (e.g. the safety sheet) of the children, and the own ones of an adult (V7, N4).
             $own = $member->is($person);
-            if ($taking->isNotEmpty() && (! $own || Audience::fillsInOwn($person))) {
-                foreach ($forms as $form) {
+            if (! $own || Audience::fillsInOwn($person)) {
+                foreach ($taking->isNotEmpty() ? $forms : [] as $form) {
                     if (in_array($this->forms->status($form, $member), ['missing', 'expired'], true)) {
                         $tasks[] = ['text' => (string) __($own ? 'portal.task_own_form' : 'portal.task_form', ['name' => $member->first_name, 'form' => $form->label()]), 'url' => route('portal.form.edit', [$member->public_id, $form->id]), 'urgent' => true];
+                    }
+                }
+                foreach ($other as $form) {
+                    if (in_array($this->forms->status($form, $member), ['missing', 'expired'], true)) {
+                        $tasks[] = ['text' => (string) __($own ? 'portal.task_own_form' : 'portal.task_form', ['name' => $member->first_name, 'form' => $form->label()]), 'url' => route('portal.form.edit', [$member->public_id, $form->id]), 'urgent' => false];
                     }
                 }
             }

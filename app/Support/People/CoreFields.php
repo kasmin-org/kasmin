@@ -114,6 +114,33 @@ final class CoreFields
         return $name !== '' ? $name : self::defaultLabel($key);
     }
 
+    /** N8 (241B): the fixed field a column of people belongs to ("street" → "address"); null for any other column. */
+    public static function fieldOf(string $column): ?string
+    {
+        foreach (self::COLUMNS as $key => $columns) {
+            if (in_array($column, $columns, true)) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * N8 (241B): the name of a column of a fixed field – the name of the field; a part of the address is named by its part
+     * ("City"), after the own name of the address when it has one ("Home address – City").
+     */
+    public static function columnLabel(string $column): string
+    {
+        $key = self::fieldOf($column) ?? throw new \InvalidArgumentException("No column of a fixed field: {$column}.");
+        if (count(self::COLUMNS[$key]) === 1) {
+            return self::label($key);
+        }
+        $part = (string) __('admin.person.'.$column);
+
+        return trim(self::field($key)->name) !== '' ? self::label($key).' – '.$part : $part;
+    }
+
     public static function defaultLabel(string $key): string
     {
         return (string) __('admin.person.'.$key);

@@ -14,6 +14,7 @@ use App\Support\Import\ImportRunning;
 use App\Support\Import\PeopleImporter;
 use App\Support\Import\WeblingConnector;
 use App\Support\People\Children;
+use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
@@ -107,10 +108,27 @@ class ImportPeoplePage extends Page
         return Children::used() ? PeopleImporter::FIELDS : array_values(array_filter(PeopleImporter::FIELDS, fn (string $f) => $f !== 'family' && ! str_starts_with($f, 'guardian')));
     }
 
+    /**
+     * N8 (241B): the fields offered for the assignment – without the columns of a fixed field hidden in the administration.
+     * A column of the file named like such a field is still assigned (read()) and imported, but not offered.
+     *
+     * @return list<string>
+     */
+    private static function offered(): array
+    {
+        return array_values(array_filter(self::fields(), fn (string $f) => ($core = CoreFields::fieldOf($f)) === null || CoreFields::shownInAdmin($core)));
+    }
+
+    /** N8 (241B): a field of the assignment by its name – the own name of a fixed field, with the technical name after it. */
+    private static function fieldLabel(string $field): string
+    {
+        return CoreFields::fieldOf($field) !== null ? CoreFields::columnLabel($field).' ('.$field.')' : $field;
+    }
+
     public function form(Schema $schema): Schema
     {
-        $fieldSelects = array_map(fn (string $field) => Select::make('mapping.'.$field)->label($field)->options(fn () => array_combine($this->columns, $this->columns))
-            ->placeholder('–'), self::fields());
+        $fieldSelects = array_map(fn (string $field) => Select::make('mapping.'.$field)->label(self::fieldLabel($field))->options(fn () => array_combine($this->columns, $this->columns))
+            ->placeholder('–'), self::offered());
 
         return $schema->statePath('data')->components([
             Section::make(__('import.step_source'))->columns(2)->schema([
@@ -163,11 +181,13 @@ class ImportPeoplePage extends Page
 
             return;
         }
-        // Guess: a column named like a field, or like the Webling standard property.
+        // Guess: a column named like a field (also by the own name of a fixed field, N8), or like the Webling standard property.
         /** @var array<string, mixed> $mapping */
         $mapping = [];
         foreach (self::fields() as $field) {
-            $guess = collect($this->columns)->first(fn (string $c) => Str::lower($c) === $field || Str::lower($c) === (PeopleImporter::ALIASES[$field] ?? null) || $c === (WeblingConnector::DEFAULT_MAPPING[$field] ?? null));
+            $own = CoreFields::fieldOf($field) !== null ? Str::lower(CoreFields::columnLabel($field)) : null;
+            $guess = collect($this->columns)->first(fn (string $c) => Str::lower($c) === $field || Str::lower($c) === (PeopleImporter::ALIASES[$field] ?? null) || $c === (WeblingConnector::DEFAULT_MAPPING[$field] ?? null)
+                || ($own !== null && Str::lower(trim($c)) === $own));
             $mapping[$field] = $guess;
         }
         foreach ($this->customFields() as $field) {

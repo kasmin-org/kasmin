@@ -61,7 +61,7 @@ class PublicFormController extends Controller
             'askEmail' => true, 'askBirthDate' => PublicForms::asksBirthDate($form), 'places' => $this->places($form),
             'membershipConsent' => $this->membershipConsent($form->event, (string) $form->role_key, $form->kind === 'event'),
             // V9: the address as the form says. B1: the minimum age – by the date of birth, or a tick where there is none.
-            'askAddress' => $form->asksAddress() ? $form->ask_address : null,
+            'askAddress' => $form->asksAddress() ? $form->ask_address : null, 'askCountry' => PublicForms::asksCountry($form), 'askPhone' => PublicForms::asksPhone($form),
             'minAge' => PublicForms::minimumAge($form), 'askAgeConfirmation' => PublicForms::asksAgeConfirmation($form),
         ]);
     }
@@ -144,15 +144,15 @@ class PublicFormController extends Controller
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
-            'phone' => ContactDetails::mobileRules(),
             'privacy' => ['accepted'],
-        ] + ($email ? ['email' => ['required', 'email', 'max:254']] : [])
+        ] + (PublicForms::asksPhone($form) ? ['phone' => ContactDetails::mobileRules()] : []) + ($email ? ['email' => ['required', 'email', 'max:254']] : [])
           + ($birthDate ? ['birth_date' => ['required', 'date', 'before:'.LocalTime::today()->toDateString(), 'after:1900-01-01']] : [])
           + ($confirmAge ? ['age_confirmed' => ['accepted']] : [])
           + ($address !== 'no' ? [
               'street' => [$need, 'required_with:postal_code,city', 'nullable', 'string', 'max:200'], 'postal_code' => [$need, 'required_with:street', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
-              'city' => [$need, 'required_with:street', 'nullable', 'string', 'max:120'], 'country' => ['nullable', 'string', Countries::rule()],
+              'city' => [$need, 'required_with:street', 'nullable', 'string', 'max:120'],
           ] : [])
+          + ($form !== null && PublicForms::asksCountry($form) ? ['country' => ['nullable', 'string', Countries::rule()]] : [])
           + ($questions !== null ? $this->answers->rules($questions) : []), $form !== null ? ['age_confirmed.accepted' => PublicForms::tooYoungMessage($form)] : []);
         if ($form !== null && $birthDate && PublicForms::tooYoung($form, $data['birth_date'] ?? null)) {
             throw ValidationException::withMessages(['too_young' => PublicForms::tooYoungMessage($form)]);

@@ -13,9 +13,9 @@
         @csrf
         <div class="hidden" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
         <div class="grid gap-4 sm:grid-cols-2">
-            <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.first_name') }}</span>
+            <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('first_name') }}</span>
                 <input name="first_name" required maxlength="120" value="{{ old('first_name') }}" autocomplete="given-name" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
-            <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.last_name') }}</span>
+            <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('last_name') }}</span>
                 <input name="last_name" required maxlength="120" value="{{ old('last_name') }}" autocomplete="family-name" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
         </div>
         <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('auth_link.email') }}</span>

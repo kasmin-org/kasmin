@@ -11,6 +11,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\LocalTime;
 use App\Support\People\Children;
+use App\Support\People\CoreFields;
 use App\Support\People\MembershipOverlaps;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
@@ -37,11 +38,16 @@ class PeopleTable
             ->defaultSort('last_name')
             ->modifyQueryUsing(fn (Builder $query) => MembershipColumns::eagerLoad($query))
             ->columns([
-                TextColumn::make('last_name')->label(__('admin.person.last_name'))->searchable()->sortable(),
-                TextColumn::make('first_name')->label(__('admin.person.first_name'))->searchable()->sortable(),
-                TextColumn::make('birth_date')->label(__('admin.person.birth_date'))->date()->placeholder('–')->sortable()->toggleable(),
-                TextColumn::make('age')->label(__('admin.person.age'))->state(fn (Person $record) => $record->ageAt())->placeholder('–'),
-                TextColumn::make('city')->label(__('admin.person.city'))->searchable()->sortable()->toggleable(isToggledHiddenByDefault: true),
+                // N8 (241B): the fixed fields by their own names; a field hidden in the administration has no column (and no
+                // column in the export, which takes the columns of the list), no filter.
+                TextColumn::make('last_name')->label(fn () => CoreFields::label('last_name'))->searchable()->sortable(),
+                TextColumn::make('first_name')->label(fn () => CoreFields::label('first_name'))->searchable()->sortable(),
+                TextColumn::make('birth_date')->label(fn () => CoreFields::label('birth_date'))->date()->placeholder('–')->sortable()->toggleable()
+                    ->visible(fn () => CoreFields::shownInAdmin('birth_date')),
+                TextColumn::make('age')->label(__('admin.person.age'))->state(fn (Person $record) => $record->ageAt())->placeholder('–')
+                    ->visible(fn () => CoreFields::shownInAdmin('birth_date')),
+                TextColumn::make('city')->label(fn () => CoreFields::columnLabel('city'))->searchable()->sortable()->toggleable(isToggledHiddenByDefault: true)
+                    ->visible(fn () => CoreFields::shownInAdmin('address')),
                 ...MembershipColumns::columns(), // V2
             ])
             ->filters([
@@ -57,7 +63,7 @@ class PeopleTable
                     ->query(fn (Builder $query) => $query->whereIn('id', MembershipOverlaps::personIds())),
                 PostalActions::filter(), // V10
                 // Age at a date (AD11), e.g. "14 to 15 at the start of the camp".
-                Filter::make('age')->schema([
+                Filter::make('age')->visible(fn () => CoreFields::shownInAdmin('birth_date'))->schema([
                     TextInput::make('min')->label(__('admin.event.min_age'))->numeric()->minValue(0)->maxValue(120),
                     TextInput::make('max')->label(__('admin.event.max_age'))->numeric()->minValue(0)->maxValue(120),
                     DatePicker::make('at')->label(__('lists.age_at')),
@@ -71,13 +77,13 @@ class PeopleTable
                     }
                 })->indicateUsing(fn (array $data) => filled($data['min'] ?? null) || filled($data['max'] ?? null) ? __('admin.person.age').': '.($data['min'] ?? '').'–'.($data['max'] ?? '') : null),
                 // Any combination with AND, OR and NOT (AD11).
-                QueryBuilder::make()->constraints([
-                    TextConstraint::make('last_name')->label(__('admin.person.last_name')),
-                    TextConstraint::make('first_name')->label(__('admin.person.first_name')),
-                    DateConstraint::make('birth_date')->label(__('admin.person.birth_date')),
+                QueryBuilder::make()->constraints(array_values(array_filter([
+                    TextConstraint::make('last_name')->label(CoreFields::label('last_name')),
+                    TextConstraint::make('first_name')->label(CoreFields::label('first_name')),
+                    CoreFields::shownInAdmin('birth_date') ? DateConstraint::make('birth_date')->label(CoreFields::label('birth_date')) : null,
                     RelationshipConstraint::make('groups')->label(__('admin.group.plural'))->multiple()
                         ->selectable(IsRelatedToOperator::make()->titleAttribute('name')->searchable()->multiple()),
-                    TextConstraint::make('city')->label(__('admin.person.city')),
+                    CoreFields::shownInAdmin('address') ? TextConstraint::make('city')->label(CoreFields::columnLabel('city')) : null,
                     SelectConstraint::make('membership')->label(__('admin.finance.membership_type'))->multiple()
                         ->options(fn () => MembershipType::query()->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                         ->relationship('memberships', 'membership_type_id'),
@@ -90,7 +96,7 @@ class PeopleTable
                     SelectConstraint::make('event_status')->label(__('lists.event_status'))->multiple()
                         ->options(fn () => (array) __('events.status'))
                         ->relationship('participations', 'status'),
-                ]),
+                ]))),
             ])
             ->recordActions([ViewAction::make(), EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([...PeopleBulkActions::make(), MembershipColumns::endAction(), ...PostalActions::bulk()])]);

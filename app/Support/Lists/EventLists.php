@@ -19,6 +19,7 @@ use App\Support\Events\Divisions;
 use App\Support\Forms\Forms;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\CoreFields;
 use App\Support\People\EventMemberships;
 use App\Support\People\PersonFields;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -194,7 +195,7 @@ class EventLists
             $rows[] = $row;
         }
 
-        return $this->table('participants', [__('lists.no'), __('admin.person.last_name'), __('admin.person.first_name'), __('admin.person.gender'), __('admin.person.birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('people.guardianship.title'), ...$fields->map(fn (PersonField $f) => $f->name)->all()], $rows);
+        return $this->table('participants', [__('lists.no'), CoreFields::label('last_name'), CoreFields::label('first_name'), CoreFields::label('gender'), CoreFields::label('birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('people.guardianship.title'), ...$fields->map(fn (PersonField $f) => $f->name)->all()], $rows);
     }
 
     /**
@@ -303,7 +304,7 @@ class EventLists
             }
         }
 
-        return $this->table('groups', [__('events.divisions.division'), __('events.divisions.unit'), __('lists.name'), __('admin.person.age'), __('admin.person.gender'), __('admin.event.role')], $rows);
+        return $this->table('groups', [__('events.divisions.division'), __('events.divisions.unit'), __('lists.name'), __('admin.person.age'), CoreFields::label('gender'), __('admin.event.role')], $rows);
     }
 
     /** @param  Collection<int, Participation>  $participants */
@@ -407,7 +408,7 @@ class EventLists
             $rows[] = [$this->person($p)->fullName(), $this->date($this->person($p)->birth_date), implode("\n", $contacts)];
         }
 
-        return $this->table('emergency', [__('lists.name'), __('admin.person.birth_date'), __('forms.emergency_contacts')], $rows);
+        return $this->table('emergency', [__('lists.name'), CoreFields::label('birth_date'), __('forms.emergency_contacts')], $rows);
     }
 
     /**

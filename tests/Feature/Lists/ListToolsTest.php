@@ -10,6 +10,8 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\SavedView;
 use App\Support\Install\Defaults;
+use App\Support\People\CoreFields;
+use Filament\Tables\Columns\Column;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
@@ -52,6 +54,26 @@ class ListToolsTest extends TestCase
             }
         }
         $this->assertSame(3, AuditEvent::query()->where('action', 'table.exported')->count());
+    }
+
+    /** N8 (241B): the list and its export name the fixed fields by their own names; a field hidden in the administration has no column. */
+    public function test_the_list_and_its_export_follow_the_names_and_the_hiding_of_the_fixed_fields(): void
+    {
+        $this->actAs('administrator', 'a@example.org');
+        Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Export', 'birth_date' => '2013-01-01']);
+        CoreFields::update('last_name', ['name' => 'Family name']);
+        CoreFields::update('birth_date', ['shown_in_admin' => false]);
+
+        $component = Livewire::test(ListPeople::class)->assertTableColumnExists('last_name', fn (Column $column) => $column->getLabel() === 'Family name')
+            ->assertTableColumnHidden('birth_date')->assertTableColumnHidden('age')->assertTableFilterHidden('age')
+            ->callAction('export_csv');
+        $download = $component->effects; // @phpstan-ignore property.notFound
+        $content = is_array($download) && is_array($download['download'] ?? null) && is_string($download['download']['content'] ?? null) ? $download['download']['content'] : '';
+        $csv = (string) base64_decode($content, true);
+        $header = (string) strtok(substr($csv, 3), "\n");
+        $this->assertStringContainsString('Family name', $header);
+        $this->assertStringNotContainsString('Date of birth', $header);
+        $this->assertStringNotContainsString('2013', $csv);
     }
 
     public function test_age_filter_counts_the_age_at_the_given_date(): void

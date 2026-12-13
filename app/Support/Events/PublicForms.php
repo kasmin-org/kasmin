@@ -22,6 +22,7 @@ use App\Support\Mail\MailLinks;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
 use App\Support\People\Children;
+use App\Support\People\CoreFields;
 use App\Support\People\EventMemberships;
 use App\Support\People\GroupMembers;
 use App\Support\People\Memberships;
@@ -127,10 +128,28 @@ class PublicForms
         return Settings::int('guardian_until_age');
     }
 
-    /** Whether the form asks the date of birth: all but newsletter and sign-up forms. */
+    /**
+     * Whether the form asks the date of birth: all but newsletter and sign-up forms – and none while the fixed field is hidden
+     * in the portal (N8, 241B; a minimum age is then confirmed with the tick).
+     */
     public static function asksBirthDate(PublicForm $form): bool
     {
-        return ! in_array($form->kind, ['newsletter', 'signup'], true);
+        return ! in_array($form->kind, ['newsletter', 'signup'], true) && CoreFields::shownInPortal('birth_date');
+    }
+
+    /**
+     * The mobile number (field "phone"): the forms with a date of birth's kinds (not newsletter and sign-up) – and not while the
+     * fixed field is hidden in the portal (N8, 241B).
+     */
+    public static function asksPhone(?PublicForm $form = null): bool
+    {
+        return CoreFields::shownInPortal('mobile') && ($form === null || ! in_array($form->kind, ['newsletter', 'signup'], true));
+    }
+
+    /** N8 (241B): the country with the address – not while the fixed field is hidden in the portal. */
+    public static function asksCountry(PublicForm $form): bool
+    {
+        return $form->asksAddress() && CoreFields::shownInPortal('country');
     }
 
     /**

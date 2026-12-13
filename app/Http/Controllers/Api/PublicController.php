@@ -63,6 +63,8 @@ class PublicController extends Controller
             'membership_consent' => $this->consent($form),
             // V9: the address (no, optional, required: street, postal_code, city, country).
             'ask_address' => $form->asksAddress() ? $form->ask_address : 'no',
+            // N8 (241B): phone and country are not taken while their fixed field is hidden in the portal.
+            'asks_phone' => PublicForms::asksPhone($form), 'asks_country' => PublicForms::asksCountry($form),
             // B1: the minimum age (0: everybody). Younger people are refused (422, error too_young: their legal guardian registers
             // them in the portal, login_url); a form without a date of birth needs age_confirmed instead.
             'min_age' => PublicForms::minimumAge($form), 'asks_birth_date' => PublicForms::asksBirthDate($form),

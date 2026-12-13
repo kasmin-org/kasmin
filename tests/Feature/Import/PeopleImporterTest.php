@@ -12,11 +12,13 @@ use App\Support\Import\FamilyBuilder;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\People\Children;
+use App\Support\People\CoreFields;
 use App\Support\People\Duplicates;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
+use Filament\Forms\Components\Field;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -380,6 +382,28 @@ Ula;Vogt;Juniors
             ->assertFormFieldExists('mapping.first_name')->assertFormFieldDoesNotExist('mapping.guardian1_email')->assertFormFieldDoesNotExist('mapping.family')
             ->assertSet('data.mapping.guardian1_email', null);
         $page->call('preview')->assertSet('plan.summary.create', 1)->assertDontSee(__('import.families'));
+    }
+
+    /**
+     * N8 (241B): the wizard names the fixed fields by their own names and guesses a column by it; a fixed field hidden in the
+     * administration is not offered, but a column named like it is still read.
+     */
+    public function test_the_wizard_follows_the_names_and_the_hiding_of_the_fixed_fields(): void
+    {
+        $person = Person::factory()->create();
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->actingAs(self::loginAddress($person->id, 'a@example.org'));
+        CoreFields::update('first_name', ['name' => 'Given name']);
+        CoreFields::update('birth_date', ['shown_in_admin' => false]);
+        Storage::fake('local');
+        $list = UploadedFile::fake()->createWithContent('list.csv', "Given name;last_name;birth_date\nUla;Vogt;2015-03-04\n"); // an upload: a stored path in the state is refused
+
+        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'locale' => 'en', 'source' => 'members', 'file' => $list])->call('read')
+            ->assertFormFieldExists('mapping.first_name', fn (Field $field) => $field->getLabel() === 'Given name (first_name)')
+            ->assertFormFieldDoesNotExist('mapping.birth_date')
+            ->assertSet('data.mapping.first_name', 'given name')->assertSet('data.mapping.birth_date', 'birth_date');
+        $page->call('preview')->assertSet('plan.summary.create', 1)->call('import');
+        $this->assertSame('2015-03-04', Person::query()->where('first_name', 'Ula')->sole()->birth_date?->toDateString());
     }
 
     public function test_two_families_with_a_legal_guardian_of_the_same_name_stay_apart(): void

@@ -13,6 +13,7 @@ use App\Support\Finance\Billing;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
+use App\Support\People\CoreFields;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
@@ -377,6 +378,7 @@ class OneLegalGuardianTest extends TestCase
 
             return $queries;
         };
+        CoreFields::all(); // N8: the names of the fixed fields, read once per request – not per participant
         $add(2);
         $two = $count();
         $add(4);

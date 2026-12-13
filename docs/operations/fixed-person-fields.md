@@ -65,6 +65,25 @@ Hiding a field that Kasmin uses is allowed, after a question that names what sto
   stay readable and writable over REST whatever is hidden: an integration does not lose data because a field is hidden on a
   page.
 
+## Lists, export, import and public forms (N8)
+
+Since N8 these follow the names and the hiding as well. Technical names (REST, MCP, the columns of an import file) stay the
+same – an integration never depends on a name chosen in the interface.
+
+| Where | Names | Hidden field |
+|---|---|---|
+| List of people (*People*) | column headings and the filters (query builder) by the own names; the city by its part, after the own name of the address when it has one (*Home address – City*) | hidden in the administration: no column, no filter (date of birth: also *Age* and the age filter; address: *City*) |
+| Export of the list (CSV, XLSX, PDF) | the headings of the list | not exported – the export takes the columns of the list |
+| Event lists (participants, groups, emergency) | headings by the own names | the columns stay (decision open) |
+| Import wizard | *Own name (technical name)*, e.g. *Given name (first_name)*; a column of the file is also guessed by the own name | hidden in the administration: **not offered** for the assignment; a column of the file named like it (`birth_date`) is **still assigned and imported** |
+| Public forms (page and REST `GET /public/forms/{slug}`) | labels by the own names (address: its name above street, postal code, city) | hidden in the portal: not asked and not taken from a request – date of birth (a minimum age is then confirmed with the tick), mobile number (`asks_phone`), address (`ask_address` = `no`), country (`asks_country`) |
+| Registration in the portal | first and last name by the own names | – (always shown) |
+
+Why the import still reads a hidden field: hiding is about pages, not about data. A file that brings a date of birth keeps
+it, as REST does, and nothing is lost when the field is shown again. Who does not want it leaves the column out of the file.
+
+Why the public forms follow the portal and not the administration: they ask the person itself, as the portal does.
+
 ## Permissions
 
 The page is for roles that may edit the settings, as for the custom fields. Changing a fixed field is recorded in the audit
@@ -72,8 +91,8 @@ log (the model of the fields). The portal shows a person only its own data and t
 
 ## Limits
 
-- Lists, exports, the import, public forms and the statistics do not follow the names and the hiding of the fixed fields; they
-  keep their columns.
+- The statistics and the columns of the event lists do not follow the hiding (the event lists use the own names); see
+  [Lists, export, import and public forms](#lists-export-import-and-public-forms-n8).
 - The address is one field (street, postal code and city together); the country is a field of its own, asked in the portal
   only together with the address.
 - In the portal the custom fields come after the fixed ones; the order applies within each.

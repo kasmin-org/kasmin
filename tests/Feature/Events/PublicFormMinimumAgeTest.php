@@ -15,6 +15,7 @@ use App\Models\PublicSubmission;
 use App\Models\Role;
 use App\Support\Install\Defaults;
 use App\Support\People\Children;
+use App\Support\People\CoreFields;
 use App\Support\People\EventMemberships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -209,6 +210,26 @@ class PublicFormMinimumAgeTest extends TestCase
         $form->update(['ask_address' => 'no']);
         $this->get('/f/quest')->assertDontSeeHtml('name="street"');
         $this->assertFalse($form->refresh()->asksAddress());
+    }
+
+    /** N8 (241B): the form names the fixed fields by their own names and leaves out those hidden in the portal. */
+    public function test_the_form_follows_the_names_and_the_hiding_of_the_fixed_fields(): void
+    {
+        $form = $this->form('required');
+        CoreFields::update('first_name', ['name' => 'Given name']);
+        CoreFields::update('mobile', ['portal' => 'hidden']);
+        CoreFields::update('country', ['portal' => 'hidden']);
+        $this->get('/f/quest')->assertOk()->assertSee('Given name')->assertDontSeeHtml('name="phone"')->assertSeeHtml('name="street"')->assertDontSeeHtml('name="country"');
+        $this->getJson('/api/v1/public/forms/quest')->assertOk()->assertJsonPath('data.asks_phone', false)->assertJsonPath('data.asks_country', false)->assertJsonPath('data.ask_address', 'required');
+
+        CoreFields::update('address', ['portal' => 'hidden']);
+        CoreFields::update('birth_date', ['portal' => 'hidden']);
+        $this->assertFalse($form->refresh()->asksAddress());
+        $this->get('/f/quest')->assertOk()->assertDontSeeHtml('name="street"')->assertDontSeeHtml('name="birth_date"')->assertSeeHtml('name="age_confirmed"');
+        $this->submit(['first_name' => 'Alex', 'email' => 'alex@example.org', 'age_confirmed' => '1', 'phone' => '+43 664 1234567', 'country' => 'de'])->assertSessionHasNoErrors();
+        $this->confirmSubmission();
+        $alex = Person::query()->where('first_name', 'Alex')->sole();
+        $this->assertSame([null, null, null], [$alex->birth_date, $alex->mobile, $alex->country], 'what is not asked is not taken');
     }
 
     public function test_the_consent_to_a_membership_for_the_duration_comes_with_the_address(): void

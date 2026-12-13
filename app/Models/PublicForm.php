@@ -6,6 +6,7 @@ use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Support\Events\PublicForms;
 use App\Support\Mail\Newsletter;
+use App\Support\People\CoreFields;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -121,10 +122,13 @@ class PublicForm extends BaseModel
         return $this->belongsTo(Form::class);
     }
 
-    /** Whether the form asks for an address: only forms with a person of their own (event, application). */
+    /**
+     * Whether the form asks for an address: only forms with a person of their own (event, application), and not while the
+     * fixed field is hidden in the portal (N8, 241B).
+     */
     public function asksAddress(): bool
     {
-        return in_array($this->kind, ['event', 'application'], true) && in_array($this->ask_address, ['optional', 'required'], true);
+        return in_array($this->kind, ['event', 'application'], true) && in_array($this->ask_address, ['optional', 'required'], true) && CoreFields::shownInPortal('address');
     }
 
     public function titleText(): string

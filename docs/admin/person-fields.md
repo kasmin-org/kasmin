@@ -85,6 +85,9 @@ order** with the custom fields. Under each name it says what Kasmin needs the fi
   empty it.
 - **Locked:** first and last name and the e-mail address are always shown; the names are always required, the e-mail address
   never (children often have none). The type never changes, and a fixed field cannot be deleted.
+- **Everywhere else (N8):** the list of people and its export, the import wizard and the public forms use the own names. A
+  field hidden in the administration has no column and is not offered in the import (a column of the file named like it is
+  still imported); a field hidden in the portal is not asked in public forms.
 
 [Technical details →](../operations/fixed-person-fields.md)
 

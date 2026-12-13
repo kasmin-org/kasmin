@@ -87,6 +87,9 @@ Reihenfolge** mit den eigenen Feldern. Unter jedem Namen steht, wofür Kasmin da
   MCP lehnen ab, es zu leeren.
 - **Gesperrt:** Vor- und Nachname und die E-Mail-Adresse sind immer angezeigt; die Namen sind immer Pflicht, die
   E-Mail-Adresse nie (Kinder haben oft keine). Der Typ ändert sich nie, ein festes Feld lässt sich nicht löschen.
+- **Überall sonst (N8):** Personenliste und ihr Export, Import-Assistent und öffentliche Formulare nehmen die eigenen Namen.
+  Ein in der Verwaltung ausgeblendetes Feld hat keine Spalte und wird im Import nicht angeboten (eine gleichnamige Spalte der
+  Datei wird trotzdem importiert); ein im Portal ausgeblendetes Feld fragen öffentliche Formulare nicht.
 
 [Technische Details →](../operations/fixed-person-fields.md)
 

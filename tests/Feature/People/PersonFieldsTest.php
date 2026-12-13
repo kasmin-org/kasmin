@@ -158,22 +158,22 @@ class PersonFieldsTest extends TestCase
         $locked = $this->field('Insurance number', 'text', ['edit_area' => 'audit']);
         $hidden = $this->field('Swimmer badge', 'text', ['view_area' => 'safety', 'edit_area' => 'safety']);
         $person = Person::factory()->create();
-        app(PersonFields::class)->setMany($person, [$open->id => 'Owl', $locked->id => 'INS-1', $hidden->id => 'Gold']);
+        app(PersonFields::class)->setMany($person, [$open->id => 'Owl', $locked->id => 'INS-1', $hidden->id => 'Gold-7QX']);
 
         $admin = $this->user('administrator', 'a@example.org');
         $this->actAs('board', 'b@example.org'); // people, settings, finance – no audit log, no safety
-        Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])->assertSee('Owl')->assertSee('INS-1')->assertDontSee('Gold')->assertDontSee('Swimmer badge');
+        Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])->assertSee('Owl')->assertSee('INS-1')->assertDontSee('Gold-7QX')->assertDontSee('Swimmer badge');
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
             ->assertFormFieldIsDisabled('person_fields.f'.$locked->id)->assertFormFieldDoesNotExist('person_fields.f'.$hidden->id)
             ->set('data.person_fields.f'.$open->id, 'Eagle')
             ->set('data.person_fields.f'.$locked->id, 'tampered')
             ->call('save')->assertHasNoFormErrors();
         $values = app(PersonFields::class)->values($person);
-        $this->assertSame(['Eagle', 'INS-1', 'Gold'], [$values[$open->id], $values[$locked->id], $values[$hidden->id]], 'a locked field is not changed, a hidden one not touched');
+        $this->assertSame(['Eagle', 'INS-1', 'Gold-7QX'], [$values[$open->id], $values[$locked->id], $values[$hidden->id]], 'a locked field is not changed, a hidden one not touched');
         Livewire::test(ListPeople::class)->assertTableColumnExists('person_field_'.$open->id)->assertTableColumnDoesNotExist('person_field_'.$hidden->id);
 
         $this->actingAs($admin);
-        Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])->assertSee('Gold');
+        Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])->assertSee('Gold-7QX');
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])->assertFormFieldIsEnabled('person_fields.f'.$locked->id);
 
         // Roles for the own events see the fields of "people" for the people of their events only (the page decides).

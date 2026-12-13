@@ -28,6 +28,7 @@ use App\Support\Mail\Letters;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Sprain\SwissQrBill\Reference\QrPaymentReferenceGenerator;
 use Tests\TestCase;
 
@@ -183,7 +184,7 @@ class DocumentTemplatesTest extends TestCase
         // A folder another process creates meanwhile is gone again a moment later; the folder of this PDF would stay.
         $left = fn (): array => array_values(array_diff((array) glob(sys_get_temp_dir().'/kasmin-images-*'), $before));
         for ($try = 0; $try < 50 && $left() !== []; $try++) {
-            usleep(100_000);
+            Sleep::usleep(100_000);
         }
         $this->assertSame([], $left(), 'the folder of the images is removed');
 

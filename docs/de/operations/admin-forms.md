@@ -62,3 +62,38 @@ die des Browsers.
 
 Der Text zum Empfängerkreis einer Aussendung ist ein Satz mit *Mehr* (die [technische Seite](mailings.md)); die Vorschau sagt
 in Worten, wer die Aussendung bekommt.
+
+## Entwürfe im Browser (G13)
+
+Das Formular einer Veranstaltung und das einer Aussendung brauchen Zeit. Die Warnung vor dem Verlassen der Seite half, aber
+nicht, wenn die Sitzung ablief, der Browser abstürzte oder der Akku des Handys leer war. Jetzt
+(`resources/views/filament/form-draft.blade.php`, `App\Filament\Support\FormDraft`):
+
+```text
+ Formular geändert, nicht gespeichert ──► alle 3 s: Entwurf in localStorage   (Schlüssel: Seite · Eintrag oder „new“ · Person)
+ gespeichert                          ──► Entwurf entfernt
+ Seite wieder geöffnet, Entwurf anders als das Formular ──► Leiste „Ungespeicherter Entwurf vom 13.12.2026, 20:15 in diesem Browser.“
+                                                             [Wiederherstellen] ─► das Formular bekommt den Entwurf, noch zu speichern
+                                                             [Verwerfen]        ─► Entwurf entfernt
+```
+
+- **Seiten:** Veranstaltung anlegen und bearbeiten, Aussendung anlegen und bearbeiten.
+- **Nicht im Entwurf:** Dateien, die zum Hochladen gewählt sind (Bild und Dokumente einer Veranstaltung, Anhänge einer
+  Aussendung) – ein Browser kann sie nicht aufbewahren.
+- **Nur in diesem Browser:** Vor *Speichern* geht nichts an den Server; ein anderes Gerät oder ein anderer Browser sieht den
+  Entwurf nicht. Der Schlüssel nennt die Person, damit zwei Personen an einem Computer nicht den Entwurf der anderen bekommen.
+  Ein Entwurf bleibt, bis er gespeichert, wiederhergestellt oder verworfen ist – an einem gemeinsamen Computer verwerfen.
+- Solange ein Entwurf angeboten wird, überschreibt das Formular ihn nicht.
+
+## Die Seiten einer Veranstaltung (G5, G8, G26)
+
+- **Unternavigation** (`EventResource::getRecordSubNavigation()`, oben): *Anmeldungen* (`EventRegistrations`, eine
+  Ansichtsseite nur mit den Listen der Anmeldungen und der Warteliste, für alle, die die Veranstaltung öffnen dürfen),
+  *Bearbeiten*, *Zeitplan*, *Gruppen, Zimmer, Dienste* und bei einem Termin einer Wiederholung *Wiederkehrende Termine*. Die
+  Zeilenaktion *Anmeldungen* der Liste und das Dashboard führen dorthin. Eine eigene Übersichtsseite gibt es nicht: Die Kachel
+  der Veranstaltung auf dem Dashboard ist die Übersicht.
+- **Reiter** im Formular (`Tabs`, `persistTabInQueryString`): *Allgemein*, *Rollen & Plätze*, *Preise & Raten*,
+  *Anmelderunden*. Die Felder behalten ihre Namen; REST, MCP und das Kopieren von Veranstaltungen bleiben gleich. Filament
+  öffnet den Reiter des ersten Felds mit Fehler.
+- **Eingeklappt:** *Weitere Angaben* (13 seltene Felder) und jede gespeicherte Rolle (`EventForm::roleSummary()` als Titel).
+- **Weitere Aktionen** (`ActionGroup`): Absagen, Findet doch statt, Löschen – auch *Löschen* einer Person.

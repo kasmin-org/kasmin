@@ -192,7 +192,7 @@ class EventCancellationNoticeTest extends TestCase
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])
-            ->assertSee('only with the action')
+            ->assertSee(__('admin.event.status_hint')) // G36: one short sentence that names "More actions"
             ->fillForm(['status' => 'cancelled'])->call('save')->assertHasFormErrors(['status']);
         $this->assertSame('open', $this->camp->refresh()->status);
 

@@ -10,6 +10,7 @@ use App\Filament\Support\AccountingGuide;
 use App\Filament\Support\Areas;
 use App\Filament\Support\FinanceMenu;
 use App\Filament\Support\FloatingSave;
+use App\Filament\Support\FormDraft;
 use App\Filament\Support\InitialsAvatar;
 use App\Filament\Support\PageExplanation;
 use App\Filament\Support\SettingsSearch;
@@ -90,7 +91,7 @@ class AdminPanelProvider extends PanelProvider
             ->navigationItems(FinanceMenu::navigationItems())
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn () => Areas::current() === 'finance' && Accounting::used() && Permissions::current('finance')
                 ? view('filament.finance.period') : '')
-            ->renderHook(PanelsRenderHook::PAGE_START, fn (array $scopes) => ($menu = FinanceMenu::forScopes($scopes)) !== null
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, fn (array $scopes) => ($menu = FinanceMenu::forScopes($scopes)) !== null
                 ? view('filament.finance.tabs', ['menu' => $menu]) : '')
             // 02d: on screens where the search field would push the areas out of the bar it is a button (theme.css).
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_START, fn () => view('filament.search-toggle'))
@@ -122,6 +123,8 @@ class AdminPanelProvider extends PanelProvider
                 ? view('filament.guide-button', ['url' => $guide]) : '')
             // N7 (229): the floating "Save" on every page with a form and the warning about unsaved changes (forms, settings).
             ->renderHook(PanelsRenderHook::PAGE_END, fn (array $scopes) => FloatingSave::on($scopes) ? view('filament.floating-save') : '')
+            // G13: events and mailings keep a draft in the browser and offer it again after a lost session.
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, fn (array $scopes) => FormDraft::render($scopes), scopes: array_keys(FormDraft::PAGES))
             // Package 19: the page "Bank and cash accounts" is gone – its comparison with the statement is on the page of the bank import.
             ->authenticatedRoutes(function () {
                 Route::get('accounting/money', fn () => redirect(PaymentResource::getUrl('index')))->name('accounting.money');

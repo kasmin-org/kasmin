@@ -77,7 +77,7 @@ gleich – eine Anbindung hängt nie an einem Namen, der in der Oberfläche gew�
 |---|---|---|
 | Personenliste (*Personen*) | Spaltenüberschriften und Filter (Abfrage-Baukasten) mit den eigenen Namen; der Ort mit seinem Teil, hinter dem eigenen Namen der Adresse, wenn sie einen hat (*Wohnadresse – Ort*) | in der Verwaltung ausgeblendet: keine Spalte, kein Filter (Geburtsdatum: auch *Alter* und der Altersfilter; Adresse: *Ort*) |
 | Export der Liste (CSV, XLSX, PDF) | die Überschriften der Liste | nicht exportiert – der Export nimmt die Spalten der Liste |
-| Veranstaltungslisten (Teilnehmende, Gruppen, Notfall) | Überschriften mit den eigenen Namen | die Spalten bleiben (Entscheidung offen) |
+| Veranstaltungslisten (Teilnehmende, Kennzahlen, Kontakte, Bus, Autos, Gruppen, Fehlt noch, Notfall) und die Anwesenheitsliste | Überschriften mit den eigenen Namen | in der Verwaltung ausgeblendet: **keine Spalte** (N9b, 243A) – Geschlecht (auch die vier Spalten der Kennzahlen), Geburtsdatum (auch *Alter*), Mobilnummer (*Telefon*); die Anwesenheitsliste bietet sie nicht als Spalten an. Die Geburtstagsliste bleibt |
 | Import-Assistent | *Eigener Name (technischer Name)*, z. B. *Rufname (first_name)*; eine Spalte der Datei wird auch am eigenen Namen erkannt | in der Verwaltung ausgeblendet: für die Zuordnung **nicht angeboten**; eine gleichnamige Spalte der Datei (`birth_date`) wird **weiter zugeordnet und importiert** |
 | Öffentliche Formulare (Seite und REST `GET /public/forms/{slug}`) | Beschriftungen mit den eigenen Namen (Adresse: ihr Name über Straße, PLZ, Ort) | im Portal ausgeblendet: nicht gefragt und aus einer Anfrage nicht übernommen – Geburtsdatum (ein Mindestalter wird dann mit dem Häkchen bestätigt), Mobilnummer (`asks_phone`), Adresse (`ask_address` = `no`), Land (`asks_country`) |
 | Registrierung im Portal | Vor- und Nachname mit den eigenen Namen | – (immer angezeigt) |
@@ -96,8 +96,8 @@ bisher.
 
 ## Grenzen
 
-- Statistik und die Spalten der Veranstaltungslisten folgen dem Ausblenden nicht (die Veranstaltungslisten nehmen die eigenen
-  Namen); siehe [Listen, Export, Import und öffentliche Formulare](#listen-export-import-und-öffentliche-formulare-n8).
+- Statistik und die Geburtstagsliste einer Veranstaltung folgen dem Ausblenden nicht; siehe
+  [Listen, Export, Import und öffentliche Formulare](#listen-export-import-und-öffentliche-formulare-n8).
 - Die Adresse ist ein Feld (Straße, PLZ und Ort zusammen); das Land ist ein eigenes Feld und wird im Portal nur zusammen mit
   der Adresse gefragt.
 - Im Portal folgen die Stammdatenfelder nach den festen; die Reihenfolge gilt jeweils innerhalb.

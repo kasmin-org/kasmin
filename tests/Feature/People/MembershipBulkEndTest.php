@@ -30,7 +30,8 @@ class MembershipBulkEndTest extends TestCase
         Livewire::test(ListPeople::class)->mountTableBulkAction('end_membership', $people->pluck('id')->all())
             ->assertMountedActionModalSee(['End the membership of 3 people', 'Concerns: Ann Ash, Ben Ash, Cleo Ash.', 'End 3 memberships']);
 
-        Livewire::test(ListPeople::class)->mountTableBulkAction('end_membership', [$people->first()?->id])
-            ->assertMountedActionModalSee('End the membership of Ann Ash')->assertMountedActionModalDontSee('Concerns:');
+        $one = Livewire::test(ListPeople::class)->mountTableBulkAction('end_membership', [$people->first()?->id]);
+        $one->assertMountedActionModalSee('End the membership of Ann Ash');
+        $one->assertMountedActionModalDontSee('Concerns:');
     }
 }

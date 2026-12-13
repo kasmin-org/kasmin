@@ -43,6 +43,9 @@ class FlatRatesRelationManager extends RelationManager
 {
     protected static string $relationship = 'flatRates';
 
+    /** N9b: the only list below the form of an event now – loaded with the page, so that its heading stands there at once. */
+    protected static bool $isLazy = false;
+
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
         return __('accounting.flat_rates.plural');

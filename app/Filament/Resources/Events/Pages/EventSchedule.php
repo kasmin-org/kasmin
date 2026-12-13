@@ -8,6 +8,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Automations\Schedule;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
+use Filament\Support\Icons\Heroicon;
 
 /**
  * Schedule of an event: dates, automations before and after it, runs so far (EC02).
@@ -24,6 +25,14 @@ class EventSchedule extends Page
     {
         $this->record = $this->resolveRecord($record);
         abort_unless(EventResource::canView($this->event()), 403);
+    }
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
+
+    /** G26: the tab in the sub-navigation of the event. */
+    public static function getNavigationLabel(): string
+    {
+        return __('automations.schedule.title');
     }
 
     public function getTitle(): string

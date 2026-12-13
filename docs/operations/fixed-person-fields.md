@@ -74,7 +74,7 @@ same – an integration never depends on a name chosen in the interface.
 |---|---|---|
 | List of people (*People*) | column headings and the filters (query builder) by the own names; the city by its part, after the own name of the address when it has one (*Home address – City*) | hidden in the administration: no column, no filter (date of birth: also *Age* and the age filter; address: *City*) |
 | Export of the list (CSV, XLSX, PDF) | the headings of the list | not exported – the export takes the columns of the list |
-| Event lists (participants, groups, emergency) | headings by the own names | the columns stay (decision open) |
+| Event lists (participants, figures, contacts, bus, cars, groups, missing, emergency) and the attendance list | headings by the own names | hidden in the administration: **no column** (N9b, 243A) – gender (also the four columns of the figures), date of birth (also *Age*), mobile number (*Phone*); the attendance list does not offer them as columns. The birthday list stays |
 | Import wizard | *Own name (technical name)*, e.g. *Given name (first_name)*; a column of the file is also guessed by the own name | hidden in the administration: **not offered** for the assignment; a column of the file named like it (`birth_date`) is **still assigned and imported** |
 | Public forms (page and REST `GET /public/forms/{slug}`) | labels by the own names (address: its name above street, postal code, city) | hidden in the portal: not asked and not taken from a request – date of birth (a minimum age is then confirmed with the tick), mobile number (`asks_phone`), address (`ask_address` = `no`), country (`asks_country`) |
 | Registration in the portal | first and last name by the own names | – (always shown) |
@@ -91,7 +91,7 @@ log (the model of the fields). The portal shows a person only its own data and t
 
 ## Limits
 
-- The statistics and the columns of the event lists do not follow the hiding (the event lists use the own names); see
+- The statistics and the birthday list of an event do not follow the hiding; see
   [Lists, export, import and public forms](#lists-export-import-and-public-forms-n8).
 - The address is one field (street, postal code and city together); the country is a field of its own, asked in the portal
   only together with the address.

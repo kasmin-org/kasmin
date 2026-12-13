@@ -123,7 +123,7 @@ class MailingForm
     {
         $quote = fn (string $name): string => app()->getLocale() === 'de' ? '„'.$name.'“' : '"'.$name.'"';
         $groupIds = self::ints($get('recipients.group_ids'));
-        $groups = $groupIds === [] ? null : __('admin.mail.audience_sentence.groups', ['names' => Group::query()->whereKey($groupIds)->orderBy('name')->pluck('name')->map(fn ($n) => $quote((string) $n))->implode(', ')]);
+        $groups = $groupIds === [] ? null : __('admin.mail.audience_sentence.groups', ['names' => Group::query()->whereKey($groupIds)->orderBy('name')->pluck('name')->map(fn ($n) => $quote(is_scalar($n) ? (string) $n : ''))->implode(', ')]);
         $eventId = self::eventId($get);
         $title = $eventId === null ? null : Event::query()->whereKey($eventId)->value('title');
         $statuses = array_map(fn (string $s) => (string) __('events.status.'.$s), self::strings($get('recipients.statuses')));
@@ -134,7 +134,7 @@ class MailingForm
 
         $parts = $groups !== null && $event !== null && $get('recipients.combine') === 'and'
             ? [__('admin.mail.audience_sentence.and', ['event' => $event, 'groups' => $groups])]
-            : array_values(array_filter([$groups, $event]));
+            : array_values(array_filter([$groups, $event], fn ($part) => $part !== null));
         if ($people > 0) {
             $parts[] = trans_choice('admin.mail.audience_sentence.people', $people, ['count' => $people]);
         }
@@ -144,8 +144,8 @@ class MailingForm
         if ($parts === []) {
             return (string) __('admin.mail.audience_sentence.none');
         }
-        $who = implode((string) __('admin.mail.audience_sentence.join'), array_map(fn ($p) => (string) $p, $parts));
-        $routing = in_array($get('routing'), ['person', 'both'], true) ? (string) $get('routing') : 'guardians';
+        $who = implode((string) __('admin.mail.audience_sentence.join'), array_map(fn ($p) => is_string($p) ? $p : '', $parts));
+        $routing = in_array($get('routing'), ['person', 'both'], true) ? $get('routing') : 'guardians';
         if (Children::used() && ! (bool) $get('is_newsletter')) {
             $who .= '; '.__('admin.mail.audience_sentence.routing.'.$routing);
         }

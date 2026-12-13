@@ -3,11 +3,11 @@
 namespace App\Filament\Resources\Events\Pages;
 
 use App\Filament\Resources\Events\EventResource;
+use App\Filament\Support\NamedCreateButton;
 use App\Models\Event;
 use App\Models\EventTemplate;
 use App\Support\Audit\Audit;
 use App\Support\Events\EventCopier;
-use App\Filament\Support\NamedCreateButton;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateEvent extends CreateRecord

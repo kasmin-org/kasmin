@@ -39,6 +39,9 @@ class EventsTable
                     ->state(fn (Event $record) => $record->roles->map(fn ($r) => $r->label().': '.$r->occupied().($r->capacity !== null ? '/'.$r->capacity : '').' · '.__('admin.event.waitlist_short').' '.$r->waitlistLength())->implode(' | ')),
             ])
             ->recordActions([
+                // G26: the registrations of an event in one click.
+                Action::make('registrations')->label(__('admin.event.participants'))->icon('heroicon-o-users')->color('gray')
+                    ->url(fn (Event $record) => EventResource::getUrl('registrations', ['record' => $record]))->visible(fn (Event $record) => EventResource::canView($record)),
                 EditAction::make(),
                 ActionGroup::make([
                     Action::make('copy')->visible(fn () => EventResource::canCreate())->label(__('admin.event.copy'))->icon('heroicon-o-document-duplicate')

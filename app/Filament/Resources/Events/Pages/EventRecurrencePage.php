@@ -10,6 +10,7 @@ use App\Support\Calendar\Recurrences;
 use App\Support\LocalTime;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
+use Filament\Support\Icons\Heroicon;
 
 /**
  * The dates of a recurrence (V14): its rule, every date with its status and registrations, and the changes for several dates.
@@ -30,6 +31,14 @@ class EventRecurrencePage extends Page
         if ($this->recurrence() === null) {
             $this->redirect(EventResource::getUrl('edit', ['record' => $this->event()]));
         }
+    }
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowPath;
+
+    /** G26: the tab in the sub-navigation of the event. */
+    public static function getNavigationLabel(): string
+    {
+        return __('calendar.recurrence.open');
     }
 
     public function getTitle(): string

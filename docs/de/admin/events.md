@@ -25,9 +25,27 @@ Visionssuchende und Unterstützende; ihre Arten, Vorlagen und was davon abhängt
 Anmeldungen sind standardmäßig **sofort verbindlich**. Schalten Sie das aus, dann sind Anmeldungen Anfragen, die das Team
 bestätigt.
 
+### Die Seiten einer Veranstaltung
+
+Jede Veranstaltung hat oben vier Reiter: **Anmeldungen** · **Bearbeiten** · **Zeitplan** · **Gruppen, Zimmer, Dienste** (und
+*Wiederkehrende Termine* bei einem Termin einer Wiederholung). Die Veranstaltungsliste öffnet die Anmeldungen mit
+**Anmeldungen** in jeder Zeile; das Dashboard verlinkt sie ebenfalls.
+
+- **Anmeldungen**: die Liste der Anmeldungen (Person anmelden, Platz anbieten, Status ändern, Bus, Antworten) und die
+  Warteliste in ihrer Reihenfolge – nicht mehr ganz unten im Formular.
+- **Bearbeiten**: das Formular in Reitern – *Allgemein*, *Rollen & Plätze*, *Preise & Raten*, *Anmelderunden*. Unter
+  *Allgemein* ist der Abschnitt **Weitere Angaben** (Adresse, Karte, Rückkehr, Kontakt, Fristen, Erinnerungen, Sicherheitsblatt)
+  eingeklappt; eine gespeicherte Rolle ist mit ihrer Zusammenfassung eingeklappt (*Kind · 20 Plätze · 8–13 J. · 420,00 €*) und
+  öffnet sich per Klick. Ein Feld mit Fehler öffnet seinen Reiter.
+- *Veranstaltung absagen*, *Findet doch statt* und *Löschen* stehen rechts oben unter **Weitere Aktionen**, nicht als rote
+  Knöpfe.
+- Ein Formular, das noch nicht gespeichert ist, bleibt als **Entwurf in diesem Browser**: Nach einer abgelaufenen Sitzung oder
+  einem geschlossenen Tab bietet die Seite *Wiederherstellen* oder *Verwerfen* an
+  ([Details](../operations/admin-forms.md#entwürfe-im-browser-g13)). Ebenso bei Aussendungen.
+
 ### Eine Veranstaltung absagen
 
-*Veranstaltung absagen* auf der Seite einer Veranstaltung setzt den Status *Abgesagt* und schickt den Angemeldeten (auch auf
+*Veranstaltung absagen* (unter *Weitere Aktionen*) auf der Seite einer Veranstaltung setzt den Status *Abgesagt* und schickt den Angemeldeten (auch auf
 der Warteliste oder mit offenem Angebot) die Nachricht *Absage der Veranstaltung*. Der Dialog nennt die Folgen mit den echten
 Zahlen – z. B. den Knopf *Ja, Veranstaltung absagen und 38 E-Mails verschicken* – und wird erst aktiv, wenn das Wort
 **absagen** eingetippt ist. Einzelheiten, Anzahlungen und API: [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
@@ -63,7 +81,7 @@ Veranstaltung bringt sie mit. Siehe [Auslagen](expenses.md#4-pauschalen-einer-ve
 
 ## Gruppen, Zimmer und Dienste
 
-In der Veranstaltung teilt **Gruppen, Zimmer, Dienste** (Schaltfläche oben) die Teilnehmenden ein – so oft wie nötig: z. B. eine Einteilung
+In der Veranstaltung teilt **Gruppen, Zimmer, Dienste** (Reiter oben) die Teilnehmenden ein – so oft wie nötig: z. B. eine Einteilung
 *Gruppen* mit fünf Gruppen, eine Einteilung *Zimmer* mit den Zimmern des Hauses, eine Einteilung *Küchendienst* mit einer Schicht pro Tag.
 
 1. **Neue Einteilung**: Wählen Sie die Art, einen Namen, wie viele Gruppen oder Zimmer und auf Wunsch die Plätze in jeder (bei Zimmern: die Betten). Wählen Sie,

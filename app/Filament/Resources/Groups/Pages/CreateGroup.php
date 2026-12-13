@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\Groups\Pages;
 
 use App\Filament\Resources\Groups\GroupResource;
+use App\Filament\Support\NamedCreateButton;
 use App\Models\Group;
 use App\Support\People\GroupMembers;
-use App\Filament\Support\NamedCreateButton;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateGroup extends CreateRecord

@@ -195,7 +195,8 @@ class EventLists
             $rows[] = $row;
         }
 
-        return $this->table('participants', [__('lists.no'), CoreFields::label('last_name'), CoreFields::label('first_name'), CoreFields::label('gender'), CoreFields::label('birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('people.guardianship.title'), ...$fields->map(fn (PersonField $f) => $f->name)->all()], $rows);
+        return $this->table('participants', [__('lists.no'), CoreFields::label('last_name'), CoreFields::label('first_name'), CoreFields::label('gender'), CoreFields::label('birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('people.guardianship.title'), ...$fields->map(fn (PersonField $f) => $f->name)->all()], $rows,
+            fixed: [3 => 'gender', 4 => 'birth_date', 5 => 'birth_date']);
     }
 
     /**
@@ -245,7 +246,8 @@ class EventLists
         }
         $rows[] = [(string) __('lists.total'), ...array_map(fn (int $i) => (string) array_sum(array_map(fn (array $r) => (int) $r[$i], $rows)), range(1, 8))];
 
-        return $this->table('figures', [__('admin.event.role'), ...array_map(fn (string $g) => __('admin.genders.'.$g), $genders), __('lists.total'), __('lists.returning'), __('lists.new'), __('admin.event.waitlist_position')], $rows);
+        return $this->table('figures', [__('admin.event.role'), ...array_map(fn (string $g) => __('admin.genders.'.$g), $genders), __('lists.total'), __('lists.returning'), __('lists.new'), __('admin.event.waitlist_position')], $rows,
+            fixed: [1 => 'gender', 2 => 'gender', 3 => 'gender', 4 => 'gender']);
     }
 
     private function gender(Person $person): string
@@ -267,7 +269,7 @@ class EventLists
             }
         }
 
-        return $this->table('contacts', [__('lists.name'), __('forms.legal_guardian'), __('lists.phone'), __('lists.email')], $rows);
+        return $this->table('contacts', [__('lists.name'), __('forms.legal_guardian'), __('lists.phone'), __('lists.email')], $rows, fixed: [2 => 'mobile']);
     }
 
     /**
@@ -285,7 +287,7 @@ class EventLists
                 $guardian !== null ? $this->points($guardian, 'phone') : $this->points($person, 'phone')];
         }
 
-        return $this->table('cars', [__('lists.no'), __('lists.name'), __('admin.event.role'), __('events.bus.brought'), __('lists.phone')], $rows);
+        return $this->table('cars', [__('lists.no'), __('lists.name'), __('admin.event.role'), __('events.bus.brought'), __('lists.phone')], $rows, fixed: [4 => 'mobile']);
     }
 
     /** Groups, rooms and duties of the event with their people (EC04). */
@@ -304,7 +306,8 @@ class EventLists
             }
         }
 
-        return $this->table('groups', [__('events.divisions.division'), __('events.divisions.unit'), __('lists.name'), __('admin.person.age'), CoreFields::label('gender'), __('admin.event.role')], $rows);
+        return $this->table('groups', [__('events.divisions.division'), __('events.divisions.unit'), __('lists.name'), __('admin.person.age'), CoreFields::label('gender'), __('admin.event.role')], $rows,
+            fixed: [3 => 'birth_date', 4 => 'gender']);
     }
 
     /** @param  Collection<int, Participation>  $participants */
@@ -317,7 +320,7 @@ class EventLists
             $rows[] = [(string) ($i + 1), $person->fullName(), $guardian?->fullName() ?? '–', $guardian !== null ? $this->points($guardian, 'phone') : $this->points($person, 'phone'), '☐', '☐'];
         }
 
-        return $this->table('bus', [__('lists.no'), __('lists.name'), __('forms.legal_guardian'), __('lists.phone'), __('lists.outward'), __('lists.return')], $rows);
+        return $this->table('bus', [__('lists.no'), __('lists.name'), __('forms.legal_guardian'), __('lists.phone'), __('lists.outward'), __('lists.return')], $rows, fixed: [3 => 'mobile']);
     }
 
     /** @param  Collection<int, Participation>  $participants */
@@ -396,7 +399,7 @@ class EventLists
             }
         }
 
-        return $this->table('missing', [__('lists.name'), __('lists.form'), __('admin.event.status'), __('forms.legal_guardian'), __('lists.phone')], $rows);
+        return $this->table('missing', [__('lists.name'), __('lists.form'), __('admin.event.status'), __('forms.legal_guardian'), __('lists.phone')], $rows, fixed: [4 => 'mobile']);
     }
 
     /** @param  Collection<int, Participation>  $participants */
@@ -408,7 +411,7 @@ class EventLists
             $rows[] = [$this->person($p)->fullName(), $this->date($this->person($p)->birth_date), implode("\n", $contacts)];
         }
 
-        return $this->table('emergency', [__('lists.name'), CoreFields::label('birth_date'), __('forms.emergency_contacts')], $rows);
+        return $this->table('emergency', [__('lists.name'), CoreFields::label('birth_date'), __('forms.emergency_contacts')], $rows, fixed: [1 => 'birth_date']);
     }
 
     /**
@@ -609,12 +612,31 @@ class EventLists
     }
 
     /**
+     * 243A: the columns of fixed fields that are hidden in the administration are left out, as in the list of people (N8).
+     *
      * @param  array<int, mixed>  $headers
      * @param  list<list<string>>  $rows
-     * @param  array<string, true>  $marks
+     * @param  array<string, true>  $marks  "row:column"
+     * @param  array<int, string>  $fixed  the fixed field (CoreFields) of a column, by its index; the age follows the date of birth
      */
-    private function table(string $key, array $headers, array $rows, array $marks = []): ListTable
+    private function table(string $key, array $headers, array $rows, array $marks = [], array $fixed = []): ListTable
     {
+        $hidden = array_keys(array_filter($fixed, fn (string $field) => ! CoreFields::shownInAdmin($field)));
+        if ($hidden !== []) {
+            $keep = array_values(array_diff(array_keys($headers), $hidden));
+            $headers = array_map(fn (int $i) => $headers[$i], $keep);
+            $rows = array_map(fn (array $row) => array_map(fn (int $i) => $row[$i] ?? '', $keep), $rows);
+            $moved = [];
+            foreach (array_keys($marks) as $mark) {
+                [$row, $column] = array_map(intval(...), explode(':', $mark) + [1 => '0']);
+                $at = array_search($column, $keep, true);
+                if ($at !== false) {
+                    $moved[$row.':'.$at] = true;
+                }
+            }
+            $marks = $moved;
+        }
+
         return new ListTable((string) __('lists.titles.'.$key), array_values(array_map(fn ($h) => (string) $h, $headers)), $rows, self::LISTS[$key], $marks);
     }
 }

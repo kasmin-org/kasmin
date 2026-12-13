@@ -24,9 +24,25 @@ seekers and supporters; see [Participant roles](participant-roles.md) for their 
 Registrations are **binding immediately** by default; switch this off to treat registrations as requests that the
 team confirms.
 
+### The pages of an event
+
+Every event has four tabs at the top: **Registrations** · **Edit** · **Schedule** · **Groups, rooms, duties** (and *Recurring
+dates* for a date of a recurrence). The list of events opens the registrations with **Registrations** in each row; the
+dashboard links them too.
+
+- **Registrations**: the list of registrations (register somebody, offer a place, change the status, bus, answers) and the
+  waiting list in its order – no longer at the bottom of the form.
+- **Edit**: the form in tabs – *General*, *Roles & places*, *Prices & instalments*, *Registration rounds*. Under *General*
+  the section **More details** (address, map, return, contact, deadlines, reminders, safety sheet) is collapsed; a saved role
+  is collapsed with its summary (*Child · 20 places · 8–13 years · 420,00 €*) and opens with a click. A field with an error
+  opens its tab.
+- *Cancel the event*, *Take place after all* and *Delete* are under **More actions** at the top right, not as red buttons.
+- A form that is not saved yet is kept as a **draft in this browser**: after a lost session or a closed tab, the page offers
+  *Restore* or *Discard* ([details](../operations/admin-forms.md#drafts-in-the-browser-g13)). The same for mailings.
+
 ### Cancelling an event
 
-*Cancel the event* on the page of an event sets the status *Cancelled* and sends the people registered (also on the
+*Cancel the event* (under *More actions*) on the page of an event sets the status *Cancelled* and sends the people registered (also on the
 waitlist or with an open offer) the message *Event cancelled*. The dialog names the consequences with the real numbers –
 e.g. the button *Yes, cancel the event and send 38 e-mails* – and only becomes active once the word **cancel** is typed.
 Details, the deposits and the API: [Calendar → Cancelling an event](calendar.md#cancelling-an-event).
@@ -61,7 +77,7 @@ same series, and copying an event copies it too. See [Expense claims](expenses.m
 
 ## Groups, rooms and duties
 
-In the event, **Groups, rooms, duties** (button at the top) divides the people who take part – as often as needed: e.g. one division
+In the event, **Groups, rooms, duties** (tab at the top) divides the people who take part – as often as needed: e.g. one division
 *Groups* with five groups, one *Rooms* with the rooms of the house, one *Kitchen duty* with a shift per day.
 
 1. **New division**: choose the kind, a name, how many groups or rooms, and optionally the places in each (for rooms: the beds). Choose

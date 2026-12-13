@@ -12,7 +12,9 @@ trait NamedCreateButton
 {
     protected function getCreateFormAction(): Action
     {
-        return parent::getCreateFormAction()->label(self::createLabel(static::getResource()::getModelLabel()));
+        $label = static::getResource()::getModelLabel();
+
+        return parent::getCreateFormAction()->label(self::createLabel(is_string($label) ? $label : ''));
     }
 
     /** "Person anlegen" / "Create person": German nouns keep their capital, English ones are written small within the text. */

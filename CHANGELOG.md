@@ -11,14 +11,45 @@ All notable changes to Kasmin are documented in this file. The format is based o
 Package N9b (GUI review 12/2026, part 2 of 3): events, navigation, dashboard and forms of the administration (findings G1, G3–G8,
 G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields (243A) and a public logo (247B).
 
+### Added (N9b)
+
+- **Public logo and country of the organisation (247B, G6).** *Administration → Organisation → Public logo*: a PNG, JPG or
+  WebP (checked by its content, at most 1 MB, no SVG) shown in the head of the portal and of the public forms next to the name
+  of the organisation, served without login at `/logo/…` with `nosniff`. *Country of the organisation* is proposed as the
+  country of a new person. REST/MCP: `public_logo` (address in `GET /settings`, base64 in `PATCH /settings` /
+  `update_settings`, `null`/`clear` removes it) and `organisation_country` (ISO code)
+  ([Public forms and portal](docs/operations/public-forms.md#the-public-logo-247b)).
+
 ### Changed (N9b)
 
+- **Dashboard: to do today (G15, G22, G24, G25, G26).** *To do* is **To do today**: first the warnings of the events (bus
+  overbooked, registration closing within 7 days), then only the tasks with a number above 0; the rest is *Everything else is
+  done.* (*All done – nothing is waiting.* with nothing to do). The registrations of the last 7 days are no task any more. The
+  tile of an event writes the roles out (*Child: 19 of 20 places, 26 on the waiting list*), says *No registration yet.*
+  instead of a dash and leads to the registrations of the event; *Forms for events* is left out while it is empty. The system
+  notices are cards on the dashboard and one line (*2 system notices open – Show – System status →*) on every other page;
+  *Dismiss* is **Remind me later** – a notice comes back after seven days while its cause is not fixed
+  ([Dashboard](docs/admin/dashboard-and-reports.md#dashboard), [System notifications](docs/admin/system.md#system-notifications)).
+- **Navigation (G21, G23).** The tabs of a section of the finance (e.g. *Payments: Incoming / Outgoing*) stand below the title
+  like normal tabs instead of above it. A number at a menu entry or tab says what it counts as its tooltip (*1 refund is
+  waiting*, *3 payments to assign*).
 - **Forms of the administration (G3, G7, G11, G12, G20, G22).** Sent with empty or wrong fields, every message stands at its
   field at once and stays – the browser's bubble (in the browser's language, first field only) is gone. E-mail address
   (with a dot in the domain), mobile number, postcode and date of birth are checked when the field is left. Date fields show
   the format of the language (*31.12.2026*) instead of the browser's. The person form uses the whole width; a person is named
   in full (*Edit Julian Baumgartner*); *Country (ISO)* is **Country**, *WL* in the event list **Waiting list**
   ([Forms of the administration](docs/operations/admin-forms.md)).
+- **Pages of an event (G5, G8, G13, G26).** Every event has tabs at the top: **Registrations** (the list of registrations
+  and the waiting list, no longer below the form; also a row action of the event list and a link of the dashboard) · Edit ·
+  Schedule · Groups, rooms, duties. The form is in tabs (*General*, *Roles & places*, *Prices & instalments*, *Registration
+  rounds*); *More details* (address, map, contact, deadlines, reminders) is collapsed, and a saved role is collapsed with its
+  summary (*Child · 20 places · 8–13 years · 420,00 €*). *Cancel the event*, *Take place after all* and *Delete* are under
+  **More actions** (also *Delete* of a person). The forms of events and mailings keep a draft in the browser and offer
+  *Restore* after a lost session ([Events](docs/admin/events.md#the-pages-of-an-event),
+  [Forms of the administration](docs/operations/admin-forms.md#drafts-in-the-browser-g13)).
+- **Event lists follow hidden fixed fields (243A).** As in the list of people since N8, the event lists and the attendance
+  list leave out the columns of a fixed field hidden in the administration – gender, date of birth with the age, mobile
+  number ([Fixed fields](docs/operations/fixed-person-fields.md#lists-export-import-and-public-forms-n8)).
 - **Buttons say what they do (G4, G14, G35, G36).** The button of a create page names the record (*Create person*). A new
   mailing has only **Save as draft**; *End membership on …* for several people says *End the membership of 3 people* (up to
   five names) and **End 3 memberships**; *Repeat* of an event is **Copy as further dates**. The recipients of a mailing are

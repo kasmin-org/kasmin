@@ -60,3 +60,38 @@ Limit: a few simple date fields outside Filament's forms (statistics, reports, t
 
 The texts of the recipients of a mailing are one sentence with *More* (the [technical page](mailings.md)); the preview says
 in words who gets the mailing.
+
+## Drafts in the browser (G13)
+
+The form of an event and the one of a mailing take time. The warning before leaving the page helped, but not when the session
+ran out, the browser crashed or the battery of the phone was empty. Now (`resources/views/filament/form-draft.blade.php`,
+`App\Filament\Support\FormDraft`):
+
+```text
+ form changed, not saved ──► every 3 s: draft in localStorage   (key: page · record or "new" · person)
+ saved                    ──► draft removed
+ page opened again, draft differs from the form ──► bar "Unsaved draft of 13 Dec 2026, 20:15 in this browser."
+                                                     [Restore] ─► the form gets the draft, still to be saved
+                                                     [Discard] ─► draft removed
+```
+
+- **Pages:** create and edit an event, create and edit a mailing.
+- **Not in a draft:** files chosen for upload (the picture and the documents of an event, the attachments of a mailing) – a
+  browser cannot keep them.
+- **Only in this browser:** nothing goes to the server before *Save*; another device or browser does not see the draft. The
+  key names the person, so that two people on one computer do not get each other's draft. A draft stays until it is saved,
+  restored or discarded – on a shared computer, discard it.
+- While a draft is offered, the form does not overwrite it.
+
+## The pages of an event (G5, G8, G26)
+
+- **Sub-navigation** (`EventResource::getRecordSubNavigation()`, at the top): *Registrations* (`EventRegistrations`, a view
+  page with only the lists of registrations and of the waiting list, for everybody who may open the event), *Edit*,
+  *Schedule*, *Groups, rooms, duties* and, for a date of a recurrence, *Recurring dates*. The row action *Registrations* of the
+  list and the dashboard lead there. There is no separate overview page: the tile of the event on the dashboard is the
+  overview.
+- **Tabs** in the form (`Tabs`, `persistTabInQueryString`): *General*, *Roles & places*, *Prices & instalments*,
+  *Registration rounds*. Fields keep their names; REST, MCP and the copy of events are unchanged. Filament opens the tab of the
+  first field with an error.
+- **Collapsed:** *More details* (13 rare fields) and every saved role (`EventForm::roleSummary()` as its label).
+- **More actions** (`ActionGroup`): cancel, take place after all, delete – also *Delete* of a person.

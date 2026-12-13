@@ -6,6 +6,7 @@ use App\Filament\Resources\Events\Pages\CreateEvent;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\EventDivisions;
 use App\Filament\Resources\Events\Pages\EventRecurrencePage;
+use App\Filament\Resources\Events\Pages\EventRegistrations;
 use App\Filament\Resources\Events\Pages\EventSchedule;
 use App\Filament\Resources\Events\Pages\ListEvents;
 use App\Filament\Resources\Events\Schemas\EventForm;
@@ -15,6 +16,8 @@ use App\Filament\Support\InArea;
 use App\Models\Event;
 use App\Support\Auth\Permissions;
 use BackedEnum;
+use Filament\Pages\Enums\SubNavigationPosition;
+use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -119,12 +122,27 @@ class EventResource extends Resource
         ];
     }
 
+    /** G26: the pages of one event as tabs at the top – registrations, edit, schedule, groups (and the dates of a recurrence). */
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+
+    public static function getRecordSubNavigation(Page $page): array
+    {
+        $record = method_exists($page, 'getRecord') ? $page->getRecord() : null;
+        $pages = [EventRegistrations::class, EditEvent::class, EventSchedule::class, EventDivisions::class];
+        if ($record instanceof Event && $record->getAttribute('recurrence_id') !== null) {
+            $pages[] = EventRecurrencePage::class;
+        }
+
+        return $page->generateNavigationItems($pages);
+    }
+
     public static function getPages(): array
     {
         return [
             'index' => ListEvents::route('/'),
             'create' => CreateEvent::route('/create'),
             'edit' => EditEvent::route('/{record}/edit'),
+            'registrations' => EventRegistrations::route('/{record}/registrations'),
             'schedule' => EventSchedule::route('/{record}/schedule'),
             'groups' => EventDivisions::route('/{record}/groups'),
             'recurrence' => EventRecurrencePage::route('/{record}/recurrence'),

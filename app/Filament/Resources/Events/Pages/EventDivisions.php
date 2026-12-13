@@ -20,6 +20,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
+use Filament\Support\Icons\Heroicon;
 
 /**
  * Groups, rooms and duties of an event (EC04): divisions with units, a proposal that spreads the people, and moving
@@ -37,6 +38,14 @@ class EventDivisions extends Page
     {
         $this->record = $this->resolveRecord($record);
         abort_unless(Permissions::currentEvent($this->event()->id), 403);
+    }
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
+
+    /** G26: the tab in the sub-navigation of the event. */
+    public static function getNavigationLabel(): string
+    {
+        return __('events.divisions.title');
     }
 
     public function getTitle(): string
@@ -81,8 +90,6 @@ class EventDivisions extends Page
             Action::make('lists')->label(__('events.divisions.print'))->icon('heroicon-o-printer')->color('gray')
                 ->url(fn () => route('admin.lists.export', ['event' => $this->event()->id, 'key' => 'groups', 'format' => 'pdf']))->openUrlInNewTab()
                 ->visible(fn () => EventDivision::query()->where('event_id', $this->event()->id)->exists()),
-            Action::make('back')->label(__('admin.event.singular'))->icon('heroicon-o-arrow-left')->color('gray')->url(fn () => EventResource::getUrl('edit', ['record' => $this->getRecord()]))
-                ->visible(fn () => $this->mayEdit()),
         ];
     }
 

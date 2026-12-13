@@ -4,6 +4,7 @@ namespace Tests\Feature\Mail;
 
 use App\Filament\Resources\Mailings\Pages\CreateMailing;
 use App\Filament\Resources\Mailings\Pages\EditMailing;
+use App\Filament\Resources\Mailings\Pages\ListMailings;
 use App\Models\ApiToken;
 use App\Models\Event;
 use App\Models\EventDocument;
@@ -357,7 +358,7 @@ class MailingFormTest extends TestCase
     {
         // G14: a sentence what for, a fitting symbol and the button.
         $this->admin();
-        Livewire::test(\App\Filament\Resources\Mailings\Pages\ListMailings::class)
+        Livewire::test(ListMailings::class)
             ->assertSee(__('admin.mail.empty_heading'))->assertSee(__('admin.mail.empty_description'))
             ->assertTableEmptyStateActionsExistInOrder(['create']);
     }

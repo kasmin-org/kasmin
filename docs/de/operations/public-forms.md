@@ -84,8 +84,18 @@ konnte. Und weder das Portal noch die Formulare zeigten, wessen Seite es ist –
 | Name der Organisation | der Kopf jeder Seite des Portals und der öffentlichen Formulare (`layouts.plain`), neben dem Kasmin-Logo | die Einstellung *Name* der Organisation; nicht während der Installation und des Upgrades (noch keine Datenbank), nicht solange der Name noch „Kasmin“ ist |
 | Rechnungen im Portal | Startseite und Seite eines Kindes | der Link sagt *Rechnung R1 (PDF)*: Er öffnet ein PDF in einem neuen Tab |
 
-Das Logo der Organisation steht nicht im Kopf: Es ist nur für Mails gespeichert (privat, als Anhang jeder Mail), und jede
-Seite müsste es laden.
+### Das öffentliche Logo (247B)
+
+Das Logo der Mails ist privat (in jede Mail eingebettet). Für den Kopf des Portals und der öffentlichen Formulare gibt es ein
+eigenes Logo, entschieden in 247B: *Administration → Organisation → Öffentliches Logo*.
+
+| Was | Wie |
+|---|---|
+| Wo es steht | im Kopf jeder Seite des Portals und der öffentlichen Formulare (`layouts.plain`), zwischen dem Kasmin-Logo und dem Namen der Organisation; neben dem Namen ist sein `alt` leer (Schmuck), ohne Namen ist es der Name |
+| Nur echte Bilder | PNG, JPEG oder WebP, erkannt am **Inhalt** (finfo und ein Bild, das der Server lesen kann, `PublicLogo::imageType()`), höchstens 1 MB, mindestens 16 × 16 px. **Kein SVG**: Ein SVG kann Script enthalten. Das Upload-Feld geht durch die Prüfung der Uploads aus 0.65.2 (`Uploads::allowStored`, nur der eigene Ordner) |
+| Speicher | die private Festplatte, Ordner `public-logo/`, ein zufälliger Name aus 32 Buchstaben und Ziffern mit der Endung des Typs; ein ersetztes oder entferntes Logo wird gelöscht |
+| Öffentliche Adresse | `/logo/<Name>` (Route `public.logo`, ohne Anmeldung): nur Namen dieser Form in diesem Ordner, ausgeliefert mit seinem Bildtyp, `X-Content-Type-Options: nosniff` und einem Tag Cache |
+| REST / MCP | `GET /settings` gibt `public_logo` als Adresse (oder `null`); `PATCH /settings` / `update_settings` nehmen `public_logo` als Base64 (auch als Data-URI) mit denselben Prüfungen, `null` (MCP: `clear`) entfernt es. Die Änderung steht im Audit-Log (`settings.public_logo`) |
 
 ## Die Startseite des Portals (G27)
 

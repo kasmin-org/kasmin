@@ -8,6 +8,11 @@ public form and the sign-up ask for the tick *I have read the privacy policy and
 [system status](system.md#system-status) shows a **warning**. REST/MCP: `privacy_policy_url` in `PATCH /settings` /
 `update_settings`. More: [Public forms and portal](../operations/public-forms.md#privacy-policy-and-organisation-g38).
 
+*Administration → Organisation → Public logo* (since N9b): a PNG, JPG or WebP (at most 1 MB) shown in the head of the portal and
+of the public forms next to the name of the organisation – visible to everybody, unlike the logo of the mails. *Country of the
+organisation* is proposed as the country of a new person. REST/MCP: `public_logo` (base64) and `organisation_country`
+([details](../operations/public-forms.md#the-public-logo-247b)).
+
 ## Deletion requests
 
 People can request the deletion of their data with the link in every mail, or in the portal: *Delete my data*, with the

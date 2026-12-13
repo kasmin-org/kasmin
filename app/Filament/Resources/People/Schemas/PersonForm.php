@@ -11,6 +11,7 @@ use App\Support\Input\EmailWithDomain;
 use App\Support\LocalTime;
 use App\Support\People\ContactDetails;
 use App\Support\People\CoreFields;
+use App\Support\Settings;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
@@ -107,7 +108,9 @@ class PersonForm
                 TextInput::make('city')->label(__('admin.person.city'))->maxLength(120)->required($required),
             ])],
             // N3: only valid ISO codes, searchable by code and name ("AT – Austria"); a stored invalid code stays visible.
+            // G6: a new person gets the country of the organisation as a proposal.
             'country' => [Select::make('country')->label($label)->searchable()->placeholder('–')->required($required)
+                ->default(fn () => Countries::valid(is_string($c = Settings::get('organisation_country')) ? $c : null) ? $c : null)
                 ->options(fn (?Person $record) => Countries::options() + (filled($record?->country) && ! Countries::valid($record->country) ? [$record->country => $record->country] : []))
                 ->rule(fn (?Person $record) => Countries::rule($record?->country))->dehydrateStateUsing(fn (?string $state) => Countries::normalise($state))],
             default => [],

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\People\Tables;
 
+use App\Filament\Resources\People\PersonResource;
 use App\Filament\Support\MembershipColumns;
 use App\Filament\Support\PeopleBulkActions;
 use App\Filament\Support\PostalActions;
@@ -13,7 +14,6 @@ use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\People\CoreFields;
 use App\Support\People\MembershipOverlaps;
-use App\Filament\Resources\People\PersonResource;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;

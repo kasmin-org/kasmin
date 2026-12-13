@@ -28,10 +28,19 @@
         {{-- G38: the name of the organisation in the head of the portal and the public forms, so it is clear whose page it is;
              not during the installation and the upgrade, where there may be no database yet. --}}
         @php($organisation = request()->routeIs('install*', 'system.*') ? '' : trim(\App\Support\Mail\Placeholders::organisationName()))
+        {{-- 247B: the public logo of the organisation next to its name (decorative beside the name; its alt text is the name
+             when no name is shown). --}}
+        @php($publicLogo = request()->routeIs('install*', 'system.*') ? null : \App\Support\Organisation\PublicLogo::url())
+        @php($named = $organisation !== '' && $organisation !== 'Kasmin')
         <div class="mb-6 flex items-center justify-between gap-4">
             <div class="flex min-w-0 items-center gap-3">
-                <img src="/brand/kasmin-logo-horizontal.svg" alt="Kasmin" class="{{ $organisation !== '' && $organisation !== 'Kasmin' ? 'h-8' : 'h-10' }}">
-                @if ($organisation !== '' && $organisation !== 'Kasmin')<p class="min-w-0 border-l border-kasmin-200 pl-3 font-semibold leading-tight text-kasmin-900" data-organisation-name>{{ $organisation }}</p>@endif
+                <img src="/brand/kasmin-logo-horizontal.svg" alt="Kasmin" class="{{ $named || $publicLogo ? 'h-8' : 'h-10' }}">
+                @if ($named || $publicLogo)
+                    <div class="flex min-w-0 items-center gap-2 border-l border-kasmin-200 pl-3">
+                        @if ($publicLogo)<img src="{{ $publicLogo }}" alt="{{ $named ? '' : $organisation }}" class="h-10 w-auto max-w-32 shrink-0 object-contain" data-public-logo>@endif
+                        @if ($named)<p class="min-w-0 font-semibold leading-tight text-kasmin-900" data-organisation-name>{{ $organisation }}</p>@endif
+                    </div>
+                @endif
             </div>
             @if ($helpUrl)
                 <a href="{{ $helpUrl }}" target="_blank" rel="noopener" data-help-link title="{{ __('admin.help.title') }}" class="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm text-kasmin-700 underline">

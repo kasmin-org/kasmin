@@ -9,6 +9,11 @@ Eingegebenes verloren geht). Solange die Adresse fehlt, steht der Text ohne Link
 zeigt eine **Warnung**. REST/MCP: `privacy_policy_url` in `PATCH /settings` / `update_settings`. Mehr:
 [Öffentliche Formulare und Portal](../operations/public-forms.md#datenschutzerklärung-und-organisation-g38).
 
+*Administration → Organisation → Öffentliches Logo* (seit N9b): ein PNG, JPG oder WebP (höchstens 1 MB), das im Kopf des Portals
+und der öffentlichen Formulare neben dem Namen der Organisation steht – für alle sichtbar, anders als das Logo der Mails.
+*Land der Organisation* wird bei einer neuen Person als Land vorgeschlagen. REST/MCP: `public_logo` (Base64) und
+`organisation_country` ([Details](../operations/public-forms.md#das-öffentliche-logo-247b)).
+
 ## Löschanfragen
 
 Personen können mit dem Link in jeder Mail die Löschung ihrer Daten beantragen oder im Portal: *Meine Daten löschen*, mit dem

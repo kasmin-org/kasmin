@@ -9,6 +9,8 @@ use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Retention;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\Countries;
+use App\Support\Organisation\PublicLogo;
 use App\Support\People\Children;
 use App\Support\Settings;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -28,6 +30,7 @@ class SettingsController extends ApiController
     private const array RULES = [
         'organisation_name' => ['required', 'string', 'max:70'], 'organisation_address' => ['nullable', 'string', 'max:500'], 'organisation_email' => ['nullable', 'email'],
         'organisation_website' => ['nullable', 'url'], 'privacy_policy_url' => ['nullable', 'url', 'max:500'], 'organisation_legal_footer' => ['nullable', 'string', 'max:1000'],
+        'organisation_country' => ['nullable', 'string', 'max:2'], 'public_logo' => ['nullable', 'string'],
         'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['required', 'integer', 'min:0', 'max:365'],
         'invoice_overdue_days' => ['required', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
         'use_children' => ['required', 'boolean'], 'mailing_approval_above' => ['required', 'integer', 'min:0', 'max:100000'],
@@ -79,6 +82,7 @@ class SettingsController extends ApiController
     private function current(): JsonResponse
     {
         $data = array_map(fn (string $key) => Settings::get($key), array_combine(array_keys(self::RULES), array_keys(self::RULES)));
+        $data[PublicLogo::SETTING] = PublicLogo::url(); // 247B: its public address (PATCH takes base64 data)
 
         return response()->json(['data' => [...$data, ...array_combine(self::RETENTION, [Retention::receiptYears(), Retention::ibanDays()])]]);
     }
@@ -127,6 +131,19 @@ class SettingsController extends ApiController
             }
         }
         $this->accountingSwitches($data);
+        // G6: an ISO code of a country, as in the admin interface.
+        if (array_key_exists('organisation_country', $data)) {
+            $country = Countries::normalise($data['organisation_country']);
+            if ($country !== null && ! Countries::valid($country)) {
+                throw ValidationException::withMessages(['organisation_country' => [(string) __('people.country_invalid', ['code' => mb_substr($country, 0, 10)])]]);
+            }
+            $data['organisation_country'] = $country;
+        }
+        // 247B: the public logo as base64 (PNG, JPEG or WebP, at most 1 MB) or null to remove it; checked like an upload.
+        if (array_key_exists(PublicLogo::SETTING, $data)) {
+            PublicLogo::setFromBase64(is_string($data[PublicLogo::SETTING]) ? $data[PublicLogo::SETTING] : null);
+            unset($data[PublicLogo::SETTING]);
+        }
         // "Use children and legal guardians" (V6): switched off only while no person has a running legal guardian.
         if (array_key_exists(Children::SETTING, $data) && ! $data[Children::SETTING] && Children::used() && ($why = Children::whyStays()) !== null) {
             throw ValidationException::withMessages([Children::SETTING => [$why]]);

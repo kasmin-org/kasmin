@@ -83,8 +83,18 @@ neither the portal nor the forms showed whose page it was – only the Kasmin lo
 | Name of the organisation | the head of every page of the portal and of the public forms (`layouts.plain`), next to the Kasmin logo | the setting *Name* of the organisation; not during the installation and the upgrade (no database yet), not when the name is still "Kasmin" |
 | Invoices in the portal | start page and page of a child | the link says *Invoice R1 (PDF)*: it opens a PDF in a new tab |
 
-The logo of the organisation is not shown in the head: it is stored for mails only (private, as an attachment of each mail),
-and every page would have to load it.
+### The public logo (247B)
+
+The logo of the mails is private (embedded in each mail). For the head of the portal and the public forms there is a logo of
+its own, decided in 247B: *Administration → Organisation → Public logo*.
+
+| What | How |
+|---|---|
+| Where it is shown | the head of every page of the portal and of the public forms (`layouts.plain`), between the Kasmin logo and the name of the organisation; its `alt` is empty beside the name (decorative) and the name without one |
+| Only real images | PNG, JPEG or WebP, recognised by their **content** (finfo and an image the server can read, `PublicLogo::imageType()`), at most 1 MB, at least 16 × 16 px. **No SVG**: an SVG can carry script. The upload field goes through the check of the uploads of 0.65.2 (`Uploads::allowStored`, only its own folder) |
+| Storage | the private disk, folder `public-logo/`, a random name of 32 letters and digits with the extension of the type; a replaced or removed logo is deleted |
+| Public address | `/logo/<name>` (route `public.logo`, no login): only names of that form in that folder, served with its image type, `X-Content-Type-Options: nosniff` and a cache of one day |
+| REST / MCP | `GET /settings` gives `public_logo` as its address (or `null`); `PATCH /settings` / `update_settings` take `public_logo` as base64 (also a data URI) with the same checks, `null` (MCP: `clear`) removes it. The change is in the audit log (`settings.public_logo`) |
 
 ## The start page of the portal (G27)
 

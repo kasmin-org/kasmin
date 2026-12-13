@@ -28,6 +28,7 @@ use App\Http\Controllers\PortalTeamController;
 use App\Http\Controllers\PrintJobController;
 use App\Http\Controllers\PublicEventController;
 use App\Http\Controllers\PublicFormController;
+use App\Http\Controllers\PublicLogoController;
 use App\Http\Controllers\PublicRegistrationController;
 use App\Http\Controllers\StatisticsExportController;
 use App\Http\Controllers\SupplierInvoiceReceiptController;
@@ -69,6 +70,8 @@ Route::post('/install', [InstallController::class, 'store'])->middleware('thrott
 Route::post('/install/handover', [InstallController::class, 'handover'])->middleware('throttle:install')->name('install.handover');
 
 Route::get('/mail-images/{file}', [MailImageController::class, 'show'])->where('file', '[A-Za-z0-9_.-]+')->name('mail.image');
+// 247B: the public logo of the organisation (head of the portal and of the public forms), without login.
+Route::get('/logo/{file}', [PublicLogoController::class, 'show'])->where('file', '[A-Za-z0-9]{32}\.(png|jpg|webp)')->name('public.logo');
 Route::get('/mail/preferences/{person}', [MailPreferencesController::class, 'show'])->middleware('signed')->name('mail.preferences');
 Route::post('/mail/preferences/{person}', [MailPreferencesController::class, 'update'])->middleware(['signed', 'throttle:preferences'])->name('mail.preferences.update');
 // The link to unsubscribe in every newsletter (R26).

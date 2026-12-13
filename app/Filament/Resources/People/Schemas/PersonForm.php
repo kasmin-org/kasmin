@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\People\Schemas;
 
+use App\Filament\Support\CheckOnBlur;
 use App\Models\Person;
 use App\Models\PersonFieldSection;
 use App\Support\Auth\Permissions;
 use App\Support\Countries;
+use App\Support\Input\EmailWithDomain;
 use App\Support\LocalTime;
 use App\Support\People\ContactDetails;
 use App\Support\People\CoreFields;
@@ -44,10 +46,11 @@ class PersonForm
         usort($items, fn (array $a, array $b) => $a['sort'] <=> $b['sort']);
         $in = fn (?int $section): array => array_merge([], ...array_map(fn (array $i) => $i['components'], array_values(array_filter($items, fn (array $i) => $i['section'] === $section))));
 
-        $sections = [Section::make(__('admin.person.section_person'))->columns(['default' => 1, 'md' => 2])->schema($in(null))];
+        // G11: every section over the whole width, like "Notes" – long addresses and hints are not cut off.
+        $sections = [Section::make(__('admin.person.section_person'))->columnSpanFull()->columns(['default' => 1, 'md' => 2])->schema($in(null))];
         $ids = array_values(array_unique(array_filter(array_map(fn (array $i) => $i['section'], $items), fn (?int $id) => $id !== null)));
         foreach (PersonFieldSection::query()->whereIn('id', $ids)->orderBy('sort')->orderBy('id')->get() as $section) {
-            $sections[] = Section::make($section->name)->columns(['default' => 1, 'md' => 2])->schema($in($section->id))
+            $sections[] = Section::make($section->name)->columnSpanFull()->columns(['default' => 1, 'md' => 2])->schema($in($section->id))
                 // an own field for some groups only is hidden for everybody else (P8); a section with nothing left is hidden too
                 ->visible(fn (Section $component) => collect($component->getChildComponents())->contains(fn (mixed $c) => $c instanceof Component && $c->isVisible()));
         }
@@ -76,30 +79,31 @@ class PersonForm
         return match ($key) {
             'first_name' => [TextInput::make('first_name')->label($label)->required()->maxLength(120)],
             'last_name' => [TextInput::make('last_name')->label($label)->required()->maxLength(120)],
-            'birth_date' => [DatePicker::make('birth_date')->label($label)->required($required)->maxDate(LocalTime::today())
+            // G12: e-mail address, mobile number, postcode and date of birth are checked when the field is left.
+            'birth_date' => [CheckOnBlur::apply(DatePicker::make('birth_date'))->label($label)->required($required)->maxDate(LocalTime::today())
                 ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.person.birth_date_hint'))
                 // Package 12b: the age as of today, at once while the date is chosen (a date in the future: a hint).
                 ->helperText(fn (DatePicker $component, mixed $state) => new HtmlString(view('filament.age-today', ['path' => $component->getStatePath(), 'value' => $state])->render()))],
             'gender' => [Select::make('gender')->label($label)->options(__('admin.genders'))->placeholder('–')->required($required)],
             // N3 (200B): one e-mail address and one mobile number, used for the login, information and invoices.
             'email' => [
-                TextInput::make('email')->label($label)->email()->maxLength(254)
+                CheckOnBlur::apply(TextInput::make('email'))->label($label)->email()->maxLength(254)
                     ->formatStateUsing(fn (?Person $record) => $record?->email)
                     ->disabled($locked)
                     ->helperText(__('admin.person.email_hint'))
                     // "By post" follows the address of a new person until it is saved: on without one, off with one (V10).
                     ->live(onBlur: true)->afterStateUpdated(fn (mixed $state, Set $set, string $operation) => $operation === 'create' ? $set('postal_mail', blank($state)) : null)
-                    ->rule(fn (?Person $record) => ContactDetails::emailRule($record)),
+                    ->rule(fn (?Person $record) => ContactDetails::emailRule($record))->rule(new EmailWithDomain),
                 // Letters instead of mails (V10); suggested for a new person as long as it has no e-mail address.
                 Checkbox::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))->default(true),
             ],
-            'mobile' => [TextInput::make('mobile')->label($label)->type('tel')->maxLength(ContactDetails::MOBILE_MAX)->required($required)
+            'mobile' => [CheckOnBlur::apply(TextInput::make('mobile'))->label($label)->type('tel')->maxLength(ContactDetails::MOBILE_MAX)->required($required)
                 ->formatStateUsing(fn (?Person $record) => $record?->mobile)->rules(ContactDetails::mobileRules()) // N7 (215A)
                 ->disabled($locked)],
             // Address of the person (R2): a child takes the one of its legal guardian when it is created.
             'address' => [Fieldset::make($label)->columnSpanFull()->columns(['default' => 1, 'md' => 4])->schema([
                 TextInput::make('street')->label(__('admin.person.street'))->maxLength(200)->columnSpan(['md' => 2])->required($required),
-                TextInput::make('postal_code')->label(__('admin.person.postal_code'))->maxLength(16)->regex('/^[A-Za-z0-9 -]+$/')->required($required),
+                CheckOnBlur::apply(TextInput::make('postal_code'))->label(__('admin.person.postal_code'))->maxLength(16)->regex('/^[A-Za-z0-9 -]+$/')->required($required),
                 TextInput::make('city')->label(__('admin.person.city'))->maxLength(120)->required($required),
             ])],
             // N3: only valid ISO codes, searchable by code and name ("AT – Austria"); a stored invalid code stays visible.

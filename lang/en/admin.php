@@ -79,7 +79,7 @@ return [
         'email' => 'E-mail', 'phone' => 'Phone', 'purposes' => 'Used for', 'purposes_hint' => 'With an e-mail address used for "Login" the person logs in (one person per address).', 'primary' => 'Main contact',
         'filter_children' => 'Has a legal guardian', 'filter_guardians' => 'Is a legal guardian',
         'guardians' => 'Legal guardians', 'children' => 'Children', 'address' => 'Address',
-        'street' => 'Street', 'postal_code' => 'Postcode', 'city' => 'City', 'country' => 'Country (ISO)',
+        'street' => 'Street', 'postal_code' => 'Postcode', 'city' => 'City', 'country' => 'Country',
     ],
     'event' => [
         'rounds' => 'Registration rounds', 'rounds_hint' => 'Without rounds, registration works by status only. With rounds for a role, places are taken directly only in an open round; earlier registrations go to the waitlist.', 'add_round' => 'Add round', 'round_kind' => 'Round', 'round_kinds' => ['returning' => 'Returning participants', 'selection' => 'Selection (by number of events)', 'waitlist' => 'Waitlist', 'open' => 'Open for all'], 'round_mode' => 'Accept by', 'round_modes' => ['accept' => 'Answer in the portal', 'payment' => 'Paying the first instalment'], 'round_min_events' => 'Events as a child (at least)', 'round_group' => 'Only members of', 'offer_place' => 'Offer a place', 'offer_until' => 'Answer until',
@@ -96,7 +96,7 @@ return [
         'registered_by_options' => ['guardian' => 'Legal guardians', 'self' => 'The person', 'admin' => 'Team only'],
         'participants' => 'Registrations', 'waitlist_position' => 'Waitlist', 'reserve' => 'Reserve place', 'registered_at' => 'Registered at',
         'add_participant' => 'Register a person', 'assign_reserve' => 'Assign reserve place', 'reserve_reason' => 'Reason (internal)',
-        'change_status' => 'Change status', 'occupied' => 'Occupancy', 'waitlist_short' => 'WL',
+        'change_status' => 'Change status', 'occupied' => 'Occupancy', 'waitlist_short' => 'Waiting list',
     ],
     'series' => ['singular' => 'Event series', 'plural' => 'Event series'],
     'group' => ['changes' => 'Last 30 days', 'singular' => 'Group', 'plural' => 'Groups', 'parent' => 'Belongs to', 'members' => 'Members', 'kinds' => ['manual' => 'By hand', 'dynamic' => 'By rules', 'event' => 'Participants of an event'], 'event_hint' => 'Ages count at this event, and only events of its series are counted. Empty = today, all events.', 'rules' => 'Rules', 'match' => 'People must fit', 'matches' => ['all' => 'all rules', 'any' => 'at least one rule'], 'add_rule' => 'Add rule', 'field' => 'Field', 'fields' => ['age' => 'Age', 'membership' => 'Membership', 'role' => 'Role', 'group' => 'Member of group', 'events' => 'Number of past events'], 'value' => 'Value', 'min' => 'From', 'max' => 'To', 'not' => 'Not', 'source' => 'Source', 'update' => 'Recalculate', 'add' => 'Add person', 'remove' => 'Remove',

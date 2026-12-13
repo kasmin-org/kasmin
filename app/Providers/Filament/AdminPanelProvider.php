@@ -81,6 +81,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_START, fn () => view('components.needs-javascript', ['blocking' => true]))
             // Package 22: the behaviour of the field "Choose people", registered before Alpine starts.
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => view('filament.person-picker-script'))
+            // G3: every message of a form at its field, from Kasmin – not the bubble of the browser for the first field only.
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.no-browser-validation'))
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => view('filament.areas.top'))
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn () => view('filament.areas.side'))
             // Package 19b: the area Accounting has a menu of ten sections; the pages of a section are tabs at the top of each of them,

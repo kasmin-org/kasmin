@@ -79,7 +79,7 @@ return [
         'email' => 'E-Mail', 'phone' => 'Telefon', 'purposes' => 'Verwendung', 'purposes_hint' => 'Mit einer E-Mail-Adresse mit „Anmeldung“ meldet sich die Person an (eine Person je Adresse).', 'primary' => 'Hauptkontakt',
         'filter_children' => 'Hat eine erziehungsberechtigte Person', 'filter_guardians' => 'Ist erziehungsberechtigt',
         'guardians' => 'Erziehungsberechtigte', 'children' => 'Kinder', 'address' => 'Adresse',
-        'street' => 'Straße', 'postal_code' => 'PLZ', 'city' => 'Ort', 'country' => 'Land (ISO)',
+        'street' => 'Straße', 'postal_code' => 'PLZ', 'city' => 'Ort', 'country' => 'Land',
     ],
     'event' => [
         'rounds' => 'Anmelderunden', 'rounds_hint' => 'Ohne Runden gilt nur der Status. Mit Runden für eine Rolle werden Plätze nur in einer offenen Runde direkt vergeben; frühere Anmeldungen kommen auf die Warteliste.', 'add_round' => 'Runde hinzufügen', 'round_kind' => 'Runde', 'round_kinds' => ['returning' => 'Wiederkehrende', 'selection' => 'Auswahl (nach Anzahl der Teilnahmen)', 'waitlist' => 'Warteliste', 'open' => 'Offen für alle'], 'round_mode' => 'Annahme durch', 'round_modes' => ['accept' => 'Antwort im Portal', 'payment' => 'Bezahlung der ersten Rate'], 'round_min_events' => 'Teilnahmen als Kind (mindestens)', 'round_group' => 'Nur Mitglieder von', 'offer_place' => 'Platz anbieten', 'offer_until' => 'Antwort bis',
@@ -96,7 +96,7 @@ return [
         'registered_by_options' => ['guardian' => 'Erziehungsberechtigte', 'self' => 'Person selbst', 'admin' => 'Nur Team'],
         'participants' => 'Anmeldungen', 'waitlist_position' => 'Warteliste', 'reserve' => 'Reserveplatz', 'registered_at' => 'Angemeldet am',
         'add_participant' => 'Person anmelden', 'assign_reserve' => 'Reserveplatz vergeben', 'reserve_reason' => 'Grund (intern)',
-        'change_status' => 'Status ändern', 'occupied' => 'Belegung', 'waitlist_short' => 'WL',
+        'change_status' => 'Status ändern', 'occupied' => 'Belegung', 'waitlist_short' => 'Warteliste',
     ],
     'series' => ['singular' => 'Veranstaltungsreihe', 'plural' => 'Veranstaltungsreihen'],
     'group' => ['changes' => 'Letzte 30 Tage', 'singular' => 'Gruppe', 'plural' => 'Gruppen', 'parent' => 'Gehört zu', 'members' => 'Mitglieder', 'kinds' => ['manual' => 'Von Hand', 'dynamic' => 'Nach Regeln', 'event' => 'Teilnehmende einer Veranstaltung'], 'event_hint' => 'Das Alter zählt bei dieser Veranstaltung, und nur Veranstaltungen ihrer Reihe werden gezählt. Leer = heute, alle Veranstaltungen.', 'rules' => 'Regeln', 'match' => 'Personen müssen passen zu', 'matches' => ['all' => 'allen Regeln', 'any' => 'mindestens einer Regel'], 'add_rule' => 'Regel hinzufügen', 'field' => 'Feld', 'fields' => ['age' => 'Alter', 'membership' => 'Mitgliedschaft', 'role' => 'Rolle', 'group' => 'Mitglied der Gruppe', 'events' => 'Anzahl bisheriger Veranstaltungen'], 'value' => 'Wert', 'min' => 'Von', 'max' => 'Bis', 'not' => 'Nicht', 'source' => 'Herkunft', 'update' => 'Neu berechnen', 'add' => 'Person hinzufügen', 'remove' => 'Entfernen',

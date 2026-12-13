@@ -21,6 +21,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -67,6 +68,12 @@ class PersonResource extends Resource
     protected static ?string $model = Person::class;
 
     protected static ?string $recordTitleAttribute = 'last_name';
+
+    /** G20: the title, the breadcrumbs and the dialogs name the whole person ("Julian Baumgartner"), not only the last name. */
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
+    {
+        return $record instanceof Person ? $record->fullName() : parent::getRecordTitle($record);
+    }
 
     /** Global search (AD10): names and e-mail addresses. */
     public static function getGloballySearchableAttributes(): array

@@ -13,6 +13,13 @@ G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields
 
 ### Changed (N9b)
 
+- **Forms of the administration (G3, G7, G11, G12, G20, G22).** Sent with empty or wrong fields, every message stands at its
+  field at once and stays – the browser's bubble (in the browser's language, first field only) is gone. E-mail address
+  (with a dot in the domain), mobile number, postcode and date of birth are checked when the field is left. Date fields show
+  the format of the language (*31.12.2026*) instead of the browser's. The person form uses the whole width; a person is named
+  in full (*Edit Julian Baumgartner*); *Country (ISO)* is **Country**, *WL* in the event list **Waiting list**
+  ([Forms of the administration](docs/operations/admin-forms.md)).
+
 - **Switches (G1, G10, G31).** A switch that asks first keeps its position until the dialog is confirmed, and the floating
   *Save* never appears for a switch. A switch that depends on another is locked with a hint while that one is off (*Ask for
   the newsletter on other public forms* needs *Use the newsletter*). A locked switch is pale and grey; in Docker *Install new

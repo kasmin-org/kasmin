@@ -16,6 +16,7 @@ alle, die Kasmin betreiben oder wissen wollen, warum es so funktioniert: Hinterg
 | [Feste Felder einer Person](fixed-person-fields.md) | die festen Felder auf der Seite der Stammdatenfelder: Speicherung, Regeln, die sichern, was Kasmin braucht, wo sie gelten, REST/MCP, Grenzen |
 | [Update-Verlauf](update-history.md) | jedes Update mit seinem Bericht: wo er geschrieben wird, was er enthält, wer ihn sieht |
 | [Aussendungen](mailings.md) | ODER und UND von Gruppen und Veranstaltung, die Versandwege E-Mail und Post, wer ausgeschlossen ist und warum, Geschwister in einer Mail, die Schnellauswahl von *Senden ab* |
+| [Formulare der Verwaltung](admin-forms.md) | Meldungen am Feld, Prüfung beim Verlassen des Feldes, Datum im Format der Sprache, ganze Namen, Entwürfe, Knöpfe, die sagen, was sie tun |
 | [Öffentliche Formulare und Portal](public-forms.md) | Meldungen am Feld, Pflichtfelder, Prüfung beim Verlassen des Feldes, Alter und Anrede, Datenschutzerklärung, Aufgaben im Portal, Klickflächen am Handy |
 
 Weitere Seiten folgen nach und nach (Datenbank, Sicherung, Update, Signaturen, Docker).

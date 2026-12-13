@@ -185,6 +185,19 @@ Prüfung scheitern – `vendor/bin/rector` ausführen, das Ergebnis durchsehen u
 - Beschriftete Formularfelder, Tastaturbedienung, sichtbarer Fokus, ausreichender Kontrast, Fehlermeldungen beim Feld,
   keine Information nur über Farbe.
 
+### Listen und Handy (N9c)
+
+- Jede Liste behält Suche, Filter und Sortierung für die Sitzung und hat die gezählten Mehrfachaktionen – einmal für alle
+  Tabellen gesetzt in `App\Filament\Support\ListDefaults`; nicht je Tabelle abschalten. Ein Filter mit eigenen Feldern nennt
+  seine Werte in einem Chip (`indicateUsing`).
+- Eine Ja/Nein-Spalte, bei der *Nein* normal ist, ist eine `FlagColumn` (graues Abzeichen für *Ja*, leere Zelle für *Nein*), nie
+  ein rotes X.
+- Eine Liste zeigt am Handy den Namen, ein Statusabzeichen und die wichtigste Zahl; jede andere Spalte bekommt
+  `visibleFrom('md')`. Eine Spalte nur für das Handy (`hiddenFrom('md')`) fehlt im Export.
+- Eine Seite eines Eintrags mit mehreren Relation Managern verwendet am Handy `RelationTabsAsSelect`.
+- Das Theme gibt `:focus-visible` einen Ring von 2 px, Platzhaltern mindestens 4,5:1 und Klickflächen unter 768 px 44 px; neue
+  Bedienelemente halten das ein (Details: [Listen der Verwaltung](../operations/admin-lists.md)).
+
 ### Einstellungen, Schalter und Formulare (N5)
 
 - Ein **Schalter** (Toggle) wirkt sofort: beim Umlegen gespeichert, rechts oben *Gespeichert* mit *Rückgängig* (etwa 5

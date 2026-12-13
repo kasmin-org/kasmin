@@ -153,9 +153,9 @@ or an import alike (see [Custom fields](person-fields.md), section *Automatic nu
 is not running), **Member since** and **Member until**. A row shows one membership: the running one (of several from older
 versions, the one that began first), else the one that begins next, else the last one that ended.
 
-The filter **Membership** finds people by the state of their membership **on a day** (empty = today), of one type or of any:
+The filter **Membership** finds people by the **membership status** on a **reference date** (empty = today), of one type or of any:
 
-| State | Who is found |
+| Membership status | Who is found |
 |---|---|
 | running | a membership runs on the day |
 | ended | a membership ended before the day, and none runs on it |
@@ -166,7 +166,7 @@ Example: *running · Member · 31.12.2026* lists everybody who was a member at t
 
 ### End membership on …
 
-Select people in the list, *Bulk actions → End membership on …*: a day and optionally a type. The dialog names how many
+Select people in the list, *Actions for … people → End membership on …*: a day and optionally a type. The dialog names how many
 people (up to five by name) and the button what it does (*End 3 memberships*). Every membership that still
 runs on that day (of the type, or of all types) gets the day as its last day. Memberships that begin after the day are
 left alone and counted in the message (*2 memberships ended. 1 begins after this day and was left alone.*); memberships that

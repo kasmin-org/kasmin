@@ -190,6 +190,18 @@ sets in `rector.php` rise with it.
 - Labelled form fields, keyboard operation, visible focus, sufficient contrast, error messages at the field, no
   information conveyed by colour alone.
 
+### Lists and phones (N9c)
+
+- Every list keeps search, filters and sorting for the session and has the counted bulk actions – set once for all tables in
+  `App\Filament\Support\ListDefaults`; do not switch it off per table. A filter with its own fields names its values in a chip
+  (`indicateUsing`).
+- A yes/no column where *no* is normal is a `FlagColumn` (grey badge for *yes*, empty cell for *no*), never a red X.
+- A list shows on a phone the name, a status badge and the key number; every other column gets `visibleFrom('md')`. A column
+  only for phones (`hiddenFrom('md')`) is left out of the export.
+- A record page with several relation managers on a phone uses `RelationTabsAsSelect`.
+- The theme gives `:focus-visible` a ring of 2 px, placeholders at least 4.5:1 and touch targets of 44 px below 768 px; new
+  controls keep these (details: [lists of the administration](../operations/admin-lists.md)).
+
 ### Settings, switches and forms (N5)
 
 - A **switch** (toggle) takes effect at once: saved when flipped, *Saved* with *Undo* at the top right (about 5 seconds,

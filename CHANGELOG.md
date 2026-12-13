@@ -6,6 +6,33 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- N9c -->
+
+Package N9c (GUI review 12/2026, part 3 of 3): lists, phones and accessibility of the administration (findings G16–G18, G28–G30,
+G32–G34).
+
+### Changed (N9c)
+
+- **Lists keep what you searched (G16).** Every list of the administration keeps its search, filters and sorting for the session
+  – after reloading the page or coming back from a record. A link with its own filters (e.g. from the dashboard) still wins
+  ([Lists of the administration](docs/operations/admin-lists.md#search-filters-and-sorting-stay-g16)).
+- **Filters plainly (G17).** *State* and *On* of the membership filter are **Membership status** and **Reference date** (empty:
+  today), an empty choice says **All**, *Reset* is grey instead of red, the number at the filter button only shows while a
+  filter is on, and every active filter is a chip with its own × above the list (also the action and dates of the audit log).
+- **Bulk actions name the count (G18).** The button says *Actions for 3 people* (*registrations*, otherwise *entries*) instead
+  of *Bulk actions*; its menu is wider and no entry is cut off.
+- **Yes/no columns (G30).** Where *no* is the normal case (reserve place, edited mail, administrator role, MCP and health data of
+  an API token), *yes* is a grey badge and *no* an empty cell instead of a red X in every row.
+- **Lists on a phone (G32).** People, events, invoices and the registrations of an event show on a phone the name, the status
+  and the key number per row; the other columns from 768 px on. The list of people has a column *Person* with the age on a phone
+  (not in the export) and shows fewer columns at first: the age instead of the date of birth, *Member since/until* only when
+  switched on. *View*/*Edit* of a row are left out on a phone where the row opens the record.
+- **Tabs below a person on a phone (G34)** are a select list *Section*.
+- **Keyboard, contrast, touch (G28, G29, G33).** A ring of 2 px in the primary colour shows the focus of the keyboard on links,
+  buttons, menus and tabs; placeholders are darker (about 4.8:1); on a phone buttons, icon buttons, menu entries, tabs and page
+  numbers are at least 44 × 44 px and check boxes 22 px
+  ([details](docs/operations/admin-lists.md#keyboard-contrast-and-touch-g28-g29-g33)).
+
 <!-- N9b -->
 
 Package N9b (GUI review 12/2026, part 2 of 3): events, navigation, dashboard and forms of the administration (findings G1, G3–G8,

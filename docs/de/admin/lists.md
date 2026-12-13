@@ -263,7 +263,8 @@ Audit-Protokoll exportiert, was die Tabelle zeigt – mit der aktuellen Suche, d
 
 ## Aktionen für ausgewählte Zeilen
 
-Haken Sie Zeilen in *Personen* oder bei den Teilnehmenden einer Veranstaltung an und wählen Sie unter *Mehrfachaktionen*:
+Haken Sie Zeilen in *Personen* oder bei den Anmeldungen einer Veranstaltung an; der Knopf über der Liste nennt dann die Auswahl
+(*Aktionen für 3 Personen*). Wählen Sie dort:
 
 - **Zu einer Gruppe hinzufügen / Aus einer Gruppe entfernen** – für Gruppen, die von Hand gefüllt werden.
 - **An die Auswahl schreiben** – legt eine Aussendung als Entwurf für genau diese Personen an; Vorschau, Freigabe und Versand folgen dort
@@ -273,8 +274,17 @@ Haken Sie Zeilen in *Personen* oder bei den Teilnehmenden einer Veranstaltung an
 
 ## Gespeicherte Ansichten und Filter
 
+- **Suche, Filter und Sortierung bleiben**, solange Sie angemeldet sind: Laden Sie die Seite neu oder öffnen Sie eine Person und
+  kehren zurück – die Liste ist, wie Sie sie verlassen haben. Jeder aktive Filter ist ein Chip über der Liste; sein × entfernt
+  ihn, *Alle Filter löschen* entfernt alle. Die Zahl am Filterknopf zeigt, wie viele Filter an sind.
+- **Am Handy** zeigt eine Liste je Zeile Namen, Status und die wichtigste Zahl (Personen: Name, Alter und Mitgliedschaft);
+  tippen Sie auf die Zeile, um sie zu öffnen. Die übrigen Spalten erscheinen am Tablet oder Computer. Unter einer Person sind die
+  Abschnitte (Mitgliedschaften, Rollen, …) eine Auswahlliste *Abschnitt*.
+
 - *Ansichten → Diese Ansicht speichern* behält Suche, Filter, Sortierung und Spalten unter einem Namen; *Für alle mit Zugriff auf diese Seite sichtbar* teilt sie mit allen,
   die die Seite öffnen können.
 - Personen lassen sich nach dem Alter an einem Datum filtern und mit jeder Kombination von Bedingungen (UND, ODER, NICHT): Name, Geburtsdatum, Gruppen,
   Ort, Mitgliedsart, Rolle, Veranstaltung und Status bei einer Veranstaltung; *Hat Erziehungsberechtigte* und *Ist erziehungsberechtigt*
   nur, solange *Kinder und Erziehungsberechtigte verwenden* an ist. Antworten aus Formularen sind verschlüsselt und lassen sich nicht filtern.
+
+[Technische Details →](../operations/admin-lists.md)

@@ -60,7 +60,7 @@ In der Veranstaltung unter *Anreise mit dem Bus*: Schalten Sie **Für diese Vera
   mehr Personen im Bus, als er Plätze hat, wird die Zeile rot (**überbucht**). Sie nennt, wie viele zu viel sind und wie viele Erwachsene
   noch im Bus sitzen. Administration, Vorstand und die Lagerleitung der Veranstaltung sehen das.
 - **Erwachsene** – ist der Bus zu klein, stellen Sie Erwachsene auf **Fährt mit dem Auto**: im Menü einer Zeile, oder Sie haken mehrere Zeilen an und wählen
-  *Anreise mit dem Auto* unter *Mehrfachaktionen*. Die Zahl im Bus sinkt sofort.
+  *Anreise mit dem Auto* unter *Aktionen für … Anmeldungen*. Die Zahl im Bus sinkt sofort.
 - **Kinder** – ein Kind fährt normalerweise mit dem Bus. Bringen es die Erziehungsberechtigten selbst, z. B. weil das Lager auf dem Weg in ihren
   Urlaub liegt, stellen Sie das Kind auf dieselbe Weise auf *Fährt mit dem Auto*. Die Spalte *Anreise* zeigt dann *Auto (wird gebracht)*, und der Platz ist frei.
 - *Fährt mit dem Bus* setzt jemanden wieder in den Bus.

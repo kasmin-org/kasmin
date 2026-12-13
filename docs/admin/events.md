@@ -57,7 +57,7 @@ In the event, *Travel by bus*: switch on **A bus is booked for this event** and 
   more people are on the bus than it has seats, the line turns red (**overbooked**) and names how many are too many and how many adults
   are still on the bus. Administrators, the board and the camp leaders of the event see it.
 - **Adults** – when the bus is too small, set adults to **Travels by car**: in the menu of a row, or tick several rows and choose
-  *Travel by car* under *Bulk actions*. The number on the bus goes down at once.
+  *Travel by car* under *Actions for … registrations*. The number on the bus goes down at once.
 - **Children** – a child normally takes the bus. If the legal guardians bring it themselves, e.g. because the camp is on the way to their
   holidays, set the child to *Travels by car* in the same way. The column *Travel* then shows *Car (brought)*, and the seat is free.
 - *Travels by bus* puts somebody back on the bus.

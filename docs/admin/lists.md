@@ -254,7 +254,8 @@ log exports what the table shows – with the current search, filters and column
 
 ## Actions on selected rows
 
-Tick rows in *People* or in the participants of an event and choose under *Bulk actions*:
+Tick rows in *People* or in the registrations of an event; the button above the list then names the selection (*Actions for 3
+people*). Choose there:
 
 - **Add to a group / Remove from a group** – for groups that are filled by hand.
 - **Write to the selected** – creates a mailing as a draft for exactly these people; preview, approval and sending follow there
@@ -264,8 +265,17 @@ Tick rows in *People* or in the participants of an event and choose under *Bulk 
 
 ## Saved views and filters
 
+- **Search, filters and sorting stay** while you are logged in: reload the page or open a person and come back – the list is as
+  you left it. Every active filter is a chip above the list; its × removes it, *Remove all filters* removes all. The number at
+  the filter button shows how many filters are on.
+- **On a phone** a list shows the name, the status and the key number of each row (people: name, age and membership); tap the
+  row to open it. The other columns appear on a tablet or computer. Below a person the sections (memberships, roles, …) are a
+  select list *Section*.
+
 - *Views → Save this view* keeps search, filters, sorting and columns under a name; *Visible to everyone* shares it with all
   who can open the page.
 - People can be filtered by age at a date and with any combination of conditions (AND, OR, NOT): name, date of birth, groups,
   city, membership type, role, event and status at an event; *Has legal guardians* and *Is a legal guardian* only while
   *Use children and legal guardians* is on. Form answers are encrypted and cannot be filtered.
+
+[Technical details →](../operations/admin-lists.md)

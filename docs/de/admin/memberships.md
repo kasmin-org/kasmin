@@ -156,10 +156,10 @@ Mitgliedschaft eingetragen wird – auf der Personenseite, über die API, MCP od
 später)*, wenn sie nicht läuft), **Mitglied seit** und **Mitglied bis**. Eine Zeile zeigt eine Mitgliedschaft: die laufende (von
 mehreren aus älteren Versionen die zuerst begonnene), sonst die als Nächstes beginnende, sonst die zuletzt beendete.
 
-Der Filter **Mitgliedschaft** findet Personen nach dem Stand ihrer Mitgliedschaft **an einem Tag** (leer = heute), einer Art oder
+Der Filter **Mitgliedschaft** findet Personen nach dem **Mitgliedsstatus** an einem **Stichtag** (leer = heute), einer Art oder
 aller Arten:
 
-| Stand | Wer gefunden wird |
+| Mitgliedsstatus | Wer gefunden wird |
 |---|---|
 | läuft | an dem Tag läuft eine Mitgliedschaft |
 | beendet | eine Mitgliedschaft endete vor dem Tag, und keine läuft an ihm |
@@ -170,7 +170,7 @@ Beispiel: *läuft · Mitglied · 31.12.2026* zeigt alle, die Ende 2026 Mitglied 
 
 ### Mitgliedschaft beenden zum …
 
-Personen in der Liste auswählen, *Sammelaktionen → Mitgliedschaft beenden zum …*: ein Tag und optional eine Art. Der Dialog
+Personen in der Liste auswählen, *Aktionen für … Personen → Mitgliedschaft beenden zum …*: ein Tag und optional eine Art. Der Dialog
 nennt, wie viele Personen (bis fünf mit Namen), und der Knopf, was er tut (*3 Mitgliedschaften beenden*). Jede
 Mitgliedschaft, die an diesem Tag noch läuft (der Art oder aller Arten), bekommt den Tag als letzten Tag. Mitgliedschaften, die
 nach dem Tag beginnen, bleiben unverändert und werden in der Meldung gezählt (*2 Mitgliedschaften beendet. 1 beginnt nach diesem

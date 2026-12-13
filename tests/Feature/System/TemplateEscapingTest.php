@@ -22,6 +22,8 @@ class TemplateEscapingTest extends TestCase
         'filament/pages/update.blade.php' => ['$changes'],
         // N2: the bar of the steps, built by ks_step_bar() of the set-up script – every text in it escaped (htmlspecialchars).
         'install/show.blade.php' => ['$stepBar'],
+        // G38: the consent with the link to the privacy policy – PublicForms::privacyConsentHtml(), an HtmlString of escaped parts (http/https only).
+        'public/checkbox.blade.php' => ['$text'],
         'filament/person-overview.blade.php' => ["\$links(\$o['guardians']) ?: '–'", "\$links(\$o['children']) ?: '–'"],
     ];
 

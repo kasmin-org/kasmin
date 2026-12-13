@@ -9,6 +9,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\Role;
+use App\Support\Events\PublicForms;
 use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
@@ -108,6 +109,16 @@ class PortalStartPageTest extends TestCase
         $this->assertSame('ok', $status());
         $this->get('/f/'.$signup->slug)->assertOk()->assertSeeHtml('I have read the <a href="https://www.example.org/privacy" target="_blank" rel="noopener" class="font-medium underline" data-privacy-policy>privacy policy</a> and agree')
             ->assertSeeHtml('data-organisation-name>Hillside Scouts</p>');
+    }
+
+    public function test_only_a_web_address_becomes_the_link_of_the_privacy_policy(): void
+    {
+        foreach (['javascript:alert(1)', 'data:text/html,x', 'ftp://example.org/p'] as $url) {
+            Settings::set('privacy_policy_url', $url);
+            $this->assertNull(PublicForms::privacyConsentHtml(), $url);
+        }
+        Settings::set('privacy_policy_url', 'HTTPS://www.example.org/p?a=1&b="2"');
+        $this->assertStringContainsString('href="HTTPS://www.example.org/p?a=1&amp;b=&quot;2&quot;"', (string) PublicForms::privacyConsentHtml());
     }
 
     public function test_the_address_of_the_privacy_policy_is_a_setting_of_rest(): void

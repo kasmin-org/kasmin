@@ -56,6 +56,7 @@ After the login you land on the **overview** (address `…/portal`). From top to
 
 The name of your organisation stands at the top of every page. Technical details →
 [Public forms and portal](../operations/public-forms.md#the-start-page-of-the-portal-g27)
+
 - **Membership** lists your memberships ([Invoices and payments](invoices.md) explains the fees).
 
 ## The pages of the portal

@@ -57,6 +57,7 @@ zutrifft:
 
 Oben auf jeder Seite steht der Name Ihrer Organisation. Technische Details →
 [Öffentliche Formulare und Portal](../operations/public-forms.md#die-startseite-des-portals-g27)
+
 - **Mitgliedschaft** listet Ihre Mitgliedschaften ([Rechnungen und Zahlungen](invoices.md) erklärt die Beiträge).
 
 ## Die Seiten des Portals

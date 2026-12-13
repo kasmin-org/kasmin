@@ -55,7 +55,7 @@ class AgeTodayTest extends TestCase
         $event->roles()->create(['role_key' => 'staff', 'capacity' => 10, 'registered_by' => 'self']);
         PublicForm::query()->create(['slug' => 'event', 'kind' => 'event', 'event_id' => $event->id, 'role_key' => 'staff', 'title' => ['en' => 'Alumni', 'de' => 'x'], 'active' => true]);
 
-        $this->get('/f/event')->assertOk()->assertSeeHtml('data-age-today')->assertSeeHtml('aria-describedby="birth_date-age"')->assertSeeHtml('data-texts=');
+        $this->get('/f/event')->assertOk()->assertSeeHtml('data-age-today')->assertSeeHtml('aria-describedby="birth_date-age birth_date-error"')->assertSeeHtml('data-texts=');
         // Sent with a mistake: the page comes back with the date and its age (no JavaScript needed).
         $this->from('/f/event')->post('/f/event', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'locale' => 'en'])
             ->assertRedirect('/f/event')->assertSessionHasErrors('privacy');

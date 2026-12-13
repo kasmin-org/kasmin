@@ -201,7 +201,8 @@ class PublicForms
     public static function privacyConsentHtml(): ?HtmlString
     {
         $url = trim((string) Settings::get('privacy_policy_url'));
-        if ($url === '') {
+        // Only a web address becomes a link (never javascript: or data:, even if a setting got around the validation).
+        if ($url === '' || ! in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)) {
             return null;
         }
         $link = '<a href="'.e($url).'" target="_blank" rel="noopener" class="font-medium underline" data-privacy-policy>'.e((string) __('portal.privacy_policy')).'</a>';

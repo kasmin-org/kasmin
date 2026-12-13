@@ -4,12 +4,15 @@ namespace App\Filament\Resources\Webhooks\Pages;
 
 use App\Filament\Resources\Webhooks\WebhookResource;
 use Filament\Notifications\Notification;
+use App\Filament\Support\NamedCreateButton;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 class CreateWebhook extends CreateRecord
 {
+    use NamedCreateButton;
+
     protected static string $resource = WebhookResource::class;
 
     private string $secret = '';

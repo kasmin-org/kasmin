@@ -7,10 +7,13 @@ use App\Models\Event;
 use App\Models\EventTemplate;
 use App\Support\Audit\Audit;
 use App\Support\Events\EventCopier;
+use App\Filament\Support\NamedCreateButton;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateEvent extends CreateRecord
 {
+    use NamedCreateButton;
+
     protected static string $resource = EventResource::class;
 
     /**

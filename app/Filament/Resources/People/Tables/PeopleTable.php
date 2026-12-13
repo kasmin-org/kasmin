@@ -13,7 +13,9 @@ use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\People\CoreFields;
 use App\Support\People\MembershipOverlaps;
+use App\Filament\Resources\People\PersonResource;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -35,6 +37,9 @@ class PeopleTable
     public static function configure(Table $table): Table
     {
         return $table
+            // G14: an empty list says what to do.
+            ->emptyStateHeading(__('admin.person.empty_heading'))->emptyStateDescription(__('admin.person.empty_description'))
+            ->emptyStateActions([CreateAction::make()->visible(fn () => PersonResource::canCreate())])
             ->defaultSort('last_name')
             ->modifyQueryUsing(fn (Builder $query) => MembershipColumns::eagerLoad($query))
             ->columns([

@@ -19,6 +19,14 @@ G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields
   the format of the language (*31.12.2026*) instead of the browser's. The person form uses the whole width; a person is named
   in full (*Edit Julian Baumgartner*); *Country (ISO)* is **Country**, *WL* in the event list **Waiting list**
   ([Forms of the administration](docs/operations/admin-forms.md)).
+- **Buttons say what they do (G4, G14, G35, G36).** The button of a create page names the record (*Create person*). A new
+  mailing has only **Save as draft**; *End membership on …* for several people says *End the membership of 3 people* (up to
+  five names) and **End 3 memberships**; *Repeat* of an event is **Copy as further dates**. The recipients of a mailing are
+  chosen with *All together* / *Only who is both* instead of OR/AND, and the preview says in words who gets it (*Goes to:
+  members of "Choir" and people registered for "Summer camp" (Confirmed); for children to their legal guardians.*); its choice
+  fields have their own placeholders and *Send from* the whole width. An empty list shows a neutral symbol instead of an *X*;
+  mailings, events and people explain themselves and offer the first one
+  ([Mailings](docs/admin/mail.md#mailings), [Forms of the administration](docs/operations/admin-forms.md#buttons-dialogs-and-empty-lists-g4-g14-g35-g36)).
 
 - **Switches (G1, G10, G31).** A switch that asks first keeps its position until the dialog is confirmed, and the floating
   *Save* never appears for a switch. A switch that depends on another is locked with a hint while that one is off (*Ask for

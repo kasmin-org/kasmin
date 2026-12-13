@@ -14,6 +14,7 @@ use App\Support\Mail\Mailings;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\SendTimes;
 use App\Support\People\Children;
+use App\Support\System\Docs;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -42,7 +43,7 @@ class MailingForm
         return $schema->components([
             Section::make(__('admin.mail.mailing'))->columns(2)->schema([
                 TextInput::make('name')->label(__('admin.mail.name'))->required(),
-                Select::make('mail_template_id')->searchable()->label(__('admin.mail.template'))->required()
+                Select::make('mail_template_id')->searchable()->label(__('admin.mail.template'))->placeholder(__('admin.mail.placeholders.template'))->required()
                     // A mailing is about nothing in particular or about an event: templates of other groups (invoice,
                     // registration, membership) and mails of the system have placeholders a mailing cannot fill.
                     ->options(fn (Get $get) => MailTemplate::forMailings(filled($get('recipients.event_id')))->get()->mapWithKeys(fn (MailTemplate $t) => [$t->id => $t->label().' · '.__('admin.mail.groups.'.$t->groupKey())])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all())
@@ -50,7 +51,8 @@ class MailingForm
                     // A template of the category newsletter suggests a newsletter (R26).
                     ->live()->afterStateUpdated(fn ($state, Set $set) => Newsletter::enabled() && MailTemplate::query()->whereKey((int) $state)->value('category') === 'newsletter' ? $set('is_newsletter', true) : null),
                 // "Send from" with a quick choice to its right (package 21): a real point in time in the time zone of the settings.
-                Grid::make(['default' => 1, 'sm' => 2])->schema([
+                // G7: over the whole width, so that "Send from" shows the whole date and time.
+                Grid::make(['default' => 1, 'sm' => 2])->columnSpanFull()->schema([
                     DateTimePicker::make('scheduled_at')->label(__('admin.mail.scheduled_at'))->seconds(false)->helperText(__('admin.mail.scheduled_at_hint')),
                     Select::make('send_time')->label(__('admin.mail.send_time'))->placeholder(__('admin.mail.send_time_placeholder'))->dehydrated(false)->live()
                         ->options(fn () => SendTimes::options())
@@ -70,19 +72,20 @@ class MailingForm
                     ->options(fn (Get $get) => self::documentOptions(self::eventId($get)))
                     ->helperText(fn (Get $get) => self::documentsHint(self::eventId($get))),
             ]),
-            Section::make(__('admin.mail.recipients'))->columns(2)->description(__('admin.mail.recipients_hint'))->schema([
+            // G36: one sentence and "More" (the technical page), and below the choice in words who gets the mailing.
+            Section::make(__('admin.mail.recipients'))->columns(2)->description(new HtmlString(e(__('admin.mail.recipients_hint')).' <a href="'.e(Docs::url('operations/mailings')).'" target="_blank" rel="noopener" class="underline">'.e(__('admin.mail.more')).'</a>'))->schema([
                 Checkbox::make('is_newsletter')->label(__('newsletter.mailing'))->helperText(__('newsletter.mailing_hint'))->live()->columnSpanFull()
                     ->afterStateUpdated(fn ($state, Set $set) => (bool) $state ? $set('by_post', false) : null)
                     ->visible(fn (?Mailing $record) => Newsletter::enabled() || (bool) $record?->is_newsletter),
-                Select::make('recipients.group_ids')->searchable()->label(__('admin.group.plural'))->multiple()->live()->options(fn () => Group::query()->pluck('name', 'id')),
-                Select::make('recipients.event_id')->searchable()->label(__('admin.event.singular'))->live()->options(fn () => Event::query()->latest('starts_at')->pluck('title', 'id'))
+                Select::make('recipients.group_ids')->searchable()->label(__('admin.group.plural'))->placeholder(__('admin.mail.placeholders.groups'))->multiple()->live()->options(fn () => Group::query()->pluck('name', 'id')),
+                Select::make('recipients.event_id')->searchable()->label(__('admin.event.singular'))->placeholder(__('admin.mail.placeholders.event'))->live()->options(fn () => Event::query()->latest('starts_at')->pluck('title', 'id'))
                     // Statuses that do not occur at the new event drop out of the choice by themselves.
                     ->afterStateUpdated(fn ($state, Get $get, Set $set) => $set('recipients.statuses', array_values(array_intersect(self::strings($get('recipients.statuses')), array_keys(self::statusCounts(self::int($state))))))),
                 // AND/OR between groups and event (124): only with both chosen.
                 Radio::make('recipients.combine')->label(__('admin.mail.combine'))->options(__('admin.mail.combines'))->default('or')->inline()->live()->columnSpanFull()
                     ->helperText(__('admin.mail.combine_hint'))->dehydratedWhenHidden()
                     ->visible(fn (Get $get) => filled($get('recipients.group_ids')) && filled($get('recipients.event_id'))),
-                Select::make('recipients.statuses')->label(__('admin.event.status'))->multiple()->live()->helperText(__('admin.mail.statuses_hint'))
+                Select::make('recipients.statuses')->label(__('admin.event.status'))->placeholder(__('admin.mail.placeholders.statuses'))->multiple()->live()->helperText(__('admin.mail.statuses_hint'))
                     ->options(fn (Get $get) => collect(self::statusCounts(self::eventId($get)))
                         ->mapWithKeys(fn (int $count, string $status) => [$status => __('events.status.'.$status).' ('.$count.')'])->all())
                     ->visible(fn (Get $get) => filled($get('recipients.event_id'))),
@@ -106,10 +109,48 @@ class MailingForm
                     ->disabled(fn (Get $get) => (bool) $get('is_newsletter'))->dehydrated(),
                 Checkbox::make('edit_before_sending')->label(__('admin.mail.edit_before_sending')),
                 TextEntry::make('preview_counts')->label(__('admin.mail.preview_counts'))->columnSpanFull()
-                    ->state(fn (Get $get, ?Mailing $record) => __('admin.mail.preview_counts_text', self::summary($get)))
+                    ->state(fn (Get $get, ?Mailing $record) => self::audience($get).' '.__('admin.mail.preview_counts_text', self::summary($get)))
                     ->extraAttributes(['aria-live' => 'polite']),
             ]),
         ]);
+    }
+
+    /**
+     * G36: the choice of recipients in words – "Goes to: members of "Team" and people registered for "Camp 2027"
+     * (Confirmed); for children to their legal guardians." – for the preview below the choice.
+     */
+    public static function audience(Get $get): string
+    {
+        $quote = fn (string $name): string => app()->getLocale() === 'de' ? '„'.$name.'“' : '"'.$name.'"';
+        $groupIds = self::ints($get('recipients.group_ids'));
+        $groups = $groupIds === [] ? null : __('admin.mail.audience_sentence.groups', ['names' => Group::query()->whereKey($groupIds)->orderBy('name')->pluck('name')->map(fn ($n) => $quote((string) $n))->implode(', ')]);
+        $eventId = self::eventId($get);
+        $title = $eventId === null ? null : Event::query()->whereKey($eventId)->value('title');
+        $statuses = array_map(fn (string $s) => (string) __('events.status.'.$s), self::strings($get('recipients.statuses')));
+        $event = ! is_string($title) ? null : ($statuses === []
+            ? __('admin.mail.audience_sentence.event', ['event' => $quote($title)])
+            : __('admin.mail.audience_sentence.event_statuses', ['event' => $quote($title), 'statuses' => implode(', ', $statuses)]));
+        $people = count(self::ints($get('recipients.person_ids')));
+
+        $parts = $groups !== null && $event !== null && $get('recipients.combine') === 'and'
+            ? [__('admin.mail.audience_sentence.and', ['event' => $event, 'groups' => $groups])]
+            : array_values(array_filter([$groups, $event]));
+        if ($people > 0) {
+            $parts[] = trans_choice('admin.mail.audience_sentence.people', $people, ['count' => $people]);
+        }
+        if ((bool) $get('is_newsletter')) {
+            array_unshift($parts, __('admin.mail.audience_sentence.newsletter'));
+        }
+        if ($parts === []) {
+            return (string) __('admin.mail.audience_sentence.none');
+        }
+        $who = implode((string) __('admin.mail.audience_sentence.join'), array_map(fn ($p) => (string) $p, $parts));
+        $routing = in_array($get('routing'), ['person', 'both'], true) ? (string) $get('routing') : 'guardians';
+        if (Children::used() && ! (bool) $get('is_newsletter')) {
+            $who .= '; '.__('admin.mail.audience_sentence.routing.'.$routing);
+        }
+
+        return __('admin.mail.audience_sentence.goes_to', ['who' => $who]).'.';
     }
 
     /**

@@ -48,3 +48,17 @@ die des Browsers.
 - **Ganze Breite.** Die Abschnitte des Personenformulars gehen wie *Notizen* über die ganze Breite; ab Tablet zweispaltig.
 - **Keine Abkürzungen.** *Land* statt *Land (ISO)* (das Feld nimmt weiterhin den ISO-Code und den Namen, siehe
   [Kontaktdaten und Land](contact-details.md)); die Veranstaltungsliste sagt *Warteliste 26* statt *WL 26*.
+
+## Knöpfe, Dialoge und leere Listen (G4, G14, G35, G36)
+
+| Wo | Vorher | Jetzt |
+|---|---|---|
+| Seite, die einen Eintrag anlegt | *Anlegen* | *Person anlegen*, *Veranstaltung anlegen* … (`NamedCreateButton`) |
+| neue Aussendung | *Anlegen*, *Anlegen & weiteren Eintrag anlegen* | nur **Als Entwurf speichern** – gesendet wird erst nach der Vorschau |
+| Sammelaktion *Mitgliedschaft beenden zum …* | Überschrift ohne Anzahl, *Bestätigen* | *Mitgliedschaft von 3 Personen beenden*, bis fünf Namen, **3 Mitgliedschaften beenden** |
+| Seite der Veranstaltung | *Wiederholen* | **Als weitere Termine kopieren** – was es tut: weitere Termine als Kopien der Veranstaltung |
+| leere Liste | graues *X* und *Keine Aussendungen* | ein neutrales Symbol für jede Liste; Aussendungen, Veranstaltungen und Personen sagen, wofür sie da sind, und bieten den ersten Eintrag an |
+| Auswahlfelder von Aussendungen und Veranstaltungen | *Wählen Sie eine Option* | was eine leere Auswahl bedeutet (*Keine Gruppe*, *Alle Status*, *Mailvorlage wählen*) |
+
+Der Text zum Empfängerkreis einer Aussendung ist ein Satz mit *Mehr* (die [technische Seite](mailings.md)); die Vorschau sagt
+in Worten, wer die Aussendung bekommt.

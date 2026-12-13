@@ -15,7 +15,7 @@ return [
     'positions' => [1 => 'first', 2 => 'second', 3 => 'third', 4 => 'fourth', -1 => 'last'],
     'recurrence' => [
         'title' => 'Recurring dates',
-        'repeat' => 'Repeat',
+        'repeat' => 'Copy as further dates',
         'repeat_hint' => 'Every further date is a copy of this event with everything that is configured – roles, prices, payment plan, questions, registration rounds, documents, flat rates – at the same time of day. Each date stays an event of its own: registrations, moving and cancelling are per date.',
         'frequency' => 'Repeats', 'frequencies' => ['daily' => 'Every … days', 'weekly' => 'Every … weeks', 'monthly' => 'Every … months'],
         'interval' => 'Every', 'interval_hint' => '1 = every day, week or month; 2 = every second …',
@@ -24,7 +24,7 @@ return [
         'end' => 'Ends', 'ends' => ['until' => 'on a day', 'count' => 'after a number of dates'], 'until' => 'Last day', 'count' => 'Number of dates (with this one)',
         'preview' => 'Dates', 'preview_more' => '… and :count more', 'preview_none' => 'The rule gives no date after this one yet.',
         'created' => '{1} One more date was created.|[2,*] :count more dates were created.',
-        'none_yet' => 'This event is not repeated. "Repeat" makes the further dates.',
+        'none_yet' => 'This event is not repeated. "Copy as further dates" makes the further dates.',
         'of' => 'Date :position of :total – :rule',
         'moved' => 'moved from :date', 'cancelled' => 'cancelled', 'registrations' => '{0} nobody registered|{1} 1 registration|[2,*] :count registrations',
         'open' => 'Recurring dates', 'dates' => 'Dates of the recurrence',

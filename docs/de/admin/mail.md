@@ -176,7 +176,8 @@ gewählte Farbe bleibt. Beispiele: #0055aa (Dunkelblau) 7,3:1, #2a9df4 (Hellblau
 
 ## Aussendungen
 
-*Kommunikation → Aussendungen → Erstellen*, von oben nach unten:
+*Kommunikation → Aussendungen → Aussendung anlegen*, von oben nach unten (solange es keine gibt, erklärt die leere Liste sie
+und bietet den Knopf an):
 
 1. **Vorlage** (jene der Gruppe *Allgemein*; mit einer Veranstaltung auch *Veranstaltung*), **Senden ab** – eine Zeit
    eintippen oder rechts daneben aus der **Schnellauswahl** wählen (*Jetzt*, *Heute 19:00*, *Morgen 08:00*, *Morgen 19:00*,
@@ -185,10 +186,10 @@ gewählte Farbe bleibt. Beispiele: #0055aa (Dunkelblau) 7,3:1, #2a9df4 (Hellblau
 2. **Anhänge** sind eigene Dateien nur für diese Aussendung. **Dokumente einer Veranstaltung anhängen** bietet die Dokumente
    an, die bei einer Veranstaltung hochgeladen sind (Feld *Dokumente* der Veranstaltung); die der gewählten Veranstaltung
    stehen zuerst.
-3. **Empfängerkreis:** Gruppen und eine Veranstaltung werden **zusammengezählt (ODER)** – alle aus einer der Gruppen plus die
-   Teilnehmenden der Veranstaltung. Der **Status** (nur die Status, die bei der gewählten Veranstaltung vorkommen, mit Anzahl)
-   filtert nur die Teilnehmenden, nie die Gruppen. Ist beides gewählt, lässt sich **Gruppen und Veranstaltung** auf **UND**
-   stellen: nur Teilnehmende (mit dem Status), die auch in einer der Gruppen sind. **Einzelne Personen** kommen zusätzlich
+3. **Empfängerkreis:** Gruppen und eine Veranstaltung werden **zusammengezählt** (*Alle zusammen*, ODER) – alle aus einer der
+   Gruppen plus die Teilnehmenden der Veranstaltung. Der **Status** (nur die Status, die bei der gewählten Veranstaltung vorkommen, mit Anzahl)
+   filtert nur die Teilnehmenden, nie die Gruppen. Ist beides gewählt, lässt sich **Gruppen und Veranstaltung** auf **Nur wer
+   beides ist** (UND) stellen: nur Teilnehmende (mit dem Status), die auch in einer der Gruppen sind. **Einzelne Personen** kommen zusätzlich
    dazu, gewählt mit der [Personenauswahl](groups.md#personen-in-formularen-auswählen); eine Gruppe oder Veranstaltung, die
    Sie dort anklicken, übernimmt die Personen, die jetzt dabei sind (feste Liste), die Felder *Gruppen*, *Veranstaltung* und
    *Status* ermitteln die Empfänger:innen dagegen erst beim Senden.
@@ -201,7 +202,11 @@ gewählte Farbe bleibt. Beispiele: #0055aa (Dunkelblau) 7,3:1, #2a9df4 (Hellblau
 6. **Per E-Mail** und **Per Post** – beide an (Standard): eine Mail, sonst ein Brief; nur E-Mail: Wer keine Adresse hat oder
    per Post ist, entfällt; nur Post: Alle mit vollständiger Postanschrift bekommen einen Brief. Ein Newsletter geht nur per
    E-Mail.
-7. Die **Vorschau** zählt Mails, Briefe und Ausgeschlossene, während Sie das Formular ändern.
+7. Die **Vorschau** sagt in Worten, wer die Aussendung bekommt (*Geht an: Mitglieder von „Chor“ und Angemeldete von
+   „Sommerlager“ (Bestätigt); für Kinder an ihre Erziehungsberechtigten.*), und zählt Mails, Briefe und Ausgeschlossene,
+   während Sie das Formular ändern.
+
+**Als Entwurf speichern** speichert die Aussendung – gesendet wird noch nichts.
 
 *Vorbereiten* erstellt alle Mails und hält sie zurück: Blättern Sie sie durch, bearbeiten Sie auf Wunsch einzelne Mails, dann
 *Senden*. Niemand bekommt die Aussendung doppelt. Ausgeschlossene werden mit Grund angeführt: *abgemeldet*, *keine Adresse*

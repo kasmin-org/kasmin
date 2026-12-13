@@ -166,7 +166,8 @@ Example: *running · Member · 31.12.2026* lists everybody who was a member at t
 
 ### End membership on …
 
-Select people in the list, *Bulk actions → End membership on …*: a day and optionally a type. Every membership that still
+Select people in the list, *Bulk actions → End membership on …*: a day and optionally a type. The dialog names how many
+people (up to five by name) and the button what it does (*End 3 memberships*). Every membership that still
 runs on that day (of the type, or of all types) gets the day as its last day. Memberships that begin after the day are
 left alone and counted in the message (*2 memberships ended. 1 begins after this day and was left alone.*); memberships that
 ended earlier are not changed. Typical use: the members who did not pay by the deadline, *End membership on 31.12.*.

@@ -254,7 +254,7 @@ class MailingFormTest extends TestCase
         $this->admin();
         $template = MailTemplate::query()->where('key', 'newsletter')->value('id');
         Livewire::test(CreateMailing::class)->fillForm(['name' => 'Invitation', 'mail_template_id' => $template, 'recipients.group_ids' => [$this->group->id]])
-            ->fillForm(['send_time' => 'tomorrow_morning'])->assertFormSet(['send_time' => null])->assertSet('data.scheduled_at', '2027-03-06 08:00')
+            ->fillForm(['send_time' => 'tomorrow_morning'])->assertFormSet(['send_time' => null])->assertSet('data.scheduled_at', '2027-03-06 08:00:00') // G7: Filament's picker keeps the seconds in its state
             ->call('create')->assertHasNoFormErrors();
         $this->assertSame('2027-03-06 07:00:00', Mailing::query()->where('name', 'Invitation')->sole()->getRawOriginal('scheduled_at'), 'shown locally, stored in UTC');
         // The same as typing the time into the field.
@@ -328,5 +328,37 @@ class MailingFormTest extends TestCase
         $this->assertFalse($created->by_post);
         $this->assertSame('or', $created->recipients['combine'] ?? null);
         $this->assertSame(['mails' => 1, 'letters' => 0, 'excluded' => 1, 'families' => 0], app(Mailings::class)->summary($created));
+    }
+
+    public function test_the_recipients_are_said_in_words_and_the_buttons_say_what_they_do(): void
+    {
+        // G36: below the choice, in words who gets the mailing; fields have their own placeholder.
+        $this->admin();
+        $this->participate($this->person('Ann'), 'confirmed');
+        $template = MailTemplate::query()->where('key', 'newsletter')->value('id');
+        $page = Livewire::test(CreateMailing::class)->assertSee(__('admin.mail.audience_sentence.none'))
+            ->assertSee(__('admin.mail.placeholders.template'))
+            ->fillForm(['name' => 'Packing list', 'mail_template_id' => $template, 'recipients.group_ids' => [$this->group->id], 'recipients.event_id' => $this->event->id,
+                'recipients.statuses' => ['confirmed'], 'routing' => 'guardians'])
+            ->assertSee('Goes to: members of "Choir" and people registered for "Summer camp" (Confirmed); for children to their legal guardians.')
+            ->fillForm(['recipients.combine' => 'and'])
+            ->assertSee('Goes to: people registered for "Summer camp" (Confirmed) who are also members of "Choir"');
+
+        // G35: the button saves a draft – nothing is sent – and there is no "create another".
+        $page->assertSee(__('admin.mail.save_draft'));
+        $instance = $page->instance();
+        $this->assertInstanceOf(CreateMailing::class, $instance);
+        $this->assertFalse($instance->canCreateAnother());
+        $page->call('create')->assertHasNoFormErrors();
+        $this->assertSame('draft', Mailing::query()->where('name', 'Packing list')->sole()->status);
+    }
+
+    public function test_an_empty_list_of_mailings_explains_and_offers_the_first_one(): void
+    {
+        // G14: a sentence what for, a fitting symbol and the button.
+        $this->admin();
+        Livewire::test(\App\Filament\Resources\Mailings\Pages\ListMailings::class)
+            ->assertSee(__('admin.mail.empty_heading'))->assertSee(__('admin.mail.empty_description'))
+            ->assertTableEmptyStateActionsExistInOrder(['create']);
     }
 }

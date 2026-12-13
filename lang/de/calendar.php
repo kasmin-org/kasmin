@@ -15,7 +15,7 @@ return [
     'positions' => [1 => 'ersten', 2 => 'zweiten', 3 => 'dritten', 4 => 'vierten', -1 => 'letzten'],
     'recurrence' => [
         'title' => 'Wiederkehrende Termine',
-        'repeat' => 'Wiederholen',
+        'repeat' => 'Als weitere Termine kopieren',
         'repeat_hint' => 'Jeder weitere Termin ist eine Kopie dieser Veranstaltung mit allem, was eingestellt ist – Rollen, Preise, Zahlungsplan, Fragen, Anmelderunden, Dokumente, Pauschalen – zur selben Uhrzeit. Jeder Termin bleibt eine eigene Veranstaltung: Anmeldungen, Verschieben und Absagen gelten je Termin.',
         'frequency' => 'Wiederholung', 'frequencies' => ['daily' => 'Alle … Tage', 'weekly' => 'Alle … Wochen', 'monthly' => 'Alle … Monate'],
         'interval' => 'Alle', 'interval_hint' => '1 = jeden Tag, jede Woche, jeden Monat; 2 = jeden zweiten …',
@@ -24,7 +24,7 @@ return [
         'end' => 'Endet', 'ends' => ['until' => 'an einem Tag', 'count' => 'nach einer Anzahl von Terminen'], 'until' => 'Letzter Tag', 'count' => 'Anzahl der Termine (mit diesem)',
         'preview' => 'Termine', 'preview_more' => '… und :count weitere', 'preview_none' => 'Die Regel ergibt noch keinen Termin nach diesem.',
         'created' => '{1} Ein weiterer Termin wurde angelegt.|[2,*] :count weitere Termine wurden angelegt.',
-        'none_yet' => 'Diese Veranstaltung wird nicht wiederholt. „Wiederholen“ legt die weiteren Termine an.',
+        'none_yet' => 'Diese Veranstaltung wird nicht wiederholt. „Als weitere Termine kopieren“ legt die weiteren Termine an.',
         'of' => 'Termin :position von :total – :rule',
         'moved' => 'verschoben vom :date', 'cancelled' => 'abgesagt', 'registrations' => '{0} niemand angemeldet|{1} 1 Anmeldung|[2,*] :count Anmeldungen',
         'open' => 'Wiederkehrende Termine', 'dates' => 'Termine der Wiederholung',

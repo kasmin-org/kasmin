@@ -175,7 +175,8 @@ by the organisation stays. Examples: #0055aa (dark blue) 7.3:1, #2a9df4 (light b
 
 ## Mailings
 
-*Communication → Mailings → Create*, from top to bottom:
+*Communication → Mailings → Create mailing*, from top to bottom (while there is none, the empty list explains it and offers
+the button):
 
 1. **Template** (those of the group *General*; with an event also *Event*), **Send from** – type a time or pick one of the
    **quick choice** to its right (*Now*, *Today 19:00*, *Tomorrow 08:00*, *Tomorrow 19:00*, *Next Saturday 10:00*, *Next
@@ -183,8 +184,8 @@ by the organisation stays. Examples: #0055aa (dark blue) 7.3:1, #2a9df4 (light b
 2. **Attachments** are your own files for this mailing only. **Attach documents of an event** offers the documents uploaded
    with an event (field *Documents* of the event); those of the chosen event come first.
 3. **Recipients:** groups and an event are **added up (OR)** – everybody in one of the groups plus the participants of the
-   event. The **status** (only the statuses that occur at the chosen event, with their number) filters only the
-   participants, never the groups. With both chosen, **Groups and event** can be switched to **AND**: only participants
+   event (*All together*, OR). The **status** (only the statuses that occur at the chosen event, with their number) filters only the
+   participants, never the groups. With both chosen, **Groups and event** can be switched to **Only who is both** (AND): only participants
    (with the status) who are also in one of the groups. **Single people** come in addition, chosen with the
    [people field](groups.md#choosing-people-in-forms); a group or event clicked there takes the people who are in it now (a
    fixed list), while the fields *Groups*, *Event* and *Status* work out the recipients only when the mailing is sent.
@@ -195,7 +196,11 @@ by the organisation stays. Examples: #0055aa (dark blue) 7.3:1, #2a9df4 (light b
    text holds data of one child).
 6. **By e-mail** and **By post** – both on (default): a mail, else a letter; only e-mail: who has no address or is by
    post is left out; only post: everybody with a complete postal address gets a letter. A newsletter goes only by e-mail.
-7. The **preview** counts mails, letters and people left out while you change the form.
+7. The **preview** says in words who gets the mailing (*Goes to: members of "Choir" and people registered for "Summer camp"
+   (Confirmed); for children to their legal guardians.*) and counts mails, letters and people left out while you change the
+   form.
+
+**Save as draft** saves the mailing – nothing is sent yet.
 
 *Prepare* renders all mails and holds them: page through them, edit single mails if wanted, then *Send*. Nobody gets the
 mailing twice. People left out are listed with the reason: *unsubscribed*, *no address* (neither e-mail nor a complete

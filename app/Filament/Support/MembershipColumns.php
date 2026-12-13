@@ -16,6 +16,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
@@ -119,11 +120,24 @@ final class MembershipColumns
         };
     }
 
+    /** Up to this many selected people are named in the dialog (G4). */
+    private const int NAMED = 5;
+
+    /** @param  Collection<int, Model>  $records */
+    private static function names(Collection $records): string
+    {
+        return $records->take(self::NAMED)->map(fn (Model $p) => $p instanceof Person ? $p->fullName() : '')->filter()->implode(', ');
+    }
+
     /** "End membership on …" for the selected people (people: edit). */
     public static function endAction(): BulkAction
     {
         return BulkAction::make('end_membership')->label(__('memberships.bulk_end'))->icon('heroicon-o-stop-circle')->color('warning')
-            ->visible(fn () => Permissions::current('people', 'edit'))->requiresConfirmation()->modalDescription(__('memberships.bulk_end_hint'))
+            ->visible(fn () => Permissions::current('people', 'edit'))->requiresConfirmation()
+            // G4: the dialog names how many people (and, for a few, who) and the button what it does.
+            ->modalHeading(fn (Collection $records) => trans_choice('memberships.bulk_end_heading', $records->count(), ['count' => $records->count(), 'name' => self::names($records)]))
+            ->modalDescription(fn (Collection $records) => trim(($records->count() > 1 && $records->count() <= self::NAMED ? __('memberships.bulk_end_names', ['names' => self::names($records)]).' ' : '').__('memberships.bulk_end_hint')))
+            ->modalSubmitActionLabel(fn (Collection $records) => trans_choice('memberships.bulk_end_submit', $records->count(), ['count' => $records->count()]))
             ->schema([
                 DatePicker::make('ends_on')->label(__('memberships.ends_on'))->required()->default(LocalTime::today()),
                 Select::make('type')->searchable()->label(__('memberships.type'))->placeholder(__('memberships.all_types'))

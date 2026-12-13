@@ -39,7 +39,8 @@ class PersonFormTest extends TestCase
     public function test_the_browser_leaves_the_checks_to_kasmin_and_dates_follow_the_language(): void
     {
         // G3: every form of the administration gets "novalidate" (also after Livewire updated it).
-        $this->get(PersonResource::getUrl('create'))->assertOk()->assertSee('form.noValidate = true', false);
+        $this->get(PersonResource::getUrl('create'))->assertOk()->assertSee('form.noValidate = true', false)
+            ->assertSee('Create person'); // G35: the button says what it creates
         // G7: Filament's picker, which shows the date as the language writes it – not the browser's.
         $this->assertFalse(DatePicker::make('day')->isNative());
         $this->assertFalse(DateTimePicker::make('at')->isNative());

@@ -10,6 +10,7 @@ use App\Support\Mail\MailException;
 use App\Support\Mail\Mailings;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
@@ -25,7 +26,11 @@ class MailingsTable
 
     public static function configure(Table $table): Table
     {
-        return $table->defaultSort('id', 'desc')->columns([
+        // G14: an empty list says what a mailing is for and offers to create one.
+        return $table->defaultSort('id', 'desc')
+            ->emptyStateIcon('heroicon-o-envelope')->emptyStateHeading(__('admin.mail.empty_heading'))->emptyStateDescription(__('admin.mail.empty_description'))
+            ->emptyStateActions([CreateAction::make()->visible(fn () => MailingResource::canCreate())])
+            ->columns([
             TextColumn::make('name')->label(__('admin.mail.name'))->searchable(),
             TextColumn::make('status')->label(__('admin.event.status'))->formatStateUsing(fn ($state) => __('admin.mail.mailing_status.'.$state))->badge(),
             TextColumn::make('mails_count')->counts('mails')->label(__('admin.mail.mails')),

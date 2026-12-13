@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Events\Tables;
 
 use App\Filament\Resources\Events\EventResource;
 use App\Filament\Resources\EventTemplates\EventTemplateResource;
+use App\Filament\Support\NamedCreateButton;
 use App\Models\Event;
 use App\Support\Events\EventCopier;
 use App\Support\Events\Organisers;
@@ -23,6 +24,10 @@ class EventsTable
     {
         return $table
             ->defaultSort('starts_at', 'desc')
+            // G14: an empty list says what an event is and offers to create one.
+            ->emptyStateIcon('heroicon-o-calendar-days')->emptyStateHeading(__('admin.event.empty_heading'))->emptyStateDescription(__('admin.event.empty_description'))
+            ->emptyStateActions([Action::make('create_first')->label(fn () => NamedCreateButton::createLabel(__('admin.event.singular')))->icon('heroicon-m-plus')
+                ->url(fn () => EventResource::getUrl('create'))->visible(fn () => EventResource::canCreate())])
             ->modifyQueryUsing(fn ($query) => $query->with('organiser'))
             ->columns([
                 TextColumn::make('title')->label(__('admin.event.title'))->searchable()->sortable(),

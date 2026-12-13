@@ -4,10 +4,13 @@ namespace App\Filament\Resources\MailAccounts\Pages;
 
 use App\Filament\Resources\MailAccounts\MailAccountResource;
 use App\Models\MailAccount;
+use App\Filament\Support\NamedCreateButton;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateMailAccount extends CreateRecord
 {
+    use NamedCreateButton;
+
     use SavesSender;
 
     protected static string $resource = MailAccountResource::class;

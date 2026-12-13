@@ -14,6 +14,8 @@ return [
     'column_type' => 'Mitgliedschaft', 'column_since' => 'Mitglied seit', 'column_until' => 'Mitglied bis',
     'filter' => 'Mitgliedschaft', 'filter_state' => 'Stand', 'filter_on' => 'Am', 'filter_states' => ['running' => 'läuft', 'ended' => 'beendet', 'future' => 'beginnt später', 'none' => 'keine Mitgliedschaft'],
     'bulk_end' => 'Mitgliedschaft beenden zum …', 'bulk_end_hint' => 'Jede Mitgliedschaft, die an diesem Tag noch läuft, bekommt ihn als letzten Tag. Mitgliedschaften, die später beginnen, bleiben unverändert.',
+    'bulk_end_heading' => '{1} Mitgliedschaft von :name beenden|[2,*] Mitgliedschaft von :count Personen beenden',
+    'bulk_end_submit' => '{1} Mitgliedschaft beenden|[2,*] :count Mitgliedschaften beenden', 'bulk_end_names' => 'Betrifft: :names.',
     'bulk_ended' => '{0} Keine Mitgliedschaft beendet.|{1} Eine Mitgliedschaft beendet.|[2,*] :count Mitgliedschaften beendet.', 'bulk_later' => ':count beginnen nach diesem Tag und bleiben unverändert.',
     // V18: Beitrittsgebühr und Beitrag im Eintrittsjahr
     'joining_fee' => 'Beitrittsgebühr', 'joining_fee_hint' => 'Wird einmal mit den jährlichen Mitgliedsbeiträgen verrechnet, als eigene Zeile auf demselben Ertragskonto. 0 = keine.',

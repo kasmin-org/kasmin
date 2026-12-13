@@ -170,7 +170,8 @@ Beispiel: *läuft · Mitglied · 31.12.2026* zeigt alle, die Ende 2026 Mitglied 
 
 ### Mitgliedschaft beenden zum …
 
-Personen in der Liste auswählen, *Sammelaktionen → Mitgliedschaft beenden zum …*: ein Tag und optional eine Art. Jede
+Personen in der Liste auswählen, *Sammelaktionen → Mitgliedschaft beenden zum …*: ein Tag und optional eine Art. Der Dialog
+nennt, wie viele Personen (bis fünf mit Namen), und der Knopf, was er tut (*3 Mitgliedschaften beenden*). Jede
 Mitgliedschaft, die an diesem Tag noch läuft (der Art oder aller Arten), bekommt den Tag als letzten Tag. Mitgliedschaften, die
 nach dem Tag beginnen, bleiben unverändert und werden in der Meldung gezählt (*2 Mitgliedschaften beendet. 1 beginnt nach diesem
 Tag und bleibt unverändert.*); früher beendete werden nicht geändert. Typischer Fall: wer bis zur Frist nicht gezahlt hat,

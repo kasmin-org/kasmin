@@ -46,3 +46,17 @@ Limit: a few simple date fields outside Filament's forms (statistics, reports, t
 - **Whole width.** The sections of the person form span the whole width like *Notes*; two columns from a tablet on.
 - **No abbreviations.** *Country* instead of *Country (ISO)* (the field still takes the ISO code and the name, see
   [Contact data and country](contact-details.md)); the event list says *Waiting list 26* instead of *WL 26*.
+
+## Buttons, dialogs and empty lists (G4, G14, G35, G36)
+
+| Where | Before | Now |
+|---|---|---|
+| page that creates a record | *Create* | *Create person*, *Create event* … (`NamedCreateButton`; the German title says *Person anlegen*) |
+| new mailing | *Create*, *Create & create another* | **Save as draft** only – nothing is sent before the preview |
+| bulk action *End membership on …* | heading without a number, *Confirm* | *End the membership of 3 people*, up to five names, **End 3 memberships** |
+| event page | *Repeat* | **Copy as further dates** – what it does: further dates as copies of the event |
+| empty list | grey *X* and *No mailings* | a neutral symbol for every list; mailings, events and people say what they are for and offer the first one |
+| choice fields of mailings and events | *Select an option* | what an empty choice means (*No group*, *All statuses*, *Choose a mail template*) |
+
+The texts of the recipients of a mailing are one sentence with *More* (the [technical page](mailings.md)); the preview says
+in words who gets the mailing.

@@ -182,6 +182,8 @@ class AppServiceProvider extends ServiceProvider
             ->defaultDateDisplayFormat(fn (): string => app()->getLocale() === 'de' ? 'd.m.Y' : 'j M Y')
             ->defaultDateTimeDisplayFormat(fn (): string => app()->getLocale() === 'de' ? 'd.m.Y H:i' : 'j M Y H:i');
         Table::configureUsing($formats);
+        // G14: an empty list is no error – a neutral symbol instead of Filament's "X".
+        Table::configureUsing(fn (Table $table) => $table->emptyStateIcon('heroicon-o-inbox'));
         Schema::configureUsing($formats);
         // G7: date fields of the administration in the format of the language (31.12.2026), not in the one of the browser
         // (12/31/2026 with an English browser): Filament's own picker instead of the browser's. Covers DatePicker as well.

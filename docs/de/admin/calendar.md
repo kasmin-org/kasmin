@@ -93,7 +93,7 @@ Rechten; die Rechnungen der Veranstaltung sieht die veranstaltende Person nicht 
 ### Eine Veranstaltung wiederholen
 
 Legen Sie den ersten Termin als normale Veranstaltung an – mit Rollen, Preisen, Zahlungsplan, Fragen und allem anderen – und
-wählen Sie auf ihrer Seite **Wiederholen**. Dann die Regel:
+wählen Sie auf ihrer Seite **Als weitere Termine kopieren**. Dann die Regel:
 
 | Wiederholung | Auswahl | Beispiel |
 |---|---|---|

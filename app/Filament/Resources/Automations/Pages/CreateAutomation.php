@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Automations\Pages;
 
 use App\Filament\Resources\Automations\AutomationResource;
+use App\Filament\Support\NamedCreateButton;
 use Filament\Resources\Pages\CreateRecord;
 
 /**
@@ -10,6 +11,8 @@ use Filament\Resources\Pages\CreateRecord;
  */
 class CreateAutomation extends CreateRecord
 {
+    use NamedCreateButton;
+
     protected static string $resource = AutomationResource::class;
 
     protected function mutateFormDataBeforeCreate(array $data): array

@@ -14,6 +14,8 @@ return [
     'column_type' => 'Membership', 'column_since' => 'Member since', 'column_until' => 'Member until',
     'filter' => 'Membership', 'filter_state' => 'State', 'filter_on' => 'On', 'filter_states' => ['running' => 'running', 'ended' => 'ended', 'future' => 'begins later', 'none' => 'no membership'],
     'bulk_end' => 'End membership on …', 'bulk_end_hint' => 'Every membership that still runs on this day gets it as its last day. Memberships that begin later are left alone.',
+    'bulk_end_heading' => '{1} End the membership of :name|[2,*] End the membership of :count people',
+    'bulk_end_submit' => '{1} End membership|[2,*] End :count memberships', 'bulk_end_names' => 'Concerns: :names.',
     'bulk_ended' => '{0} No membership ended.|{1} One membership ended.|[2,*] :count memberships ended.', 'bulk_later' => ':count begin after this day and were left alone.',
     // V18: joining fee and the fee of the first year
     'joining_fee' => 'Joining fee', 'joining_fee_hint' => 'Charged once with the yearly membership fees, as a line of its own on the same income account. 0 = none.',

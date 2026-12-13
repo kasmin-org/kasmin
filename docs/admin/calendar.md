@@ -88,7 +88,7 @@ organiser does not see the invoices of the event (that is the area *Finance*).
 ### Repeat an event
 
 Create the first date as a normal event – with roles, prices, payment plan, questions and everything else – and choose
-**Repeat** on its page. Then choose the rule:
+**Copy as further dates** on its page. Then choose the rule:
 
 | Repeats | Choice | Example |
 |---|---|---|

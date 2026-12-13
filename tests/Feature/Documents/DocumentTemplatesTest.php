@@ -180,7 +180,12 @@ class DocumentTemplatesTest extends TestCase
         // Other test processes running in parallel may have their own folder open: compare only what this test left behind.
         $before = (array) glob(sys_get_temp_dir().'/kasmin-images-*');
         $this->assertStringContainsString('/Subtype /Image', app(DocumentRenderer::class)->one($letter, DocumentContext::sample('letter'), 'x'), 'the logo is in the PDF');
-        $this->assertSame([], array_values(array_diff((array) glob(sys_get_temp_dir().'/kasmin-images-*'), $before)), 'the folder of the images is removed');
+        // A folder another process creates meanwhile is gone again a moment later; the folder of this PDF would stay.
+        $left = fn (): array => array_values(array_diff((array) glob(sys_get_temp_dir().'/kasmin-images-*'), $before));
+        for ($try = 0; $try < 50 && $left() !== []; $try++) {
+            usleep(100_000);
+        }
+        $this->assertSame([], $left(), 'the folder of the images is removed');
 
         // DomPDF reads no other file, with or without a folder of images.
         $outside = (string) tempnam(sys_get_temp_dir(), 'kasmin-outside');

@@ -12,10 +12,22 @@
         form() {
             return [...$root.closest('.fi-page')?.querySelectorAll('form') ?? []].find((f) => f.hasAttribute('wire:submit')) ?? null
         },
+        data() {
+            // G1: switches take effect at once – their fields count as saved, also while a dialog asks first.
+            const data = { ...$wire.data }
+            const keys = Array.isArray($wire.instantSwitchKeys) ? $wire.instantSwitchKeys : []
+            const saved = keys.length > 0 && typeof $wire.savedData === 'object' && $wire.savedData !== null ? $wire.savedData : {}
+            for (const key of keys) {
+                if (key in data && key in saved) {
+                    data[key] = saved[key]
+                }
+            }
+            return data
+        },
         check() {
             const had = this.dirty
             this.dirty = typeof window.jsMd5 === 'function' && typeof $wire.savedDataHash === 'string' && this.form() !== null
-                && window.jsMd5(JSON.stringify($wire.data).replace(/\\/g, '')) !== $wire.savedDataHash
+                && window.jsMd5(JSON.stringify(this.data()).replace(/\\/g, '')) !== $wire.savedDataHash
             // The button disappears after saving: the focus goes to the heading of the page instead of getting lost.
             if (had && ! this.dirty && $root.contains(document.activeElement)) {
                 const heading = document.querySelector('.fi-header-heading')

@@ -6,6 +6,7 @@ return [
     'enabled' => 'Newsletter verwenden', 'enabled_hint' => 'Aus: kein Eintragen, keine Newsletter-Aussendungen, kein Newsletter-Schalter im Portal. Wer eingetragen ist, bleibt eingetragen.',
     'form' => 'Anmeldeformular', 'form_hint' => 'Öffentliches Formular der Art „Newsletter“, über das man sich einträgt. Die Adresse wird mit dem Link in der Mail bestätigt (Double-Opt-in).',
     'ask' => 'Auf anderen öffentlichen Formularen nach dem Newsletter fragen', 'ask_hint' => 'Aus: niemand wird gefragt. Ein: auf öffentlichen Formularen, bei denen es eingeschaltet ist, auch bei der Registrierung von Erziehungsberechtigten.',
+    'ask_needs_newsletter' => 'Erst „Newsletter verwenden“ einschalten.',
     'form_needed' => 'Bitte das öffentliche Formular für die Anmeldung zum Newsletter wählen.', 'form_kind' => 'Das Anmeldeformular muss von der Art „Newsletter“ sein.',
     'form_inactive' => 'Das Anmeldeformular muss aktiv sein.', 'form_in_use' => 'Dieses Formular ist die Anmeldung zum Newsletter. Bitte zuerst den Newsletter ausschalten oder ein anderes Formular verknüpfen.',
     'off' => 'Der Newsletter ist in den Einstellungen ausgeschaltet.',

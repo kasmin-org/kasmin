@@ -6,6 +6,19 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- N9b -->
+
+Package N9b (GUI review 12/2026, part 2 of 3): events, navigation, dashboard and forms of the administration (findings G1, G3–G8,
+G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields (243A) and a public logo (247B).
+
+### Changed (N9b)
+
+- **Switches (G1, G10, G31).** A switch that asks first keeps its position until the dialog is confirmed, and the floating
+  *Save* never appears for a switch. A switch that depends on another is locked with a hint while that one is off (*Ask for
+  the newsletter on other public forms* needs *Use the newsletter*). A locked switch is pale and grey; in Docker *Install new
+  versions automatically* shows *off* with *Not available in Docker – update the container image*
+  ([Settings and switches](docs/operations/settings-switches.md#the-rule)).
+
 <!-- N9a -->
 
 Package N9a (GUI review 12/2026, part 1 of 3): public forms and portal, and one term per thing (findings G2, G9, G12, G19,

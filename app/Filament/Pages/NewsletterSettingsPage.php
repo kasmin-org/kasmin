@@ -69,7 +69,9 @@ class NewsletterSettingsPage extends SettingsPage
                 fn () => ($form = Newsletter::form()) !== null ? __('switches.newsletter.form', ['form' => $form->titleText()]) : null,
                 __('switches.newsletter.off'),
             ),
-            'newsletter_ask' => InstantSwitch::make('newsletter_ask', fn () => Settings::bool('newsletter_ask'), fn (bool $on) => Settings::setSwitch('newsletter_ask', $on, 'newsletter')),
+            // G10: depends on the newsletter – locked (and its hint says why) while the newsletter is off.
+            'newsletter_ask' => InstantSwitch::make('newsletter_ask', fn () => Settings::bool('newsletter_ask'), fn (bool $on) => Settings::setSwitch('newsletter_ask', $on, 'newsletter'))
+                ->allowed(fn () => Newsletter::enabled()),
         ];
     }
 
@@ -78,7 +80,7 @@ class NewsletterSettingsPage extends SettingsPage
         return [
             $this->switchesSection([
                 Toggle::make(Newsletter::ENABLED)->label(__('newsletter.enabled'))->helperText(__('newsletter.enabled_hint')),
-                Toggle::make('newsletter_ask')->label(__('newsletter.ask'))->helperText(__('newsletter.ask_hint')),
+                Toggle::make('newsletter_ask')->label(__('newsletter.ask'))->helperText(fn () => Newsletter::enabled() ? __('newsletter.ask_hint') : __('newsletter.ask_needs_newsletter')),
                 Text::make(fn () => trans_choice('newsletter.subscribers', count(Newsletter::subscribers()), ['count' => count(Newsletter::subscribers())])),
             ], __('newsletter.settings'), __('newsletter.settings_intro').' '.__('switches.section_hint')),
         ];

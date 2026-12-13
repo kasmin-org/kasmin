@@ -133,7 +133,7 @@ with a warning). The Docker image is signed differently (cosign):
 
 ## Automatic updates
 
-*Administration → Global settings → Automatic updates* (administrators, not in Docker; **on by default**, can be switched off): a new version is installed by
+*Administration → Global settings → Automatic updates* (administrators, not in Docker – there the switch is locked, shows *off* and says *Not available in Docker – update the container image*; **on by default**, can be switched off): a new version is installed by
 the cron job once it has been out for the configured number of days (default 10), at the configured time of day (default **05:00** for
 all installations since 0.48 that never chose another one; in the time zone of the settings). A few minutes before that time the cron job asks
 GitHub for new versions (once a day, also when automatic updates are switched off – the notification about a new version

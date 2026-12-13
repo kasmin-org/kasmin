@@ -63,6 +63,7 @@ return [
         'failed' => 'Das Upgrade wurde nicht abgeschlossen. Es ist nichts verloren: Die vorher erstellte Sicherung liegt im Sicherungsordner. Bitte erneut versuchen; schlägt es wieder fehl, die Details unten für die Support-Anfrage aufbewahren.', 'details' => 'Details',
     ],
     'auto_update' => [
+        'docker' => 'In Docker nicht verfügbar – aktualisieren Sie das Container-Image (z. B. ghcr.io/kasmin-org/kasmin:latest).',
         'title' => 'Automatische Updates', 'enabled' => 'Neue Versionen automatisch installieren', 'days' => 'Tage nach der Veröffentlichung', 'time' => 'Uhrzeit', 'times_hint' => 'Wann neue Versionen installiert werden; der Schalter oben schaltet die automatischen Updates ein und aus.',
         'time_hint' => 'Wenige Minuten davor fragt Kasmin einmal täglich bei GitHub nach neuen Versionen – auch wenn automatische Updates ausgeschaltet sind.',
         'hint' => 'Eine neue Version wird in der Nacht installiert, sobald sie so viele Tage veröffentlicht ist. Administratorinnen und Administratoren werden zwei Tage vorher und danach informiert. Erscheint dazwischen eine neuere Version, beginnt die Wartezeit von vorne; eine Version, die kurz darauf korrigiert wird, wird so übersprungen. Braucht den Cronjob.',

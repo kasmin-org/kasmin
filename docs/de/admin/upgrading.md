@@ -139,7 +139,7 @@ Signatur mit Code 0; eine Version ohne öffentlichen Schlüssel meldet *the pack
 
 ## Automatische Updates
 
-*Administration → Globale Einstellungen → Automatische Updates* (Administratorinnen und Administratoren, nicht in Docker; **standardmäßig ein**, kann abgeschaltet werden): Eine neue Version wird vom
+*Administration → Globale Einstellungen → Automatische Updates* (Administratorinnen und Administratoren, nicht in Docker – dort ist der Schalter gesperrt, zeigt *aus* und sagt *In Docker nicht verfügbar – aktualisieren Sie das Container-Image*; **standardmäßig ein**, kann abgeschaltet werden): Eine neue Version wird vom
 Cronjob installiert, sobald sie die eingestellte Zahl von Tagen veröffentlicht ist (Voreinstellung 10), zur eingestellten Uhrzeit (Voreinstellung **05:00** für
 alle Installationen seit 0.48, die keine andere gewählt haben; in der Zeitzone der Einstellungen). Wenige Minuten vor dieser Uhrzeit fragt der
 Cronjob GitHub nach neuen Versionen (einmal täglich, auch wenn automatische Updates ausgeschaltet sind – die Benachrichtigung

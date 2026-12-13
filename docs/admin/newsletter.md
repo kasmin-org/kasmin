@@ -13,7 +13,7 @@ to people who subscribed, and everybody can subscribe and unsubscribe in several
 |---|---|
 | *Use the newsletter* | Off: nobody can subscribe, no newsletter mailing is prepared, and newsletter mails still waiting are not sent. The portal shows the switch only to people who are still subscribed, so that they can unsubscribe. People who subscribed stay subscribed for later. |
 | *Sign-up form* | The public form of the kind **Newsletter** where people subscribe. Needed to switch on; only active forms of that kind are offered. |
-| *Ask for the newsletter on other public forms* | Public forms of other kinds (event, application, sign-up of legal guardians) show the question *I would like to receive the newsletter by e-mail. I can unsubscribe at any time.* where their switch *Ask for the newsletter* is on. |
+| *Ask for the newsletter on other public forms* | Public forms of other kinds (event, application, sign-up of legal guardians) show the question *I would like to receive the newsletter by e-mail. I can unsubscribe at any time.* where their switch *Ask for the newsletter* is on. Locked while the newsletter is off (*Switch on "Use the newsletter" first.*). |
 
 The page also shows how many people are subscribed. While the newsletter is on, its sign-up form cannot be deactivated, deleted
 or changed to another kind – switch the newsletter off or link another form first. A form of the kind *Newsletter* is open only

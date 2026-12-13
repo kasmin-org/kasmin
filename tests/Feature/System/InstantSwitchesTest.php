@@ -5,6 +5,7 @@ namespace Tests\Feature\System;
 use App\Filament\Pages\AccountingSettingsPage;
 use App\Filament\Pages\GlobalSettingsPage;
 use App\Filament\Pages\InvoiceSettingsPage;
+use App\Filament\Pages\NewsletterSettingsPage;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
 use App\Filament\Resources\Organisations\Pages\ManageOrganisations;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
@@ -119,6 +120,47 @@ class InstantSwitchesTest extends TestCase
         Livewire::test(GlobalSettingsPage::class)->set('data.'.Children::SETTING, false)->assertActionMounted('confirmSwitch')
             ->callMountedAction()->assertRedirect(GlobalSettingsPage::getUrl());
         $this->assertFalse(Children::used());
+    }
+
+    public function test_a_switch_that_asks_first_moves_only_after_the_answer_and_never_counts_as_unsaved(): void
+    {
+        // G1: while the dialog asks, the switch shows what is stored – and the floating "Save" leaves switches out.
+        $this->login($this->admin);
+        $page = Livewire::test(GlobalSettingsPage::class)->set('data.'.Children::SETTING, false)->assertActionMounted('confirmSwitch')
+            ->assertSet('data.'.Children::SETTING, true);
+        $instance = $page->instance();
+        $this->assertInstanceOf(GlobalSettingsPage::class, $instance);
+        $this->assertContains(Children::SETTING, $instance->instantSwitchKeys);
+        $this->assertSame(md5((string) str((string) json_encode($instance->data, JSON_UNESCAPED_UNICODE))->replace('\\', '')), $instance->savedDataHash, 'nothing unsaved');
+        $this->assertStringContainsString('instantSwitchKeys', (string) file_get_contents(resource_path('views/filament/floating-save.blade.php')));
+        $page->callMountedAction()->assertRedirect(GlobalSettingsPage::getUrl());
+        $this->assertFalse(Children::used());
+    }
+
+    public function test_a_switch_that_depends_on_another_is_locked_with_a_hint_while_that_is_off(): void
+    {
+        // G10: "Ask on other public forms" needs the newsletter.
+        $this->login($this->admin);
+        Settings::set('newsletter_ask', '0');
+        Livewire::test(NewsletterSettingsPage::class)->assertFormFieldIsDisabled('newsletter_ask')->assertSee(__('newsletter.ask_needs_newsletter'))
+            ->set('data.newsletter_ask', true);
+        $this->assertFalse(Settings::bool('newsletter_ask'));
+
+        $news = PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
+        Newsletter::configure(true, $news->id, 'test');
+        Livewire::test(NewsletterSettingsPage::class)->assertFormFieldIsEnabled('newsletter_ask')->assertDontSee(__('newsletter.ask_needs_newsletter'))
+            ->set('data.newsletter_ask', true)->assertNotified(__('switches.saved_on'));
+        $this->assertTrue(Settings::bool('newsletter_ask'));
+    }
+
+    public function test_the_automatic_updates_show_off_and_why_in_docker(): void
+    {
+        // G31: a locked switch shows "off" and says what to do instead, whatever is stored.
+        $this->login($this->admin);
+        Settings::set('auto_update', '1');
+        config(['kasmin.runtime' => 'docker']);
+        Livewire::test(GlobalSettingsPage::class)->assertSet('data.auto_update', false)->assertFormFieldIsDisabled('auto_update')
+            ->assertSee(__('system.auto_update.docker'));
     }
 
     public function test_the_notifications_stay_five_seconds_and_errors_until_closed(): void

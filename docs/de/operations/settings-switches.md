@@ -10,7 +10,9 @@ Grenzen. Die Kurzfassung für Anwender:innen steht bei den Einstellungen selbst 
 | Element | Verhalten |
 |---|---|
 | **Schalter** | wirkt sofort: umgelegt ist er gespeichert; rechts oben etwa 5 Sekunden *Gespeichert* mit *Rückgängig* |
-| Schalter **mit Folgen** | ein Dialog nennt zuerst die Folgen; *Abbrechen* lässt den Schalter zurückspringen |
+| Schalter **mit Folgen** | ein Dialog nennt zuerst die Folgen; der Schalter bleibt stehen, bis der Dialog bestätigt ist (N9b, G1); *Abbrechen* lässt ihn, wie er war |
+| **Abhängiger** Schalter | gesperrt, solange der Schalter, von dem er abhängt, aus ist, mit dem Hinweis, was zuerst einzuschalten ist (z. B. *Auf anderen öffentlichen Formularen nach dem Newsletter fragen* braucht *Newsletter verwenden*; N9b, G10) |
+| **Gesperrter** Schalter | blass und grau; wo ein Schalter nicht wirken kann, zeigt er *aus* und sagt, was stattdessen zu tun ist (automatische Updates in Docker: *In Docker nicht verfügbar – aktualisieren Sie das Container-Image*; N9b, G31) |
 | Schalter **mit Wert** | Einschalten öffnet einen Dialog mit dem Wert, vorbelegt mit einem Vorschlag; Schalter und Wert werden zusammen gespeichert; eingeschaltet stehen Wert und *ändern* daneben; Ausschalten fragt kurz nach |
 | **Formular** (Text, Auswahl, Kontrollkästchen) | *Speichern* je Abschnitt (Enter in einem Feld speichert alle Abschnitte); rechts oben *Gespeichert*, ohne *Rückgängig*; Verlassen mit ungespeicherten Änderungen fragt *Änderungen verwerfen?* |
 | **Schwebendes Speichern** (N7) | sobald ein Formular oder eine Einstellungsseite Ungespeichertes enthält, erscheint rechts unten *Ungespeicherte Änderungen* mit *Speichern* und wandert beim Scrollen mit; es sendet das Formular wie sein eigenes *Speichern* (Einstellungsseiten: alle Abschnitte) und verschwindet, sobald alles gespeichert ist |
@@ -21,8 +23,9 @@ Hinweise stehen in einem Bereich mit `role="status"`: Screenreader sagen *Gespei
 sich mit der Tastatur öffnen und schließen; der Fokus geht in den Dialog und zurück zum Schalter.
 
 Das schwebende *Speichern* (seit N7) steht auf jeder Seite, die einen Eintrag anlegt oder bearbeitet, und auf jeder
-Einstellungsseite – nicht in Listen, deren Dialoge eigene Knöpfe haben, und nicht für Schalter, die sofort gespeichert werden.
-Es prüft wie die Warnung vor dem Verlassen der Seite (die Daten des Formulars gegen den Hash des Gespeicherten) und schaut etwa
+Einstellungsseite – nicht in Listen, deren Dialoge eigene Knöpfe haben, und nicht für Schalter, die sofort gespeichert werden:
+die Felder der Schalter lässt seine Prüfung aus (`instantSwitchKeys` der Seite), es erscheint also nie für einen Schalter, auch
+nicht, während ein Dialog zuerst fragt. Es prüft wie die Warnung vor dem Verlassen der Seite (die Daten des Formulars gegen den Hash des Gespeicherten) und schaut etwa
 zweimal je Sekunde nach. Es ist ein normaler Knopf in der Tab-Reihenfolge nach dem Formular, mit sichtbarem Fokus; ein
 Screenreader hört einmal *Ungespeicherte Änderungen*, wenn es erscheint (eigener Bereich mit `role="status"`). Während des
 Speicherns ist es gesperrt, wie der Knopf des Formulars. Verschwindet es nach dem Speichern, während

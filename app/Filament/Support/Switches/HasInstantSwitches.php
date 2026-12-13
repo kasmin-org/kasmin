@@ -25,6 +25,10 @@ trait HasInstantSwitches
     #[Locked]
     public array $savedData = [];
 
+    /** @var list<string> G1: the fields that are switches – the floating "Save" leaves them out (they take effect at once) */
+    #[Locked]
+    public array $instantSwitchKeys = [];
+
     /** @return array<string, InstantSwitch> */
     protected function instantSwitches(): array
     {
@@ -53,7 +57,10 @@ trait HasInstantSwitches
                 ->action(fn () => $this->replaceMountedAction('switchValues', ['key' => $key])));
     }
 
-    /** The toggle was flipped: a dialog first, or saved at once. */
+    /**
+     * The toggle was flipped: a dialog first, or saved at once. G1: while a dialog asks, the switch shows what is stored –
+     * it moves only once the dialog is confirmed, and the floating "Save" does not appear for it.
+     */
     protected function switchChanged(string $key, bool $on): void
     {
         $switch = $this->instantSwitch($key);
@@ -64,6 +71,9 @@ trait HasInstantSwitches
         }
         if ($switch->isOn() === $on) {
             return;
+        }
+        if (($on && ($switch->onActionName() !== null || $switch->hasValues())) || $switch->confirmation($on) !== null) {
+            $this->resyncSwitches();
         }
         if ($on && ($action = $switch->onActionName()) !== null) {
             $this->mountAction($action);
@@ -215,6 +225,7 @@ trait HasInstantSwitches
     protected function rememberSavedData(): void
     {
         $this->savedData = $this->data ?? [];
+        $this->instantSwitchKeys = array_keys($this->instantSwitches());
         $this->rehashSavedData();
     }
 

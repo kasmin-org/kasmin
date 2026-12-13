@@ -163,3 +163,10 @@
     z-index: 30;
     max-width: calc(100vw - 2rem);
 }
+
+/* G31: a locked switch looks locked – pale and grey, so that "on" or "off" is not mistaken for something one can change. */
+.fi-toggle:disabled,
+.fi-toggle[disabled] {
+    opacity: 0.45;
+    filter: grayscale(1);
+}

@@ -10,7 +10,9 @@ limits. The short version for users is on the pages of the settings themselves (
 | Element | Behaviour |
 |---|---|
 | **Switch** (toggle) | takes effect at once: flipped, it is saved; *Saved* with *Undo* at the top right for about 5 seconds |
-| Switch **with consequences** | a dialog names the consequences first; *Cancel* lets the switch spring back |
+| Switch **with consequences** | a dialog names the consequences first; the switch keeps its position until the dialog is confirmed (N9b, G1); *Cancel* leaves it as it was |
+| **Dependent** switch | locked while the switch it depends on is off, with the hint what to switch on first (e.g. *Ask on other public forms* needs *Use the newsletter*; N9b, G10) |
+| **Locked** switch | pale and grey; where a switch cannot work it shows *off* and says what to do instead (automatic updates in Docker: *Not available in Docker – update the container image*; N9b, G31) |
 | Switch **with a value** | switching on opens a dialog with the value, filled in with a proposal; switch and value are saved together; while on, the value and *change* stand next to it; switching off asks briefly |
 | **Form** (text, choice, check box) | *Save* per section (Enter in a field saves all sections); *Saved* at the top right, without *Undo*; leaving with unsaved changes asks *Discard changes?* |
 | **Floating Save** (N7) | as soon as a form or a settings page holds something unsaved, *Unsaved changes* with *Save* appears at the bottom right and moves along while scrolling; it sends the form as its own *Save* (settings pages: every section) and disappears once everything is saved |
@@ -21,7 +23,8 @@ Notifications are in a region with `role="status"`: screen readers announce *Sav
 closed with the keyboard; the focus goes into the dialog and back to the switch.
 
 The floating *Save* (since N7) is on every page that creates or edits a record and on every settings page – not on lists,
-whose dialogs have their own buttons, and not for switches, which are saved at once. It uses the same check as the warning
+whose dialogs have their own buttons, and not for switches, which are saved at once: the fields of the switches are left out
+of its check (`instantSwitchKeys` of the page), so it never appears for a switch, also not while a dialog asks first. It uses the same check as the warning
 before leaving the page (the data of the form against the hash of what was saved) and looks again about twice a second. It is
 a normal button in the tab order after the form, with a visible focus; a screen reader hears *Unsaved changes* once when it
 appears (a separate region with `role="status"`). While saving it is disabled, like the button of the form. When it disappears after saving while it had the focus, the focus goes to the heading of the page.

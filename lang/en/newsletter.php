@@ -6,6 +6,7 @@ return [
     'enabled' => 'Use the newsletter', 'enabled_hint' => 'Off: no subscribing, no newsletter mailings, no newsletter switch in the portal. People who subscribed stay subscribed.',
     'form' => 'Sign-up form', 'form_hint' => 'Public form of the kind "Newsletter" where people subscribe. They confirm their address with the link in the mail (double opt-in).',
     'ask' => 'Ask for the newsletter on other public forms', 'ask_hint' => 'Off: nobody is asked. On: on public forms where it is switched on, also at the sign-up of legal guardians.',
+    'ask_needs_newsletter' => 'Switch on "Use the newsletter" first.',
     'form_needed' => 'Please choose the public form for the sign-up to the newsletter.', 'form_kind' => 'The sign-up form must be of the kind "Newsletter".',
     'form_inactive' => 'The sign-up form must be active.', 'form_in_use' => 'This form is the sign-up of the newsletter. Switch the newsletter off or link another form first.',
     'off' => 'The newsletter is switched off in the settings.',

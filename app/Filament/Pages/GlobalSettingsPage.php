@@ -84,8 +84,8 @@ class GlobalSettingsPage extends SettingsPage
             Proxy::ENABLED => InstantSwitch::make(Proxy::ENABLED, fn () => Settings::bool(Proxy::ENABLED), fn (bool $on, array $values) => $this->storeProxy($on, $values))
                 ->values(fn () => $this->proxyFields(), fn () => [Proxy::TYPE => Settings::get(Proxy::TYPE), Proxy::ADDRESSES => Settings::get(Proxy::ADDRESSES)],
                     fn () => self::proxySummary(), __('switches.proxy.off'))->allowed($admin),
-            // Only where Kasmin can update itself (not in the Docker image).
-            'auto_update' => InstantSwitch::make('auto_update', fn () => Settings::bool('auto_update'), fn (bool $on) => Settings::setSwitch('auto_update', $on, 'global'))->allowed(fn () => Permissions::administrator() && app(Updater::class)->available()),
+            // Only where Kasmin can update itself (not in the Docker image); there it shows "off" (G31), whatever is stored.
+            'auto_update' => InstantSwitch::make('auto_update', fn () => Settings::bool('auto_update') && app(Updater::class)->available(), fn (bool $on) => Settings::setSwitch('auto_update', $on, 'global'))->allowed(fn () => Permissions::administrator() && app(Updater::class)->available()),
         ];
     }
 
@@ -97,7 +97,7 @@ class GlobalSettingsPage extends SettingsPage
             $this->switchesSection([
                 Toggle::make(Children::SETTING)->label(__('people.children_switch.use'))->helperText(__('people.children_switch.use_hint')),
                 Toggle::make('auto_update')->label(__('system.auto_update.enabled'))
-                    ->helperText(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.update.docker')),
+                    ->helperText(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.auto_update.docker')),
                 Toggle::make(Proxy::ENABLED)->label(__('proxy.enabled'))->helperText(__('proxy.section_hint')),
             ])->id('proxy')->visible(fn () => Permissions::administrator()),
             // N5: cost centres, funds and budgets are switched in the accounting settings, below "Use accounting".

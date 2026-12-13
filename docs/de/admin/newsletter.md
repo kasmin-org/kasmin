@@ -14,7 +14,7 @@ ein- und austragen.
 |---|---|
 | *Newsletter verwenden* | Aus: Niemand kann sich eintragen, keine Newsletter-Aussendung wird vorbereitet, und Newsletter-Mails, die noch warten, werden nicht versendet. Das Portal zeigt den Schalter nur Personen, die noch eingetragen sind, damit sie sich austragen können. Wer eingetragen ist, bleibt für später eingetragen. |
 | *Anmeldeformular* | Das öffentliche Formular der Art **Newsletter**, über das man sich einträgt. Zum Einschalten nötig; angeboten werden nur aktive Formulare dieser Art. |
-| *Auf anderen öffentlichen Formularen nach dem Newsletter fragen* | Öffentliche Formulare anderer Arten (Veranstaltung, Bewerbung, Registrierung von Erziehungsberechtigten) zeigen die Frage *Ich möchte den Newsletter per E-Mail erhalten. Ich kann mich jederzeit abmelden.*, wo ihr Schalter *Nach dem Newsletter fragen* an ist. |
+| *Auf anderen öffentlichen Formularen nach dem Newsletter fragen* | Öffentliche Formulare anderer Arten (Veranstaltung, Bewerbung, Registrierung von Erziehungsberechtigten) zeigen die Frage *Ich möchte den Newsletter per E-Mail erhalten. Ich kann mich jederzeit abmelden.*, wo ihr Schalter *Nach dem Newsletter fragen* an ist. Gesperrt, solange der Newsletter aus ist (*Erst „Newsletter verwenden“ einschalten.*). |
 
 Die Seite zeigt auch, wie viele Personen eingetragen sind. Solange der Newsletter an ist, lässt sich sein Anmeldeformular nicht
 deaktivieren, löschen oder in eine andere Art ändern – zuerst den Newsletter ausschalten oder ein anderes Formular verknüpfen.

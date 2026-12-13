@@ -15,6 +15,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\RegistrationAnswer;
 use App\Models\Role;
+use App\Models\UpdateRun;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Notifier;
@@ -110,6 +111,46 @@ class PrivacyTest extends TestCase
         $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $this->expectException(\RuntimeException::class);
         app(Privacy::class)->anonymise($board, 'x');
+    }
+
+    /** N8 (240B): the reports of the update history lose the name and address of the person – and only those. */
+    public function test_anonymisation_cleans_the_reports_of_the_update_history_and_nothing_of_others(): void
+    {
+        $zoe = Person::factory()->create(['first_name' => 'Zoe', 'last_name' => 'Quill']);
+        self::loginAddress($zoe, 'zoe.quill@example.org');
+        $twin = Person::factory()->create(['first_name' => 'Zoe', 'last_name' => 'Quill']);
+        $other = Person::factory()->create(['first_name' => 'Max', 'last_name' => 'Muster']);
+        self::loginAddress($other, 'max@example.org');
+        [$z, $t, $o] = [$zoe->id, $twin->id, $other->id];
+        $run = UpdateRun::query()->create(['from_version' => '1.0.0', 'to_version' => '1.1.0', 'kind' => 'manual', 'status' => 'done', 'finished_at' => now(), 'report' => [
+            "3 people have a country that is not valid: Zoë Quil (#{$z}): XX, Zoe Quill (#{$t}): YY, Max Muster (#{$o}): ZZ",
+            "Addresses: ZOE.QUILL@example.org: zoe quill (#{$z}); max@example.org: Max Muster (#{$o}); xzoe.quill@example.org.at: Max Muster (#{$o})",
+            "Also ZOE QUILL wrote, and Zoe Quill (#{$t}) too, #{$z}0 is someone else: Zoe Quill (#{$z}0)",
+        ]]);
+
+        app(Privacy::class)->anonymise($zoe, 'request');
+
+        $a = "Anonymised #{$z}";
+        $this->assertSame([
+            "3 people have a country that is not valid: {$a}: XX, Zoe Quill (#{$t}): YY, Max Muster (#{$o}): ZZ",
+            "Addresses: {$a}: {$a}; max@example.org: Max Muster (#{$o}); xzoe.quill@example.org.at: Max Muster (#{$o})",
+            "Also {$a} wrote, and Zoe Quill (#{$t}) too, #{$z}0 is someone else: Zoe Quill (#{$z}0)",
+        ], $run->refresh()->report);
+    }
+
+    /** N8 (240B): an address another person has in another spelling stays – it is also theirs. */
+    public function test_an_address_shared_in_another_spelling_stays_in_the_reports(): void
+    {
+        $zoe = Person::factory()->create(['first_name' => 'Zoe', 'last_name' => 'Quill']);
+        self::loginAddress($zoe, 'zoe@example.org');
+        $other = Person::factory()->create(['first_name' => 'Max', 'last_name' => 'Muster']);
+        \DB::table('contact_points')->insert(['person_id' => $other->id, 'type' => 'email', 'value' => 'Zoe@example.org', 'created_at' => now(), 'updated_at' => now()]);
+        $run = UpdateRun::query()->create(['to_version' => '1.1.0', 'kind' => 'manual', 'status' => 'done', 'finished_at' => now(),
+            'report' => ["2 addresses: zoe@example.org: Zoe Quill (#{$zoe->id}), Max Muster (#{$other->id})"]]);
+
+        app(Privacy::class)->anonymise($zoe, 'request');
+
+        $this->assertSame(["2 addresses: zoe@example.org: Anonymised #{$zoe->id}, Max Muster (#{$other->id})"], $run->refresh()->report);
     }
 
     public function test_answers_kept_for_the_family_move_on_and_the_children_of_an_anonymised_legal_guardian_have_none(): void

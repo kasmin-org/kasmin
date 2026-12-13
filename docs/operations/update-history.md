@@ -27,10 +27,32 @@ The table `update_history` is never cleaned up; an entry is a few hundred bytes,
 
 ## Who sees it
 
-The report can name people. The page *Updates* is only for administrators (the role *Administrator*), and so is the history:
+The report can name people (see [Anonymising a person](#anonymising-a-person)). The page *Updates* is only for administrators (the role *Administrator*), and so is the history:
 
 - REST `GET /system/updates` (`audit:read`; every token belongs to an administrator), newest first, `limit` 1–500 (100);
 - MCP `list_update_history` passes it through.
+
+## Anonymising a person
+
+Since N8 the anonymisation of a person (page, REST, MCP: `Privacy::anonymise()`) also cleans the stored reports: every
+mention of the person becomes *Anonymised #&lt;id&gt;*, in every entry, in one go within the anonymisation.
+
+| What is replaced | Example in a report | Becomes |
+|---|---|---|
+| a name with the number of the person, also an older spelling | `Zoë Quil (#4)` | `Anonymised #4` |
+| the current full name, in any capitals | `ZOE QUILL` | `Anonymised #4` |
+| each e-mail address of the person, in any capitals, as a whole address | `Zoe.Quill@example.org` | `Anonymised #4` |
+
+What stays, so that no data of others is touched:
+
+- the name of another person, also one with the same name: `Zoe Quill (#9)` stays (a name followed by another number is not
+  the person);
+- an address only as a whole: `xzoe.quill@example.org` or `zoe.quill@example.org.at` stay;
+- an address that another person has in another spelling (the report *e-mail addresses in small letters* lists exactly such
+  addresses): it is also the address of the other person; the name of the anonymised person next to it goes;
+- `#4` without a name (e.g. *people: #4, #9*) – a number names nobody once the person is anonymised.
+
+The reports name no postal addresses or phone numbers, so there is nothing of those to replace.
 
 ## Limits
 

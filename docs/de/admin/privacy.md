@@ -30,6 +30,8 @@ ihrer Felder (gemerkte Geräte, zweiter Faktor, letzte Anmeldung, Sperre, frühe
 Anmeldecodes und API-Tokens enden sofort. Das kann nicht rückgängig gemacht werden. Informieren Sie die Person selbst. Antworten,
 die einmal für die Familie gegeben wurden, gehen an ein anderes Kind derselben erziehungsberechtigten Person bei derselben
 Veranstaltung, sonst werden sie gelöscht (siehe [Kinder und ihre erziehungsberechtigte Person](families.md)).
+Seit N8 verschwinden Name und E-Mail-Adresse der Person auch aus den Berichten des
+[Update-Verlaufs](../operations/update-history.md#eine-person-anonymisieren).
 
 **Nicht, solange die Person noch erziehungsberechtigt ist** (Review 0.44, 4B; Paket 09): Ihre Kinder hätten danach keine
 erziehungsberechtigte Person mehr. Die Seite, REST und MCP (auch die Vorschau, in `refused`) sagen, für wen und was zu tun ist,

@@ -19,6 +19,7 @@ use App\Models\Person;
 use App\Models\PublicSubmission;
 use App\Models\Refund;
 use App\Models\RegistrationAnswer;
+use App\Models\UpdateRun;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
@@ -34,6 +35,7 @@ use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Data protection (AD71, AD72, CO01, CO04, PE12): what can be deleted for a person and what must be kept, the
@@ -217,6 +219,7 @@ class Privacy
             }
         }
         IncomingMail::query()->where('person_id', $person->id)->delete();
+        $this->redactUpdateReports($person, $anonymous);
 
         // Invoices after the retention period: no name, address or bank data any more.
         $limit = LocalTime::today()->subYears((int) Settings::get('retention_invoice_years', '7'))->toDateString();
@@ -236,6 +239,53 @@ class Privacy
             $line->forceFill(['description' => str_replace($name, $anonymous, $line->description)])->saveQuietly();
         }
 
+    }
+
+    /**
+     * N8 (240B): the reports of the update history (N7) name people – "Max Muster (#4)", an e-mail address with its people.
+     * Each mention of the person becomes "Anonymous #4": a name in front of its number "(#4)" (also an older spelling of the
+     * name), the current full name and its e-mail addresses, in any capitals. Names and addresses of other people stay: a
+     * name counts only with the number of the person or as the whole current name (not followed by the number of another
+     * person), an address only as a whole address and only when no other person has it in another spelling. The reports name
+     * no postal addresses or phone numbers.
+     */
+    private function redactUpdateReports(Person $person, string $anonymous): void
+    {
+        if (! Schema::hasTable('update_history')) {
+            return;
+        }
+        $id = $person->id;
+        $patterns = [
+            // "Max Muster (#4)" in a list after ": ", ", " or "; " (or at the start of a line).
+            '/(^|[:;,]\s+)[^:;,()\n]*\(#'.$id.'\)/u' => '$1'.str_replace(['\\', '$'], ['\\\\', '\\$'], $anonymous),
+        ];
+        $name = $person->fullName();
+        if (mb_strlen($name) >= 3) {
+            // Not where it is the name of another person with the same name: "Max Muster (#9)".
+            $patterns['/(?<![\pL\pN])'.preg_quote($name, '/').'(?![\pL\pN])(?!\s*\(#\d+\))/iu'] = $anonymous;
+        }
+        $emails = ContactPoint::query()->where('person_id', $id)->where('type', 'email')->pluck('value')->filter(fn ($v) => is_string($v) && $v !== '');
+        foreach ($emails as $email) {
+            // An address that another person has in another spelling (the report of the small letters lists exactly these)
+            // stays: it is also the address of that person.
+            if (ContactPoint::query()->where('type', 'email')->where('person_id', '!=', $id)->whereRaw('lower(value) = ?', [mb_strtolower($email)])->exists()) {
+                continue;
+            }
+            $patterns['/(?<![\w.+\-@])'.preg_quote($email, '/').'(?![\w\-]|\.\w)/iu'] = $anonymous;
+        }
+        $replace = function (string $line) use ($patterns): string {
+            foreach ($patterns as $pattern => $replacement) {
+                $line = preg_replace($pattern, $replacement, $line) ?? $line;
+            }
+
+            return $line;
+        };
+        foreach (UpdateRun::query()->whereNotNull('report')->lazyById() as $run) {
+            $report = array_map($replace, $run->report ?? []);
+            if ($report !== $run->report) {
+                $run->forceFill(['report' => $report])->save();
+            }
+        }
     }
 
     /**

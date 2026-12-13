@@ -29,6 +29,8 @@ it first.
 it (remembered devices, second factor, last login, lock, early login), and all sessions, links in mails, login codes and API tokens
 end at once. It cannot be undone. Inform the person yourself. Answers given once for the family go to another child of the
 same legal guardian in the same event, otherwise they are deleted (see [Children and their legal guardian](families.md)).
+Since N8 the name and the e-mail address of the person also leave the reports of the
+[update history](../operations/update-history.md#anonymising-a-person).
 
 **Not while the person is still a legal guardian** (review 0.44, 4B; package 09): its children would have none afterwards. The
 page, REST and MCP (also the preview, in `refused`) say for whom and what to do, e.g. *This person is still the legal guardian

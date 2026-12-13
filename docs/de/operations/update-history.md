@@ -30,12 +30,34 @@ Kilobyte im Jahr.
 
 ## Wer ihn sieht
 
-Der Bericht kann Namen von Personen enthalten. Die Seite *Updates* ist nur für Administrator:innen (Rolle *Administrator*),
+Der Bericht kann Namen von Personen enthalten (siehe [Eine Person anonymisieren](#eine-person-anonymisieren)). Die Seite *Updates* ist nur für Administrator:innen (Rolle *Administrator*),
 der Verlauf ebenso:
 
 - REST `GET /system/updates` (`audit:read`; jedes Token gehört einer Administratorin oder einem Administrator), das neueste
   zuerst, `limit` 1–500 (100);
 - MCP `list_update_history` reicht es durch.
+
+## Eine Person anonymisieren
+
+Seit N8 bereinigt das Anonymisieren einer Person (Seite, REST, MCP: `Privacy::anonymise()`) auch die gespeicherten Berichte:
+Jede Nennung der Person wird zu *Anonymisiert #&lt;id&gt;*, in allen Einträgen, in einem Schritt mit dem Anonymisieren.
+
+| Was ersetzt wird | Beispiel im Bericht | Wird zu |
+|---|---|---|
+| ein Name mit der Nummer der Person, auch eine ältere Schreibweise | `Zoë Quil (#4)` | `Anonymisiert #4` |
+| der aktuelle ganze Name, in jeder Groß-/Kleinschreibung | `ZOE QUILL` | `Anonymisiert #4` |
+| jede E-Mail-Adresse der Person, in jeder Groß-/Kleinschreibung, als ganze Adresse | `Zoe.Quill@example.org` | `Anonymisiert #4` |
+
+Was bleibt, damit keine Daten anderer berührt werden:
+
+- der Name einer anderen Person, auch einer gleichnamigen: `Zoe Quill (#9)` bleibt (ein Name mit einer anderen Nummer ist
+  nicht die Person);
+- eine Adresse nur als Ganzes: `xzoe.quill@example.org` oder `zoe.quill@example.org.at` bleiben;
+- eine Adresse, die eine andere Person in anderer Schreibweise hat (der Bericht *E-Mail-Adressen in Kleinbuchstaben* nennt
+  genau solche): Sie ist auch die Adresse der anderen Person; der Name der anonymisierten Person daneben verschwindet;
+- `#4` ohne Namen (z. B. *Personen: #4, #9*) – eine Nummer nennt niemanden mehr, sobald die Person anonymisiert ist.
+
+Postanschriften oder Telefonnummern stehen in den Berichten nicht, davon ist nichts zu ersetzen.
 
 ## Grenzen
 

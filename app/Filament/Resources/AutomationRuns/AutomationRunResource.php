@@ -5,6 +5,7 @@ namespace App\Filament\Resources\AutomationRuns;
 use App\Filament\Resources\AutomationRuns\Pages\ListAutomationRuns;
 use App\Filament\Resources\AutomationRuns\Pages\ViewAutomationRun;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\InArea;
 use App\Models\AutomationApproval;
 use App\Models\AutomationRun;
@@ -45,6 +46,12 @@ class AutomationRunResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('automations.runs');
+    }
+
+    /** G23: what the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('approvals', static::getNavigationBadge());
     }
 
     public static function getNavigationBadge(): ?string

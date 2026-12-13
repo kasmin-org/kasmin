@@ -100,6 +100,35 @@ class DashboardData
         ];
     }
 
+    /** G25: a registration that closes within this many days is a warning at the top of the dashboard. */
+    public const int CLOSING_DAYS = 7;
+
+    /**
+     * G25: warnings at the top of "To do today" – a bus with more riders than seats, the registration of an event that closes
+     * within a week. Only for events the person may open (also roles for the own events); counts and titles only.
+     *
+     * @param  list<int>|null  $only  the events the person may open, null = all
+     * @return list<array{text: string, event: int}>
+     */
+    public function warnings(?array $only = null): array
+    {
+        $warnings = [];
+        $events = Event::query()->whereNotIn('status', ['cancelled', 'draft', 'finished', 'archived'])->where('ends_at', '>=', now())
+            ->when($only !== null, fn ($q) => $q->whereIn('id', $only))->oldest('starts_at')->limit(20)->get();
+        foreach ($events as $event) {
+            if ((bool) $event->getAttribute('bus_booked') && ($bus = Bus::status($event))['over'] > 0) {
+                $warnings[] = ['text' => (string) __('dashboard.warnings.bus', ['event' => $event->title, 'over' => $bus['over']]), 'event' => $event->id];
+            }
+            $closes = $event->registration_closes_at;
+            if ($closes !== null && $closes->isFuture() && $closes->lte(now()->addDays(self::CLOSING_DAYS))) {
+                $days = (int) LocalTime::today()->diffInDays(LocalTime::date($closes), false);
+                $warnings[] = ['text' => trans_choice('dashboard.warnings.closes', $days, ['event' => $event->title, 'days' => $days]), 'event' => $event->id];
+            }
+        }
+
+        return $warnings;
+    }
+
     /** @return array<string, int> to-dos (AD02) */
     public function todos(): array
     {

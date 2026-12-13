@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Refunds;
 
 use App\Filament\Resources\Refunds\Pages\ListRefunds;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money;
@@ -41,6 +42,12 @@ class RefundResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('finance.refunds');
+    }
+
+    /** G23: what the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('refunds', static::getNavigationBadge());
     }
 
     public static function getNavigationBadge(): ?string

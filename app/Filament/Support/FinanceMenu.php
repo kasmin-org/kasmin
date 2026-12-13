@@ -84,6 +84,7 @@ final class FinanceMenu
                 ->visible(fn (): bool => Areas::current() === 'finance' && self::url($section) !== null)
                 ->isActiveWhen(fn (): bool => self::current() === $section)
                 ->badge(fn (): ?string => self::badge($section))
+                ->badgeTooltip(fn (): ?string => self::badgeTooltip($section)) // G23: what the number counts
                 ->extraAttributes(['data-finance-section' => $section]);
         }
 
@@ -116,7 +117,7 @@ final class FinanceMenu
      * The tabs of a section the person may open, in their order; with their numbers (e.g. payments to assign) only when asked,
      * as these cost a query each.
      *
-     * @return array<string, array{label: string, url: string, badge: string|null, shown: bool}>
+     * @return array<string, array{label: string, url: string, badge: string|null, tooltip: string|null, shown: bool}>
      */
     public static function tabs(string $section, bool $badges = false): array
     {
@@ -126,8 +127,10 @@ final class FinanceMenu
             if (! self::open($class, $page)) {
                 continue;
             }
+            $badge = $badges && method_exists($class, 'getNavigationBadge') ? $class::getNavigationBadge() : null;
+            $tooltip = $badge !== null && method_exists($class, 'getNavigationBadgeTooltip') ? $class::getNavigationBadgeTooltip() : null;
             $tabs[$key] = ['label' => (string) __('finance_nav.tabs.'.$key), 'url' => self::tabUrl($class, $page), 'shown' => $shown,
-                'badge' => $badges && method_exists($class, 'getNavigationBadge') ? $class::getNavigationBadge() : null];
+                'badge' => $badge, 'tooltip' => is_string($tooltip) ? $tooltip : null];
         }
 
         return $tabs;
@@ -177,7 +180,7 @@ final class FinanceMenu
      * the class of the page comes from its scopes).
      *
      * @param  array<mixed>  $scopes
-     * @return array{section: string, active: string, tabs: array<string, array{label: string, url: string, badge: string|null, shown: bool}>}|null
+     * @return array{section: string, active: string, tabs: array<string, array{label: string, url: string, badge: string|null, tooltip: string|null, shown: bool}>}|null
      */
     public static function forScopes(array $scopes): ?array
     {
@@ -200,6 +203,14 @@ final class FinanceMenu
         }
 
         return $sum > 0 ? (string) $sum : null;
+    }
+
+    /** G23: what the number of a section counts – the texts of its tabs ("1 refund is waiting · 2 payments to assign"). */
+    private static function badgeTooltip(string $section): ?string
+    {
+        $texts = array_values(array_filter(array_map(fn (array $tab) => $tab['tooltip'], self::tabs($section, true)), fn (?string $text) => $text !== null));
+
+        return $texts === [] ? null : implode(' · ', $texts);
     }
 
     /** Whether the person may open the tab now; cost centres, funds and the budget only while switched on. */

@@ -85,8 +85,8 @@ class GlossaryTermsTest extends TestCase
 
         app()->setLocale('de');
         $page = $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin')->assertOk();
-        $page->assertSee('Mailprotokoll: unzustellbar (30 Tage)')->assertSee('Mögliche doppelte Einträge')->assertSee('Einsendungen zu prüfen')
-            ->assertSee('Unzustellbare Adressen')->assertDontSee('Dubletten');
+        // N9b (G25): the dashboard shows only the rows with something to do – here the undeliverable mails.
+        $page->assertSee('Mailprotokoll: unzustellbar (30 Tage)')->assertSee('Heute zu tun')->assertDontSee('Dubletten');
         $link = OutgoingMailResource::getUrl('index', ['filters' => ['undeliverable' => ['isActive' => true]]]);
         $this->assertStringContainsString('/admin/outgoing-mails?filters%5Bundeliverable%5D%5BisActive%5D=1', $link);
         $page->assertSeeHtml(e($link));

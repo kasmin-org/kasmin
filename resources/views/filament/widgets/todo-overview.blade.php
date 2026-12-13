@@ -5,7 +5,6 @@
     $links = [
         'approvals' => \App\Filament\Resources\AutomationRuns\AutomationRunResource::getUrl('index'),
         'requests' => \App\Filament\Resources\Events\EventResource::getUrl('index'),
-        'new_registrations' => \App\Filament\Resources\Events\EventResource::getUrl('index'),
         'submissions' => \App\Filament\Resources\PublicSubmissions\PublicSubmissionResource::getUrl('index'),
         'duplicates' => \App\Filament\Pages\DuplicatesPage::getUrl(),
         'bad_addresses' => \App\Filament\Resources\BadAddresses\BadAddressResource::getUrl('index'),
@@ -17,7 +16,6 @@
     $open = [
         'approvals' => \App\Filament\Resources\AutomationRuns\AutomationRunResource::canAccess(),
         'requests' => \App\Filament\Resources\Events\EventResource::canAccess(),
-        'new_registrations' => \App\Filament\Resources\Events\EventResource::canAccess(),
         'submissions' => \App\Filament\Resources\PublicSubmissions\PublicSubmissionResource::canAccess(),
         'duplicates' => \App\Filament\Pages\DuplicatesPage::canAccess(),
         'bad_addresses' => \App\Filament\Resources\BadAddresses\BadAddressResource::canAccess(),
@@ -25,18 +23,33 @@
         'bounced' => \App\Filament\Resources\OutgoingMails\OutgoingMailResource::canAccess(),
         'unmatched_payments' => \App\Filament\Resources\Payments\PaymentResource::canAccess(),
     ];
+    // G25: only what is to do – rows with a number above 0; the registrations of the last 7 days are no task (the tiles of the
+    // events show them). Warnings (bus overbooked, registration closing soon) come first.
+    $tasks = collect($todos)->except('new_registrations')->reject(fn ($count, $key) => $key === 'unmatched_payments' && $finance === null)->filter(fn ($count) => $count > 0);
+    // The warnings name only events the person may open (TodoOverview): each leads to the registrations of its event (G26).
+    $eventUrl = fn (int $id) => \App\Filament\Resources\Events\EventResource::getUrl('registrations', ['record' => $id]);
 @endphp
 <x-filament-widgets::widget>
     <div style="{{ $grid }}">
-        <x-filament::section :heading="__('dashboard.todos')">
+        <x-filament::section :heading="__('dashboard.todos')" data-todos>
             <ul class="text-sm">
-                @foreach ($todos as $key => $count)
-                    @continue($key === 'unmatched_payments' && $finance === null)
-                    <li style="display:flex;justify-content:space-between;gap:.5rem;padding:.15rem 0">
-                        @if ($open[$key])<a href="{{ $links[$key] }}" class="underline">{{ __('dashboard.todo.'.$key) }}</a>@else<span>{{ __('dashboard.todo.'.$key) }}</span>@endif
-                        <span class="font-semibold" @if ($count > 0 && $key !== 'new_registrations') style="color:#b45309" @endif>{{ $count }}</span>
+                @foreach ($warnings as $w)
+                    <li style="display:flex;gap:.5rem;padding:.15rem 0;color:#b91c1c" class="font-medium" data-warning>
+                        <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-5 w-5 shrink-0" />
+                        <a href="{{ $eventUrl($w['event']) }}" class="underline">{{ $w['text'] }}</a>
                     </li>
                 @endforeach
+                @foreach ($tasks as $key => $count)
+                    <li style="display:flex;justify-content:space-between;gap:.5rem;padding:.15rem 0" data-todo="{{ $key }}">
+                        @if ($open[$key])<a href="{{ $links[$key] }}" class="underline">{{ __('dashboard.todo.'.$key) }}</a>@else<span>{{ __('dashboard.todo.'.$key) }}</span>@endif
+                        <span class="font-semibold" style="color:#b45309">{{ $count }}</span>
+                    </li>
+                @endforeach
+                @if ($warnings === [] && $tasks->isEmpty())
+                    <li class="text-gray-600 dark:text-gray-300" data-all-done>{{ __('dashboard.all_done') }}</li>
+                @else
+                    <li class="mt-1 text-gray-500 dark:text-gray-400">{{ __('dashboard.rest_done') }}</li>
+                @endif
             </ul>
         </x-filament::section>
         @if ($finance !== null)
@@ -49,16 +62,17 @@
                 </ul>
             </x-filament::section>
         @endif
-        <x-filament::section :heading="__('dashboard.forms')">
-            <ul class="text-sm">
-                @php($oneForm = collect($safety)->pluck('form')->unique()->count() <= 1)
-                @forelse ($safety as $s)
-                    <li>{{ $s['event'] }}@unless ($oneForm) · {{ $s['form'] }}@endunless: <span style="color:#15803d">{{ $s['confirmed'] }} {{ __('dashboard.confirmed') }}</span>, <span @if ($s['missing'] > 0) style="color:#b45309" @endif>{{ $s['missing'] }} {{ __('dashboard.missing') }}</span>@if ($s['changed'] > 0), {{ $s['changed'] }} {{ __('dashboard.changed') }}@endif</li>
-                @empty
-                    <li class="text-gray-500">–</li>
-                @endforelse
-            </ul>
-        </x-filament::section>
+        {{-- G15: a tile without content is left out. --}}
+        @if ($safety !== [])
+            <x-filament::section :heading="__('dashboard.forms')">
+                <ul class="text-sm">
+                    @php($oneForm = collect($safety)->pluck('form')->unique()->count() <= 1)
+                    @foreach ($safety as $s)
+                        <li>{{ $s['event'] }}@unless ($oneForm) · {{ $s['form'] }}@endunless: <span style="color:#15803d">{{ $s['confirmed'] }} {{ __('dashboard.confirmed') }}</span>, <span @if ($s['missing'] > 0) style="color:#b45309" @endif>{{ $s['missing'] }} {{ __('dashboard.missing') }}</span>@if ($s['changed'] > 0), {{ $s['changed'] }} {{ __('dashboard.changed') }}@endif</li>
+                    @endforeach
+                </ul>
+            </x-filament::section>
+        @endif
         <x-filament::section :heading="__('dashboard.automations')">
             <ul class="text-sm">
                 @forelse ($automations['upcoming'] as $u)

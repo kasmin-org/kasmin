@@ -108,10 +108,14 @@ class SystemNotifications
         return $this->administrators()->contains('id', $person->id);
     }
 
+    /** G24: "Remind me later" hides a notification for this many days; then it is a card again while its cause is not fixed. */
+    public const int REMIND_AFTER_DAYS = 7;
+
     /** @return Collection<int, mixed> */
     private function dismissedIds(Person $person): Collection
     {
-        return DB::table('system_notification_person')->where('person_id', $person->id)->whereNotNull('dismissed_at')->pluck('system_notification_id');
+        return DB::table('system_notification_person')->where('person_id', $person->id)->whereNotNull('dismissed_at')
+            ->where('dismissed_at', '>', now()->subDays(self::REMIND_AFTER_DAYS))->pluck('system_notification_id');
     }
 
     private function mailOnce(SystemNotification $notification): void

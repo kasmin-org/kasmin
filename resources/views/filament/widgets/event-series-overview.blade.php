@@ -9,8 +9,10 @@
         <div style="{{ $grid }}">
             @foreach ($blocks as $b)
                 <x-filament::section>
+                    {{-- G26: the title leads to the registrations of the event (who may open it), the most frequent task. --}}
+                    @php($registrationsUrl = \App\Support\Auth\Permissions::currentEvent($b['id']) || \App\Support\Auth\Permissions::current('finance') ? \App\Filament\Resources\Events\EventResource::getUrl('registrations', ['record' => $b['id']]) : null)
                     <x-slot name="heading">
-                        @if (\App\Support\Auth\Permissions::currentEvent($b['id'], 'edit'))<a href="{{ \App\Filament\Resources\Events\EventResource::getUrl('edit', ['record' => $b['id']]) }}">{{ $b['title'] }}</a>@else{{ $b['title'] }}@endif
+                        @if ($registrationsUrl)<a href="{{ $registrationsUrl }}">{{ $b['title'] }}</a>@else{{ $b['title'] }}@endif
                     </x-slot>
                     <x-slot name="description">
                         {{ $b['series'] ?? __('dashboard.no_series') }} ·
@@ -19,14 +21,15 @@
                         @else {{ $b['starts_at']->isoFormat('LL') }} @endif
                     </x-slot>
                     <dl style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem 1rem" class="text-sm">
-                        <div><dt class="text-gray-500">{{ __('dashboard.registrations') }}</dt><dd class="text-xl font-semibold">{{ $b['registrations'] }}</dd></div>
+                        <div><dt class="text-gray-500">{{ __('dashboard.registrations') }}</dt><dd class="text-xl font-semibold">@if ($registrationsUrl)<a href="{{ $registrationsUrl }}" class="underline" data-registrations-link>{{ $b['registrations'] }}</a>@else{{ $b['registrations'] }}@endif</dd></div>
                         <div><dt class="text-gray-500">{{ __('dashboard.waitlist') }}</dt><dd class="text-xl font-semibold">{{ $b['waitlist'] }}</dd></div>
                         <div><dt class="text-gray-500">{{ __('dashboard.open_places') }}</dt><dd class="text-xl font-semibold">{{ $b['open_places'] ?? '∞' }}</dd></div>
                         <div><dt class="text-gray-500">{{ __('dashboard.reserve_left') }}</dt><dd class="text-xl font-semibold">{{ $b['reserve_left'] }}</dd></div>
                     </dl>
                     @if (count($b['roles']) > 1)
                         <p class="mt-2 text-xs text-gray-500">
-                            @foreach ($b['roles'] as $r){{ $r['role'] }}: {{ $r['occupied'] }}{{ $r['capacity'] !== null ? '/'.$r['capacity'] : '' }}{{ $r['waitlist'] ? ' (+'.$r['waitlist'].')' : '' }}@if (! $loop->last) · @endif @endforeach
+                            {{-- G22: written out, no "19/20 (+26)". --}}
+                            @foreach ($b['roles'] as $r){{ $r['capacity'] !== null ? __('dashboard.role_line', ['role' => $r['role'], 'occupied' => $r['occupied'], 'capacity' => $r['capacity']]) : __('dashboard.role_line_open', ['role' => $r['role'], 'occupied' => $r['occupied']]) }}{{ $r['waitlist'] ? ', '.trans_choice('dashboard.role_waitlist', $r['waitlist'], ['count' => $r['waitlist']]) : '' }}@if (! $loop->last) · @endif @endforeach
                         </p>
                     @endif
                     @if ($b['bus_summary'])
@@ -37,7 +40,7 @@
                         @forelse ($b['latest'] as $l)
                             <li>{{ $l['name'] }} <span class="text-gray-500">· {{ $l['role'] }} · {{ __('events.status.'.$l['status']) }} · {{ $l['at']->diffForHumans() }}</span></li>
                         @empty
-                            <li class="text-gray-500">–</li>
+                            <li class="text-gray-500">{{ __('dashboard.no_registrations') }}</li>
                         @endforelse
                     </ul>
                     @isset($b['finance'])

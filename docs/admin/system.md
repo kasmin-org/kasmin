@@ -183,7 +183,8 @@ The keys and passwords of the installation are left out; every view is recorded 
 ## System notifications
 
 System notifications go **only to people with the administrator role who may log in** (not locked, see
-[Login](login.md#who-may-log-in)). They appear at the top of the admin interface after login until they are dismissed and are
+[Login](login.md#who-may-log-in)). They appear as cards on the dashboard and, on every other page, as **one line** at the top
+(*2 system notices open – Show – System status →*, N9b), so that the content of the page stays on the first screen; they are
 sent **once** by e-mail:
 
 - the cron job does not run
@@ -225,16 +226,17 @@ stored with them); the old warning *No request through Cloudflare* is resolved t
 
 <a id="dismissed-notifications"></a>
 
-### Dismissing and showing again (since package 16)
+### Remind me later and showing again (since package 16)
 
-**Dismiss** on a card is only for **you**: the notification stays open for the other administrators and in the system status
-until its cause is fixed. So that a dismissed notification is not forgotten:
+**Remind me later** (until N9b *Dismiss*) on a card is only for **you** and for **seven days**: the notification stays open for
+the other administrators and in the system status until its cause is fixed, and is a card for you again after a week if it is
+still open. So that it is not forgotten meanwhile:
 
 - the **dashboard** says *2 dismissed notifications are still open – show*. *show* lists them below, dimmed, each with its
   buttons and **Show again**: that undoes the dismissal for you – it is a normal card again, on every page;
 - the menu item **System status** has a **counter** with the number of open notifications you dismissed (tooltip: *2 dismissed
   system notifications are still open*);
-- the page **System status** lists **every** open notification at the top, with its buttons and **Dismiss** or **Show again**
+- the page **System status** lists **every** open notification at the top, with its buttons and **Remind me later** or **Show again**
   (a dismissed one is dimmed and marked *dismissed*). The cards at the top of the pages are not shown there, so nothing is
   listed twice.
 

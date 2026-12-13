@@ -5,6 +5,7 @@ namespace App\Filament\Resources\SupplierInvoices;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\SupplierInvoices\Pages\ManageSupplierInvoices;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
@@ -73,6 +74,12 @@ class SupplierInvoiceResource extends Resource
     }
 
     /** Open invoices that are overdue or due within a week. */
+    /** G23: what the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('supplier_invoices', static::getNavigationBadge());
+    }
+
     public static function getNavigationBadge(): ?string
     {
         $due = SupplierInvoice::query()->whereIn('status', SupplierInvoice::OPEN)->whereDate('due_on', '<=', LocalTime::today()->addWeek()->toDateString())->count();

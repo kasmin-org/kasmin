@@ -39,8 +39,12 @@ class TodoOverview extends Widget
         $person = auth()->user();
         $finance = $person instanceof Person && $person->canViewFinance();
 
+        $own = Permissions::restriction();
+
         return [
             'todos' => $data->todos(),
+            // G25: warnings of the events the person may open, at the top of "To do today".
+            'warnings' => $own === null || $own !== [] ? $data->warnings($own === null ? null : array_map(intval(...), $own)) : [],
             'finance' => $finance ? $data->finance() : null,
             'safety' => $data->safetySheets(),
             'automations' => $data->automations(),

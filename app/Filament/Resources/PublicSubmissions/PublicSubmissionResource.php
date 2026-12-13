@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PublicSubmissions;
 
 use App\Filament\Resources\PublicSubmissions\Pages\ListPublicSubmissions;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\InArea;
 use App\Models\FormField;
 use App\Models\Person;
@@ -52,6 +53,12 @@ class PublicSubmissionResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('public.submissions');
+    }
+
+    /** G23: what the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('submissions', static::getNavigationBadge());
     }
 
     public static function getNavigationBadge(): ?string

@@ -37,14 +37,19 @@ Bereich wie *Finanzen* scrollt auf kleinen Bildschirmen.
 Die Startseite der Verwaltung zeigt:
 
 - **Einen Block pro Veranstaltungsreihe** mit ihrer nächsten Veranstaltung (oder der letzten, wenn keine bevorsteht): Tage bis zum Beginn,
-  Anmeldungen, Warteliste, freie Plätze vor der Warteliste, freie Reserveplätze, Plätze pro Rolle, die
-  letzten drei Anmeldungen und – für Finanzrollen – Rechnungen bezahlt / offen / überfällig mit Summen.
-- **Zu erledigen**: wartende Freigaben, Anmeldeanfragen zu bestätigen, Anmeldungen der letzten 7 Tage, *Einsendungen zu prüfen*,
-  *Mögliche doppelte Einträge*, *Unzustellbare Adressen*, Löschanfragen, *Mailprotokoll: unzustellbar (30 Tage)* und *Zahlungen
-  zuordnen*. Jede Zeile führt zur Liste und heißt wie ihr Menüpunkt; *Mailprotokoll: unzustellbar (30 Tage)* öffnet das
-  Mailprotokoll schon mit dem Filter *Unzustellbar (30 Tage)*.
+  Anmeldungen, Warteliste, freie Plätze vor der Warteliste, freie Reserveplätze, Plätze pro Rolle ausgeschrieben (*Kind: 19 von
+  20 Plätzen, 26 auf der Warteliste*), die letzten drei Anmeldungen (*Noch keine Anmeldung.*, solange es keine gibt) und – für
+  Finanzrollen – Rechnungen bezahlt / offen / überfällig mit Summen. Titel und Zahl der Anmeldungen öffnen die
+  [Anmeldungen der Veranstaltung](events.md#die-seiten-einer-veranstaltung).
+- **Heute zu tun**: zuerst die **Warnungen** der Veranstaltungen – *Bus überbucht: Sommerlager 2027 – 2 zu viel*,
+  *Anmeldeschluss in 3 Tagen: Sommerlager 2027* (innerhalb von 7 Tagen) –, dann nur die Aufgaben mit einer Zahl über 0: wartende
+  Freigaben, Anmeldeanfragen zu bestätigen, *Einsendungen zu prüfen*, *Mögliche doppelte Einträge*, *Unzustellbare Adressen*,
+  Löschanfragen, *Mailprotokoll: unzustellbar (30 Tage)* und *Zahlungen zuordnen*. Alles andere fasst *Sonst ist alles erledigt.*
+  zusammen; gibt es nichts zu tun, sagt die Kachel *Alles erledigt – nichts wartet.* Jede Zeile führt zur Liste und heißt wie ihr
+  Menüpunkt; *Mailprotokoll: unzustellbar (30 Tage)* öffnet das Mailprotokoll schon mit dem Filter *Unzustellbar (30 Tage)*.
 - **Finanzen** (Finanzrollen): offene und überfällige Rechnungen, Zahlungen zuordnen, letzter Bankimport.
-- **Sicherheitsblätter** der nächsten Veranstaltungen: bestätigt / fehlen – nur Zahlen, kein Inhalt.
+- **Formulare für Veranstaltungen** der nächsten Veranstaltungen: bestätigt / fehlen – nur Zahlen, kein Inhalt; entfällt,
+  solange kein Formular für Veranstaltungen abgefragt wird.
 - **Nächste Automatisierungen** in den kommenden 14 Tagen und fehlgeschlagene Läufe.
 
 ## Globale Suche

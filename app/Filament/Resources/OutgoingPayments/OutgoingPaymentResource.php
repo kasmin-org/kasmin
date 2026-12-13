@@ -5,6 +5,7 @@ namespace App\Filament\Resources\OutgoingPayments;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\OutgoingPayments\Pages\ManageOutgoingPayments;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\InArea;
 use App\Filament\Support\PersonPicker;
 use App\Models\Account;
@@ -72,6 +73,12 @@ class OutgoingPaymentResource extends Resource
     }
 
     /** Lines still to look at. */
+    /** G23: what the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('outgoing_payments', static::getNavigationBadge());
+    }
+
     public static function getNavigationBadge(): ?string
     {
         $open = OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->count();

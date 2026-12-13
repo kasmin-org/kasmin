@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Payments;
 
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Payments\Pages\ListPayments;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money;
@@ -53,6 +54,12 @@ class PaymentResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('admin.finance.payments');
+    }
+
+    /** G23: what the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('payments', static::getNavigationBadge());
     }
 
     public static function getNavigationBadge(): ?string

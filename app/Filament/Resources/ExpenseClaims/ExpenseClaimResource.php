@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ExpenseClaims;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Models\Account;
@@ -70,6 +71,12 @@ class ExpenseClaimResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('accounting.expenses.plural');
+    }
+
+    /** G23: what the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('expense_claims', static::getNavigationBadge());
     }
 
     public static function getNavigationBadge(): ?string

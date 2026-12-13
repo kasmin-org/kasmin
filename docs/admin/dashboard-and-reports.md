@@ -38,14 +38,19 @@ navigation on the left is compact, so that an area with a usual number of pages 
 The start page of the admin interface shows:
 
 - **One block per event series** with its next event (or the latest, if none is coming): days until the start,
-  registrations, waitlist, places still open before the waitlist starts, free reserve places, places per role, the
-  last three registrations and – for finance roles – invoices paid / open / overdue with sums.
-- **To do**: approvals waiting, registration requests to confirm, registrations of the last 7 days, *Submissions to
-  review*, *Possible duplicate entries*, *Undeliverable addresses*, deletion requests, *Mail log: undeliverable (30 days)*
-  and *Assign payments*. Every line links to the list and is named like its menu entry; *Mail log: undeliverable (30 days)*
-  opens the mail log with the filter *Undeliverable (30 days)* already set.
+  registrations, waitlist, places still open before the waitlist starts, free reserve places, places per role written out
+  (*Child: 19 of 20 places, 26 on the waiting list*), the last three registrations (*No registration yet.* while there is
+  none) and – for finance roles – invoices paid / open / overdue with sums. The title and the number of registrations open
+  the [registrations of the event](events.md#the-pages-of-an-event).
+- **To do today**: first the **warnings** of the events – *Bus overbooked: Camp 2027 – 2 too many*, *Registration closes in
+  3 days: Camp 2027* (within 7 days) –, then only the tasks with a number above 0: approvals waiting, registration requests to
+  confirm, *Submissions to review*, *Possible duplicate entries*, *Undeliverable addresses*, deletion requests, *Mail log:
+  undeliverable (30 days)* and *Assign payments*. Everything else is summed up as *Everything else is done.*; with nothing to
+  do the tile says *All done – nothing is waiting.* Every line links to the list and is named like its menu entry; *Mail log:
+  undeliverable (30 days)* opens the mail log with the filter *Undeliverable (30 days)* already set.
 - **Finance** (finance roles): open and overdue invoices, assign payments, last bank import.
-- **Safety sheets** of the next events: confirmed / missing – counts only, no content.
+- **Forms for events** of the next events: confirmed / missing – counts only, no content; left out while no form is asked
+  for events.
 - **Next automation runs** in the coming 14 days and failed runs.
 
 ## Global search

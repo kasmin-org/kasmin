@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Letters;
 
 use App\Filament\Resources\Letters\Pages\ListLetters;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\InArea;
 use App\Models\OutgoingMail;
 use App\Models\Person;
@@ -94,6 +95,12 @@ class LetterResource extends Resource
     public static function waiting(): Builder
     {
         return Letters::visible(Letters::waiting(), self::seesAll());
+    }
+
+    /** G23: what the number counts, as its tooltip. */
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return BadgeTooltip::for('letters', static::getNavigationBadge());
     }
 
     public static function getNavigationBadge(): ?string

@@ -188,8 +188,9 @@ Die Schlüssel und Passwörter der Installation werden weggelassen; jede Ansicht
 ## Systembenachrichtigungen
 
 Systembenachrichtigungen gehen **nur an Personen mit der Rolle Administration, die sich anmelden dürfen** (nicht gesperrt, siehe
-[Anmelden](login.md#wer-sich-anmelden-darf)). Sie erscheinen nach der Anmeldung oben in der Verwaltung, bis sie ausgeblendet werden,
-und werden **einmal** per E-Mail gesendet:
+[Anmelden](login.md#wer-sich-anmelden-darf)). Sie erscheinen als Karten auf dem Dashboard und auf jeder anderen Seite als **eine
+Zeile** oben (*2 Hinweise zum System offen – Anzeigen – Systemstatus →*, N9b), damit der Inhalt der Seite auf dem ersten
+Bildschirm bleibt, und werden **einmal** per E-Mail gesendet:
 
 - der Cronjob läuft nicht
 - die installierte PHP-Version ist die niedrigste, die noch unterstützt wird (mit dem Datum ihres Supportendes) – aktualisieren Sie PHP, bevor
@@ -230,17 +231,18 @@ Adresse um); die alte Warnung *Keine Anfrage über Cloudflare* erledigt sich dab
 
 <a id="dismissed-notifications"></a>
 
-### Ausblenden und wieder einblenden (seit Paket 16)
+### Später erinnern und wieder einblenden (seit Paket 16)
 
-**Ausblenden** auf einer Karte gilt nur für **Sie**: Die Meldung bleibt für die anderen Administrator:innen und im Systemstatus
-offen, bis ihre Ursache behoben ist. Damit eine ausgeblendete Meldung nicht vergessen wird:
+**Später erinnern** (bis N9b *Ausblenden*) auf einer Karte gilt nur für **Sie** und für **sieben Tage**: Die Meldung bleibt für
+die anderen Administrator:innen und im Systemstatus offen, bis ihre Ursache behoben ist, und ist für Sie nach einer Woche wieder
+eine Karte, wenn sie noch offen ist. Damit sie in der Zwischenzeit nicht vergessen wird:
 
 - das **Dashboard** sagt *2 ausgeblendete Meldungen sind noch offen – anzeigen*. *anzeigen* listet sie darunter auf, gedämpft
   dargestellt, jede mit ihren Knöpfen und **Einblenden**: Das hebt das Ausblenden für Sie auf – sie ist wieder eine normale
   Karte, auf jeder Seite;
 - der Menüpunkt **Systemstatus** hat einen **Zähler** mit der Zahl der offenen Meldungen, die Sie ausgeblendet haben (Tooltip:
   *2 ausgeblendete Systemmeldungen sind noch offen*);
-- die Seite **Systemstatus** listet oben **alle** offenen Meldungen, mit ihren Knöpfen und **Ausblenden** bzw. **Einblenden**
+- die Seite **Systemstatus** listet oben **alle** offenen Meldungen, mit ihren Knöpfen und **Später erinnern** bzw. **Einblenden**
   (eine ausgeblendete ist gedämpft und mit *ausgeblendet* markiert). Die Karten oben auf den Seiten erscheinen dort nicht, damit
   nichts doppelt steht.
 

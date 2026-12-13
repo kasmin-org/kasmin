@@ -12,7 +12,7 @@ return [
     'ended' => 'Mitgliedschaft beendet.', 'added' => 'Mitgliedschaft hinzugefügt.', 'saved' => 'Mitgliedschaft gespeichert.',
     'history_hint' => 'Alle Mitgliedschaften mit Zeitraum, auch die beendeten. Beenden löscht nichts: Der Verlauf bleibt.',
     'column_type' => 'Mitgliedschaft', 'column_since' => 'Mitglied seit', 'column_until' => 'Mitglied bis',
-    'filter' => 'Mitgliedschaft', 'filter_state' => 'Stand', 'filter_on' => 'Am', 'filter_states' => ['running' => 'läuft', 'ended' => 'beendet', 'future' => 'beginnt später', 'none' => 'keine Mitgliedschaft'],
+    'filter' => 'Mitgliedschaft', 'filter_state' => 'Mitgliedsstatus', 'filter_on' => 'Stichtag', 'filter_on_hint' => 'Leer: heute.', 'filter_states' => ['running' => 'läuft', 'ended' => 'beendet', 'future' => 'beginnt später', 'none' => 'keine Mitgliedschaft'],
     'bulk_end' => 'Mitgliedschaft beenden zum …', 'bulk_end_hint' => 'Jede Mitgliedschaft, die an diesem Tag noch läuft, bekommt ihn als letzten Tag. Mitgliedschaften, die später beginnen, bleiben unverändert.',
     'bulk_end_heading' => '{1} Mitgliedschaft von :name beenden|[2,*] Mitgliedschaft von :count Personen beenden',
     'bulk_end_submit' => '{1} Mitgliedschaft beenden|[2,*] :count Mitgliedschaften beenden', 'bulk_end_names' => 'Betrifft: :names.',

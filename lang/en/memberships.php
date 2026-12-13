@@ -12,7 +12,7 @@ return [
     'ended' => 'Membership ended.', 'added' => 'Membership added.', 'saved' => 'Membership saved.',
     'history_hint' => 'All memberships with their period, also the ended ones. Ending never deletes: the history stays.',
     'column_type' => 'Membership', 'column_since' => 'Member since', 'column_until' => 'Member until',
-    'filter' => 'Membership', 'filter_state' => 'State', 'filter_on' => 'On', 'filter_states' => ['running' => 'running', 'ended' => 'ended', 'future' => 'begins later', 'none' => 'no membership'],
+    'filter' => 'Membership', 'filter_state' => 'Membership status', 'filter_on' => 'Reference date', 'filter_on_hint' => 'Empty: today.', 'filter_states' => ['running' => 'running', 'ended' => 'ended', 'future' => 'begins later', 'none' => 'no membership'],
     'bulk_end' => 'End membership on …', 'bulk_end_hint' => 'Every membership that still runs on this day gets it as its last day. Memberships that begin later are left alone.',
     'bulk_end_heading' => '{1} End the membership of :name|[2,*] End the membership of :count people',
     'bulk_end_submit' => '{1} End membership|[2,*] End :count memberships', 'bulk_end_names' => 'Concerns: :names.',

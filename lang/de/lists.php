@@ -5,6 +5,8 @@ return [
     'form' => 'Formular', 'field' => 'Feld', 'new_value' => 'Neuer Wert', 'outward' => 'Hinfahrt', 'return' => 'Rückfahrt', 'empty' => 'Keine Einträge.',
     'confidential' => 'Vertraulich', 'confidential_hint' => 'Vertraulich – Ansicht und Export werden protokolliert.', 'changed' => 'Seit der letzten Veranstaltung geändert', 'folder' => 'Lagermappe',
     'views' => 'Ansichten', 'view' => 'Ansicht', 'save_view' => 'Diese Ansicht speichern', 'share_view' => 'Für alle mit Zugriff auf diese Seite sichtbar', 'delete_view' => 'Ansicht löschen', 'view_saved' => 'Ansicht gespeichert.', 'export' => 'Export', 'too_many' => ':count Einträge sind für diesen Export zu viele (höchstens :limit). Bitte zuerst filtern.', 'age_at' => 'Alter am', 'event_status' => 'Status bei einer Veranstaltung',
+    // N9c (G18): the button of the bulk actions names the selection; :count is filled in by the browser.
+    'bulk_actions_for' => 'Aktionen für 1 :one|Aktionen für :count :many', 'bulk_record' => 'Eintrag', 'bulk_records' => 'Einträge', 'registration' => 'Anmeldung', 'registrations' => 'Anmeldungen',
     'titles' => [
         'groups' => 'Gruppen, Zimmer, Dienste', 'cars' => 'Anreise mit dem Auto', 'figures' => 'Kennzahlen für die Teambesprechung', 'participants' => 'Teilnehmende', 'attendance' => 'Anwesenheitsliste (zum Unterschreiben)', 'contacts' => 'Kontakte', 'bus' => 'Busliste', 'birthdays' => 'Geburtstage während der Veranstaltung', 'answers' => 'Antworten (z. B. T-Shirt-Größen)',
         'missing' => 'Fehlende Formulare', 'emergency' => 'Notfallkontakte', 'kitchen' => 'Küche', 'medical' => 'Medizinisches', 'medication' => 'Medikamente',

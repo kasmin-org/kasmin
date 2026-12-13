@@ -241,8 +241,8 @@ class AuditCategoriesTest extends TestCase
         $this->assertInstanceOf(SelectFilter::class, $filter);
         $this->assertSame(['finance', 'privacy'], array_keys($filter->getOptions()));
         Livewire::test(ListAuditEvents::class)->mountTableAction('view', $login)->assertTableActionNotMounted('view');
-        // The export holds only what the table shows.
-        $csv = base64_decode((string) (Livewire::test(ListAuditEvents::class)->callAction('export_csv')->effects['download']['content'] ?? ''));
+        // The export holds only what the table shows (the filter of above stays for the session, G16: removed first).
+        $csv = base64_decode((string) (Livewire::test(ListAuditEvents::class)->removeTableFilters()->callAction('export_csv')->effects['download']['content'] ?? ''));
         $this->assertStringContainsString('journal.posted', $csv);
         $this->assertStringNotContainsString('login.failed', $csv);
         $this->assertSame('system', AuditEvent::query()->where('action', 'table.exported')->latest('id')->firstOrFail()->category, 'the export of the audit log is a system entry');

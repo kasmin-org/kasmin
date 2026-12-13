@@ -95,13 +95,19 @@ class AuditEventResource extends Resource
         ])->filters([
             SelectFilter::make('category')->label(__('privacy.category'))->multiple()->options(fn () => self::categories()),
             Filter::make('action')->schema([TextInput::make('prefix')->label(__('privacy.action_prefix'))->placeholder('login.')])
-                ->query(fn (Builder $query, array $data) => $query->when($data['prefix'] ?? null, fn ($q, $p) => $q->where('action', 'like', $p.'%'))),
+                ->query(fn (Builder $query, array $data) => $query->when($data['prefix'] ?? null, fn ($q, $p) => $q->where('action', 'like', $p.'%')))
+                // G17: an active filter is a chip above the list that removes it.
+                ->indicateUsing(fn (array $data) => is_string($data['prefix'] ?? null) && $data['prefix'] !== '' ? __('privacy.action_prefix').': '.$data['prefix'] : null),
             SelectFilter::make('actor_type')->label(__('privacy.actor'))->options(['person' => 'person', 'system' => 'system', 'api' => 'api', 'mcp' => 'mcp', 'automation' => 'automation']),
             Filter::make('date')->schema([DatePicker::make('from')->label(__('privacy.from')), DatePicker::make('to')->label(__('privacy.to'))])
                 // Package 11: the local days of the settings (the connection compares them in UTC, as the times are stored). The
                 // parameter must be called $query: Filament hands a closure its arguments by name.
                 ->query(fn (Builder $query, array $data) => $query->when($data['from'] ?? null, fn ($q, $d) => $q->where('occurred_at', '>=', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())))
-                    ->when($data['to'] ?? null, fn ($q, $d) => $q->where('occurred_at', '<', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())->addDay()))),
+                    ->when($data['to'] ?? null, fn ($q, $d) => $q->where('occurred_at', '<', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())->addDay())))
+                ->indicateUsing(fn (array $data) => array_filter([
+                    'from' => is_string($data['from'] ?? null) && $data['from'] !== '' ? __('privacy.from').': '.Carbon::parse(substr($data['from'], 0, 10))->isoFormat('L') : null,
+                    'to' => is_string($data['to'] ?? null) && $data['to'] !== '' ? __('privacy.to').': '.Carbon::parse(substr($data['to'], 0, 10))->isoFormat('L') : null,
+                ])),
         ])->recordActions([ViewAction::make()]);
     }
 

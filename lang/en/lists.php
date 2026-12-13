@@ -5,6 +5,8 @@ return [
     'form' => 'Form', 'field' => 'Field', 'new_value' => 'New value', 'outward' => 'Outward', 'return' => 'Return', 'empty' => 'No entries.',
     'confidential' => 'Confidential', 'confidential_hint' => 'Confidential – views and exports are logged.', 'changed' => 'Changed since the last event', 'folder' => 'Camp folder',
     'views' => 'Views', 'view' => 'View', 'save_view' => 'Save this view', 'share_view' => 'Visible to everyone with access to this page', 'delete_view' => 'Delete a view', 'view_saved' => 'View saved.', 'export' => 'Export', 'too_many' => ':count entries are too many for this export (at most :limit). Please filter first.', 'age_at' => 'Age at', 'event_status' => 'Status at an event',
+    // N9c (G18): the button of the bulk actions names the selection; :count is filled in by the browser.
+    'bulk_actions_for' => 'Actions for 1 :one|Actions for :count :many', 'bulk_record' => 'entry', 'bulk_records' => 'entries', 'registration' => 'registration', 'registrations' => 'registrations',
     'titles' => [
         'groups' => 'Groups, rooms, duties', 'cars' => 'Travel by car', 'figures' => 'Figures for the team meeting', 'participants' => 'Participants', 'attendance' => 'Attendance list (to sign)', 'contacts' => 'Contacts', 'bus' => 'Bus list', 'birthdays' => 'Birthdays during the event', 'answers' => 'Answers (e.g. T-shirt sizes)',
         'missing' => 'Forms still missing', 'emergency' => 'Emergency contacts', 'kitchen' => 'Kitchen', 'medical' => 'Medical needs', 'medication' => 'Medication',

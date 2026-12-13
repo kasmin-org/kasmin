@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Roles;
 
 use App\Filament\Resources\Roles\Pages\ManageRoles;
+use App\Filament\Support\FlagColumn;
 use App\Filament\Support\InArea;
 use App\Models\Role;
 use App\Support\Audit\AuditCategories;
@@ -19,7 +20,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\RecordActionsPosition;
 use Filament\Tables\Table;
@@ -126,7 +126,7 @@ class RoleResource extends Resource
         return $table->description(count(Permissions::administrators()) < 2 ? (string) __('roles.one_administrator') : null)->columns([
             TextColumn::make('name')->label(__('roles.role'))->state(fn (Role $record) => $record->label()),
             TextColumn::make('scope')->label(__('roles.scope'))->state(fn (Role $record) => __('roles.scopes.'.($record->ownEventsOnly() ? 'own' : 'all'))),
-            IconColumn::make('is_admin')->label(__('roles.admin_short'))->boolean(),
+            FlagColumn::make('is_admin', __('roles.admin_short')),
             TextColumn::make('permissions')->label(__('roles.permissions'))->wrap()->visibleFrom('md')
                 ->state(fn (Role $record) => $record->key === 'administrator' ? __('roles.everything') : self::permissionsText($record)),
         ])->recordActions([EditAction::make()], RecordActionsPosition::BeforeColumns);

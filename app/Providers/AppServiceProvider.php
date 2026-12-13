@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Filament\Support\ListDefaults;
 use App\Filament\Support\Switches\TimedNotification;
 use App\Filament\Support\Uploads;
 use App\Http\Middleware\RequiresAccounting;
@@ -184,6 +185,8 @@ class AppServiceProvider extends ServiceProvider
         Table::configureUsing($formats);
         // G14: an empty list is no error – a neutral symbol instead of Filament's "X".
         Table::configureUsing(fn (Table $table) => $table->emptyStateIcon('heroicon-o-inbox'));
+        // N9c (G16-G18): every list keeps search, filters and sorting for the session; neutral reset; bulk actions name the count.
+        ListDefaults::configure();
         Schema::configureUsing($formats);
         // G7: date fields of the administration in the format of the language (31.12.2026), not in the one of the browser
         // (12/31/2026 with an English browser): Filament's own picker instead of the browser's. Covers DatePicker as well.

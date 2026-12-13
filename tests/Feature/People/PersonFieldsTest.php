@@ -273,7 +273,8 @@ class PersonFieldsTest extends TestCase
         Livewire::test(ListPeople::class)->set('tableFilters.queryBuilder.rules', ['r' => $rule('isMin', ['number' => 40], 'person_field_'.$size->id)])
             ->assertCanSeeTableRecords([$ben])->assertCanNotSeeTableRecords([$ann]);
 
-        Livewire::test(ListPeople::class)->toggleAllTableColumns()->sortTable('person_field_'.$spirit->id)->assertCanSeeTableRecords([$ben, $ann], inOrder: true)
+        // The last filter stays for the session (G16): removed first.
+        Livewire::test(ListPeople::class)->removeTableFilters()->toggleAllTableColumns()->sortTable('person_field_'.$spirit->id)->assertCanSeeTableRecords([$ben, $ann], inOrder: true)
             ->sortTable('person_field_'.$spirit->id, 'desc')->assertCanSeeTableRecords([$ann, $ben], inOrder: true);
         $component = Livewire::test(ListPeople::class)->toggleAllTableColumns()->callAction('export_csv');
         $csv = base64_decode((string) ($component->effects['download']['content'] ?? ''));

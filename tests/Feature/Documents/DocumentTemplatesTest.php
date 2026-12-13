@@ -177,8 +177,10 @@ class DocumentTemplatesTest extends TestCase
         $this->assertSame(2, substr_count($html, 'src="'.DocumentHtml::IMAGE));
         $this->assertSame([md5('data:image/png;base64,'.base64_encode($png))], array_keys($images));
         $this->assertStringNotContainsString('data:image', $html);
+        // Other test processes running in parallel may have their own folder open: compare only what this test left behind.
+        $before = (array) glob(sys_get_temp_dir().'/kasmin-images-*');
         $this->assertStringContainsString('/Subtype /Image', app(DocumentRenderer::class)->one($letter, DocumentContext::sample('letter'), 'x'), 'the logo is in the PDF');
-        $this->assertSame([], (array) glob(sys_get_temp_dir().'/kasmin-images-*'), 'the folder of the images is removed');
+        $this->assertSame([], array_values(array_diff((array) glob(sys_get_temp_dir().'/kasmin-images-*'), $before)), 'the folder of the images is removed');
 
         // DomPDF reads no other file, with or without a folder of images.
         $outside = (string) tempnam(sys_get_temp_dir(), 'kasmin-outside');

@@ -6,6 +6,24 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- follow-up N8 -->
+
+Follow-up package N8: anonymising also cleans the update history; lists, export, import and public forms follow the fixed
+fields (numbers of the answers in brackets).
+
+### Changed (follow-up N8)
+
+- **Anonymising a person cleans the update history (240B).** The stored reports of *Administration → Updates* lose the
+  name (also an older spelling next to the number of the person) and the e-mail addresses of the person, in any capitals;
+  names and addresses of other people stay, also one of the same name or an address another person has in another spelling
+  ([Update history](docs/operations/update-history.md#anonymising-a-person)).
+- **Lists, export, import and public forms follow the fixed fields (241B).** The list of people, its filters and its export,
+  the event lists, the import wizard (*Own name (technical name)*, also guessed by the own name), public forms and the
+  registration use the own names. A field hidden in the administration has no column or filter in the list and is not offered
+  in the import – a column of the file named like it is still imported; a field hidden in the portal is not asked in public
+  forms (date of birth → the tick for the minimum age; public API: `asks_phone`, `asks_country`). REST and MCP keep their
+  technical field names ([Fixed fields](docs/operations/fixed-person-fields.md#lists-export-import-and-public-forms-n8)).
+
 <!-- follow-up N7 -->
 
 Follow-up package N7: fixed fields on the page of the custom fields, update history, floating *Save* and answers to open

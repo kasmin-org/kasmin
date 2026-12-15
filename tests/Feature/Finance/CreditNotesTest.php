@@ -198,7 +198,7 @@ class CreditNotesTest extends TestCase
         $this->assertSame($mirror, $this->lines($this->entry($credit, 'credit_note')));
         $booked = $this->entry($invoice, 'invoice')->lines->values();
         foreach ($this->entry($credit, 'credit_note')->lines->values() as $i => $line) {
-            $this->assertSame([$booked[$i]?->debit_cents, $booked[$i]?->credit_cents, $booked[$i]?->cost_center_id, $booked[$i]?->person_id], [$line->credit_cents, $line->debit_cents, $line->cost_center_id, $line->person_id]);
+            $this->assertSame([$booked[$i]->debit_cents, $booked[$i]->credit_cents, $booked[$i]->cost_center_id, $booked[$i]->person_id], [$line->credit_cents, $line->debit_cents, $line->cost_center_id, $line->person_id]);
         }
 
         // Booked from its own lines – as when the invoice it cancels cannot be found –, the credit note gives the same.

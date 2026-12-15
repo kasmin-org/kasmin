@@ -2599,48 +2599,6 @@ parameters:
 			path: app/Http/Controllers/Api/AccountingController.php
 
 		-
-			message: '#^Cannot access offset ''format'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/AccountingReportsController.php
-
-		-
-			message: '#^Cannot access offset ''from'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AccountingReportsController.php
-
-		-
-			message: '#^Cannot access offset ''layout'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AccountingReportsController.php
-
-		-
-			message: '#^Cannot access offset ''names'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AccountingReportsController.php
-
-		-
-			message: '#^Cannot access offset ''part'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AccountingReportsController.php
-
-		-
-			message: '#^Cannot access offset ''period'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/AccountingReportsController.php
-
-		-
-			message: '#^Cannot access offset ''to'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AccountingReportsController.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -2659,28 +2617,10 @@ parameters:
 			path: app/Http/Controllers/Api/AccountingReportsController.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Http\\Controllers\\Api\\AccountingReportsController\:\:table\(\) expects array\<string, mixed\>, mixed given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Http\\Controllers\\Api\\AccountingReportsController\:\:table\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/AccountingReportsController.php
-
-		-
-			message: '#^Cannot access offset ''active'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/AccountsController.php
-
-		-
-			message: '#^Cannot access offset ''money'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AccountsController.php
-
-		-
-			message: '#^Cannot access offset ''type'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AccountsController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -2705,54 +2645,6 @@ parameters:
 			identifier: arrayFilter.strict
 			count: 1
 			path: app/Http/Controllers/Api/AuditController.php
-
-		-
-			message: '#^Cannot access offset ''action'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AuditController.php
-
-		-
-			message: '#^Cannot access offset ''actor_type'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AuditController.php
-
-		-
-			message: '#^Cannot access offset ''category'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AuditController.php
-
-		-
-			message: '#^Cannot access offset ''from'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AuditController.php
-
-		-
-			message: '#^Cannot access offset ''to'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AuditController.php
-
-		-
-			message: '#^Cannot access offset ''comment'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AutomationsController.php
-
-		-
-			message: '#^Cannot access offset ''decision'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AutomationsController.php
-
-		-
-			message: '#^Cannot access offset ''excluded'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/AutomationsController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -2787,25 +2679,19 @@ parameters:
 		-
 			message: '#^Cannot access offset ''account'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 5
+			count: 4
 			path: app/Http/Controllers/Api/BookingsController.php
 
 		-
 			message: '#^Cannot access offset ''cost_center'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/BookingsController.php
 
 		-
 			message: '#^Cannot access offset ''credit'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: app/Http/Controllers/Api/BookingsController.php
-
-		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
 			path: app/Http/Controllers/Api/BookingsController.php
 
 		-
@@ -2817,29 +2703,11 @@ parameters:
 		-
 			message: '#^Cannot access offset ''event'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/BookingsController.php
-
-		-
-			message: '#^Cannot access offset ''from'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Http/Controllers/Api/BookingsController.php
 
 		-
 			message: '#^Cannot access offset ''fund'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/BookingsController.php
-
-		-
-			message: '#^Cannot access offset ''kind'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/BookingsController.php
-
-		-
-			message: '#^Cannot access offset ''lines'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Http/Controllers/Api/BookingsController.php
@@ -2851,25 +2719,7 @@ parameters:
 			path: app/Http/Controllers/Api/BookingsController.php
 
 		-
-			message: '#^Cannot access offset ''period'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/BookingsController.php
-
-		-
 			message: '#^Cannot access offset ''person'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/BookingsController.php
-
-		-
-			message: '#^Cannot access offset ''receipt'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/BookingsController.php
-
-		-
-			message: '#^Cannot access offset ''search'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Http/Controllers/Api/BookingsController.php
@@ -2882,12 +2732,6 @@ parameters:
 
 		-
 			message: '#^Cannot access offset ''text'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/BookingsController.php
-
-		-
-			message: '#^Cannot access offset ''to'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Http/Controllers/Api/BookingsController.php
@@ -2935,48 +2779,6 @@ parameters:
 			path: app/Http/Controllers/Api/BookingsController.php
 
 		-
-			message: '#^Cannot access offset ''active'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
-			message: '#^Cannot access offset ''confirm_count'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
-			message: '#^Cannot access offset ''delete_bookings'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
-			message: '#^Cannot access offset ''kind'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
-			message: '#^Cannot access offset ''move_to'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
-			message: '#^Cannot access offset ''name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
-			message: '#^Cannot access offset ''sort'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -3003,38 +2805,8 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$data of method App\\Http\\Controllers\\Api\\CostCentersController\:\:fund\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
-			count: 1
+			count: 3
 			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
-			message: '#^Parameter \#1 \$data of method App\\Http\\Controllers\\Api\\CostCentersController\:\:fund\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Api/CostCentersController.php
-
-		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DeferralsController.php
-
-		-
-			message: '#^Cannot access offset ''hold'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DeferralsController.php
-
-		-
-			message: '#^Cannot access offset ''reason'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DeferralsController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -3061,49 +2833,7 @@ parameters:
 			path: app/Http/Controllers/Api/DivisionsController.php
 
 		-
-			message: '#^Cannot access offset ''capacity'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DivisionsController.php
-
-		-
-			message: '#^Cannot access offset ''kind'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/DivisionsController.php
-
-		-
-			message: '#^Cannot access offset ''name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DivisionsController.php
-
-		-
-			message: '#^Cannot access offset ''options'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/DivisionsController.php
-
-		-
-			message: '#^Cannot access offset ''restart'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DivisionsController.php
-
-		-
 			message: '#^Cannot access offset ''roles'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DivisionsController.php
-
-		-
-			message: '#^Cannot access offset ''unit'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DivisionsController.php
-
-		-
-			message: '#^Cannot access offset ''units'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Http/Controllers/Api/DivisionsController.php
@@ -3133,7 +2863,7 @@ parameters:
 			path: app/Http/Controllers/Api/DivisionsController.php
 
 		-
-			message: '#^Parameter \#1 \$attributes of method Illuminate\\Database\\Eloquent\\Model\:\:update\(\) expects array\<string, mixed\>, mixed given\.$#'
+			message: '#^Parameter \#1 \$attributes of method Illuminate\\Database\\Eloquent\\Model\:\:update\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/DivisionsController.php
@@ -3169,38 +2899,14 @@ parameters:
 			path: app/Http/Controllers/Api/DivisionsController.php
 
 		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Http/Controllers/Api/DocumentTemplatesController.php
+
+		-
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
-			count: 1
-			path: app/Http/Controllers/Api/DuplicatesController.php
-
-		-
-			message: '#^Cannot access offset ''duplicate'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DuplicatesController.php
-
-		-
-			message: '#^Cannot access offset ''fields'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DuplicatesController.php
-
-		-
-			message: '#^Cannot access offset ''first'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DuplicatesController.php
-
-		-
-			message: '#^Cannot access offset ''keep'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/DuplicatesController.php
-
-		-
-			message: '#^Cannot access offset ''second'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Http/Controllers/Api/DuplicatesController.php
 
@@ -3229,24 +2935,6 @@ parameters:
 			path: app/Http/Controllers/Api/DuplicatesController.php
 
 		-
-			message: '#^Cannot access offset ''format'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
-			path: app/Http/Controllers/Api/EventListsController.php
-
-		-
-			message: '#^Cannot access offset ''person'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventListsController.php
-
-		-
-			message: '#^Cannot access offset ''role'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/EventListsController.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 3
@@ -3271,24 +2959,6 @@ parameters:
 			path: app/Http/Controllers/Api/EventPartsController.php
 
 		-
-			message: '#^Cannot access offset ''rounds'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventPartsController.php
-
-		-
-			message: '#^Cannot access offset ''title'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventPartsController.php
-
-		-
-			message: '#^Cannot access offset ''visibility'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventPartsController.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 4
@@ -3299,12 +2969,6 @@ parameters:
 			identifier: cast.string
 			count: 2
 			path: app/Http/Controllers/Api/EventPartsController.php
-
-		-
-			message: '#^Cannot access offset ''into'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventSeriesController.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -3319,7 +2983,7 @@ parameters:
 			path: app/Http/Controllers/Api/EventSeriesController.php
 
 		-
-			message: '#^Parameter \#1 \$data of method App\\Http\\Controllers\\Api\\EventSeriesController\:\:data\(\) expects array\<string, mixed\>, mixed given\.$#'
+			message: '#^Parameter \#1 \$data of method App\\Http\\Controllers\\Api\\EventSeriesController\:\:data\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 2
 			path: app/Http/Controllers/Api/EventSeriesController.php
@@ -3337,55 +3001,7 @@ parameters:
 			path: app/Http/Controllers/Api/EventsController.php
 
 		-
-			message: '#^Cannot access offset ''confirm'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''copy_of'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''count'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''deposits_into_result'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''dry_run'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''event'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
 			message: '#^Cannot access offset ''from_date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''installments'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Http/Controllers/Api/EventsController.php
@@ -3397,81 +3013,9 @@ parameters:
 			path: app/Http/Controllers/Api/EventsController.php
 
 		-
-			message: '#^Cannot access offset ''membership_consent'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
 			message: '#^Cannot access offset ''min_age'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''notify'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''person'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''prices'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''reason'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 6
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''role'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''starts_at'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''status'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''template'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''title'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''travel'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
-			message: '#^Cannot access offset ''until'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
 			path: app/Http/Controllers/Api/EventsController.php
 
 		-
@@ -3559,12 +3103,6 @@ parameters:
 			path: app/Http/Controllers/Api/EventsController.php
 
 		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
 			message: '#^Parameter \#2 \$array of function array_map expects array, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -3613,144 +3151,6 @@ parameters:
 			path: app/Http/Controllers/Api/EventsController.php
 
 		-
-			message: '#^Cannot access offset ''account'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 6
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''advance'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''amount'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''claims'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''confirm'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''cost_center'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 6
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''event'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''iban'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''payment'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''per_person'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''person'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''purpose'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''reason'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''reference'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''returned'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''settled'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''status'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''waived'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''way'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''write_off_account'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''write_off_cost_center'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''write_off_reason'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
 			message: '#^Cannot call method refresh\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -3782,12 +3182,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$c of static method App\\Http\\Controllers\\Api\\ExpensesController\:\:claim\(\) expects App\\Models\\ExpenseClaim, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/ExpensesController.php
@@ -3825,17 +3219,11 @@ parameters:
 		-
 			message: '#^Cannot access offset ''amount'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''cost_center'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Http/Controllers/Api/FinanceController.php
 
 		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
+			message: '#^Cannot access offset ''cost_center'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Http/Controllers/Api/FinanceController.php
@@ -3847,81 +3235,9 @@ parameters:
 			path: app/Http/Controllers/Api/FinanceController.php
 
 		-
-			message: '#^Cannot access offset ''invoice'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''lines'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''match'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''method'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''note'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''organisation'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''paid_on'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''payer'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''reason'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
 			message: '#^Cannot access offset ''revenue_account'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''search'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''send'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FinanceController.php
-
-		-
-			message: '#^Cannot access offset ''status'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
 			path: app/Http/Controllers/Api/FinanceController.php
 
 		-
@@ -3991,48 +3307,6 @@ parameters:
 			path: app/Http/Controllers/Api/FinanceController.php
 
 		-
-			message: '#^Cannot access offset ''account'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/FixedAssetsController.php
-
-		-
-			message: '#^Cannot access offset ''acquisition'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FixedAssetsController.php
-
-		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FixedAssetsController.php
-
-		-
-			message: '#^Cannot access offset ''disposed'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FixedAssetsController.php
-
-		-
-			message: '#^Cannot access offset ''note'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FixedAssetsController.php
-
-		-
-			message: '#^Cannot access offset ''paid_from'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FixedAssetsController.php
-
-		-
-			message: '#^Cannot access offset ''proceeds'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FixedAssetsController.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -4051,15 +3325,9 @@ parameters:
 			path: app/Http/Controllers/Api/FixedAssetsController.php
 
 		-
-			message: '#^Parameter \#1 \$data of method App\\Http\\Controllers\\Api\\FixedAssetsController\:\:values\(\) expects array\<string, mixed\>, mixed given\.$#'
+			message: '#^Parameter \#1 \$data of method App\\Http\\Controllers\\Api\\FixedAssetsController\:\:values\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 2
-			path: app/Http/Controllers/Api/FixedAssetsController.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Http/Controllers/Api/FixedAssetsController.php
 
 		-
@@ -4087,12 +3355,6 @@ parameters:
 			path: app/Http/Controllers/Api/FlatRatesController.php
 
 		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
 			message: '#^Cannot access offset ''id'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -4100,30 +3362,6 @@ parameters:
 
 		-
 			message: '#^Cannot access offset ''name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Cannot access offset ''note'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Cannot access offset ''person'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Cannot access offset ''quantity'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Cannot access offset ''rates'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Http/Controllers/Api/FlatRatesController.php
@@ -4157,12 +3395,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Cannot access offset ''values'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FormsController.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -4201,30 +3433,6 @@ parameters:
 			path: app/Http/Controllers/Api/FormsController.php
 
 		-
-			message: '#^Cannot access offset ''amount'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FundsController.php
-
-		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FundsController.php
-
-		-
-			message: '#^Cannot access offset ''text'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FundsController.php
-
-		-
-			message: '#^Cannot access offset ''to'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FundsController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\Api\\FundsController\:\:data\(\) should return array\<string, mixed\> but returns array\.$#'
 			identifier: return.type
 			count: 1
@@ -4237,40 +3445,10 @@ parameters:
 			path: app/Http/Controllers/Api/FundsController.php
 
 		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/FundsController.php
-
-		-
-			message: '#^Cannot access offset ''event'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/GroupRolesController.php
-
-		-
-			message: '#^Cannot access offset ''role'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/GroupRolesController.php
-
-		-
 			message: '#^Parameter \#1 \$id of method App\\Http\\Controllers\\Api\\ApiController\:\:event\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/GroupRolesController.php
-
-		-
-			message: '#^Cannot access offset ''filter'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/GroupsController.php
-
-		-
-			message: '#^Cannot access offset ''person'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/GroupsController.php
 
 		-
 			message: '#^Cannot access offset ''roles'' on mixed\.$#'
@@ -4321,40 +3499,10 @@ parameters:
 			path: app/Http/Controllers/Api/GroupsController.php
 
 		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/GroupsController.php
-
-		-
-			message: '#^Cannot access offset ''contacts'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/GuardiansController.php
-
-		-
-			message: '#^Cannot access offset ''guardian'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/GuardiansController.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 2
 			path: app/Http/Controllers/Api/GuardiansController.php
-
-		-
-			message: '#^Cannot access offset ''rows'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ImportsController.php
-
-		-
-			message: '#^Cannot access offset ''source'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ImportsController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Api\\ImportsController\:\:input\(\) should return array\{source\: string, rows\: list\<array\<string, mixed\>\>\} but returns array\{source\: mixed, rows\: list\}\.$#'
@@ -4371,66 +3519,6 @@ parameters:
 		-
 			message: '#^Binary operation "\." between ''invoice '' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
-			count: 1
-			path: app/Http/Controllers/Api/LettersController.php
-
-		-
-			message: '#^Cannot access offset ''group'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/LettersController.php
-
-		-
-			message: '#^Cannot access offset ''ids'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/LettersController.php
-
-		-
-			message: '#^Cannot access offset ''kind'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/LettersController.php
-
-		-
-			message: '#^Cannot access offset ''layout'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/LettersController.php
-
-		-
-			message: '#^Cannot access offset ''letters'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/LettersController.php
-
-		-
-			message: '#^Cannot access offset ''part'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/LettersController.php
-
-		-
-			message: '#^Cannot access offset ''people'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/LettersController.php
-
-		-
-			message: '#^Cannot access offset ''printed'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/LettersController.php
-
-		-
-			message: '#^Cannot access offset ''start'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/LettersController.php
-
-		-
-			message: '#^Cannot access offset ''status'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Http/Controllers/Api/LettersController.php
 
@@ -4477,24 +3565,6 @@ parameters:
 			path: app/Http/Controllers/Api/LettersController.php
 
 		-
-			message: '#^Cannot access offset ''allowed'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/LoginsController.php
-
-		-
-			message: '#^Cannot access offset ''note'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/LoginsController.php
-
-		-
-			message: '#^Cannot access offset ''reason'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/LoginsController.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -4511,84 +3581,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/LoginsController.php
-
-		-
-			message: '#^Cannot access offset ''event'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''groups'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''html'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''newsletter'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''one_per_family'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''people'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''routing'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''scheduled_at'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''statuses'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''subject'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''template'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Cannot access offset ''text'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/MailController.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -4657,18 +3649,6 @@ parameters:
 			path: app/Http/Controllers/Api/MailController.php
 
 		-
-			message: '#^Cannot access offset ''person'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailLogController.php
-
-		-
-			message: '#^Cannot access offset ''status'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MailLogController.php
-
-		-
 			message: '#^Cannot call method toIso8601String\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -4693,10 +3673,10 @@ parameters:
 			path: app/Http/Controllers/Api/MailLogController.php
 
 		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
 			count: 1
-			path: app/Http/Controllers/Api/MailLogController.php
+			path: app/Http/Controllers/Api/MembershipTypesController.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -4715,42 +3695,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Http/Controllers/Api/MembershipTypesController.php
-
-		-
-			message: '#^Cannot access offset ''ends_on'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/MembershipsController.php
-
-		-
-			message: '#^Cannot access offset ''joining_fee'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MembershipsController.php
-
-		-
-			message: '#^Cannot access offset ''joining_fee_installments'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MembershipsController.php
-
-		-
-			message: '#^Cannot access offset ''people'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/MembershipsController.php
-
-		-
-			message: '#^Cannot access offset ''starts_on'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/MembershipsController.php
-
-		-
-			message: '#^Cannot access offset ''type'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/MembershipsController.php
 
 		-
 			message: '#^Cannot call method toDateString\(\) on mixed\.$#'
@@ -4783,12 +3727,6 @@ parameters:
 			path: app/Http/Controllers/Api/MembershipsController.php
 
 		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/MembershipsController.php
-
-		-
 			message: '#^Parameter \#2 \$startsOn of static method App\\Support\\People\\Memberships\:\:change\(\) expects string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -4813,12 +3751,6 @@ parameters:
 			path: app/Http/Controllers/Api/MembershipsController.php
 
 		-
-			message: '#^Cannot access offset ''subscribed'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/NewsletterController.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -4837,33 +3769,9 @@ parameters:
 			path: app/Http/Controllers/Api/NewsletterController.php
 
 		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/NewsletterController.php
-
-		-
 			message: '#^Binary operation "\." between ''%%'' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 4
-			path: app/Http/Controllers/Api/OrganisationsController.php
-
-		-
-			message: '#^Cannot access offset ''active'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OrganisationsController.php
-
-		-
-			message: '#^Cannot access offset ''kind'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/OrganisationsController.php
-
-		-
-			message: '#^Cannot access offset ''search'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
 			path: app/Http/Controllers/Api/OrganisationsController.php
 
 		-
@@ -4879,94 +3787,10 @@ parameters:
 			path: app/Http/Controllers/Api/OrganisationsController.php
 
 		-
-			message: '#^Parameter \#1 \$data of static method App\\Http\\Controllers\\Api\\OrganisationsController\:\:values\(\) expects array\<string, mixed\>, mixed given\.$#'
+			message: '#^Parameter \#1 \$data of static method App\\Http\\Controllers\\Api\\OrganisationsController\:\:values\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 2
 			path: app/Http/Controllers/Api/OrganisationsController.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/OrganisationsController.php
-
-		-
-			message: '#^Cannot access offset ''account'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''bookings'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''cost_center'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''expense_claims'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''from'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''kind'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''person'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''reason'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''refund'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''status'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''supplier_invoice'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''text'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''to'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -4997,48 +3821,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''field'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeopleController.php
-
-		-
-			message: '#^Cannot access offset ''field_from'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeopleController.php
-
-		-
-			message: '#^Cannot access offset ''field_to'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeopleController.php
-
-		-
-			message: '#^Cannot access offset ''field_value'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeopleController.php
-
-		-
-			message: '#^Cannot access offset ''group'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeopleController.php
-
-		-
-			message: '#^Cannot access offset ''search'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeopleController.php
-
-		-
-			message: '#^Cannot access offset ''updated_since'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeopleController.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -5077,51 +3859,9 @@ parameters:
 			path: app/Http/Controllers/Api/PeriodsController.php
 
 		-
-			message: '#^Cannot access offset ''budgets'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeriodsController.php
-
-		-
-			message: '#^Cannot access offset ''confirm'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeriodsController.php
-
-		-
-			message: '#^Cannot access offset ''confirm_overwrite'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeriodsController.php
-
-		-
-			message: '#^Cannot access offset ''copy_budgets'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/PeriodsController.php
-
-		-
 			message: '#^Cannot access offset ''cost_center'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: app/Http/Controllers/Api/PeriodsController.php
-
-		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeriodsController.php
-
-		-
-			message: '#^Cannot access offset ''dry_run'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeriodsController.php
-
-		-
-			message: '#^Cannot access offset ''ends_on'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
 			path: app/Http/Controllers/Api/PeriodsController.php
 
 		-
@@ -5131,33 +3871,9 @@ parameters:
 			path: app/Http/Controllers/Api/PeriodsController.php
 
 		-
-			message: '#^Cannot access offset ''name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/PeriodsController.php
-
-		-
 			message: '#^Cannot access offset ''percent'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: app/Http/Controllers/Api/PeriodsController.php
-
-		-
-			message: '#^Cannot access offset ''reason'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeriodsController.php
-
-		-
-			message: '#^Cannot access offset ''rules'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PeriodsController.php
-
-		-
-			message: '#^Cannot access offset ''starts_on'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
 			path: app/Http/Controllers/Api/PeriodsController.php
 
 		-
@@ -5239,12 +3955,6 @@ parameters:
 			path: app/Http/Controllers/Api/PeriodsController.php
 
 		-
-			message: '#^Cannot access offset ''values'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/PersonFieldsController.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 3
@@ -5263,7 +3973,7 @@ parameters:
 			path: app/Http/Controllers/Api/PersonFieldsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Api\\PersonFieldsController\:\:sectionData\(\) should return array\<string, mixed\> but returns mixed\.$#'
+			message: '#^Method App\\Http\\Controllers\\Api\\PersonFieldsController\:\:sectionData\(\) should return array\<string, mixed\> but returns array\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Http/Controllers/Api/PersonFieldsController.php
@@ -5287,12 +3997,6 @@ parameters:
 			path: app/Http/Controllers/Api/PersonFieldsController.php
 
 		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 3
-			path: app/Http/Controllers/Api/PersonFieldsController.php
-
-		-
 			message: '#^Parameter \#2 \$values of method App\\Support\\People\\PersonFields\:\:refuseNotApplying\(\) expects array\<int\|string, mixed\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -5309,30 +4013,6 @@ parameters:
 			identifier: ternary.shortNotAllowed
 			count: 1
 			path: app/Http/Controllers/Api/PersonFieldsController.php
-
-		-
-			message: '#^Cannot access offset ''kind'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PrivacyController.php
-
-		-
-			message: '#^Cannot access offset ''person'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PrivacyController.php
-
-		-
-			message: '#^Cannot access offset ''preview'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PrivacyController.php
-
-		-
-			message: '#^Cannot access offset ''reason'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PrivacyController.php
 
 		-
 			message: '#^Cannot call method toIso8601String\(\) on mixed\.$#'
@@ -5383,18 +4063,6 @@ parameters:
 			path: app/Http/Controllers/Api/PublicFormsController.php
 
 		-
-			message: '#^Cannot access offset ''note'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PublicFormsController.php
-
-		-
-			message: '#^Cannot access offset ''status'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/PublicFormsController.php
-
-		-
 			message: '#^Cannot access offset string on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -5405,30 +4073,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/PublicFormsController.php
-
-		-
-			message: '#^Cannot access offset ''configuration'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/RecurrencesController.php
-
-		-
-			message: '#^Cannot access offset ''event'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/RecurrencesController.php
-
-		-
-			message: '#^Cannot access offset ''fields'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/RecurrencesController.php
-
-		-
-			message: '#^Cannot access offset ''scope'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/RecurrencesController.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -5449,13 +4093,7 @@ parameters:
 			path: app/Http/Controllers/Api/RecurrencesController.php
 
 		-
-			message: '#^Parameter \#1 \$data of static method App\\Support\\Calendar\\RecurrenceRule\:\:fromInput\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/RecurrencesController.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
+			message: '#^Parameter \#1 \$data of static method App\\Support\\Calendar\\RecurrenceRule\:\:fromInput\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/RecurrencesController.php
@@ -5467,52 +4105,16 @@ parameters:
 			path: app/Http/Controllers/Api/RecurrencesController.php
 
 		-
-			message: '#^Parameter \#2 \$rule of method App\\Support\\Calendar\\Recurrences\:\:create\(\) expects array\<string, mixed\>, mixed given\.$#'
+			message: '#^Parameter \#2 \$rule of method App\\Support\\Calendar\\Recurrences\:\:create\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/RecurrencesController.php
 
 		-
-			message: '#^Parameter \#2 \$rule of method App\\Support\\Calendar\\Recurrences\:\:preview\(\) expects array\<string, mixed\>, mixed given\.$#'
+			message: '#^Parameter \#2 \$rule of method App\\Support\\Calendar\\Recurrences\:\:preview\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/RecurrencesController.php
-
-		-
-			message: '#^Cannot access offset ''event'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/ReportsController.php
-
-		-
-			message: '#^Cannot access offset ''event_members'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ReportsController.php
-
-		-
-			message: '#^Cannot access offset ''fields'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ReportsController.php
-
-		-
-			message: '#^Cannot access offset ''groups'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/ReportsController.php
-
-		-
-			message: '#^Cannot access offset ''members_on'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/ReportsController.php
-
-		-
-			message: '#^Cannot access offset ''role'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/ReportsController.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -5539,18 +4141,6 @@ parameters:
 			path: app/Http/Controllers/Api/ReportsController.php
 
 		-
-			message: '#^Cannot access offset ''event'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/RolesController.php
-
-		-
-			message: '#^Cannot access offset ''role'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/RolesController.php
-
-		-
 			message: '#^Cannot call method toDateString\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -5575,13 +4165,6 @@ parameters:
 			path: app/Http/Controllers/Api/RolesController.php
 
 		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/RolesController.php
-
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 2
@@ -5600,118 +4183,10 @@ parameters:
 			path: app/Http/Controllers/Api/SettingsController.php
 
 		-
-			message: '#^Parameter \#1 \$data of method App\\Http\\Controllers\\Api\\SettingsController\:\:accountingSwitches\(\) expects array\<string, mixed\>, mixed given\.$#'
+			message: '#^Parameter \#1 \$data of method App\\Http\\Controllers\\Api\\SettingsController\:\:accountingSwitches\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/SettingsController.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Api/SettingsController.php
-
-		-
-			message: '#^Cannot access offset ''account'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''amount'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''asset'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''cost_center'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''due_on'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''event'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''invoices'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''issued_on'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''number'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''overdue'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''per_supplier'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''reason'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''sepa'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''status'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''supplier'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''text'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/SupplierInvoicesController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -5726,7 +4201,7 @@ parameters:
 			path: app/Http/Controllers/Api/SupplierInvoicesController.php
 
 		-
-			message: '#^Parameter \#1 \$data of static method App\\Http\\Controllers\\Api\\SupplierInvoicesController\:\:sepaNeedsScope\(\) expects array\<string, mixed\>, mixed given\.$#'
+			message: '#^Parameter \#1 \$data of static method App\\Http\\Controllers\\Api\\SupplierInvoicesController\:\:sepaNeedsScope\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 2
 			path: app/Http/Controllers/Api/SupplierInvoicesController.php
@@ -5736,30 +4211,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/SupplierInvoicesController.php
-
-		-
-			message: '#^Cannot access offset ''account'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/UnclearPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''cost_center'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/UnclearPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/UnclearPaymentsController.php
-
-		-
-			message: '#^Cannot access offset ''text'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/UnclearPaymentsController.php
 
 		-
 			message: '#^Parameter \#4 \$text of method App\\Support\\Finance\\Payments\:\:bookElsewhere\(\) expects string\|null, mixed given\.$#'
@@ -5774,13 +4225,7 @@ parameters:
 			path: app/Http/Controllers/Api/UnclearPaymentsController.php
 
 		-
-			message: '#^Cannot access offset ''events'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/WebhooksController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Api\\WebhooksController\:\:data\(\) should return array\<string, mixed\> but returns mixed\.$#'
+			message: '#^Method App\\Http\\Controllers\\Api\\WebhooksController\:\:data\(\) should return array\<string, mixed\> but returns array\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Http/Controllers/Api/WebhooksController.php
@@ -5790,30 +4235,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/WebhooksController.php
-
-		-
-			message: '#^Cannot access offset ''code'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/ApprovalController.php
-
-		-
-			message: '#^Cannot access offset ''comment'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/ApprovalController.php
-
-		-
-			message: '#^Cannot access offset ''decision'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/ApprovalController.php
-
-		-
-			message: '#^Cannot access offset ''excluded'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/ApprovalController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -5852,18 +4273,6 @@ parameters:
 			path: app/Http/Controllers/ApprovalController.php
 
 		-
-			message: '#^Cannot access offset ''code'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Auth/LoginController.php
-
-		-
-			message: '#^Cannot access offset ''email'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Auth/LoginController.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 5
@@ -5880,12 +4289,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Auth/LoginController.php
-
-		-
-			message: '#^Cannot access offset ''code'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Auth/TwoFactorController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -5954,22 +4357,10 @@ parameters:
 			path: app/Http/Controllers/EventListController.php
 
 		-
-			message: '#^Cannot access offset ''email'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/GuardianController.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
 			path: app/Http/Controllers/GuardianController.php
-
-		-
-			message: '#^Cannot access offset ''choice'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/MailPreferencesController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -5978,39 +4369,15 @@ parameters:
 			path: app/Http/Controllers/MailPreferencesController.php
 
 		-
-			message: '#^Cannot access offset ''choice'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/NewsletterUnsubscribeController.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
 			path: app/Http/Controllers/NewsletterUnsubscribeController.php
-
-		-
-			message: '#^Binary operation "\+" between mixed and array\{street\: string\|null, postal_code\: string\|null, city\: string\|null, country\: string\|null\} results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Http/Controllers/PortalChildController.php
 
 		-
 			message: '#^Binary operation "\." between mixed and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
-			path: app/Http/Controllers/PortalChildController.php
-
-		-
-			message: '#^Cannot access offset ''answer'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/PortalChildController.php
-
-		-
-			message: '#^Cannot access offset ''values'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
 			path: app/Http/Controllers/PortalChildController.php
 
 		-
@@ -6038,60 +4405,6 @@ parameters:
 			path: app/Http/Controllers/PortalChildController.php
 
 		-
-			message: '#^Cannot access offset ''account_id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''advance_id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''amount'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''cost_center_id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''event_id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''iban'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''purpose'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''waived'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalExpensesController.php
-
-		-
 			message: '#^Cannot cast mixed to float\.$#'
 			identifier: cast.double
 			count: 1
@@ -6114,30 +4427,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/PortalExpensesController.php
-
-		-
-			message: '#^Cannot access offset ''fields'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalFieldsController.php
-
-		-
-			message: '#^Cannot access offset ''children'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalFormController.php
-
-		-
-			message: '#^Cannot access offset ''contacts'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/PortalFormController.php
-
-		-
-			message: '#^Cannot access offset ''values'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalFormController.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -6164,18 +4453,6 @@ parameters:
 			path: app/Http/Controllers/PortalFormController.php
 
 		-
-			message: '#^Cannot access offset ''email'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalProfileController.php
-
-		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PortalProfileController.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 4
@@ -6186,18 +4463,6 @@ parameters:
 			identifier: booleanAnd.rightNotBoolean
 			count: 1
 			path: app/Http/Controllers/PrintJobController.php
-
-		-
-			message: '#^Cannot access offset ''age_confirmed'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PublicFormController.php
-
-		-
-			message: '#^Cannot access offset ''birth_date'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/PublicFormController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -6212,30 +4477,6 @@ parameters:
 			path: app/Http/Controllers/PublicFormController.php
 
 		-
-			message: '#^Parameter \#2 \$array of function array_key_exists expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/PublicFormController.php
-
-		-
-			message: '#^Cannot access offset ''fields'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/StatisticsExportController.php
-
-		-
-			message: '#^Cannot access offset ''groups'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/StatisticsExportController.php
-
-		-
-			message: '#^Cannot access offset ''role'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/StatisticsExportController.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -6246,18 +4487,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/StatisticsExportController.php
-
-		-
-			message: '#^Cannot access offset ''name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/System/BackupController.php
-
-		-
-			message: '#^Cannot access offset ''passphrase'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
-			path: app/Http/Controllers/System/BackupController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -6276,24 +4505,6 @@ parameters:
 			identifier: cast.useless
 			count: 1
 			path: app/Http/Controllers/System/HookController.php
-
-		-
-			message: '#^Cannot access offset ''code'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/System/KeyBackupController.php
-
-		-
-			message: '#^Cannot access offset ''how'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/System/KeyBackupController.php
-
-		-
-			message: '#^Cannot access offset ''password'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/System/KeyBackupController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -10844,24 +9055,6 @@ parameters:
 			path: app/Support/People/RuleGroupRefresh.php
 
 		-
-			message: '#^Cannot access offset ''email'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Support/People/SignUps.php
-
-		-
-			message: '#^Cannot access offset ''first_name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/People/SignUps.php
-
-		-
-			message: '#^Cannot access offset ''last_name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/People/SignUps.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 8
@@ -12086,12 +10279,6 @@ parameters:
 			path: tests/Feature/Accounting/AccountBudgetsTest.php
 
 		-
-			message: '#^Cannot call method assertFormFieldHidden\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Accounting/AccountBudgetsTest.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -12102,12 +10289,6 @@ parameters:
 			identifier: property.nonObject
 			count: 1
 			path: tests/Feature/Accounting/AccountGroupsTest.php
-
-		-
-			message: '#^Cannot call method assertMountedActionModalDontSee\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Accounting/AccountingAdminTest.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -12412,18 +10593,6 @@ parameters:
 		-
 			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
-			count: 1
-			path: tests/Feature/Accounting/BudgetCopyTest.php
-
-		-
-			message: '#^Cannot call method assertHasTableActionErrors\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Accounting/BudgetCopyTest.php
-
-		-
-			message: '#^Cannot call method callMountedTableAction\(\) on mixed\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: tests/Feature/Accounting/BudgetCopyTest.php
 
@@ -13140,12 +11309,6 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: tests/Feature/Accounting/UnclearPaymentsTest.php
-
-		-
-			message: '#^Cannot call method assertMountedActionModalSee\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Accounting/UseAccountingTest.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -15122,36 +13285,6 @@ parameters:
 			path: tests/Feature/Api/SupplierInvoicesApiTest.php
 
 		-
-			message: '#^Cannot call method assertHasNoActionErrors\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Api/TokenScopeGridTest.php
-
-		-
-			message: '#^Cannot call method assertMountedActionModalSee\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Api/TokenScopeGridTest.php
-
-		-
-			message: '#^Cannot call method assertMountedActionModalSeeHtml\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Api/TokenScopeGridTest.php
-
-		-
-			message: '#^Cannot call method callMountedAction\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Api/TokenScopeGridTest.php
-
-		-
-			message: '#^Cannot call method setActionData\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Api/TokenScopeGridTest.php
-
-		-
 			message: '#^Parameter \#2 \$timestamp of static method App\\Support\\Webhooks\\Webhooks\:\:signature\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -15416,42 +13549,6 @@ parameters:
 			path: tests/Feature/Events/CalendarFeedsTest.php
 
 		-
-			message: '#^Cannot call method assertHasActionErrors\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Events/EventCancellationNoticeTest.php
-
-		-
-			message: '#^Cannot call method assertHasNoActionErrors\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Events/EventCancellationNoticeTest.php
-
-		-
-			message: '#^Cannot call method assertMountedActionModalSee\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Events/EventCancellationNoticeTest.php
-
-		-
-			message: '#^Cannot call method assertNotified\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Events/EventCancellationNoticeTest.php
-
-		-
-			message: '#^Cannot call method callMountedAction\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: tests/Feature/Events/EventCancellationNoticeTest.php
-
-		-
-			message: '#^Cannot call method setActionData\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Events/EventCancellationNoticeTest.php
-
-		-
 			message: '#^Casting to string something that''s already string\.$#'
 			identifier: cast.useless
 			count: 1
@@ -15654,24 +13751,6 @@ parameters:
 			identifier: method.nonObject
 			count: 4
 			path: tests/Feature/Events/SignUpFormTest.php
-
-		-
-			message: '#^Cannot call method assertHasNoActionErrors\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Finance/FinanceAdminTest.php
-
-		-
-			message: '#^Cannot call method callMountedAction\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Finance/FinanceAdminTest.php
-
-		-
-			message: '#^Cannot call method setActionData\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Finance/FinanceAdminTest.php
 
 		-
 			message: '#^Cannot access property \$amount_cents on mixed\.$#'
@@ -16890,12 +14969,6 @@ parameters:
 			identifier: foreach.valueOverwrite
 			count: 1
 			path: tests/Feature/People/FamiliesMigrationTest.php
-
-		-
-			message: '#^Cannot call method callMountedAction\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/People/GroupDeletionTest.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'

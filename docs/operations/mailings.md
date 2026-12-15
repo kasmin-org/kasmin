@@ -59,7 +59,8 @@ Two check boxes, **By e-mail** and **By post**; at least one must be on (form, R
 - A **complete postal address** has a street, a postal code and a town.
 - Letters are held with the mailing and go to *Communication → To print* when it is sent; cancelling the mailing takes them
   out again ([Letters](../admin/letters.md)).
-- A **newsletter** goes only by e-mail (*By post* is off and locked); without e-mail address: *no e-mail address*.
+- A **newsletter** goes only by e-mail (ticking *Newsletter* ticks *By e-mail* and unticks *By post*; both are locked);
+  without e-mail address: *no e-mail address*.
 - **Opt-outs** count for both ways: who unsubscribed from mailings (or from the series of the event, or from the one group)
   gets neither a mail nor a letter (*unsubscribed*).
 - With **Send to: both** a child without e-mail address gets nothing of its own while its legal guardians get the mailing

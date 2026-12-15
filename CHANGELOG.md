@@ -275,6 +275,10 @@ The form *Create mailing* (package 21).
   of the choice; without an event the field is hidden.
 - **Attach documents of an event** (before *Documents*): the documents of the chosen event come first, with a hint and a link to
   the event; the difference to *Attachments* is explained.
+- **Help texts completed:** *Status* says that it chooses only among the participants of the event, never among the groups;
+  *Send to* says that whoever has neither an e-mail address nor a complete postal address is left out (*no address*), as
+  *Prepare* shows by name. Ticking *Newsletter* also ticks *By e-mail*, so the locked check boxes show the way it really
+  takes.
 
 <!-- package N6 -->
 

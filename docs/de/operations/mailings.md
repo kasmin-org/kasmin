@@ -60,7 +60,8 @@ Zwei Kontrollkästchen, **Per E-Mail** und **Per Post**; mindestens eines muss a
 - Eine **vollständige Postanschrift** hat Straße, Postleitzahl und Ort.
 - Briefe werden mit der Aussendung zurückgehalten und kommen beim Senden unter *Kommunikation → Zu drucken*; wird die Aussendung
   abgebrochen, fallen sie dort wieder heraus ([Briefe](../admin/letters.md)).
-- Ein **Newsletter** geht nur per E-Mail (*Per Post* ist aus und gesperrt); ohne E-Mail-Adresse: *keine E-Mail-Adresse*.
+- Ein **Newsletter** geht nur per E-Mail (das Häkchen *Newsletter* setzt *Per E-Mail* und nimmt *Per Post* weg; beide sind
+  gesperrt); ohne E-Mail-Adresse: *keine E-Mail-Adresse*.
 - **Abmeldungen** gelten für beide Wege: Wer sich von Aussendungen (oder von der Reihe der Veranstaltung, oder von der einen
   Gruppe) abgemeldet hat, bekommt weder Mail noch Brief (*abgemeldet*).
 - Bei **Senden an: Beide** bekommt ein Kind ohne E-Mail-Adresse nichts Eigenes, seine Erziehungsberechtigten bekommen die

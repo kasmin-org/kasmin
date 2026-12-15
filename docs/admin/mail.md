@@ -190,7 +190,9 @@ the button):
    [people field](groups.md#choosing-people-in-forms); a group or event clicked there takes the people who are in it now (a
    fixed list), while the fields *Groups*, *Event* and *Status* work out the recipients only when the mailing is sent.
 4. **Send to** legal guardians / the person / both. Who has no e-mail address or gets letters **by post** gets a letter
-   instead; with *Both* a child without e-mail address gets nothing of its own – its legal guardians get the mailing.
+   instead; with *Both* a child without e-mail address gets nothing of its own – its legal guardians get the mailing. Who
+   has neither an e-mail address nor a complete postal address (street, postal code, town) is left out and counted with the
+   reason *no address*; *Prepare* lists these people by name.
 5. **Siblings in one mail** appears only when a family has two or more children among the recipients ("concerns 4
    families"): one mail per legal guardian naming all children (`{{ children }}`); off, one mail per child (e.g. when the
    text holds data of one child).

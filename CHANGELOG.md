@@ -11,6 +11,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 Package N9c (GUI review 12/2026, part 3 of 3): lists, phones and accessibility of the administration (findings G16–G18, G28–G30,
 G32–G34).
 
+### Documentation
+
+- New [user interface guidelines](docs/development/ui-guidelines.md) (German and English): how the user interface is built
+  (rules of N5, N7 and N9) and a checklist for every commit; linked from the development guidelines, CONTRIBUTING and the
+  pull request template.
+
 ### Dependencies
 
 - Updated Laravel 13.47, Filament 5.12.6, Livewire 4.4.13, laravel/mcp 1.4.0, ImapEngine 1.28.0, Larastan 3.16.0,

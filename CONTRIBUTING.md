@@ -5,6 +5,8 @@ Thank you for helping! Kasmin is free software under the AGPL-3.0.
 Please read the [development guidelines](docs/development/guidelines.md) (German:
 [docs/de/development/guidelines.md](docs/de/development/guidelines.md)) first: principles, standards, code structure,
 database, security, tests, branches and releases.
+For changes to the user interface, also follow the [user interface guidelines](docs/development/ui-guidelines.md)
+(German: [docs/de/development/ui-guidelines.md](docs/de/development/ui-guidelines.md)) and their checklist.
 
 ## Language
 

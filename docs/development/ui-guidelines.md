@@ -1,0 +1,161 @@
+# User interface guidelines
+
+This page says how the user interface of Kasmin is built and what every change to it follows: the administration, the
+portal and the public forms. It brings together the rules of the packages N5, N7 and N9 (GUI review 12/2026). The
+[development guidelines](guidelines.md) still apply alongside; technical details are on the linked pages under
+*Operations*.
+
+At the end there is a [checklist](#checklist-before-every-commit) to go through before every commit that touches the
+user interface.
+
+## 1. Principles
+
+- **Built for volunteers:** someone who opens Kasmin once a month finds their way without training. Every page explains
+  in one sentence with an example what it is for, and has *Help for this page*.
+- **The frequent first:** frequent tasks take few clicks; rare things are collapsed, dangerous things tucked away.
+- **Nothing gets lost:** no input, no search, no filter.
+- **Undo instead of asking:** only actions with consequences ask first, and then they name the consequences.
+- **One term per thing:** the [glossary](guidelines.md#terms-glossary) applies. A link is named exactly like the menu
+  item it leads to.
+- **The same looks the same:** the reusable building blocks named below come before own solutions.
+
+## 2. Language and texts
+
+- Plain language, short sentences, no jargon and no abbreviations ("Warteliste", not "WL"; "Land", not "Land (ISO)").
+  Numbers like "19/20 (+26)" are written out or explained by a tooltip.
+- **Form of address:** the administration, public forms and mails use the formal "Sie". The informal "du" only for
+  children in the portal after login. The form of address never changes within a page.
+- **Buttons say what happens:** "Person anlegen", "Als Entwurf speichern", "3 Mitgliedschaften beenden", "Als weitere
+  Termine kopieren" – not "Erstellen", "Bestätigen" or "Wiederholen". "Create & create another" only where several are
+  really created in a row.
+- **Help texts:** one sentence, with an example if needed; more behind *More*. No logical operators (AND/OR) but words
+  ("Alle zusammen", "Nur wer beides ist") or a preview in words ("Geht an 27 Erziehungsberechtigte …").
+- **Placeholders** fit the field ("Mailvorlage wählen", "Alle" for filters), never "Select an option".
+- **Titles** name the record in full ("Julian Baumgartner bearbeiten", "R1 anzeigen").
+- All texts are in `lang/de` and `lang/en`; new standard texts of Filament are adapted in `lang/vendor`.
+
+## 3. Forms
+
+- **Required fields** carry the red asterisk, in the administration as in public forms.
+- **Errors are at the field:** the message right below the field, the field outlined in red (`aria-invalid`,
+  `aria-describedby`), focus on the first field with an error, all errors at once. Field names in messages are the names
+  shown, never the technical ones. The administration uses Kasmin's validation, not the bubbles of the browser
+  (`novalidate`).
+- **Checked when the field is left** for e-mail (with a dot in the domain), mobile number, postcode and date; the server
+  still checks everything again.
+- **Sensible defaults:** the country of the organisation, usual values, proposals instead of empty fields.
+- **Date fields** use Filament's date picker with `DD.MM.YYYY`, whatever the language of the browser.
+- **Long forms** have tabs or sections; rare fields are collapsed under *Weitere Angaben*; repeated blocks (e.g. roles)
+  are collapsed and show a summary.
+- Forms use the **full width** where fields would otherwise be cut off.
+- **Saving:** with *Save* and *Cancel*; forms contain no switches, only check boxes. As soon as something is unsaved, the
+  floating button "Ungespeicherte Änderungen · Speichern" appears at the bottom right (`FloatingSave`). Leaving the page
+  with unsaved changes asks first (`unsavedChangesAlerts()`).
+- **Drafts:** long forms (event, mailing) keep a draft in the browser and offer "Entwurf vom … wiederherstellen?"
+  (`FormDraft`).
+- Details: [forms of the administration](../operations/admin-forms.md).
+
+## 4. Switches and settings
+
+- **A switch takes effect at once:** saved when flipped, *Saved* with *Undo* at the top right (`InstantSwitch`,
+  `HasInstantSwitches`, `Undo`). Switches never trigger the floating save button.
+- **Switches with consequences** ask first in a dialog that names them; the switch only flips after confirming. A switch
+  with a value opens a dialog with the value (with a proposal).
+- **Dependent switches** are locked while the main switch is off, with a hint what is needed first. **Locked switches**
+  look pale and show their actual state.
+- **Settings pages:** switches at the top, below them sections with their own *Save*.
+- A switch never allows more than the form before it and is checked on the server for every click; a switch that hides a
+  part rebuilds the menu at once, and the part is gone by address and REST/MCP as well.
+- Error messages stay until they are closed (`TimedNotification`).
+- Details: [settings and switches](../operations/settings-switches.md).
+
+## 5. Actions and confirmations
+
+- **Dangerous actions** (delete, cancel) are under *Weitere Aktionen*, never large red buttons next to the actual work.
+- **Confirmations** only for actions with consequences; they name the consequences, the count and, for up to 5 records,
+  the names. The confirm button repeats the action with the count ("3 Mitgliedschaften beenden").
+- **Bulk actions:** the button names the count ("Aktionen für 3 Personen"); the menu cuts no entry off (`ListDefaults`).
+- Where possible, *Undo* instead of asking.
+
+## 6. Lists
+
+- Search, filters and sorting stay for the session (`ListDefaults`; do not switch it off per table). Active filters are
+  removable chips above the table; the counter at the filter icon appears only while filters are active; *Reset* is
+  neutral, not red.
+- Filters have understandable names ("Mitgliedsstatus", "Stichtag").
+- **Yes/no columns** where *no* is the normal case are a `FlagColumn`: an empty cell for no, a neutral badge for yes. Never
+  a red X for a normal state. Where both answers matter equally, icons stay.
+- **Empty lists** explain in one sentence what the list is for and offer the first entry (`emptyStateDescription`,
+  `emptyStateActions`), with a fitting icon.
+- Hidden fixed person fields do not appear as a column either.
+- Number badges in the menu have a tooltip saying what they count (`navigationBadgeTooltip`).
+- Details: [lists of the administration](../operations/admin-lists.md).
+
+## 7. Navigation, dashboard and page structure
+
+- **One level per purpose:** the top menu for areas, the sidebar for pages, tabs below the page title only within a page.
+  No sticky, cut-off tab bars.
+- **Sub-pages of a record:** a record with several parts has a sub-navigation (e.g. event: Anmeldungen · Bearbeiten ·
+  Zeitplan · Gruppen). The most frequent task can be reached directly from the list.
+- **Dashboard "Heute zu tun":** warnings first (e.g. bus overbooked, registration closing within 7 days), then only rows
+  with a count above 0; the rest becomes "Alles andere erledigt". Empty tiles say so or are left out.
+- **System notices** take one line on ordinary pages; in full only on the dashboard and the system status. *Remind me
+  later* hides them for 7 days, never for good.
+
+## 8. Public forms and portal
+
+- A header with the name and the public logo of the organisation.
+- The consent to data protection links the privacy policy of the organisation (`http`/`https` only); if it is missing,
+  the system status warns.
+- Links to files say so ("Rechnung R1 (PDF)").
+- Notes about age only when they apply: an empty tick asks for the confirmation; the text for children only for a date of
+  birth below the minimum age.
+- **Portal:** the start page shows "Bitte erledigen" at the top with all missing details and open invoices per child;
+  cards that lead to a page look clickable ("Details →"); areas without content do not appear.
+- Every public form keeps working without JavaScript (checked by the browser and the server).
+- Details: [public forms and portal](../operations/public-forms.md).
+
+## 9. Phones
+
+- No tables that scroll sideways: on a phone every row shows the name, a status badge and the key number; further columns
+  only from `md` (`visibleFrom('md')`). A column only for phones (`hiddenFrom('md')`) is left out of the export.
+- Touch targets of at least 44 px below a width of 768 px; check boxes 20–24 px; whole rows tappable where they lead to a
+  record.
+- Tabs that do not fit the width become a select list on phones (`RelationTabsAsSelect`).
+- Every new page is checked at 390 × 844.
+
+## 10. Accessibility
+
+- Goal WCAG 2.2 AA for the portal, public forms and login; the administration as far as possible.
+- Visible focus: a ring of 2 px (`:focus-visible`) for links, menus, buttons and table rows.
+- Contrast: text and placeholders at least 4.5:1, controls and focus at least 3:1.
+- Every field has a visible label; information never only by colour or icon (screen readers and the export get the text,
+  e.g. "Nein").
+- Messages like *Saved* with `role="status"`; *Skip to content*, `lang`, landmarks.
+
+## 11. Security in templates
+
+- Output with `{{ }}`; `{!! !!}` only for checked HTML from an `HtmlString` of escaped parts, listed in
+  `TemplateEscapingTest`. Never attributes with `{!! !!}`.
+- Texts in JavaScript with `@js()`, never `'{{ … }}'`.
+- Links from settings only with `http`/`https`.
+
+## Checklist before every commit
+
+Before a commit that changes the user interface, check these points (pull requests: tick "UI checklist checked"):
+
+1. Terms follow the glossary; links are named like their target.
+2. Buttons say what happens; titles name the record.
+3. Required fields with an asterisk; errors at the field with field names; checked when leaving the field where useful.
+4. Sensible defaults; dates `DD.MM.YYYY`.
+5. Rare things collapsed; long forms with tabs or sections and a draft.
+6. Saving after N5/N7: switches at once with *Undo*, forms with *Save*, floating button, warning when leaving.
+7. Switches with consequences ask first and flip only after confirming; dependent switches locked.
+8. Dangerous actions under *Weitere Aktionen*; confirmations name consequences, count and names.
+9. Lists: search and filters stay, chips, `FlagColumn` instead of a red X, empty state with explanation and action.
+10. Phone (390 px): no sideways scrolling, touch targets of 44 px.
+11. Keyboard: everything reachable, focus visible; contrast 4.5:1.
+12. One form of address ("Sie"; "du" only for children in the portal); texts in `lang/de` and `lang/en`.
+13. Public pages: name and logo of the organisation, privacy policy linked, works without JavaScript.
+14. No `{!! !!}` without a check; texts in JavaScript with `@js()`.
+15. Tests for the behaviour; documentation on the three levels; CHANGELOG.

@@ -186,6 +186,7 @@ sets in `rector.php` rise with it.
 
 ## 8. Accessibility
 
+- How the user interface is built, with a checklist for every commit: [user interface guidelines](ui-guidelines.md).
 - Goal **WCAG 2.2 AA** for the portal, public forms and login; the administration follows as far as possible.
 - Labelled form fields, keyboard operation, visible focus, sufficient contrast, error messages at the field, no
   information conveyed by colour alone.
@@ -253,6 +254,7 @@ sets in `rector.php` rise with it.
 
 ## 12. Commits and pull requests
 
+- A commit that changes the user interface follows the [checklist of the user interface guidelines](ui-guidelines.md#checklist-before-every-commit).
 - Small commits with an English, meaningful title in the imperative.
 - Pull requests with a clear title and description: what, why, how tested, screenshots for changes of the user
   interface; an entry in `CHANGELOG.md` under `[Unreleased]`.

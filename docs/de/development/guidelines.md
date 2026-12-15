@@ -181,6 +181,7 @@ Prüfung scheitern – `vendor/bin/rector` ausführen, das Ergebnis durchsehen u
 
 ## 8. Barrierefreiheit
 
+- Wie die Oberfläche gebaut ist, mit Checkliste für jeden Commit: [Richtlinien für die Oberfläche](ui-guidelines.md).
 - Ziel **WCAG 2.2 AA** für Portal, öffentliche Formulare und Login; die Verwaltung folgt so weit wie möglich.
 - Beschriftete Formularfelder, Tastaturbedienung, sichtbarer Fokus, ausreichender Kontrast, Fehlermeldungen beim Feld,
   keine Information nur über Farbe.
@@ -253,6 +254,7 @@ Prüfung scheitern – `vendor/bin/rector` ausführen, das Ergebnis durchsehen u
 
 ## 12. Commits und Pull Requests
 
+- Ein Commit, der die Oberfläche ändert, folgt der [Checkliste der Richtlinien für die Oberfläche](ui-guidelines.md#checkliste-vor-jedem-commit).
 - Kleine Commits, englischer, sprechender Titel im Imperativ.
 - Pull Requests mit klarem Titel und Beschreibung: was, warum, wie getestet, Screenshots bei Oberflächen-Änderungen; Eintrag im
   `CHANGELOG.md` unter `[Unreleased]`.

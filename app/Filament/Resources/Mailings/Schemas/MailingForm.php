@@ -75,7 +75,13 @@ class MailingForm
             // G36: one sentence and "More" (the technical page), and below the choice in words who gets the mailing.
             Section::make(__('admin.mail.recipients'))->columns(2)->description(new HtmlString(e(__('admin.mail.recipients_hint')).' <a href="'.e(Docs::url('operations/mailings')).'" target="_blank" rel="noopener" class="underline">'.e(__('admin.mail.more')).'</a>'))->schema([
                 Checkbox::make('is_newsletter')->label(__('newsletter.mailing'))->helperText(__('newsletter.mailing_hint'))->live()->columnSpanFull()
-                    ->afterStateUpdated(fn ($state, Set $set) => (bool) $state ? $set('by_post', false) : null)
+                    // A newsletter goes only by e-mail: the locked check boxes show that state (on, off), not a stale one.
+                    ->afterStateUpdated(function ($state, Set $set): void {
+                        if ((bool) $state) {
+                            $set('by_email', true);
+                            $set('by_post', false);
+                        }
+                    })
                     ->visible(fn (?Mailing $record) => Newsletter::enabled() || (bool) $record?->is_newsletter),
                 Select::make('recipients.group_ids')->searchable()->label(__('admin.group.plural'))->placeholder(__('admin.mail.placeholders.groups'))->multiple()->live()->options(fn () => Group::query()->pluck('name', 'id')),
                 Select::make('recipients.event_id')->searchable()->label(__('admin.event.singular'))->placeholder(__('admin.mail.placeholders.event'))->live()->options(fn () => Event::query()->latest('starts_at')->pluck('title', 'id'))

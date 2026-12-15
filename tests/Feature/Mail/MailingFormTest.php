@@ -5,6 +5,7 @@ namespace Tests\Feature\Mail;
 use App\Filament\Resources\Mailings\Pages\CreateMailing;
 use App\Filament\Resources\Mailings\Pages\EditMailing;
 use App\Filament\Resources\Mailings\Pages\ListMailings;
+use App\Filament\Resources\Mailings\Pages\ReviewMailing;
 use App\Models\ApiToken;
 use App\Models\Event;
 use App\Models\EventDocument;
@@ -163,6 +164,31 @@ class MailingFormTest extends TestCase
         app(Mailings::class)->send($post);
         $this->assertSame(['print'], OutgoingMail::query()->where('mailing_id', $post->id)->distinct()->pluck('status')->all());
         $this->assertSame(0, OutgoingMail::query()->where('person_id', $people['Oda']->id)->count(), 'an opt-out counts for letters too');
+    }
+
+    public function test_the_preparation_shows_who_is_left_out_without_any_address(): void
+    {
+        // 125: who has neither an e-mail address nor a complete postal address is left out with the reason, also on Prepare.
+        $this->admin();
+        $people = [$this->person('Mia'), $this->person('Nia', email: false), $this->person('Xia', email: false, address: false)];
+        $mailing = $this->mailing(['person_ids' => array_map(fn (Person $p) => $p->id, $people)]);
+        $this->assertSame(2, app(Mailings::class)->prepare($mailing));
+        Livewire::test(ReviewMailing::class, ['record' => $mailing->id])->assertOk()
+            ->assertSee(__('admin.mail.preview_counts_text', ['mails' => 1, 'letters' => 1, 'excluded' => 1]))
+            ->assertSee(__('admin.mail.excluded', ['count' => 1]))
+            ->assertSee('Xia Ash – '.__('admin.mail.exclusions.no_address'));
+    }
+
+    public function test_the_help_texts_explain_the_recipients_and_a_newsletter_switches_to_e_mail(): void
+    {
+        Settings::set('newsletter_enabled', '1');
+        $this->admin();
+        Livewire::test(CreateMailing::class)->assertSee(__('admin.mail.routing_hint'))
+            ->fillForm(['recipients.event_id' => $this->event->id])->assertSee(__('admin.mail.statuses_hint'))
+            // A newsletter goes only by e-mail: the locked check boxes show e-mail on and post off.
+            ->fillForm(['by_email' => false, 'by_post' => true])
+            ->fillForm(['is_newsletter' => true])->assertFormSet(['by_email' => true, 'by_post' => false])
+            ->assertFormFieldIsDisabled('by_email')->assertFormFieldIsDisabled('by_post');
     }
 
     public function test_a_newsletter_goes_only_by_e_mail_to_subscribed_people(): void

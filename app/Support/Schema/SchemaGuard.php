@@ -2,6 +2,7 @@
 
 namespace App\Support\Schema;
 
+use App\Support\Install\StagedInstallation;
 use App\Support\System\UpdateHistory;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +88,10 @@ class SchemaGuard
         // here sent the visitors to /install.
         try {
             if (! $this->migrator->repositoryExists()) {
+                return SchemaStatus::NotInstalled;
+            }
+            // N10 (22): the web installer is creating the database in stages – not installed until its last stage (installed_at).
+            if (StagedInstallation::running() && (! Schema::hasTable('system_meta') || ! DB::table('system_meta')->where('key', 'installed_at')->exists())) {
                 return SchemaStatus::NotInstalled;
             }
         } catch (Throwable $e) {

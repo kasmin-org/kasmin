@@ -106,11 +106,20 @@ class EnvConfig
         };
     }
 
-    /** The value of a variable (or of the file in NAME_FILE) as given, trimmed; null if it is not set or empty. */
+    /**
+     * The value of a variable (or of the file in NAME_FILE) as given, trimmed; null if it is not set or empty.
+     *
+     * N10 (21): also where the hoster turned off putenv() (e.g. all-inkl) – the values of .env are then only in $_ENV and
+     * $_SERVER; before, KASMIN_DISCLAIMER_ACCEPTED of the set-up script went unseen there and /install asked for the disclaimer again.
+     */
     private static function raw(string $name): ?string
     {
         $file = getenv($name.'_FILE');
         $value = is_string($file) && $file !== '' ? @file_get_contents($file) : getenv($name);
+        if ($value === false) {
+            $value = $_ENV[$name] ?? $_SERVER[$name] ?? false;
+            $value = is_scalar($value) ? (string) $value : false;
+        }
 
         return $value === false || trim($value) === '' ? null : trim($value);
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Install;
 
+use App\Support\Install\NetworkLookup;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +24,9 @@ trait OpensWizardSteps
     {
         $token ??= self::INSTALL_TOKEN;
         $this->withoutMiddleware(ThrottleRequests::class); // the installer allows 10 requests a minute per address
+        if (! app()->bound(NetworkLookup::class)) {
+            app()->instance(NetworkLookup::class, new FakeNetwork); // N10: the proposals of step 5 without the DNS
+        }
         $answers = [
             4 => ['locale' => $lang, 'organisation' => 'Example Camp', 'public_url' => 'https://camp.example.org'],
             5 => ['mail' => 'later'],
@@ -36,5 +40,23 @@ trait OpensWizardSteps
         }
 
         return $this->get('/install?step='.$step.'&lang='.$lang);
+    }
+
+    /**
+     * N10 (22): runs the stages of the installation as the page does (POST /install/run) until it is done; the last answer holds
+     * the last page.
+     *
+     * @return TestResponse<Response>
+     */
+    protected function runInstallation(int $limit = 500): TestResponse
+    {
+        for ($i = 0; $i < $limit; $i++) {
+            $response = $this->postJson('/install/run');
+            $phase = $response->json('phase');
+            if (in_array($phase, ['done', 'error', 'none'], true)) {
+                return $response;
+            }
+        }
+        $this->fail('The installation did not end after '.$limit.' stages.');
     }
 }

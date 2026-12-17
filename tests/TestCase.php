@@ -8,6 +8,7 @@ use App\Models\PublicForm;
 use App\Support\Accounting\FourEyes;
 use App\Support\Api\ApiContext;
 use App\Support\Auth\Logins;
+use App\Support\Install\StagedInstallation;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -142,6 +143,10 @@ abstract class TestCase extends BaseTestCase
         Settings::flush();
         Webhooks::flush();
         config(['kasmin.install_token' => self::INSTALL_TOKEN]);
+        // N10 (22): the state of an installation in stages in a file of the tests, never one left by a test before.
+        StagedInstallation::$path = storage_path('framework/testing/install-running.json');
+        StagedInstallation::$budget = null;
+        StagedInstallation::forget();
         // 0.47.1: updates and the installer change the file .env themselves (EnvUpgrade, InstallToken) – never that of the
         // checkout the tests run in. A test that needs one writes it into a folder of its own.
         $this->app->useEnvironmentPath(sys_get_temp_dir().'/kasmin-tests-without-env');

@@ -1,0 +1,166 @@
+<?php
+
+namespace Tests\Feature\Install;
+
+use App\Models\Automation;
+use App\Models\Person;
+use App\Support\Install\Defaults;
+use App\Support\Install\Installer;
+use App\Support\Install\StagedInstallation;
+use App\Support\Schema\SchemaGuard;
+use App\Support\Schema\SchemaStatus;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use RuntimeException;
+use Tests\TestCase;
+
+/**
+ * N10 (22): the web installer creates the database in stages (some seconds of migrations per request, then the content in one
+ * transaction); a reload, another session with the token or a stopped request go on where it ended; one stage at a time.
+ */
+class StagedInstallationTest extends TestCase
+{
+    use OpensWizardSteps;
+
+    protected function installFromSchemaSnapshot(): bool
+    {
+        return false;
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutMiddleware(ThrottleRequests::class);
+        Schema::dropAllTables();
+    }
+
+    protected function tearDown(): void
+    {
+        StagedInstallation::forget();
+        StagedInstallation::$budget = null;
+        Schema::dropAllTables();
+        RefreshDatabaseState::$migrated = false;
+        parent::tearDown();
+    }
+
+    /** Steps 4 to 7 of the wizard, then "Install": the installation in stages begins. */
+    private function begin(string $defaults = 'yes'): void
+    {
+        $this->wizardStep(7)->assertOk();
+        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'action' => 'next', 'defaults' => $defaults, 'accounting' => 'no', 'disclaimer' => '1'])
+            ->assertRedirect('/install');
+        $this->assertTrue(StagedInstallation::running());
+    }
+
+    public function test_the_database_is_set_up_in_stages_with_its_progress(): void
+    {
+        StagedInstallation::$budget = 0.0; // one migration per request
+        $this->begin();
+        $this->get('/install?lang=en')->assertOk()->assertSeeHtml('data-install-progress')->assertSee('Please keep this page open');
+
+        $first = $this->postJson('/install/run')->assertOk();
+        $total = $first->json('total');
+        $this->assertIsInt($total);
+        $this->assertGreaterThan(100, $total);
+        $this->assertSame(['migrate', 1], [$first->json('phase'), $first->json('done')]);
+        $this->assertSame('Setting up the database 1/'.$total, $first->json('text'));
+        $this->assertSame(2, $this->postJson('/install/run')->json('done'), 'one more migration');
+        // While it runs the database counts as not installed: the installer stays open (not "update required").
+        $this->assertSame(SchemaStatus::NotInstalled, app(SchemaGuard::class)->status(true));
+        $this->get('/install?lang=en')->assertOk()->assertSee('Setting up the database 2/'.$total);
+
+        StagedInstallation::$budget = 60.0;
+        $done = $this->runInstallation();
+        $this->assertSame('done', $done->json('phase'));
+        $this->assertStringContainsString('Kasmin is installed', self::str($done->json('html')));
+        $this->assertFalse(StagedInstallation::running());
+        $this->assertSame(SchemaStatus::Ok, app(SchemaGuard::class)->status(true));
+        $this->assertSame(1, Person::query()->count());
+        $this->assertSame('admin@example.org', Person::query()->firstOrFail()->loginEmail());
+        $this->postJson('/install/run')->assertJson(['phase' => 'done']);
+        $this->get('/install')->assertRedirect('/');
+    }
+
+    public function test_another_session_with_the_token_goes_on_where_it_ended(): void
+    {
+        StagedInstallation::$budget = 0.0;
+        $this->begin();
+        $this->postJson('/install/run')->assertJson(['phase' => 'migrate', 'done' => 1]);
+        $this->postJson('/install/run')->assertJson(['phase' => 'migrate', 'done' => 2]);
+
+        // Another browser: without the token no stage runs, with it the page shows the progress and goes on.
+        $this->flushSession();
+        $this->postJson('/install/run')->assertStatus(403)->assertJson(['phase' => 'error']);
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Setting up the database 2/');
+        $this->postJson('/install/run')->assertJson(['phase' => 'migrate', 'done' => 3]);
+
+        StagedInstallation::$budget = 60.0;
+        $this->assertSame('done', $this->runInstallation()->json('phase'));
+        $this->assertSame(1, Person::query()->count());
+    }
+
+    public function test_one_stage_at_a_time(): void
+    {
+        $this->begin();
+        @mkdir(dirname(StagedInstallation::file()), 0700, true);
+        $lock = fopen(StagedInstallation::file().'.lock', 'c');
+        $this->assertNotFalse($lock);
+        $this->assertTrue(flock($lock, LOCK_EX));
+        try {
+            $this->postJson('/install/run')->assertOk()->assertJson(['phase' => 'busy', 'done' => 0]);
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+        $this->assertFalse(Schema::hasTable('migrations'), 'nothing ran while another request had the lock');
+    }
+
+    public function test_a_failing_content_stage_is_rolled_back_and_tried_again(): void
+    {
+        StagedInstallation::$budget = 600.0;
+        $this->begin();
+        $failing = new class(app(SchemaGuard::class), app(Defaults::class)) extends Installer
+        {
+            public static bool $fail = true;
+
+            public function setUp(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null): Person
+            {
+                $person = parent::setUp($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail);
+                if (self::$fail) {
+                    throw new RuntimeException('The database went away.');
+                }
+
+                return $person;
+            }
+        };
+        $this->app->instance(Installer::class, $failing);
+        $this->app->forgetInstance(StagedInstallation::class);
+
+        $this->assertSame('content', $this->postJson('/install/run')->json('phase'), 'all migrations within the budget');
+        $this->postJson('/install/run')->assertStatus(500)->assertJson(['phase' => 'error']);
+        $this->assertTrue(StagedInstallation::running());
+        $this->assertSame(0, DB::table('people')->count(), 'rolled back');
+
+        $failing::$fail = false;
+        $this->assertSame('done', $this->postJson('/install/run')->json('phase'));
+        $this->assertSame(1, Person::query()->count(), 'one administrator, not two');
+        $this->assertFalse(StagedInstallation::running());
+    }
+
+    public function test_without_standard_content_what_the_migrations_requested_is_still_created(): void
+    {
+        StagedInstallation::$budget = 0.0; // the requests of the migrations are kept between the stages
+        $this->begin('none');
+        StagedInstallation::$budget = 0.5;
+        $this->assertSame('done', $this->runInstallation()->json('phase'));
+        $this->assertTrue(Automation::query()->where('key', 'membership_period_invoices')->exists());
+    }
+
+    /** A value of the database or of a JSON answer as text (PHPStan: no cast of mixed). */
+    private static function str(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+}

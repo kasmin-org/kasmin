@@ -15,6 +15,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
 
@@ -62,13 +63,19 @@ class MailAccountForm
             // N2 (C): the same proposals, defaults and warning as step 5 of the web installer (MailSuggestions, MailEncryption).
             Section::make('SMTP')->columns(2)->visible(fn ($get) => $get('delivery') !== 'direct')->schema([
                 TextInput::make('smtp_host')->label(__('admin.mail.host'))->required()->live(onBlur: true)
-                    ->datalist(fn () => MailSuggestions::hosts(self::publicUrl()))
-                    ->helperText(fn () => ($hosts = MailSuggestions::hosts(self::publicUrl())) === [] ? null : __('install.mail.suggestions').' '.implode(', ', $hosts)),
-                TextInput::make('smtp_port')->label(__('admin.mail.port'))->numeric()->default(MailEncryption::DEFAULT_PORT)->required(),
-                Select::make('smtp_encryption')->label(__('admin.mail.encryption'))->options(fn () => MailEncryption::options())->default('ssl')->required()->live()
+                    ->datalist(fn () => MailSuggestions::hosts(self::publicUrl(), request()->server->all()))
+                    ->helperText(fn () => ($proposals = MailSuggestions::proposals(self::publicUrl(), request()->server->all())) === [] ? null
+                        : __('install.mail.suggestions').' '.implode(', ', array_map(fn (array $p): string => $p['host'].' ('.$p['origin'].')', $proposals))),
+                // N10 (11): a port of the other kind of TLS gets a hint (no refusal).
+                TextInput::make('smtp_port')->label(__('admin.mail.port'))->numeric()->default(MailEncryption::DEFAULT_PORT)->required()->live(onBlur: true)
+                    ->helperText(fn (Get $get) => MailEncryption::mismatch(self::text($get('smtp_encryption')), self::text($get('smtp_port')))
+                        ? new HtmlString('<span style="display:block;background:#fffbeb;color:#1c1917;border-left:4px solid #b45309;padding:.4rem .6rem;border-radius:.4rem" data-port-mismatch>'.e(__('install.mail.port_mismatch')).'</span>') : null),
+                // N10 (11): changing the encryption sets the usual port, as long as the port is the usual one of the encryption before (or empty).
+                Select::make('smtp_encryption')->label(__('admin.mail.encryption'))->options(fn () => MailEncryption::options())->default(MailEncryption::DEFAULT)->required()->live()
                     ->in(MailEncryption::VALUES)
-                    ->helperText(fn (Get $get) => MailSuggestions::warn(self::text($get('smtp_encryption')), self::text($get('smtp_host')), self::publicUrl())
-                        ? new HtmlString('<span style="display:block;background:#fef3c7;color:#78350f;padding:.4rem .6rem;border-radius:.4rem" data-mail-warning>'.e(__('install.mail.unencrypted_warning')).'</span>') : null),
+                    ->afterStateUpdated(fn (mixed $state, mixed $old, Get $get, Set $set) => $set('smtp_port', MailEncryption::portAfterChange(self::text($old), self::text($state), self::text($get('smtp_port')))))
+                    ->helperText(fn (Get $get) => MailSuggestions::warn(self::text($get('smtp_encryption')), self::text($get('smtp_host')), request()->server->all())
+                        ? new HtmlString('<span style="display:block;background:#fffbeb;color:#1c1917;border-left:4px solid #b45309;padding:.4rem .6rem;border-radius:.4rem" data-mail-warning>'.e(__('install.mail.unencrypted_warning')).'</span>') : null),
                 TextInput::make('smtp_username')->label(__('admin.mail.username')),
                 TextInput::make('smtp_password')->label(__('admin.mail.password'))->password()->revealable()->dehydrated(fn ($state) => filled($state)),
             ]),

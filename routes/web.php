@@ -68,6 +68,10 @@ Route::get('/install', [InstallController::class, 'show'])->name('install');
 Route::post('/install', [InstallController::class, 'store'])->middleware('throttle:install');
 // 02f: the set-up script (and the token page) hand the one-time token over in a POST request, never in an address.
 Route::post('/install/handover', [InstallController::class, 'handover'])->middleware('throttle:install')->name('install.handover');
+// N10 (22): the stages of the installation (each request runs some migrations, the last one creates the content).
+Route::post('/install/run', [InstallController::class, 'run'])->middleware('throttle:install-run')->name('install.run');
+// N10 (10): whether a mail server typed into step 5 is this server (no warning without encryption then).
+Route::get('/install/mail-host', [InstallController::class, 'mailHost'])->middleware('throttle:install-run')->name('install.mail_host');
 
 Route::get('/mail-images/{file}', [MailImageController::class, 'show'])->where('file', '[A-Za-z0-9_.-]+')->name('mail.image');
 // 247B: the public logo of the organisation (head of the portal and of the public forms), without login.

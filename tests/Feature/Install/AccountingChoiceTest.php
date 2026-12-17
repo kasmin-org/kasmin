@@ -200,7 +200,8 @@ class AccountingChoiceTest extends TestCase
         $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Install Kasmin')->assertSeeHtml('value="Example Club"'); // the language of the variable
         $this->wizardStep(6)->assertSeeHtml('value="Alex Example"')->assertSeeHtml('value="alex@example.org"');
         $page = $this->wizardStep(7);
-        $this->assertMatchesRegularExpression('/name="template" value="club" checked/', (string) $page->getContent());
+        // N10 (17): "club" is without children – the box "With children" is not ticked.
+        $this->assertMatchesRegularExpression('/name="children" value="1"\s+class/', (string) $page->getContent());
         $this->assertMatchesRegularExpression('/name="defaults" value="none" checked/', (string) $page->getContent());
         $this->assertMatchesRegularExpression('/name="budgets" value="1" checked/', (string) $page->getContent());
         $this->assertDoesNotMatchRegularExpression('/name="cost_centers" value="1" checked/', (string) $page->getContent());

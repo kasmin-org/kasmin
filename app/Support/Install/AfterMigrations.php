@@ -43,8 +43,44 @@ class AfterMigrations
         array_push(self::$switchedOff, ...array_values($keys));
     }
 
+    /**
+     * N10 (22): while the web installer runs the migrations in stages (one request after the other), the end of each stage does
+     * not run what was requested – the models belong to the newest database. What was requested is kept between the requests
+     * (export(), import()) and run once after the last migration.
+     */
+    public static bool $hold = false;
+
+    /** @return array{requested: list<string>, automations: list<string>, off: list<string>} */
+    public static function export(): array
+    {
+        return ['requested' => array_keys(self::$requested), 'automations' => self::$automations, 'off' => self::$switchedOff];
+    }
+
+    /** Forgets what was requested (after export()). */
+    public static function reset(): void
+    {
+        [self::$requested, self::$automations, self::$switchedOff] = [[], [], []];
+    }
+
+    /** @param  array<string, mixed>  $state  of export() */
+    public static function import(array $state): void
+    {
+        $strings = fn (mixed $list): array => is_array($list) ? array_values(array_filter($list, is_string(...))) : [];
+        foreach ($strings($state['requested'] ?? []) as $class) {
+            if (in_array($class, [MailTemplateDefaults::class, AutomationDefaults::class, EventTemplateDefaults::class, FormDefaults::class], true)) {
+                self::$requested[$class] = true;
+            }
+        }
+        $known = array_keys(AutomationDefaults::definitions());
+        array_push(self::$automations, ...array_values(array_intersect($strings($state['automations'] ?? []), $known)));
+        array_push(self::$switchedOff, ...array_values(array_intersect($strings($state['off'] ?? []), $known)));
+    }
+
     public static function run(): void
     {
+        if (self::$hold) {
+            return;
+        }
         [$requested, $automations, $off] = [array_keys(self::$requested), self::$automations, self::$switchedOff];
         [self::$requested, self::$automations, self::$switchedOff] = [[], [], []];
         // Before anything is created here: what was chosen at the installation.

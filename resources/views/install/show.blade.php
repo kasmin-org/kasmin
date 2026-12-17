@@ -1,42 +1,111 @@
 @extends('layouts.plain')
 
 @section('title', __('install.title'))
+{{-- N10 (4, 7): as wide as the set-up script (42rem), on a neutral background with dark text. --}}
+@section('width', 'max-w-2xl')
+@section('body_class', 'bg-stone-100 text-stone-900')
+@section('card', 'ring-stone-200')
 
 @section('content')
     @php
-        $input = 'w-full rounded-lg border border-kasmin-200 px-3 py-2';
+        $input = 'ki-input';
         $old = fn (string $key, mixed $default = null) => old($key, $data[$key] ?? $default);
         $docs = \App\Support\System\Docs::url('getting-started/web-hosting');
+        $installDocs = \App\Support\System\Docs::url('operations/installation');
+        $mailAnchor = app()->getLocale() === 'de' ? 'mailserver' : 'mail-server';
     @endphp
-    {{-- N2: the bar of the steps over the set-up script (1–3) and this installer (4–7), the same as in kasmin-setup.php. --}}
+    {{-- N10 (5, 6, 7): the bar of the steps brings its styles (ks_step_bar_css(), the same as in kasmin-setup.php). Contrast
+         (WCAG 2.2 AA) against white: text #1c1917 17:1, hints #57534e 7.6:1, borders of fields and secondary buttons #78716c
+         4.8:1, white on the button green #187f22 5.1:1 and on its hover #14501c 9:1; focus ring #14501c 9:1. --}}
     <style>
-        .steps { display: flex; list-style: none; padding: 0; margin: 0 0 1.25rem; gap: .25rem; overflow-x: auto; }
-        .steps li { flex: 1 1 0; min-width: 2.2rem; text-align: center; font-size: .75rem; }
-        .steps .l { display: block; overflow-wrap: anywhere; hyphens: auto; line-height: 1.2; margin-top: .15rem; }
-        .steps li > * { display: block; padding: .4rem .2rem; border-radius: .5rem; color: #8aa88d; text-decoration: none; border-bottom: 3px solid #e3f4e4; }
-        .steps li.done > * { color: #14501C; border-bottom-color: #1DA029; }
-        .steps li.current > * { color: #14501C; font-weight: 700; border-bottom-color: #14501C; background: #e3f4e4; }
-        .steps .n { display: inline-block; width: 1.4rem; height: 1.4rem; line-height: 1.4rem; border-radius: 50%; background: #e3f4e4; font-weight: 700; }
-        .steps li.current .n, .steps li.done .n { background: #1DA029; color: #fff; }
-        @media (max-width: 40rem) { .steps .l { display: none; } .steps li.current .l { display: block; } }
-        .install-warning { background: #fef3c7; color: #78350f; }
+        .ki-input { width: 100%; border: 1px solid #78716c; border-radius: .5rem; padding: .5rem .75rem; background: #fff; color: #1c1917; }
+        .ki-hint { color: #57534e; }
+        .ki-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.75rem; padding: .65rem 1.1rem; border-radius: .5rem;
+            border: 2px solid #187f22; background: #187f22; color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; }
+        .ki-btn:hover:not(:disabled) { background: #14501c; border-color: #14501c; text-decoration: underline; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+        .ki-btn:disabled { opacity: .55; cursor: not-allowed; }
+        .ki-btn.ki-secondary { background: #fff; color: #1c1917; border-color: #78716c; }
+        .ki-btn.ki-secondary:hover:not(:disabled) { background: #f5f5f4; color: #1c1917; border-color: #1c1917; box-shadow: none; }
+        .ki-chip { border: 1px solid #78716c; border-radius: .375rem; padding: .15rem .5rem; background: #fff; color: #1c1917; cursor: pointer; }
+        .ki-chip:hover { background: #f5f5f4; border-color: #1c1917; }
+        .ki-install a { color: #14501c; text-decoration: underline; text-underline-offset: .15em; }
+        .ki-install a.ki-btn { color: inherit; }
+        .ki-install a:hover { text-decoration-thickness: 2px; }
+        .ki-install a:focus-visible, .ki-install button:focus-visible, .ki-install input:focus-visible, .ki-install select:focus-visible, .ki-install summary:focus-visible {
+            outline: 2px solid #14501c; outline-offset: 2px; }
+        .ki-explain { background: #fafaf9; border: 1px solid #e7e5e4; border-left: 4px solid #187f22; border-radius: .5rem; padding: .75rem; color: #1c1917; }
+        .ki-warning { background: #fffbeb; color: #1c1917; border: 1px solid #fcd34d; border-left: 4px solid #b45309; border-radius: .5rem; padding: .75rem; }
+        .ki-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-left: 4px solid #b91c1c; border-radius: .5rem; padding: .75rem; }
+        .ki-ok { background: #fff; color: #1c1917; border: 1px solid #187f22; border-left-width: 4px; border-radius: .5rem; padding: .75rem; }
+        .ki-box { border: 1px solid #d6d3d1; border-radius: .5rem; padding: .75rem; }
+        .ki-bar { height: 1.2rem; background: #e7e5e4; border-radius: .6rem; overflow: hidden; }
+        .ki-bar > div { height: 100%; background: #187f22; transition: width .3s; }
         [hidden] { display: none !important; }
     </style>
+    <div class="ki-install">
     <div class="mb-4 flex justify-end gap-3 text-sm">
-        <a href="?lang=de&amp;step={{ $step }}" class="underline">Deutsch</a>
-        <a href="?lang=en&amp;step={{ $step }}" class="underline">English</a>
+        <a href="?lang=de&amp;step={{ $step }}">Deutsch</a>
+        <a href="?lang=en&amp;step={{ $step }}">English</a>
     </div>
     <h1 class="mb-3 text-2xl font-semibold">{{ __('install.title') }}</h1>
     {!! $stepBar !!}
 
+    @if ($running)
+        {{-- N10 (22): the installation in stages – every request runs some migrations, then the content is created. --}}
+        @php $percent = $progress['total'] > 0 ? (int) floor(90 * $progress['done'] / $progress['total']) : 0; @endphp
+        <h2 class="mb-2 text-xl font-semibold" data-step="7">7 · {{ __('install.run.title') }}</h2>
+        <div id="install-progress" data-install-progress>
+            <p class="ki-warning mb-3 text-sm" data-keep-open>{{ __('install.run.keep_open') }}</p>
+            <div class="ki-bar" role="progressbar" aria-label="{{ __('install.run.title') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percent }}">
+                <div id="install-bar" style="width:{{ $percent }}%"></div>
+            </div>
+            <p id="install-status" class="mt-2" role="status">{{ $progress['done'] < $progress['total'] ? __('install.run.migrate', ['done' => $progress['done'], 'total' => $progress['total']]) : __('install.run.content') }}</p>
+            <p id="install-problem" class="ki-error mt-2 text-sm" role="alert" hidden></p>
+            <form method="post" action="{{ route('install.run') }}" id="install-run" class="mt-3">
+                @csrf
+                <button type="submit" class="ki-btn" id="install-retry" hidden>{{ __('install.run.retry') }}</button>
+                <noscript><button type="submit" class="ki-btn">{{ __('install.run.continue') }}</button><p class="ki-hint mt-2 text-sm">{{ __('install.run.noscript') }}</p></noscript>
+            </form>
+        </div>
+        <script>
+        (function () {
+            var form = document.getElementById('install-run'), bar = document.getElementById('install-bar'), status = document.getElementById('install-status'),
+                problem = document.getElementById('install-problem'), retry = document.getElementById('install-retry'), failures = 0;
+            if (!window.fetch || !window.FormData) { retry.hidden = false; return; }
+            function stop(text) { problem.textContent = text; problem.hidden = false; retry.hidden = false; }
+            function next() {
+                fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                    .then(function (a) {
+                        var j = a.j;
+                        if (j.html) { document.open(); document.write(j.html); document.close(); return; }
+                        if (j.redirect) { location.href = j.redirect; return; }
+                        if (!a.ok || j.error) { stop(j.error || @js(__('install.run.lost'))); return; }
+                        failures = 0;
+                        bar.style.width = j.percent + '%';
+                        bar.parentNode.setAttribute('aria-valuenow', j.percent);
+                        if (j.text) { status.textContent = j.text; }
+                        setTimeout(next, j.phase === 'busy' ? 2000 : 50);
+                    })
+                    .catch(function () {
+                        // A lost answer (e.g. a proxy that stopped the request): the next request goes on where the database is.
+                        if (++failures > 5) { stop(@js(__('install.run.lost'))); return; }
+                        setTimeout(next, 3000);
+                    });
+            }
+            form.addEventListener('submit', function (e) { e.preventDefault(); problem.hidden = true; retry.hidden = true; failures = 0; next(); });
+            next();
+        })();
+        </script>
+    @else
     <h2 class="mb-2 text-xl font-semibold" data-step="{{ $step }}">{{ $step }} · {{ __('install.wizard.step'.$step) }}</h2>
-    <div class="mb-4 rounded-lg bg-kasmin-50 p-3 text-sm text-kasmin-800" data-explain>
+    <div class="ki-explain mb-4 text-sm" data-explain>
         @foreach (explode("\n\n", __('install.wizard.explain'.$step)) as $paragraph)<p class="mb-1">{{ $paragraph }}</p>@endforeach
-        <p><a class="underline" href="{{ $docs }}" target="_blank" rel="noopener">{{ __('install.wizard.docs') }}</a></p>
+        <p><a href="{{ $step === 5 ? $installDocs.'#'.$mailAnchor : $docs }}" target="_blank" rel="noopener">{{ __('install.wizard.docs') }}</a></p>
     </div>
 
     @if ($errors->any())
-        <div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-errors>
+        <div class="ki-error mb-4 text-sm" role="alert" data-errors>
             @foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach
         </div>
     @endif
@@ -48,26 +117,26 @@
 
         @if ($step === 4)
             {{-- N2: the check of the server, compact (the set-up script did it in step 1 and 2); open where something is missing. --}}
-            <details class="rounded-lg border border-kasmin-200 p-3 text-sm" data-checks @if (! $passes || ! $innodb || $databaseTooOld) open @endif>
-                <summary class="cursor-pointer {{ $passes && $innodb && ! $databaseTooOld ? '' : 'font-semibold text-red-700' }}">
+            <details class="ki-box text-sm" data-checks @if (! $passes || ! $innodb || $databaseTooOld) open @endif>
+                <summary class="cursor-pointer {{ $passes && $innodb && ! $databaseTooOld ? '' : 'font-semibold text-red-800' }}">
                     {{ $passes && $innodb && ! $databaseTooOld ? '✓' : '✗' }}
                     {{ $server !== null ? __('install.wizard.checked', ['php' => PHP_VERSION, 'database' => $server['kind'].' '.$server['version']]) : __('install.wizard.checked_no_db', ['php' => PHP_VERSION]) }}
                     – {{ __('install.wizard.details') }}
                 </summary>
                 <ul class="mt-2 space-y-1">
                     @foreach ($checks as $check)
-                        <li class="{{ $check['ok'] ? 'text-kasmin-700' : 'font-semibold text-red-700' }}">{{ $check['ok'] ? '✓' : '✗' }} {{ $check['label'] }}</li>
+                        <li class="{{ $check['ok'] ? '' : 'font-semibold text-red-800' }}">{{ $check['ok'] ? '✓' : '✗' }} {{ $check['label'] }}</li>
                     @endforeach
                     @if ($server !== null)
-                        <li class="text-kasmin-700">{{ __('install.wizard.database_line', ['server' => $server['kind'].' '.$server['version'], 'mariadb' => \App\Support\System\DatabaseServer::minimum('MariaDB'), 'mysql' => \App\Support\System\DatabaseServer::minimum('MySQL')]) }}</li>
+                        <li>{{ __('install.wizard.database_line', ['server' => $server['kind'].' '.$server['version'], 'mariadb' => \App\Support\System\DatabaseServer::minimum('MariaDB'), 'mysql' => \App\Support\System\DatabaseServer::minimum('MySQL')]) }}</li>
                     @endif
                 </ul>
             </details>
             @unless ($innodb)
-                <p class="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-innodb-missing>{{ __('install.innodb_missing') }}</p>
+                <p class="ki-error text-sm" role="alert" data-innodb-missing>{{ __('install.innodb_missing') }}</p>
             @endunless
             @if ($databaseTooOld)
-                <p class="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-database-too-old>{{ $databaseTooOld }}</p>
+                <p class="ki-error text-sm" role="alert" data-database-too-old>{{ $databaseTooOld }}</p>
             @endif
             <label class="block">
                 <span class="mb-1 block text-sm font-medium">{{ __('install.organisation') }}</span>
@@ -77,7 +146,7 @@
             <label class="block">
                 <span class="mb-1 block text-sm font-medium">{{ __('install.public_url') }}</span>
                 <input type="url" name="public_url" required maxlength="200" inputmode="url" value="{{ $old('public_url', $publicUrl) }}" data-public-url data-detect="{{ old('public_url') === null && ! $publicUrlGiven ? '1' : '0' }}" id="public_url" class="{{ $input }}">
-                <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.public_url_hint') }}</span>
+                <span class="ki-hint mt-1 block text-sm">{{ __('install.public_url_hint') }}</span>
                 <script>(function () { var f = document.getElementById('public_url'); if (f && f.dataset.detect === '1') { f.value = location.origin + location.pathname.replace(/\/install\/?$/, ''); } })();</script>
             </label>
             <label class="block">
@@ -86,107 +155,170 @@
                     <option value="de" @selected($old('locale', app()->getLocale()) === 'de')>Deutsch</option>
                     <option value="en" @selected($old('locale', app()->getLocale()) === 'en')>English</option>
                 </select>
-                <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.locale_hint') }}</span>
+                <span class="ki-hint mt-1 block text-sm">{{ __('install.locale_hint') }}</span>
             </label>
         @elseif ($step === 5)
-            @php $mail = old('mail', $data['mail'] ?? $given['mail'] ?? 'smtp'); $encryption = old('smtp_encryption', $given['smtp_encryption'] ?? 'ssl'); @endphp
-            @error('mail')<p class="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-mail-error>{{ $message }}</p>@enderror
+            @error('mail')<p class="ki-error text-sm" role="alert" data-mail-error>{{ $message }}</p>@enderror
             @if ($mailGiven && old('mail') === null)
                 {{-- N2: no second question – a mail server from the set-up script or the container is shown, taken or changed. --}}
-                <div class="rounded-lg border border-kasmin-200 p-3 text-sm" data-mail-given>
+                <div class="ki-box text-sm" data-mail-given>
                     <p class="font-semibold">{{ __('install.mail.given_title') }}</p>
-                    <p>{{ __('install.mail.given_text', ['host' => $given['smtp_host'], 'port' => $given['smtp_port'] ?? \App\Support\Mail\MailEncryption::PORTS[\App\Support\Mail\MailEncryption::normal($given['smtp_encryption'] ?? 'ssl')], 'encryption' => __('install.mail.encryptions.'.\App\Support\Mail\MailEncryption::normal($given['smtp_encryption'] ?? 'ssl')), 'from' => $given['mail_from_address'] ?? '–']) }}</p>
+                    <p>{{ __('install.mail.given_text', ['host' => $given['smtp_host'], 'port' => $given['smtp_port'] ?? \App\Support\Mail\MailEncryption::PORTS[\App\Support\Mail\MailEncryption::normal($given['smtp_encryption'] ?? 'tls')], 'encryption' => __('install.mail.encryptions.'.\App\Support\Mail\MailEncryption::normal($given['smtp_encryption'] ?? 'tls')), 'from' => $given['mail_from_address'] ?? '–']) }}</p>
                     <div class="mt-2 flex flex-wrap gap-3">
-                        <button type="submit" name="mail" value="given" class="rounded-lg bg-kasmin-600 px-4 py-2 font-semibold text-white">{{ __('install.mail.keep') }}</button>
-                        <a href="{{ url('/install?step=5&change_mail=1') }}" class="rounded-lg border border-kasmin-200 px-4 py-2" data-mail-change>{{ __('install.mail.change') }}</a>
+                        <button type="submit" name="mail" value="given" class="ki-btn">{{ __('install.mail.keep') }}</button>
+                        <a href="{{ url('/install?step=5&change_mail=1') }}" class="ki-btn ki-secondary" data-mail-change>{{ __('install.mail.change') }}</a>
                     </div>
                 </div>
             @else
             <fieldset class="space-y-3" data-mail>
+                <legend class="sr-only">{{ __('install.wizard.step5') }}</legend>
                 @foreach (['smtp' => __('install.mail.smtp'), 'later' => __('install.mail.later')] as $value => $label)
                     <label class="flex items-start gap-2 py-1">
-                        <input type="radio" name="mail" value="{{ $value }}" @checked($mail === $value) required class="mt-1" data-mail-choice>
+                        <input type="radio" name="mail" value="{{ $value }}" @checked($mail['mail'] === $value) required class="mt-1" data-mail-choice>
                         <span>{{ $label }}</span>
                     </label>
                 @endforeach
-                <div class="space-y-3 border-l-2 border-kasmin-100 pl-3" data-smtp @if ($mail === 'later') hidden @endif>
+                <div class="space-y-3 border-l-2 border-stone-300 pl-3" data-smtp @if ($mail['mail'] === 'later') hidden @endif>
                     <div style="display:grid;grid-template-columns:minmax(0,1fr) 6.5rem;gap:.75rem">
                         <label class="block">
                             <span class="mb-1 block text-sm font-medium">{{ __('install.mail.host') }}</span>
-                            <input name="smtp_host" id="smtp_host" maxlength="255" autocomplete="off" placeholder="{{ $mailHosts[0] ?? 'smtp.example.org' }}" value="{{ old('smtp_host', $given['smtp_host'] ?? '') }}" class="{{ $input }}">
+                            <input name="smtp_host" id="smtp_host" maxlength="255" autocomplete="off" placeholder="smtp.example.org" value="{{ $mail['smtp_host'] }}" class="{{ $input }}" data-mail-field>
                         </label>
                         <label class="block">
                             <span class="mb-1 block text-sm font-medium">{{ __('install.mail.port') }}</span>
-                            <input name="smtp_port" id="smtp_port" inputmode="numeric" maxlength="5" value="{{ old('smtp_port', $given['smtp_port'] ?? \App\Support\Mail\MailEncryption::DEFAULT_PORT) }}" class="{{ $input }}">
+                            <input name="smtp_port" id="smtp_port" inputmode="numeric" maxlength="5" value="{{ $mail['smtp_port'] }}" class="{{ $input }}" data-mail-field>
                         </label>
                     </div>
-                    @if ($mailHosts !== [])
-                        <p class="text-sm" data-mail-suggestions>{{ __('install.mail.suggestions') }}
-                            @foreach ($mailHosts as $host)
-                                <button type="button" class="ml-1 rounded border border-kasmin-200 px-2 py-0.5 font-mono text-xs" data-suggest="{{ $host }}">{{ $host }}</button>
-                            @endforeach
-                        </p>
+                    @if ($mailProposals !== [])
+                        {{-- N10 (9): only names that resolve, each with where it comes from. --}}
+                        <div class="text-sm" data-mail-suggestions>
+                            <p>{{ __('install.mail.suggestions') }}</p>
+                            <ul class="mt-1 space-y-1">
+                                @foreach ($mailProposals as $proposal)
+                                    <li><button type="button" class="ki-chip font-mono text-xs" data-suggest="{{ $proposal['host'] }}" data-port="{{ $proposal['port'] }}" data-encryption="{{ $proposal['encryption'] }}" data-local="{{ $proposal['local'] ? '1' : '0' }}">{{ $proposal['host'] }}</button>
+                                        <span class="ki-hint" data-origin>– {{ $proposal['origin'] }}</span></li>
+                                @endforeach
+                            </ul>
+                        </div>
                     @endif
                     <label class="block">
                         <span class="mb-1 block text-sm font-medium">{{ __('install.mail.encryption') }}</span>
-                        <select name="smtp_encryption" id="smtp_encryption" class="{{ $input }}">
+                        <select name="smtp_encryption" id="smtp_encryption" class="{{ $input }}" data-mail-field>
                             @foreach (\App\Support\Mail\MailEncryption::options() as $value => $label)
-                                <option value="{{ $value }}" @selected($encryption === $value)>{{ $label }}</option>
+                                <option value="{{ $value }}" @selected($mail['smtp_encryption'] === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
-                        <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.mail.encryption_hint') }}</span>
+                        <span class="ki-hint mt-1 block text-sm">{{ __('install.mail.encryption_hint') }}</span>
                     </label>
-                    <p class="install-warning rounded-lg p-3 text-sm" role="alert" data-mail-warning data-own="{{ implode(' ', $ownHosts) }}" @unless (\App\Support\Install\MailSuggestions::warn($encryption, (string) old('smtp_host', $given['smtp_host'] ?? ''), $publicUrl, $ownHosts)) hidden @endunless>{{ __('install.mail.unencrypted_warning') }}</p>
+                    {{-- N10 (11): a port of the other kind of TLS – a hint, no refusal. --}}
+                    <p class="ki-warning text-sm" role="status" data-port-mismatch @unless (\App\Support\Mail\MailEncryption::mismatch($mail['smtp_encryption'], $mail['smtp_port'])) hidden @endunless>{{ __('install.mail.port_mismatch') }}</p>
+                    <p class="ki-warning text-sm" role="alert" data-mail-warning data-own="{{ implode(' ', $ownHosts) }}" data-check="{{ route('install.mail_host') }}" @unless ($mailWarning) hidden @endunless>{{ __('install.mail.unencrypted_warning') }}</p>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <label class="block">
                             <span class="mb-1 block text-sm font-medium">{{ __('install.mail.username') }}</span>
-                            <input name="smtp_username" maxlength="255" autocomplete="off" value="{{ old('smtp_username', $given['smtp_username'] ?? '') }}" class="{{ $input }}">
+                            <input name="smtp_username" id="smtp_username" maxlength="255" autocomplete="off" value="{{ $mail['smtp_username'] }}" class="{{ $input }}" data-mail-field>
                         </label>
                         <label class="block">
                             <span class="mb-1 block text-sm font-medium">{{ __('install.mail.password') }}</span>
-                            <input type="password" name="smtp_password" maxlength="255" autocomplete="new-password" class="{{ $input }}">
-                            <span class="mt-1 block text-sm text-kasmin-700">{{ isset($given['smtp_password_given']) ? __('install.mail.password_given') : __('install.mail.password_hint') }}</span>
+                            <input type="password" name="smtp_password" maxlength="255" autocomplete="new-password" class="{{ $input }}" data-mail-field>
+                            <span class="ki-hint mt-1 block text-sm">{{ $mailChecked ? __('install.mail.password_checked') : (isset($given['smtp_password_given']) ? __('install.mail.password_given') : __('install.mail.password_hint')) }}</span>
                         </label>
                     </div>
                     <div class="grid gap-3 sm:grid-cols-2">
-                        <label class="block">
-                            <span class="mb-1 block text-sm font-medium">{{ __('install.mail.from_address') }}</span>
-                            <input type="email" name="mail_from_address" maxlength="254" value="{{ old('mail_from_address', $given['mail_from_address'] ?? $senderAddress) }}" class="{{ $input }}" data-sender-address>
-                            <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.mail.from_address_hint') }}</span>
-                        </label>
+                        <div>
+                            <label class="block">
+                                <span class="mb-1 block text-sm font-medium">{{ __('install.mail.from_address') }}</span>
+                                <input type="email" name="mail_from_address" id="mail_from_address" maxlength="254" value="{{ $mail['mail_from_address'] }}" class="{{ $input }}" data-sender-address data-mail-field
+                                       placeholder="{{ $senderAddresses[0] ?? 'kasmin@example.org' }}">
+                                <span class="ki-hint mt-1 block text-sm">{{ __('install.mail.from_address_hint') }}</span>
+                            </label>
+                            {{-- N10 (12): proposals from the domain of this installation, never another one; the user name when it is an address. --}}
+                            <p class="mt-1 flex flex-wrap items-center gap-1 text-sm" data-sender-suggestions>
+                                <span class="ki-hint">{{ __('install.mail.sender_proposals') }}</span>
+                                @foreach ($senderAddresses as $address)
+                                    <button type="button" class="ki-chip font-mono text-xs" data-sender="{{ $address }}">{{ $address }}</button>
+                                @endforeach
+                                <button type="button" class="ki-chip font-mono text-xs" data-sender-user hidden></button>
+                            </p>
+                        </div>
                         <label class="block">
                             <span class="mb-1 block text-sm font-medium">{{ __('install.mail.from_name') }}</span>
-                            <input name="mail_from_name" maxlength="120" value="{{ old('mail_from_name', $given['mail_from_name'] ?? $senderName) }}" class="{{ $input }}" data-sender-name>
-                            <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.mail.from_name_default') }}</span>
+                            <input name="mail_from_name" maxlength="120" value="{{ $mail['mail_from_name'] !== '' ? $mail['mail_from_name'] : $senderName }}" class="{{ $input }}" data-sender-name data-mail-field>
+                            <span class="ki-hint mt-1 block text-sm">{{ __('install.mail.from_name_default') }}</span>
                         </label>
                     </div>
                     <label class="block">
                         <span class="mb-1 block text-sm font-medium">{{ __('install.mail.test_to') }}</span>
-                        <input type="email" name="mail_test_to" maxlength="254" value="{{ old('mail_test_to', $data['mail_test_to'] ?? '') }}" class="{{ $input }}">
-                        <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.mail.test_to_hint') }}</span>
+                        <input type="email" name="mail_test_to" maxlength="254" value="{{ $mail['mail_test_to'] }}" class="{{ $input }}">
+                        <span class="ki-hint mt-1 block text-sm">{{ __('install.mail.test_to_hint') }}</span>
                     </label>
-                    <label class="flex items-start gap-2 text-sm">
-                        <input type="checkbox" name="mail_skip_test" value="1" @checked(old('mail_skip_test')) class="mt-1">
-                        <span>{{ __('install.mail.skip_test') }}</span>
-                    </label>
+                    {{-- N10 (13): the result of "Check", until a field changes. --}}
+                    @if ($mailChecked)
+                        <p class="ki-ok text-sm" role="status" data-mail-checked>✓ {{ session('mail_check') ?? __('install.mail.checked_kept') }}</p>
+                    @endif
+                    <p class="ki-warning text-sm" role="status" data-mail-changed hidden>{{ __('install.mail.check_again') }}</p>
+                    @if (session('mail_unchecked'))
+                        <div class="ki-warning text-sm" role="alert" data-mail-unchecked>
+                            <p>{{ __('install.mail.unchecked_warning') }}</p>
+                            <button type="submit" name="action" value="next_unchecked" class="ki-btn ki-secondary mt-2">{{ __('install.mail.continue_unchecked') }}</button>
+                        </div>
+                    @endif
                 </div>
-                <p class="text-sm text-kasmin-700" data-mail-later @if ($mail !== 'later') hidden @endif>{{ __('install.mail.later_hint') }}</p>
+                <p class="ki-hint text-sm" data-mail-later @if ($mail['mail'] !== 'later') hidden @endif>{{ __('install.mail.later_hint') }}
+                    {{-- N10 (8): the guide is a link. --}}
+                    <a href="{{ $installDocs }}#{{ $mailAnchor }}" target="_blank" rel="noopener" data-mail-later-docs>{{ __('install.mail.later_docs') }}</a></p>
             </fieldset>
             <script>
             (function () {
                 var host = document.getElementById('smtp_host'), port = document.getElementById('smtp_port'), enc = document.getElementById('smtp_encryption');
-                var warning = document.querySelector('[data-mail-warning]'), own = (warning ? warning.dataset.own : '').split(' ');
+                var user = document.getElementById('smtp_username'), from = document.getElementById('mail_from_address');
+                var warning = document.querySelector('[data-mail-warning]'), mismatch = document.querySelector('[data-port-mismatch]');
+                var own = (warning.dataset.own || '').split(' '), known = {}, usual = @js(\App\Support\Mail\MailEncryption::PORTS);
+                var check = document.querySelector('[data-check-mail]'), next = document.querySelector('[data-next]');
+                // N10 (11): the usual port follows the encryption as long as the port was not changed by hand.
+                var portByHand = port.value !== '' && String(usual[enc.value]) !== port.value;
+                function name() { return (host.value || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, ''); }
                 function warn() {
-                    var h = (host.value || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
-                    warning.hidden = !(enc.value === 'none' && h !== '' && own.indexOf(h) < 0 && h.indexOf('127.') !== 0);
+                    var h = name();
+                    if (enc.value !== 'none' || h === '' || own.indexOf(h) >= 0 || h.indexOf('127.') === 0) { warning.hidden = true; return; }
+                    if (known[h] !== undefined) { warning.hidden = known[h]; return; }
+                    // N10 (10): a name typed in is this server when it resolves to an address of this server – asked once per name.
+                    fetch(warning.dataset.check + '?host=' + encodeURIComponent(h), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                        .then(function (r) { return r.json(); }).then(function (j) { known[h] = j.local === true; if (name() === h) { warning.hidden = known[h]; } })
+                        .catch(function () { warning.hidden = false; });
                 }
-                document.querySelectorAll('[data-suggest]').forEach(function (b) { b.addEventListener('click', function () { host.value = b.dataset.suggest; warn(); host.focus(); }); });
-                // The usual port of the encryption, as long as the field holds one of the usual ports.
-                enc.addEventListener('change', function () { var usual = { ssl: '465', tls: '25', none: '25' }; if (['', '25', '465', '587'].indexOf(port.value) >= 0) { port.value = usual[enc.value]; } warn(); });
-                host.addEventListener('input', warn);
+                function pair() {
+                    var p = parseInt(port.value, 10);
+                    mismatch.hidden = !((enc.value === 'ssl' && (p === 25 || p === 587)) || (enc.value === 'tls' && p === 465));
+                }
+                // N10 (13): a change to a field that was checked asks for a new check – "Check" becomes the green button again.
+                var fields = document.querySelectorAll('[data-mail-field]'), first = {};
+                function changed() {
+                    var same = true, ok = document.querySelector('[data-mail-checked]');
+                    fields.forEach(function (f) { if (f.value !== first[f.name]) { same = false; } });
+                    if (!ok) { return; }
+                    ok.hidden = !same; document.querySelector('[data-mail-changed]').hidden = same;
+                    check.classList.toggle('ki-secondary', same); next.classList.toggle('ki-secondary', !same);
+                }
+                fields.forEach(function (f) { first[f.name] = f.value; f.addEventListener('input', changed); f.addEventListener('change', changed); });
+                document.querySelectorAll('[data-suggest]').forEach(function (b) { b.addEventListener('click', function () {
+                    host.value = b.dataset.suggest;
+                    if (b.dataset.local === '1') { known[name()] = true; }
+                    if (!portByHand) { enc.value = b.dataset.encryption; port.value = b.dataset.port; }
+                    changed(); warn(); pair(); host.focus();
+                }); });
+                function sender(b) { b.addEventListener('click', function () { from.value = b.dataset.sender; changed(); from.focus(); }); }
+                document.querySelectorAll('[data-sender]').forEach(sender);
+                var userChip = document.querySelector('[data-sender-user]');
+                function userProposal() { var u = (user.value || '').trim(); userChip.hidden = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u); userChip.textContent = u; userChip.dataset.sender = u; }
+                sender(userChip); user.addEventListener('input', userProposal); userProposal();
+                port.addEventListener('input', function () { portByHand = port.value !== ''; pair(); });
+                enc.addEventListener('change', function () { if (!portByHand) { port.value = usual[enc.value]; changed(); } warn(); pair(); });
+                host.addEventListener('change', warn); host.addEventListener('input', function () { warning.hidden = true; });
                 document.querySelectorAll('[data-mail-choice]').forEach(function (r) { r.addEventListener('change', function () {
-                    var later = document.querySelector('[data-mail-choice][value=later]').checked;
+                    var later = document.querySelector('[data-mail-choice][value=later]').checked, ok = document.querySelector('[data-mail-checked]:not([hidden])');
                     document.querySelector('[data-smtp]').hidden = later; document.querySelector('[data-mail-later]').hidden = !later;
+                    check.hidden = later; next.classList.toggle('ki-secondary', !later && !ok);
                 }); });
             })();
             </script>
@@ -202,31 +334,31 @@
                 <input type="email" name="admin_email" required maxlength="254" value="{{ $old('admin_email', $given['admin_email'] ?? '') }}" class="{{ $input }}">
             </label>
         @else
-            @php $template = $old('template', $given['template'] ?? 'camp'); $accounting = $old('accounting', $given['accounting'] ?? 'no'); @endphp
-            <fieldset data-template>
-                <legend class="mb-1 text-sm font-medium">{{ __('install.template') }}</legend>
-                @foreach (['camp' => __('install.wizard.with_children'), 'club' => __('install.wizard.without_children')] as $value => $label)
+            @php
+                $children = (bool) old('children', ($data['template'] ?? $given['template'] ?? 'club') === 'camp');
+                $accounting = $old('accounting', $given['accounting'] ?? 'no');
+            @endphp
+            {{-- N10 (17, 18): the base for adults first (what is always there), then "With children" with what it adds. --}}
+            <fieldset data-defaults>
+                <legend class="mb-1 text-sm font-semibold">{{ __('install.defaults') }}</legend>
+                <p class="ki-hint mb-2 text-sm" data-always>{{ __('install.wizard.always') }}</p>
+                @foreach (['yes' => [__('install.defaults_yes'), __('install.wizard.defaults_base')], 'none' => [__('install.defaults_none'), __('install.wizard.defaults_none_hint')]] as $value => [$label, $hint])
                     <label class="flex items-start gap-2 py-1">
-                        <input type="radio" name="template" value="{{ $value }}" @checked($template === $value) required class="mt-1" data-template-choice>
-                        <span><span class="font-medium">{{ $label }}</span><br><span class="text-sm text-kasmin-700">{{ __('install.templates_hint.'.$value) }}</span></span>
+                        <input type="radio" name="defaults" value="{{ $value }}" @checked($old('defaults', $given['defaults'] ?? 'yes') === $value) required class="mt-1">
+                        <span><span class="font-medium">{{ $label }}</span><br><span class="ki-hint text-sm">{{ $hint }}</span></span>
                     </label>
                 @endforeach
             </fieldset>
-            <fieldset>
-                <legend class="mb-1 text-sm font-medium">{{ __('install.defaults') }}</legend>
-                {{-- N2: without children there is no safety sheet in the standard content. --}}
-                <p class="mb-2 text-sm text-kasmin-700" data-defaults-hint="camp" @if ($template !== 'camp') hidden @endif>{{ __('install.wizard.defaults_camp') }}</p>
-                <p class="mb-2 text-sm text-kasmin-700" data-defaults-hint="club" @if ($template !== 'club') hidden @endif>{{ __('install.wizard.defaults_club') }}</p>
-                @foreach (['yes' => __('install.defaults_yes'), 'none' => __('install.defaults_none')] as $value => $label)
-                    <label class="flex items-center gap-2 py-1">
-                        <input type="radio" name="defaults" value="{{ $value }}" @checked($old('defaults', $given['defaults'] ?? 'yes') === $value) required>
-                        <span>{{ $label }}</span>
-                    </label>
-                @endforeach
+            <fieldset data-children>
+                <legend class="mb-1 text-sm font-semibold">{{ __('install.wizard.children_title') }}</legend>
+                <label class="flex items-start gap-2 py-1">
+                    <input type="checkbox" name="children" value="1" @checked($children) class="mt-1" data-children-choice>
+                    <span><span class="font-medium">{{ __('install.wizard.with_children') }}</span><br><span class="ki-hint text-sm">{{ __('install.wizard.children_hint') }}</span></span>
+                </label>
             </fieldset>
             <fieldset data-accounting>
-                <legend class="mb-1 text-sm font-medium">{{ __('install.accounting') }}</legend>
-                <p class="mb-2 text-sm text-kasmin-700">{{ __('install.accounting_hint') }}</p>
+                <legend class="mb-1 text-sm font-semibold">{{ __('install.accounting') }}</legend>
+                <p class="ki-hint mb-2 text-sm">{{ __('install.accounting_hint') }}</p>
                 {{-- N2: "No, invoices only" first and chosen; budgets, cost centres and funds only open under "Yes". --}}
                 @foreach (['no' => __('install.accounting_no'), 'yes' => __('install.accounting_yes')] as $value => $label)
                     <label class="flex items-center gap-2 py-1">
@@ -234,38 +366,39 @@
                         <span>{{ $label }}</span>
                     </label>
                 @endforeach
-                <div class="ml-6 mt-1 border-l-2 border-kasmin-100 pl-3" data-accounting-parts @if ($accounting !== 'yes') hidden @endif>
-                    <p class="mb-1 text-sm text-kasmin-700">{{ __('install.wizard.accounting_parts') }}</p>
+                <div class="ml-6 mt-1 border-l-2 border-stone-300 pl-3" data-accounting-parts @if ($accounting !== 'yes') hidden @endif>
+                    <p class="ki-hint mb-1 text-sm">{{ __('install.wizard.accounting_parts') }}</p>
                     @foreach (['budgets', 'cost_centers', 'funds'] as $part)
                         <label class="flex items-start gap-2 py-1">
                             <input type="checkbox" name="{{ $part }}" value="1" @checked($old($part, $given[$part] ?? '')) class="mt-1">
-                            <span><span class="font-medium">{{ __('install.parts.'.$part) }}</span><br><span class="text-sm text-kasmin-700">{{ __('install.parts_hint.'.$part) }}</span></span>
+                            <span><span class="font-medium">{{ __('install.parts.'.$part) }}</span><br><span class="ki-hint text-sm">{{ __('install.parts_hint.'.$part) }}</span></span>
                         </label>
                     @endforeach
                 </div>
-                <noscript><style>[data-accounting-parts], [data-defaults-hint] { display: block !important; }</style></noscript>
+                <noscript><style>[data-accounting-parts] { display: block !important; }</style></noscript>
             </fieldset>
-            {{-- 96A: the prefix of the tables; 83A: what the database holds already. --}}
-            @if ($prefixUsed || $tables['foreign'] !== [] || $tables['conflicting'] !== [])
-                <fieldset class="rounded-lg border border-kasmin-200 p-3" data-database>
+            {{-- 96A: the prefix of the tables; 83A: what the database holds already. N10 (20): a prefix the set-up script chose is not shown again. --}}
+            @php $showPrefix = $prefixUsed && ($prefixChoosable || ! $prefixFromSetup); @endphp
+            @if ($showPrefix || $tables['foreign'] !== [] || $tables['conflicting'] !== [] || $tables['installations'] !== [])
+                <fieldset class="ki-box" data-database>
                     <legend class="px-1 text-sm font-semibold">{{ __('install.database') }}</legend>
                     @if ($prefixUsed && $prefixChoosable)
                         <label class="block">
                             <span class="mb-1 block text-sm font-medium">{{ __('install.prefix.label') }}</span>
                             <input name="db_prefix" maxlength="{{ \App\Support\Schema\Tables::MAX_PREFIX }}" pattern="[a-z_][a-z0-9_]*" autocomplete="off" value="{{ $old('db_prefix', $prefix) }}" class="{{ $input }}" data-db-prefix>
-                            <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.prefix.hint') }}</span>
+                            <span class="ki-hint mt-1 block text-sm">{{ __('install.prefix.hint') }}</span>
                         </label>
-                    @elseif ($prefixUsed)
-                        <p class="text-sm" data-db-prefix-given><span class="font-medium">{{ __('install.prefix.label') }}:</span> <code>{{ $prefix === '' ? __('install.prefix.none') : $prefix }}</code><br><span class="text-kasmin-700">{{ __('install.prefix.given') }}</span></p>
+                    @elseif ($showPrefix)
+                        <p class="text-sm" data-db-prefix-given><span class="font-medium">{{ __('install.prefix.label') }}:</span> <code>{{ $prefix === '' ? __('install.prefix.none') : $prefix }}</code><br><span class="ki-hint">{{ __('install.prefix.given_'.$prefixSource) }}</span></p>
                     @endif
                     @if ($tables['conflicting'] !== [])
-                        <p class="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-tables-conflicting>{{ __('install.tables.conflicting', ['count' => count($tables['conflicting']), 'tables' => \App\Http\Controllers\InstallController::names($tables['conflicting']), 'prefix' => $prefix === '' ? __('install.prefix.none') : $prefix]) }}</p>
+                        <p class="ki-error mt-2 text-sm" role="alert" data-tables-conflicting>{{ __('install.tables.conflicting', ['count' => count($tables['conflicting']), 'tables' => \App\Http\Controllers\InstallController::names($tables['conflicting']), 'prefix' => $prefix === '' ? __('install.prefix.none') : $prefix]) }}</p>
                     @endif
                     @if ($tables['installations'] !== [])
-                        <p class="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" data-tables-installations>{{ __('install.tables.installations', ['prefixes' => implode(', ', array_map(fn ($p) => $p === '' ? __('install.prefix.none') : $p, $tables['installations']))]) }}</p>
+                        <p class="ki-warning mt-2 text-sm" data-tables-installations>{{ __('install.tables.installations', ['prefixes' => implode(', ', array_map(fn ($p) => $p === '' ? __('install.prefix.none') : $p, $tables['installations']))]) }}</p>
                     @endif
                     @if ($tables['foreign'] !== [])
-                        <p class="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status" data-tables-foreign>
+                        <p class="ki-warning mt-2 text-sm" role="status" data-tables-foreign>
                             {{ __('install.tables.foreign', ['count' => count($tables['foreign']), 'tables' => \App\Http\Controllers\InstallController::names($tables['foreign'])]) }}
                             @if ($prefixUsed){{ $prefix === '' ? __('install.tables.recommend', ['prefix' => \App\Support\Schema\Tables::PROPOSED_PREFIX]) : __('install.tables.left_alone', ['prefix' => $prefix]) }}@endif
                         </p>
@@ -273,11 +406,12 @@
                 </fieldset>
             @endif
             @if ($disclaimerDone)
-                <p class="text-sm text-kasmin-700" data-disclaimer-done>✓ {{ __('install.wizard.disclaimer_done') }}</p>
+                {{-- N10 (21): confirmed in step 1 of the set-up script – not asked again, only noted. --}}
+                <p class="ki-hint text-sm" data-disclaimer-done>✓ {{ $disclaimerAt !== null ? __('install.wizard.disclaimer_done_at', ['date' => \Illuminate\Support\Carbon::createFromTimestamp($disclaimerAt)->format(app()->getLocale() === 'de' ? 'd.m.Y' : 'j M Y')]) : __('install.wizard.disclaimer_done') }}</p>
             @else
-                <fieldset class="rounded-lg border border-kasmin-200 p-3" data-disclaimer>
+                <fieldset class="ki-box" data-disclaimer>
                     <legend class="px-1 text-sm font-semibold">{{ __('system.disclaimer.title') }}</legend>
-                    <p class="mb-2 text-sm text-kasmin-700">{{ __('install.disclaimer_hint') }}</p>
+                    <p class="ki-hint mb-2 text-sm">{{ __('install.disclaimer_hint') }}</p>
                     <p class="mb-3 text-sm">{{ \App\Support\System\Disclaimer::text() }}</p>
                     <label class="flex items-start gap-2 text-sm font-medium">
                         <input type="checkbox" name="disclaimer" value="1" required @checked(old('disclaimer')) class="mt-1">
@@ -285,26 +419,33 @@
                     </label>
                 </fieldset>
             @endif
+            <p class="ki-hint text-sm" data-install-duration>{{ __('install.run.hint') }}</p>
             <script>
             (function () {
-                function each(sel, fn) { document.querySelectorAll(sel).forEach(fn); }
-                each('[data-accounting-choice]', function (r) { r.addEventListener('change', function () { document.querySelector('[data-accounting-parts]').hidden = document.querySelector('[data-accounting-choice][value=yes]').checked === false; }); });
-                each('[data-template-choice]', function (r) { r.addEventListener('change', function () { each('[data-defaults-hint]', function (p) { p.hidden = p.dataset.defaultsHint !== r.value; }); }); });
+                document.querySelectorAll('[data-accounting-choice]').forEach(function (r) { r.addEventListener('change', function () { document.querySelector('[data-accounting-parts]').hidden = document.querySelector('[data-accounting-choice][value=yes]').checked === false; }); });
             })();
             </script>
         @endif
 
         <div class="flex flex-wrap justify-between gap-3 pt-2">
             @if ($step > 4)
-                <button type="submit" name="action" value="back" formnovalidate class="rounded-lg border border-kasmin-200 px-4 py-3">{{ __('setup.common.back') }}</button>
+                <button type="submit" name="action" value="back" formnovalidate class="ki-btn ki-secondary" data-back>← {{ __('setup.common.back') }}</button>
             @else
                 <span></span>
             @endif
             @unless ($step === 5 && $mailGiven && old('mail') === null)
-                <button type="submit" name="action" value="next" @disabled($step === 7 && ! $passes) class="rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white hover:bg-kasmin-700 disabled:opacity-50" data-next>
-                    {{ $step === 7 ? __('install.wizard.install') : ($step === 5 ? __('install.wizard.check_next') : __('setup.common.next')) }}
-                </button>
+                <span class="flex flex-wrap gap-3">
+                    @if ($step === 5)
+                        {{-- N10 (13): "Check" is the green button until the check worked; then "Continue". --}}
+                        <button type="submit" name="action" value="check" class="ki-btn {{ $mailChecked ? 'ki-secondary' : '' }}" data-check-mail @if ($mail['mail'] === 'later') hidden @endif>{{ $mailChecked ? '✓ ' : '' }}{{ __('install.mail.check') }}</button>
+                    @endif
+                    <button type="submit" name="action" value="next" @disabled($step === 7 && ! $passes) class="ki-btn {{ $step === 5 && ! $mailChecked && $mail['mail'] !== 'later' ? 'ki-secondary' : '' }}" data-next>
+                        {{ $step === 7 ? __('install.wizard.install') : __('setup.common.next') }}
+                    </button>
+                </span>
             @endunless
         </div>
     </form>
+    @endif
+    </div>
 @endsection

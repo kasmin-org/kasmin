@@ -60,15 +60,48 @@ class Installer
         if ($this->isInstalled()) {
             throw new RuntimeException('Kasmin is already installed.');
         }
+        self::validate($locale, $defaults, $template, $accounting);
+        $this->migrate();
+
+        return $this->setUp($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail);
+    }
+
+    /**
+     * The answers that install() takes.
+     *
+     * @param  array<string, bool>  $accounting
+     *
+     * @throws RuntimeException
+     */
+    public static function validate(string $locale, string $defaults, string $template, array $accounting = []): void
+    {
         if (! in_array($defaults, self::DEFAULTS, true) || ! in_array($locale, ['de', 'en'], true) || ! in_array($template, Defaults::TEMPLATES, true)) {
             throw new RuntimeException('Invalid language, defaults or template.');
         }
+        self::accountingSwitches($accounting);
+    }
+
+    /** Every migration at once (kasmin:install, a container, the CI); the web installer runs them in stages (StagedInstallation). */
+    public function migrate(): void
+    {
+        Artisan::call('migrate', ['--force' => true]);
+    }
+
+    /**
+     * N10 (22): what install() does after the migrations – the settings, the roles and the standard content, the first person with
+     * administration rights and the mail server. One part of the web installer in stages, there in one transaction.
+     *
+     * @param  array<string, bool>  $accounting
+     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail
+     */
+    public function setUp(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null): Person
+    {
+        self::validate($locale, $defaults, $template, $accounting);
         $switches = self::accountingSwitches($accounting);
 
         // One language: the standard content comes in the language of the installation.
         $defaults = $defaults === 'none' ? 'none' : $locale;
 
-        Artisan::call('migrate', ['--force' => true]);
         $this->guard->recordCodeVersion();
 
         foreach ([
@@ -115,6 +148,21 @@ class Installer
      */
     public function complete(InstallationRequest $request): Person
     {
+        $this->prepare($request);
+        $person = $this->install($request->organisation, $request->locale, $request->defaults, $request->adminName, $request->adminEmail, $request->template, $request->accounting, $request->mail);
+        $this->conclude($request);
+
+        return $person;
+    }
+
+    /**
+     * N10 (22): what complete() checks before anything is created – also the web installer in stages, before its first stage:
+     * the requirements, the database server, the tables in the way and the prefix of the tables (written to .env).
+     *
+     * @throws InstallationRefused
+     */
+    public function prepare(InstallationRequest $request): void
+    {
         if (! $this->databaseAnswers()) {
             throw new InstallationRefused('database', (string) __('system.schema.text.unreachable'));
         }
@@ -132,6 +180,11 @@ class Installer
         if (! app(Requirements::class)->passes()) {
             throw new InstallationRefused('requirements', (string) __('install.requirements_failed'));
         }
+        try {
+            self::validate($request->locale, $request->defaults, $request->template, $request->accounting);
+        } catch (RuntimeException $e) {
+            throw new InstallationRefused('defaults', $e->getMessage());
+        }
         // 96A/83A: tables of other applications are left alone; a table that Kasmin is about to create stops the installation
         // half way – said before anything happens, with the way out.
         $prefix = $request->prefix ?? Tables::prefix();
@@ -148,7 +201,14 @@ class Installer
                 throw new InstallationRefused('database', $e->getMessage());
             }
         }
-        $person = $this->install($request->organisation, $request->locale, $request->defaults, $request->adminName, $request->adminEmail, $request->template, $request->accounting, $request->mail);
+    }
+
+    /**
+     * N10 (22): what complete() does after the installation – the public address, the disclaimer, and what is no longer needed
+     * (the one-time token, the lines of the set-up script in .env); the token of the web cron and the mark of the configuration.
+     */
+    public function conclude(InstallationRequest $request): void
+    {
         if ($request->publicUrl !== null) {
             PublicUrl::confirm($request->publicUrl);
         }
@@ -159,8 +219,6 @@ class Installer
         InstallMail::forgetEnv(); // the data of the set-up script are in the database now
         CronCommands::ensureToken(); // N2: the address of the web cron is ready on the last page
         ConfiguredMarker::ensure('installation'); // N7 (211B): the set-up script opens nothing any more, also without .env
-
-        return $person;
     }
 
     /**

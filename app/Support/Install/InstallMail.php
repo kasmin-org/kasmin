@@ -164,7 +164,7 @@ final readonly class InstallMail
             return;
         }
         $env ??= EnvFile::ofInstallation();
-        foreach ([...array_keys(self::ENV), 'KASMIN_ADMIN_EMAIL', 'KASMIN_DISCLAIMER_ACCEPTED'] as $name) { // N2: also the disclaimer of the set-up script
+        foreach ([...array_keys(self::ENV), 'KASMIN_ADMIN_EMAIL', 'KASMIN_DISCLAIMER_ACCEPTED', 'KASMIN_SETUP'] as $name) { // N2: also the disclaimer of the set-up script; N10: its mark
             $env->remove($name);
         }
     }

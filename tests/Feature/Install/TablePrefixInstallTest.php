@@ -128,6 +128,13 @@ class TablePrefixInstallTest extends TestCase
         $this->wizardStep(7)->assertOk() // N2: the prefix is in the last step
             ->assertSeeHtml('data-db-prefix-given')->assertDontSeeHtml('name="db_prefix"')
             ->assertSee($this->prefix === '' ? 'no prefix' : $this->prefix);
+        // N10 (20): a prefix the set-up script wrote is not shown again (it was chosen in its step 2).
+        $_ENV['KASMIN_SETUP'] = 'script';
+        try {
+            $this->get('/install?step=7&lang=en')->assertOk()->assertDontSeeHtml('data-db-prefix-given')->assertDontSeeHtml('name="db_prefix"');
+        } finally {
+            unset($_ENV['KASMIN_SETUP']);
+        }
         // A prefix sent anyway (a changed form) does not count.
         $this->post('/install', $this->form(['db_prefix' => 'other_']))->assertOk();
         $this->assertContains('people', Tables::own());

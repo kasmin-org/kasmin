@@ -11,7 +11,8 @@
     <link rel="manifest" href="/site.webmanifest">
     @vite(['resources/css/app.css'])
 </head>
-<body class="min-h-screen bg-kasmin-50 text-kasmin-900 antialiased">
+{{-- N10 (7): the installer sets a neutral background and frame (sections body_class, card); the other pages keep their colours. --}}
+<body class="min-h-screen @yield('body_class', 'bg-kasmin-50 text-kasmin-900') antialiased">
 @if (\App\Support\Auth\PortalPerson::previewing(request()))
     <div class="bg-summer-500 px-4 py-2 text-center text-sm font-semibold text-kasmin-900" role="status">
         {{ __('portal.preview_banner', ['name' => \App\Support\Auth\PortalPerson::for(request())?->fullName()]) }}
@@ -21,7 +22,8 @@
 @if (($upgradePending ?? false) && ! request()->routeIs('system.upgrade*'))
     <div class="bg-summer-500 px-4 py-3 text-center text-sm font-semibold text-kasmin-900" role="status" data-upgrade-banner>{{ __('system.upgrade.banner') }}</div>
 @endif
-<main class="mx-auto w-full max-w-xl px-4 py-8 sm:py-12">
+{{-- N10 (4): the installer is as wide as the set-up script kasmin-setup.php (section width: a card of 42rem). --}}
+<main class="mx-auto w-full @yield('width', 'max-w-xl') px-4 py-8 sm:py-12">
     {{-- Help link of the portal pages (like the admin pages): the page of the portal handbook of the installed version. --}}
     @php($helpUrl = \App\Support\System\Docs::forPortalRoute(request()->route()?->getName()))
     @unless (request()->boolean('embed'))
@@ -48,7 +50,7 @@
             @endif
         </div>
     @endunless
-    <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-kasmin-100 sm:p-8">
+    <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 @yield('card', 'ring-kasmin-100') sm:p-8">
         @error('preview')<div class="mb-4 rounded-lg bg-summer-500/20 p-3 text-sm" role="alert">{{ $message }}</div>@enderror
         @yield('content')
     </div>

@@ -73,6 +73,15 @@ final class TablePrefix
         app('db')->purge($connection);
     }
 
+    /**
+     * N10 (20): where a prefix that cannot be chosen here is set – "env_file" (DB_PREFIX in the file .env) or "environment" (a
+     * variable of the server, e.g. of a container).
+     */
+    public static function source(?EnvFile $env = null): string
+    {
+        return ($env ?? EnvFile::ofInstallation())->has('DB_PREFIX') ? 'env_file' : 'environment';
+    }
+
     /** Whether the database of the installation takes a prefix at all (SQLite does not: its file belongs to Kasmin alone). */
     public static function usesPrefix(): bool
     {

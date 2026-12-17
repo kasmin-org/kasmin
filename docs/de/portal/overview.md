@@ -82,7 +82,7 @@ Oben auf jeder Seite steht der Name Ihrer Organisation. Technische Details →
 Jede Seite funktioniert am Handy und am Computer. Das Portal braucht keinen besonderen Browser; JavaScript hilft nur bei
 einigen Formularen (siehe [Öffentliche Formulare](public-forms.md#formulare-die-javascript-brauchen)). Ihre
 Organisation kann eigene Texte, Fragen und Preise zeigen – dieses Handbuch verwendet Beispiele wie *Alex Beispiel*, *Kim*
-und *Sommerlager*.
+und *Ferienlager*.
 
 ## Fragen
 

@@ -16,7 +16,7 @@ funktionieren gleich.
    - den **Preis**, die **Raten**, wenn in Teilen gezahlt wird (z. B. *Anzahlung: 100,00*, *Restzahlung: 200,00*), und
      einen Mitgliedsbeitrag, wenn die Veranstaltung einen braucht; Ermäßigungen wie ein Geschwisterrabatt stehen auf der
      Rechnung;
-   - die **Stornobedingungen**, z. B. *Lagerbeitrag: erstattbar bis 1. Juni 2027.* und *Stornogebühr: 30,00.*
+   - die **Stornobedingungen**, z. B. *Teilnahmebeitrag: erstattbar bis 1. Juni 2027.* und *Stornogebühr: 30,00.*
 5. Beantworten Sie die **Fragen** der Veranstaltung. Fragen mit `*` sind Pflicht, zum Beispiel die Zustimmung zu den
    Stornobedingungen. Fragen, die *einmal pro Familie* gestellt werden, erscheinen nur bei Ihrem ersten Kind in dieser
    Veranstaltung.
@@ -57,7 +57,7 @@ Versicherung, die einen Teil der Kosten ersetzt.
 ## Warteliste und angebotene Plätze
 
 Storniert jemand, bekommt die nächste Person auf der Warteliste den Platz **angeboten**. Sie bekommen eine Mail, die
-Übersicht zeigt die Aufgabe *Platz für Kim (Sommerlager) bis 12. Mai 2027 annehmen oder absagen*, und bei der Anmeldung
+Übersicht zeigt die Aufgabe *Platz für Kim (Ferienlager) bis 12. Mai 2027 annehmen oder absagen*, und bei der Anmeldung
 steht *Ein Platz ist frei geworden!*:
 
 - **Platz annehmen** – der Platz ist gebucht (*Danke, der Platz ist gebucht.*).
@@ -75,7 +75,7 @@ angeboten.
 **Antworten** unter einer Anmeldung öffnet die Fragen noch einmal. Ändern Sie sie und tippen Sie auf **Antworten
 speichern**. Das geht bis zu dem Datum, das Ihre Organisation festgelegt hat (meist der Beginn der Veranstaltung); danach
 sagt die Seite *Die Antworten können nicht mehr geändert werden.* Die Übersicht erinnert Sie mit *Fragen für Kim
-(Sommerlager) beantworten*, solange eine Pflichtantwort fehlt.
+(Ferienlager) beantworten*, solange eine Pflichtantwort fehlt.
 
 ## Stornieren
 

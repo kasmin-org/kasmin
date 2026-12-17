@@ -15,7 +15,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * G19 (GUI review 12/2026): one term per thing, as the glossary B1–B8 in docs/development/guidelines.md says – in the menu, the
+ * G19 (GUI review 12/2026): one term per thing, as the glossary B1–B9 in docs/development/guidelines.md says – in the menu, the
  * page titles, the dashboard and its links. A row of the dashboard is named like the menu entry it opens.
  */
 class GlossaryTermsTest extends TestCase

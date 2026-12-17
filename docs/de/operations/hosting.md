@@ -5,7 +5,7 @@
 > | | Mindestens | Empfohlen |
 > |---|---|---|
 > | **PHP** | 8.3 – auch 8.4, 8.5 und 8.6 (8.6 wird getestet, ist aber noch als experimentell markiert) | die neueste davon, die der Hoster anbietet |
-> | **Speicher** (`memory_limit`) | **128 MB** – für jede Funktion (seit 0.49 auch die Lagermappe) | **256 MB** als Reserve, verlangt von der mitgelieferten `public/.user.ini` ([Einzelheiten](#256-mb-als-reserve-publicuserini)) |
+> | **Speicher** (`memory_limit`) | **128 MB** – für jede Funktion (seit 0.49 auch die Mappe der Veranstaltung) | **256 MB** als Reserve, verlangt von der mitgelieferten `public/.user.ini` ([Einzelheiten](#256-mb-als-reserve-publicuserini)) |
 > | **Zeit je Anfrage** (`max_execution_time`) | **30 Sekunden** | 60 Sekunden oder mehr |
 > | **Datenbank** | **MariaDB 10.11** oder **MySQL 8.4** oder neuer (seit 0.46.2), mit der Speicher-Engine **InnoDB** (automatisch getestet: MariaDB 11 und MySQL 8.4, jede Woche auch MariaDB 10.11) | die neueste Version, die das Hosting anbietet |
 > | **Cronjob** | **Pflicht**: alle 5 Minuten, als Befehl oder als Webadresse | jede Minute |
@@ -32,9 +32,9 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 | Paket 20: dasselbe mit Schweizer Zahlteil oder österreichischem Zahlschein auf den Rechnungen (zweimal erstellt) – 10 je PDF (40 dauerten 50 s) | etwa 13 s | +22 MB |
 | Paket 20: ein Rechnungs-PDF oder eine Aktualisierung der Live-Vorschau im Editor | 0,7–1 s | +10 MB |
 | Paket 20: Briefe-PDF mit 40 Briefen und ihren Rechnungen, 1 MB großes Logo im Briefkopf (das Logo geht einmal an DomPDF, nicht 80-mal) | etwa 7 s | +38 MB |
-| Lagermappe: die Seite eines Kindes | 0,6 s | 32 MB |
-| Lagermappe im Hintergrund: ein Block zu 30 Kindern mit Sicherheitsblatt (300 Kinder: 10 Blöcke, dann zusammengefügt) | 3 s je Block | 49 MB |
-| Lagermappe im Hintergrund: eine Anfrage mit dem Zeitbudget (sechs Blöcke zu 30) | 17 s | 49 MB |
+| Mappe der Veranstaltung: die Seite eines Kindes | 0,6 s | 32 MB |
+| Mappe der Veranstaltung im Hintergrund: ein Block zu 30 Kindern mit Sicherheitsblatt (300 Kinder: 10 Blöcke, dann zusammengefügt) | 3 s je Block | 49 MB |
+| Mappe der Veranstaltung im Hintergrund: eine Anfrage mit dem Zeitbudget (sechs Blöcke zu 30) | 17 s | 49 MB |
 | Etiketten: 200 Personen | 1 s | 43 MB |
 | Anwesenheitsliste von 400 Teilnehmenden als PDF | 4 s | 51 MB |
 | Teilnehmendenliste von 400 Teilnehmenden als PDF | 7 s | 79 MB |
@@ -52,8 +52,8 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 
 **Warum trotzdem 256 MB empfohlen sind:** Platz für das, was mit Ihrem Verein wächst – große Exporte und Berichte der
 Buchhaltung verlangen für ihre Anfrage 256 MB von PHP, wo der Hoster es erlaubt – und für die nächsten Versionen. **Keine
-Funktion braucht sie** (seit 0.49; 0.48 brauchte sie für die Lagermappe, die jetzt in Blöcken zu 30 Kindern entsteht – siehe
-[Listen → Lagermappe](../admin/lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049)). Unter 128 MB warnt der Systemstatus; ab
+Funktion braucht sie** (seit 0.49; 0.48 brauchte sie für die Mappe der Veranstaltung, die jetzt in Blöcken zu 30 Kindern entsteht – siehe
+[Listen → Mappe der Veranstaltung](../admin/lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049)). Unter 128 MB warnt der Systemstatus; ab
 128 MB ist alles in Ordnung, und er empfiehlt 256 MB, bis sie erreicht sind.
 
 ### Wie viele Teilnehmende in 128 MB passen
@@ -85,7 +85,7 @@ Apache), wenn der Hoster **den Wert festlegt** (`php_admin_value`, eine Grenze d
 das Paket selbst weniger hat –, **fehlt nichts**: Jede Funktion arbeitet mit 128 MB, der Systemstatus vermerkt nur *der Server
 lässt Kasmin für große PDFs nicht mehr belegen; das ist in Ordnung*.
 
-**Warum die Datei bleibt (entschieden in 0.49):** Seit die Lagermappe in Blöcken entsteht, braucht keine Funktion sie mehr. Sie
+**Warum die Datei bleibt (entschieden in 0.49):** Seit die Mappe der Veranstaltung in Blöcken entsteht, braucht keine Funktion sie mehr. Sie
 bleibt, weil sie harmlos und weiter nützlich ist: Sie ist nur eine Obergrenze (PHP nimmt Speicher, wie es ihn braucht, nicht die
 256 MB auf einmal), sie gibt den großen Exporten und Berichten Platz, die mehr verlangen, wo sie dürfen, und ein Update würde sie
 ohnehin nicht entfernen (ein Update ersetzt die Dateien des Pakets; eine Datei, die nicht mehr darin ist, bliebe auf dem Server
@@ -93,8 +93,8 @@ liegen). Jedes **Update ersetzt** die Datei: Eine eigene Änderung geht verloren
 Server PHP mehr als 256 MB, senkt die Datei das auf 256 MB – das ist für Kasmin reichlich; wer mehr behalten will, stellt es im
 Kundenmenü des Hosters ein und entfernt die Zeile.
 
-**Bis 0.48** entstand die Lagermappe in einem Stück und brauchte diese 256 MB (ab etwa 200 Kindern auch mehr als 30 Sekunden);
-ohne sie war ihr Knopf ausgegraut, und REST antwortete `503`. Seit 0.49 entsteht eine Lagermappe von mehr als 30 Kindern im
+**Bis 0.48** entstand die Mappe der Veranstaltung in einem Stück und brauchte diese 256 MB (ab etwa 200 Kindern auch mehr als 30 Sekunden);
+ohne sie war ihr Knopf ausgegraut, und REST antwortete `503`. Seit 0.49 entsteht eine Mappe der Veranstaltung mit mehr als 30 Kindern im
 Hintergrund in Blöcken zu 30, jeder Block etwa 3 Sekunden und 50 MB von 128 auf dem Testserver: 300 Kinder sind 10 Blöcke,
 alle innerhalb von 128 MB und 30 Sekunden je Anfrage.
 
@@ -113,7 +113,7 @@ stattdessen das **Budget des Aufrufs** (seit 0.48, beim Hoster gemessen; [unten]
 | Bankimport | hört nach einer Zeile auf, wenn die Zeit um ist | derselben Datei, noch einmal hochgeladen (siehe [Bankabgleich](../admin/bank-reconciliation.md)) |
 | Journal als PDF | ein Teil hat höchstens etwa 12.000 gedruckte Zeilen (etwa 3.000 Buchungen) | dem nächsten Teil, auf der Berichtsseite gewählt (*Teil*) oder mit `?part=` |
 | Briefe-PDF und Etiketten von Briefen (seit 0.46) | 40 Briefe (Etiketten: ganze Bögen mit höchstens 200); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Zu drucken* (sie fragt selbst alle 5 Sekunden nach), `POST /letters/jobs/{nummer}/continue`, dem Cronjob |
-| Lagermappe von mehr als 30 Kindern (seit 0.49) | 30 Kinder (Seiten); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Listen* (sie fragt selbst alle 5 Sekunden nach), `POST /camp-folder/jobs/{nummer}/continue`, dem Cronjob |
+| Mappe der Veranstaltung mit mehr als 30 Kindern (seit 0.49) | 30 Kinder (Seiten); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Listen* (sie fragt selbst alle 5 Sekunden nach), `POST /camp-folder/jobs/{nummer}/continue`, dem Cronjob |
 
 **Beispiel – Import von 2.000 Personen:** etwa 47 ms je Zeile → 5 Anfragen zu 20 s. Mit offener Importseite: nach etwa zwei
 Minuten fertig. Seite geschlossen: Der Cronjob importiert, solange das Budget eines Aufrufs reicht (25 s, bis es gemessen ist) –
@@ -139,10 +139,10 @@ Testserver zwei; auf einem langsameren Server (etwa
 Glocke oben in der Verwaltung meldet der Person, die das PDF gestartet hat, wenn es fertig ist. Jeder Block bleibt weit unter den
 Grenzen (8 s, 62 MB von 128). Bis 0.45 druckten Sie sie selbst in Teilen zu 40.
 
-**Beispiel – Lagermappe:** 300 Kinder mit Sicherheitsblatt = **10 Blöcke zu 30**, je etwa 3 Sekunden auf dem Testserver. Der
-Klick auf *Lagermappe erstellen* macht sechs davon in seinen 20 Sekunden, die offene Seite *Listen* die anderen vier mit ihrer
+**Beispiel – Mappe der Veranstaltung:** 300 Kinder mit Sicherheitsblatt = **10 Blöcke zu 30**, je etwa 3 Sekunden auf dem Testserver. Der
+Klick auf *Mappe der Veranstaltung erstellen* macht sechs davon in seinen 20 Sekunden, die offene Seite *Listen* die anderen vier mit ihrer
 nächsten Nachfrage – fertig nach etwa 30 Sekunden; bei geschlossener Seite macht der nächste Lauf des Cronjobs sie fertig. Jeder
-Block bleibt weit unter den Grenzen (3 s, 49 MB von 128); siehe [Listen → Lagermappe](../admin/lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049).
+Block bleibt weit unter den Grenzen (3 s, 49 MB von 128); siehe [Listen → Mappe der Veranstaltung](../admin/lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049).
 
 ## JavaScript
 
@@ -173,7 +173,7 @@ Alles andere – Anmelden mit Code, die Übersicht, Rechnungen, die anderen Form
 | **MariaDB 10.11** oder **MySQL 8.4** oder neuer ([warum](#datenbank-versionen-seit-0462)) | die Daten. Die Installer lehnen einen älteren Server ab; eine bestehende Installation bekommt einen roten Fehler und eine Benachrichtigung im Systemstatus |
 | eine Datenbank – **am besten eine eigene**; eine mit anderen Anwendungen geteilte Datenbank geht auch (seit 0.66) | der Präfix der Tabellen (`kasmin_`, von den Installern vorgeschlagen) hält die Tabellen von Kasmin auseinander; Sichern und Wiederherstellen betreffen nur sie – [Datenbank](../admin/database.md) |
 | MariaDB oder MySQL mit der Speicher-Engine **InnoDB** | die Daten. InnoDB ist der Standard beider; Kasmin braucht seine Transaktionen, Zeilensperren und Fremdschlüssel. Die Installer lehnen einen Server ohne InnoDB ab, und der Systemstatus meldet Tabellen, die nicht InnoDB sind (siehe [System → InnoDB](../admin/system.md#innodb-die-speicher-engine-der-tabellen)) |
-| **128 MB** Speicher für PHP (`memory_limit`), **256 MB empfohlen** | genug für alle Seiten und jeden schweren Vorgang (siehe [oben](#warum-128-mb-und-30-sekunden-reichen)). Seit 0.49 ohne Ausnahme – die Lagermappe entsteht in Blöcken. Die mitgelieferte `public/.user.ini` verlangt 256 MB als Reserve ([Einzelheiten](#256-mb-als-reserve-publicuserini)). |
+| **128 MB** Speicher für PHP (`memory_limit`), **256 MB empfohlen** | genug für alle Seiten und jeden schweren Vorgang (siehe [oben](#warum-128-mb-und-30-sekunden-reichen)). Seit 0.49 ohne Ausnahme – die Mappe der Veranstaltung entsteht in Blöcken. Die mitgelieferte `public/.user.ini` verlangt 256 MB als Reserve ([Einzelheiten](#256-mb-als-reserve-publicuserini)). |
 | **30 Sekunden** je Anfrage (`max_execution_time`) | lange Aufgaben arbeiten in Blöcken zu 20 Sekunden; der Cronjob misst, wie lange ein Aufruf laufen darf ([oben](cron.md#wie-kasmin-das-budget-misst)) |
 | ein Cronjob, jede Minute oder alle 5 Minuten (**Pflicht**) | Mail-Warteschlange, Erinnerungen, Automatisierungen, Datensicherungen, automatische Updates, lange Aufgaben in Blöcken ([oben](cron.md)) |
 | JavaScript im Browser der Administrator:innen | die Verwaltung ([oben](#javascript)) |
@@ -191,7 +191,7 @@ Erforderliche PHP-Erweiterungen:
 | `gd` | QR-Code auf Rechnungen, Bilder |
 | `bcmath` | genaue Geldbeträge |
 | `fileinfo` | prüft, was eine hochgeladene Datei wirklich ist |
-| `xml`, `dom` | PDFs (Rechnungen, Listen, Lagermappe), Dateien von Banken |
+| `xml`, `dom` | PDFs (Rechnungen, Listen, Mappe der Veranstaltung), Dateien von Banken |
 | `xmlreader` | Import aus Excel-Dateien |
 | `iconv` | Mails und Dateien in anderen Zeichensätzen |
 | `zlib` | komprimierte Datensicherungen |

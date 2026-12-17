@@ -104,7 +104,7 @@ Visionssuchende: Preis 450,00, Anzahlung 100,00 (ohne Ermäßigungen), Restbetra
                            ──────                            ──────
                            330,00                            350,00
 
-Lager, Kinder: Preis 420,00, Anzahlung 100,00, Restbetrag = 320,00, Geschwisterermäßigung gestaffelt 25,00, Mitgliederrabatt 10 %
+Ferienlager, Kinder: Preis 420,00, Anzahlung 100,00, Restbetrag = 320,00, Geschwisterermäßigung gestaffelt 25,00, Mitgliederrabatt 10 %
   Restbetrag – Ann Ash .................. 320,00     (erstes Kind, kein Mitglied)
   Restbetrag – Ben Ash .................. 320,00     (zweites Kind, Mitglied)
   Geschwisterermäßigung (2. Kind) ........ −25,00
@@ -171,7 +171,7 @@ steht (oder ob stattdessen eine Schweizer QR-Rechnung gedruckt wird).
 
 ### Einzelrechnungen
 
-Für alles, was keine Rate einer Veranstaltung ist – ein Lager-T-Shirt, ein verlorener Schlüssel, Zelte, die eine andere Gruppe
+Für alles, was keine Rate einer Veranstaltung ist – ein Ferienlager-T-Shirt, ein verlorener Schlüssel, Zelte, die eine andere Gruppe
 ausborgt –, schreibt *Finanzen → Rechnungen → Einzelrechnung* einen **Entwurf** für eine Person – oder, mit *Rechnung an: eine
 Organisation*, für eine Firma, einen Veranstalter oder eine Gemeinde aus dem [Adressbuch](organisations.md) (seit 0.37) –: die
 Empfängerin bzw. den Empfänger und beliebig viele Positionen mit Beschreibung und Betrag. Prüfen Sie ihn und verwenden Sie dann
@@ -189,7 +189,7 @@ Ein leer gelassenes Feld bedeutet den Vorschlag.
 
 Die vorgeschlagene Kostenstelle **folgt dem Ertragskonto**, solange Sie keine andere gewählt haben: Wählen Sie ein Ertragskonto mit
 eigener Standard-Kostenstelle, wird diese vorgeschlagen; eine selbst gewählte Kostenstelle bleibt, wenn Sie das Konto ändern. Der
-Entwurf zeigt unter jeder Position, worauf sie gebucht wird (*Gebucht auf Verkauf · Sommerlager*); das PDF für die zahlende Person nicht.
+Entwurf zeigt unter jeder Position, worauf sie gebucht wird (*Gebucht auf Verkauf · Ferienlager*); das PDF für die zahlende Person nicht.
 
 ```text
 Position einer Einzelrechnung
@@ -200,12 +200,12 @@ Position einer Einzelrechnung
                                    └── es hat keine ────► die Standard-Kostenstelle
 ```
 
-Beispiel (erfundene Zahlen): Alex Ash kauft ein Lager-T-Shirt und bezahlt einen verlorenen Schlüssel. *Verkauf* ist ein eigenes
-Ertragskonto mit der Standard-Kostenstelle *Sommerlager*.
+Beispiel (erfundene Zahlen): Alex Ash kauft ein Ferienlager-T-Shirt und bezahlt einen verlorenen Schlüssel. *Verkauf* ist ein eigenes
+Ertragskonto mit der Standard-Kostenstelle *Ferienlager*.
 
 | Position | Betrag | Ertragskonto | Kostenstelle |
 |---|---|---|---|
-| Lager-T-Shirt | 15,00 | Verkauf | Sommerlager (die des Kontos) |
+| Ferienlager-T-Shirt | 15,00 | Verkauf | Ferienlager (die des Kontos) |
 | Ersatz für einen verlorenen Schlüssel | 20,00 | Sonstige Einnahmen (vorgeschlagen) | Allgemein (die Standard-Kostenstelle) |
 
 Ausgestellt wird die Rechnung so gebucht:
@@ -213,17 +213,17 @@ Ausgestellt wird die Rechnung so gebucht:
 | Konto | Soll | Haben | Kostenstelle |
 |---|---|---|---|
 | Forderungen (Alex Ash) | 35,00 | | |
-| Verkauf | | 15,00 | Sommerlager |
+| Verkauf | | 15,00 | Ferienlager |
 | Sonstige Einnahmen | | 20,00 | Allgemein |
 
-Mit dem Grund *Doppelt bestellt* storniert, bucht die Gutschrift dieselben Zeilen umgekehrt – *Verkauf* und *Sommerlager* stehen
+Mit dem Grund *Doppelt bestellt* storniert, bucht die Gutschrift dieselben Zeilen umgekehrt – *Verkauf* und *Ferienlager* stehen
 wieder, wo sie waren. Das gilt auch, wenn die Rechnung vor dem Start der Buchhaltung ausgestellt wurde: Die Gutschrift nimmt die
 Konten dann aus den Positionen der Rechnung.
 
 Gut zu wissen:
 
 - **Warum:** Bis 0.32 wurde jede Einzelrechnung auf *Sonstige Einnahmen* mit der Standard-Kostenstelle gebucht; die Erfolgsrechnung
-  und der Bericht *Kostenstellen* konnten nicht zeigen, dass die T-Shirts zum Sommerlager gehören. Jetzt landet der Ertrag dort, wo er
+  und der Bericht *Kostenstellen* konnten nicht zeigen, dass die T-Shirts zum Ferienlager gehören. Jetzt landet der Ertrag dort, wo er
   hingehört, ohne händische Umbuchung.
 - Positionen von Einzelrechnungen von vor 0.33 haben kein eigenes Konto und werden wie bisher gebucht: auf *Sonstige Einnahmen*, mit
   dessen Standard-Kostenstelle oder der Standard-Kostenstelle.
@@ -326,7 +326,7 @@ Beispiel (erfundene Zahlen) – ein Kontoauszug mit drei Eingängen:
 |---|---|---|---|---|
 | 05.03. | 300,00, Verwendungszweck *R12* (Rechnung von Alex Ash) | automatisch zugeordnet: *Bank* an *Forderungen* | 300,00 | 0,00 |
 | 06.03. | 120,00 von der Pfarre, „Danke“ | nicht zugeordnet: *Bank* an *Ungeklärte Zahlungen* | 420,00 | 120,00 |
-| 07.03. | 80,00 von Bo Birch, „Lager Robin“ | Vorschlag: *Bank* an *Ungeklärte Zahlungen* | 500,00 | 200,00 |
+| 07.03. | 80,00 von Bo Birch, „Ferienlager Robin“ | Vorschlag: *Bank* an *Ungeklärte Zahlungen* | 500,00 | 200,00 |
 | 15.03. | der Vorschlag wird bestätigt | *Ungeklärte Zahlungen* an *Forderungen* (Bo Birch) | 500,00 | 120,00 |
 | 15.03. | die 120,00 werden auf *Spenden* gebucht (Tag 06.03.) | *Ungeklärte Zahlungen* an *Spenden* | 500,00 | 0,00 |
 
@@ -377,17 +377,17 @@ Klammern, darunter ihre Ermäßigung als eigene Position mit umgekehrtem Vorzeic
 und ihre Summe ist die Summe der Rechnung, negativ.
 
 Beispiel (erfundene Zahlen): Preis 450,00, Anzahlung 100,00, die Restzahlung ist also 350,00 für jedes von zwei Kindern, mit einer
-Geschwisterermäßigung von 25,00 für das zweite. Die Restzahlungsrechnung wird mit dem Grund *Lager abgesagt* storniert:
+Geschwisterermäßigung von 25,00 für das zweite. Die Restzahlungsrechnung wird mit dem Grund *Ferienlager abgesagt* storniert:
 
 ```text
 Rechnung R516                                   Gutschrift R517 · storniert die Rechnung R516
-Restbetrag – Ann Muster            350,00       Restbetrag – Ann Muster (Lager abgesagt)     -350,00
-Restbetrag – Ben Muster            350,00       Restbetrag – Ben Muster (Lager abgesagt)     -350,00
+Restbetrag – Ann Muster            350,00       Restbetrag – Ann Muster (Ferienlager abgesagt)     -350,00
+Restbetrag – Ben Muster            350,00       Restbetrag – Ben Muster (Ferienlager abgesagt)     -350,00
   Geschwisterermäßigung (2. Kind)  −25,00         Geschwisterermäßigung (2. Kind)             +25,00
 Gesamt                             675,00       Gesamt                                       -675,00
 ```
 
-Bis 0.32 stand auf der Gutschrift *Restbetrag – Ben Muster (Lager abgesagt) -325,00* in einer Zeile: dieselbe Summe, aber niemand
+Bis 0.32 stand auf der Gutschrift *Restbetrag – Ben Muster (Ferienlager abgesagt) -325,00* in einer Zeile: dieselbe Summe, aber niemand
 sah, woher die 325,00 kamen.
 
 ```text
@@ -415,11 +415,11 @@ Gut zu wissen:
   mitgenommen), bucht die Gutschrift auf die neue – beide Kostenstellen enden bei null:
 
   ```text
-   01.07.  Rechnung 300,00, Lager der Reihe „Lager“ auf „Lager A“    Einnahmen aus Veranstaltungen  Lager A −300,00
-   05.07.  Reihe → „Lager B“    Umbuchung                           Lager A +300,00 / Lager B −300,00
-   09.07.  Reihe → „Lager C“    Umbuchung                           Lager B +300,00 / Lager C −300,00
-   12.07.  Stornieren („doppelt angemeldet“) → Gutschrift            Einnahmen aus Veranstaltungen  Lager C +300,00
-           Lager A 0,00, Lager B 0,00, Lager C 0,00   (vor 0.66: Gutschrift auf Lager A: A +300,00, C −300,00)
+   01.07.  Rechnung 300,00, Ferienlager der Reihe „Ferienlager“ auf „Ferienlager A“    Einnahmen aus Veranstaltungen  Ferienlager A −300,00
+   05.07.  Reihe → „Ferienlager B“    Umbuchung                           Ferienlager A +300,00 / Ferienlager B −300,00
+   09.07.  Reihe → „Ferienlager C“    Umbuchung                           Ferienlager B +300,00 / Ferienlager C −300,00
+   12.07.  Stornieren („doppelt angemeldet“) → Gutschrift            Einnahmen aus Veranstaltungen  Ferienlager C +300,00
+           Ferienlager A 0,00, Ferienlager B 0,00, Ferienlager C 0,00   (vor 0.66: Gutschrift auf Ferienlager A: A +300,00, C −300,00)
   ```
 
   Eine Rechnung für eine spätere Veranstaltung (Anzahlung auf *Erhaltene Anzahlungen*) wird genauso verfolgt, auch nachdem
@@ -473,7 +473,7 @@ Mitgliedsarten*; seit Paket 16 Pflicht, vorausgewählt ist *Mitgliedsbeiträge*)
 *Einnahmen aus Veranstaltungen*; andere Rechnungen ohne Veranstaltung auf *Sonstige Einnahmen*.
 
 **Kostenstelle einer Zeile** (das Feld erscheint, solange *Kostenstellen verwenden* eingeschaltet ist): die einer Position einer
-Einzelrechnung, die der Rate, bei Mitgliedsbeiträgen die der Mitgliedsart (z. B. das Lager, wenn der Beitrag ein fixer Teil seiner
+Einzelrechnung, die der Rate, bei Mitgliedsbeiträgen die der Mitgliedsart (z. B. das Ferienlager, wenn der Beitrag ein fixer Teil seiner
 Kosten ist), die der Reihe der Veranstaltung (eine Veranstaltung hat keine eigene); ohne all das die Standard-Kostenstelle des
 Kontos, sonst die Standard-Kostenstelle.
 
@@ -499,14 +499,14 @@ Gut zu wissen:
   [Buchhaltung → Belege warten auf ihre Periode](accounting.md#belege-warten-auf-ihre-periode).
 
 Beispiel (erfundene Zahlen): zwei Geschwister, Preis je 450,00, Anzahlung 100,00 schon verrechnet, Geschwisterermäßigung
-20,00 für das zweite Kind; die Reihe der Veranstaltung bucht auf die Kostenstelle *Lager*. Die Restzahlung ist 350,00 + 330,00 = 680,00:
+20,00 für das zweite Kind; die Reihe der Veranstaltung bucht auf die Kostenstelle *Ferienlager*. Die Restzahlung ist 350,00 + 330,00 = 680,00:
 
 | Konto | Soll | Haben | Kostenstelle |
 |---|---|---|---|
 | Forderungen (zahlende Person) | 680,00 | | |
-| Einnahmen aus Veranstaltungen | | 350,00 | Lager |
-| Einnahmen aus Veranstaltungen | | 350,00 | Lager |
-| Gewährte Ermäßigungen | 20,00 | | Lager |
+| Einnahmen aus Veranstaltungen | | 350,00 | Ferienlager |
+| Einnahmen aus Veranstaltungen | | 350,00 | Ferienlager |
+| Gewährte Ermäßigungen | 20,00 | | Ferienlager |
 
 Die zahlende Person überweist 700,00; 20,00 sind zu viel und werden ein Guthaben:
 
@@ -517,7 +517,7 @@ Die zahlende Person überweist 700,00; 20,00 sind zu viel und werden ein Guthabe
 | Guthaben | | 20,00 |
 
 Die 20,00 werden zurücküberwiesen: *Guthaben* 20,00 an *Bank* 20,00. Danach schuldet die zahlende Person nichts mehr
-(Forderungen 0,00), das Guthaben ist 0,00, auf der Bank sind 680,00 mehr, und *Lager* zeigt Erträge von 700,00 abzüglich
+(Forderungen 0,00), das Guthaben ist 0,00, auf der Bank sind 680,00 mehr, und *Ferienlager* zeigt Erträge von 700,00 abzüglich
 20,00 Ermäßigungen.
 
 ## 8. Kommandozeile

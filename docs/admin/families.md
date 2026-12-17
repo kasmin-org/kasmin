@@ -96,17 +96,17 @@ the invoices go to the person who registered.
 
 ### Example: one legal guardian, three children
 
-Camp fee 300.00, sibling discount *staggered* 25.00 per position (the oldest pays the full price). Alex is the legal
+Participation fee 300.00, sibling discount *staggered* 25.00 per position (the oldest pays the full price). Alex is the legal
 guardian of Kim (born 2015), Sam (2016) and Lou (2017); Robin is the legal guardian of Max (2016).
 
 ```
-  Invoice to Alex                      Invoice to Robin
-  Camp fee Kim               300.00    Camp fee Max         300.00
-  Camp fee Sam               300.00    Total                300.00
-  Sibling discount (2nd)     −25.00
-  Camp fee Lou               300.00    Max is Robin's only child: no discount,
-  Sibling discount (3rd)     −50.00    even if Max and Sam are half brothers
-  Total                      825.00    (different legal guardians, different families).
+  Invoice to Alex                        Invoice to Robin
+  Participation fee Kim        300.00    Participation fee Max     300.00
+  Participation fee Sam        300.00    Total                     300.00
+  Sibling discount (2nd)       −25.00
+  Participation fee Lou        300.00    Max is Robin's only child: no discount,
+  Sibling discount (3rd)       −50.00    even if Max and Sam are half brothers
+  Total                        825.00    (different legal guardians, different families).
 ```
 
 ## Changing the legal guardian
@@ -193,7 +193,7 @@ for safety data – like the emergency list); with REST `GET/PUT /people/{id}/em
 `get_emergency_contacts` / `save_emergency_contacts` (fields `name`, `relation`, `phone`, `email`, `note`; scopes
 `people:read` / `people:write` and `health:read` / `health:write` with the switch *Health and safety data* of the token; a
 token for AI assistants only while AI processing of all data is allowed). Name and phone are required, the e-mail address is
-optional. The lists *Emergency contacts*, the camp folder and the safety sheets show the same order.
+optional. The lists *Emergency contacts*, the event folder and the safety sheets show the same order.
 
 **The note of a contact is for the administration only** (P44, package 09): it is written on the person page or through REST/MCP
 (`note`) and never shown in the portal – neither on the page *Emergency contacts* nor in the safety sheet. When the legal

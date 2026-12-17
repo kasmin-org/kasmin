@@ -1,6 +1,6 @@
 # Supplier invoices
 
-A camp house, a bus company, the shop for tents and ropes: they send the organisation an invoice, and it has to be paid
+The accommodation, a bus company, the shop for tents and ropes: they send the organisation an invoice, and it has to be paid
 by a certain day. Kasmin keeps these **supplier invoices** with the PDF or photo of the invoice, books them in the
 [accounting](accounting.md) as soon as they arrive, shows what is still to pay and when, and pays them – one at a time,
 in parts, or many at once with a **SEPA file** for online banking.
@@ -49,8 +49,8 @@ from the people: see [Address book](organisations.md#1-an-entry-of-the-address-b
 | Amount | the total of the invoice |
 | Account | the expense account (default *Other expenses*) – or an **asset account** for something used for several years (a tent, a projector): the form then asks for the useful life and registers a [fixed asset](fixed-assets.md) with the invoice |
 | Cost centre | what it was for (shown while cost centres are used); empty: the standard cost centre of the account, else the standard cost centre |
-| Event | optional: the event the invoice is for (e.g. the camp house of *Summer camp 2029*). Every line of the booking, of its payments and of its cancellation names it; the expense books on the **cost centre of the series** of the event (it wins over the field *Cost centre*), the statistics of the event count it, and for an event in a **later period** the expense is deferred until that period starts – see [Accounting → Deposits for later events](accounting.md#deposits-for-later-events) |
-| What for | a short text, e.g. *Accommodation summer camp*; it goes into the booking |
+| Event | optional: the event the invoice is for (e.g. the accommodation of *Holiday camp 2029*). Every line of the booking, of its payments and of its cancellation names it; the expense books on the **cost centre of the series** of the event (it wins over the field *Cost centre*), the statistics of the event count it, and for an event in a **later period** the expense is deferred until that period starts – see [Accounting → Deposits for later events](accounting.md#deposits-for-later-events) |
+| What for | a short text, e.g. *Accommodation holiday camp*; it goes into the booking |
 | Invoice (PDF or photo) | the receipt, up to 10 MB; *Receipt* in the list opens it |
 
 Saving books the invoice **at once, on the invoice date**:
@@ -160,22 +160,22 @@ entered again with the right amount – the number can be used again.
 
 ## 6. Example, step by step
 
-Invented numbers: the camp house *Hillside Lodge* sends invoice **2027-118** of 3 March 2027 over **2,400.00** for the
-accommodation of the summer camp, due on 2 April. The organisation pays a deposit of 1,000.00 with a SEPA file on
+Invented numbers: the accommodation *Hillside Lodge* sends invoice **2027-118** of 3 March 2027 over **2,400.00** for the
+nights of the holiday camp, due on 2 April. The organisation pays a deposit of 1,000.00 with a SEPA file on
 10 March and the rest of 1,400.00 on 28 March. The bus company *Rapid Coaches* sends invoice **B-77** of 15 June over
 **980.00**, 2 % cash discount if paid within 14 days: the organisation pays 960.40 on 20 June and cancels the 19.60.
 
 | Step | Debit | Credit | Amount |
 |---|---|---|---|
-| Invoice 2027-118 entered (3 March) | Accommodation (Summer camp) | Payables to suppliers (Hillside Lodge) | 2,400.00 |
+| Invoice 2027-118 entered (3 March) | Accommodation (Holiday camp) | Payables to suppliers (Hillside Lodge) | 2,400.00 |
 | Deposit with a SEPA file (10 March) | Payables to suppliers (Hillside Lodge) | Bank | 1,000.00 |
 | Rest (28 March) | Payables to suppliers (Hillside Lodge) | Bank | 1,400.00 |
-| Invoice B-77 entered (15 June) | Travel (Summer camp) | Payables to suppliers (Rapid Coaches) | 980.00 |
+| Invoice B-77 entered (15 June) | Travel (Holiday camp) | Payables to suppliers (Rapid Coaches) | 980.00 |
 | Paid less the discount (20 June) | Payables to suppliers (Rapid Coaches) | Bank | 960.40 |
-| Discount cancelled (20 June) | Payables to suppliers (Rapid Coaches) | Travel (Summer camp) | 19.60 |
+| Discount cancelled (20 June) | Payables to suppliers (Rapid Coaches) | Travel (Holiday camp) | 19.60 |
 
 On 20 March *Open items* shows *Payables to suppliers – Hillside Lodge – 1,400.00*, and *Open supplier invoices* lists
-2027-118 with 2,400.00, paid 1,000.00, open 1,400.00, due on 2 April. At the end all payables are 0; the summer camp has
+2027-118 with 2,400.00, paid 1,000.00, open 1,400.00, due on 2 April. At the end all payables are 0; the holiday camp has
 costs of 2,400.00 for accommodation and 960.40 for travel; 3,360.40 left the bank. This example is a test of Kasmin.
 
 ## 7. Good to know – and the limits

@@ -82,10 +82,10 @@ Many members at once come with the import ([Import](../admin/import.md)).
 
 ## 4. Event series and event
 
-An **event series** holds the events that repeat, e.g. every year's *Summer camp*; Kasmin uses it for statistics,
+An **event series** holds the events that repeat, e.g. every year's *Holiday camp*; Kasmin uses it for statistics,
 "took part last time" on the waitlist and groups by rules.
 
-*Events → Event series → New event series*: **Name** `Summer camp` → **Create**.
+*Events → Event series → New event series*: **Name** `Holiday camp` → **Create**.
 
 The event itself comes in step 6, after its registration form – so that you can choose the form right away.
 
@@ -95,7 +95,7 @@ The questions that are asked when somebody registers are a form of the kind *Que
 
 *Events → Forms → Forms → New form*:
 
-1. **Kind**: *Questions of an event* (cannot be changed later). **Name**: e.g. `Questions summer camp`.
+1. **Kind**: *Questions of an event* (cannot be changed later). **Name**: e.g. `Questions holiday camp`.
 2. **Fields → Add field** for each question. For the cancellation conditions:
    - **Type** *Consent*,
    - **Label** `I accept the cancellation conditions.`,
@@ -111,7 +111,7 @@ The text of a consent is stored with the answer exactly as it was shown, so you 
 
 *Events → Events → New event*:
 
-1. **Event**: **Title** `Summer camp 2027`, **Series** `Summer camp`, **Start** and **End**, **Location**.
+1. **Event**: **Title** `Holiday camp 2027`, **Series** `Holiday camp`, **Start** and **End**, **Location**.
 2. **Status**: *Registration open* – only open events can be registered for (keep *Draft* while you prepare). With
    *Registration opens* and *Registration closes* the status changes by itself at these times.
 3. **Roles, places and age limits** – one role is there already:
@@ -127,8 +127,8 @@ The text of a consent is stored with the answer exactly as it was shown, so you 
 5. **Create**.
 
 ```text
- Summer camp 2027 · 5–12 Aug 2027 · Registration open
-   role Child: 40 places, age 8–12, registered by legal guardians, 300.00, questions "Questions summer camp"
+ Holiday camp 2027 · 5–12 Aug 2027 · Registration open
+   role Child: 40 places, age 8–12, registered by legal guardians, 300.00, questions "Questions holiday camp"
    cancellation conditions: "Free cancellation until 1 June …"
 ```
 
@@ -145,9 +145,9 @@ How people register depends on who registers:
 
 **Public form** – *Events → Forms → Public forms → New public form*:
 
-1. **Kind** *Register for an event*, **Title** `Summer camp 2027`.
+1. **Kind** *Register for an event*, **Title** `Holiday camp 2027`.
 2. **Address**: suggested from the title; below it *Address of the form:* shows the full address with **Copy**.
-3. **Event** `Summer camp 2027`, **Role** the role of step 6. The questions of the role (step 5, with the consent to the
+3. **Event** `Holiday camp 2027`, **Role** the role of step 6. The questions of the role (step 5, with the consent to the
    cancellation conditions) are asked on the form.
 4. **Minimum age**: 18 by default; **Opens** / **Closes** if you like.
 5. Switch on **Active** – a new form starts switched off – and **Create**.
@@ -164,7 +164,7 @@ on **Active**. Then the start page shows *Sign up for the first time*. Families 
 
 **By mail to your members:**
 
-1. *Communication → Mail templates → New mail template*: **Name** `Registration summer camp`, **Group** *General*,
+1. *Communication → Mail templates → New mail template*: **Name** `Registration holiday camp`, **Group** *General*,
    **Subject** and **Body** with the link – a link alone in a paragraph becomes a button. **Create**.
 2. *Communication → Mailings → New mailing*: **Name**, **Mail template** of step 1, **Recipients** → **Groups**: a group
    by rules *Membership is Regular member* (or *Team* of step 2). With children, **Send to** decides whether the legal

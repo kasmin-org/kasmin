@@ -76,11 +76,11 @@ Eine Veranstaltung, die über eine unbefristete Mitgliedschaft verschoben wird, 
 Mitgliedschaft für die Dauer bis zum Tag davor:
 
 ```text
-Sam, angemeldet für das Lager 2027-07-10 – 2027-07-20  → Mitgliedschaft für die Dauer 2027-07-10 – 2027-07-20
+Sam, angemeldet für das Ferienlager 2027-07-10 – 2027-07-20  → Mitgliedschaft für die Dauer 2027-07-10 – 2027-07-20
 Sam wird Mitglied ab 2027-09-01
-Das Lager wird auf 2027-08-25 – 2027-09-05 verschoben  → Mitgliedschaft für die Dauer 2027-08-25 – 2027-08-31
+Das Ferienlager wird auf 2027-08-25 – 2027-09-05 verschoben  → Mitgliedschaft für die Dauer 2027-08-25 – 2027-08-31
                                                          (Protokoll: membership.ended_before_other)
-Das Lager wird zurück in den Juli verschoben           → wieder 2027-07-10 – 2027-07-20
+Das Ferienlager wird zurück in den Juli verschoben           → wieder 2027-07-10 – 2027-07-20
 ```
 
 **Während die Veranstaltung läuft (84B, ab 0.65).** Bis 0.64 folgte nur eine Veranstaltung, die noch nicht begonnen hatte, wenn
@@ -91,16 +91,16 @@ die weiterhin während der Veranstaltung beginnt. Das Protokoll hält *membershi
 Tag und der Veranstaltung fest.
 
 ```text
-Kim, kein Mitglied; Lager 2027-07-10 – 2027-07-20 mit Mitgliedschaft für die Dauer
-  2027-07-12  (Lager läuft) die Verwaltung trägt „Mitglied“ ab 2027-07-12 ein
-                → Lager-Mitgliedschaft 2027-07-10 – 2027-07-11 (Wechsel der Art)
+Kim, kein Mitglied; Ferienlager 2027-07-10 – 2027-07-20 mit Mitgliedschaft für die Dauer
+  2027-07-12  (Ferienlager läuft) die Verwaltung trägt „Mitglied“ ab 2027-07-12 ein
+                → Ferienlager-Mitgliedschaft 2027-07-10 – 2027-07-11 (Wechsel der Art)
   2027-07-13  die unbefristete Mitgliedschaft war ein Irrtum und wird gelöscht
-                → Lager-Mitgliedschaft wieder 2027-07-10 – 2027-07-20 (membership.cut_taken_back)
+                → Ferienlager-Mitgliedschaft wieder 2027-07-10 – 2027-07-20 (membership.cut_taken_back)
 
-Lou, „Mitglied“ ab 2027-07-15; Lager 2027-07-10 – 2027-07-20
-  angemeldet      → Lager-Mitgliedschaft 2027-07-10 – 2027-07-14 (membership.ended_before_other)
+Lou, „Mitglied“ ab 2027-07-15; Ferienlager 2027-07-10 – 2027-07-20
+  angemeldet      → Ferienlager-Mitgliedschaft 2027-07-10 – 2027-07-14 (membership.ended_before_other)
   2027-07-12      die unbefristete Mitgliedschaft wird auf Beginn 2027-07-18 verschoben
-                  → Lager-Mitgliedschaft 2027-07-10 – 2027-07-17
+                  → Ferienlager-Mitgliedschaft 2027-07-10 – 2027-07-17
 ```
 
 Grenzen – zurückgenommen wird nur eine **Kürzung**. Kasmin nimmt ein Ende nur zurück, wenn die Mitgliedschaft genau dort endet, wo

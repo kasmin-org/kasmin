@@ -22,7 +22,7 @@ still open and the reference, and – where possible – a **QR code** that bank
 type anything.
 
 ```text
- Invoice 2027-0042 · Summer camp            300.00  [Open]
+ Invoice 2027-0042 · Holiday camp            300.00  [Open]
    Due on 15 May 2027 · Reference 2027-0042
    ▸ Payment data
        Example Camp · IBAN AT61 1904 3002 3457 3201 · Amount 300.00 · Reference 2027-0042
@@ -46,7 +46,7 @@ All your children in one event are on **one invoice per instalment**, together w
 part yourself. Discounts, e.g. for brothers and sisters, are lines of the invoice.
 
 ```text
- Summer camp, 300.00 per child, two instalments
+ Holiday camp, 300.00 per child, two instalments
    1 February   Invoice 1: deposit Kim 100.00 + deposit Sam 100.00 − sibling discount  …
    1 June       Invoice 2: balance Kim 200.00 + balance Sam 200.00
 ```

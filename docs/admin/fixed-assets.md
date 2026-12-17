@@ -31,7 +31,7 @@ Confirm the limits that apply to you with your tax adviser.
 | Useful life (years) | how long it is used, 1 to 100 years (tax tables give guidance, e.g. tents 5, a projector 3) |
 | Asset account | where it is kept in the balance sheet: *Equipment (fixed assets)* or an asset account of your own (e.g. *Tents*) |
 | Depreciation account | the expense account of the depreciation, default *Depreciation* |
-| Cost centre | what it is used for (e.g. *Summer camp*); its depreciation is booked there every year |
+| Cost centre | what it is used for (e.g. *Holiday camp*); its depreciation is booked there every year |
 | The acquisition | how the purchase is in the books (see below) |
 | Book value at the start of the accounting | only for something bought before the first period (section 6) |
 | Note | anything worth remembering (where it is stored, serial number) |
@@ -185,22 +185,22 @@ for every report.
 
 ## 8. Example, step by step
 
-Invented numbers; the periods are calendar years, the organisation has the cost centres *Summer camp* (carries its
-result) and *Administration* (allocated, the rest to the summer camp).
+Invented numbers; the periods are calendar years, the organisation has the cost centres *Holiday camp* (carries its
+result) and *Administration* (allocated, the rest to the holiday camp).
 
-1. On 15 March 2027 the organisation buys a **tent** for 1,200.00 (5 years, *Summer camp*), paid from the bank: *Register
+1. On 15 March 2027 the organisation buys a **tent** for 1,200.00 (5 years, *Holiday camp*), paid from the bank: *Register
    asset*, *booked now from Bank*: **Equipment 1,200.00 to Bank 1,200.00**.
 2. On 1 January 2027 it bought a **projector** for 1,000.00 (3 years, *Administration*), also from the bank.
 3. The administration also paid stamps for 66.67.
 4. **Closing 2027**: the preview shows the depreciation *Tent 200.00* and *Projector 333.33*. The administration has costs
-   of 400.00 (66.67 + 333.33), which are allocated to the summer camp; the summer camp ends with −600.00 (200.00 of its
-   own and 400.00 allocated), which goes into its fund. Booked: **Depreciation (Summer camp) 200.00 to Equipment** and
+   of 400.00 (66.67 + 333.33), which are allocated to the holiday camp; the holiday camp ends with −600.00 (200.00 of its
+   own and 400.00 allocated), which goes into its fund. Booked: **Depreciation (Holiday camp) 200.00 to Equipment** and
    **Depreciation (Administration) 333.33 to Equipment**. The equipment is now worth 1,666.67 – the report shows
    1,000.00 for the tent and 666.67 for the projector, and the account matches.
 5. 2028: the tent gets 240.00.
 6. On 10 July 2029 the tent is **sold for 500.00 in cash**. Kasmin books **Depreciation 120.00** (January to June),
    **Book value of disposed assets 640.00** (1,200.00 less 28 months of 20.00) and **Cash 500.00 to Income from the
-   sale of assets**. The summer camp shows the loss: 120.00 + 640.00 − 500.00 = 260.00. The report 2029 shows for the
+   sale of assets**. The holiday camp shows the loss: 120.00 + 640.00 − 500.00 = 260.00. The report 2029 shows for the
    tent: start 760.00, depreciation 120.00, disposal 640.00, end 0.00.
 
 These examples are tests of Kasmin.

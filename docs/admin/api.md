@@ -466,14 +466,14 @@ Scopes `events:read` / `events:write`.
   `columns` of the answer), `groups` and `members` (with `people:read`, else 403) and `blank`; its parts are in `sections`.
 - `GET /events/{id}/lists/{key}/export?format=pdf` (or `xlsx`, `csv`) – the list as a file, with the same choices (also `role`
   as id or name); logged as `list.exported`.
-- `GET /events/{id}/camp-folder` (since 0.48; `events:read` and `health:read`) – the camp folder as PDF, one page per
+- `GET /events/{id}/camp-folder` (since 0.48; `events:read` and `health:read`) – the event folder as PDF, one page per
   participant; `?person=<id>` only that participant's page. Logged as `camp_folder.exported`. **Since 0.49** at once only up to
   30 participants (one block); for more `422` with `"error": "too_large"`, `"participants"` and `"limit": 30` – such a camp is
   made in the background (below). The page of one participant always comes at once. (0.48 answered `503` with
   `"error": "memory_limit"` where PHP could not have 256 MB; since 0.49 nothing needs them – **BREAKING** for scripts that
   fetched the whole camp at once.)
-- **Camp folder in the background (since 0.49;** `events:read` and `health:read`, [how it works](lists.md#up-to-30-children-at-once-more-in-the-background-since-049)**):**
-  - `POST /events/{id}/camp-folder/jobs` – starts the camp folder of the whole event (any size) or gives the one that is being
+- **Event folder in the background (since 0.49;** `events:read` and `health:read`, [how it works](lists.md#up-to-30-children-at-once-more-in-the-background-since-049)**):**
+  - `POST /events/{id}/camp-folder/jobs` – starts the event folder of the whole event (any size) or gives the one that is being
     made for the event. Works within the time limit of the request: `201` when the file is done, `202` with `"status":
     "running"` otherwise; `422` when nobody takes part.
   - `GET /camp-folder/jobs/{number}` – how far it is: `status` (`running`, `done`, `failed`, `expired`), `block` of `blocks`,
@@ -510,7 +510,7 @@ everybody afterwards. Sent again with `confirm=true`, the group is deleted, drop
 {"message": "The group is used by custom fields or forms …",
  "data": {"affected": {"fields": [{"id": 4, "name": "Hoodie size", "last": true},
                                   {"id": 7, "name": "Knife course", "last": false}],
-                       "forms":  [{"id": 2, "name": "Camp sheet", "last": true}]},
+                       "forms":  [{"id": 2, "name": "Event info sheet", "last": true}]},
           "documentation": "https://www.kasmin.org/docs/…/admin/groups/#deleting-a-group"}}
 ```
 
@@ -640,7 +640,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   (`account`, `type`, `amount`: the budget per account, as the income statement shows it – income and costs positive).
   `PUT /accounting/periods/{id}/budgets` with `budgets`: `cost_center` (id or exact name) and `amount` sets the planned result
   (negative for a planned loss); with `account` (id, exact name or account number of an income or expense account) it sets the
-  budget of that account, e.g. `{"cost_center": "Summer camp", "account": "Food", "amount": 2000}`. `0` removes one; what is not
+  budget of that account, e.g. `{"cost_center": "Holiday camp", "account": "Food", "amount": 2000}`. `0` removes one; what is not
   listed stays. A cost centre with account budgets has their sum as its planned result: one typed in before is removed, a different
   one is refused with `422`. A closed period keeps its budget as it was closed: `422` (P30; reopen it first). MCP: `get_budgets`, `save_budgets`.
   `POST /accounting/periods/{id}/budgets/copy` takes over the budget of the period before (the cost centres active in the period):
@@ -817,8 +817,8 @@ A supplier invoice on an asset account registers the fixed asset it buys: add `a
 `depreciation_account`.
 
 Example: `POST /accounting/supplier-invoices` with `{"supplier": "Hillside Lodge", "number": "2027-118", "issued_on":
-"2027-03-03", "due_on": "2027-04-02", "amount": 2400, "account": "Accommodation", "cost_center": "Summer camp", "text":
-"Accommodation summer camp"}`.
+"2027-03-03", "due_on": "2027-04-02", "amount": 2400, "account": "Accommodation", "cost_center": "Holiday camp", "text":
+"Accommodation holiday camp"}`.
 
 ### Fixed assets
 
@@ -834,7 +834,7 @@ Scopes `finance:read` / `finance:write`. See [Fixed assets and depreciation](fix
   `POST /accounting/periods/{id}/close`; the asset schedule is the report `fixed_assets` (`period`).
 
 Example: `POST /accounting/assets` with `{"name": "Tent", "acquired_on": "2027-03-15", "cost": 1200, "useful_life_years": 5,
-"cost_center": "Summer camp", "acquisition": "booking", "paid_from": "bank"}`.
+"cost_center": "Holiday camp", "acquisition": "booking", "paid_from": "bank"}`.
 
 ### Deposits for later events
 
@@ -1132,7 +1132,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `export_event_list` (the file: PDF, XLSX or CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
-| Camp folder (0.49, the files since package 05) | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |
+| Event folder (0.49, the files since package 05) | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |
 | Invoices | `list_invoices`, `get_invoice`, `download_invoice_pdf`, `list_document_templates`, `get_document_template`, `preview_document_template` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts with its groups, opening balance sheet, cost centres, funds | `list_accounts`, `list_account_groups`, `get_opening_balance`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_account_group`, `update_account_group`, `delete_account_group`, `set_opening_balance` (with `preview` first), `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
@@ -1226,8 +1226,8 @@ that participants and legal guardians fetch in the **portal** – that is their 
 | PDF of an invoice | `download_invoice_pdf` | `GET /invoices/{id}/pdf` | `finance:read` |
 | PDF of a template (sample data or a real invoice, package 20) | `preview_document_template` | `GET /document-templates/{id}/preview` | `finance:read` |
 | List of an event as PDF, XLSX or CSV | `export_event_list` | `GET /events/{id}/lists/{key}/export` | `events:read` (confidential lists: `health:read`) |
-| Camp folder at once | `download_event_camp_folder` | `GET /events/{id}/camp-folder` | `events:read` and `health:read` |
-| Camp folder from the background | `download_camp_folder` | `GET /camp-folder/jobs/{id}/download` | `events:read` and `health:read` |
+| Event folder at once | `download_event_camp_folder` | `GET /events/{id}/camp-folder` | `events:read` and `health:read` |
+| Event folder from the background | `download_camp_folder` | `GET /camp-folder/jobs/{id}/download` | `events:read` and `health:read` |
 | Receipt file of a booking (also of supplier invoices and expense claims) | `download_receipt` | `GET /accounting/bookings/{id}/receipt` | `finance:read` |
 | Letters PDF at once (parts of 40) | `download_letters_part` | `GET /letters/pdf` | `mail:read` or `finance:read` |
 | Letters PDF or labels from the background | `download_letters_pdf` | `GET /letters/jobs/{id}/download` | `mail:read` or `finance:read` |
@@ -1271,8 +1271,8 @@ The uploads themselves are smaller anyway: documents of an event and receipts up
 40 letters (about 2 MB), labels in parts of 200.
 
 **Data protection: the file goes to the provider of the assistant.** Everything in a file – names, addresses, amounts,
-and in the camp folder and the confidential lists health and safety data – goes through the assistant to its provider,
-as the rows of `get_event_list` do. The rules for health data apply unchanged: the camp folder and the confidential lists
+and in the event folder and the confidential lists health and safety data – goes through the assistant to its provider,
+as the rows of `get_event_list` do. The rules for health data apply unchanged: the event folder and the confidential lists
 need `health:read`, the switch *Health and safety data* of the token **and** the setting *AI processing* = *All data*;
 with *Non-confidential data* they are refused (on REST as well, for a token for AI assistants), with *No AI processing*
 MCP is closed. A document of an event or a receipt can hold anything that was uploaded – Kasmin does not look into it:
@@ -1328,7 +1328,7 @@ count only with the switch *Health and safety data* of the token, and for a toke
   consents, changes), and `list_event_lists` does not name them;
 - `get_emergency_contacts` and `save_emergency_contacts` are refused;
 - `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` and `download_event_camp_folder` are
-  not offered, `export_event_list` refuses the confidential lists, and a camp folder an assistant started fails at its next
+  not offered, `export_event_list` refuses the confidential lists, and an event folder an assistant started fails at its next
   block (0.49);
 - `get_person_form` leaves out the answers to confidential questions (their fields are named in `hidden`), and
   `update_person_form` refuses to write them;

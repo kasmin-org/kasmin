@@ -2,7 +2,7 @@
 
 Nicht jede, die dem Verein etwas zahlt oder ihm eine Rechnung schickt, ist eine Person. Eine Firma bucht den Reitverein für
 ihr Sommerfest, ein Veranstalter zahlt den Chor für ein Konzert, die Gemeinde zahlt das Kinderprogramm beim Stadtfest – und
-das Lagerhaus, das Busunternehmen und das Geschäft für Zelte schicken Rechnungen. Kasmin führt sie alle in **einem
+die Unterkunft, das Busunternehmen und das Geschäft für Zelte schicken Rechnungen. Kasmin führt sie alle in **einem
 Adressbuch** der Organisationen (seit 0.37; vorher hatten die Lieferant:innen der Eingangsrechnungen eine eigene Liste).
 
 Ein Eintrag im Adressbuch ist

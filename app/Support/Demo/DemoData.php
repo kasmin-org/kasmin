@@ -170,11 +170,11 @@ class DemoData
     {
         $de = $locale !== 'en';
         $year = (int) LocalTime::now()->addYear()->format('Y');
-        $camp = EventSeries::query()->create(['name' => $de ? 'Sommerlager' : 'Summer camp']);
+        $camp = EventSeries::query()->create(['name' => $de ? 'Ferienlager' : 'Holiday camp']);
         $alumni = EventSeries::query()->create(['name' => $de ? 'Alumni-Wochenende' : 'Alumni weekend']);
 
         $next = Event::query()->create([
-            'event_series_id' => $camp->id, 'title' => ($de ? 'Sommerlager ' : 'Summer camp ').$year,
+            'event_series_id' => $camp->id, 'title' => ($de ? 'Ferienlager ' : 'Holiday camp ').$year,
             'starts_at' => LocalTime::now()->addYear()->setDate($year, 8, 15)->setTime(9, 0), 'ends_at' => LocalTime::now()->addYear()->setDate($year, 8, 22)->setTime(16, 0),
             'location' => $this->faker->city(), 'meeting_point' => $this->faker->streetAddress(), 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2500, 'sibling_cap_position' => 3,

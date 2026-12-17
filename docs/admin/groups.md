@@ -123,7 +123,7 @@ recalculated for everybody, as before.
 ## Several groups, subgroups and what groups decide
 
 A person can be in **any number of groups at the same time**, and every membership counts on its own: Alex can be in *Team*,
-*Team summer camp*, *Board* and the group by rules *Adults* at once. Everything a group decides is decided for each of its
+*Team holiday camp*, *Board* and the group by rules *Adults* at once. Everything a group decides is decided for each of its
 members, whatever other groups they are in:
 
 | A group decides … | for a person in several groups | for members of a subgroup |
@@ -134,21 +134,21 @@ members, whatever other groups they are in:
 | the rule *Member of group* of another group or of an automation | fits when the person is in that group | does not fit |
 | **mailings** to the group | one mail per person, even when it is in several of the groups | **included** – a mailing to a group also goes to its subgroups |
 
-**Example:** the group *Team* (kept by hand) gives the role *Counsellor*; its subgroup *Team summer camp* (kept by hand) gives
-the role *Camp leader – only for "Summer camp 2027"*:
+**Example:** the group *Team* (kept by hand) gives the role *Counsellor*; its subgroup *Team holiday camp* (kept by hand) gives
+the role *Leader – only for "Holiday camp 2027"*:
 
 ```
  Team                         ── role Counsellor
- └─ Team summer camp          ── role Camp leader (Summer camp 2027)
+ └─ Team holiday camp          ── role Leader (Holiday camp 2027)
 
             member of                        roles                                    a mailing to "Team" reaches
- Alex       Team, Team summer camp           Counsellor + Camp leader (summer camp)   yes
- Bo         Team summer camp                 Camp leader (summer camp) – NOT Counsellor yes (subgroup)
+ Alex       Team, Team holiday camp           Counsellor + Leader (holiday camp)   yes
+ Bo         Team holiday camp                 Leader (holiday camp) – NOT Counsellor yes (subgroup)
  Cleo       Team                             Counsellor                               yes
 ```
 
 Bo is only in the subgroup and therefore gets only its role. If Bo shall be a counsellor too, add Bo to *Team* as well (or give
-*Team summer camp* the role *Counsellor* too). This is on purpose: who gets which rights is always visible on the group that
+*Team holiday camp* the role *Counsellor* too). This is on purpose: who gets which rights is always visible on the group that
 gives them, and moving a group under another one never hands out rights by itself.
 
 ## Deleting a group
@@ -168,14 +168,14 @@ was **applies to everybody** from then on – check it before, if it shall stay 
  It drops out of their setting:
  - Custom field "Hoodie size" – its last group: it then applies to everybody
  - Custom field "Knife course"
- - Form "Camp sheet" – its last group: it then applies to everybody
+ - Form "Event info sheet" – its last group: it then applies to everybody
 ```
 
 | Before | After deleting "Team" |
 |---|---|
 | *Hoodie size* only for Team | *Hoodie size* for **everybody** |
 | *Knife course* only for Team, Kitchen | *Knife course* only for Kitchen |
-| form *Camp sheet* only for Team | *Camp sheet* for **everybody** |
+| form *Event info sheet* only for Team | *Event info sheet* for **everybody** |
 
 The stored values stay; for everybody a field now shows them, and groups with rules on the field take them into account at
 once. Each change is in the audit log (the field, the form and the

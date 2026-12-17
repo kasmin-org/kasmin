@@ -205,7 +205,7 @@ und bietet den Knopf an):
    per Post ist, entfällt; nur Post: Alle mit vollständiger Postanschrift bekommen einen Brief. Ein Newsletter geht nur per
    E-Mail.
 7. Die **Vorschau** sagt in Worten, wer die Aussendung bekommt (*Geht an: Mitglieder von „Chor“ und Angemeldete von
-   „Sommerlager“ (Bestätigt); für Kinder an ihre Erziehungsberechtigten.*), und zählt Mails, Briefe und Ausgeschlossene,
+   „Ferienlager“ (Bestätigt); für Kinder an ihre Erziehungsberechtigten.*), und zählt Mails, Briefe und Ausgeschlossene,
    während Sie das Formular ändern.
 
 **Als Entwurf speichern** speichert die Aussendung – gesendet wird noch nichts.

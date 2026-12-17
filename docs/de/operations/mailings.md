@@ -40,7 +40,7 @@ wer eine Aussendung bekommt, auf welchem Weg, wer ausgeschlossen ist und warum �
   Veranstaltung gewählt, fallen Status, die sie nicht hat, aus der Auswahl; ohne Veranstaltung gibt es keinen Status.
 - Das Formular nennt die beiden Möglichkeiten mit ihrer Wirkung, nicht mit den Operatoren (N9b, G36): *Alle zusammen* (ODER)
   und *Nur wer beides ist* (UND). Unter der Auswahl sagt die Vorschau es in Worten (`MailingForm::audience()`): *Geht an:
-  Angemeldete von „Sommerlager“ (Bestätigt), die auch Mitglieder von „Chor“ sind; für Kinder an ihre Erziehungsberechtigten.* –
+  Angemeldete von „Ferienlager“ (Bestätigt), die auch Mitglieder von „Chor“ sind; für Kinder an ihre Erziehungsberechtigten.* –
   die Gruppen, die Veranstaltung mit ihren Status, die Zahl der einzelnen Personen, der Newsletter und, mit Kindern, der Weg zu
   den Erziehungsberechtigten.
 

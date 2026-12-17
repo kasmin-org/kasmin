@@ -34,9 +34,9 @@ für **neue Installationen jetzt 05:00**; eine bestehende Installation behält i
 gewählt) – ändern lässt sie sich unter *Globale Einstellungen → Automatische Updates*. Ein alter Datenbankserver ist jetzt ein
 roter Fehler mit Benachrichtigung ([Hosting → Datenbank-Versionen](../operations/hosting.md#datenbank-versionen-seit-0462)).
 
-**Upgrade auf 0.49.** Nichts zu tun. Die Lagermappe von mehr als 30 Teilnehmenden entsteht jetzt im Hintergrund in Blöcken
-([Listen → Lagermappe](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049)) und braucht keine 256 MB mehr: Ihr Knopf ist
-nie mehr ausgegraut, und die Zeile *Lagermappe* im Systemstatus entfällt. `public/.user.ini` bleibt als Reserve für große
+**Upgrade auf 0.49.** Nichts zu tun. Die Mappe der Veranstaltung mit mehr als 30 Teilnehmenden entsteht jetzt im Hintergrund in Blöcken
+([Listen → Mappe der Veranstaltung](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049)) und braucht keine 256 MB mehr: Ihr Knopf ist
+nie mehr ausgegraut, und die Zeile *Mappe der Veranstaltung* im Systemstatus entfällt. `public/.user.ini` bleibt als Reserve für große
 Exporte ([warum](../operations/hosting.md#256-mb-als-reserve-publicuserini)). **BREAKING** für Skripte: `GET /events/{id}/camp-folder` einer
 Veranstaltung mit mehr als 30 Teilnehmenden antwortet `422` (`"error": "too_large"`) – starten Sie sie mit
 `POST /events/{id}/camp-folder/jobs` ([API](api.md#listen-einer-veranstaltung)).
@@ -51,7 +51,7 @@ Personen, deren Wert blieb, weil er danach gleich wie eine andere E-Mail-Adresse
 Aufgaben teilen sich jetzt ein Zeitbudget je Aufruf, das Kasmin einmal täglich bei Ihrem Hoster misst; bis zur ersten Messung
 (nach einigen Aufrufen) ist das Budget 25 Sekunden ([Hosting → Der Cronjob](../operations/cron.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben-seit-048)).
 Ohne `proc_open()` laufen die Aufgaben jetzt im Aufruf selbst statt gar nicht. Das Paket bringt `public/.user.ini` mit
-(`memory_limit = 256M`, bis 0.49 für die Lagermappe, seitdem als Reserve; [warum](../operations/hosting.md#256-mb-als-reserve-publicuserini)) – PHP bemerkt sie unter Umständen
+(`memory_limit = 256M`, bis 0.49 für die Mappe der Veranstaltung, seitdem als Reserve; [warum](../operations/hosting.md#256-mb-als-reserve-publicuserini)) – PHP bemerkt sie unter Umständen
 erst nach bis zu 5 Minuten. Eine Installation, die nie eine Uhrzeit für das automatische Update gewählt hat, wechselt von 04:00
 auf **05:00** (eine gewählte Uhrzeit bleibt).
 

@@ -41,8 +41,8 @@ Die Startseite der Verwaltung zeigt:
   20 Plätzen, 26 auf der Warteliste*), die letzten drei Anmeldungen (*Noch keine Anmeldung.*, solange es keine gibt) und – für
   Finanzrollen – Rechnungen bezahlt / offen / überfällig mit Summen. Titel und Zahl der Anmeldungen öffnen die
   [Anmeldungen der Veranstaltung](events.md#die-seiten-einer-veranstaltung).
-- **Heute zu tun**: zuerst die **Warnungen** der Veranstaltungen – *Bus überbucht: Sommerlager 2027 – 2 zu viel*,
-  *Anmeldeschluss in 3 Tagen: Sommerlager 2027* (innerhalb von 7 Tagen) –, dann nur die Aufgaben mit einer Zahl über 0: wartende
+- **Heute zu tun**: zuerst die **Warnungen** der Veranstaltungen – *Bus überbucht: Ferienlager 2027 – 2 zu viel*,
+  *Anmeldeschluss in 3 Tagen: Ferienlager 2027* (innerhalb von 7 Tagen) –, dann nur die Aufgaben mit einer Zahl über 0: wartende
   Freigaben, Anmeldeanfragen zu bestätigen, *Einsendungen zu prüfen*, *Mögliche doppelte Einträge*, *Unzustellbare Adressen*,
   Löschanfragen, *Mailprotokoll: unzustellbar (30 Tage)* und *Zahlungen zuordnen*. Alles andere fasst *Sonst ist alles erledigt.*
   zusammen; gibt es nichts zu tun, sagt die Kachel *Alles erledigt – nichts wartet.* Jede Zeile führt zur Liste und heißt wie ihr
@@ -97,12 +97,12 @@ war). Was Kosten sind, buchen Sie einmal:
 | eine Anzahlung für die Veranstaltung in einer früheren Periode | **sobald Kasmin sie** in die Periode der Veranstaltung **umbucht**; bis dahin nennt die Statistik sie unter der Tabelle (*… im Voraus bezahlt und abgegrenzt*) |
 | die Umlage der Verwaltung beim Abschluss | **nein** – sie geht an Kostenstellen, nicht an Veranstaltungen |
 
-Beispiel (ein Test von Kasmin): *Sommerlager 2029*, 20 Teilnehmende. Die Anzahlung von 1.000,00 für das Lagerhaus wurde 2027 bezahlt
+Beispiel (ein Test von Kasmin): *Ferienlager 2029*, 20 Teilnehmende. Die Anzahlung von 1.000,00 für die Unterkunft wurde 2027 bezahlt
 und am 1. Jänner 2029 nach 2029 umgebucht; im Juli wurden ein Beleg für Verpflegung über 1.840,00 und Kilometergeld über 96,60
 (Pauschale) gebucht; die Rechnungen ergeben 8.400,00.
 
 ```text
- Kosten und Einnahmen – Sommerlager 2029
+ Kosten und Einnahmen – Ferienlager 2029
    Verrechnet                             8.400,00
    Kosten (für die Veranstaltung gebucht) 2.936,60
      – Unterkunft                         1.000,00   ◄── die Anzahlung von 2027, umgebucht am 01.01.2029

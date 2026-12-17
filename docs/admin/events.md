@@ -55,7 +55,7 @@ In the event, *Travel by bus*: switch on **A bus is booked for this event** and 
   waitlist and cancelled registrations do not count.
 - The participants of the event and the dashboard show how full the bus is, e.g. *Bus: 48 of 50 seats taken, 2 free. By car: 6.* When
   more people are on the bus than it has seats, the line turns red (**overbooked**) and names how many are too many and how many adults
-  are still on the bus. Administrators, the board and the camp leaders of the event see it.
+  are still on the bus. Administrators, the board and the leaders of the event see it.
 - **Adults** – when the bus is too small, set adults to **Travels by car**: in the menu of a row, or tick several rows and choose
   *Travel by car* under *Actions for … registrations*. The number on the bus goes down at once.
 - **Children** – a child normally takes the bus. If the legal guardians bring it themselves, e.g. because the camp is on the way to their
@@ -101,7 +101,7 @@ In the event, **Groups, rooms, duties** (tab at the top) divides the people who 
 6. **Print the lists** (or *Events → Lists → Groups, rooms, duties*): every division with its groups and people as PDF, XLSX or CSV.
 
 The proposal uses the gender and the date of birth of the person; people without a gender are placed without looking at it.
-Camp leaders of the event can divide; other roles with access to the event see the result.
+Leaders of the event can divide; other roles with access to the event see the result.
 
 ## Waitlist
 
@@ -159,5 +159,5 @@ The general meeting of an association is an **ordinary event** – Kasmin has no
                                                    └─ Lists → Attendance list (to sign) → PDF, signed on the day
 ```
 
-The same works for every event with a list to sign, also the summer camp (e.g. with the column *Legal guardians*, who sign
+The same works for every event with a list to sign, also the holiday camp (e.g. with the column *Legal guardians*, who sign
 when they bring their children).

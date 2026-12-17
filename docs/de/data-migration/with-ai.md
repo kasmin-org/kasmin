@@ -88,7 +88,7 @@ Kopieren Sie sie mit den Dateien in den Assistenten und passen Sie die Teile in 
 ```text
 Du hilfst mir, unsere Mitglieder nach Kasmin zu übernehmen. Kasmin ist als MCP-Server verbunden; verwende nur seine Tools.
 
-Dateien: <mitglieder.xlsx> (Blatt „Mitglieder“), <lager.csv> (frühere Lager).
+Dateien: <mitglieder.xlsx> (Blatt „Mitglieder“), <lager.csv> (frühere Ferienlager).
 
 1. Ruf whoami auf und nenne mir die Berechtigungen des Tokens. Hat es mehr als import:write, people:read und events:read,
    hör auf.
@@ -116,7 +116,7 @@ Ruf nie rollback_import oder ein anderes Tool auf, das Daten ändert, ohne mich 
   Sicherheit mittel, und sag mir, was du ändern würdest.“
 - „Der Probelauf sieht gut aus – importiere mit import_people und nenne mir die Nummer des Imports.“
 - „Rolle Import 12 zurück, wir haben die falsche Datei verwendet.“
-- „Im Blatt *Lager 2024* ist jede Zeile ein Kind mit dem Lager, an dem es teilgenommen hat. Prüfe mit list_events, dass es die
+- „Im Blatt *Ferienlager 2024* ist jede Zeile ein Kind mit dem Ferienlager, an dem es teilgenommen hat. Prüfe mit list_events, dass es die
   Veranstaltungen gibt, und bilde dann die Spalte participations (`<Titel>:child:attended`) für die Personen, die wir mit der
   Quelle `old-list` importiert haben.“
 

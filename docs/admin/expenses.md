@@ -131,7 +131,7 @@ Meals  12,00 € per meal  ──► assigned with quantity 3 ──► expense 
 Travel allowance (empty unit)  90,00 € once  ──► assigned ──► expense claim 90,00
 ```
 
-**Who.** The people who may edit the event (e.g. its camp leader) and the finance roles that may edit set up the list and
+**Who.** The people who may edit the event (e.g. its leader) and the finance roles that may edit set up the list and
 assign. Everybody else who may open the event sees the rates; who got which amount (the column *Assigned to*) only those
 who manage the event and the finance roles (also *Auditors*).
 
@@ -146,7 +146,7 @@ assigning the rate again.
 **Approved at once – or not.** The claim is approved (and booked) at once when the person who assigns may approve it: a
 role with *Finance – Edit*, and only while the [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) is
 off. With the principle on, the one who assigns – who entered the claim – never approves it, so a second person approves it
-under *Expense claims*. Assigned by somebody without finance rights (e.g. the camp leader), it waits for the approval like a
+under *Expense claims*. Assigned by somebody without finance rights (e.g. the leader), it waits for the approval like a
 claim from the portal, and the finance roles get the notification *Expense claims*. After that it is paid out or waived as
 a donation like every other claim, and the person sees it in the portal with its status.
 
@@ -167,7 +167,7 @@ Assign: person + quantity ──► expense claim of rate × quantity, without a
 longer. Assigned centrally, with the quantity, nobody has to fill in a form for a flat rate, nothing is claimed twice, and
 every flat rate lands on the right account and cost centre.
 
-**Example** – *Summer camp 2027*, 24 to 31 July 2027, cost centre *Summer camp* through its series:
+**Example** – *Holiday camp 2027*, 24 to 31 July 2027, cost centre *Holiday camp* through its series:
 
 | Flat rate | Rate | Account |
 |---|---|---|
@@ -183,9 +183,9 @@ On 2 August 2027 Toni (*Treasurer*, four-eyes principle off) assigns:
 | Kim | Extra night | 3 | 75.00 | *Extra night: 3 nights × 25,00 €* | approved |
 | Kim | Meals | 7 | 105.00 | *Meals: 7 days × 15,00 €* | approved |
 
-Each approval books on the day of the claim, 31 July 2027, e.g. *Travel (Summer camp)* to *Expenses to pay back (Kim)*
+Each approval books on the day of the claim, 31 July 2027, e.g. *Travel (Holiday camp)* to *Expenses to pay back (Kim)*
 96.60. Paid out with *One transfer per person*, Kim gets one transfer of 276.60. A second *Mileage* for Kim is refused. Had
-Lou, the camp leader of this event, assigned the extra nights, the claim would wait for Toni's approval; with the four-eyes
+Lou, the leader of this event, assigned the extra nights, the claim would wait for Toni's approval; with the four-eyes
 principle on, Toni's own assignments wait for a second person (e.g. Bo of the board). These examples are tests of Kasmin.
 
 **Limits.** A change of a rate (amount, account) counts for the next assignments only; claims keep their amount. A rate
@@ -479,21 +479,21 @@ the same cost centre). The person gets no mail about returns or the settlement; 
 
 ## 9. Bookings, step by step
 
-An example with invented numbers: Kim buys craft material for the summer camp, Robin waives the postage, Sam gets
+An example with invented numbers: Kim buys craft material for the holiday camp, Robin waives the postage, Sam gets
 300.00 in cash for the shopping of the camp.
 
 | Step | Debit | Credit | Amount |
 |---|---|---|---|
-| Kim's claim approved | Material (Summer camp) | Expenses to pay back (Kim) | 61.70 |
+| Kim's claim approved | Material (Holiday camp) | Expenses to pay back (Kim) | 61.70 |
 | Paid out with the SEPA file | Expenses to pay back (Kim) | Bank | 61.70 |
-| Robin's claim approved | Postage (Summer camp) | Expenses to pay back (Robin) | 18.30 |
-| Robin waives the refund | Expenses to pay back (Robin) | Donations (Summer camp) | 18.30 |
+| Robin's claim approved | Postage (Holiday camp) | Expenses to pay back (Robin) | 18.30 |
+| Robin waives the refund | Expenses to pay back (Robin) | Donations (Holiday camp) | 18.30 |
 | Advance to Sam | Advances (Sam) | Cash | 300.00 |
-| Sam's receipt for food approved | Food (Summer camp) | Advances (Sam) | 184.50 |
-| Sam's bus tickets approved | Travel (Summer camp) | Advances (Sam) | 43.00 |
+| Sam's receipt for food approved | Food (Holiday camp) | Advances (Sam) | 184.50 |
+| Sam's bus tickets approved | Travel (Holiday camp) | Advances (Sam) | 43.00 |
 | Sam gives back the rest | Cash | Advances (Sam) | 72.50 |
 
-Afterwards *Expenses to pay back* and *Advances* are 0 again; the summer camp has costs of 307.50 and a donation of
+Afterwards *Expenses to pay back* and *Advances* are 0 again; the holiday camp has costs of 307.50 and a donation of
 18.30, a result of −289.20. Had Sam's receipts been 325.00, the 25.00 above the advance would become a claim of Sam (*Advances* to *Expenses
 to pay back*, 25.00) and be paid out like any other (*Expenses to pay back* to *Cash*, 25.00).
 
@@ -513,8 +513,8 @@ of Kasmin.
 | Day | Step | Debit | Credit | Amount | Open |
 |---|---|---|---|---|---|
 | 1 July | Advance to Sam | Advances (Sam) | Cash | 300.00 | 300.00 |
-| 8 July | Receipt for food approved | Food (Summer camp) | Advances (Sam) | 184.50 | 115.50 |
-| 8 July | Bus tickets approved | Travel (Summer camp) | Advances (Sam) | 43.00 | 72.50 |
+| 8 July | Receipt for food approved | Food (Holiday camp) | Advances (Sam) | 184.50 | 115.50 |
+| 8 July | Bus tickets approved | Travel (Holiday camp) | Advances (Sam) | 43.00 | 72.50 |
 | 20 July | *Record return* 50.00 | Cash | Advances (Sam) | 50.00 | 22.50, still open |
 | 27 July | *Settle*, given back now 22.50 | Cash | Advances (Sam) | 22.50 | 0, settled |
 
@@ -522,13 +522,13 @@ A second return of 30.00 on 21 July is refused: only 22.50 are open. The advance
 
 **B – the rest does not come back.** As in A until 20 July. On 27 July the receipt for drinks of 22.50 is lost:
 *Settle* with *given back now* 0 shows *22.50 do not come back* and asks for the reason, the expense account (*Other
-expenses*) and the cost centre (*Summer camp*, the one of the receipts).
+expenses*) and the cost centre (*Holiday camp*, the one of the receipts).
 
 | Day | Step | Debit | Credit | Amount |
 |---|---|---|---|---|
-| 27 July | Write-off: *Receipt for drinks lost* | Other expenses (Summer camp) | Advances (Sam) | 22.50 |
+| 27 July | Write-off: *Receipt for drinks lost* | Other expenses (Holiday camp) | Advances (Sam) | 22.50 |
 
-*Advances* is 0, the cash box is 250.00 lower (300.00 out, 50.00 back), and the summer camp has costs of 184.50 + 43.00 +
+*Advances* is 0, the cash box is 250.00 lower (300.00 out, 50.00 back), and the holiday camp has costs of 184.50 + 43.00 +
 22.50 = 250.00 – exactly the money that is gone. The income and expenditure account shows the same: food 184.50, travel
 43.00 and *Other expenses* 22.50 are expenditure, nothing stays under *Advances* – the write-off takes the money that left
 with the advance, the returns cancel the rest.

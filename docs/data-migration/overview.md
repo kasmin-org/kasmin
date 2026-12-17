@@ -37,7 +37,7 @@ Where are your data now?
    └── old invoices (to look them up) ────────────────► Invoice archive → Import invoices
 ```
 
-An example: a camp association keeps its members in Webling and the camp registrations of the last years in an Excel file
+An example: a camp association keeps its members in Webling and the registrations of the last years in an Excel file
 with one sheet per year. It takes over the members with the **Webling** import (source `webling`), then lets an **AI
 assistant** read the Excel file and import the past participations of the same people (the events of those years are created
 first; rows with the Webling number as `source_id` and the source `webling` update the people instead of adding them again),

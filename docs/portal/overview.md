@@ -80,7 +80,7 @@ The name of your organisation stands at the top of every page. Technical details
 
 Every page works on a phone and on a computer. The portal needs no special browser; JavaScript only helps on a few
 forms (see [Public forms](public-forms.md#forms-that-need-javascript)). Your organisation may show its own texts, form
-questions and prices – this handbook uses examples such as *Alex Example*, *Kim* and *Summer camp*.
+questions and prices – this handbook uses examples such as *Alex Example*, *Kim* and *Holiday camp*.
 
 ## Questions
 

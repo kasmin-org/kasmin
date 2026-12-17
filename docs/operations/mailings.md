@@ -40,7 +40,7 @@ mailing, by which way, who is left out and why – with examples.
   event drops the statuses it does not have from the choice; without an event there is no status.
 - The form names the two choices with what they do, not with the operators (N9b, G36): *All together* (OR) and *Only who is
   both* (AND). Below the choice the preview says it in words (`MailingForm::audience()`): *Goes to: people registered for
-  "Summer camp" (Confirmed) who are also members of "Choir"; for children to their legal guardians.* – the groups, the event
+  "Holiday camp" (Confirmed) who are also members of "Choir"; for children to their legal guardians.* – the groups, the event
   with its statuses, the number of single people, the newsletter and, with children, the way to the legal guardians.
 
 ## 2. The way to each recipient

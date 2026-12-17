@@ -124,7 +124,7 @@ confirming and the person is too young now, the submission ends as *failed* with
 the **date of birth stored** for it too: a child cannot pass the minimum age with an older date on the form.
 
 ```text
-Mia (12) sends the camp form (minimum age 18)
+Mia (12) sends the registration form (minimum age 18)
    └─► refused: "… Please let your legal guardian register you."   (nothing sent, no mail)
           └─► Mia's legal guardian logs in to the portal ──► Add a child (Mia) ──► registers Mia
 Alex (36) sends the same form ──► confirmation link ──► Alex is registered

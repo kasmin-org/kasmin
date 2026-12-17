@@ -5,7 +5,7 @@ Rechnungen, Zahlungen, Rückzahlungen und Auslagen werden automatisch gebucht; a
 Buchungen → Buchung erfassen* ein. Alles finden Sie im Bereich **Buchhaltung** – sein Menü erklärt
 [Das Menü der Buchhaltung](#menu).
 
-Auslagen des Teams und Vorschüsse: siehe [Auslagen und Vorschüsse](expenses.md). Rechnungen von Lieferant:innen (Lagerhäuser,
+Auslagen des Teams und Vorschüsse: siehe [Auslagen und Vorschüsse](expenses.md). Rechnungen von Lieferant:innen (Unterkünfte,
 Busunternehmen, Geschäfte): siehe [Eingangsrechnungen](supplier-invoices.md). Zelte, ein Beamer, ein Anhänger: siehe [Anlagen und
 Abschreibungen](fixed-assets.md). Zahlungsausgänge des Kontoauszugs zuordnen: siehe [Bankabgleich](bank-reconciliation.md). Eine Buchung, eine Rechnung oder eine
 Rückzahlung war falsch: siehe [Fehler korrigieren](correcting-mistakes.md).
@@ -172,16 +172,16 @@ mit `409` und dem Grund.
 | Begriff | Beantwortet | Beispiel |
 |---|---|---|
 | **Konto** | *was* gebucht wurde | Verpflegung, Bank, Mitgliedsbeiträge |
-| **Kostenstelle** | *wofür* | Sommerlager, Alumni-Wochenende, Allgemein |
-| **Fonds** | *wem das Geld* über die Jahre gehört | Fonds Sommerlager, Allgemeiner Fonds |
+| **Kostenstelle** | *wofür* | Ferienlager, Alumni-Wochenende, Allgemein |
+| **Fonds** | *wem das Geld* über die Jahre gehört | Fonds Ferienlager, Allgemeiner Fonds |
 
 Konten der Art *Vermögen* (Bank, Kasse, Forderungen) sagen, **wo das Geld liegt**; Fonds sind Teil des **Eigenkapitals** und
-sagen, **wofür es gehört**. Beide Seiten sind gleich groß, aber unabhängig voneinander – das Geld des Fonds Sommerlager kann
+sagen, **wofür es gehört**. Beide Seiten sind gleich groß, aber unabhängig voneinander – das Geld des Fonds Ferienlager kann
 teils auf der Bank, teils in der Kasse liegen:
 
 | Wo liegt es? | | Wofür gehört es? | |
 |---|---|---|---|
-| Bank | 6.000 | Fonds Sommerlager | 5.200 |
+| Bank | 6.000 | Fonds Ferienlager | 5.200 |
 | Kasse | 200 | Fonds Wochenende | 1.200 |
 | Offene Rechnungen | 300 | | |
 | Offene Auslagen | −100 | | |
@@ -332,7 +332,7 @@ neuen Reihenfolge –, `delete_account_group`), das Konto mit `group` – siehe 
 <a id="periods"></a>
 
 Eine Periode ist ein Zeitraum, z. B. 19. Oktober bis 18. Oktober, damit ein im Herbst verrechneter Mitgliedsbeitrag zum Jahr des
-nächsten Sommerlagers gehört. *Finanzen → Perioden → Neue Periode*: Die erste Periode startet die
+nächsten Ferienlagers gehört. *Finanzen → Perioden → Neue Periode*: Die erste Periode startet die
 Buchhaltung; jede weitere folgt lückenlos auf die vorige und übernimmt deren aktive Kostenstellen und Umlageschlüssel – ihr Budget nur,
 wenn *Budgets der vorigen Periode übernehmen* angekreuzt ist ([Budget](#budget-der-vorigen-periode-übernehmen); das Kästchen gibt es
 nur, solange [Budgets verwendet werden](#budgets-verwenden)).
@@ -742,8 +742,8 @@ abgelehnt, ebenso eine Veranstaltung in einer Zeile mit Geld, Forderungen oder e
 Veranstaltungen.
 
 ```text
- Eingegebene Buchung 12.03.2027 „Brot für das Lager"
-   Verpflegung  15,00  Kostenstelle: (leer)   Veranstaltung: Sommerlager 2027 ──► Kostenstelle Sommerlager (ihrer Reihe)
+ Eingegebene Buchung 12.03.2027 „Brot für das Ferienlager"
+   Verpflegung  15,00  Kostenstelle: (leer)   Veranstaltung: Ferienlager 2027 ──► Kostenstelle Ferienlager (ihrer Reihe)
    Kasse               15,00
 ```
 
@@ -801,10 +801,10 @@ offenen Periode aktiv), oder die Kostenstelle, die schon so heißt, wird verwend
 Reihen zum selben Projekt gehören.
 
 ```text
- Reihe „Sommerlager" ────────────────► Kostenstelle „Sommerlager"
-   ├─ Sommerlager 2027  ─┐               ▲
-   ├─ Sommerlager 2028  ─┼── Rechnungen, Auslagen, Pauschalen und Eingangsrechnungen der Veranstaltung
-   └─ Sommerlager 2029  ─┘
+ Reihe „Ferienlager" ────────────────► Kostenstelle „Ferienlager"
+   ├─ Ferienlager 2027  ─┐               ▲
+   ├─ Ferienlager 2028  ─┼── Rechnungen, Auslagen, Pauschalen und Eingangsrechnungen der Veranstaltung
+   └─ Ferienlager 2029  ─┘
  Reihe „Alumni-Wochenende" ──────────► Kostenstelle „Alumni-Wochenende"
  eine Veranstaltung ohne Reihe ──────► die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle
 ```
@@ -859,27 +859,27 @@ Das Einschalten
   Perioden** unverändert: Ihr Ergebnis und die Fonds bleiben, wie sie abgeschlossen wurden;
 - schreibt das Änderungsprotokoll (*Kostenstellen eingeschaltet*, mit den Reihen, den Buchungen und der Zahl der Zeilen).
 
-Beispiel – Periode 2026 abgeschlossen, 2027 offen, zwei Reihen ohne Kostenstelle; *Sommerlager* ist angehakt, *Ehemaligentreffen*
+Beispiel – Periode 2026 abgeschlossen, 2027 offen, zwei Reihen ohne Kostenstelle; *Ferienlager* ist angehakt, *Ehemaligentreffen*
 nicht:
 
 ```text
  2027, vorher alles auf „Allgemein“                       nach dem Einschalten (04.03.2027)
-   Einnahmen aus Veranst.  Sommerlager 2027     −400,00     Einnahmen aus Veranst.  Sommerlager     −400,00
+   Einnahmen aus Veranst.  Ferienlager 2027     −400,00     Einnahmen aus Veranst.  Ferienlager     −400,00
    Einnahmen aus Veranst.  Ehemaligentreffen     −50,00     Einnahmen aus Veranst.  Allgemein        −50,00  (keine KSt: bleibt)
-   Verpflegung             Sommerlager 2027      100,00     Verpflegung             Sommerlager      100,00
+   Verpflegung             Ferienlager 2027      100,00     Verpflegung             Ferienlager      100,00
    Versicherung            (ohne Veranstaltung)   50,00     Versicherung            Allgemein         50,00  (ohne V.: bleibt)
-   Geleistete Anz. → Unterkunft  Sommerlager 2028 200,00    Geleistete Anz. → Unterkunft Sommerlager 200,00 (Anzahlung)
- 2026 (abgeschlossen): Einnahmen aus Veranstaltungen Sommerlager 2026 −300,00 bleibt auf „Allgemein“
+   Geleistete Anz. → Unterkunft  Ferienlager 2028 200,00    Geleistete Anz. → Unterkunft Ferienlager 200,00 (Anzahlung)
+ 2026 (abgeschlossen): Einnahmen aus Veranstaltungen Ferienlager 2026 −300,00 bleibt auf „Allgemein“
 
- Vorschau: „Sommerlager“: 3 Zeilen – Erträge 400,00, Aufwände 100,00, noch abgegrenzte Anzahlungen 200,00
+ Vorschau: „Ferienlager“: 3 Zeilen – Erträge 400,00, Aufwände 100,00, noch abgegrenzte Anzahlungen 200,00
  Buchung 04.03.2027 „Auf andere Kostenstelle umgebucht“:
-   Einnahmen aus Veranstaltungen (Allgemein) 400,00 an Einnahmen aus Veranstaltungen (Sommerlager) 400,00
-   Verpflegung (Sommerlager) 100,00 an Verpflegung (Allgemein) 100,00
-   Geleistete Anzahlungen → Unterkunft (Sommerlager) 200,00 an Geleistete Anzahlungen → Unterkunft (Allgemein) 200,00
+   Einnahmen aus Veranstaltungen (Allgemein) 400,00 an Einnahmen aus Veranstaltungen (Ferienlager) 400,00
+   Verpflegung (Ferienlager) 100,00 an Verpflegung (Allgemein) 100,00
+   Geleistete Anzahlungen → Unterkunft (Ferienlager) 200,00 an Geleistete Anzahlungen → Unterkunft (Allgemein) 200,00
 ```
 
 Soll und Haben bleiben auf jedem Konto gleich: Bank, offene Posten und das Gesamtergebnis ändern sich nicht, nur die Kostenstelle.
-Beginnt die Periode des Lagers 2028, geht die Anzahlung auf *Sommerlager* ins Ergebnis.
+Beginnt die Periode des Ferienlagers 2028, geht die Anzahlung auf *Ferienlager* ins Ergebnis.
 
 **Grenzen:** Zeilen, deren Kostenstelle nicht die Standard-Kostenstelle ist, bleiben unberührt. Eine nicht angehakte Reihe bekommt
 keine Kostenstelle: Ihre Veranstaltungen buchen auf die Standard-Kostenstelle, bis Sie beim Bearbeiten eine wählen – dann werden ihre
@@ -919,18 +919,18 @@ behält ihren alten Namen, und es bleibt keine neue Kostenstelle zurück.
 **Von einer Kostenstelle auf eine andere** (Paket 12c, 73B): Eine Reihe, die **schon** eine Kostenstelle hat und eine andere bekommt,
 macht dasselbe – ihre Zeilen mit Veranstaltung in offenen Perioden auf der **alten** Kostenstelle werden auf die neue umgebucht, nach
 derselben Vorschau und demselben Häkchen (vor 12c wurde nichts umgebucht). Zeilen ohne Veranstaltung, abgeschlossene Perioden und Zeilen
-ihrer Veranstaltungen auf einer dritten Kostenstelle bleiben. Beispiel: *Sommerlager* bucht auf *Sommerlager* und wechselt auf
-*Lager*; im offenen 2027 hat es Erträge 400,00, Verpflegung 100,00 und eine Anzahlung von 200,00 für 2028:
+ihrer Veranstaltungen auf einer dritten Kostenstelle bleiben. Beispiel: *Ferienlager* bucht auf *Ferienlager* und wechselt auf
+*Freizeiten*; im offenen 2027 hat es Erträge 400,00, Verpflegung 100,00 und eine Anzahlung von 200,00 für 2028:
 
 ```text
-Veranstaltungsreihe „Sommerlager“ → Bearbeiten → Kostenstelle: „Lager“
-  Diese Reihe bucht bisher auf die Kostenstelle „Sommerlager“. Mit der Kostenstelle „Lager“ werden 3 Buchungszeilen ihrer
-  3 Veranstaltungen in offenen Perioden von „Sommerlager“ darauf umgebucht (Erträge 400,00, Aufwände 100,00, noch abgegrenzte
+Veranstaltungsreihe „Ferienlager“ → Bearbeiten → Kostenstelle: „Freizeiten“
+  Diese Reihe bucht bisher auf die Kostenstelle „Ferienlager“. Mit der Kostenstelle „Freizeiten“ werden 3 Buchungszeilen ihrer
+  3 Veranstaltungen in offenen Perioden von „Ferienlager“ darauf umgebucht (Erträge 400,00, Aufwände 100,00, noch abgegrenzte
   Anzahlungen 200,00). Zeilen auf anderen Kostenstellen und abgeschlossene Perioden bleiben, wie sie sind.
-  [x] Ja, 3 Buchungszeilen auf „Lager“ umbuchen   ── Speichern ──►  eine Buchung „Auf andere Kostenstelle umgebucht“ in 2027:
-        Einnahmen aus Veranst.  Sommerlager +400,00 / Lager −400,00
-        Verpflegung             Sommerlager −100,00 / Lager +100,00
-        Geleistete Anzahlungen  Sommerlager −200,00 / Lager +200,00   (die Anzahlung kommt 2028 auf Lager in das Ergebnis)
+  [x] Ja, 3 Buchungszeilen auf „Freizeiten“ umbuchen   ── Speichern ──►  eine Buchung „Auf andere Kostenstelle umgebucht“ in 2027:
+        Einnahmen aus Veranst.  Ferienlager +400,00 / Freizeiten −400,00
+        Verpflegung             Ferienlager −100,00 / Freizeiten +100,00
+        Geleistete Anzahlungen  Ferienlager −200,00 / Freizeiten +200,00   (die Anzahlung kommt 2028 auf Freizeiten in das Ergebnis)
 ```
 
 Dieselbe Kostenstelle noch einmal bucht nichts um. *Neue Kostenstelle mit dem Namen der Reihe* nimmt die mit diesem Namen, wenn es sie
@@ -950,7 +950,7 @@ die Veranstaltungen kommen**:
 | eine andere Reihe, z. B. *Ehemaligentreffen – Kostenstelle „Ehemaligentreffen“* | gehören zu dieser Reihe | auf deren Kostenstelle |
 
 Der Dialog zeigt die Zahl der Veranstaltungen und die umgebuchten Zeilen mit ihren Summen, z. B. *3 Veranstaltungen. In offenen Perioden
-werden 3 Buchungszeilen von „Sommerlager“ auf „Ehemaligentreffen“ umgebucht (Erträge 400,00, Aufwände 100,00, noch abgegrenzte
+werden 3 Buchungszeilen von „Ferienlager“ auf „Ehemaligentreffen“ umgebucht (Erträge 400,00, Aufwände 100,00, noch abgegrenzte
 Anzahlungen 200,00). Abgeschlossene Perioden bleiben unverändert.* Das Löschen bucht wie das Einschalten eine Buchung je offene Periode
 (Art *Auf andere Kostenstelle umgebucht*) und schreibt das Änderungsprotokoll. Die Kostenstelle der Reihe bleibt – mit ihren Buchungen
 abgeschlossener Jahre und ihrem Fonds; löschen oder deaktivieren Sie sie eigens, wenn sie nicht mehr gebraucht wird. Die Grenzen des
@@ -960,10 +960,10 @@ gilt so, wie sie beim Löschen ist (nicht beim Öffnen des Dialogs); wurde diese
 fragt neu.
 
 ```text
- Reihe „Sommerlager“ ─── gelöscht, Veranstaltungen in „Ehemaligentreffen“
-   Sommerlager 2026 (abgeschlossene Periode) ── Zeilen bleiben auf „Sommerlager“
-   Sommerlager 2027 (offene Periode) ────────── Einnahmen, Verpflegung: „Sommerlager“ ──► „Ehemaligentreffen“
-   Sommerlager 2028 (Anzahlung) ─────────────── Geleistete Anzahlungen → Unterkunft: „Sommerlager“ ──► „Ehemaligentreffen“
+ Reihe „Ferienlager“ ─── gelöscht, Veranstaltungen in „Ehemaligentreffen“
+   Ferienlager 2026 (abgeschlossene Periode) ── Zeilen bleiben auf „Ferienlager“
+   Ferienlager 2027 (offene Periode) ────────── Einnahmen, Verpflegung: „Ferienlager“ ──► „Ehemaligentreffen“
+   Ferienlager 2028 (Anzahlung) ─────────────── Geleistete Anzahlungen → Unterkunft: „Ferienlager“ ──► „Ehemaligentreffen“
 ```
 
 REST: `GET /event-series/{id}/deletion` (Vorschau) und `DELETE /event-series/{id}`, beide mit `into`; Scope `events:write`; MCP
@@ -979,10 +979,10 @@ auf der, die in der Buchung steht (Paket 15, 94A). Sonst stünde die alte Kosten
 Betrag:
 
 ```text
- 10.07.  eingegebene Buchung: Material 120,00 auf „Lager A“ (Reihe Lager) / Kassa
- 15.07.  die Reihe wechselt auf „Lager B“: Umbuchung  Material  Lager A −120,00 / Lager B +120,00
+ 10.07.  eingegebene Buchung: Material 120,00 auf „Ferienlager A“ (Reihe Ferienlager) / Kassa
+ 15.07.  die Reihe wechselt auf „Ferienlager B“: Umbuchung  Material  Ferienlager A −120,00 / Ferienlager B +120,00
  20.07.  die Buchung vom 10.07. stornieren
-                                          Lager A     Lager B
+                                          Ferienlager A     Ferienlager B
    auf der Kostenstelle der Buchung:      −120,00     +120,00    falsch: beide daneben, die Summe stimmt
    auf der Kostenstelle von jetzt:           0,00        0,00    richtig (Kasmin seit 0.66)
 ```
@@ -1003,15 +1003,15 @@ Reihe gebucht hat) hat die Zeile nicht mitgenommen – sie wird dort storniert, 
 
 **Anzahlungen** (Zeilen für eine Veranstaltung einer späteren Periode, auf *Geleistete Anzahlungen* oder *Erhaltene Anzahlungen*) werden genauso
 verfolgt: eine Umbuchung der noch abgegrenzten Anzahlung (in der offenen Periode der Umbuchung), dann der Schritt ins Ergebnis, wenn die
-Veranstaltung beginnt, dann die Umbuchungen in der Periode der Veranstaltung. Beispiel mit einer Rechnung über 200,00 für das Lager
+Veranstaltung beginnt, dann die Umbuchungen in der Periode der Veranstaltung. Beispiel mit einer Rechnung über 200,00 für das Ferienlager
 2028, ausgestellt 2027:
 
 ```text
- 2027  Rechnung 200,00         Erhaltene Anzahlungen (Einnahmen aus Veranstaltungen) Lager A   −200,00
- 2027  Reihe → Lager B         Erhaltene Anz.  Lager A +200,00 / Lager B −200,00
- 2028  das Lager beginnt       Erhaltene Anz.  Lager B +200,00 / Einnahmen aus Veranstaltungen Lager B −200,00
- 2028  Reihe → Lager C         Einnahmen aus Veranstaltungen  Lager B +200,00 / Lager C −200,00
- 2028  Gutschrift              Einnahmen aus Veranstaltungen  Lager C +200,00          → A, B und C alle 0,00
+ 2027  Rechnung 200,00         Erhaltene Anzahlungen (Einnahmen aus Veranstaltungen) Ferienlager A   −200,00
+ 2027  Reihe → Ferienlager B         Erhaltene Anz.  Ferienlager A +200,00 / Ferienlager B −200,00
+ 2028  das Ferienlager beginnt       Erhaltene Anz.  Ferienlager B +200,00 / Einnahmen aus Veranstaltungen Ferienlager B −200,00
+ 2028  Reihe → Ferienlager C         Einnahmen aus Veranstaltungen  Ferienlager B +200,00 / Ferienlager C −200,00
+ 2028  Gutschrift              Einnahmen aus Veranstaltungen  Ferienlager C +200,00          → A, B und C alle 0,00
 ```
 
 **Abgeschlossene Perioden behalten ihr Ergebnis.** Eine Umbuchung bucht nur Zeilen offener Perioden um (siehe oben), darum:
@@ -1034,7 +1034,7 @@ sperren in derselben Reihenfolge (zuerst die Reihe); die beiden warten darum nie
 
 ```text
  Freigabe (Bo)                         Wechsel der Reihe (Toni, A → B)
- Reihe „Lager“ sperren ──────────────► wartet auf die Sperre
+ Reihe „Ferienlager“ sperren ──────────────► wartet auf die Sperre
  Kostenstelle lesen: A, auf A buchen
  speichern ──────────────────────────► Reihe sperren, Umbuchungen planen: sieht den Aufwand auf A, bucht ihn auf B um
                      oder umgekehrt:
@@ -1062,7 +1062,7 @@ wartet daher normalerweise einfach auf eine laufende Buchung und bucht sie dann 
  Freigabe zurücknehmen (Bo)           Wechsel der Reihe (Toni, A → B)
                                       Reihe sperren, Aufwand A → B umbuchen, speichern
  Buchung lesen (Schnappschuss)
- Reihe sperren (gewartet) ─ Nummerierung sperren: Umbuchung des Lagers nach dem Schnappschuss?
+ Reihe sperren (gewartet) ─ Nummerierung sperren: Umbuchung des Ferienlagers nach dem Schnappschuss?
    ja → „bitte noch einmal versuchen“, nichts gebucht
  zweiter Versuch: auf B zurückgebucht → A 0,00, B 0,00
 ```
@@ -1096,18 +1096,18 @@ verwendet.
 2. **Die Verwaltung hat keinen Fonds**, also *wird sie umgelegt* und muss nach dem Abschluss auf 0 stehen: Ihre Kosten werden nach dem
    **Schlüssel** der Periode auf die Projekte verteilt (*Buchungsperioden → Umlageschlüssel*).
 3. **Ein Schlüssel kann Fixbeträge enthalten.** Zum Beispiel: *Das Wochenende zahlt fix 300,00, die Jugendgruppe fix 100,00, den Rest
-   trägt das Sommerlager.* Im normalen Jahr: Wochenende 300,00, Jugendgruppe 100,00, Sommerlager 2.000,00 − 400,00 = 1.600,00.
+   trägt das Ferienlager.* Im normalen Jahr: Wochenende 300,00, Jugendgruppe 100,00, Ferienlager 2.000,00 − 400,00 = 1.600,00.
 4. **Zuerst die Fixbeträge, dann Prozente vom verbleibenden Betrag; was dann übrig ist, bekommt die eine Rest-Kostenstelle, oder es
    verteilt sich anteilig am Ertrag** der so markierten Kostenstellen.
 5. **Die Kosten sind kleiner als die Fixbeträge.** Hat die Verwaltung nur **200,00** gekostet, wären die Fixbeträge (400,00) mehr als die
-   Kosten – die Verwaltung stünde im Plus, und das Wochenende würde für das Lager zahlen. Kasmin **kürzt deshalb jeden Fixbetrag im
-   selben Verhältnis** (hier auf die Hälfte: Wochenende 150,00, Jugendgruppe 50,00, Lager 0,00) und meldet das beim Abschließen in einer
+   Kosten – die Verwaltung stünde im Plus, und das Wochenende würde für das Ferienlager zahlen. Kasmin **kürzt deshalb jeden Fixbetrag im
+   selben Verhältnis** (hier auf die Hälfte: Wochenende 150,00, Jugendgruppe 50,00, Ferienlager 0,00) und meldet das beim Abschließen in einer
    eigenen Meldung. Wollen Sie das nicht, brechen Sie ab und ändern den Schlüssel dieser Periode. Die nächste Periode übernimmt den
    Schlüssel **wie eingestellt**, nicht die gekürzten Beträge.
 6. **Die Verwaltung ist im Plus** (z. B. nach einer großen Spende von 500,00 mehr als ihre Kosten): Die Fixbeträge zahlen nichts und
-   bekommen nichts; der Überschuss geht an die Prozente und den Rest – hier bekommt das Lager +500,00.
+   bekommen nichts; der Überschuss geht an die Prozente und den Rest – hier bekommt das Ferienlager +500,00.
 
-| Kosten der Verwaltung | Wochenende (fix 300) | Jugendgruppe (fix 100) | Sommerlager (Rest) |
+| Kosten der Verwaltung | Wochenende (fix 300) | Jugendgruppe (fix 100) | Ferienlager (Rest) |
 |---|---|---|---|
 | 2.000,00 | 300,00 | 100,00 | 1.600,00 |
 | 400,00 | 300,00 | 100,00 | 0,00 |
@@ -1134,13 +1134,13 @@ Ein Budget ist der Plan einer Periode: was jede Kostenstelle einnehmen und ausge
    eintippen lässt es sich nicht.
 
 ```text
-Sommerlager 2027, Budget je Konto
+Ferienlager 2027, Budget je Konto
   Einnahmen aus Veranstaltungen   9.000,00  (Ertrag)   ┐
   Verpflegung                     2.000,00  (Kosten)   ├──► geplantes Ergebnis = 9.000,00 − 2.000,00 − 1.800,00 = 5.200,00
   Fahrtkosten                     1.800,00  (Kosten)   ┘
 ```
 
-**Warum zwei Arten:** Eine kleine Kostenstelle braucht eine Zahl; ein Projekt wie das Sommerlager plant man besser je Konto – der
+**Warum zwei Arten:** Eine kleine Kostenstelle braucht eine Zahl; ein Projekt wie das Ferienlager plant man besser je Konto – der
 Vorstand sieht früh, wo es vom Plan abweicht (Verpflegung teurer als geplant), und der Plan des nächsten Jahres kann bei echten Zahlen
 beginnen.
 
@@ -1154,7 +1154,7 @@ Regeln:
 - *Gewährte Ermäßigungen* ist ein Ertragskonto, das die Erträge senkt: Planen Sie es negativ (z. B. −150,00), so wie die Erfolgsrechnung
   es zeigt.
 - **Umlagen** werden beim Abschluss auf das Aufwandskonto *Interne Umlagen* gebucht. Um sie zu vergleichen, planen Sie sie dort: Das
-  Sommerlager, das die Kosten der Verwaltung trägt, plant *Interne Umlagen* 300,00; die Verwaltung plant ihre Kosten (z. B. Porto 300,00)
+  Ferienlager, das die Kosten der Verwaltung trägt, plant *Interne Umlagen* 300,00; die Verwaltung plant ihre Kosten (z. B. Porto 300,00)
   und *Interne Umlagen* −300,00 – ihr geplantes Ergebnis ist 0,00, wie ihr Ergebnis nach jedem Abschluss.
 - Ein Budget gehört zu einer Periode. Eine neue Periode beginnt ohne; das der vorigen Periode lässt sich übernehmen (unten).
 - **Wird eine Kostenstelle gelöscht,** wandert ihr Budget mit ihren Buchungen zu der Kostenstelle, die Sie wählen: Konto für Konto,
@@ -1168,7 +1168,7 @@ Regeln:
   wiedereröffnen, das Budget ändern und sie wieder abschließen – das Wiedereröffnen steht mit Grund im Protokoll.
 
 ```text
-2027 abgeschlossen mit „Sommerlager: geplantes Ergebnis 1.500,00“
+2027 abgeschlossen mit „Ferienlager: geplantes Ergebnis 1.500,00“
    │
    ├── Budget → auf 1.200,00 ändern ──────────────────► nur lesbar, nichts gespeichert (REST/MCP 422)
    │
@@ -1198,7 +1198,7 @@ Beispiel (das Budget 2027 von oben, erfundene Zahlen):
 
 ```text
 2027 (abgeschlossen oder offen)                       2028 vorher            2028 nach „Budget aus voriger Periode“
-  Sommerlager  Einnahmen aus Veranstaltungen 9.000,00   Verwaltung  −400,00    Sommerlager  Einnahmen aus Veranst. 9.000,00
+  Ferienlager  Einnahmen aus Veranstaltungen 9.000,00   Verwaltung  −400,00    Ferienlager  Einnahmen aus Veranst. 9.000,00
                Verpflegung                   2.000,00   Jugendgruppe 100,00                 Verpflegung            2.000,00
                Fahrtkosten                   1.800,00                                       Fahrtkosten            1.800,00
   Verwaltung   geplantes Ergebnis             −300,00                          Verwaltung   geplantes Ergebnis      −300,00
@@ -1210,7 +1210,7 @@ Beispiel (das Budget 2027 von oben, erfundene Zahlen):
 
 Die Jugendgruppe hatte 2028 100,00 und 2027 nichts: Nach dem Übernehmen hat sie kein Budget. Wäre 2028 leer gewesen – oder hätte es nur
 *Verwaltung −300,00* gehabt, denselben Wert wie 2027 –, wären die vier Werte ohne Dialog übernommen worden: Nichts wird überschrieben.
-Hätte 2028 acht Konten des Sommerlagers anders geplant, zeigte der Dialog fünf davon und *… und 3 weitere*; das Häkchen lautet dann
+Hätte 2028 acht Konten des Ferienlagers anders geplant, zeigte der Dialog fünf davon und *… und 3 weitere*; das Häkchen lautet dann
 *Ja, ich will 8 Werte überschreiben*.
 
 Über REST und MCP gilt dieselbe Regel: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`) antwortet **422 mit der Zahl der
@@ -1228,12 +1228,12 @@ wie in der Erfolgsrechnung (Erträge und Kosten positiv); die **Differenz ist po
 weniger Kosten. Umlagen zählen, sobald sie gebucht sind (beim Abschluss), die Abschlussbuchungen nicht. Eine Kostenstelle mit nur einem
 geplanten Ergebnis zeigt ihre Konten ohne Plan und vergleicht das Ergebnis.
 
-Beispiel (erfundene Zahlen): Das Sommerlager ist wie oben geplant. Gebucht wurden 2027: Teilnahmebeiträge 9.350,00 mit 150,00
+Beispiel (erfundene Zahlen): Das Ferienlager ist wie oben geplant. Gebucht wurden 2027: Teilnahmebeiträge 9.350,00 mit 150,00
 Ermäßigungen, Verpflegung 2.140,00 und Fahrtkosten 1.800,00.
 
 | Konto | Plan | Ist | Differenz |
 |---|---|---|---|
-| **Sommerlager** | | | |
+| **Ferienlager** | | | |
 | *Erträge* | | | |
 | Einnahmen aus Veranstaltungen | 9.000,00 | 9.350,00 | 350,00 |
 | Gewährte Ermäßigungen | 0,00 | −150,00 | −150,00 |
@@ -1244,18 +1244,18 @@ Ermäßigungen, Verpflegung 2.140,00 und Fahrtkosten 1.800,00.
 | Summe Aufwände | 3.800,00 | 3.940,00 | −140,00 |
 | **Ergebnis** | 5.200,00 | 5.260,00 | 60,00 |
 
-Gelesen: Das Lager hat 200,00 mehr eingenommen als geplant (mehr Teilnehmende, abzüglich Ermäßigungen, die niemand geplant hat) und
+Gelesen: Das Ferienlager hat 200,00 mehr eingenommen als geplant (mehr Teilnehmende, abzüglich Ermäßigungen, die niemand geplant hat) und
 140,00 mehr für Verpflegung ausgegeben – insgesamt 60,00 besser als geplant. Der Bericht *Kostenstellen* sagt dasselbe in einer Zeile:
 Ergebnis 5.260,00, Budget 5.200,00, Differenz 60,00.
 
-Dasselbe mit der Umlage: Das Sommerlager plant zusätzlich *Interne Umlagen* 300,00 (geplantes Ergebnis 4.900,00), die Verwaltung plant
+Dasselbe mit der Umlage: Das Ferienlager plant zusätzlich *Interne Umlagen* 300,00 (geplantes Ergebnis 4.900,00), die Verwaltung plant
 Porto 300,00 und *Interne Umlagen* −300,00 (geplantes Ergebnis 0,00). Die Verwaltung gibt 280,00 für Porto aus; der Abschluss legt sie
-auf das Lager um (Schlüssel: der Rest an das Sommerlager):
+auf das Ferienlager um (Schlüssel: der ganze Rest an das Ferienlager):
 
 | Kostenstelle | Konto | Plan | Ist | Differenz |
 |---|---|---|---|---|
-| Sommerlager | Interne Umlagen | 300,00 | 280,00 | 20,00 |
-| Sommerlager | Ergebnis | 4.900,00 | 4.980,00 | 80,00 |
+| Ferienlager | Interne Umlagen | 300,00 | 280,00 | 20,00 |
+| Ferienlager | Ergebnis | 4.900,00 | 4.980,00 | 80,00 |
 | Verwaltung | Porto | 300,00 | 280,00 | 20,00 |
 | Verwaltung | Interne Umlagen | −300,00 | −280,00 | −20,00 |
 | Verwaltung | Ergebnis | 0,00 | 0,00 | 0,00 |
@@ -1292,7 +1292,7 @@ ist alles wieder da.
 | Schon eingegebene Budgets | werden verwendet | **bleiben gespeichert**, nur nicht sichtbar |
 
 ```text
- 2027: Budgets verwenden ein ──► Sommerlager geplant 5.200,00, Verwaltung −300,00 (3 + 1 Werte gespeichert)
+ 2027: Budgets verwenden ein ──► Ferienlager geplant 5.200,00, Verwaltung −300,00 (3 + 1 Werte gespeichert)
           │ ausschalten
           ▼
  2028: kein Dialog, kein Bericht, keine Spalten ──► die 4 Werte von 2027 bleiben in der Datenbank
@@ -1315,8 +1315,8 @@ Gut zu wissen:
 
 <a id="deferrals"></a>
 
-Ein Lagerhaus wird oft ein bis drei Jahre im Voraus gebucht, mit einer Anzahlung. Als Aufwand im Jahr der Zahlung gebucht, ließe sie
-dieses Jahr schlechter und das Lagerjahr besser aussehen, als sie sind – und der Fonds des Lagers trüge Kosten des falschen Jahres.
+Eine Unterkunft wird oft ein bis drei Jahre im Voraus gebucht, mit einer Anzahlung. Als Aufwand im Jahr der Zahlung gebucht, ließe sie
+dieses Jahr schlechter und das Veranstaltungsjahr besser aussehen, als sie sind – und der Fonds des Ferienlagers trüge Kosten des falschen Jahres.
 Umgekehrt passiert dasselbe, wenn Familien für eine Veranstaltung eines späteren Jahres bezahlen. Kasmin **grenzt** solche Beträge
 deshalb selbst **ab**:
 
@@ -1334,19 +1334,19 @@ wählen Sie die Veranstaltung (siehe [Die Veranstaltung einer Buchung](#die-vera
 
 ### Das Beispiel: eine Anzahlung von 1.000,00 zwei Jahre im Voraus (ein Test von Kasmin)
 
-Die Perioden sind Kalenderjahre. *Sommerlager 2029* beginnt am 22. Juli 2029, seine Reihe bucht auf die Kostenstelle *Sommerlager*.
+Die Perioden sind Kalenderjahre. *Ferienlager 2029* beginnt am 22. Juli 2029, seine Reihe bucht auf die Kostenstelle *Ferienlager*.
 
 ```text
  2027                              2028                       2029
  ──┬───────────────────────────────┬──────────────────────────┬──────────────────────────────────────
    │10.03. Eingangsrechnung 1.000   │ nichts wird umgebucht:   │01.01. Kasmin bucht die Anzahlungen um
-   │       Geleistete Anzahlungen   │ die Periode 2029 gibt    │       Unterkunft 1.000 (Sommerlager)
+   │       Geleistete Anzahlungen   │ die Periode 2029 gibt    │       Unterkunft 1.000 (Ferienlager)
    │       1.000 → Unterkunft       │ es noch nicht            │         an Geleistete Anzahlungen 1.000
    │       an Verbindl. 1.000       │                          │       Erhaltene Anzahlungen 400 an
    │15.03. von der Bank bezahlt     │ Abschluss 2028:          │         Einnahmen aus Veranstaltungen 400
-   │15.11. Rechnung an Zahlende 400 │  noch abgegrenzt         │22.07. das Lager
+   │15.11. Rechnung an Zahlende 400 │  noch abgegrenzt         │22.07. das Ferienlager
    │       Forderungen an           │                          │31.12. Abschluss 2029: beides im Ergebnis
-   │       Erhaltene Anzahlungen 400│                          │       von 2029, der Fonds des Lagers
+   │       Erhaltene Anzahlungen 400│                          │       von 2029, der Fonds des Ferienlagers
    │Abschluss 2027: Ergebnis        │                          │       trägt es
    │       0, Bilanz: geleistete    │                          │
    │       1.000, erhaltene 400     │                          │
@@ -1354,14 +1354,14 @@ Die Perioden sind Kalenderjahre. *Sommerlager 2029* beginnt am 22. Juli 2029, se
 
 | Tag | Buchung | Soll | Haben |
 |---|---|---|---|
-| 10.03.2027 | Eingangsrechnung *Hillside Lodge* mit der Veranstaltung | *Geleistete Anzahlungen* (→ Unterkunft, Sommerlager) 1.000,00 | *Verbindlichkeiten aus Lieferungen* 1.000,00 |
+| 10.03.2027 | Eingangsrechnung *Hillside Lodge* mit der Veranstaltung | *Geleistete Anzahlungen* (→ Unterkunft, Ferienlager) 1.000,00 | *Verbindlichkeiten aus Lieferungen* 1.000,00 |
 | 15.03.2027 | Zahlung | *Verbindlichkeiten aus Lieferungen* 1.000,00 | *Bank* 1.000,00 |
-| 15.11.2027 | Rechnung an eine zahlende Person für das Lager 2029 | *Forderungen* 400,00 | *Erhaltene Anzahlungen* (→ Einnahmen aus Veranstaltungen) 400,00 |
-| 01.01.2029 | Anzahlung umgebucht (Kasmin) | *Unterkunft* (Sommerlager) 1.000,00 | *Geleistete Anzahlungen* 1.000,00 |
-| 01.01.2029 | Anzahlung umgebucht (Kasmin, dieselbe Buchung) | *Erhaltene Anzahlungen* 400,00 | *Einnahmen aus Veranstaltungen* (Sommerlager) 400,00 |
+| 15.11.2027 | Rechnung an eine zahlende Person für das Ferienlager 2029 | *Forderungen* 400,00 | *Erhaltene Anzahlungen* (→ Einnahmen aus Veranstaltungen) 400,00 |
+| 01.01.2029 | Anzahlung umgebucht (Kasmin) | *Unterkunft* (Ferienlager) 1.000,00 | *Geleistete Anzahlungen* 1.000,00 |
+| 01.01.2029 | Anzahlung umgebucht (Kasmin, dieselbe Buchung) | *Erhaltene Anzahlungen* 400,00 | *Einnahmen aus Veranstaltungen* (Ferienlager) 400,00 |
 
 Ergebnis: Die Erfolgsrechnungen 2027 und 2028 haben weder die 1.000,00 noch die 400,00; ihre Bilanzen zeigen *Geleistete Anzahlungen*
-1.000,00 und *Erhaltene Anzahlungen* 400,00. 2029 hat Aufwand und Ertrag, und die Statistik von *Sommerlager 2029* zählt die 1.000,00
+1.000,00 und *Erhaltene Anzahlungen* 400,00. 2029 hat Aufwand und Ertrag, und die Statistik von *Ferienlager 2029* zählt die 1.000,00
 als Unterkunft. In diesem Beispiel wurde die Periode 2029 am 5. Jänner 2029 angelegt: Das Anlegen hat die Anzahlungen sofort umgebucht,
 mit Datum 1. Jänner. Im Voraus angelegt (z. B. im November 2028), bucht der Nachtlauf sie am 1. Jänner um.
 
@@ -1393,7 +1393,7 @@ Konto zurück. Auf den beiden Systemkonten wird nichts eingegeben – Kasmin fü
 - **Nur mit Veranstaltung:** Die Veranstaltung muss es geben, wenn die Anzahlung gebucht wird – legen Sie die Veranstaltung des
   übernächsten Jahres früh an, als Entwurf. Eine Anzahlung ohne Veranstaltung ist Aufwand ihres Jahres.
 - **Nach Zahlung (seit 0.42):** Die Einnahmen-Ausgaben-Rechnung zählt Geld, wenn es fließt: Die Anzahlung ist Geld, das 2027 gegangen ist,
-  also **Ausgabe von 2027** auf dem Konto, auf das sie im Ergebnis geht (*Unterkunft*, Kostenstelle *Sommerlager*) – eine erhaltene
+  also **Ausgabe von 2027** auf dem Konto, auf das sie im Ergebnis geht (*Unterkunft*, Kostenstelle *Ferienlager*) – eine erhaltene
   Anzahlung ist Einnahme des Jahres, in dem sie eingeht. Die Abgrenzung bleibt in Bilanz, Vermögensübersicht, Journal und Statistik der
   Veranstaltung; siehe [Anzahlungen nach dem Zufluss-Prinzip](#anzahlungen-nach-dem-zufluss-prinzip).
 - **Daten der Perioden:** Ändern sich die Daten einer Periode, nachdem Kasmin Anzahlungen in sie umgebucht hat, behält die Umbuchung
@@ -1635,11 +1635,11 @@ Kostenstelle wie die Erfolgsrechnung. Die Summe aller Kostenstellen ändert sich
 abgeschlossen wurden (Umbuchungen gibt es nur in offenen Perioden).
 
 ```text
- 1. März 2027  Rechnung Lager 2027: 400,00 (Kostenstellen aus: „Allgemein“)
+ 1. März 2027  Rechnung Ferienlager 2027: 400,00 (Kostenstellen aus: „Allgemein“)
  4. März       300,00 bezahlt; Verpflegung 100,00 bar bezahlt
- 4. März       Kostenstellen eingeschaltet, „Sommerlager“ für die Reihe ── die Zeilen wandern: Erträge 400,00, Verpflegung 100,00
+ 4. März       Kostenstellen eingeschaltet, „Ferienlager“ für die Reihe ── die Zeilen wandern: Erträge 400,00, Verpflegung 100,00
  1. April      100,00 bezahlt
- Einnahmen-Ausgaben 2027, Kostenstelle „Sommerlager“:  Einnahmen aus Veranstaltungen 400,00 (300,00 + 100,00), Verpflegung 100,00
+ Einnahmen-Ausgaben 2027, Kostenstelle „Ferienlager“:  Einnahmen aus Veranstaltungen 400,00 (300,00 + 100,00), Verpflegung 100,00
  Einnahmen-Ausgaben 2027, Kostenstelle „Allgemein“:    nur, was keine Veranstaltung hat (z. B. Versicherung 50,00)
 ```
 
@@ -1650,8 +1650,8 @@ Ein kleiner Verein, Periode 1. Jänner bis 31. Dezember 2027:
 1. 1\. Jänner: 1.000,00 auf der Bank aus der Zeit vor dem Start (Eröffnungsbuchung).
 2. 1\. Februar: Versicherung 120,00 von der Bank bezahlt.
 3. 10\. März: drei Mitgliedsbeiträge zu 50,00 verrechnet; zwei werden am 20. März bezahlt, einer ist am Jahresende noch offen.
-4. 1\. April: das Sommerlager, 450,00 mit 50,00 Geschwisterermäßigung – Rechnung über 400,00, bezahlt am 15. April.
-5. 1\. Juni: ein Vorschuss von 300,00 per Überweisung für die Verpflegung im Lager; 20. August: Belege über 250,00, 50,00 kommen bar
+4. 1\. April: das Ferienlager, 450,00 mit 50,00 Geschwisterermäßigung – Rechnung über 400,00, bezahlt am 15. April.
+5. 1\. Juni: ein Vorschuss von 300,00 per Überweisung für die Verpflegung im Ferienlager; 20. August: Belege über 250,00, 50,00 kommen bar
    zurück.
 6. 10\. Juli: eine Spende von 200,00.
 7. 1\. Dezember: eine Auslage für Material über 80,00 wird freigegeben; erstattet wird sie am 15. Jänner 2028.
@@ -1690,23 +1690,23 @@ dem Konto, auf das sie später ins Ergebnis geht. Das ist das Zufluss-Abfluss-Pr
 Jahres, was hereinkommt, Einnahme dieses Jahres. Kasmin bucht intern immer doppelt; die Einnahmen-Ausgaben-Rechnung ist nur eine Sicht auf
 das Geld – **kein Schalter**, beide Sichten gibt es immer:
 
-| Sicht | Anzahlung von 1.000,00, 2027 bezahlt, für das Lager 2029 |
+| Sicht | Anzahlung von 1.000,00, 2027 bezahlt, für das Ferienlager 2029 |
 |---|---|
-| Einnahmen-Ausgaben-Rechnung 2027 | *Unterkunft* (Sommerlager) 1.000,00 Ausgabe |
+| Einnahmen-Ausgaben-Rechnung 2027 | *Unterkunft* (Ferienlager) 1.000,00 Ausgabe |
 | Einnahmen-Ausgaben-Rechnung 2029 | nichts – beim Umbuchen in ihre Periode fließt kein Geld |
 | Bilanz / Vermögensübersicht 31.12.2027 und 2028 | *Geleistete Anzahlungen* 1.000,00 |
 | Gewinn- und Verlustrechnung 2027 / 2029 | – / *Unterkunft* 1.000,00 |
 | Journal | die Anzahlung auf *Geleistete Anzahlungen → Unterkunft*, die Umbuchung am 1. Jänner 2029 |
-| Statistik von *Sommerlager 2029* | *Unterkunft* 1.000,00 |
+| Statistik von *Ferienlager 2029* | *Unterkunft* 1.000,00 |
 
 Das Beispiel aus [Anzahlungen für spätere Veranstaltungen](#das-beispiel-eine-anzahlung-von-100000-zwei-jahre-im-voraus-ein-test-von-kasmin),
 dazu 200,00 Verpflegung für 2029, am 1. April 2027 bar bezahlt, und die Rechnung über 400,00, bezahlt am 20. November 2027:
 
 ```text
  Einnahmen-Ausgaben-Rechnung 2027                        Gewinn- und Verlustrechnung 2027
-   Einnahmen aus Veranstaltungen (Sommerlager) 400,00       Einnahmen aus Veranstaltungen –
-   Unterkunft (Sommerlager)                −1.000,00       Unterkunft                    –
-   Verpflegung (Sommerlager)                 −200,00       Verpflegung                   –
+   Einnahmen aus Veranstaltungen (Ferienlager) 400,00       Einnahmen aus Veranstaltungen –
+   Unterkunft (Ferienlager)                −1.000,00       Unterkunft                    –
+   Verpflegung (Ferienlager)                 −200,00       Verpflegung                   –
    Überschuss oder Fehlbetrag                −800,00       Ergebnis                   0,00
                                                          Vermögensübersicht 31.12.2027
                                                            Geleistete Anzahlungen  1.200,00
@@ -1720,8 +1720,8 @@ dazu 200,00 Verpflegung für 2029, am 1. April 2027 bar bezahlt, und die Rechnun
 Über die Jahre ergeben beide Sichten dieselbe Summe (−800,00); sie legen sie nur in verschiedene Jahre. Mit einer Kostenstelle gewählt,
 zeigt die Einnahmen-Ausgaben-Rechnung die Anzahlungen auf der Kostenstelle ihrer Reihe: Eine Umbuchung in der Periode, in der sie bezahlt
 wurden, nimmt sie mit (PR5, [oben](#einnahmen-ausgaben-je-kostenstelle-folgt-den-umbuchungen)); in einer früheren Periode bezahlt, bleiben
-sie dort. Eine Rückzahlung einer Anzahlung (z. B. zahlt das
-Lagerhaus sie nach einer Absage zurück) ist Geld, das zurückkommt: Sie vermindert die Ausgaben des Jahres, in dem sie eingeht.
+sie dort. Eine Rückzahlung einer Anzahlung (z. B. zahlt die
+Unterkunft sie nach einer Absage zurück) ist Geld, das zurückkommt: Sie vermindert die Ausgaben des Jahres, in dem sie eingeht.
 
 **Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn sie den Export prüft (siehe
 [Export für die Steuerberatung](#export-für-die-steuerberatung)): Sie ist unser Verständnis des Zufluss-Prinzips für Vereine in
@@ -1739,7 +1739,7 @@ später wiedereröffnete alte Periode behält ihre frühere Darstellung.
 | offen (z. B. 2027) oder später angelegt | *Unterkunft* 1.000,00 Ausgabe |
 
 **Das Jahr des Updates:** Eine Anzahlung, die in einer damals schon abgeschlossenen Periode für eine Veranstaltung einer späteren
-Periode bezahlt wurde (der übliche Fall: im Herbst 2026 für das Lager 2027 bezahlt), steht im abgeschlossenen Jahr unter *sonstige
+Periode bezahlt wurde (der übliche Fall: im Herbst 2026 für das Ferienlager 2027 bezahlt), steht im abgeschlossenen Jahr unter *sonstige
 Ein- und Auszahlungen* und – weil nach dem Zufluss-Prinzip beim Umbuchen ins Ergebnis 2027 kein Geld fließt – in keiner späteren
 Einnahmen-Ausgaben-Rechnung als Einnahme oder Ausgabe. Über die Jahre unterscheiden sich die Summen der Einnahmen und Ausgaben dann
 um solche Anzahlungen von der Gewinn- und Verlustrechnung. Vermerken Sie das für die Steuerberatung; ab den nach dem Update
@@ -1787,9 +1787,9 @@ Organisation braucht (siehe Tabelle oben).
   Einnahmen-Ausgaben-Rechnung 2026/27:  Einnahmen aus Veranstaltungen 200,00, Mitgliedsbeiträge 50,00   (Einnahmen, nicht „sonstige“)
   ```
 
-  Sind von einer Lagerrechnung über 300,00 schon im September 100,00 bezahlt, ist die Zahlung der restlichen 200,00 im November eine
+  Sind von einer Rechnung der Veranstaltung über 300,00 schon im September 100,00 bezahlt, ist die Zahlung der restlichen 200,00 im November eine
   Einnahme von 200,00 – die 100,00 gehören in die Zeit davor. Ebenso, wenn die 100,00 vom September erst später erfasst werden (z. B.
-  ein alter Kontoauszug, nach dem Start importiert): Sie kommen in die Eröffnung und gleichen die Lagerrechnung aus, nicht die anderen
+  ein alter Kontoauszug, nach dem Start importiert): Sie kommen in die Eröffnung und gleichen die Rechnung der Veranstaltung aus, nicht die anderen
   offenen Posten der Person. **Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn
   sie den Export prüft (sie folgt dem Zufluss-Prinzip: Einnahme im Jahr des Zuflusses).
 - **Auslagen aus der Zeit vor dem Start (Zufluss-Prinzip, Paket 08, BH3):** Eine Auslage mit einem Beleg von vor dem Start, die am
@@ -1864,12 +1864,12 @@ Tausendertrennzeichen, mit Dezimalkomma in deutschen und Dezimalpunkt in englisc
 | 17 | Veranstaltung | der Titel der Veranstaltung der Zeile (0.33), siehe [Die Veranstaltung einer Buchung](#die-veranstaltung-einer-buchung) |
 
 Der Einkauf aus [Buchungen](#buchungen) – Verpflegung 30,00 und Material 12,50 bar bezahlt, Beleg S-17, auf der Kostenstelle
-*Sommerlager*, mit den Kontonummern 5000 für Verpflegung und 2700 für die Kasse, Material ohne Nummer – wird zu:
+*Ferienlager*, mit den Kontonummern 5000 für Verpflegung und 2700 für die Kasse, Material ohne Nummer – wird zu:
 
 ```text
 Datum;Buchungsnummer;Beleg;Kontonummer;Konto;Gegenkontonummer;Gegenkonto;Soll;Haben;Kostenstelle;Fonds;Person;Text;Notiz der Zeile;Art;Storniert Buchung;Veranstaltung
-2027-03-01;1;S-17;5000;Verpflegung;2700;Kasse;30,00;;Sommerlager;;;Einkauf;;Eingegeben;;
-2027-03-01;1;S-17;;Material;2700;Kasse;12,50;;Sommerlager;;;Einkauf;;Eingegeben;;
+2027-03-01;1;S-17;5000;Verpflegung;2700;Kasse;30,00;;Ferienlager;;;Einkauf;;Eingegeben;;
+2027-03-01;1;S-17;;Material;2700;Kasse;12,50;;Ferienlager;;;Einkauf;;Eingegeben;;
 2027-03-01;1;S-17;2700;Kasse;;;;42,50;;;;Einkauf;;Eingegeben;;
 ```
 
@@ -1903,8 +1903,8 @@ Die Datei ist in **Windows-1252 (ANSI)** mit Windows-Zeilenenden, wie diese Prog
 
 ```text
 Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);BU-Schlüssel;Belegdatum;Belegfeld 1;Buchungstext;KOST1 - Kostenstelle;…
-30,00;S;EUR;5000;2700;;01.03.2027;S-17;Einkauf;Sommerlager;…
-12,50;S;EUR;Material;2700;;01.03.2027;S-17;Einkauf;Sommerlager;…
+30,00;S;EUR;5000;2700;;01.03.2027;S-17;Einkauf;Ferienlager;…
+12,50;S;EUR;Material;2700;;01.03.2027;S-17;Einkauf;Ferienlager;…
 ```
 
 **Grenzen – bitte stimmen Sie den Import mit Ihrer Steuerberatung ab; wir konnten ihn mit diesen Programmen nicht testen:**

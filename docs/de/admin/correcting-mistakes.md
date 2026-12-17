@@ -74,7 +74,7 @@ sind offen. Am 12. Juli wird für Sam eine Rückzahlung von 50,00 erfasst, es wa
 15. Juli  die echte Rückzahlung, Beleg K-17      Kassa 50,00 / Vorschüsse Sam 50,00     offen 22,50
 ```
 
-Mit Ausbuchung: am 20. Juli abgerechnet mit 50,00 zurück und 22,50 ausgebucht (*Beleg verloren*) – das Ergebnis des Sommerlagers
+Mit Ausbuchung: am 20. Juli abgerechnet mit 50,00 zurück und 22,50 ausgebucht (*Beleg verloren*) – das Ergebnis des Ferienlagers
 ist −250,00 (227,50 + 22,50). Am 25. Juli taucht der Beleg auf: *Ausbuchung stornieren* bucht *Vorschüsse Sam 22,50 / Sonstige
 Ausgaben 22,50*, das Ergebnis ist wieder −227,50 und der Vorschuss mit 22,50 offen; der Beleg über 22,50 wird eingetragen und
 freigegeben, und der Vorschuss wird ohne Rest abgerechnet.

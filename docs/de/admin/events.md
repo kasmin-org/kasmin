@@ -8,7 +8,7 @@ Personen](calendar.md).
 
 ## Veranstaltungsreihen und Veranstaltungen
 
-Veranstaltungen derselben Art bilden eine **Reihe** (z. B. die Reihe der Lager, die Reihe der Ehemaligentreffen). Solange die
+Veranstaltungen derselben Art bilden eine **Reihe** (z. B. die Reihe der Ferienlager, die Reihe der Ehemaligentreffen). Solange die
 Buchhaltung und Kostenstellen verwendet werden, bucht eine Reihe auf eine **Kostenstelle** (Feld *Kostenstelle* der Reihe; eine neue
 Reihe schlägt eine neue Kostenstelle mit ihrem Namen vor) – jede Veranstaltung der Reihe bucht darauf, eine Veranstaltung hat keine
 eigene; siehe [Buchhaltung → Eine Kostenstelle je Veranstaltungsreihe](accounting.md#eine-kostenstelle-je-veranstaltungsreihe). Eine
@@ -58,15 +58,15 @@ In der Veranstaltung unter *Anreise mit dem Bus*: Schalten Sie **Für diese Vera
   Warteliste und stornierte Anmeldungen zählen nicht.
 - Die Teilnehmenden der Veranstaltung und das Dashboard zeigen, wie voll der Bus ist, z. B. *Bus: 48 von 50 Plätzen belegt, 2 frei. Mit dem Auto: 6.* Sind
   mehr Personen im Bus, als er Plätze hat, wird die Zeile rot (**überbucht**). Sie nennt, wie viele zu viel sind und wie viele Erwachsene
-  noch im Bus sitzen. Administration, Vorstand und die Lagerleitung der Veranstaltung sehen das.
+  noch im Bus sitzen. Administration, Vorstand und die Leitung der Veranstaltung sehen das.
 - **Erwachsene** – ist der Bus zu klein, stellen Sie Erwachsene auf **Fährt mit dem Auto**: im Menü einer Zeile, oder Sie haken mehrere Zeilen an und wählen
   *Anreise mit dem Auto* unter *Aktionen für … Anmeldungen*. Die Zahl im Bus sinkt sofort.
-- **Kinder** – ein Kind fährt normalerweise mit dem Bus. Bringen es die Erziehungsberechtigten selbst, z. B. weil das Lager auf dem Weg in ihren
+- **Kinder** – ein Kind fährt normalerweise mit dem Bus. Bringen es die Erziehungsberechtigten selbst, z. B. weil das Ferienlager auf dem Weg in ihren
   Urlaub liegt, stellen Sie das Kind auf dieselbe Weise auf *Fährt mit dem Auto*. Die Spalte *Anreise* zeigt dann *Auto (wird gebracht)*, und der Platz ist frei.
 - *Fährt mit dem Bus* setzt jemanden wieder in den Bus.
 - **Listen** (*Veranstaltungen → Listen*): Die *Busliste* enthält genau die Personen im Bus, mit Kästchen zum Abhaken für Hin- und
   Rückfahrt. *Anreise mit dem Auto* führt alle anderen an: Erwachsene mit ihrer Telefonnummer, Kinder mit der erziehungsberechtigten Person, die sie bringt, und
-  deren Telefonnummer. So weiß das Team am Treffpunkt, wer nicht fehlt, und im Lager, wer noch ankommt.
+  deren Telefonnummer. So weiß das Team am Treffpunkt, wer nicht fehlt, und im Ferienlager, wer noch ankommt.
 - Die API liefert und nimmt `travel` (`bus` oder `car`) bei einer Teilnahme.
 
 Ist kein Bus gebucht, wird nichts davon angezeigt.
@@ -105,7 +105,7 @@ In der Veranstaltung teilt **Gruppen, Zimmer, Dienste** (Reiter oben) die Teilne
 6. **Listen drucken** (oder *Veranstaltungen → Listen → Gruppen, Zimmer, Dienste*): jede Einteilung mit ihren Gruppen und Personen als PDF, XLSX oder CSV.
 
 Der Vorschlag verwendet das Geschlecht und das Geburtsdatum der Person; Personen ohne Angabe zum Geschlecht werden eingeteilt, ohne darauf zu achten.
-Die Lagerleitung der Veranstaltung kann einteilen; andere Rollen mit Zugriff auf die Veranstaltung sehen das Ergebnis.
+Die Leitung der Veranstaltung kann einteilen; andere Rollen mit Zugriff auf die Veranstaltung sehen das Ergebnis.
 
 ## Warteliste
 
@@ -167,5 +167,5 @@ Die Generalversammlung eines Vereins ist eine **normale Veranstaltung** – ein 
                                                     └─ Listen → Anwesenheitsliste → PDF, am Tag unterschrieben
 ```
 
-Das geht genauso für jede Veranstaltung mit einer Liste zum Unterschreiben, auch fürs Sommerlager (z. B. mit der Spalte
+Das geht genauso für jede Veranstaltung mit einer Liste zum Unterschreiben, auch fürs Ferienlager (z. B. mit der Spalte
 *Erziehungsberechtigte*, die beim Bringen der Kinder unterschreiben).

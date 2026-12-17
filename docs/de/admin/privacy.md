@@ -154,7 +154,7 @@ einige Kategorien gelten ([Rollen und Rechte](roles.md#protokoll-alle-oder-ausge
 | 2 | Personen und Mitgliedschaften (`people`) | Personen und ihre Kontaktdaten (`Person.updated`, `ContactPoint.created`), Erziehungsberechtigte, Gruppen und ihre Mitglieder, Mitgliedschaften und Mitgliedsarten, eigene Felder, zusammengeführte Doppelte, Importe von Personen |
 | 3 | Veranstaltungen und Anmeldungen (`events`) | Veranstaltungen, Reihen, Preise und Raten, Anmelderunden, Anmeldungen und ihr Stand (`Participation.updated`, `participation.offered`), Wartelisten, Einteilungen, Listen ohne Gesundheitsdaten (`list.exported`), Statistiken |
 | 4 | Formulare (`forms`) | Formulare und ihre Felder, ausgefüllte Formulare ohne vertrauliche Felder (`form.saved`), öffentliche Formulare |
-| 5 | Sicherheitsdaten (`safety`) | Lesen und Ändern von Sicherheitsblättern und Gesundheitsdaten: Formulare mit vertraulichen Feldern gespeichert oder geöffnet (`form.saved`, `form.viewed`), Listen mit Gesundheitsdaten angesehen oder exportiert (`list.viewed`, `list.exported`), die Lagermappe, Notfallkontakte (`EmergencyContact.created`, `person.emergency_contacts_viewed`), Erinnerungen an fehlende Sicherheitsblätter |
+| 5 | Sicherheitsdaten (`safety`) | Lesen und Ändern von Sicherheitsblättern und Gesundheitsdaten: Formulare mit vertraulichen Feldern gespeichert oder geöffnet (`form.saved`, `form.viewed`), Listen mit Gesundheitsdaten angesehen oder exportiert (`list.viewed`, `list.exported`), die Mappe der Veranstaltung, Notfallkontakte (`EmergencyContact.created`, `person.emergency_contacts_viewed`), Erinnerungen an fehlende Sicherheitsblätter |
 | 6 | Finanzen und Buchhaltung (`finance`) | Rechnungen, Zahlungen, Rückzahlungen, Buchungen (`journal.posted`), Perioden, Budgets (`Budget.created`, `period.budgets_copied`), Kontenplan, Kostenstellen, Fonds, Auslagen, Vorschüsse, Lieferant:innen, Anlagen, Bankabgleich, Berichte und Exporte (`accounting.report_exported`), geöffnete Belege, Vorlagen für Rechnungen und Briefe (`DocumentTemplate.updated`) |
 | 7 | Mail und Aussendungen (`mail`) | Mailvorlagen, Mailkonten und Absender, Aussendungen, fehlgeschlagene Mails und ungültige Adressen, der Newsletter und seine Anmeldungen |
 | 8 | Automatisierungen und Freigaben (`automations`) | Automatisierungen geändert, Läufe angefragt, freigegeben, abgelehnt und ausgeführt (`automation.executed`) |
@@ -194,11 +194,11 @@ Anmeldungen, Logins und andere Änderungen der Person –, an dieselbe Regel: Nu
 dessen Kategorien (Beispiel: eine Rolle mit dem Protokoll für *Veranstaltungen* sieht die Statuswechsel von Anmeldungen, nicht die
 Logins). Gruppen, Mails, Rechnungen und Formulare im Verlauf folgen den Rechten ihrer Bereiche.
 
-**Lagerleitung (P40).** Eine Rolle, die nur für die eigenen Veranstaltungen gilt, öffnet nie die Seite *Audit-Protokoll*. Ihr
-Recht *Protokoll* gilt im Verlauf für die Anmeldungen ihrer eigenen Veranstaltungen: Die Standardrolle *Lagerleitung* hat es für
-*Veranstaltungen und Anmeldungen*, so sieht eine Lagerleitung des *Sommerlagers 2027* auf der Seite von Kim „Sommerlager 2027:
+**Leitung (P40).** Eine Rolle, die nur für die eigenen Veranstaltungen gilt, öffnet nie die Seite *Audit-Protokoll*. Ihr
+Recht *Protokoll* gilt im Verlauf für die Anmeldungen ihrer eigenen Veranstaltungen: Die Standardrolle *Leitung* hat es für
+*Veranstaltungen und Anmeldungen*, so sieht eine Leitung des *Ferienlagers 2027* auf der Seite von Kim „Ferienlager 2027:
 Angemeldet → Bestätigt“, aber nicht Kims Logins und nichts aus anderen Veranstaltungen. Das Update gibt bestehenden Installationen
-dieses Recht, wo die Rolle *Lagerleitung* noch ihre Standardrechte hat; eine von Hand geänderte Rolle bleibt, wie sie ist (unter
+dieses Recht, wo die Rolle *Leitung* noch ihre Standardrechte hat; eine von Hand geänderte Rolle bleibt, wie sie ist (unter
 *Administration → Rollen* das Recht *Protokoll* mit *Veranstaltungen und Anmeldungen* ankreuzen, um es zu geben).
 
 Das Protokoll enthält selbst personenbezogene Daten und wird deshalb knapp gehalten: Nach 30 Tagen wird die IP-Adresse auf ihren Netzwerkteil gekürzt und der Browser auf

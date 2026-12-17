@@ -27,7 +27,7 @@ by the cron job. Without it:
 
 - **no mail leaves Kasmin** – not the login codes of the portal (nobody can log in who is not logged in already), not the
   confirmations of registrations, invoices, reminders, newsletters or the mails of automations; they all wait in the queue;
-- **long work stops half way:** an import of people whose page was closed, letters PDFs of more than 40 letters, camp folders
+- **long work stops half way:** an import of people whose page was closed, letters PDFs of more than 40 letters, event folders
   of more than 30 children, numbers of an automatic field for many people;
 - **nothing happens on time:** registrations do not open or close by themselves (status of events), groups with rules stay as
   they are, automations and reminders do not run, replies and bounces are not fetched, webhooks are not delivered;
@@ -55,7 +55,7 @@ Every call runs Kasmin's own runner once. It looks at the clock and starts what 
 | `kasmin:book-documents` | books documents that are due (accounting) | daily from 3:15 |
 | `kasmin:automations:run` | automations whose time has come (reminders before an event, …) | hourly |
 | `kasmin:webhooks:deliver` | delivers the webhooks that wait | every call |
-| `kasmin:continue` | long work in blocks: imports of people, numbers of automatic fields, letters PDFs and camp folders (0.49); deletes their files after 24 hours | every call, within the budget (at least one block) |
+| `kasmin:continue` | long work in blocks: imports of people, numbers of automatic fields, letters PDFs and event folders (0.49); deletes their files after 24 hours | every call, within the budget (at least one block) |
 | `kasmin:privacy:retention` | deletes or anonymises data whose time of retention is up | daily from 3:30 |
 | `kasmin:accounting:retention` | retention of accounting data and receipts | daily from 3:40 |
 | `kasmin:person-fields:remind` | reminders of dates of custom fields (e.g. a certificate that expires) | daily from 6:45 |
@@ -97,7 +97,7 @@ call of the cron job (every 5 minutes)
   not meet tasks that need the new database); when the automatic update has just replaced the files, the other tasks run in the
   next call, with the new code. While an upgrade of the database waits (files of a new version uploaded, upgrade not run yet),
   only these two run; the others wait until the upgrade is done ([system.md](../admin/system.md#the-change-to-utc-update-to-package-11)).
-- **Within the budget:** the mail queue, the imports, the numbers and the PDFs in the background (letters, camp folders) work as long as the budget lasts and stop
+- **Within the budget:** the mail queue, the imports, the numbers and the PDFs in the background (letters, event folders) work as long as the budget lasts and stop
   after the mail or the block in which it ran out; a block that has started is finished (an import block takes 1–2 s, a block
   of 40 letters about 8 s). That is what the 10 % of the measurement are for.
 
@@ -261,7 +261,7 @@ and what the call did: `mode` (`processes` or `in_process`), `budget` and `sourc
 
 Every 5 minutes is enough for everything Kasmin does on its own. Every minute is faster where you wait for something:
 mails (a login code arrives within a minute instead of up to five), long imports with the page closed (one block per
-minute instead of per five minutes), and letters PDFs of more than 40 letters or camp folders of more than 30 children with the page closed. If your package allows it, choose
+minute instead of per five minutes), and letters PDFs of more than 40 letters or event folders of more than 30 children with the page closed. If your package allows it, choose
 every minute; nothing runs twice.
 
 ## Typical errors

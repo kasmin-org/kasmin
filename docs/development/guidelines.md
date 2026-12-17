@@ -60,6 +60,7 @@ English column is their translation.
 | | **Als Entwurf speichern** | **Save as draft** | mailings (G35) |
 | | **Suchen** | **Search** | every search field, at the top as in tables |
 | B8 | **Aussendung**, **Erziehungsberechtigte**, **Lieferant:innen & Organisationen** | Mailing, legal guardians, Suppliers & organisations | stay as they are |
+| B9 | **Ferienlager** | **Holiday camp** | never "Lager" alone; compounds in general terms: *Mappe der Veranstaltung* (*Event folder*), *Leitung* (*Leader*), *Unterkunft* (*Accommodation*), *Teilnahmebeitrag* (*Participation fee*), *Rechnung der Veranstaltung* (*Event invoice*); example name *Ferienlager 2027* (*Holiday camp 2027*). Keys and addresses (`camp_leader`, `camp-folder`) stay |
 
 Texts of Filament that differ are overridden in `lang/vendor/<package>/de/` (only the keys concerned);
 `tests/Feature/System/GlossaryTermsTest.php` checks the terms.

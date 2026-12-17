@@ -38,7 +38,7 @@ Wo sind Ihre Daten jetzt?
    └── alte Rechnungen (zum Nachschlagen) ────────────► Rechnungsarchiv → Rechnungen importieren
 ```
 
-Ein Beispiel: Ein Lagerverein führt seine Mitglieder in Webling und die Lageranmeldungen der letzten Jahre in einer
+Ein Beispiel: Ein Verein führt seine Mitglieder in Webling und die Anmeldungen der letzten Jahre in einer
 Excel-Datei mit einem Blatt pro Jahr. Er übernimmt die Mitglieder mit dem **Webling**-Import (Quelle `webling`), lässt dann
 einen **KI-Assistenten** die Excel-Datei lesen und die früheren Teilnahmen derselben Personen importieren (die Veranstaltungen
 dieser Jahre werden vorher angelegt; Zeilen mit der Webling-Nummer als `source_id` und der Quelle `webling` aktualisieren die

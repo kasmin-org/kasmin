@@ -136,7 +136,7 @@ as the mail templates. The list is also below the preview.
 | `{{ document.date }}` | 1 March 2027 (the invoice date, the date of the letter) |
 | `{{ invoice.title }}`, `.number`, `.issued_on`, `.due_on` | Invoice · R516 · 1 March 2027 · 15 March 2027 |
 | `{{ invoice.total }}`, `.paid`, `.open`, `.currency` | 775,00 € · 100,00 € · 675,00 € · EUR |
-| `{{ invoice.reference }}`, `.event`, `.for` | RF59R516 · Summer camp 2027 · Deposit |
+| `{{ invoice.reference }}`, `.event`, `.for` | RF59R516 · Holiday camp 2027 · Deposit |
 | `{{ invoice.overdue }}`, `{{ invoice.credit_note }}` | for conditions |
 | `{{ letter.subject }}` | Invitation to the general meeting |
 

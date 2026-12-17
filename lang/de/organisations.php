@@ -13,7 +13,7 @@ return [
     'is_customer' => 'Kund:in',
     'is_customer_hint' => 'Bekommt Rechnungen und Gutschriften des Vereins (z. B. eine Firma, die einen Auftritt bucht, eine Gemeinde).',
     'is_supplier' => 'Lieferant:in',
-    'is_supplier_hint' => 'Schickt dem Verein Rechnungen (Eingangsrechnungen), z. B. ein Lagerhaus oder ein Busunternehmen.',
+    'is_supplier_hint' => 'Schickt dem Verein Rechnungen (Eingangsrechnungen), z. B. eine Unterkunft oder ein Busunternehmen.',
     'contact_person' => 'Ansprechperson',
     'address' => 'Anschrift',
     'address_hint' => 'So, wie sie aufs Kuvert kommt: Straße, Postleitzahl und Ort, bei anderen Ländern das Land in der letzten Zeile.',

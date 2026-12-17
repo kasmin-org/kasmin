@@ -487,14 +487,14 @@ Scopes `events:read` / `events:write`.
   in `sections`.
 - `GET /events/{id}/lists/{key}/export?format=pdf` (oder `xlsx`, `csv`) – die Liste als Datei, mit denselben Auswahlen (auch
   `role` als ID oder Name); im Protokoll als `list.exported`.
-- `GET /events/{id}/camp-folder` (seit 0.48; `events:read` und `health:read`) – die Lagermappe als PDF, eine Seite je
+- `GET /events/{id}/camp-folder` (seit 0.48; `events:read` und `health:read`) – die Mappe der Veranstaltung als PDF, eine Seite je
   Teilnehmer:in; `?person=<id>` nur die Seite dieser Person. Im Protokoll als `camp_folder.exported`. **Seit 0.49** sofort nur
-  bis 30 Teilnehmende (ein Block); bei mehr `422` mit `"error": "too_large"`, `"participants"` und `"limit": 30` – so ein Lager
+  bis 30 Teilnehmende (ein Block); bei mehr `422` mit `"error": "too_large"`, `"participants"` und `"limit": 30` – so ein Ferienlager
   entsteht im Hintergrund (unten). Die Seite einer Person kommt immer sofort. (0.48 antwortete `503` mit
   `"error": "memory_limit"`, wo PHP keine 256 MB bekam; seit 0.49 braucht nichts mehr so viel – **BREAKING** für Skripte, die
-  das ganze Lager auf einmal geholt haben.)
-- **Lagermappe im Hintergrund (seit 0.49;** `events:read` und `health:read`, [wie es funktioniert](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049)**):**
-  - `POST /events/{id}/camp-folder/jobs` – startet die Lagermappe der ganzen Veranstaltung (jeder Größe) oder gibt die, die
+  das ganze Ferienlager auf einmal geholt haben.)
+- **Mappe der Veranstaltung im Hintergrund (seit 0.49;** `events:read` und `health:read`, [wie es funktioniert](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049)**):**
+  - `POST /events/{id}/camp-folder/jobs` – startet die Mappe der ganzen Veranstaltung (jeder Größe) oder gibt die, die
     für die Veranstaltung gerade entsteht. Arbeitet innerhalb der Zeitgrenze der Anfrage: `201`, wenn die Datei fertig ist,
     sonst `202` mit `"status": "running"`; `422`, wenn niemand teilnimmt.
   - `GET /camp-folder/jobs/{number}` – wie weit sie ist: `status` (`running`, `done`, `failed`, `expired`), `block` von
@@ -533,7 +533,7 @@ und die Antwort (`200`) nennt sie genauso ([Gruppe löschen](groups.md#gruppe-l�
 {"message": "The group is used by custom fields or forms …",
  "data": {"affected": {"fields": [{"id": 4, "name": "Hoodie-Größe", "last": true},
                                   {"id": 7, "name": "Messerkurs", "last": false}],
-                       "forms":  [{"id": 2, "name": "Lagerblatt", "last": true}]},
+                       "forms":  [{"id": 2, "name": "Infoblatt der Veranstaltung", "last": true}]},
           "documentation": "https://www.kasmin.org/de/docs/…/admin/groups/#gruppe-löschen"}}
 ```
 
@@ -595,8 +595,8 @@ Scopes `finance:read` / `finance:write`.
 - Nur in der Verwaltung: der Bankimport aus einer Datei, das Aufteilen einer Zahlung auf mehrere Rechnungen, das Verwenden eines Guthabens für
   eine andere Rechnung und der ermäßigte Preis eines Platzes.
 
-Beispiel: `POST /invoices/{number}/cancel` mit `{"reason": "Lager abgesagt"}`. Eine Einzelrechnung: `POST /invoices` mit
-`{"payer": "<öffentliche ID>", "lines": [{"description": "Lager-T-Shirt", "amount": 15, "revenue_account": "Verkauf"},
+Beispiel: `POST /invoices/{number}/cancel` mit `{"reason": "Ferienlager abgesagt"}`. Eine Einzelrechnung: `POST /invoices` mit
+`{"payer": "<öffentliche ID>", "lines": [{"description": "Ferienlager-T-Shirt", "amount": 15, "revenue_account": "Verkauf"},
 {"description": "Ersatz für einen verlorenen Schlüssel", "amount": 20}]}`.
 
 ### Buchhaltung
@@ -667,7 +667,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   (`account`, `type`, `amount`: das Budget je Konto, wie die Erfolgsrechnung es zeigt – Erträge und Kosten positiv).
   `PUT /accounting/periods/{id}/budgets` mit `budgets`: `cost_center` (ID oder genauer Name) und `amount` setzt das geplante Ergebnis
   (ein geplanter Verlust mit Minus); mit `account` (ID, genauer Name oder Kontonummer eines Ertrags- oder Aufwandskontos) setzt es das
-  Budget dieses Kontos, z. B. `{"cost_center": "Sommerlager", "account": "Verpflegung", "amount": 2000}`. `0` entfernt eines; was
+  Budget dieses Kontos, z. B. `{"cost_center": "Ferienlager", "account": "Verpflegung", "amount": 2000}`. `0` entfernt eines; was
   nicht angeführt ist, bleibt. Eine Kostenstelle mit Budgets je Konto hat deren Summe als geplantes Ergebnis: ein vorher eingetipptes
   wird entfernt, ein anderes mit `422` abgelehnt. Eine abgeschlossene Periode behält ihr Budget, wie sie abgeschlossen wurde: `422` (P30; zuerst
   wiedereröffnen). MCP: `get_budgets`, `save_budgets`.
@@ -855,8 +855,8 @@ Eine Eingangsrechnung auf ein Anlagenkonto erfasst die Anlage, die sie kauft: da
 `depreciation_account`.
 
 Beispiel: `POST /accounting/supplier-invoices` mit `{"supplier": "Hillside Lodge", "number": "2027-118", "issued_on":
-"2027-03-03", "due_on": "2027-04-02", "amount": 2400, "account": "Unterkunft", "cost_center": "Sommerlager", "text":
-"Unterkunft Sommerlager"}`.
+"2027-03-03", "due_on": "2027-04-02", "amount": 2400, "account": "Unterkunft", "cost_center": "Ferienlager", "text":
+"Unterkunft Ferienlager"}`.
 
 ### Anlagen
 
@@ -872,7 +872,7 @@ Scopes `finance:read` / `finance:write`. Siehe [Anlagen und Abschreibungen](fixe
   mit `POST /accounting/periods/{id}/close` gebucht; der Anlagenspiegel ist der Bericht `fixed_assets` (`period`).
 
 Beispiel: `POST /accounting/assets` mit `{"name": "Zelt", "acquired_on": "2027-03-15", "cost": 1200, "useful_life_years": 5,
-"cost_center": "Sommerlager", "acquisition": "booking", "paid_from": "bank"}`.
+"cost_center": "Ferienlager", "acquisition": "booking", "paid_from": "bank"}`.
 
 ### Anzahlungen für spätere Veranstaltungen
 
@@ -1116,7 +1116,7 @@ und speichert nichts von der Anfrage:
 | `timezone` | Globale Einstellungen | die Zeitzone aller angezeigten und eingegebenen Zeiten (gespeicherte bleiben, Paket 11) | nein |
 | `ai_processing` | Globale Einstellungen → KI-Assistenten | die Grenze für KI-Assistenten selbst | nein |
 
-Beispiel: Ein Token mit `settings:write` schickt `{"organisation_name": "Lager Birke", "retention_receipt_years": 2}` – die
+Beispiel: Ein Token mit `settings:write` schickt `{"organisation_name": "Ferienlager Birke", "retention_receipt_years": 2}` – die
 Antwort ist `422` mit `interface_only: ["retention_receipt_years"]`, und der Name bleibt, wie er war. Ohne die Frist ändert
 dieselbe Anfrage den Namen.
 
@@ -1178,7 +1178,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Teilnehmende und Plätze | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Listen und Auswertungen | `list_event_lists`, `get_event_list`, `export_event_list` (die Datei: PDF, XLSX oder CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
-| Lagermappe (0.49, die Dateien seit Paket 05) | `download_event_camp_folder` (sofort, bis 30 Teilnehmende oder eine Person), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` und `health:read` |
+| Mappe der Veranstaltung (0.49, die Dateien seit Paket 05) | `download_event_camp_folder` (sofort, bis 30 Teilnehmende oder eine Person), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` und `health:read` |
 | Rechnungen | `list_invoices`, `get_invoice`, `download_invoice_pdf`, `list_document_templates`, `get_document_template`, `preview_document_template` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Buchhaltung: Kontenplan mit Gruppen, Eröffnungsbilanz, Kostenstellen, Fonds | `list_accounts`, `list_account_groups`, `get_opening_balance`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_account_group`, `update_account_group`, `delete_account_group`, `set_opening_balance` (zuerst mit `preview`), `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
@@ -1274,8 +1274,8 @@ geschrieben, wie bei REST und MCP.
 | PDF einer Rechnung | `download_invoice_pdf` | `GET /invoices/{id}/pdf` | `finance:read` |
 | PDF einer Vorlage (Beispieldaten oder eine echte Rechnung, Paket 20) | `preview_document_template` | `GET /document-templates/{id}/preview` | `finance:read` |
 | Liste einer Veranstaltung als PDF, XLSX oder CSV | `export_event_list` | `GET /events/{id}/lists/{key}/export` | `events:read` (vertrauliche Listen: `health:read`) |
-| Lagermappe sofort | `download_event_camp_folder` | `GET /events/{id}/camp-folder` | `events:read` und `health:read` |
-| Lagermappe aus dem Hintergrund | `download_camp_folder` | `GET /camp-folder/jobs/{id}/download` | `events:read` und `health:read` |
+| Mappe der Veranstaltung sofort | `download_event_camp_folder` | `GET /events/{id}/camp-folder` | `events:read` und `health:read` |
+| Mappe der Veranstaltung aus dem Hintergrund | `download_camp_folder` | `GET /camp-folder/jobs/{id}/download` | `events:read` und `health:read` |
 | Belegdatei einer Buchung (auch von Eingangsrechnungen und Auslagen) | `download_receipt` | `GET /accounting/bookings/{id}/receipt` | `finance:read` |
 | Briefe-PDF sofort (Teile zu 40) | `download_letters_part` | `GET /letters/pdf` | `mail:read` oder `finance:read` |
 | Briefe-PDF oder Etiketten aus dem Hintergrund | `download_letters_pdf` | `GET /letters/jobs/{id}/download` | `mail:read` oder `finance:read` |
@@ -1289,7 +1289,7 @@ kommen mit (`letters_total`, `letters_parts`, `labels_total`, `labels_parts`, `l
 
 ```text
 export_event_list {"id": "ev_7Kq2", "key": "bus", "format": "csv"}
-→ content[0] text:     {"data": {"file_name": "Lager-2027-Bus.csv", "content_type": "text/csv", "size": 1840,
+→ content[0] text:     {"data": {"file_name": "Ferienlager-2027-Bus.csv", "content_type": "text/csv", "size": 1840,
                         "encoding": "text", "uri": "https://ihr-kasmin.example/api/v1/events/ev_7Kq2/lists/bus/export?format=csv"}}
 → content[1] resource: {"uri": "…/lists/bus/export?format=csv", "mimeType": "text/csv", "text": "Name;Haltestelle;…"}
 
@@ -1319,8 +1319,8 @@ Die hochgeladenen Dateien sind ohnehin kleiner: Dokumente einer Veranstaltung un
 zu 40 Briefen (etwa 2 MB), Etiketten in Teilen zu 200.
 
 **Datenschutz: Die Datei geht an den Anbieter des Assistenten.** Alles in einer Datei – Namen, Anschriften, Beträge und in der
-Lagermappe und den vertraulichen Listen Gesundheits- und Sicherheitsdaten – geht über den Assistenten an seinen Anbieter, so
-wie die Zeilen von `get_event_list`. Die Regeln für Gesundheitsdaten gelten unverändert: Die Lagermappe und die vertraulichen
+Mappe der Veranstaltung und den vertraulichen Listen Gesundheits- und Sicherheitsdaten – geht über den Assistenten an seinen Anbieter, so
+wie die Zeilen von `get_event_list`. Die Regeln für Gesundheitsdaten gelten unverändert: Die Mappe der Veranstaltung und die vertraulichen
 Listen brauchen `health:read`, den Schalter *Gesundheits- und Sicherheitsdaten* des Tokens **und** die Einstellung
 *KI-Verarbeitung* = *Alle Daten*; mit *Nicht vertrauliche Daten* werden sie abgelehnt (für ein Token für KI-Assistenten auch
 über REST), mit *Keine KI-Verarbeitung* ist MCP geschlossen. Ein Dokument einer Veranstaltung oder ein Beleg kann alles
@@ -1379,7 +1379,7 @@ außerdem nur, solange die Einstellung auf „Alle Daten“ steht. Sonst
   Einwilligungen, Änderungen), und `list_event_lists` nennt sie nicht;
 - werden `get_emergency_contacts` und `save_emergency_contacts` abgelehnt;
 - werden `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` und
-  `download_event_camp_folder` nicht angeboten, `export_event_list` lehnt die vertraulichen Listen ab, und eine Lagermappe, die
+  `download_event_camp_folder` nicht angeboten, `export_event_list` lehnt die vertraulichen Listen ab, und eine Mappe der Veranstaltung, die
   ein Assistent gestartet hat, scheitert beim nächsten Block (0.49);
 - lässt `get_person_form` die Antworten auf vertrauliche Fragen weg (ihre Felder stehen in `hidden`), und
   `update_person_form` lehnt es ab, sie zu schreiben;

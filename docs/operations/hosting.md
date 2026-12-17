@@ -5,7 +5,7 @@
 > | | Minimum | Recommended |
 > |---|---|---|
 > | **PHP** | 8.3 – also 8.4, 8.5 and 8.6 (8.6 is tested, still marked experimental) | the newest of these the hoster offers |
-> | **Memory** (`memory_limit`) | **128 MB** – for every function (since 0.49 also the camp folder) | **256 MB** as room, asked for by the shipped `public/.user.ini` ([details](#256-mb-as-room-publicuserini)) |
+> | **Memory** (`memory_limit`) | **128 MB** – for every function (since 0.49 also the event folder) | **256 MB** as room, asked for by the shipped `public/.user.ini` ([details](#256-mb-as-room-publicuserini)) |
 > | **Time per request** (`max_execution_time`) | **30 seconds** | 60 seconds or more |
 > | **Database** | **MariaDB 10.11** or **MySQL 8.4** or newer (since 0.46.2), with the storage engine **InnoDB** (tested automatically: MariaDB 11 and MySQL 8.4, every week also MariaDB 10.11) | the newest version the hoster offers |
 > | **Cron job** | **mandatory**: every 5 minutes, as a command or as a web address | every minute |
@@ -32,9 +32,9 @@ which also holds the framework and the test data – a real request needs less):
 | package 20: the same with a Swiss payment part or Austrian slip on the invoices (made twice) – 10 per PDF (40 took 50 s) | about 13 s | +22 MB |
 | package 20: one invoice PDF, or one refresh of the live preview of the editor | 0.7–1 s | +10 MB |
 | package 20: letters PDF of 40 letters and their invoices with a logo of 1 MB in the letterhead (the logo is handed to DomPDF once, not 80 times) | about 7 s | +38 MB |
-| camp folder: the page of one child | 0.6 s | 32 MB |
-| camp folder in the background: one block of 30 children with safety sheets (300 children: 10 blocks, then joined) | 3 s per block | 49 MB |
-| camp folder in the background: one request with the time budget (six blocks of 30) | 17 s | 49 MB |
+| event folder: the page of one child | 0.6 s | 32 MB |
+| event folder in the background: one block of 30 children with safety sheets (300 children: 10 blocks, then joined) | 3 s per block | 49 MB |
+| event folder in the background: one request with the time budget (six blocks of 30) | 17 s | 49 MB |
 | labels: 200 people | 1 s | 43 MB |
 | attendance list of 400 participants as PDF | 4 s | 51 MB |
 | participant list of 400 participants as PDF | 7 s | 79 MB |
@@ -52,8 +52,8 @@ which also holds the framework and the test data – a real request needs less):
 
 **Why 256 MB are recommended anyway:** room for what grows with your organisation – large exports and reports of the
 accounting ask PHP for 256 MB for their request where the hoster allows it – and for the next versions. **No function needs
-them** (since 0.49; 0.48 needed them for the camp folder, which is now made in blocks of 30 children – see
-[Lists → Camp folder](../admin/lists.md#up-to-30-children-at-once-more-in-the-background-since-049)). Below 128 MB the system status
+them** (since 0.49; 0.48 needed them for the event folder, which is now made in blocks of 30 children – see
+[Lists → Event folder](../admin/lists.md#up-to-30-children-at-once-more-in-the-background-since-049)). Below 128 MB the system status
 warns; from 128 MB it is fine and recommends 256 MB until they are reached.
 
 ### How many participants fit into 128 MB
@@ -84,7 +84,7 @@ module of Apache), when the hoster **fixes the value** (`php_admin_value`, a lim
 when the package itself has less – **nothing is missing**: every function works with 128 MB, the system status only notes
 *the server does not let Kasmin take more for large PDFs; that is fine*.
 
-**Why the file stays (decided in 0.49):** since the camp folder is made in blocks, no function needs it any more. It stays
+**Why the file stays (decided in 0.49):** since the event folder is made in blocks, no function needs it any more. It stays
 because it is harmless and still useful: it is only an upper limit (PHP takes memory as it needs it, not the 256 MB at once),
 it gives room to the large exports and reports that ask for more where they may, and an update would not remove it anyway
 (an update replaces the files of the package; a file that is no longer in it would stay as it is on the server). Every
@@ -92,8 +92,8 @@ it gives room to the large exports and reports that ask for more where they may,
 256 MB, the file lowers it to 256 MB – which is plenty for Kasmin; to keep more, set it in the panel of the hoster and remove
 the line.
 
-**Until 0.48** the camp folder was made in one piece and needed these 256 MB (from about 200 children also more than 30
-seconds); without them its button was greyed out and REST answered `503`. Since 0.49 a camp folder of more than 30 children is
+**Until 0.48** the event folder was made in one piece and needed these 256 MB (from about 200 children also more than 30
+seconds); without them its button was greyed out and REST answered `503`. Since 0.49 an event folder of more than 30 children is
 made in the background in blocks of 30, each block about 3 seconds and 50 MB of 128 on the test server: 300 children are
 10 blocks, all within 128 MB and 30 seconds per request.
 
@@ -112,7 +112,7 @@ request or the next run of the cron job. In a call of the cron job, all tasks sh
 | bank import | stops after a line when the time is used up | the same file uploaded again (see [Bank reconciliation](../admin/bank-reconciliation.md)) |
 | journal as PDF | a part has at most about 12,000 printed lines (about 3,000 bookings) | the next part, chosen on the reports page (*Part*) or with `?part=` |
 | letters PDF and labels of letters (since 0.46) | 40 letters (labels: whole sheets of at most 200); another block only if it fits into the time and the memory left; joined into one file at the end | the page *To print* (it asks by itself every 5 seconds), `POST /letters/jobs/{number}/continue`, the cron job |
-| camp folder of more than 30 children (since 0.49) | 30 children (pages); another block only if it fits into the time and the memory left; joined into one file at the end | the page *Lists* (it asks by itself every 5 seconds), `POST /camp-folder/jobs/{number}/continue`, the cron job |
+| event folder of more than 30 children (since 0.49) | 30 children (pages); another block only if it fits into the time and the memory left; joined into one file at the end | the page *Lists* (it asks by itself every 5 seconds), `POST /camp-folder/jobs/{number}/continue`, the cron job |
 
 **Example – import of 2,000 people:** about 47 ms per row → 5 requests of 20 s. With the import page open: done after about
 two minutes. Page closed: the cron job imports for as long as the budget of a call lasts (25 s until it is measured) – with a
@@ -137,10 +137,10 @@ per run, then 120 letters take two runs: about **10 minutes** with a cron job ev
 administration tells who started the PDF when it is ready. Each block stays far below the limits (8 s, 62 MB of 128). Until
 0.45 you printed them yourself in parts of 40.
 
-**Example – camp folder:** 300 children with safety sheets = **10 blocks of 30**, about 3 seconds each on the test server. The
-click on *Make camp folder* makes six of them within its 20 seconds, the open lists page the other four with its next
+**Example – event folder:** 300 children with safety sheets = **10 blocks of 30**, about 3 seconds each on the test server. The
+click on *Make event folder* makes six of them within its 20 seconds, the open lists page the other four with its next
 question – ready after about 30 seconds; with the page closed the next run of the cron job finishes it. Each block stays far
-below the limits (3 s, 49 MB of 128); see [Lists → Camp folder](../admin/lists.md#up-to-30-children-at-once-more-in-the-background-since-049).
+below the limits (3 s, 49 MB of 128); see [Lists → Event folder](../admin/lists.md#up-to-30-children-at-once-more-in-the-background-since-049).
 
 ## JavaScript
 
@@ -170,7 +170,7 @@ Everything else – logging in with a code, the overview, invoices, the other fo
 | **MariaDB 10.11** or **MySQL 8.4** or newer ([why](#database-versions-since-0462)) | the data. The installers refuse an older server; an existing installation gets a red error and a notification in the system status |
 | one database – **best a database of its own**; a database shared with other applications works too (since 0.66) | the prefix of the tables (`kasmin_`, proposed by the installers) keeps Kasmin's tables apart; backups and restores touch only them – [Database](../admin/database.md) |
 | MariaDB or MySQL with the storage engine **InnoDB** | the data. InnoDB is the standard of both; Kasmin needs its transactions, row locks and foreign keys. The installers refuse a server without InnoDB, and the system status reports tables that are not InnoDB (see [System → InnoDB](../admin/system.md#innodb-the-storage-engine-of-the-tables)) |
-| **128 MB** memory for PHP (`memory_limit`), **256 MB recommended** | enough for every page and every heavy operation (see [above](#why-128-mb-and-30-seconds-are-enough)); since 0.49 without exception – the camp folder is made in blocks. The shipped `public/.user.ini` asks for 256 MB as room ([details](#256-mb-as-room-publicuserini)). |
+| **128 MB** memory for PHP (`memory_limit`), **256 MB recommended** | enough for every page and every heavy operation (see [above](#why-128-mb-and-30-seconds-are-enough)); since 0.49 without exception – the event folder is made in blocks. The shipped `public/.user.ini` asks for 256 MB as room ([details](#256-mb-as-room-publicuserini)). |
 | **30 seconds** per request (`max_execution_time`) | long tasks work in blocks of 20 seconds; the cron job measures how long a call may run ([above](cron.md#how-kasmin-measures-the-budget)) |
 | a cron job, every minute or every 5 minutes (**mandatory**) | mail queue, reminders, automations, backups, automatic updates, long tasks in blocks ([above](cron.md)) |
 | JavaScript in the browser of administrators | the administration ([above](#javascript)) |
@@ -188,7 +188,7 @@ Required PHP extensions:
 | `gd` | QR code on invoices, pictures |
 | `bcmath` | exact amounts of money |
 | `fileinfo` | checks what an uploaded file really is |
-| `xml`, `dom` | PDFs (invoices, lists, camp folder), files of banks |
+| `xml`, `dom` | PDFs (invoices, lists, event folder), files of banks |
 | `xmlreader` | import from Excel files |
 | `iconv` | mails and files in other character sets |
 | `zlib` | compressed backups |

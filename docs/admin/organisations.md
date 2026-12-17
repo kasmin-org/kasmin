@@ -2,7 +2,7 @@
 
 Not everybody who pays the organisation or sends it an invoice is a person. A firm books the riding club for its summer
 party, an organiser pays the choir for a concert, the municipality pays for the children's programme at the town
-festival – and the camp house, the bus company and the shop for tents send invoices. Kasmin keeps all of them in **one
+festival – and the accommodation, the bus company and the shop for tents send invoices. Kasmin keeps all of them in **one
 address book** of organisations (since 0.37; before, the suppliers of the supplier invoices had a list of their own).
 
 An entry of the address book is

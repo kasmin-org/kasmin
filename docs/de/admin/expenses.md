@@ -1,6 +1,6 @@
 # Auslagen und Vorschüsse
 
-Jemand aus dem Team zahlt für den Verein – Bastelmaterial, Zugtickets, den Einkauf fürs Lager – und bekommt das Geld
+Jemand aus dem Team zahlt für den Verein – Bastelmaterial, Zugtickets, den Einkauf fürs Ferienlager – und bekommt das Geld
 zurück. Kasmin nimmt den Beleg (ein Foto vom Handy oder ein PDF) entgegen, lässt ihn von der Kassa freigeben, zahlt
 per Überweisung oder bar aus und bucht jeden Schritt in der [Buchhaltung](accounting.md). Wer auf die Erstattung
 verzichtet, spendet. Eine **Pauschale** (z. B. Kilometergeld je km) gehört zu einer Veranstaltung und wird statt eines
@@ -141,7 +141,7 @@ Verpflegung  12,00 € je Mahlzeit  ──► zugewiesen mit Menge 3 ──► A
 Fahrtpauschale (Einheit leer)  90,00 € einmalig  ──► zugewiesen ──► Auslage 90,00
 ```
 
-**Wer.** Die Personen, die die Veranstaltung bearbeiten dürfen (z. B. ihre Lagerleitung), und die Finanz-Rollen, die
+**Wer.** Die Personen, die die Veranstaltung bearbeiten dürfen (z. B. ihre Leitung), und die Finanz-Rollen, die
 bearbeiten dürfen, legen die Liste an und weisen zu. Alle anderen, die die Veranstaltung öffnen dürfen, sehen die
 Pauschalen; wer welchen Betrag bekommen hat (die Spalte *Zugewiesen an*), sehen nur, wer die Veranstaltung verwaltet, und
 die Finanz-Rollen (auch die *Rechnungsprüfung*).
@@ -151,14 +151,14 @@ nach allen anderen suchen die Finanzrollen und wer die Personen sehen darf – w
 ihrem Team, und REST und MCP lehnen für sie auch alle anderen ab), der **Menge** (z. B. 230 km; nicht bei einem festen Betrag), dem Tag
 (Vorschlag: der letzte Tag der Veranstaltung, höchstens heute) und einer Notiz (optional). Kasmin legt eine **Auslage** über
 Satz × Menge ohne Beleg an, auf Konto und Kostenstelle der Pauschale, mit einem Zweck wie *Kilometergeld: 230 km × 0,42 € –
-zum Lager und zurück*. Eine Person bekommt **jede Pauschale einmal**: ein zweites Mal wird abgelehnt. Eine abgelehnte Auslage
+zum Ferienlager und zurück*. Eine Person bekommt **jede Pauschale einmal**: ein zweites Mal wird abgelehnt. Eine abgelehnte Auslage
 zählt nicht – eine falsche Menge korrigieren Sie, indem Sie die Auslage ablehnen und die Pauschale neu zuweisen.
 
 **Sofort freigegeben – oder nicht.** Die Auslage wird sofort freigegeben (und gebucht), wenn die zuweisende Person sie
 freigeben darf: eine Rolle mit *Finanzen – Bearbeiten*, und nur solange das
 [Vier-Augen-Prinzip](#freigabe-durch-eine-zweite-person-vier-augen-prinzip) aus ist. Mit eingeschaltetem Prinzip gibt die
 zuweisende Person – sie hat die Auslage eingetragen – sie nie selbst frei, eine zweite Person gibt sie unter *Auslagen* frei.
-Weist jemand ohne Finanzrechte zu (z. B. die Lagerleitung), wartet die Auslage wie eine aus dem Portal auf die Freigabe,
+Weist jemand ohne Finanzrechte zu (z. B. die Leitung), wartet die Auslage wie eine aus dem Portal auf die Freigabe,
 und die Finanz-Rollen bekommen die Benachrichtigung *Auslagen*. Danach wird sie wie jede andere ausbezahlt oder gespendet,
 und die Person sieht sie im Portal mit ihrem Status.
 
@@ -179,7 +179,7 @@ Zuweisen: Person + Menge ──► Auslage über Satz × Menge, ohne Beleg
 wer gefahren ist oder länger geblieben ist. Zentral mit der Menge zugewiesen, muss niemand für eine Pauschale ein Formular
 ausfüllen, nichts wird doppelt eingereicht, und jede Pauschale landet auf dem richtigen Konto und der richtigen Kostenstelle.
 
-**Beispiel** – *Sommerlager 2027*, 24. bis 31. Juli 2027, Kostenstelle *Sommerlager* über die Reihe:
+**Beispiel** – *Ferienlager 2027*, 24. bis 31. Juli 2027, Kostenstelle *Ferienlager* über die Reihe:
 
 | Pauschale | Satz | Konto |
 |---|---|---|
@@ -191,13 +191,13 @@ Am 2. August 2027 weist Toni (*Finanzen*, Vier-Augen-Prinzip aus) zu:
 
 | Person | Pauschale | Menge | Auslage | Zweck | Status |
 |---|---|---|---|---|---|
-| Kim | Kilometergeld | 230 | 96,60 | *Kilometergeld: 230 km × 0,42 € – zum Lager und zurück* | freigegeben |
+| Kim | Kilometergeld | 230 | 96,60 | *Kilometergeld: 230 km × 0,42 € – zum Ferienlager und zurück* | freigegeben |
 | Kim | Zusätzliche Nacht | 3 | 75,00 | *Zusätzliche Nacht: 3 Nächte × 25,00 €* | freigegeben |
 | Kim | Verpflegung | 7 | 105,00 | *Verpflegung: 7 Tage × 15,00 €* | freigegeben |
 
-Jede Freigabe bucht am Tag der Auslage, dem 31. Juli 2027, z. B. *Fahrtkosten (Sommerlager)* an *Offene Auslagen (Kim)*
+Jede Freigabe bucht am Tag der Auslage, dem 31. Juli 2027, z. B. *Fahrtkosten (Ferienlager)* an *Offene Auslagen (Kim)*
 96,60. Ausbezahlt mit *Eine Überweisung je Person* bekommt Kim eine Überweisung über 276,60. Ein zweites *Kilometergeld*
-für Kim wird abgelehnt. Hätte Lou, die Lagerleitung dieser Veranstaltung, die Nächte zugewiesen, würde die Auslage auf Tonis
+für Kim wird abgelehnt. Hätte Lou, die Leitung dieser Veranstaltung, die Nächte zugewiesen, würde die Auslage auf Tonis
 Freigabe warten; mit eingeschaltetem Vier-Augen-Prinzip warten Tonis eigene Zuweisungen auf eine zweite Person (z. B. Bo vom
 Vorstand). Diese Beispiele sind Tests von Kasmin.
 
@@ -237,10 +237,10 @@ ihn nichts mehr umbuchen würde). Eine andere im Formular gewählte Kostenstelle
 ohne `cost_center` die Regel oben, mit `cost_center` diese.
 
 ```text
- 02.07.  Kim reicht 61,70 für „Lager 2027“ ein – Reihe Lager bucht auf „Lager A“: die Auslage merkt sich Lager A
- 10.07.  Reihe Lager → „Lager B“ (die Zeilen des Lagers werden auf B umgebucht; Kims Auslage hat noch keine Zeile)
- 15.07.  Freigeben, Kostenstelle wie vorgeschlagen: Lager B     Material / Lager B 61,70     Lager A 0,00, Lager B 61,70
-         (vor 0.66: auf Lager A gebucht, das 61,70 behielt, die zu Lager B gehören)
+ 02.07.  Kim reicht 61,70 für „Ferienlager 2027“ ein – Reihe Ferienlager bucht auf „Ferienlager A“: die Auslage merkt sich Ferienlager A
+ 10.07.  Reihe Ferienlager → „Ferienlager B“ (die Zeilen des Ferienlagers werden auf B umgebucht; Kims Auslage hat noch keine Zeile)
+ 15.07.  Freigeben, Kostenstelle wie vorgeschlagen: Ferienlager B     Material / Ferienlager B 61,70     Ferienlager A 0,00, Ferienlager B 61,70
+         (vor 0.66: auf Ferienlager A gebucht, das 61,70 behielt, die zu Ferienlager B gehören)
 ```
 
 Die Buchung bekommt den Tag im Feld **Gebucht am**: Es beginnt mit dem Datum des
@@ -446,8 +446,8 @@ Die Kostenstelle des Aufwands ist die, auf der er **jetzt** steht (Paket 15, 94A
 die Kostenstelle gewechselt und den Aufwand umgebucht, geht auch die Spende auf die neue:
 
 ```text
- auf Lager A 61,70 freigegeben ─► Reihe → Lager B: Material A → B ─► Verzicht: Spenden Lager B −61,70
- Lager A: 0,00            Lager B: Material 61,70, Spenden −61,70 = 0,00
+ auf Ferienlager A 61,70 freigegeben ─► Reihe → Ferienlager B: Material A → B ─► Verzicht: Spenden Ferienlager B −61,70
+ Ferienlager A: 0,00            Ferienlager B: Material 61,70, Spenden −61,70 = 0,00
 ```
 
 ## 8. Vorschüsse
@@ -497,7 +497,7 @@ Abrechnen (alle Belege entschieden), mit dem, was jetzt zurückkommt:
         └── Belege über dem Vorschuss ── eine Auslage der Person ──────► abgerechnet, wie jede Auslage ausbezahlt
 ```
 
-**Warum.** Geld von einem Lager kommt selten auf einmal zurück: Die Kassa wird nach dem Lager gezählt, jemand aus dem
+**Warum.** Geld von einem Ferienlager kommt selten auf einmal zurück: Die Kassa wird nach dem Ferienlager gezählt, jemand aus dem
 Team zahlt den Rest eine Woche später, und manchmal geht ein Beleg verloren. Rückzahlungen in Teilen halten den Vorschuss
 offen und in jedem Moment richtig; das Ausbuchen macht einen Verlust in den Büchern sichtbar, mit seinem Grund und in der
 richtigen Kostenstelle, statt eines Rests, der für immer bei der Person stehen bleibt. Danach stehen die *Vorschüsse* der
@@ -510,21 +510,21 @@ Rückzahlungen und zum Abrechnen keine Mail; das Portal zeigt den Stand.
 
 ## 9. Buchungen, Schritt für Schritt
 
-Ein Beispiel mit erfundenen Zahlen: Kim kauft Bastelmaterial fürs Sommerlager, Robin verzichtet auf das Porto, Sam
-bekommt 300,00 bar für den Einkauf des Lagers.
+Ein Beispiel mit erfundenen Zahlen: Kim kauft Bastelmaterial fürs Ferienlager, Robin verzichtet auf das Porto, Sam
+bekommt 300,00 bar für den Einkauf des Ferienlagers.
 
 | Schritt | Soll | Haben | Betrag |
 |---|---|---|---|
-| Kims Auslage freigegeben | Material (Sommerlager) | Offene Auslagen (Kim) | 61,70 |
+| Kims Auslage freigegeben | Material (Ferienlager) | Offene Auslagen (Kim) | 61,70 |
 | Mit der SEPA-Datei ausbezahlt | Offene Auslagen (Kim) | Bank | 61,70 |
-| Robins Auslage freigegeben | Porto (Sommerlager) | Offene Auslagen (Robin) | 18,30 |
-| Robin verzichtet auf die Erstattung | Offene Auslagen (Robin) | Spenden (Sommerlager) | 18,30 |
+| Robins Auslage freigegeben | Porto (Ferienlager) | Offene Auslagen (Robin) | 18,30 |
+| Robin verzichtet auf die Erstattung | Offene Auslagen (Robin) | Spenden (Ferienlager) | 18,30 |
 | Vorschuss an Sam | Vorschüsse (Sam) | Kasse | 300,00 |
-| Sams Beleg für Lebensmittel freigegeben | Verpflegung (Sommerlager) | Vorschüsse (Sam) | 184,50 |
-| Sams Bustickets freigegeben | Fahrtkosten (Sommerlager) | Vorschüsse (Sam) | 43,00 |
+| Sams Beleg für Lebensmittel freigegeben | Verpflegung (Ferienlager) | Vorschüsse (Sam) | 184,50 |
+| Sams Bustickets freigegeben | Fahrtkosten (Ferienlager) | Vorschüsse (Sam) | 43,00 |
 | Sam gibt den Rest zurück | Kasse | Vorschüsse (Sam) | 72,50 |
 
-Danach stehen *Offene Auslagen* und *Vorschüsse* wieder auf 0; das Sommerlager hat Kosten von 307,50 und eine Spende
+Danach stehen *Offene Auslagen* und *Vorschüsse* wieder auf 0; das Ferienlager hat Kosten von 307,50 und eine Spende
 von 18,30, ein Ergebnis von −289,20. Wären Sams Belege 325,00 gewesen, würden die 25,00 über dem Vorschuss eine Auslage
 von Sam (*Vorschüsse* an *Offene Auslagen*, 25,00) und wie jede andere ausbezahlt (*Offene Auslagen* an *Kasse*, 25,00).
 
@@ -544,8 +544,8 @@ Tests von Kasmin.
 | Tag | Schritt | Soll | Haben | Betrag | Offen |
 |---|---|---|---|---|---|
 | 1. Juli | Vorschuss an Sam | Vorschüsse (Sam) | Kasse | 300,00 | 300,00 |
-| 8. Juli | Beleg für Lebensmittel freigegeben | Verpflegung (Sommerlager) | Vorschüsse (Sam) | 184,50 | 115,50 |
-| 8. Juli | Bustickets freigegeben | Fahrtkosten (Sommerlager) | Vorschüsse (Sam) | 43,00 | 72,50 |
+| 8. Juli | Beleg für Lebensmittel freigegeben | Verpflegung (Ferienlager) | Vorschüsse (Sam) | 184,50 | 115,50 |
+| 8. Juli | Bustickets freigegeben | Fahrtkosten (Ferienlager) | Vorschüsse (Sam) | 43,00 | 72,50 |
 | 20. Juli | *Rückzahlung erfassen* 50,00 | Kasse | Vorschüsse (Sam) | 50,00 | 22,50, weiter offen |
 | 27. Juli | *Abrechnen*, jetzt zurückgegeben 22,50 | Kasse | Vorschüsse (Sam) | 22,50 | 0, abgerechnet |
 
@@ -554,13 +554,13 @@ Rückzahlungen.
 
 **B – der Rest kommt nicht zurück.** Wie A bis zum 20. Juli. Am 27. Juli ist der Beleg für Getränke über 22,50 verloren:
 *Abrechnen* mit *jetzt zurückgegeben* 0 zeigt *22,50 kommen nicht zurück* und fragt nach dem Grund, dem Aufwandskonto
-(*Sonstige Ausgaben*) und der Kostenstelle (*Sommerlager*, die der Belege).
+(*Sonstige Ausgaben*) und der Kostenstelle (*Ferienlager*, die der Belege).
 
 | Tag | Schritt | Soll | Haben | Betrag |
 |---|---|---|---|---|
-| 27. Juli | Ausbuchung: *Beleg für Getränke verloren* | Sonstige Ausgaben (Sommerlager) | Vorschüsse (Sam) | 22,50 |
+| 27. Juli | Ausbuchung: *Beleg für Getränke verloren* | Sonstige Ausgaben (Ferienlager) | Vorschüsse (Sam) | 22,50 |
 
-Die *Vorschüsse* stehen auf 0, die Kassa hat 250,00 weniger (300,00 hinaus, 50,00 zurück), und das Sommerlager hat Kosten
+Die *Vorschüsse* stehen auf 0, die Kassa hat 250,00 weniger (300,00 hinaus, 50,00 zurück), und das Ferienlager hat Kosten
 von 184,50 + 43,00 + 22,50 = 250,00 – genau das Geld, das weg ist. Die Einnahmen-Ausgaben-Rechnung zeigt dasselbe: Verpflegung
 184,50, Fahrtkosten 43,00 und *Sonstige Ausgaben* 22,50 sind Ausgaben, unter *Vorschüsse* bleibt nichts – die Ausbuchung übernimmt
 das Geld, das mit dem Vorschuss hinausging, die Rückzahlungen heben den Rest auf.

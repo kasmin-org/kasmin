@@ -13,7 +13,7 @@ return [
     'is_customer' => 'Customer',
     'is_customer_hint' => 'Gets invoices and credit notes of the organisation (e.g. a firm that books a performance, a municipality).',
     'is_supplier' => 'Supplier',
-    'is_supplier_hint' => 'Sends the organisation invoices (supplier invoices), e.g. a camp house or a bus company.',
+    'is_supplier_hint' => 'Sends the organisation invoices (supplier invoices), e.g. the accommodation or a bus company.',
     'contact_person' => 'Contact person',
     'address' => 'Address',
     'address_hint' => 'As it goes on the envelope: street, postal code and town, for other countries the country in the last line.',

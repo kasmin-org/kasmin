@@ -23,10 +23,10 @@ der noch offene Betrag und der Verwendungszweck und – wo möglich – ein **QR
 nichts abtippen müssen.
 
 ```text
- Rechnung 2027-0042 · Sommerlager           300,00  [Offen]
+ Rechnung 2027-0042 · Ferienlager           300,00  [Offen]
    Fällig am 15. Mai 2027 · Verwendungszweck 2027-0042
    ▸ Zahlungsdaten
-       Beispiel-Lager · IBAN AT61 1904 3002 3457 3201 · Betrag 300,00 · Verwendungszweck 2027-0042
+       Beispiel-Ferienlager · IBAN AT61 1904 3002 3457 3201 · Betrag 300,00 · Verwendungszweck 2027-0042
        [QR-Code]
 ```
 
@@ -47,7 +47,7 @@ Alle Ihre Kinder in einer Veranstaltung stehen auf **einer Rechnung je Rate**, z
 wenn Sie selbst teilnehmen. Ermäßigungen, etwa für Geschwister, sind Zeilen der Rechnung.
 
 ```text
- Sommerlager, 300,00 je Kind, zwei Raten
+ Ferienlager, 300,00 je Kind, zwei Raten
    1. Februar   Rechnung 1: Anzahlung Kim 100,00 + Anzahlung Sam 100,00 − Geschwisterrabatt  …
    1. Juni      Rechnung 2: Rest Kim 200,00 + Rest Sam 200,00
 ```

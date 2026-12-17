@@ -136,7 +136,7 @@ Europe/Vienna to UTC*).
   whether it is there (the full list: [Hosting](hosting.md#what-the-server-must-offer))
 - the memory PHP may use: a **warning below 128 MB**; from 128 MB fine, with **256 MB recommended** until they are reached,
   and whether the server lets Kasmin take 256 MB for large PDFs – only room, every function works with 128 MB (see
-  [Hosting](../operations/hosting.md#why-128-mb-and-30-seconds-are-enough)). The line *Camp folder* of 0.48 is gone with 0.49: the camp
+  [Hosting](../operations/hosting.md#why-128-mb-and-30-seconds-are-enough)). The line *Event folder* of 0.48 is gone with 0.49: the camp
   folder is made in blocks and needs no more memory ([Lists](lists.md#up-to-30-children-at-once-more-in-the-background-since-049))
 - whether the cron job runs (last run of the scheduler; an **error after 15 minutes** without a run, see
   [Hosting → The cron job](hosting.md#the-cron-job-required))
@@ -619,6 +619,6 @@ the top right instead, which opens the matching section ([Accounting](accounting
 
 Every page of the navigation also explains itself: between its title and *Help for this page* stand one to three sentences on
 what the page is for, with two examples from different areas – on *Events → Event series*, for instance: “A series brings
-together events that repeat – e.g. the summer camp every year or the weekly choir rehearsal.” The dashboard does the same;
+together events that repeat – e.g. the holiday camp every year or the weekly choir rehearsal.” The dashboard does the same;
 pages to create, edit or view a single record do not, their title says what they are. The texts are translated like every
 other text of the interface (`lang/<language>/admin.php`, key `explanations`).

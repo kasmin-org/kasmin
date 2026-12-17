@@ -132,7 +132,7 @@ kennt** (gleiche E-Mail-Adresse und gleicher Name), zählt auch das **gespeicher
 älteren Datum im Formular am Mindestalter vorbei.
 
 ```text
-Mia (12) sendet das Lagerformular (Mindestalter 18)
+Mia (12) sendet das Anmeldeformular (Mindestalter 18)
    └─► abgelehnt: „… Bitte lass dich von deiner erziehungsberechtigten Person anmelden.“   (nichts gespeichert, keine Mail)
           └─► Mias erziehungsberechtigte Person meldet sich im Portal an ──► Kind hinzufügen (Mia) ──► meldet Mia an
 Alex (36) sendet dasselbe Formular ──► Bestätigungslink ──► Alex ist angemeldet

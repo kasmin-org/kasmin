@@ -14,7 +14,7 @@ their own page, your own registrations are under **My registrations** on the ove
    - the places left,
    - the **price**, the **instalments** if it is paid in parts (e.g. *Deposit: 100.00*, *Balance: 200.00*), and a
      membership fee if the event needs one; discounts such as a sibling discount are on the invoice;
-   - the **cancellation conditions**, e.g. *Camp fee: refundable until 1 June 2027.* and *Cancellation fee: 30.00.*
+   - the **cancellation conditions**, e.g. *Participation fee: refundable until 1 June 2027.* and *Cancellation fee: 30.00.*
 5. Answer the **questions** of the event. Questions marked `*` are required, for example the consent to the
    cancellation conditions. Questions that are asked *once per family* appear only for your first child in this event.
 6. If the event makes participants members for its duration, tick the consent to that membership.
@@ -52,7 +52,7 @@ part of the costs.
 ## Waitlist and offered places
 
 When somebody cancels, the next person on the waitlist gets the place **offered**. You get a mail, the overview shows the
-task *Accept or decline the place for Kim (Summer camp) until 12 May 2027*, and the registration shows *A place has
+task *Accept or decline the place for Kim (Holiday camp) until 12 May 2027*, and the registration shows *A place has
 become free!*:
 
 - **Accept the place** – the place is booked (*Thank you, the place is booked.*).
@@ -69,7 +69,7 @@ child.
 
 **Answers** under a registration opens the questions again. Change them and press **Save answers**. This is possible
 until the date your organisation set (usually the start of the event); afterwards the page says *The answers can no
-longer be changed.* The overview reminds you with *Answer the questions for Kim (Summer camp)* while a required answer is
+longer be changed.* The overview reminds you with *Answer the questions for Kim (Holiday camp)* while a required answer is
 missing.
 
 ## Cancelling

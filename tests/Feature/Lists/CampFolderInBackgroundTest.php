@@ -43,7 +43,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * 0.49 (review 0.48 / 1A): the camp folder of a larger camp is made in the background in blocks, like the letters PDF (0.46)
+ * 0.49 (review 0.48 / 1A): the event folder of a larger camp is made in the background in blocks, like the letters PDF (0.46)
  * and by the same engine – by the lists page (it asks by itself), REST/MCP (continue) and the cron job, each block with the
  * rights of who started it. One job per event; the file is private, for who may see the safety data of the event, deleted
  * after a day, and every download is in the audit log. Here 2 children make a block (CampFolderJobs::$perBlock), and the
@@ -143,11 +143,11 @@ class CampFolderInBackgroundTest extends TestCase
     {
         $token = ApiToken::issue($this->admin, 'folder', ['events:read', 'health:read'])['plain'];
         $this->actAs($this->admin);
-        // 5 children, 2 per block: the page offers "Make camp folder" (a POST), no link that makes it at once.
+        // 5 children, 2 per block: the page offers "Make event folder" (a POST), no link that makes it at once.
         Livewire::test(EventListsPage::class, ['event' => $this->event->id])->assertDontSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]))
             ->assertSeeHtml('data-camp-folder-job');
-        Livewire::test(CampFolderJob::class, ['event' => $this->event->id])->assertSee('More than 2 participants: the camp folder is made in the background')
-            ->assertSeeHtml('wire:click="start"')->assertSee('Make camp folder')->assertDontSeeHtml('wire:poll');
+        Livewire::test(CampFolderJob::class, ['event' => $this->event->id])->assertSee('More than 2 participants: the event folder is made in the background')
+            ->assertSeeHtml('wire:click="start"')->assertSee('Make event folder')->assertDontSeeHtml('wire:poll');
         $this->get(route('admin.lists.folder', [$this->event]))->assertStatus(422)->assertSee('made in the background on the lists page');
         $this->withToken($token)->getJson($this->url())->assertStatus(422)->assertJson(['error' => 'too_large', 'participants' => 5, 'limit' => 2]);
         // The page of one child is made at once, on the page and over REST.
@@ -162,7 +162,7 @@ class CampFolderInBackgroundTest extends TestCase
         $this->withToken($token)->get($this->url())->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertSame(4, AuditEvent::query()->where('action', 'camp_folder.exported')->count(), 'every download that was made');
         $this->assertSame(0, PrintJob::query()->count());
-        // No function needs more than 128 MB any more: no check of the camp folder in the system status (0.48 had one).
+        // No function needs more than 128 MB any more: no check of the event folder in the system status (0.48 had one).
         $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'camp_folder'));
     }
 
@@ -179,16 +179,16 @@ class CampFolderInBackgroundTest extends TestCase
         Storage::disk('local')->assertExists('print-jobs/'.$job->id.'/part-0.pdf');
 
         // The part of the page shows how far it is and asks by itself (Livewire poll), making a block with every question.
-        $part->assertSee('Camp folder is being made … (block 2 of 3)')->assertSeeHtml('wire:poll.5s="tick"')->assertDontSeeHtml('wire:click="start"');
+        $part->assertSee('Event folder is being made … (block 2 of 3)')->assertSeeHtml('wire:poll.5s="tick"')->assertDontSeeHtml('wire:click="start"');
         $part->call('tick')->assertSee('block 3 of 3');
-        $part->call('tick')->assertSee('Ready: 5 pages of 5 participants')->assertDontSeeHtml('wire:poll')->assertSee('Download camp folder')->assertSee('Make it again');
+        $part->call('tick')->assertSee('Ready: 5 pages of 5 participants')->assertDontSeeHtml('wire:poll')->assertSee('Download event folder')->assertSee('Make it again');
         $job->refresh();
         $this->assertSame(['done', 3, null, 5, 0, 5], [$job->status, $job->done, $job->running_key, $job->stats['children'] ?? null, $job->stats['without_sheet'] ?? null, $job->stats['pages'] ?? null]);
         Storage::disk('local')->assertMissing('print-jobs/'.$job->id.'/part-0.pdf');
         $this->assertTrue($job->expires_at?->eq(now()->addHours(PrintJobs::KEEP_HOURS)));
 
         // One file with a page per child; the download is in the audit log without values.
-        $download = $this->get(route('admin.lists.folder-job', $job))->assertOk()->assertDownload('Camp-2027-Camp-folder.pdf')->assertHeader('Cache-Control', 'no-store, private');
+        $download = $this->get(route('admin.lists.folder-job', $job))->assertOk()->assertDownload('Camp-2027-Event-folder.pdf')->assertHeader('Cache-Control', 'no-store, private');
         $pdf = (string) $download->streamedContent();
         $this->assertSame(5, self::pages($pdf));
         $audit = AuditEvent::query()->where('action', 'camp_folder.exported')->sole();
@@ -212,11 +212,11 @@ class CampFolderInBackgroundTest extends TestCase
         $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
         $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$job->id.'/continue')->assertOk()->assertJsonPath('data.status', 'done')->assertJsonPath('data.children', 5);
 
-        // "Camp folder ready" at the bell of the starter, with the download; seen with the download.
+        // "Event folder ready" at the bell of the starter, with the download; seen with the download.
         $notice = NotificationEvent::query()->whereNotNull('person_id')->sole();
-        $this->assertSame([$this->admin->id, PrintJobs::TOPIC, 'Camp folder ready: Camp 2027, 5 pages – download', route('admin.lists.folder-job', $job)], [$notice->person_id, $notice->topic, $notice->summary, $notice->url]);
+        $this->assertSame([$this->admin->id, PrintJobs::TOPIC, 'Event folder ready: Camp 2027, 5 pages – download', route('admin.lists.folder-job', $job)], [$notice->person_id, $notice->topic, $notice->summary, $notice->url]);
         $this->actAs($this->admin);
-        Livewire::test(NotificationBell::class)->assertSee('Camp folder ready: Camp 2027, 5 pages')->assertDontSeeHtml('wire:poll');
+        Livewire::test(NotificationBell::class)->assertSee('Event folder ready: Camp 2027, 5 pages')->assertDontSeeHtml('wire:poll');
         $this->get((string) $notice->url)->assertOk();
         $this->assertNotNull($notice->refresh()->read_at);
     }
@@ -253,7 +253,7 @@ class CampFolderInBackgroundTest extends TestCase
         // Who may not see the safety data gets nothing: no start, no download, no part of the page.
         $helper = $this->role('event_helper', ['events' => 'view']);
         $this->actAs($helper);
-        Livewire::test(CampFolderJob::class, ['event' => $this->event->id])->assertDontSee('Camp folder')->call('start')->assertForbidden();
+        Livewire::test(CampFolderJob::class, ['event' => $this->event->id])->assertDontSee('Event folder')->call('start')->assertForbidden();
         $this->get(route('admin.lists.folder-job', $job))->assertForbidden();
         // The starter loses the safety data: the next block (here by the cron job) ends the job, its files go.
         Auth::forgetUser();
@@ -262,9 +262,9 @@ class CampFolderInBackgroundTest extends TestCase
         Artisan::call('kasmin:continue');
         $job->refresh();
         $this->assertSame(['failed', null], [$job->status, $job->running_key]);
-        $this->assertSame('The person who started this camp folder may not see the safety data of the event any more.', $job->error);
+        $this->assertSame('The person who started this event folder may not see the safety data of the event any more.', $job->error);
         Storage::disk('local')->assertMissing('print-jobs/'.$job->id);
-        $this->assertSame(['The camp folder of Camp 2027 could not be made – see “Lists”'], NotificationEvent::query()->where('person_id', $officer->id)->pluck('summary')->all());
+        $this->assertSame(['The event folder Camp 2027 could not be made – see “Lists”'], NotificationEvent::query()->where('person_id', $officer->id)->pluck('summary')->all());
 
         // A token that loses the switch for health data (or is revoked) ends its job as well.
         $issued = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read']);
@@ -273,7 +273,7 @@ class CampFolderInBackgroundTest extends TestCase
         $this->assertSame(['api', $issued['token']->id, null], [$api->channel, $api->api_token_id, $api->created_by_id]);
         $issued['token']->forceFill(['safety_data' => false])->save();
         Artisan::call('kasmin:continue');
-        $this->assertSame(['failed', 'The API token that started this camp folder may not read health data any more.'], [$api->refresh()->status, $api->error]);
+        $this->assertSame(['failed', 'The API token that started this event folder may not read health data any more.'], [$api->refresh()->status, $api->error]);
     }
 
     public function test_rest_starts_follows_continues_and_downloads_a_job(): void
@@ -301,9 +301,9 @@ class CampFolderInBackgroundTest extends TestCase
         $this->travel(PrintJobs::KEEP_HOURS + 1)->hours();
         Artisan::call('kasmin:continue');
         $this->withToken($token)->getJson('/api/v1/camp-folder/jobs/'.$id.'/download')->assertStatus(410)->assertJsonPath('data.status', 'expired');
-        // An event without participants has no camp folder.
+        // An event without participants has no event folder.
         $empty = Event::query()->create(['title' => 'Empty', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-02 16:00', 'status' => 'open']);
-        $this->withToken($token)->postJson('/api/v1/events/'.$empty->public_id.'/camp-folder/jobs')->assertStatus(422)->assertJsonPath('message', 'Nobody takes part in this event: there is no camp folder.');
+        $this->withToken($token)->postJson('/api/v1/events/'.$empty->public_id.'/camp-folder/jobs')->assertStatus(422)->assertJsonPath('message', 'Nobody takes part in this event: there is no event folder.');
     }
 
     public function test_the_letters_page_and_its_download_never_show_a_camp_folder(): void
@@ -361,7 +361,7 @@ class CampFolderInBackgroundTest extends TestCase
         app(Privacy::class)->anonymise($this->children[0], 'request');
         $this->assertSame('expired', PrintJob::query()->findOrFail($id)->status);
         Storage::disk('local')->assertMissing($file);
-        $this->assertSame(['failed', 'A person of this camp folder was anonymised; make the camp folder again.'], [PrintJob::query()->findOrFail($again)->status, PrintJob::query()->findOrFail($again)->error]);
+        $this->assertSame(['failed', 'A person of this event folder was anonymised; make the event folder again.'], [PrintJob::query()->findOrFail($again)->status, PrintJob::query()->findOrFail($again)->error]);
     }
 
     /**
@@ -377,7 +377,7 @@ class CampFolderInBackgroundTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$id.'/continue')->assertOk()->assertJsonPath('data.status', 'done');
         $file = (string) PrintJob::query()->findOrFail($id)->file;
         $again = (int) $this->withToken($token)->postJson($this->url('/jobs'))->assertStatus(202)->json('data.id');
-        // A camp folder without this guardian stays.
+        // A event folder without this guardian stays.
         $other = Event::query()->create(['title' => 'Autumn camp', 'starts_at' => '2027-10-01 09:00', 'ends_at' => '2027-10-03 16:00', 'status' => 'open']);
         $stranger = Person::factory()->create(['first_name' => 'Zoe', 'last_name' => 'Zed', 'birth_date' => '2015-01-01']);
         Participation::query()->create(['event_id' => $other->id, 'person_id' => $stranger->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
@@ -391,11 +391,11 @@ class CampFolderInBackgroundTest extends TestCase
         app(Privacy::class)->anonymise($alex, 'request');
         $this->assertSame('expired', PrintJob::query()->findOrFail($id)->status);
         Storage::disk('local')->assertMissing($file);
-        $this->assertSame(['failed', 'A person of this camp folder was anonymised; make the camp folder again.'], [PrintJob::query()->findOrFail($again)->status, PrintJob::query()->findOrFail($again)->error]);
+        $this->assertSame(['failed', 'A person of this event folder was anonymised; make the event folder again.'], [PrintJob::query()->findOrFail($again)->status, PrintJob::query()->findOrFail($again)->error]);
         $this->assertSame('done', PrintJob::query()->findOrFail($own)->status);
     }
 
-    /** Starts the camp folder over REST and makes it to the end (three blocks of two). */
+    /** Starts the event folder over REST and makes it to the end (three blocks of two). */
     private function made(string $token): PrintJob
     {
         $id = (int) $this->withToken($token)->postJson($this->url('/jobs'))->assertStatus(202)->json('data.id');
@@ -459,7 +459,7 @@ class CampFolderInBackgroundTest extends TestCase
         $this->assertSame(['done', 'done'], [PrintJob::query()->findOrFail($own)->status, $new->refresh()->status]);
     }
 
-    /** Review 0.49 / 9B: deleting the event deletes the files of its camp folders at once, not at the next run of the cron job. */
+    /** Review 0.49 / 9B: deleting the event deletes the files of its event folders at once, not at the next run of the cron job. */
     public function test_deleting_the_event_deletes_the_files_of_its_folders_at_once(): void
     {
         $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];

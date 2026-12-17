@@ -7,7 +7,7 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 
 | Liste | Inhalt | Sichtbar für |
 |---|---|---|
-| Teilnehmende | Name, Geschlecht, Geburtsdatum, Alter, Rolle, Status, Erziehungsberechtigte – und die [Stammdatenfelder](person-fields.md), die Sie wählen | Administration, Vorstand, Lagerleitung, Sicherheitsdaten |
+| Teilnehmende | Name, Geschlecht, Geburtsdatum, Alter, Rolle, Status, Erziehungsberechtigte – und die [Stammdatenfelder](person-fields.md), die Sie wählen | Administration, Vorstand, Leitung, Sicherheitsdaten |
 | Anwesenheitsliste (zum Unterschreiben) | Nummer, Name, die Spalten, die Sie wählen (z. B. eine Vollmacht), und eine Spalte zum Unterschreiben – siehe [unten](#anwesenheitsliste-zum-unterschreiben) | ebenso |
 | Kennzahlen für die Teambesprechung | pro Rolle: Anzahl nach Geschlecht, gesamt, schon dabei gewesen, neu, Warteliste – nur Zahlen, keine Namen | dieselben |
 | Kontakte | Erziehungsberechtigte mit Telefon und E-Mail; bei Personen ohne Erziehungsberechtigte ihre eigenen | dieselben |
@@ -23,7 +23,7 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 
 - Welches Feld auf welcher Liste erscheint, wird pro Feld im Formular eingestellt (*Verwendung in Listen*).
 - *Notfallkontakte* zeigt pro Person zuerst ihre erziehungsberechtigte Person, dann die weiteren Kontakte der Person (z. B. die
-  andere erziehungsberechtigte Person eines Kindes) und die, die ihre erziehungsberechtigte Person eingetragen hat, jeden einmal – wie die Lagermappe und das
+  andere erziehungsberechtigte Person eines Kindes) und die, die ihre erziehungsberechtigte Person eingetragen hat, jeden einmal – wie die Mappe der Veranstaltung und das
   Sicherheitsblatt (siehe [Familien](families.md#notfallkontakte)).
 - Wer **kein Sicherheitsblatt hat, bleibt auf den Listen Küche und Medizinisches mit „Fehlt noch“** stehen. So sieht ein fehlendes Blatt nie
   wie „keine Allergien“ aus.
@@ -34,7 +34,7 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 ### Veranstaltung, Liste und Rolle wählen (durchsuchbar)
 
 Die drei Felder oben sind **durchsuchbare Auswahllisten** (seit der Feedback-Runde 02e): Ein Klick oder die Tab-Taste ins
-Feld öffnet die ganze Liste; Tippen filtert sie – *som* findet *Sommerlager 2028* und *Herbstfahrt (Somerset)*, Groß- und
+Feld öffnet die ganze Liste; Tippen filtert sie – *som* findet *Ferienlager 2028* und *Herbstfahrt (Somerset)*, Groß- und
 Kleinschreibung und Akzente sind egal. Gewählt werden kann nur ein Eintrag der Liste: mit den Pfeiltasten und Enter, per Klick
 oder am Handy durch Antippen. Escape, Tab oder das Verlassen des Felds ohne Auswahl stellen den gewählten Eintrag wieder her.
 Beispiel:
@@ -43,7 +43,7 @@ Beispiel:
  Veranstaltung                 Liste                 Rolle
  [ som                    ]    [ Teilnehmende  ]     [ Alle Rollen ]
  ┌──────────────────────────┐
- │ Sommerlager 2028         │  ← Pfeiltasten, Enter
+ │ Ferienlager 2028         │  ← Pfeiltasten, Enter
  │ Herbstfahrt (Somerset)   │
  └──────────────────────────┘
 ```
@@ -57,7 +57,7 @@ lässt sich durch Tippen durchsuchen (ein Test prüft diese Regel auch für neue
 
 ### Fragen der Veranstaltung in den Listen Küche und Medizinisches
 
-Vereine ohne Sicherheitsblatt – oder Lager, die etwas nur für eine Veranstaltung fragen – fragen *Ernährung* oder
+Vereine ohne Sicherheitsblatt – oder Ferienlager, die etwas nur für eine Veranstaltung fragen – fragen *Ernährung* oder
 *Allergien* als Frage der Veranstaltung. Im Formular der Fragen sagt *Verwendung in Listen*, auf welcher Liste eine Frage
 erscheint (*Küche*, *Medizin*, *Versicherung*, *Schwimmen*); sie ist dann eine Spalte dieser Liste, nach den Spalten des
 Sicherheitsblatts, für die Rollen, deren Anmeldung sie fragt (andere zeigen „–“). Die Küchenliste führt eine Person an,
@@ -85,7 +85,7 @@ Felder), MCP `get_event_list` mit `fields`.
 
 ## Anwesenheitsliste zum Unterschreiben
 
-Für **jede Veranstaltung** – die Generalversammlung, einen Kurs, das Sommerlager – druckt *Veranstaltungen → Listen →
+Für **jede Veranstaltung** – die Generalversammlung, einen Kurs, das Ferienlager – druckt *Veranstaltungen → Listen →
 Anwesenheitsliste (zum Unterschreiben)* die Teilnehmenden mit einer Spalte **Unterschrift**: als PDF (eine Zeile mit 8 mm je
 Person, damit Platz zum Unterschreiben ist), XLSX oder CSV.
 
@@ -109,7 +109,7 @@ Veranstaltung –, und angemeldete Personen, die in keiner dieser Gruppen sind, 
 Mitglieder dieser Gruppen, die nicht angemeldet sind* fügt sie mit dem Status *nicht angemeldet* dazu – so steht auf der Liste
 einer Generalversammlung jedes stimmberechtigte Mitglied, und die Anmeldung bringt nur die Vollmacht dazu. **Leere Zeilen** (bis
 50) am Ende jedes Teils lassen Platz für Personen, die unangemeldet kommen. Gruppen und ihre Mitglieder brauchen den Bereich
-*Personen* (für alles); eine Lagerleitung einer Veranstaltung bekommt nur die Liste ihrer Teilnehmenden.
+*Personen* (für alles); eine Leitung einer Veranstaltung bekommt nur die Liste ihrer Teilnehmenden.
 
 ```
  Anwesenheitsliste (zum Unterschreiben)
@@ -134,28 +134,28 @@ Antwort nennt sie in `columns`), `groups` und `members` (mit `people:read`) und 
 `get_event_list` mit denselben Auswahlen, die Datei mit `export_event_list` (`format` = `pdf`, `xlsx` oder `csv`; seit
 Paket 05, siehe [Dateien über MCP](api.md#dateien-über-mcp-paket-05)).
 
-## Lagermappe
+## Mappe der Veranstaltung
 
-*Veranstaltungen → Listen → Lagermappe*: eine Seite pro Kind mit Notfallkontakten und Sicherheitsblatt, als vertraulich gekennzeichnet und
+*Veranstaltungen → Listen → Mappe der Veranstaltung*: eine Seite pro Kind mit Notfallkontakten und Sicherheitsblatt, als vertraulich gekennzeichnet und
 protokolliert. Die Adresse `/admin/events/<event>/camp-folder/<person>` liefert die Seite eines Kindes. Den Knopf sieht nur,
 wer die Sicherheitsdaten der Veranstaltung sehen darf (Bereich *Sicherheit*).
 
 ### Bis 30 Kinder sofort, mehr im Hintergrund (seit 0.49)
 
-Die PDF-Bibliothek baut ein PDF im Speicher und in der Zeit **einer Anfrage**. Eine Lagermappe in einem Stück wuchs mit dem
-Lager: Ab etwa 200 Kindern dauerte sie länger als 30 Sekunden, und 0.48 verlangte dafür 256 MB von PHP. Seit 0.49 entsteht die
-Lagermappe von **mehr als 30 Teilnehmenden** **im Hintergrund** in **Blöcken zu 30 Kindern**, jeder Block als eigenes PDF, und
+Die PDF-Bibliothek baut ein PDF im Speicher und in der Zeit **einer Anfrage**. Eine Mappe der Veranstaltung in einem Stück wuchs mit dem
+Ferienlager: Ab etwa 200 Kindern dauerte sie länger als 30 Sekunden, und 0.48 verlangte dafür 256 MB von PHP. Seit 0.49 entsteht die
+Mappe der Veranstaltung mit **mehr als 30 Teilnehmenden** **im Hintergrund** in **Blöcken zu 30 Kindern**, jeder Block als eigenes PDF, und
 am Ende werden die Blöcke zu **einer Datei** **zusammengefügt** – genauso wie das
 [Briefe-PDF](letters.md#2a-mehr-als-40-briefe-im-hintergrund-seit-046). Jeder Block bleibt weit unter den Grenzen eines
-Webhosters (etwa 3 Sekunden und 50 MB von 128 auf dem Testserver); so funktioniert die Lagermappe für jede Zahl von Kindern
+Webhosters (etwa 3 Sekunden und 50 MB von 128 auf dem Testserver); so funktioniert die Mappe der Veranstaltung für jede Zahl von Kindern
 mit **128 MB** und **30 Sekunden** je Anfrage. Bis 30 Teilnehmende lädt der Knopf die Mappe wie bisher sofort herunter; die
 **Seite eines Kindes** entsteht immer sofort.
 
 ```text
-Lagermappe erstellen (300 Kinder)
+Mappe der Veranstaltung erstellen (300 Kinder)
   │
   ├─ der Klick: so viele Blöcke, wie in seine 20 Sekunden passen – auf dem Testserver 6 Blöcke (Kinder 1–180), ~17 s
-  │                                            ──► „Lagermappe wird erstellt … (Block 7 von 10)“
+  │                                            ──► „Mappe der Veranstaltung wird erstellt … (Block 7 von 10)“
   │
   ├─ wer zuerst kommt, macht die nächsten Blöcke, jeweils mit den Rechten der startenden Person:
   │     die Seite „Listen“ (sie fragt alle 5 Sekunden von selbst nach, solange sie offen ist)
@@ -165,57 +165,57 @@ Lagermappe erstellen (300 Kinder)
   ├─ Blöcke 7 … 10 (Kinder 181–300)
   ├─ Zusammenfügen: eine Datei, 300 Seiten
   │
-  └─ fertig ──► die Seite „Listen“ zeigt „Lagermappe herunterladen“ · die Glocke oben zeigt
-                „Lagermappe fertig: Sommerlager 2027, 300 Seiten – herunterladen“
+  └─ fertig ──► die Seite „Listen“ zeigt „Mappe der Veranstaltung herunterladen“ · die Glocke oben zeigt
+                „Mappe der Veranstaltung fertig: Ferienlager 2027, 300 Seiten – herunterladen“
 ```
 
-**Was Sie sehen:** Auf *Listen* steht unter den Knöpfen der Liste die Zeile **Lagermappe**; bei mehr als 30 Teilnehmenden
-mit dem Hinweis *Mehr als 30 Teilnehmende: Die Lagermappe wird im Hintergrund … erstellt* und dem Knopf **Lagermappe
+**Was Sie sehen:** Auf *Listen* steht unter den Knöpfen der Liste die Zeile **Mappe der Veranstaltung**; bei mehr als 30 Teilnehmenden
+mit dem Hinweis *Mehr als 30 Teilnehmende: Die Mappe der Veranstaltung wird im Hintergrund … erstellt* und dem Knopf **Mappe der Veranstaltung
 erstellen**. Der Klick selbst macht so viele Blöcke, wie in die Zeit seiner Anfrage passen; dann meldet Kasmin *Die
-Lagermappe von 300 Teilnehmenden wird im Hintergrund erstellt (10 Blöcke)*, und die Zeile zeigt *Lagermappe wird erstellt …
+Mappe der Veranstaltung mit 300 Teilnehmenden wird im Hintergrund erstellt (10 Blöcke)*, und die Zeile zeigt *Mappe der Veranstaltung wird erstellt …
 (Block 7 von 10)*; solange sie entsteht, fragt die Seite alle 5 Sekunden von selbst nach (kein Neuladen nötig) und macht den
 nächsten Block selbst. Ist sie fertig: *Fertig: 300 Seiten von 300 Teilnehmenden. Die Datei wird am 15.07.2027 10:15
-gelöscht* mit den Knöpfen **Lagermappe herunterladen** und **Neu erstellen** (für eine frische Mappe nach Änderungen an
+gelöscht* mit den Knöpfen **Mappe der Veranstaltung herunterladen** und **Neu erstellen** (für eine frische Mappe nach Änderungen an
 Sicherheitsblättern).
 
-**Die Glocke:** Wer die Lagermappe gestartet hat – und wer *Lagermappe erstellen* geklickt hat, während sie entstand –, findet
-*Lagermappe fertig* (oder *gescheitert*) an der Glocke rechts oben, mit dem Link zum Herunterladen, auf jeder Seite der
+**Die Glocke:** Wer die Mappe der Veranstaltung gestartet hat – und wer *Mappe der Veranstaltung erstellen* geklickt hat, während sie entstand –, findet
+*Mappe der Veranstaltung fertig* (oder *gescheitert*) an der Glocke rechts oben, mit dem Link zum Herunterladen, auf jeder Seite der
 Verwaltung (siehe [Briefe → die Glocke](letters.md#2a-mehr-als-40-briefe-im-hintergrund-seit-046)). Der Text nennt die
 Veranstaltung und die Zahl der Seiten, nie einen Namen oder Gesundheitsdaten.
 
-**Eine Lagermappe je Veranstaltung:** Während die Lagermappe einer Veranstaltung entsteht, bekommt ein zweiter Klick – ein
+**Eine Mappe der Veranstaltung je Veranstaltung:** Während die Mappe der Veranstaltung einer Veranstaltung entsteht, bekommt ein zweiter Klick – ein
 Doppelklick, ein zweiter Tab, eine zweite Person, die API – die **laufende**, keine zweite. Alle, die die Sicherheitsdaten der
 Veranstaltung sehen dürfen, sehen sie auf der Seite *Listen* und dürfen sie herunterladen, egal wer sie gestartet hat.
 
-**Welche Kinder:** Die Lagermappe nimmt die Teilnehmenden der Veranstaltung (angemeldet, bestätigt, teilgenommen) **beim
+**Welche Kinder:** Die Mappe der Veranstaltung nimmt die Teilnehmenden der Veranstaltung (angemeldet, bestätigt, teilgenommen) **beim
 Start**, nach Namen, und behält diese Liste (nur ihre Nummern) für ihre Blöcke – ein Kind, das **abgemeldet** wird, bevor sein
-Block entsteht, bekommt keine Seite; ein **inzwischen angemeldetes** Kind ist in der nächsten Lagermappe. **Endet** die
-Lagermappe – fertig, gescheitert oder gelöscht –, wird die Liste sofort gelöscht, und nur die **Zahl** der Personen bleibt
+Block entsteht, bekommt keine Seite; ein **inzwischen angemeldetes** Kind ist in der nächsten Mappe der Veranstaltung. **Endet** die
+Mappe der Veranstaltung – fertig, gescheitert oder gelöscht –, wird die Liste sofort gelöscht, und nur die **Zahl** der Personen bleibt
 (z. B. *300 Teilnehmende* auf der Seite und `people` in der API; seit der Feedback-Runde 02e, Review 0.49 / 7B; vorher blieb
-die Liste 30 Tage mit dem Auftrag). Das Update löscht die Listen bereits beendeter Lagermappen. Teilnehmende ohne ein
+die Liste 30 Tage mit dem Auftrag). Das Update löscht die Listen bereits beendeter Mappen der Veranstaltung. Teilnehmende ohne ein
 Sicherheitsblatt, das für sie gilt, bekommen wie bisher keine Seite; die Zeile sagt dann z. B. *(2 Teilnehmende ohne
 Sicherheitsblatt haben keine Seite)*.
 
-**Rechte:** Jeder Block entsteht mit den Rechten **der Person, die die Lagermappe gestartet hat** – auch wenn der Cronjob oder
+**Rechte:** Jeder Block entsteht mit den Rechten **der Person, die die Mappe der Veranstaltung gestartet hat** – auch wenn der Cronjob oder
 die Seite einer Kollegin ihn macht. Die Person braucht die Sicherheitsdaten der Veranstaltung (Bereich *Sicherheit*, für alle
 Veranstaltungen oder als Leitung dieser einen); ein API-Token braucht `events:read` und `health:read` mit dem Schalter
 *Gesundheits- und Sicherheitsdaten* (ein KI-Assistent zusätzlich die KI-Verarbeitung aller Daten). Wer sie verloren hat (Rolle
-entzogen, Anmeldung gesperrt, Token widerrufen oder sein Schalter ausgeschaltet), beendet die Lagermappe: *gescheitert*.
+entzogen, Anmeldung gesperrt, Token widerrufen oder sein Schalter ausgeschaltet), beendet die Mappe der Veranstaltung: *gescheitert*.
 
 **Wo die Datei liegt, und wie lange:** im **privaten Speicher** von Kasmin (`storage/app/private/print-jobs/`), nicht aus dem
 Web erreichbar. Die Blöcke werden gelöscht, sobald sie zusammengefügt sind; die Datei **24 Stunden** nach dem Fertigstellen
 (sie enthält Gesundheitsdaten); dann verschwindet die Zeile von der Seite, und die API antwortet *gelöscht* (`410`); nach 30
 Tagen vergisst Kasmin den Auftrag. Wird ein Kind der Datei **anonymisiert** – oder seine **erziehungsberechtigte Person**, deren
-Name, Telefon und E-Mail auf der Seite des Kindes stehen –, enden die Lagermappen mit dieser Seite sofort: Eine fertige Datei wird
-gelöscht, eine entstehende scheitert (eine fertige Lagermappe kennt ihre Personen nicht mehr; ihre Datei wird gelöscht, wenn die
+Name, Telefon und E-Mail auf der Seite des Kindes stehen –, enden die Mappen der Veranstaltung mit dieser Seite sofort: Eine fertige Datei wird
+gelöscht, eine entstehende scheitert (eine fertige Mappe der Veranstaltung kennt ihre Personen nicht mehr; ihre Datei wird gelöscht, wenn die
 Person für ihre Veranstaltung in irgendeinem Status angemeldet ist – lieber einmal zu oft). Zwei weitere Fälle löschen eine Datei
 sofort (seit der Feedback-Runde 02e, Review 0.49 / 8B und 9B):
 
-- **Neu erstellen:** Während die neue Lagermappe entsteht, lässt sich die vorherige noch herunterladen; sobald die neue
+- **Neu erstellen:** Während die neue Mappe der Veranstaltung entsteht, lässt sich die vorherige noch herunterladen; sobald die neue
   **fertig** ist, wird die Datei der vorherigen gelöscht – nie zwei Kopien mit Gesundheitsdaten für einen Tag. Beispiel: Mappe A
   fertig am Montag 10:00, *Neu erstellen* am Dienstag 9:00, fertig um 9:02 → Datei A wird um 9:02 gelöscht (nicht erst Dienstag
   10:00).
-- **Veranstaltung gelöscht:** Die Dateien ihrer Lagermappen – fertige und entstehende – werden mit ihr sofort gelöscht, nicht
+- **Veranstaltung gelöscht:** Die Dateien ihrer Mappen der Veranstaltung – fertige und entstehende – werden mit ihr sofort gelöscht, nicht
   erst beim nächsten Lauf des Cronjobs.
 
 ```text
@@ -229,7 +229,7 @@ sofort (seit der Feedback-Runde 02e, Review 0.49 / 8B und 9B):
 Bereich *Sicherheit*: wer, welche Veranstaltung, welche Datei und wie viele Seiten – keine Namen, keine Werte).
 
 **Wenn es scheitert:** Ein Block, den der Server dreimal ohne Ende abbricht (seine Zeit- oder Speichergrenze), beendet die
-Lagermappe als *gescheitert*, und ihre Dateien werden gelöscht – starten Sie sie neu. Das Zusammenfügen prüft jeden Teil: Ein
+Mappe der Veranstaltung als *gescheitert*, und ihre Dateien werden gelöscht – starten Sie sie neu. Das Zusammenfügen prüft jeden Teil: Ein
 fehlender oder kaputter Teil oder eine volle Platte beendet sie als *gescheitert* – nie eine Datei, der Seiten fehlen.
 
 **Wie lange es dauert** (gemessen im CI-Job *Webhoster limits* mit 128 MB und 30 Sekunden, ein Sicherheitsblatt mit fünf
@@ -251,7 +251,7 @@ Längere Sicherheitsblätter (mehr Fragen, lange Antworten) machen einen Block l
 /api/v1/camp-folder/jobs/{number}` sagt, wie weit sie ist, `POST …/continue` macht die nächsten Blöcke, `GET …/download` gibt
 die Datei ([API](api.md#listen-einer-veranstaltung)). `GET /api/v1/events/{id}/camp-folder` gibt die Mappe nur bis 30
 Teilnehmende sofort (mehr: `422` mit `"error": "too_large"`); mit `?person=` die Seite eines Kindes. KI-Assistenten können die
-Lagermappe starten und verfolgen (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`); seit Paket 05 bekommen sie
+Mappe der Veranstaltung starten und verfolgen (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`); seit Paket 05 bekommen sie
 auch die Datei (`download_camp_folder`, sofort `download_event_camp_folder`), mit denselben Rechten wie REST – die
 Gesundheitsdaten gehen dann an den Anbieter des Assistenten ([Dateien über MCP](api.md#dateien-über-mcp-paket-05)).
 

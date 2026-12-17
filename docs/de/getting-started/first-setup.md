@@ -88,10 +88,10 @@ Viele Mitglieder auf einmal kommen mit dem Import ([Import](../admin/import.md))
 
 ## 4. Veranstaltungsreihe und Veranstaltung
 
-Eine **Veranstaltungsreihe** fasst die Veranstaltungen zusammen, die sich wiederholen, z. B. das *Sommerlager* jedes
+Eine **Veranstaltungsreihe** fasst die Veranstaltungen zusammen, die sich wiederholen, z. B. das *Ferienlager* jedes
 Jahres; Kasmin verwendet sie für Statistiken, „zuletzt dabei“ auf der Warteliste und Gruppen nach Regeln.
 
-*Veranstaltungen → Veranstaltungsreihen → Erstellen*: **Name** `Sommerlager` → **Erstellen**.
+*Veranstaltungen → Veranstaltungsreihen → Erstellen*: **Name** `Ferienlager` → **Erstellen**.
 
 Die Veranstaltung selbst kommt in Schritt 6, nach ihrem Anmeldeformular – damit Sie das Formular gleich auswählen
 können.
@@ -102,7 +102,7 @@ Die Fragen, die bei einer Anmeldung gestellt werden, sind ein Formular der Art *
 
 *Veranstaltungen → Formulare → Formulare → Erstellen*:
 
-1. **Art**: *Fragen einer Veranstaltung* (später nicht änderbar). **Name**: z. B. `Fragen Sommerlager`.
+1. **Art**: *Fragen einer Veranstaltung* (später nicht änderbar). **Name**: z. B. `Fragen Ferienlager`.
 2. **Felder → Feld hinzufügen** für jede Frage. Für die Stornobedingungen:
    - **Typ** *Einwilligung*,
    - **Bezeichnung** `Ich akzeptiere die Stornobedingungen.`,
@@ -121,7 +121,7 @@ nachweisen, was akzeptiert wurde.
 
 *Veranstaltungen → Veranstaltungen → Erstellen*:
 
-1. **Veranstaltung**: **Titel** `Sommerlager 2027`, **Reihe** `Sommerlager`, **Beginn** und **Ende**, **Ort**.
+1. **Veranstaltung**: **Titel** `Ferienlager 2027`, **Reihe** `Ferienlager`, **Beginn** und **Ende**, **Ort**.
 2. **Status**: *Anmeldung offen* – nur zu offenen Veranstaltungen kann man sich anmelden (lassen Sie *Entwurf*, solange
    Sie vorbereiten). Mit *Anmeldung öffnet* und *Anmeldung schließt* wechselt der Status zu diesen Zeiten von selbst.
 3. **Rollen, Plätze und Altersgrenzen** – eine Rolle ist schon da:
@@ -137,8 +137,8 @@ nachweisen, was akzeptiert wurde.
 5. **Erstellen**.
 
 ```text
- Sommerlager 2027 · 5.–12. Aug. 2027 · Anmeldung offen
-   Rolle Kind: 40 Plätze, Alter 8–12, Anmeldung durch Erziehungsberechtigte, 300,00, Fragen „Fragen Sommerlager“
+ Ferienlager 2027 · 5.–12. Aug. 2027 · Anmeldung offen
+   Rolle Kind: 40 Plätze, Alter 8–12, Anmeldung durch Erziehungsberechtigte, 300,00, Fragen „Fragen Ferienlager“
    Stornobedingungen: „Kostenlose Stornierung bis 1. Juni …“
 ```
 
@@ -155,9 +155,9 @@ Wie angemeldet wird, hängt davon ab, wer anmeldet:
 
 **Öffentliches Formular** – *Veranstaltungen → Formulare → Öffentliche Formulare → Erstellen*:
 
-1. **Art** *Anmeldung zu einer Veranstaltung*, **Titel** `Sommerlager 2027`.
+1. **Art** *Anmeldung zu einer Veranstaltung*, **Titel** `Ferienlager 2027`.
 2. **Adresse**: aus dem Titel vorgeschlagen; darunter zeigt *Adresse des Formulars:* die ganze Adresse mit **Kopieren**.
-3. **Veranstaltung** `Sommerlager 2027`, **Rolle** die Rolle aus Schritt 6. Die Fragen der Rolle (Schritt 5, mit der
+3. **Veranstaltung** `Ferienlager 2027`, **Rolle** die Rolle aus Schritt 6. Die Fragen der Rolle (Schritt 5, mit der
    Zustimmung zu den Stornobedingungen) werden im Formular gestellt.
 4. **Mindestalter**: 18 ist voreingestellt; **Öffnet** / **Schließt** nach Wunsch.
 5. **Aktiv** einschalten – ein neues Formular beginnt ausgeschaltet – und **Erstellen**.
@@ -175,7 +175,7 @@ registrieren*. Familien, die Sie importiert oder eingetragen haben, melden sich 
 
 **Per Mail an Ihre Mitglieder:**
 
-1. *Kommunikation → Mailvorlagen → Erstellen*: **Name** `Anmeldung Sommerlager`, **Gruppe** *Allgemein*, **Betreff** und
+1. *Kommunikation → Mailvorlagen → Erstellen*: **Name** `Anmeldung Ferienlager`, **Gruppe** *Allgemein*, **Betreff** und
    **Text** mit dem Link – ein Link allein in einem Absatz wird zu einer Schaltfläche. **Erstellen**.
 2. *Kommunikation → Aussendungen → Erstellen*: **Name**, **Mailvorlage** aus Schritt 1, **Empfängerkreis** → **Gruppen**:
    eine Gruppe nach Regeln *Mitgliedschaft ist Ordentliches Mitglied* (oder *Team* aus Schritt 2). Mit Kindern entscheidet

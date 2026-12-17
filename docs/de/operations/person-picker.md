@@ -16,8 +16,8 @@ auch die Veranstaltungen an.
 ```text
  Feld geöffnet, nichts getippt                     Eingabe „ma"
  ┌──────────────────────────────────────┐          ┌──────────────────────────────────────────┐
- │ VERANSTALTUNGEN (nur Mehrfachauswahl)│          │ Veranstaltung: Sommerlager 2027 · 48 Tn. │
- │  Sommerlager 2027 · 48 Teilnehmende ▸│          │ Ben _Ma_ier · Vorstand, Betreuer:innen   │
+ │ VERANSTALTUNGEN (nur Mehrfachauswahl)│          │ Veranstaltung: Ferienlager 2027 · 48 Tn. │
+ │  Ferienlager 2027 · 48 Teilnehmende ▸│          │ Ben _Ma_ier · Vorstand, Betreuer:innen   │
  │ Vorstand                alle 7 wählen│          │ _Ma_ra Ash                               │
  │  ✓ Ben Maier                         │          └──────────────────────────────────────────┘
  │    Ann Zed                           │            jede Person einmal, Gruppen grau,

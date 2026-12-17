@@ -184,7 +184,7 @@ A field left empty means the suggestion.
 
 The suggested cost centre **follows the income account** as long as you have not chosen another one: choose an income
 account that has a standard cost centre of its own, and that cost centre is suggested; a cost centre you chose stays when
-you change the account. The draft shows below every line what it is booked on (*Booked on Sales · Summer camp*); the PDF
+you change the account. The draft shows below every line what it is booked on (*Booked on Sales · Holiday camp*); the PDF
 for the payer does not.
 
 ```text
@@ -197,11 +197,11 @@ Line of a single invoice
 ```
 
 Example (invented numbers): Alex Ash buys a camp T-shirt and pays for a lost key. *Sales* is an own income account
-whose standard cost centre is *Summer camp*.
+whose standard cost centre is *Holiday camp*.
 
 | Line | Amount | Income account | Cost centre |
 |---|---|---|---|
-| Camp T-shirt | 15.00 | Sales | Summer camp (the one of the account) |
+| Camp T-shirt | 15.00 | Sales | Holiday camp (the one of the account) |
 | Replacement for a lost key | 20.00 | Other income (suggested) | General (the standard cost centre) |
 
 Issued, the invoice is booked:
@@ -209,17 +209,17 @@ Issued, the invoice is booked:
 | Account | Debit | Credit | Cost centre |
 |---|---|---|---|
 | Receivables (Alex Ash) | 35.00 | | |
-| Sales | | 15.00 | Summer camp |
+| Sales | | 15.00 | Holiday camp |
 | Other income | | 20.00 | General |
 
 Cancelled with the reason *Ordered twice*, the credit note books the same lines the other way round, so *Sales* and
-*Summer camp* are back where they were. This also holds when the invoice was issued before the accounting started: the
+*Holiday camp* are back where they were. This also holds when the invoice was issued before the accounting started: the
 credit note then takes the accounts from the lines of the invoice.
 
 Good to know:
 
 - **Why:** up to 0.32 every single invoice was booked on *Other income* with the standard cost centre, so the income
-  statement and the report *Cost centres* could not show that the T-shirts belong to the summer camp. Now the income goes
+  statement and the report *Cost centres* could not show that the T-shirts belong to the holiday camp. Now the income goes
   where it belongs, without a booking typed in by hand.
 - Lines of single invoices written before 0.33 have no account of their own and are booked as before: on *Other income*,
   with its standard cost centre or the standard cost centre.

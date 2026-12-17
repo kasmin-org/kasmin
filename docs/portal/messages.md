@@ -11,7 +11,7 @@ and date and time. Tap one to read it in the portal.
 
 ```text
  Your e-mails
-   Confirmation of the registration – Summer camp · 3 March 2027, 18:12
+   Confirmation of the registration – Holiday camp · 3 March 2027, 18:12
    Invoice 2027-0042 · 3 March 2027, 18:14
    Newsletter March · 1 March 2027, 09:00
 ```

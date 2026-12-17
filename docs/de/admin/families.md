@@ -102,17 +102,17 @@ erziehungsberechtigte Person, also gehen die Rechnungen an die Person, die angem
 
 ### Beispiel: eine erziehungsberechtigte Person, drei Kinder
 
-Lagerbeitrag 300,00, Geschwisterrabatt *gestaffelt* 25,00 je Position (das älteste Kind zahlt den vollen Preis). Alex ist
+Teilnahmebeitrag 300,00, Geschwisterrabatt *gestaffelt* 25,00 je Position (das älteste Kind zahlt den vollen Preis). Alex ist
 erziehungsberechtigt für Kim (geboren 2015), Sam (2016) und Lou (2017); Robin für Max (2016).
 
 ```
-  Rechnung an Alex                     Rechnung an Robin
-  Lagerbeitrag Kim           300,00    Lagerbeitrag Max     300,00
-  Lagerbeitrag Sam           300,00    Summe                300,00
-  Geschwisterrabatt (2.)     −25,00
-  Lagerbeitrag Lou           300,00    Max ist Robins einziges Kind: kein Rabatt,
-  Geschwisterrabatt (3.)     −50,00    auch wenn Max und Sam Halbbrüder sind
-  Summe                      825,00    (andere erziehungsberechtigte Person, andere Familie).
+  Rechnung an Alex                       Rechnung an Robin
+  Teilnahmebeitrag Kim         300,00    Teilnahmebeitrag Max     300,00
+  Teilnahmebeitrag Sam         300,00    Summe                    300,00
+  Geschwisterrabatt (2.)       −25,00
+  Teilnahmebeitrag Lou         300,00    Max ist Robins einziges Kind: kein Rabatt,
+  Geschwisterrabatt (3.)       −50,00    auch wenn Max und Sam Halbbrüder sind
+  Summe                        825,00    (andere erziehungsberechtigte Person, andere Familie).
 ```
 
 ## Erziehungsberechtigte Person wechseln
@@ -137,12 +137,12 @@ Was dabei passiert:
 4. Der Wechsel steht im **Audit-Protokoll** (*guardian.changed*, mit alter und neuer Person und woher er kam: Verwaltung,
    REST oder MCP).
 
-Beispiel: Kims erziehungsberechtigte Person ist Alex. Am 15. März wechselt die Verwaltung zu Robin. Das Lager (1.–8. August)
+Beispiel: Kims erziehungsberechtigte Person ist Alex. Am 15. März wechselt die Verwaltung zu Robin. Das Ferienlager (1.–8. August)
 hat zwei Raten: Die Anzahlung ging am 1. Februar an Alex, die Restzahlung wird am 1. Juni verrechnet.
 
 ```
   1. Feb           15. Mär                   1. Jun             1. Aug
-  │ Anzahlung      │ Wechsel: Alex → Robin   │ Restzahlung      │ Lager
+  │ Anzahlung      │ Wechsel: Alex → Robin   │ Restzahlung      │ Ferienlager
   │ an Alex        │ (Alex endet 14. Mär,    │ an Robin         │
   │ 100,00         │  Robin ab 15. Mär)      │ 200,00           │
   ▼                ▼                         ▼                  ▼
@@ -202,7 +202,7 @@ Kinder*) und die Kontakte jedes eigenen Kindes (*Nur für Kim*); in der Verwaltu
 oder MCP `get_emergency_contacts` / `save_emergency_contacts` (Felder `name`, `relation`, `phone`, `email`, `note`; Scopes
 `people:read` / `people:write` und `health:read` / `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten* des
 Tokens; ein Token für KI-Assistenten nur, solange die KI-Verarbeitung aller Daten erlaubt ist). Name und Telefon sind Pflicht,
-die E-Mail-Adresse ist freiwillig. Die Listen *Notfallkontakte*, die Lagermappe und die Sicherheitsblätter zeigen dieselbe
+die E-Mail-Adresse ist freiwillig. Die Listen *Notfallkontakte*, die Mappe der Veranstaltung und die Sicherheitsblätter zeigen dieselbe
 Reihenfolge.
 
 **Die Notiz zu einem Kontakt ist nur für die Verwaltung** (P44, Paket 09): Sie wird auf der Personenseite oder über REST/MCP
@@ -263,7 +263,7 @@ Geburtstag spielt die Ausnahme keine Rolle mehr.
 *Administration → Globale Einstellungen → Kinder und Erziehungsberechtigte* (nur Administrator:innen), Standard **an**. Für einen
 Verein ohne Kinder (z. B. historische Nachstellung, Kleingartenverein) ist Kasmin damit eine normale Vereinsverwaltung. Die
 Installation ohne das Häkchen *Mit Kindern* ([Vorlagen](../operations/installation.md#vorlagen)) schaltet ihn aus. Ist er an,
-steht darunter **Kinder-Inhalte anlegen**: legt das Sicherheitsblatt, die Mitgliedsarten, Automationen und das Lager mit
+steht darunter **Kinder-Inhalte anlegen**: legt das Sicherheitsblatt, die Mitgliedsarten, Automationen und das Ferienlager mit
 Geschwisterrabatt an, die eine Installation mit Kindern hätte – nur, was noch fehlt.
 
 | Bereich | Solange der Schalter aus ist |

@@ -25,7 +25,7 @@ bleibt die Veranstaltung ohne.
 |---|---|
 | Administrator:innen und Rollen mit *Veranstaltungen: Bearbeiten*, die für **alles** gelten (z. B. Vorstand) | jede Person, auch niemand; jederzeit änderbar |
 | Rollen mit dem Recht **Darf eigene Veranstaltungen anlegen** | immer die Person selbst: eine neue Veranstaltung bekommt sie, das Feld ist nicht änderbar |
-| Rollen für die eigenen Veranstaltungen (z. B. Lagerleitung einer Veranstaltung) | dürfen sich selbst eintragen, solange niemand eingetragen ist; eine eingetragene Person bleibt |
+| Rollen für die eigenen Veranstaltungen (z. B. Leitung einer Veranstaltung) | dürfen sich selbst eintragen, solange niemand eingetragen ist; eine eingetragene Person bleibt |
 
 Die Regel gilt bei jedem Speichern einer Veranstaltung – im Formular, beim Kopieren, aus einer Vorlage, bei wiederkehrenden
 Terminen und über REST-API und MCP –, nicht nur im Formular. Ein Token der API handelt für seine Person, eine Administratorin
@@ -67,7 +67,7 @@ Kombinationen:
 
 - *Gilt für: alles* mit *Veranstaltungen: Ansehen* und *Darf eigene Veranstaltungen anlegen*: die Person **sieht alle
   Veranstaltungen** (z. B. um Überschneidungen zu vermeiden) und **bearbeitet nur die eigenen**.
-- *Gilt für: nur eigene Veranstaltungen* (Lagerleitung, Veranstalter:in): die Veranstaltungen, die die Person veranstaltet,
+- *Gilt für: nur eigene Veranstaltungen* (Leitung, Veranstalter:in): die Veranstaltungen, die die Person veranstaltet,
   **zählen als ihre eigenen** – zusammen mit den Veranstaltungen, für die die Rolle vergeben wurde, und denen, an denen sie im
   Team teilnimmt –, aber nur für die Bereiche **Veranstaltungen** und **Personen** (Teilnehmende, Listen, Kontaktdaten).
   *Sicherheit*, *Finanzen* und die anderen Bereiche einer solchen Rolle zählen für eine veranstaltete Veranstaltung nur, wenn die
@@ -76,10 +76,10 @@ Kombinationen:
   Veranstaltung anmelden.
 
   ```
-  Lee: Rolle „Lager-Sicherheit“ (nur eigene: Veranstaltungen bearbeiten, Personen ansehen, Sicherheit ansehen) + „Veranstalter:in“
+  Lee: Rolle „Ferienlager-Sicherheit“ (nur eigene: Veranstaltungen bearbeiten, Personen ansehen, Sicherheit ansehen) + „Veranstalter:in“
                               Veranstaltungen   Personen   Sicherheit
   Lee legt „Wanderung“ an      ja                ja         nein   (nur veranstaltet)
-  Lager 2027, Rolle dafür      ja                ja         ja     (Person → Rollen → Veranstaltung: Lager 2027)
+  Ferienlager 2027, Rolle dafür      ja                ja         ja     (Person → Rollen → Veranstaltung: Ferienlager 2027)
   ```
 
 - *Alle Veranstaltungen*: *Veranstaltungen: Bearbeiten* mit *Gilt für: alles* (Vorstand) – das ist das Recht „alle
@@ -261,12 +261,12 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
 
 Eine Absage lässt sich für die Familien nicht zurücknehmen (die Mails sind weg). Deshalb nennt der Dialog die Folgen mit den
 echten Zahlen, und der Knopf wird erst aktiv, wenn das Wort **absagen** (englische Installationen: **cancel**) eingetippt ist.
-Beispiel: Sommerlager mit 36 Anmeldungen und 2 Kindern auf der Warteliste; ein Kind hat zwei Erziehungsberechtigte mit
+Beispiel: Ferienlager mit 36 Anmeldungen und 2 Kindern auf der Warteliste; ein Kind hat zwei Erziehungsberechtigte mit
 Adresse, eine Familie will Briefe, eine erwachsene Person hat sich selbst angemeldet, eine erziehungsberechtigte Person hat
 keine Adresse:
 
 ```text
- „Sommerlager 2028“ absagen?
+ „Ferienlager 2028“ absagen?
  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
  │ Die Veranstaltung findet nicht statt. […] 38 Personen sind angemeldet (mit Warteliste    │
  │ und offenen Angeboten); die Anmeldungen bleiben, wie sie sind. 38 Nachrichten „Absage    │
@@ -312,7 +312,7 @@ keine Adresse:
   und soll im Protokoll als solche zu finden sein.
 
   ```text
-  Veranstaltung „Sommerlager“ am 2. Februar abgesagt (12 Anmeldungen mit storniert, 3 offene Rechnungen ruhen)
+  Veranstaltung „Ferienlager“ am 2. Februar abgesagt (12 Anmeldungen mit storniert, 3 offene Rechnungen ruhen)
      │
      ├── Formular: Status „Anmeldung offen“ + Speichern  → abgelehnt: „Zurück nur mit der Aktion Findet doch statt“
      ├── PATCH /events/{id} {"status":"open"}            → 422, Hinweis auf POST /events/{id}/reinstate
@@ -351,18 +351,18 @@ der Dialog beim Absagen die Anzahlungen der Veranstaltung und fragt **Anzahlunge
 Anzahlung (keines gesetzt):
 
 ```text
- Veranstaltung absagen „Sommerlager 2028“
+ Veranstaltung absagen „Ferienlager 2028“
  ┌─────────────────────────────────────────────────────────────────────────────────┐
  │ Anzahlungen sofort ins Ergebnis buchen?                                         │
- │ [x] Geleistete Anzahlungen → Unterkunft (Sommerlager): 1.000,00                 │
- │ [ ] Erhaltene Anzahlungen → Einnahmen aus Veranstaltungen (Sommerlager): 400,00 │
- │ Buchungsdatum: 01.04.2027   Grund: Veranstaltung abgesagt: Sommerlager 2028     │
+ │ [x] Geleistete Anzahlungen → Unterkunft (Ferienlager): 1.000,00                 │
+ │ [ ] Erhaltene Anzahlungen → Einnahmen aus Veranstaltungen (Ferienlager): 400,00 │
+ │ Buchungsdatum: 01.04.2027   Grund: Veranstaltung abgesagt: Ferienlager 2028     │
  └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Anzahlung | Was geschieht |
 |---|---|
-| angehakt | wird **jetzt** ins Ergebnis gebucht, auf ihr eigentliches Konto und ihre Kostenstelle, am gewählten Tag (offene Periode) – z. B. die 1.000,00 für das Lagerhaus, die verloren sind: *Unterkunft* (Sommerlager) 1.000,00 an *Geleistete Anzahlungen* 1.000,00, ein Aufwand von 2027 |
+| angehakt | wird **jetzt** ins Ergebnis gebucht, auf ihr eigentliches Konto und ihre Kostenstelle, am gewählten Tag (offene Periode) – z. B. die 1.000,00 für die Unterkunft, die verloren sind: *Unterkunft* (Ferienlager) 1.000,00 an *Geleistete Anzahlungen* 1.000,00, ein Aufwand von 2027 |
 | nicht angehakt | bleibt abgegrenzt und wird **angehalten**: Kasmin bucht sie nicht mehr ins Ergebnis der Periode der Veranstaltung um – z. B. die 400,00 der Familien, die erstattet werden; die mit der Veranstaltung gebuchte Rückzahlung nimmt die Anzahlung von selbst zurück |
 | keine vorhanden | der Dialog zeigt nichts zu Anzahlungen |
 
@@ -373,7 +373,7 @@ ein Schritt: Hat der Tag keine offene Periode, ändert sich nichts – auch die 
 
 **Findet doch statt:** Das Anhalten wird aufgehoben, die noch nicht gebuchten Anzahlungen werden wie üblich in die Periode der
 Veranstaltung umgebucht (sofort, wenn diese Periode begonnen hat). Was ins Ergebnis gebucht wurde, bleibt dort – es war eine
-Entscheidung mit eigener Buchung. War die Anzahlung doch nicht verloren, korrigieren Sie das mit dem Lagerhaus (z. B. eine Gutschrift
+Entscheidung mit eigener Buchung. War die Anzahlung doch nicht verloren, korrigieren Sie das mit der Unterkunft (z. B. eine Gutschrift
 der Lieferant:in) – Kasmin nimmt eine solche Buchung nie von selbst zurück.
 
 REST: `POST /api/v1/events/{id}/cancel` mit `deposits_into_result` = `"all"` oder einer Liste von `{real_account, cost_center}` (die IDs
@@ -399,7 +399,7 @@ Website*.
 
 **Was ein Eintrag zeigt:** Titel, Ort und Adresse, die veranstaltende Person, die Beschreibung, den Link zur öffentlichen Seite
 (oder zum Portal), und im persönlichen Feed, was die Person damit zu tun hat (*Ihre Anmeldung: Angemeldet*, *Anmeldung von Kit:
-Bestätigt*, *Sie veranstalten diese Veranstaltung.*, *Ihre Rolle: Lagerleitung*). Eine Anmeldung, die erst angefragt, angeboten
+Bestätigt*, *Sie veranstalten diese Veranstaltung.*, *Ihre Rolle: Leitung*). Eine Anmeldung, die erst angefragt, angeboten
 oder auf der Warteliste ist, ist *vorläufig*. Veranstaltungen, die vor mehr als 90 Tagen endeten, fallen heraus; höchstens 500
 Veranstaltungen je Feed.
 

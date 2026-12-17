@@ -1,6 +1,6 @@
 # Auslagen und Vorschüsse
 
-Haben Sie etwas für Ihre Organisation bezahlt – Essen für das Lager, Material, ein Bahnticket? Reichen Sie den Beleg im
+Haben Sie etwas für Ihre Organisation bezahlt – Essen für das Ferienlager, Material, ein Bahnticket? Reichen Sie den Beleg im
 Portal ein, und Sie bekommen das Geld nach der Freigabe zurück. Den Link **Auslagen und Vorschüsse** auf der Übersicht
 sehen Teammitglieder und alle, die schon Auslagen oder Vorschüsse haben – solange Ihre Organisation ihre Bücher in Kasmin
 führt.
@@ -10,7 +10,7 @@ führt.
 Unter **Auslage einreichen**:
 
 1. **Datum des Belegs** (heute ist eingetragen) und **Betrag**, z. B. `23,80`.
-2. **Wofür?** – ein kurzer Text, z. B. „Gemüse für die Lagerküche“.
+2. **Wofür?** – ein kurzer Text, z. B. „Gemüse für die Küche“.
 3. Freiwillig: die **Veranstaltung**, für die es war, eine **Kategorie** und eine **Kostenstelle**, wenn Ihre
    Organisation sie verwendet, und **Gegen meinen Vorschuss**, wenn Sie Geld im Voraus bekommen haben (siehe unten).
 4. **Beleg (Foto oder PDF, bis 10 MB)**: Am Handy können Sie den Beleg direkt fotografieren.
@@ -42,7 +42,7 @@ Auslagen verwendet. Eine neue IBAN ersetzt die alte.
 
 ## Vorschüsse
 
-Hat Ihnen Ihre Organisation Geld im Voraus gegeben (z. B. für den Einkauf eines Lagers), zeigt *Ihre Vorschüsse* jeden
+Hat Ihnen Ihre Organisation Geld im Voraus gegeben (z. B. für den Einkauf eines Ferienlagers), zeigt *Ihre Vorschüsse* jeden
 Vorschuss mit den schon abgerechneten Belegen, dem, was Sie zurückgegeben haben, und was **noch abzurechnen** ist. Reichen
 Sie die Belege mit *Gegen meinen Vorschuss* ein: Sie werden mit dem Vorschuss abgerechnet statt ausbezahlt. Ist alles
 abgerechnet, zeigt der Vorschuss *abgerechnet am …*.

@@ -1,6 +1,6 @@
 # Anlagen und Abschreibungen
 
-Zelte, ein Beamer, ein Anhänger, die Küchenausstattung des Lagers: Dinge, die der Verein einmal kauft und viele Jahre
+Zelte, ein Beamer, ein Anhänger, die Küchenausstattung des Ferienlagers: Dinge, die der Verein einmal kauft und viele Jahre
 nutzt. Ihren ganzen Preis im Jahr des Kaufs als Aufwand zu buchen, ließe dieses Jahr sehr teuer und die folgenden zu
 billig aussehen. Kasmin führt sie darum in einem **Anlagenverzeichnis** und verteilt die Anschaffungskosten auf die Jahre
 der Nutzung – die **Abschreibung**. Ein Zelt um 1.200,00, das fünf Jahre hält, kostet jedes Jahr 240,00, und die Bilanz
@@ -31,7 +31,7 @@ ein Aufwandskonto. Klären Sie die für Sie geltenden Grenzen mit Ihrer Steuerbe
 | Nutzungsdauer (Jahre) | wie lange sie genutzt wird, 1 bis 100 Jahre (Abschreibungstabellen geben Anhaltspunkte, z. B. Zelte 5, ein Beamer 3) |
 | Anlagenkonto | wo sie in der Bilanz steht: *Ausstattung (Anlagen)* oder ein eigenes Anlagenkonto (z. B. *Zelte*) |
 | Abschreibungskonto | das Aufwandskonto der Abschreibung, Vorschlag *Abschreibungen* |
-| Kostenstelle | wofür sie genutzt wird (z. B. *Sommerlager*); ihre Abschreibung wird jedes Jahr dort gebucht |
+| Kostenstelle | wofür sie genutzt wird (z. B. *Ferienlager*); ihre Abschreibung wird jedes Jahr dort gebucht |
 | Die Anschaffung | wie der Kauf in den Büchern steht (siehe unten) |
 | Buchwert zu Beginn der Buchhaltung | nur für etwas, das vor der ersten Periode gekauft wurde (Abschnitt 6) |
 | Notiz | was man sich merken will (wo sie gelagert ist, Seriennummer) |
@@ -188,22 +188,22 @@ bei jedem Bericht.
 
 ## 8. Beispiel, Schritt für Schritt
 
-Erfundene Zahlen; die Perioden sind Kalenderjahre, der Verein hat die Kostenstellen *Sommerlager* (trägt sein Ergebnis)
-und *Verwaltung* (wird umgelegt, der Rest an das Sommerlager).
+Erfundene Zahlen; die Perioden sind Kalenderjahre, der Verein hat die Kostenstellen *Ferienlager* (trägt sein Ergebnis)
+und *Verwaltung* (wird umgelegt, der Rest an das Ferienlager).
 
-1. Am 15. März 2027 kauft der Verein ein **Zelt** um 1.200,00 (5 Jahre, *Sommerlager*), bezahlt von der Bank: *Anlage
+1. Am 15. März 2027 kauft der Verein ein **Zelt** um 1.200,00 (5 Jahre, *Ferienlager*), bezahlt von der Bank: *Anlage
    erfassen*, *jetzt von Bank gebucht*: **Ausstattung 1.200,00 an Bank 1.200,00**.
 2. Am 1. Jänner 2027 hat er einen **Beamer** um 1.000,00 gekauft (3 Jahre, *Verwaltung*), ebenfalls von der Bank.
 3. Die Verwaltung hat außerdem Porto um 66,67 bezahlt.
 4. **Abschluss 2027**: Die Vorschau zeigt die Abschreibung *Zelt 200,00* und *Beamer 333,33*. Die Verwaltung hat Kosten
-   von 400,00 (66,67 + 333,33), die auf das Sommerlager umgelegt werden; das Sommerlager endet mit −600,00 (200,00 eigene und
-   400,00 umgelegte), die in seinen Fonds gehen. Gebucht wird **Abschreibungen (Sommerlager) 200,00 an Ausstattung** und
+   von 400,00 (66,67 + 333,33), die auf das Ferienlager umgelegt werden; das Ferienlager endet mit −600,00 (200,00 eigene und
+   400,00 umgelegte), die in seinen Fonds gehen. Gebucht wird **Abschreibungen (Ferienlager) 200,00 an Ausstattung** und
    **Abschreibungen (Verwaltung) 333,33 an Ausstattung**. Die Ausstattung ist jetzt 1.666,67 wert – der Bericht zeigt
    1.000,00 für das Zelt und 666,67 für den Beamer, und das Konto stimmt damit überein.
 5. 2028: Das Zelt bekommt 240,00.
 6. Am 10. Juli 2029 wird das Zelt **um 500,00 bar verkauft**. Kasmin bucht **Abschreibungen 120,00** (Jänner bis Juni),
    **Buchwert ausgeschiedener Anlagen 640,00** (1.200,00 abzüglich 28 Monaten zu 20,00) und **Kasse 500,00 an Erlöse aus
-   Anlagenverkäufen**. Das Sommerlager zeigt den Verlust: 120,00 + 640,00 − 500,00 = 260,00. Der Bericht 2029 zeigt für
+   Anlagenverkäufen**. Das Ferienlager zeigt den Verlust: 120,00 + 640,00 − 500,00 = 260,00. Der Bericht 2029 zeigt für
    das Zelt: Beginn 760,00, Abschreibung 120,00, Abgang 640,00, Ende 0,00.
 
 Diese Beispiele sind Tests von Kasmin.

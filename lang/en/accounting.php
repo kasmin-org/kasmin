@@ -205,7 +205,7 @@ return [
     'types' => ['asset' => 'Assets', 'liability' => 'Liabilities', 'equity' => 'Equity', 'income' => 'Income', 'expense' => 'Expenses'],
     'type_locked' => 'The type of system accounts and of accounts with bookings cannot change.',
     'money' => 'Money account', 'money_kinds' => ['bank' => 'Bank account', 'cash' => 'Cash'], 'money_none' => 'No (other asset)',
-    'default_cost_center' => 'Standard cost centre', 'default_cost_center_hint' => 'Suggested when booking on this account (e.g. team building → summer camp).',
+    'default_cost_center' => 'Standard cost centre', 'default_cost_center_hint' => 'Suggested when booking on this account (e.g. team building → holiday camp).',
     'sort' => 'Order', 'balance_today' => 'Balance today', 'amount' => 'Amount', 'date' => 'Date', 'text' => 'Text', 'receipt' => 'Receipt no.',
     'receipt_file' => 'Receipt (photo or PDF)', 'lines' => 'Lines', 'add_line' => 'Add line', 'debit' => 'Debit', 'credit' => 'Credit', 'line_text' => 'Note',
     'entry' => 'Booking', 'journal' => 'Bookings', 'book' => 'New booking', 'kind' => 'Kind', 'show' => 'Show', 'reverse' => 'Reverse',

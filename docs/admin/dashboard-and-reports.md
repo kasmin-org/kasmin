@@ -97,12 +97,12 @@ Since 0.33 the costs come **from the accounting**: every line of a booking on an
 | a deposit for the event in an earlier period | **once Kasmin moves it** into the period of the event; until then the statistics name it below the table (*… paid in advance are deferred*) |
 | the allocation of the administration at the closing | **no** – it goes to cost centres, not to events |
 
-Example (a test of Kasmin): *Summer camp 2029*, 20 participants. The camp house deposit of 1,000.00 was paid in 2027 and moved
+Example (a test of Kasmin): *Holiday camp 2029*, 20 participants. The deposit of 1,000.00 for the accommodation was paid in 2027 and moved
 into 2029 on 1 January 2029; in July a receipt for food of 1,840.00 and mileage of 96.60 (flat rate) were booked; the invoices total
 8,400.00.
 
 ```text
- Costs and income – Summer camp 2029
+ Costs and income – Holiday camp 2029
    Invoiced                           8,400.00
    Costs (booked for the event)       2,936.60
      – Accommodation                  1,000.00   ◄── the deposit of 2027, moved on 01.01.2029

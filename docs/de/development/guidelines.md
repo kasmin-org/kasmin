@@ -54,10 +54,11 @@ ist die Übersetzung.
 | B6 | **Anmeldung** | Registration | der Datensatz, auch auf der Warteliste oder abgesagt (Unterseite *Anmeldungen* einer Veranstaltung) |
 | | **Teilnehmende** | Participants | nur bestätigte Personen |
 | B7 | **Anzeigen** | View | überall, auch im Titel (*R1 anzeigen*), nie „ansehen“ |
-| | **… anlegen** | New … / Create … | statt „Erstellen“, auf dem Knopf und im Titel (*Person anlegen*); Dokumente und Dateien werden weiter *erstellt* (*Lagermappe erstellen*) |
+| | **… anlegen** | New … / Create … | statt „Erstellen“, auf dem Knopf und im Titel (*Person anlegen*); Dokumente und Dateien werden weiter *erstellt* (*Mappe der Veranstaltung erstellen*) |
 | | **Als Entwurf speichern** | Save as draft | Aussendungen (G35) |
 | | **Suchen** | Search | jedes Suchfeld, oben wie in Tabellen |
 | B8 | **Aussendung**, **Erziehungsberechtigte**, **Lieferant:innen & Organisationen** | Mailing, legal guardians, Suppliers & organisations | bleiben so |
+| B9 | **Ferienlager** | Holiday camp | nie „Lager“ allein; Zusammensetzungen allgemein: *Mappe der Veranstaltung* (Event folder), *Leitung* (Leader), *Unterkunft* (Accommodation), *Teilnahmebeitrag* (Participation fee), *Rechnung der Veranstaltung* (Event invoice); Beispielname *Ferienlager 2027*. Schlüssel und Adressen (`camp_leader`, `camp-folder`) bleiben |
 
 Texte von Filament, die davon abweichen, werden in `lang/vendor/<Paket>/de/` überschrieben (nur die betroffenen Schlüssel);
 `tests/Feature/System/GlossaryTermsTest.php` prüft die Begriffe.

@@ -1,6 +1,6 @@
 # Notfallkontakte
 
-Notfallkontakte sind die Personen, die Ihre Organisation anruft, wenn etwas passiert – im Lager, bei einer Veranstaltung,
+Notfallkontakte sind die Personen, die Ihre Organisation anruft, wenn etwas passiert – im Ferienlager, bei einer Veranstaltung,
 auf einem Ausflug. Sie stehen auf dem Sicherheitsblatt.
 
 ## Wer zuerst angerufen wird

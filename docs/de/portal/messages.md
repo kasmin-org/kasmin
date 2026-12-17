@@ -11,7 +11,7 @@ neuesten**, jeweils mit Betreff, Datum und Uhrzeit. Antippen öffnet die Mail im
 
 ```text
  Ihre E-Mails
-   Anmeldebestätigung – Sommerlager · 3. März 2027, 18:12
+   Anmeldebestätigung – Ferienlager · 3. März 2027, 18:12
    Rechnung 2027-0042 · 3. März 2027, 18:14
    Newsletter März · 1. März 2027, 09:00
 ```

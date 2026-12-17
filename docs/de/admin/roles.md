@@ -14,16 +14,16 @@ Administrator:innen): Alle, die Mitglied der Gruppe sind, haben die Rolle, **sol
 jedes Jahr wechseln:
 
 ```
- Gruppe „Team Sommerlager 2027“ (von Hand gepflegt)    Rollen der Gruppe
+ Gruppe „Team Ferienlager 2027“ (von Hand gepflegt)    Rollen der Gruppe
  ┌──────────────────────────────────────┐            ┌──────────────────────────────────────────┐
- │ Alex   Mitglied seit 2027-03-01      │  ───────▶  │ Betreuung – nur für „Sommerlager 2027“   │
- │ Bo     Mitglied seit 2027-04-12      │            │ Lagerleitung – nur für „Sommerlager 2027“│ (falls vergeben)
+ │ Alex   Mitglied seit 2027-03-01      │  ───────▶  │ Betreuung – nur für „Ferienlager 2027“   │
+ │ Bo     Mitglied seit 2027-04-12      │            │ Leitung – nur für „Ferienlager 2027“│ (falls vergeben)
  │ Cleo   ausgetreten am 2027-08-20 ✗   │            └──────────────────────────────────────────┘
  └──────────────────────────────────────┘
  Alex und Bo haben die Rollen heute; Cleo hat sie mit Ende 2027-08-19 verloren (der Tag vor dem Austritt ist der letzte Tag).
 ```
 
-- **Optional für eine Veranstaltung**, wie bei einer Person: Eine Rolle, die für die eigenen Veranstaltungen gilt (Lagerleitung,
+- **Optional für eine Veranstaltung**, wie bei einer Person: Eine Rolle, die für die eigenen Veranstaltungen gilt (Leitung,
   Betreuung), lässt sich für eine Veranstaltung vergeben; ohne Veranstaltung gilt sie für die Veranstaltungen, an denen die Person im
   Team teilnimmt.
 - **Wer die Gruppe verlässt, verliert die Rolle sofort**: Wer heute entfernt wird, ist heute kein Mitglied mehr, und jede
@@ -45,7 +45,7 @@ jedes Jahr wechseln:
   Person.
 - Rollen über Gruppen gelten überall, wo eine Rolle gilt: Rechte in der Verwaltung, zweiter Faktor, eigene Veranstaltungen,
   Freigebende von Automationen, Vier-Augen-Prinzip bei Auslagen, die Gruppenregel *Rolle*. Die Personenseite zeigt sie unter den
-  eigenen Rollen (*Über Gruppen: Betreuung · Sommerlager 2027 (Team Sommerlager 2027)*).
+  eigenen Rollen (*Über Gruppen: Betreuung · Ferienlager 2027 (Team Ferienlager 2027)*).
 - **Protokoll**: Vergeben und Entziehen einer Rolle einer Gruppe (*GroupRoleAssignment.created/deleted*) und jedes Mitglied, das
   einer solchen Gruppe beitritt oder sie verlässt (*role.group_member_joined/left*, mit Gruppe und ihren Rollen).
 
@@ -62,21 +62,21 @@ großzügigste Recht eines Bereichs gewinnt, wie bei mehreren Rollen einer Perso
 Gruppe unter einer anderen ist eine eigene Gruppe; ihre Mitglieder bekommen ihre Rollen, nicht die der Gruppe darüber. Ebenso
 bekommen Mitglieder der Gruppe darüber nicht die Rollen der Untergruppe.
 
-**Beispiel „Team“ / „Team Sommerlager“:**
+**Beispiel „Team“ / „Team Ferienlager“:**
 
 ```
  Team                      (von Hand)   Rollen: Betreuung
- └─ Team Sommerlager       (von Hand)   Rollen: Lagerleitung – nur für „Sommerlager 2027“
+ └─ Team Ferienlager       (von Hand)   Rollen: Leitung – nur für „Ferienlager 2027“
 
  Person   Mitglied von                 Rollen heute                                 warum
  ───────  ───────────────────────────  ───────────────────────────────────────────  ─────────────────────────────────
- Alex     Team, Team Sommerlager       Betreuung + Lagerleitung (Sommerlager 2027)  beide Gruppen, zusammengezählt
- Bo       Team Sommerlager             Lagerleitung (Sommerlager 2027)              nur Untergruppe: NICHT Betreuung
- Cleo     Team                         Betreuung                                    NICHT Lagerleitung der Untergruppe
+ Alex     Team, Team Ferienlager       Betreuung + Leitung (Ferienlager 2027)  beide Gruppen, zusammengezählt
+ Bo       Team Ferienlager             Leitung (Ferienlager 2027)              nur Untergruppe: NICHT Betreuung
+ Cleo     Team                         Betreuung                                    NICHT Leitung der Untergruppe
  Dana     Team; eigene Rolle Finanzen  Betreuung + Finanzen                         Gruppe und eigene Rollen zusammen
 ```
 
-Soll Bo auch Betreuung sein: Bo zusätzlich in *Team* aufnehmen oder auch *Team Sommerlager* die Rolle *Betreuung* geben. Warum
+Soll Bo auch Betreuung sein: Bo zusätzlich in *Team* aufnehmen oder auch *Team Ferienlager* die Rolle *Betreuung* geben. Warum
 kein Vererben: Rechte müssen dort sichtbar sein, wo sie vergeben werden. Mit Vererbung würde das Verschieben einer Gruppe unter eine
 andere (oder eine Untergruppe für ein Projekt) still Rechte verteilen – z. B. das Recht, Gesundheitsdaten zu sehen, der
 übergeordneten Gruppe *Sicherheit* an jedes Mitglied einer Untergruppe. Die Personenseite führt jede Rolle mit der Gruppe an, von
@@ -89,7 +89,7 @@ eine Gruppe schließt ihre Untergruppen ein.
 *Administration → Rollen* (nur Administratorinnen und Administratoren): Zugriff pro Bereich – kein Zugriff, ansehen oder bearbeiten –
 und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht denselben Namen haben). Voreinstellung:
 
-| Bereich | Administration | Vorstand | Finanzen | Sicherheitsdaten | Lagerleitung | Rechnungsprüfung | Rechnungsprüfung mit Protokoll | Veranstalter:in |
+| Bereich | Administration | Vorstand | Finanzen | Sicherheitsdaten | Leitung | Rechnungsprüfung | Rechnungsprüfung mit Protokoll | Veranstalter:in |
 |---|---|---|---|---|---|---|---|---|
 | Personen, Erziehungsberechtigte, Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – | – | ansehen (nur eigene) |
 | Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen | ansehen | bearbeiten (nur eigene, darf sie anlegen) |
@@ -107,7 +107,7 @@ Die Spalte **Veranstalter:in** gilt **nur für eigene Veranstaltungen** ([unten]
 Veranstaltungen anlegen (*Darf eigene Veranstaltungen anlegen*, [Delegieren](#eigene-veranstaltungen-anlegen-delegieren)).
 Beispiel: Die Leiterin der Theatergruppe hat die Rolle. Sie legt das Probenwochenende im März mit sich als veranstaltender
 Person an, bearbeitet es und sieht seine 14 Teilnehmenden und deren Erziehungsberechtigte (*Personen: ansehen*, nur diese). Das
-Sommerlager, das sie nicht veranstaltet, sieht sie nicht; ebenso keine Sicherheitsblätter, Rechnungen oder Aussendungen. Für die
+Ferienlager, das sie nicht veranstaltet, sieht sie nicht; ebenso keine Sicherheitsblätter, Rechnungen oder Aussendungen. Für die
 Gesundheitsdaten ihrer Teilnehmenden braucht sie zusätzlich *Sicherheitsdaten* in der Rolle und die Rolle für die Veranstaltung
 (*Person → Rollen → Veranstaltung*) – veranstaltende Person zu sein genügt dafür nicht.
 
@@ -211,7 +211,7 @@ Administratorin oder der letzte Administrator, die oder der sich anmelden kann, 
 
 ## Nur eigene Veranstaltungen
 
-Eine Rolle kann für **Alles** gelten oder **Nur eigene Veranstaltungen** (*Administration → Rollen → Gilt für*). Lagerleitung und
+Eine Rolle kann für **Alles** gelten oder **Nur eigene Veranstaltungen** (*Administration → Rollen → Gilt für*). Leitung und
 Betreuung sind auf eigene Veranstaltungen eingestellt, auch in bestehenden Installationen; eine Administratorin oder ein
 Administrator kann das ändern.
 

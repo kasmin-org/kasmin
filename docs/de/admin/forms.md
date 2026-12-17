@@ -28,7 +28,7 @@ Jedes Personenformular sagt, für wen es ist (*Für*), und das entscheidet, wer 
 | Alle (Voreinstellung) | beide | jeweils wie oben |
 | Nur Mitglieder ausgewählter Gruppen (0.43) | Personen, die heute Mitglied mindestens einer der gewählten Gruppen sind | wie oben: für ein Kind die Erziehungsberechtigten, sonst die Person selbst |
 
-*Mindestalter* und *Höchstalter* (beide einschließlich, seit N4) zählen zusätzlich: Das Sicherheitsblatt der Vorlage für Lager
+*Mindestalter* und *Höchstalter* (beide einschließlich, seit N4) zählen zusätzlich: Das Sicherheitsblatt der Vorlage für Ferienlager
 ist für alle **bis 15** und gilt damit
 für Kinder und die wenigen Personen unter 16 ohne Erziehungsberechtigte. Für ihre Formulare ist eine Person erwachsen,
 sobald keine Erziehungsberechtigung mehr läuft – auch eine 17-Jährige, deren Erziehungsberechtigung mit *Erziehungsberechtigung
@@ -66,9 +66,9 @@ Portals erinnert an ein fehlendes oder abgelaufenes Blatt vor einer Veranstaltun
 die Automation *Erinnerungen an Formulare* schreibt an die Person selbst. Versionen, Verschlüsselung, Rechte und
 Protokoll sind dieselben wie bei Kindern.
 
-**Beispiel:** Ein Lager möchte, dass auch das Team (Erwachsene) ein Sicherheitsblatt ausfüllt. Stellen Sie das
+**Beispiel:** Ein Ferienlager möchte, dass auch das Team (Erwachsene) ein Sicherheitsblatt ausfüllt. Stellen Sie das
 Sicherheitsblatt auf *Für: alle* und leeren Sie *Höchstalter*. Ab dann sehen die 40 Betreuerinnen und Betreuer das
-Blatt im Portal; Küchen- und Gesundheitsliste des Lagers zeigen Kinder und Team in einer Liste. Ein Verein ohne Kinder
+Blatt im Portal; Küchen- und Gesundheitsliste des Ferienlagers zeigen Kinder und Team in einer Liste. Ein Verein ohne Kinder
 verwendet *Für: Erwachsene*.
 
 ### Nur für Mitglieder bestimmter Gruppen
@@ -165,7 +165,7 @@ einer freien Eingabe gibt es eine Auswahl:
 - **Gespeichert** wird das Jahr als Text (`"2010"`) oder `"unknown"` / `"no"` – dieselben Werte wie beim älteren Typ *Jahr oder
   nein/unbekannt*; ein Feld kann also von diesem Typ auf den neuen wechseln, ohne dass sich Antworten ändern.
 - **Angezeigt** mit dem Alter, wo die Person bekannt ist: Portal, Leseansicht eines Kindes, Personenseite, Zusammenfassung per E-Mail
-  und Lagermappe zeigen „2010 (Vincent war 3 Jahre alt)“. Listen und Exporte zeigen das Jahr („2010“) bzw. „unbekannt“ / „Nein“.
+  und Mappe der Veranstaltung zeigen „2010 (Vincent war 3 Jahre alt)“. Listen und Exporte zeigen das Jahr („2010“) bzw. „unbekannt“ / „Nein“.
 - **Das Alter** ist das Jahr minus Geburtsjahr – das Alter, das die Person in diesem Jahr erreicht hat (Vincent wurde 2010 drei).
 - **Geprüft:** ein Jahr vom Geburtsjahr bis heute, *unbekannt* oder *nein*. Ein Geburtsdatum in der Zukunft (ein Tippfehler) bietet
   trotzdem dieses Jahr an.

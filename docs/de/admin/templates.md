@@ -140,7 +140,7 @@ dieselbe Schreibweise wie bei den Mailvorlagen. Die Liste steht auch unter der V
 | `{{ document.date }}` | 01.03.2027 (das Rechnungsdatum, das Datum des Briefs) |
 | `{{ invoice.title }}`, `.number`, `.issued_on`, `.due_on` | Rechnung · R516 · 01.03.2027 · 15.03.2027 |
 | `{{ invoice.total }}`, `.paid`, `.open`, `.currency` | 775,00 € · 100,00 € · 675,00 € · EUR |
-| `{{ invoice.reference }}`, `.event`, `.for` | RF59R516 · Sommerlager 2027 · Anzahlung |
+| `{{ invoice.reference }}`, `.event`, `.for` | RF59R516 · Ferienlager 2027 · Anzahlung |
 | `{{ invoice.overdue }}`, `{{ invoice.credit_note }}` | für Bedingungen |
 | `{{ letter.subject }}` | Einladung zur Generalversammlung |
 

@@ -4,7 +4,7 @@ Kasmin hat zwei Türen, beide unter der Adresse Ihrer Installation:
 
 | Adresse | Für | Was es ist |
 |---|---|---|
-| `https://lager.example.org/admin` | die Verwaltung: Administration, Vorstand, Lagerleitung, Team mit Rechten | die **Verwaltung**: Personen, Veranstaltungen, Mails, Rechnungen, Einstellungen |
+| `https://lager.example.org/admin` | die Verwaltung: Administration, Vorstand, Leitung, Team mit Rechten | die **Verwaltung**: Personen, Veranstaltungen, Mails, Rechnungen, Einstellungen |
 | `https://lager.example.org/portal` | Erziehungsberechtigte, Teilnehmende, Mitglieder, Team | das **Portal**: die eigenen Daten, Kinder, Anmeldungen, Rechnungen ([Portal-Handbuch](../portal/overview.md)) |
 
 Die Startseite `https://lager.example.org/` führt alle, die angemeldet sind, zur richtigen Tür: Personen mit einer Rolle

@@ -21,7 +21,7 @@ Kasmin has two ways to store more about a person, side by side:
 | For whom | everybody or the members of some groups (section 15) | children, adults, everybody or the members of some groups ([Forms](forms.md#only-for-members-of-some-groups)) |
 | Who fills it in | the administration (person page, import, API); the person in the portal or in a form, where the field allows it | the person (adults) or the legal guardians (children) in the portal |
 
-**Rule of thumb:** whatever you would not write on a list that hangs on the wall of the camp kitchen belongs into a
+**Rule of thumb:** whatever you would not write on a list that hangs on the wall of the kitchen belongs into a
 form, not into a custom field. Health data never go into a custom field.
 
 | Detail | Where | Why |
@@ -156,8 +156,8 @@ export and in the notifications. A field it sees but may not edit is shown locke
 changed value of a locked field, whatever the browser sends. Editing needs the person form, i.e. the right to edit
 *People*. Roles for their own events see a field of their area only in the
 lists of their events (the list of participants and its questions), not on the person page and not in the list of people.
-Example: a board member (without *Safety*) with a role with *Safety* for the summer camp sees *Lifeguard badge until* in the
-list of participants of the summer camp, but not in the one of another camp.
+Example: a board member (without *Safety*) with a role with *Safety* for the holiday camp sees *Lifeguard badge until* in the
+list of participants of the holiday camp, but not in the one of another camp.
 
 ## 2. On the person page
 
@@ -185,7 +185,7 @@ The filter (*Filter → Add rule*) has one condition per field in the group *Cus
 | Choice | is one of the chosen options |
 
 Conditions combine with *and*, *or* and *not* and with all other conditions (age, groups, memberships, events).
-**Example:** "members of the team whose first aid course expires before the summer camp" = *Role is Counsellor*
+**Example:** "members of the team whose first aid course expires before the holiday camp" = *Role is Counsellor*
 **and** *First aid course until before 01.07.2027*. The result goes to a mailing with the bulk action *Mailing*.
 
 ## 4. Automatic numbers (member number)
@@ -204,11 +204,11 @@ The format needs `{number}` or `{number:N}` exactly once. **Given out** (0.43: f
 |---|---|---|
 | *to every new person* | whoever is added (form of the admin interface, import, API, public form, portal), at once | a customer or participant number |
 | *with the first open-ended membership* (default; until package 16 *with the first yearly membership*) | a person gets a number with its first membership of a type with the duration **open-ended** | the member number of a club |
-| *with the first membership, also one for the duration of an event* | as above, but also a membership that is only valid for the duration of an event (see [Memberships for an event](event-memberships.md)) counts | a club whose camp guests become members for the camp and shall get their number then |
+| *with the first membership, also one for the duration of an event* | as above, but also a membership that is only valid for the duration of an event (see [Memberships for an event](event-memberships.md)) counts | a club whose guests become members for the camp and shall get their number then |
 | *only by hand* | with the button on the person page, the bulk action of the list, *Give numbers to everybody without one* in the list of fields, or `POST /person-fields/{field}/numbers` | numbers from an earlier system, lockers |
 
 ```
-  Ann: 01.03. guest membership for "Summer camp" (for the event)   → 15.04. open-ended membership "Member"
+  Ann: 01.03. guest membership for "Holiday camp" (for the event)   → 15.04. open-ended membership "Member"
 
   first open-ended membership       –                                  M-0042 on 15.04.
   first membership, also event      M-0042 on 01.03.                   (keeps M-0042, no second number)

@@ -144,7 +144,7 @@ categories only ([Roles and permissions](roles.md#audit-log-all-or-selected-cate
 | 2 | People and memberships (`people`) | people and their contact data (`Person.updated`, `ContactPoint.created`), legal guardians, groups and their members, memberships and membership types, custom fields, duplicates merged, imports of people |
 | 3 | Events and registrations (`events`) | events, series, prices and instalments, registration rounds, registrations and their status (`Participation.updated`, `participation.offered`), waitlists, divisions, lists without health data (`list.exported`), statistics |
 | 4 | Forms (`forms`) | forms and their fields, forms without confidential fields filled in (`form.saved`), public forms |
-| 5 | Safety data (`safety`) | reading and changing safety sheets and health data: forms with confidential fields saved or opened (`form.saved`, `form.viewed`), lists with health data seen or exported (`list.viewed`, `list.exported`), the camp folder, emergency contacts (`EmergencyContact.created`, `person.emergency_contacts_viewed`), reminders for missing safety sheets |
+| 5 | Safety data (`safety`) | reading and changing safety sheets and health data: forms with confidential fields saved or opened (`form.saved`, `form.viewed`), lists with health data seen or exported (`list.viewed`, `list.exported`), the event folder, emergency contacts (`EmergencyContact.created`, `person.emergency_contacts_viewed`), reminders for missing safety sheets |
 | 6 | Finance and accounting (`finance`) | invoices, payments, refunds, bookings (`journal.posted`), periods, budgets (`Budget.created`, `period.budgets_copied`), chart of accounts, cost centres, funds, expense claims, advances, suppliers, fixed assets, bank reconciliation, reports and exports (`accounting.report_exported`), receipts opened, templates of invoices and letters (`DocumentTemplate.updated`) |
 | 7 | Mail and mailings (`mail`) | mail templates, mail accounts and senders, mailings, failed mails and undeliverable addresses, the newsletter and its subscriptions |
 | 8 | Automations and approvals (`automations`) | automations changed, runs requested, approved, denied and executed (`automation.executed`) |
@@ -182,10 +182,10 @@ logins and other changes of the person: only who may read the audit log sees the
 with the audit log for *Events* sees the status changes of registrations, not the logins). Groups, mails, invoices and forms in
 the timeline follow the permissions of their areas.
 
-**Camp leader (P40).** A role that counts for the own events only never opens the page *Audit log*. Its permission *Audit log*
-counts in the timeline for the registrations of its own events: the standard role *Camp leader* has it for *Events and
-registrations*, so a camp leader of *Summer camp 2027* sees on the page of Kim "Summer camp 2027: Registered → Confirmed", but not
-Kim's logins and nothing of other events. The update gives existing installations this permission where the role *Camp leader*
+**Leader (P40).** A role that counts for the own events only never opens the page *Audit log*. Its permission *Audit log*
+counts in the timeline for the registrations of its own events: the standard role *Leader* has it for *Events and
+registrations*, so a leader of *Holiday camp 2027* sees on the page of Kim "Holiday camp 2027: Registered → Confirmed", but not
+Kim's logins and nothing of other events. The update gives existing installations this permission where the role *Leader*
 still has its standard permissions; a role changed by hand stays as it is (tick *Audit log* with *Events and registrations*
 under *Administration → Roles* to give it).
 

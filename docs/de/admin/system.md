@@ -140,8 +140,8 @@ Europe/Vienna nach UTC umgerechnet*).
   ob er vorhanden ist (die ganze Liste: [Hosting](hosting.md#was-der-server-bieten-muss))
 - den Speicher, den PHP verwenden darf: eine **Warnung unter 128 MB**; ab 128 MB in Ordnung, mit **256 MB empfohlen**, bis sie
   erreicht sind, und ob der Server Kasmin für große PDFs 256 MB belegen lässt – nur als Reserve, jede Funktion arbeitet mit
-  128 MB (siehe [Hosting](../operations/hosting.md#warum-128-mb-und-30-sekunden-reichen)). Die Zeile *Lagermappe* von 0.48 entfällt mit 0.49:
-  Die Lagermappe entsteht in Blöcken und braucht keinen zusätzlichen Speicher ([Listen](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049))
+  128 MB (siehe [Hosting](../operations/hosting.md#warum-128-mb-und-30-sekunden-reichen)). Die Zeile *Mappe der Veranstaltung* von 0.48 entfällt mit 0.49:
+  Die Mappe der Veranstaltung entsteht in Blöcken und braucht keinen zusätzlichen Speicher ([Listen](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049))
 - ob der Cronjob läuft (letzter Lauf des Schedulers; ein **Fehler nach 15 Minuten** ohne Lauf, siehe
   [Hosting → Der Cronjob](hosting.md#der-cronjob-erforderlich))
 - **das Zeitbudget des Cronjobs** (seit 0.48), als Zeile der Prüfungen und als Abschnitt **Cronjob: Zeitbudget je Aufruf**:
@@ -352,7 +352,7 @@ Die Datei (`kasmin-key-<domain>-<datum>.json`) ist einfaches JSON:
 {
     "format": "kasmin-app-key",
     "version": 1,
-    "organisation": "Beispiel-Lagerverein",
+    "organisation": "Beispielverein",
     "url": "https://kasmin.example.org",
     "created_at": "2027-03-01T10:15:00+01:00",
     "fingerprint": "bc052dc5801396d8",
@@ -642,7 +642,7 @@ rechts den Knopf **Anleitung**, der den passenden Abschnitt öffnet ([Buchhaltun
 
 Jede Seite der Navigation erklärt sich außerdem selbst: Zwischen ihrem Titel und *Hilfe zu dieser Seite* steht in ein bis drei
 Sätzen, wozu die Seite da ist, mit zwei Beispielen aus verschiedenen Bereichen – auf *Veranstaltungen → Veranstaltungsreihen*
-etwa: „Eine Reihe fasst Veranstaltungen zusammen, die sich wiederholen – z. B. das Sommerlager jedes Jahr oder die wöchentliche
+etwa: „Eine Reihe fasst Veranstaltungen zusammen, die sich wiederholen – z. B. das Ferienlager jedes Jahr oder die wöchentliche
 Chorprobe.“ Das Dashboard ebenso; Seiten zum Anlegen, Bearbeiten oder Ansehen eines einzelnen Eintrags nicht, ihr Titel sagt,
 was sie sind. Die Texte werden übersetzt wie jeder andere Text der Oberfläche (`lang/<Sprache>/admin.php`, Schlüssel
 `explanations`).

@@ -158,7 +158,7 @@ tetanus. It offers a choice instead of a free entry:
 - **Stored** is the year as text (`"2010"`), or `"unknown"` / `"no"` – the same values as the older type *Year or
   no/unknown*, so a field can change from that type to this one without touching the answers.
 - **Shown** with the age where the person is known: the portal, the read-only view of a child, the person page, the
-  summary by e-mail and the camp folder show "2010 (Vincent was 3 years old)". Lists and exports show the year ("2010")
+  summary by e-mail and the event folder show "2010 (Vincent was 3 years old)". Lists and exports show the year ("2010")
   or "unknown" / "no".
 - **The age** is the year minus the birth year – the age the person reached in that year (Vincent turned 3 in 2010).
 - **Checked:** a year from the birth year to this year, *unknown* or *no*. A birth date in the future (a typing error)

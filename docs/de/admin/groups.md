@@ -125,7 +125,7 @@ Sicherheitsnetz für alles andere – jede Stunde werden alle Regelgruppen für 
 ## Mehrere Gruppen, Untergruppen und was Gruppen entscheiden
 
 Eine Person kann **gleichzeitig in beliebig vielen Gruppen** sein, und jede Mitgliedschaft zählt für sich: Alex kann zugleich in
-*Team*, *Team Sommerlager*, *Vorstand* und der Regelgruppe *Erwachsene* sein. Alles, was eine Gruppe entscheidet, entscheidet sie
+*Team*, *Team Ferienlager*, *Vorstand* und der Regelgruppe *Erwachsene* sein. Alles, was eine Gruppe entscheidet, entscheidet sie
 für jedes ihrer Mitglieder, egal in welchen Gruppen es sonst noch ist:
 
 | Eine Gruppe entscheidet … | für eine Person in mehreren Gruppen | für Mitglieder einer Untergruppe |
@@ -136,21 +136,21 @@ für jedes ihrer Mitglieder, egal in welchen Gruppen es sonst noch ist:
 | die Regel *Mitglied der Gruppe* einer anderen Gruppe oder einer Automation | passt, wenn die Person in dieser Gruppe ist | passt nicht |
 | **Aussendungen** an die Gruppe | eine Mail je Person, auch wenn sie in mehreren der Gruppen ist | **eingeschlossen** – eine Aussendung an eine Gruppe geht auch an ihre Untergruppen |
 
-**Beispiel:** Die Gruppe *Team* (von Hand gepflegt) gibt die Rolle *Betreuung*; ihre Untergruppe *Team Sommerlager* (von Hand
-gepflegt) gibt die Rolle *Lagerleitung – nur für „Sommerlager 2027“*:
+**Beispiel:** Die Gruppe *Team* (von Hand gepflegt) gibt die Rolle *Betreuung*; ihre Untergruppe *Team Ferienlager* (von Hand
+gepflegt) gibt die Rolle *Leitung – nur für „Ferienlager 2027“*:
 
 ```
  Team                         ── Rolle Betreuung
- └─ Team Sommerlager          ── Rolle Lagerleitung (Sommerlager 2027)
+ └─ Team Ferienlager          ── Rolle Leitung (Ferienlager 2027)
 
             Mitglied von                     Rollen                                     Aussendung an „Team“ erreicht
- Alex       Team, Team Sommerlager           Betreuung + Lagerleitung (Sommerlager)     ja
- Bo         Team Sommerlager                 Lagerleitung (Sommerlager) – NICHT Betreuung ja (Untergruppe)
+ Alex       Team, Team Ferienlager           Betreuung + Leitung (Ferienlager)     ja
+ Bo         Team Ferienlager                 Leitung (Ferienlager) – NICHT Betreuung ja (Untergruppe)
  Cleo       Team                             Betreuung                                  ja
 ```
 
 Bo ist nur in der Untergruppe und bekommt deshalb nur ihre Rolle. Soll Bo auch Betreuung sein, nehmen Sie Bo zusätzlich in *Team*
-auf (oder geben Sie auch *Team Sommerlager* die Rolle *Betreuung*). Das ist Absicht: Wer welche Rechte bekommt, steht immer bei der
+auf (oder geben Sie auch *Team Ferienlager* die Rolle *Betreuung*). Das ist Absicht: Wer welche Rechte bekommt, steht immer bei der
 Gruppe, die sie gibt, und eine Gruppe unter eine andere zu verschieben, verteilt nie von selbst Rechte.
 
 ## Gruppe löschen
@@ -171,14 +171,14 @@ deren Einstellung weg**. Der Dialog nennt, welche Felder und Formulare, mit eine
  Sie fällt aus deren Einstellung weg:
  - Stammdatenfeld „Hoodie-Größe“ – ihre letzte Gruppe: gilt dann für alle
  - Stammdatenfeld „Messerkurs“
- - Formular „Lagerblatt“ – ihre letzte Gruppe: gilt dann für alle
+ - Formular „Infoblatt der Veranstaltung“ – ihre letzte Gruppe: gilt dann für alle
 ```
 
 | Vorher | Nach dem Löschen von „Team“ |
 |---|---|
 | *Hoodie-Größe* nur für Team | *Hoodie-Größe* für **alle** |
 | *Messerkurs* nur für Team, Küche | *Messerkurs* nur für Küche |
-| Formular *Lagerblatt* nur für Team | *Lagerblatt* für **alle** |
+| Formular *Infoblatt der Veranstaltung* nur für Team | *Infoblatt der Veranstaltung* für **alle** |
 
 Die gespeicherten Werte bleiben; ein Feld für alle zeigt sie nun bei allen, und Regelgruppen auf das Feld berücksichtigen sie
 sofort. Jede Änderung steht im Änderungsprotokoll (das Feld, das

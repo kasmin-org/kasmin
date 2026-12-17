@@ -23,7 +23,7 @@ class DashboardTest extends TestCase
         app()->setLocale('en');
         app(DemoData::class)->generate('en', 6, 2);
         $blocks = app(DashboardData::class)->series(true);
-        $camp = collect($blocks)->firstWhere('series', 'Summer camp');
+        $camp = collect($blocks)->firstWhere('series', 'Holiday camp');
         $this->assertNotNull($camp);
         $this->assertGreaterThan(0, $camp['registrations']);
         $this->assertIsInt($camp['open_places'], 'roles without a limit (team) do not make the places infinite');
@@ -39,11 +39,11 @@ class DashboardTest extends TestCase
             return self::loginAddress($person->id, $role.'@example.org');
         };
         $this->actingAs($make('treasurer'))->withSession(['two_factor_passed' => true])->get('/admin')
-            ->assertOk()->assertSee('Summer camp')->assertSee('Latest registrations')->assertSee('Invoices')->assertSee('To do');
+            ->assertOk()->assertSee('Holiday camp')->assertSee('Latest registrations')->assertSee('Invoices')->assertSee('To do');
         $leader = $make('camp_leader');
         $leader->roleAssignments()->toBase()->update(['event_id' => $camp['id']]);
         $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin')
-            ->assertOk()->assertSee('Summer camp')->assertDontSee('Last bank import')->assertDontSee('To do');
+            ->assertOk()->assertSee('Holiday camp')->assertDontSee('Last bank import')->assertDontSee('To do');
     }
 
     public function test_todos_count_duplicates_bad_addresses_and_forms_to_review(): void
@@ -84,6 +84,6 @@ class DashboardTest extends TestCase
         $this->assertContains($person->fullName(), $search($person->last_name));
         $this->assertContains($person->fullName(), $search((string) $person->contactPoints()->value('value')));
         $this->assertContains((string) $invoice->number, $search((string) $invoice->reference));
-        $this->assertNotEmpty($search('Summer'));
+        $this->assertNotEmpty($search('Holiday'));
     }
 }

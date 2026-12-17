@@ -71,7 +71,7 @@ open. On 12 July a return of 50.00 is recorded for Sam, but it was somebody else
 15 July   the real return, receipt K-17      Cash 50.00 / Advances Sam 50.00        open 22.50
 ```
 
-With the write-off: settled on 20 July with 50.00 back and 22.50 written off (*Receipt lost*) – the result of the summer camp is
+With the write-off: settled on 20 July with 50.00 back and 22.50 written off (*Receipt lost*) – the result of the holiday camp is
 −250.00 (227.50 + 22.50). On 25 July the receipt is found: *Cancel the write-off* books *Advances Sam 22.50 / Other expenses
 22.50*, the result is −227.50 again and the advance is open with 22.50; the receipt of 22.50 is entered and approved, and the
 advance is settled with nothing left.

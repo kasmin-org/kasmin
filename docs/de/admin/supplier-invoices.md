@@ -1,6 +1,6 @@
 # Eingangsrechnungen
 
-Ein Lagerhaus, ein Busunternehmen, das Geschäft für Zelte und Seile: Sie schicken dem Verein eine Rechnung, und die muss
+Eine Unterkunft, ein Busunternehmen, das Geschäft für Zelte und Seile: Sie schicken dem Verein eine Rechnung, und die muss
 bis zu einem bestimmten Tag bezahlt sein. Kasmin führt diese **Eingangsrechnungen** mit dem PDF oder Foto der Rechnung,
 bucht sie in der [Buchhaltung](accounting.md), sobald sie eintreffen, zeigt, was bis wann zu zahlen ist, und bezahlt
 sie – einzeln, in Teilen oder viele auf einmal mit einer **SEPA-Datei** fürs Online-Banking.
@@ -49,8 +49,8 @@ Warum Organisationen von den Personen getrennt sind: siehe [Adressbuch](organisa
 | Betrag | der Gesamtbetrag der Rechnung |
 | Konto | das Aufwandskonto (Vorschlag *Sonstige Ausgaben*) – oder ein **Anlagenkonto** für etwas, das mehrere Jahre genutzt wird (ein Zelt, ein Beamer): Das Formular fragt dann nach der Nutzungsdauer und erfasst mit der Rechnung eine [Anlage](fixed-assets.md) |
 | Kostenstelle | wofür (sichtbar, solange Kostenstellen verwendet werden); leer: die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle |
-| Veranstaltung | optional: die Veranstaltung, für die die Rechnung ist (z. B. das Lagerhaus für *Sommerlager 2029*). Jede Zeile der Buchung, ihrer Zahlungen und ihrer Stornierung nennt sie; der Aufwand bucht auf die **Kostenstelle der Reihe** der Veranstaltung (sie geht dem Feld *Kostenstelle* vor), die Statistik der Veranstaltung zählt ihn, und für eine Veranstaltung in einer **späteren Periode** wird der Aufwand abgegrenzt, bis diese Periode beginnt – siehe [Buchhaltung → Anzahlungen für spätere Veranstaltungen](accounting.md#anzahlungen-für-spätere-veranstaltungen) |
-| Wofür | ein kurzer Text, z. B. *Unterkunft Sommerlager*; er steht in der Buchung |
+| Veranstaltung | optional: die Veranstaltung, für die die Rechnung ist (z. B. die Unterkunft für *Ferienlager 2029*). Jede Zeile der Buchung, ihrer Zahlungen und ihrer Stornierung nennt sie; der Aufwand bucht auf die **Kostenstelle der Reihe** der Veranstaltung (sie geht dem Feld *Kostenstelle* vor), die Statistik der Veranstaltung zählt ihn, und für eine Veranstaltung in einer **späteren Periode** wird der Aufwand abgegrenzt, bis diese Periode beginnt – siehe [Buchhaltung → Anzahlungen für spätere Veranstaltungen](accounting.md#anzahlungen-für-spätere-veranstaltungen) |
+| Wofür | ein kurzer Text, z. B. *Unterkunft Ferienlager*; er steht in der Buchung |
 | Rechnung (PDF oder Foto) | der Beleg, bis 10 MB; *Beleg* in der Liste öffnet ihn |
 
 Beim Speichern bucht Kasmin die Rechnung **sofort, mit dem Rechnungsdatum**:
@@ -155,7 +155,7 @@ beim Zahlen abgezogenen **Skonto** oder eine irrtümlich eingetragene Rechnung:
 
 Der Aufwand sinkt um denselben Betrag; die Kosten der Kostenstelle sind also, was wirklich bezahlt wurde. **Welche Kostenstelle**
 (Paket 15, 94A): die, auf der der Aufwand jetzt steht – hat die Reihe der Veranstaltung der Rechnung inzwischen die Kostenstelle
-gewechselt und den Aufwand umgebucht (z. B. 450,00 für Zelte von *Lager A* auf *Lager B*), entlastet das Stornieren *Lager B*, und
+gewechselt und den Aufwand umgebucht (z. B. 450,00 für Zelte von *Ferienlager A* auf *Ferienlager B*), entlastet das Stornieren *Ferienlager B*, und
 beide enden bei null ([Buchhaltung → Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat](accounting.md#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat)). Bei einer
 Rechnung, die eine Anlage gekauft hat, sinken stattdessen deren Anschaffungskosten (nur vor ihrer ersten Abschreibung). Danach ist die
 Rechnung erledigt: *storniert*, wenn nichts bezahlt war, *bezahlt*, wenn ein Teil bezahlt war. Eine Stornierung ist
@@ -164,24 +164,24 @@ Eine falsche Rechnung wird ganz storniert und mit dem richtigen Betrag neu einge
 
 ## 6. Beispiel, Schritt für Schritt
 
-Erfundene Zahlen: Das Lagerhaus *Hillside Lodge* schickt die Rechnung **2027-118** vom 3. März 2027 über **2.400,00** für
-die Unterkunft des Sommerlagers, fällig am 2. April. Der Verein zahlt am 10. März eine Anzahlung von 1.000,00 mit
+Erfundene Zahlen: Die Unterkunft *Hillside Lodge* schickt die Rechnung **2027-118** vom 3. März 2027 über **2.400,00** für
+die Übernachtungen des Ferienlagers, fällig am 2. April. Der Verein zahlt am 10. März eine Anzahlung von 1.000,00 mit
 SEPA-Datei und am 28. März den Rest von 1.400,00. Das Busunternehmen *Rapid Coaches* schickt die Rechnung **B-77** vom
 15. Juni über **980,00**, 2 % Skonto bei Zahlung binnen 14 Tagen: Der Verein zahlt am 20. Juni 960,40 und storniert die
 19,60.
 
 | Schritt | Soll | Haben | Betrag |
 |---|---|---|---|
-| Rechnung 2027-118 eingetragen (3. März) | Unterkunft (Sommerlager) | Verbindlichkeiten aus Lieferungen (Hillside Lodge) | 2.400,00 |
+| Rechnung 2027-118 eingetragen (3. März) | Unterkunft (Ferienlager) | Verbindlichkeiten aus Lieferungen (Hillside Lodge) | 2.400,00 |
 | Anzahlung mit SEPA-Datei (10. März) | Verbindlichkeiten aus Lieferungen (Hillside Lodge) | Bank | 1.000,00 |
 | Rest (28. März) | Verbindlichkeiten aus Lieferungen (Hillside Lodge) | Bank | 1.400,00 |
-| Rechnung B-77 eingetragen (15. Juni) | Fahrtkosten (Sommerlager) | Verbindlichkeiten aus Lieferungen (Rapid Coaches) | 980,00 |
+| Rechnung B-77 eingetragen (15. Juni) | Fahrtkosten (Ferienlager) | Verbindlichkeiten aus Lieferungen (Rapid Coaches) | 980,00 |
 | Bezahlt abzüglich Skonto (20. Juni) | Verbindlichkeiten aus Lieferungen (Rapid Coaches) | Bank | 960,40 |
-| Skonto storniert (20. Juni) | Verbindlichkeiten aus Lieferungen (Rapid Coaches) | Fahrtkosten (Sommerlager) | 19,60 |
+| Skonto storniert (20. Juni) | Verbindlichkeiten aus Lieferungen (Rapid Coaches) | Fahrtkosten (Ferienlager) | 19,60 |
 
 Am 20. März zeigt *Offene Posten* *Verbindlichkeiten aus Lieferungen – Hillside Lodge – 1.400,00*, und *Offene
 Eingangsrechnungen* listet 2027-118 mit 2.400,00, bezahlt 1.000,00, offen 1.400,00, fällig am 2. April. Am Ende sind alle
-Verbindlichkeiten 0; das Sommerlager hat Kosten von 2.400,00 für Unterkunft und 960,40 für Fahrtkosten; von der Bank sind
+Verbindlichkeiten 0; das Ferienlager hat Kosten von 2.400,00 für Unterkunft und 960,40 für Fahrtkosten; von der Bank sind
 3.360,40 abgegangen. Dieses Beispiel ist ein Test von Kasmin.
 
 ## 7. Gut zu wissen – und die Grenzen

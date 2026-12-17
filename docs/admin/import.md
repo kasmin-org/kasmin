@@ -92,7 +92,7 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
 | `family` | optional family key: in rows with the same key, legal guardians without e-mail address are recognised by their name as the same person |
 | `groups` | group names, comma-separated (created if missing); only groups kept by hand – a group with rules is refused ([below](#groups-with-rules-in-the-column-groups)) |
 | `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Child (associate member)`). A type the person already has or had is not imported again; a running membership of another type ends the day before `membership_start` (a [change of the type](memberships.md#a-change-of-the-type), undone by a rollback); an overlap that cannot be resolved so is a message of the row – a person has one membership on any day |
-| `participations` | past participations: `Event title:role:status;…`, e.g. `Summer camp 2026:child:attended` (the event must exist) |
+| `participations` | past participations: `Event title:role:status;…`, e.g. `Holiday camp 2026:child:attended` (the event must exist) |
 | `field:<field>` | a [custom field](person-fields.md), by its internal key, id or name: `field:member_number`, `field:Member since` |
 | `postal_mail` | letters instead of mails ([Letters](letters.md)): `yes`/`no` (also `ja`/`nein`, `1`/`0`). Empty: a new person without e-mail address and without legal guardians gets *by post*, an existing one keeps what it has (since 0.37) |
 

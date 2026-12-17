@@ -4,7 +4,7 @@ Kasmin has two doors, both at the address of your installation:
 
 | Address | For | What it is |
 |---|---|---|
-| `https://camp.example.org/admin` | the office: administrators, board, camp leaders, team with rights | the **administration**: people, events, mails, invoices, settings |
+| `https://camp.example.org/admin` | the office: administrators, board, leaders, team with rights | the **administration**: people, events, mails, invoices, settings |
 | `https://camp.example.org/portal` | legal guardians, participants, members, team | the **portal**: everybody's own data, children, registrations, invoices ([portal handbook](../portal/overview.md)) |
 
 The start page `https://camp.example.org/` leads everybody who is logged in to the right door: people with a role in

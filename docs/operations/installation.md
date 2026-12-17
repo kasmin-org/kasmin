@@ -13,7 +13,7 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 >
 > - **PHP 8.3** or newer (8.3–8.6; 8.6 is still experimental) with the usual extensions
 > - **`memory_limit` 128 MB** – **256 MB recommended** as room (the shipped `public/.user.ini` asks for them); since 0.49 every
->   function works with 128 MB, also the camp folder (made in blocks) – tested automatically; the attendance and participant
+>   function works with 128 MB, also the event folder (made in blocks) – tested automatically; the attendance and participant
 >   lists of one event as PDF up to about **650 participants** ([measured](hosting.md#how-many-participants-fit-into-128-mb))
 > - **`max_execution_time` 30 seconds** – long tasks (imports, numbers, the mail queue) work in blocks of 20 seconds
 > - **MariaDB 10.11 or MySQL 8.4** or newer with **InnoDB** (the standard of both; the installers refuse an older server and
@@ -581,8 +581,8 @@ the standard content always creates a **base set for adults**; the box **With ch
 
 New installations no longer create a form *Emergency contact and health* for adults (installations from 0.34 until N10 keep
 it). With *No defaults* the box only sets the switch for children; the roles are created all the same. The demo data stay a
-camp. New installations name the role `camp_leader` *Leader* (*Leitung*; before *Camp leader*); existing installations keep
-their names.
+camp. New installations name the role `camp_leader` *Leader* (*Leitung*; before *Camp leader*, *Lagerleitung*); since N10 the update renames them in existing installations
+too, as long as the name is still the old default.
 
 **Both can be changed later** – the template is not a mode, everything it makes is an ordinary setting or record:
 

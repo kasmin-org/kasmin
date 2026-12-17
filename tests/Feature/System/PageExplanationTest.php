@@ -78,7 +78,7 @@ class PageExplanationTest extends TestCase
     public function test_german_installations_explain_in_german(): void
     {
         $xpath = $this->open('de', '/admin/event-series');
-        $this->assertSame('Eine Reihe fasst Veranstaltungen zusammen, die sich wiederholen – z. B. das Sommerlager jedes Jahr oder die wöchentliche Chorprobe.',
+        $this->assertSame('Eine Reihe fasst Veranstaltungen zusammen, die sich wiederholen – z. B. das Ferienlager jedes Jahr oder die wöchentliche Chorprobe.',
             trim((string) $xpath->evaluate('string(//p[@data-page-explanation])')));
     }
 

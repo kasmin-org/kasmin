@@ -5,16 +5,16 @@
 > [README](https://github.com/kasmin-org/kasmin#readme). Bis dahin kann eine Version Datenstrukturen ändern oder
 > entfernen, ohne dass ein Update möglich ist.
 
-Kasmin ist eine Open-Source-**Vereinsverwaltung für Vereine mit Veranstaltungen, besonders Kinder- und Jugendlager**:
+Kasmin ist eine Open-Source-**Vereinsverwaltung für Vereine mit Veranstaltungen, besonders Ferienlager für Kinder und Jugendliche**:
 Personen, Erziehungsberechtigte und Kinder, Mitgliedschaften, Veranstaltungen mit Anmeldungen, Wartelisten und Sicherheitsblättern,
-Rechnungen, Buchhaltung und Aussendungen. Auch Vereine ohne Kinderlager verwenden es – das Lager ist seine Stärke,
+Rechnungen, Buchhaltung und Aussendungen. Auch Vereine ohne Ferienlager verwenden es – das Ferienlager ist seine Stärke,
 keine Bedingung.
 
 > **Mindestanforderungen**
 >
 > - **PHP 8.3** oder neuer (8.3–8.6; 8.6 ist noch experimentell) mit den üblichen Erweiterungen
 > - **`memory_limit` 128 MB** – **256 MB empfohlen** als Reserve (die mitgelieferte `public/.user.ini` verlangt sie); seit 0.49
->   arbeitet jede Funktion mit 128 MB, auch die Lagermappe (in Blöcken) – automatisch getestet; die Anwesenheits- und die
+>   arbeitet jede Funktion mit 128 MB, auch die Mappe der Veranstaltung (in Blöcken) – automatisch getestet; die Anwesenheits- und die
 >   Teilnehmendenliste einer Veranstaltung als PDF bis etwa **650 Teilnehmende**
 >   ([gemessen](hosting.md#wie-viele-teilnehmende-in-128-mb-passen))
 > - **`max_execution_time` 30 Sekunden** – lange Aufgaben (Importe, Nummern, die Mail-Warteschlange) arbeiten in Blöcken zu
@@ -373,7 +373,7 @@ Passwort verschlüsselt mit dem Schlüssel der Installation.
 | Benutzername | `lager@example.org` | oft die Mailadresse; leer, wenn der Server keine Anmeldung braucht |
 | Passwort | | wird verschlüsselt gespeichert; nach einem Fehler erneut eingeben (das Formular behält es nie) |
 | Absenderadresse | `lager@example.org` | viele Server senden nur mit der Adresse des Postfachs |
-| Absendername | `Beispiel-Lager` | leer: der Name der Organisation |
+| Absendername | `Beispiel-Ferienlager` | leer: der Name der Organisation |
 
 **Die Prüfung.** *Prüfen* in Schritt 5 verbindet sich mit dem Server (höchstens 10 Sekunden), meldet sich an und schickt –
 mit einer Adresse in *Testmail senden an* – eine **Testmail**. Das Ergebnis steht im Schritt; erst *Weiter* geht zu Schritt 6:
@@ -423,7 +423,7 @@ niemand anmelden:
   MAIL_USERNAME=lager@example.org
   MAIL_PASSWORD="das Passwort"
   MAIL_FROM_ADDRESS=lager@example.org
-  MAIL_FROM_NAME="Beispiel-Lager"
+  MAIL_FROM_NAME="Beispiel-Ferienlager"
   ```
 
   Für STARTTLS auf Port 587: `MAIL_SCHEME=smtp` und `MAIL_PORT=587`. Fordern Sie dann den Anmeldelink erneut an und tragen Sie
@@ -498,7 +498,7 @@ Tabellen wird trotzdem verwendet, mit einem Hinweis, der sie auflistet. `kasmin:
 bricht ab, wenn eine Tabelle, die es anlegen will, schon besteht.
 
 `kasmin:install` fragt nach der [Vorlage](#vorlagen) (`--template=camp` oder `--template=club` ohne Frage; ein Skript ohne
-Terminal bekommt das Lager), nach der [Buchhaltung](#buchhaltung) (`--accounting`, `--budgets`, `--cost-centers`, `--funds` mit
+Terminal bekommt das Ferienlager), nach der [Buchhaltung](#buchhaltung) (`--accounting`, `--budgets`, `--cost-centers`, `--funds` mit
 `yes` oder `no` ohne Fragen), nach dem [Mailserver](#mailserver) (`--smtp-host`, `--smtp-port`, `--smtp-encryption=ssl|tls`,
 `--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; geprüft wie in `/install` – eine fehlgeschlagene
 Prüfung hält ein Skript an und bietet im Terminal an, die Daten zu korrigieren, sie ohne Prüfung zu speichern oder ohne
@@ -583,7 +583,7 @@ Upgrades: siehe [upgrading.md](../admin/upgrading.md).
 
 ## Vorlagen
 
-Kasmin ist eine Vereinsverwaltung mit Schwerpunkt Veranstaltungen; Kinder- und Jugendlager sind seine Stärke. Seit N10
+Kasmin ist eine Vereinsverwaltung mit Schwerpunkt Veranstaltungen; Ferienlager für Kinder und Jugendliche sind seine Stärke. Seit N10
 legen die Standardinhalte immer eine **Grundausstattung für Erwachsene** an; das Häkchen **Mit Kindern** fügt die Inhalte für
 Kinder hinzu:
 
@@ -593,22 +593,22 @@ Kinder hinzu:
 | Personenformulare | – | *Sicherheitsblatt* (für alle bis 16, von den Erziehungsberechtigten ausgefüllt, mit seinen vier Mailvorlagen) und *Allgemeine Angaben* |
 | Stammdatenfelder | *Mitgliedsnummer* (`M-0001`, mit der ersten unbefristeten Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* | – |
 | Mitgliedsarten | Ordentliches Mitglied, Unterstützendes Mitglied, Ehrenmitglied, Ehemaliges Mitglied | Kind (außerordentliches Mitglied), Nachwuchs-Betreuung |
-| Veranstaltungsarten | Veranstaltung mit Anmeldung (Rollen *Teilnahme* und *Team*, Preis); Treffen gratis; Generalversammlung (Rolle *Mitglied*) | Lager mit den Rollen Kind, Nachwuchs-Betreuung und Team und gestaffeltem Geschwisterrabatt |
+| Veranstaltungsarten | Veranstaltung mit Anmeldung (Rollen *Teilnahme* und *Team*, Preis); Treffen gratis; Generalversammlung (Rolle *Mitglied*) | Ferienlager mit den Rollen Kind, Nachwuchs-Betreuung und Team und gestaffeltem Geschwisterrabatt |
 | Automationen (alle ausgeschaltet) | alle Standard-Automationen ohne die für Kinder | *Saison starten* und *Hinweis: Kind wird 14* |
 | Rollen der Verwaltung | immer angelegt, auch ohne Standardinhalte: *Administration*, *Vorstand*, *Finanzen*, *Leitung*, *Betreuung* (ohne Kinder *Team*) … | – |
 | Mailvorlagen, Kontenplan, Registrierungsformular | ja | die Mailvorlagen des Sicherheitsblatts |
 
 Ein Formular *Notfallkontakt und Gesundheit* für Erwachsene legen neue Installationen nicht mehr an (Installationen von 0.34
 bis N10 behalten es). Mit *Keine Standardinhalte* setzt das Häkchen nur den Schalter für Kinder; die Rollen entstehen
-trotzdem. Die Demo-Daten bleiben ein Lager. Neue Installationen nennen die Rolle `camp_leader` *Leitung* (vorher
-*Lagerleitung*); bestehende Installationen behalten ihre Namen.
+trotzdem. Die Demo-Daten bleiben ein Ferienlager. Neue Installationen nennen die Rolle `camp_leader` *Leitung* (vorher
+*Lagerleitung*); seit N10 benennt das Update auch bestehende Installationen um, wenn der Name noch der alte Standard ist.
 
 **Beides lässt sich später ändern** – die Vorlage ist kein Modus, alles, was sie anlegt, ist eine normale Einstellung oder
 ein normaler Datensatz:
 
 - *Kinder-Inhalte nachträglich anlegen:* Kinder und Erziehungsberechtigte einschalten (*Administration → Globale
   Einstellungen*, geht immer), dann darunter **Kinder-Inhalte anlegen**: legt an, was mit Kindern installiert worden wäre und
-  noch fehlt (Sicherheitsblatt mit Mailvorlagen, *Allgemeine Angaben*, Mitgliedsarten, Automationen, Lager mit
+  noch fehlt (Sicherheitsblatt mit Mailvorlagen, *Allgemeine Angaben*, Mitgliedsarten, Automationen, Ferienlager mit
   Geschwisterrabatt) – nie doppelt, Bestehendes bleibt, wie es ist; die Automationen bleiben ausgeschaltet.
 - *Ohne Kinder weiter:* *Kinder und Erziehungsberechtigte verwenden* aus (nur, solange niemand eine laufende
   erziehungsberechtigte Person hat); die Automationen für Kinder ausschalten; Veranstaltungsarten, Formulare und Mitgliedsarten
@@ -645,7 +645,7 @@ abgelehnt, es wird nichts installiert. Nichts davon ist endgültig – jede Antw
 Auf der Kommandozeile kommen dieselben Fragen (`yes`/`no`); die Optionen beantworten sie für Skripte:
 
 ```sh
-php artisan kasmin:install --organisation="Beispiellager" --locale=de --template=camp \
+php artisan kasmin:install --organisation="Beispiel-Ferienlager" --locale=de --template=camp \
     --accounting=yes --budgets=yes --cost-centers=yes --funds=no --admin-name="Alex Beispiel" --admin-email=admin@example.org
 ```
 

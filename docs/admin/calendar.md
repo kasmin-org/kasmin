@@ -23,7 +23,7 @@ without organiser.
 |---|---|
 | Administrators, and roles with *Events: edit* that count for **everything** (e.g. board) | any person, also nobody; can change it at any time |
 | Roles with the right **May create own events** | always the person itself: a new event gets it, the field cannot be changed |
-| Roles for the own events (e.g. camp leader of an event) | may enter themselves while the event has no organiser; an organiser once entered stays |
+| Roles for the own events (e.g. leader of an event) | may enter themselves while the event has no organiser; an organiser once entered stays |
 
 The rule is checked whenever an event is saved – in the form, by copying, from a template, for recurring dates and via the
 REST API or MCP – not only in the form. A token of the API acts for its person, an administrator, so it may enter anybody
@@ -64,7 +64,7 @@ Combinations:
 
 - *Counts for: everything* with *Events: view* and *May create own events*: the person **sees all events** (e.g. to avoid
   clashes) and **edits only the own ones**.
-- *Counts for: own events only* (camp leader, event organiser): the events the person organises **count as its own events**,
+- *Counts for: own events only* (leader, event organiser): the events the person organises **count as its own events**,
   together with the events the role was given for and the events it takes part in as team member – but for the areas
   **Events** and **People** only (participants, lists, contact data). *Safety*, *Finance* and the other areas of such a role
   count for an organised event only when the role is given for that event (*Person → Roles → Event*) or the person is a
@@ -243,11 +243,11 @@ are for events that repeat within a season; both work together – create the fi
 
 Cancelling cannot be taken back for the families (the mails are gone), so the dialog names what happens, with the real
 numbers, and the button only becomes active once the word **cancel** (German installations: **absagen**) is typed. Example:
-Summer camp with 36 registrations, 2 children on the waitlist; one child has two legal guardians with an address, one family
+Holiday camp with 36 registrations, 2 children on the waitlist; one child has two legal guardians with an address, one family
 wants letters, one adult registered itself, one legal guardian has no address:
 
 ```text
- Cancel “Summer camp 2028”?
+ Cancel “Holiday camp 2028”?
  ┌──────────────────────────────────────────────────────────────────────────────────────┐
  │ The event does not take place. […] 38 people are registered (counting the waitlist   │
  │ and open offers); the registrations stay as they are. 38 messages “Event cancelled” │
@@ -290,7 +290,7 @@ wants letters, one adult registered itself, one legal guardian has no address:
   found in the audit log as such.
 
   ```text
-  event "Summer camp" cancelled on 2 February (12 registrations cancelled with it, 3 open invoices held)
+  event "Holiday camp" cancelled on 2 February (12 registrations cancelled with it, 3 open invoices held)
      │
      ├── form: status "Registration open" + Save        → refused: "Back only with the action Take place after all"
      ├── PATCH /events/{id} {"status":"open"}            → 422, hint to POST /events/{id}/reinstate
@@ -327,18 +327,18 @@ With the accounting, money paid or invoiced for a later event waits as a **depos
 deposits of the event and asks **Book deposits into the result now?** – one tick per deposit (none ticked):
 
 ```text
- Cancel the event "Summer camp 2028"
+ Cancel the event "Holiday camp 2028"
  ┌──────────────────────────────────────────────────────────────────────────────┐
  │ Book deposits into the result now?                                           │
- │ [x] Prepaid expenses → Accommodation (Summer camp): 1,000.00                 │
- │ [ ] Deferred income → Income from events (Summer camp): 400.00               │
- │ Booking date: 01.04.2027        Reason: Event cancelled: Summer camp 2028    │
+ │ [x] Prepaid expenses → Accommodation (Holiday camp): 1,000.00                 │
+ │ [ ] Deferred income → Income from events (Holiday camp): 400.00               │
+ │ Booking date: 01.04.2027        Reason: Event cancelled: Holiday camp 2028    │
  └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Deposit | What happens |
 |---|---|
-| ticked | booked into the result **now**, on its real account and cost centre, on the day chosen (an open period) – e.g. the 1,000.00 for the camp house that is lost: *Accommodation* (Summer camp) 1,000.00 to *Prepaid expenses* 1,000.00, an expense of 2027 |
+| ticked | booked into the result **now**, on its real account and cost centre, on the day chosen (an open period) – e.g. the 1,000.00 for the accommodation that is lost: *Accommodation* (Holiday camp) 1,000.00 to *Prepaid expenses* 1,000.00, an expense of 2027 |
 | not ticked | stays deferred and is **held**: Kasmin no longer moves it into the result of the period of the event – e.g. the 400.00 the families paid, which are refunded; the refund booked with the event takes the deposit back by itself |
 | none at all | the dialog shows nothing about deposits |
 
@@ -349,7 +349,7 @@ period, nothing changes – also the event stays as it was.
 
 **Take place after all:** the hold is taken back, so the deposits not booked yet are moved into the period of the event as usual (at
 once if that period has begun). What was booked into the result stays there – it was a decision with its own booking. If the event
-takes place after all and the deposit was not lost, correct it with the camp house (e.g. a credit note of the supplier) – Kasmin
+takes place after all and the deposit was not lost, correct it with the accommodation (e.g. a credit note of the supplier) – Kasmin
 never takes such a booking back by itself.
 
 REST: `POST /api/v1/events/{id}/cancel` with `deposits_into_result` = `"all"` or a list of `{real_account, cost_center}` (the ids
@@ -374,7 +374,7 @@ The addresses of the public feed, for all events and per series, are on *Events 
 
 **What an entry shows:** title, place and address, the organiser, the description, the link to the public page (or to the
 portal), and for the personal feed what the person has to do with it (*Your registration: Registered*, *Registration of
-Kit: Confirmed*, *You organise this event.*, *Your role: Camp leader*). A registration that is only requested, offered or on
+Kit: Confirmed*, *You organise this event.*, *Your role: Leader*). A registration that is only requested, offered or on
 the waitlist is *tentative*. Events that ended more than 90 days ago drop out; at most 500 events per feed.
 
 **Time zone:** Kasmin stores times in UTC and shows them in the time zone of the settings (*Administration → Global

@@ -21,23 +21,23 @@ Kasmin hat zwei Arten, mehr über eine Person zu speichern, nebeneinander:
 | Für wen | alle oder Mitglieder bestimmter Gruppen (Abschnitt 15) | Kinder, Erwachsene, alle oder Mitglieder bestimmter Gruppen ([Formulare](forms.md#nur-für-mitglieder-bestimmter-gruppen)) |
 | Wer füllt es aus | die Verwaltung (Personenseite, Import, API); die Person im Portal oder in einem Formular, wo das Feld es erlaubt | die Person (Erwachsene) oder die Erziehungsberechtigten (Kinder) im Portal |
 
-**Faustregel:** Was Sie nicht auf eine Liste schreiben würden, die an der Wand der Lagerküche hängt, gehört in ein
+**Faustregel:** Was Sie nicht auf eine Liste schreiben würden, die an der Wand der Küche hängt, gehört in ein
 Formular, nicht in ein Stammdatenfeld. Gesundheitsdaten kommen nie in ein Stammdatenfeld.
 
 | Angabe | Wohin | Warum |
 |---|---|---|
 | Mitgliedsnummer | **Stammdatenfeld** (automatische Nummer) | von Kasmin vergeben, eindeutig, gebraucht in Listen, Mails, Rechnungen und im Export |
 | Eintrittsdatum | **Stammdatenfeld** (Datum) | ein einfaches Datum; Filter „seit 25 Jahren Mitglied“, Regeln von Gruppen |
-| T-Shirt-Größe | **Stammdatenfeld** (Auswahl) | ein Wert, gebraucht als Spalte der Lagerliste und zum Bestellen der Shirts |
+| T-Shirt-Größe | **Stammdatenfeld** (Auswahl) | ein Wert, gebraucht als Spalte der Teilnehmerliste und zum Bestellen der Shirts |
 | Auto (Kennzeichen, Sitzplätze) | **Stammdatenfeld** (Text), nur für das Team | gebraucht für den Fahrtenplan; nicht vertraulich |
 | Erste-Hilfe-Kurs gültig bis | **Stammdatenfeld** (Datum mit Erinnerung) | Kasmin erinnert vor Ablauf; Filter und Gruppe „Kurs läuft ab“ |
-| Allergien | **Formular** (Sicherheitsblatt) | Gesundheitsdaten: verschlüsselt, vor jedem Lager bestätigt, jede Version bleibt – wer hat wann was angegeben |
-| Medikamente | **Formular** (Sicherheitsblatt) | Gesundheitsdaten, die sich ändern; das Lager braucht die bestätigte, aktuelle Version |
+| Allergien | **Formular** (Sicherheitsblatt) | Gesundheitsdaten: verschlüsselt, vor jedem Ferienlager bestätigt, jede Version bleibt – wer hat wann was angegeben |
+| Medikamente | **Formular** (Sicherheitsblatt) | Gesundheitsdaten, die sich ändern; das Ferienlager braucht die bestätigte, aktuelle Version |
 | Zustimmungen für den Notfall (Behandlung, Transport) | **Formular** (Sicherheitsblatt) | eine Zustimmung braucht den Text, dem zugestimmt wurde, die Version, das Datum und die Bestätigung der Erziehungsberechtigten |
 
 ### Beispiel: Kinder und Betreuer:innen mit Regelgruppen
 
-Ein Lager hat Kinder und ein Team. Mit zwei **Regelgruppen** bekommen beide genau, was sie brauchen – auf der Personenseite,
+Ein Ferienlager hat Kinder und ein Team. Mit zwei **Regelgruppen** bekommen beide genau, was sie brauchen – auf der Personenseite,
 im Portal und in den Listen:
 
 - Gruppe *Kinder*: Regel *Alter* bis 17;
@@ -46,9 +46,9 @@ im Portal und in den Listen:
 | Feld / Formular | Gilt für | Feldgruppe |
 |---|---|---|
 | Mitgliedsnummer (automatisch, bei erster unbefristeter Mitgliedschaft) | alle Personen | – (*Weitere Angaben*) |
-| T-Shirt-Größe | alle Personen | *Für das Lager* |
-| Schulklasse | Gruppe *Kinder* | *Für das Lager* |
-| Auto, Erste-Hilfe-Kurs bis (Erinnerung 60 Tage) | Gruppe *Betreuer:innen* | *Für das Lager* |
+| T-Shirt-Größe | alle Personen | *Für das Ferienlager* |
+| Schulklasse | Gruppe *Kinder* | *Für das Ferienlager* |
+| Auto, Erste-Hilfe-Kurs bis (Erinnerung 60 Tage) | Gruppe *Betreuer:innen* | *Für das Ferienlager* |
 | Sicherheitsblatt (Allergien, Medikamente, Zustimmungen) | Formular *Für: Kinder*, ausgefüllt von den Erziehungsberechtigten | – |
 | Team-Blatt (Gesundheit, Notfallkontakt, Zustimmungen) | Formular *Für: Nur Mitglieder ausgewählter Gruppen* → *Betreuer:innen* | – |
 
@@ -57,7 +57,7 @@ im Portal und in den Listen:
   ┌ Weitere Angaben ────────────────────┐        ┌ Weitere Angaben ────────────────────┐
   │ Mitgliedsnummer  M-0107             │        │ Mitgliedsnummer  M-0012             │
   └─────────────────────────────────────┘        └─────────────────────────────────────┘
-  ┌ Für das Lager ──────────────────────┐        ┌ Für das Lager ──────────────────────┐
+  ┌ Für das Ferienlager ──────────────────────┐        ┌ Für das Ferienlager ──────────────────────┐
   │ T-Shirt-Größe    S                  │        │ T-Shirt-Größe    L                  │
   │ Schulklasse      4b                 │        │ Auto             VW Touran, 7 Plätze│
   └─────────────────────────────────────┘        │ Erste Hilfe bis  31.05.2028         │
@@ -160,13 +160,13 @@ und in den Benachrichtigungen. Ein Feld, das sie sieht, aber nicht bearbeiten da
 übernimmt keinen geänderten Wert eines gesperrten Feldes, egal, was der Browser schickt. Bearbeiten braucht das
 Personenformular, also das Recht, *Personen* zu bearbeiten. Rollen für die eigenen Veranstaltungen sehen ein Feld ihres
 Bereichs nur in den Listen ihrer Veranstaltungen (Teilnehmerliste und deren Fragen), nicht auf der Seite der Person und nicht in der
-Personenliste. Beispiel: Wer im Vorstand ist (ohne *Sicherheit*) und für das Sommerlager eine Rolle mit *Sicherheit* hat, sieht das
-Feld *Rettungsschwimmer bis* in der Teilnehmerliste des Sommerlagers, aber nicht in der eines anderen Lagers.
+Personenliste. Beispiel: Wer im Vorstand ist (ohne *Sicherheit*) und für das Ferienlager eine Rolle mit *Sicherheit* hat, sieht das
+Feld *Rettungsschwimmer bis* in der Teilnehmerliste des Ferienlagers, aber nicht in der eines anderen Ferienlagers.
 
 ## 2. Auf der Personenseite
 
 Die Personenseite zeigt einen Abschnitt **Weitere Angaben** mit den Feldern, die die angemeldete Person sehen darf, danach
-einen Abschnitt je [Feldgruppe](#16-feldgruppen-überschriften) (z. B. *Für das Lager*); *Bearbeiten* hat dieselben Abschnitte
+einen Abschnitt je [Feldgruppe](#16-feldgruppen-überschriften) (z. B. *Für das Ferienlager*); *Bearbeiten* hat dieselben Abschnitte
 zum Ausfüllen. Ein Feld nur für bestimmte Gruppen fehlt für alle anderen (Abschnitt 15) – auch bei einer neuen Person, die
 noch in keiner Gruppe ist. Eine neue Person bekommt ihre automatischen Nummern beim Speichern
 (bei *Nummer vergeben bei: jeder neuen Person*).
@@ -192,7 +192,7 @@ Der Filter (*Filter → Regel hinzufügen*) hat eine Bedingung je Feld in der Gr
 | Auswahl | ist eine der gewählten Möglichkeiten |
 
 Bedingungen lassen sich mit *und*, *oder* und *nicht* verbinden, auch mit allen anderen Bedingungen (Alter, Gruppen,
-Mitgliedschaften, Veranstaltungen). **Beispiel:** „Team-Mitglieder, deren Erste-Hilfe-Kurs vor dem Sommerlager abläuft“ =
+Mitgliedschaften, Veranstaltungen). **Beispiel:** „Team-Mitglieder, deren Erste-Hilfe-Kurs vor dem Ferienlager abläuft“ =
 *Rolle ist Betreuung* **und** *Erste-Hilfe-Kurs bis vor 01.07.2027*. Das Ergebnis geht mit der Sammelaktion
 *Aussendung* in eine Aussendung.
 
@@ -213,11 +213,11 @@ Einstellungen):
 |---|---|---|
 | *jeder neuen Person* | wer neu dazukommt (Formular der Verwaltung, Import, API, öffentliches Formular, Portal), sofort | eine Kunden- oder Teilnehmernummer |
 | *erster unbefristeter Mitgliedschaft* (Voreinstellung; bis Paket 16 *erster Jahres-Mitgliedschaft*) | eine Person bekommt eine Nummer mit ihrer ersten Mitgliedschaft einer Art mit der Dauer **unbefristet** | die Mitgliedsnummer eines Vereins |
-| *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* | wie oben, aber auch eine Mitgliedschaft, die nur für die Dauer einer Veranstaltung gilt (siehe [Mitgliedschaften für eine Veranstaltung](event-memberships.md)), zählt | ein Verein, dessen Lagergäste für das Lager Mitglied werden und dann schon ihre Nummer bekommen sollen |
+| *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* | wie oben, aber auch eine Mitgliedschaft, die nur für die Dauer einer Veranstaltung gilt (siehe [Mitgliedschaften für eine Veranstaltung](event-memberships.md)), zählt | ein Verein, dessen Gäste für das Ferienlager Mitglied werden und dann schon ihre Nummer bekommen sollen |
 | *nur von Hand* | mit dem Knopf auf der Personenseite, der Sammelaktion der Liste, *Allen ohne Nummer eine vergeben* in der Liste der Felder oder `POST /person-fields/{field}/numbers` | Nummern aus einem früheren System, Spinde |
 
 ```
-  Ann: 01.03. Gastmitgliedschaft „Sommerlager“ (für die Veranstaltung)   → 15.04. unbefristete Mitgliedschaft „Mitglied“
+  Ann: 01.03. Gastmitgliedschaft „Ferienlager“ (für die Veranstaltung)   → 15.04. unbefristete Mitgliedschaft „Mitglied“
 
   erster unbefristeter Mitgliedschaft   –                                   M-0042 am 15.04.
   erster Mitgliedschaft, auch Veranst.  M-0042 am 01.03.                    (behält M-0042, keine zweite Nummer)
@@ -459,22 +459,22 @@ Namen) beim Anlegen oder Ändern eines Felds.
 
 ## 16. Feldgruppen (Überschriften)
 
-*Personen → Stammdatenfelder → Feldgruppen* führt Überschriften in einer Reihenfolge, z. B. *Für das Lager* oder *Vorstand*.
+*Personen → Stammdatenfelder → Feldgruppen* führt Überschriften in einer Reihenfolge, z. B. *Für das Ferienlager* oder *Vorstand*.
 Jedes Feld bekommt eine **Feldgruppe** (oder keine: dann steht es unter *Weitere Angaben*). Die Personenseite zeigt zuerst
 *Weitere Angaben*, dann jede Feldgruppe in ihrer Reihenfolge, jeweils mit ihren Feldern in deren Reihenfolge; das Portal
 ebenso. Eine Feldgruppe ohne ein Feld, das die Person sieht, wird nicht gezeigt.
 
 ```
-  Feldgruppen:  1. Für das Lager   2. Vorstand
+  Feldgruppen:  1. Für das Ferienlager   2. Vorstand
 
   Weitere Angaben     Mitgliedsnummer, Eintrittsdatum         (Felder ohne Feldgruppe)
-  Für das Lager       T-Shirt-Größe, Auto, Erste Hilfe bis
+  Für das Ferienlager       T-Shirt-Größe, Auto, Erste Hilfe bis
   Vorstand            Funktion im Vorstand                    (Bereich Einstellungen: nur wer ihn sehen darf)
 ```
 
 Eine entfernte Feldgruppe behält ihre Felder; sie stehen danach unter *Weitere Angaben*. REST: `GET /person-field-sections`
 (`people:read`), `POST`, `PATCH`, `DELETE /person-field-sections/{section}` (`settings:write`), das Feld mit
-`"section": "Für das Lager"`; MCP: `list_person_field_sections`, `create_person_field_section`,
+`"section": "Für das Ferienlager"`; MCP: `list_person_field_sections`, `create_person_field_section`,
 `update_person_field_section`, `delete_person_field_section`.
 
 ## Grenzen

@@ -5,7 +5,7 @@ same amount. Invoices, payments, refunds and expenses are booked automatically; 
 *Finance → Bookings → Record a booking*. You find everything in the area **Accounting** – its menu is explained in
 [The menu of the accounting](#menu).
 
-Expense claims of the team and advances: see [Expense claims and advances](expenses.md). Invoices of suppliers (camp houses,
+Expense claims of the team and advances: see [Expense claims and advances](expenses.md). Invoices of suppliers (accommodation,
 bus companies, shops): see [Supplier invoices](supplier-invoices.md). Tents, a projector, a trailer: see [Fixed assets and
 depreciation](fixed-assets.md). Matching the outgoing lines of the bank statement: see [Bank reconciliation](bank-reconciliation.md). A booking, an invoice or a
 return that was wrong: see [Correcting mistakes](correcting-mistakes.md).
@@ -166,16 +166,16 @@ entered before stay stored and come back when the accounting is switched on. The
 | Term | Answers | Example |
 |---|---|---|
 | **Account** | *what* was booked | Food, Bank, Membership fees |
-| **Cost centre** | *what for* | Summer camp, Alumni weekend, General |
-| **Fund** | *whose money it is* over the years | Summer camp fund, General fund |
+| **Cost centre** | *what for* | Holiday camp, Alumni weekend, General |
+| **Fund** | *whose money it is* over the years | Holiday camp fund, General fund |
 
 Accounts of the type *assets* (bank, cash, receivables) say **where the money is**; funds are part of the **equity** and
-say **what it is for**. Both sides are equal, but independent of each other – the money of the summer camp fund can be
+say **what it is for**. Both sides are equal, but independent of each other – the money of the holiday camp fund can be
 partly in the bank and partly in the cash box:
 
 | Where is it? | | What is it for? | |
 |---|---|---|---|
-| Bank | 6,000 | Summer camp fund | 5,200 |
+| Bank | 6,000 | Holiday camp fund | 5,200 |
 | Cash | 200 | Weekend fund | 1,200 |
 | Open invoices | 300 | | |
 | Expenses to pay back | −100 | | |
@@ -328,7 +328,7 @@ new order –, `delete_account_group`), the account with `group` – see [API](a
 <a id="periods"></a>
 
 A period is a span of dates, e.g. 19 October to 18 October, so that a membership fee invoiced in autumn belongs to the
-year of the next summer camp. *Finance → Periods → New period*: the first period starts the accounting; every
+year of the next holiday camp. *Finance → Periods → New period*: the first period starts the accounting; every
 further one follows the one before without a gap and takes over its active cost centres and allocation keys – its budget only
 when *Take over the budgets of the previous period* is ticked ([Budget](#taking-over-the-budget-of-the-previous-period); the box is
 only there while [budgets are used](#use-budgets)).
@@ -731,7 +731,7 @@ refused, and so is an event on a line of money, receivables or another balance-s
 
 ```text
  Typed booking 12.03.2027 "Bread for the camp"
-   Food     15.00  cost centre: (empty)   event: Summer camp 2027 ──► cost centre Summer camp (of its series)
+   Food     15.00  cost centre: (empty)   event: Holiday camp 2027 ──► cost centre Holiday camp (of its series)
    Cash             15.00
 ```
 
@@ -786,10 +786,10 @@ creates it (it carries its result into the general fund and is active in every o
 already has this name. Choose an existing one instead when two series belong to the same project.
 
 ```text
- series "Summer camp" ───────────────► cost centre "Summer camp"
-   ├─ Summer camp 2027  ─┐               ▲
-   ├─ Summer camp 2028  ─┼── invoices, expense claims, flat rates and supplier invoices of the event
-   └─ Summer camp 2029  ─┘
+ series "Holiday camp" ───────────────► cost centre "Holiday camp"
+   ├─ Holiday camp 2027  ─┐               ▲
+   ├─ Holiday camp 2028  ─┼── invoices, expense claims, flat rates and supplier invoices of the event
+   └─ Holiday camp 2029  ─┘
  series "Alumni weekend" ────────────► cost centre "Alumni weekend"
  an event without a series ──────────► the standard cost centre of the account, else the standard cost centre
 ```
@@ -840,26 +840,26 @@ Switching on then
   unchanged: their result and the funds stay as they were closed;
 - writes the audit log (*cost centres switched on*, with the series, the bookings and the number of lines).
 
-Example – period 2026 closed, 2027 open, two series without a cost centre; *Summer camp* is ticked, *Alumni weekend* not:
+Example – period 2026 closed, 2027 open, two series without a cost centre; *Holiday camp* is ticked, *Alumni weekend* not:
 
 ```text
  2027, all on "General" before                      after switching on (04.03.2027)
-   Income from events  Summer camp 2027  −400.00      Income from events  Summer camp     −400.00
+   Income from events  Holiday camp 2027  −400.00      Income from events  Holiday camp     −400.00
    Income from events  Alumni weekend     −50.00      Income from events  General          −50.00   (no cost centre: stays)
-   Food                Summer camp 2027    100.00     Food                Summer camp       100.00
+   Food                Holiday camp 2027    100.00     Food                Holiday camp       100.00
    Insurance           (no event)           50.00     Insurance           General            50.00   (no event: stays)
-   Prepaid → Accommodation Summer camp 2028 200.00    Prepaid → Accommodation Summer camp 200.00   (deposit, moved later)
- 2026 (closed): Income from events Summer camp 2026 −300.00 stays on "General"
+   Prepaid → Accommodation Holiday camp 2028 200.00    Prepaid → Accommodation Holiday camp 200.00   (deposit, moved later)
+ 2026 (closed): Income from events Holiday camp 2026 −300.00 stays on "General"
 
- Preview: "Summer camp": 3 lines – income 400.00, expenses 100.00, deposits still deferred 200.00
+ Preview: "Holiday camp": 3 lines – income 400.00, expenses 100.00, deposits still deferred 200.00
  Booking 04.03.2027 "Moved to another cost centre":
-   Income from events (General) 400.00 to Income from events (Summer camp) 400.00
-   Food (Summer camp) 100.00 to Food (General) 100.00
-   Prepaid → Accommodation (Summer camp) 200.00 to Prepaid → Accommodation (General) 200.00
+   Income from events (General) 400.00 to Income from events (Holiday camp) 400.00
+   Food (Holiday camp) 100.00 to Food (General) 100.00
+   Prepaid → Accommodation (Holiday camp) 200.00 to Prepaid → Accommodation (General) 200.00
 ```
 
 Debit and credit stay equal on every account: the bank, the open items and the total result do not change, only the cost centre.
-When the period of the camp of 2028 begins, the deposit goes into the result on *Summer camp*.
+When the period of the camp of 2028 begins, the deposit goes into the result on *Holiday camp*.
 
 **Limits:** lines whose cost centre is not the standard one are left alone. A series not ticked keeps no cost centre: its events
 book on the standard cost centre until you choose one when editing it – then its lines in open periods move onto it after a preview
@@ -894,18 +894,18 @@ meanwhile), nothing is saved: the series keeps its old name and no new cost cent
 
 **From one cost centre to another** (package 12c, 73B): a series that **has** a cost centre and gets another one does the same – its
 lines with an event in open periods on the **old** cost centre move onto the new one, after the same preview and box (before 12c
-nothing moved). Lines without an event, closed periods and lines of its events on a third cost centre stay. Example: *Summer camp*
-books on *Summer camp* and moves to *Camps*; in the open 2027 it has income 400.00, food 100.00 and a deposit of 200.00 for 2028:
+nothing moved). Lines without an event, closed periods and lines of its events on a third cost centre stay. Example: *Holiday camp*
+books on *Holiday camp* and moves to *Camps*; in the open 2027 it has income 400.00, food 100.00 and a deposit of 200.00 for 2028:
 
 ```text
-Event series "Summer camp" → Edit → Cost centre: "Camps"
-  This series books on the cost centre "Summer camp" so far. With the cost centre "Camps", 3 booking lines of its 3 events in open
-  periods move from "Summer camp" onto it (income 400.00, expenses 100.00, deposits still deferred 200.00). Lines on other cost
+Event series "Holiday camp" → Edit → Cost centre: "Camps"
+  This series books on the cost centre "Holiday camp" so far. With the cost centre "Camps", 3 booking lines of its 3 events in open
+  periods move from "Holiday camp" onto it (income 400.00, expenses 100.00, deposits still deferred 200.00). Lines on other cost
   centres and closed periods stay as they are.
   [x] Yes, move 3 booking lines onto "Camps"   ── Save ──►  one booking "Moved to another cost centre" in 2027:
-        Income from events  Summer camp +400.00 / Camps −400.00
-        Food                Summer camp −100.00 / Camps +100.00
-        Prepaid expenses    Summer camp −200.00 / Camps +200.00   (the deposit goes into the result of 2028 on Camps)
+        Income from events  Holiday camp +400.00 / Camps −400.00
+        Food                Holiday camp −100.00 / Camps +100.00
+        Prepaid expenses    Holiday camp −200.00 / Camps +200.00   (the deposit goes into the result of 2028 on Camps)
 ```
 
 The same cost centre again moves nothing. *A new cost centre with the name of the series* takes the one of that name if it exists
@@ -924,7 +924,7 @@ with several at once. There is no cost centre per event, so the dialog asks **wh
 | another series, e.g. *Alumni weekend – cost centre "Alumni weekend"* | belong to that series | move to its cost centre |
 
 The dialog shows the number of events and the lines that move with their sums, e.g. *3 events. In open periods 3 booking lines move
-from "Summer camp" to "Alumni weekend" (income 400.00, expenses 100.00, deposits still deferred 200.00). Closed periods stay as they
+from "Holiday camp" to "Alumni weekend" (income 400.00, expenses 100.00, deposits still deferred 200.00). Closed periods stay as they
 are.* Deleting books one booking per open period (kind *Moved to another cost centre*), as switching on does, and writes the audit
 log. The cost centre of the series stays – with its bookings of closed years and its fund; delete or deactivate it on its own if it
 is no longer needed. The limits of switching on apply here too: without an open period nothing is moved; the income and expenditure account
@@ -932,10 +932,10 @@ per cost centre follows the moves (PR5). The cost centre of the series the event
 read when deleting (not when the dialog was opened); if that series was deleted meanwhile, nothing happens and Kasmin asks again.
 
 ```text
- series "Summer camp" ─── deleted, events into "Alumni weekend"
-   Summer camp 2026 (closed period) ── lines stay on "Summer camp"
-   Summer camp 2027 (open period) ──── Income, Food: "Summer camp" ──► "Alumni weekend"
-   Summer camp 2028 (deposit) ──────── Prepaid → Accommodation: "Summer camp" ──► "Alumni weekend"
+ series "Holiday camp" ─── deleted, events into "Alumni weekend"
+   Holiday camp 2026 (closed period) ── lines stay on "Holiday camp"
+   Holiday camp 2027 (open period) ──── Income, Food: "Holiday camp" ──► "Alumni weekend"
+   Holiday camp 2028 (deposit) ──────── Prepaid → Accommodation: "Holiday camp" ──► "Alumni weekend"
 ```
 
 REST: `GET /event-series/{id}/deletion` (preview) and `DELETE /event-series/{id}`, both with `into`; scope `events:write`; MCP
@@ -1063,7 +1063,7 @@ shows the difference. A fund can be deleted when it holds nothing and no cost ce
 2. **The administration has no fund**, so it is *allocated* and must be at 0 after the closing: its costs are spread over the
    projects by the **key** of the period (*Periods → Allocation keys*).
 3. **A key can hold fixed amounts.** For example: *the weekend pays a fixed 300.00, the youth group a fixed 100.00, the rest goes
-   to the summer camp.* In a normal year: weekend 300.00, youth group 100.00, summer camp 2,000.00 − 400.00 = 1,600.00.
+   to the holiday camp.* In a normal year: weekend 300.00, youth group 100.00, holiday camp 2,000.00 − 400.00 = 1,600.00.
 4. **Fixed amounts come first, then percentages of what is left; what is left then goes to the one "rest" cost centre or is
    shared in proportion to the income** of the cost centres marked so.
 5. **The costs are smaller than the fixed amounts.** If the administration cost only **200.00**, the fixed amounts (400.00) would
@@ -1074,7 +1074,7 @@ shows the difference. A fund can be deleted when it holds nothing and no cost ce
 6. **The administration is in the plus** (e.g. after a large donation of 500.00 more than its costs): the fixed amounts pay nothing
    and get nothing; the surplus goes to the percentages and the rest – here the camp gets +500.00.
 
-| Costs of the administration | Weekend (fixed 300) | Youth group (fixed 100) | Summer camp (rest) |
+| Costs of the administration | Weekend (fixed 300) | Youth group (fixed 100) | Holiday camp (rest) |
 |---|---|---|---|
 | 2,000.00 | 300.00 | 100.00 | 1,600.00 |
 | 400.00 | 300.00 | 100.00 | 0.00 |
@@ -1098,13 +1098,13 @@ while the period is open. Budgets are optional: they are only there while *Use b
    then **their sum: planned income minus planned costs**. The dialog shows it below the accounts; it cannot be typed in as well.
 
 ```text
-Summer camp 2027, budget per account
+Holiday camp 2027, budget per account
   Income from events   9,000.00  (income)   ┐
   Food                 2,000.00  (costs)    ├──► planned result = 9,000.00 − 2,000.00 − 1,800.00 = 5,200.00
   Travel               1,800.00  (costs)    ┘
 ```
 
-**Why two ways:** a small cost centre needs one number; a project like the summer camp is better planned per account – the board sees
+**Why two ways:** a small cost centre needs one number; a project like the holiday camp is better planned per account – the board sees
 early where it goes off plan (food more expensive than planned), and the plan of the next year can start from real figures.
 
 Rules:
@@ -1116,7 +1116,7 @@ Rules:
   planned with 0: everything booked on it is a difference.
 - *Discounts given* is an income account that lowers the income: plan it negative (e.g. −150.00), as the income statement shows it.
 - **Allocations** are booked at the closing on the expense account *Internal allocations*. To compare them, plan them there: the
-  summer camp that bears the costs of the administration plans *Internal allocations* 300.00; the administration plans its costs
+  holiday camp that bears the costs of the administration plans *Internal allocations* 300.00; the administration plans its costs
   (e.g. postage 300.00) and *Internal allocations* −300.00 – its planned result is 0.00, as its result is after every closing.
 - A budget belongs to one period. A new period starts without one; the one of the previous period can be taken over (below).
 - **Deleting a cost centre** moves its budget with its bookings to the cost centre you choose: account by account where both
@@ -1130,7 +1130,7 @@ Rules:
   reopening is in the audit log with its reason.
 
 ```text
-2027 closed with "Summer camp: planned result 1,500.00"
+2027 closed with "Holiday camp: planned result 1,500.00"
    │
    ├── Budget → change to 1,200.00 ──────────────────► read only, nothing saved (REST/MCP 422)
    │
@@ -1160,7 +1160,7 @@ Example (the budget of 2027 above, invented numbers):
 
 ```text
 2027 (closed or open)                      2028 before            2028 after "Budget from previous period"
-  Summer camp  Income from events 9,000.00   Administration −400.00   Summer camp  Income from events 9,000.00
+  Holiday camp  Income from events 9,000.00   Administration −400.00   Holiday camp  Income from events 9,000.00
                Food               2,000.00   Youth group     100.00                Food               2,000.00
                Travel             1,800.00                                         Travel             1,800.00
   Administration  planned result   −300.00                            Administration  planned result   −300.00
@@ -1172,7 +1172,7 @@ Example (the budget of 2027 above, invented numbers):
 
 The youth group had 100.00 in 2028 and nothing in 2027: after taking over it has no budget. Had 2028 been empty – or had it held only
 *Administration −300.00*, the same value as 2027 –, the four values would have been taken over without a dialog: nothing is
-overwritten. Had 2028 planned eight accounts of the summer camp differently, the dialog would list five of them and *… and 3 more*;
+overwritten. Had 2028 planned eight accounts of the holiday camp differently, the dialog would list five of them and *… and 3 more*;
 the box then says *Yes, I want to overwrite 8 values*.
 
 Through REST and MCP the same rule applies: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`) answers **422 with the
@@ -1190,12 +1190,12 @@ shown as in the income statement (income and costs positive); the **difference i
 income, fewer costs. Allocations count once they are booked (at the closing), the closing bookings do not. A cost centre with only a
 planned result shows its accounts without a plan and compares the result.
 
-Example (invented numbers): the summer camp is planned as above. Booked in 2027: participation fees 9,350.00 with 150.00 discounts,
+Example (invented numbers): the holiday camp is planned as above. Booked in 2027: participation fees 9,350.00 with 150.00 discounts,
 food 2,140.00 and travel 1,800.00.
 
 | Account | Plan | Actual | Difference |
 |---|---|---|---|
-| **Summer camp** | | | |
+| **Holiday camp** | | | |
 | *Income* | | | |
 | Income from events | 9,000.00 | 9,350.00 | 350.00 |
 | Discounts given | 0.00 | −150.00 | −150.00 |
@@ -1210,14 +1210,14 @@ Read: the camp took in 200.00 more than planned (more participants, minus discou
 all in all 60.00 better than planned. The report *Cost centres* says the same in one line: result 5,260.00, budget 5,200.00,
 difference 60.00.
 
-The same with the allocation: the summer camp also plans *Internal allocations* 300.00 (planned result 4,900.00), the administration
+The same with the allocation: the holiday camp also plans *Internal allocations* 300.00 (planned result 4,900.00), the administration
 plans postage 300.00 and *Internal allocations* −300.00 (planned result 0.00). The administration spends 280.00 on postage; the
-closing allocates them to the camp (key: the rest to the summer camp):
+closing allocates them to the camp (key: the rest to the holiday camp):
 
 | Cost centre | Account | Plan | Actual | Difference |
 |---|---|---|---|---|
-| Summer camp | Internal allocations | 300.00 | 280.00 | 20.00 |
-| Summer camp | Result | 4,900.00 | 4,980.00 | 80.00 |
+| Holiday camp | Internal allocations | 300.00 | 280.00 | 20.00 |
+| Holiday camp | Result | 4,900.00 | 4,980.00 | 80.00 |
 | Administration | Postage | 300.00 | 280.00 | 20.00 |
 | Administration | Internal allocations | −300.00 | −280.00 | −20.00 |
 | Administration | Result | 0.00 | 0.00 | 0.00 |
@@ -1254,7 +1254,7 @@ switched on, everything is there again.
 | Budgets entered before | used | **kept**, only not shown |
 
 ```text
- 2027: Use budgets on ──► summer camp planned 5,200.00, administration −300.00 (3 + 1 values stored)
+ 2027: Use budgets on ──► holiday camp planned 5,200.00, administration −300.00 (3 + 1 values stored)
           │ switch off
           ▼
  2028: no dialog, no report, no columns ──► the 4 values of 2027 stay in the database
@@ -1277,7 +1277,7 @@ Good to know:
 
 <a id="deferrals"></a>
 
-A camp house is often booked one to three years ahead, with a deposit. Booked as an expense in the year it is paid, it would make
+Accommodation is often booked one to three years ahead, with a deposit. Booked as an expense in the year it is paid, it would make
 that year look worse and the year of the camp better than they are – and the fund of the camp would carry costs of the wrong year.
 The same happens the other way round when families pay for an event of a later year. Kasmin therefore **defers** such amounts by
 itself:
@@ -1295,13 +1295,13 @@ on an expense line, an invoice for the event. Without an event nothing is deferr
 
 ### The example: a deposit of 1,000.00 two years ahead (a test of Kasmin)
 
-Periods are calendar years. *Summer camp 2029* starts on 22 July 2029, its series books on the cost centre *Summer camp*.
+Periods are calendar years. *Holiday camp 2029* starts on 22 July 2029, its series books on the cost centre *Holiday camp*.
 
 ```text
  2027                              2028                       2029
  ──┬───────────────────────────────┬──────────────────────────┬──────────────────────────────────────
    │10.03. supplier invoice 1,000   │ nothing moves: the       │01.01. Kasmin moves the deposits
-   │       Prepaid expenses 1,000   │ period 2029 does not     │       Accommodation 1,000 (Summer camp)
+   │       Prepaid expenses 1,000   │ period 2029 does not     │       Accommodation 1,000 (Holiday camp)
    │         → Accommodation        │ exist yet                │         to Prepaid expenses 1,000
    │       to Payables 1,000        │                          │       Deferred income 400 to
    │15.03. paid from the bank       │ closing 2028:            │         Income from events 400
@@ -1315,14 +1315,14 @@ Periods are calendar years. *Summer camp 2029* starts on 22 July 2029, its serie
 
 | Day | Booking | Debit | Credit |
 |---|---|---|---|
-| 10.03.2027 | supplier invoice *Hillside Lodge* with the event | *Prepaid expenses* (→ Accommodation, Summer camp) 1,000.00 | *Payables to suppliers* 1,000.00 |
+| 10.03.2027 | supplier invoice *Hillside Lodge* with the event | *Prepaid expenses* (→ Accommodation, Holiday camp) 1,000.00 | *Payables to suppliers* 1,000.00 |
 | 15.03.2027 | payment | *Payables to suppliers* 1,000.00 | *Bank* 1,000.00 |
 | 15.11.2027 | invoice to a payer for the camp 2029 | *Receivables* 400.00 | *Deferred income* (→ Income from events) 400.00 |
-| 01.01.2029 | deposit moved (Kasmin) | *Accommodation* (Summer camp) 1,000.00 | *Prepaid expenses* 1,000.00 |
-| 01.01.2029 | deposit moved (Kasmin, same booking) | *Deferred income* 400.00 | *Income from events* (Summer camp) 400.00 |
+| 01.01.2029 | deposit moved (Kasmin) | *Accommodation* (Holiday camp) 1,000.00 | *Prepaid expenses* 1,000.00 |
+| 01.01.2029 | deposit moved (Kasmin, same booking) | *Deferred income* 400.00 | *Income from events* (Holiday camp) 400.00 |
 
 Result: the income statements of 2027 and 2028 have neither the 1,000.00 nor the 400.00; their balance sheets show *Prepaid
-expenses* 1,000.00 and *Deferred income* 400.00. 2029 has the expense and the income, and the statistics of *Summer camp 2029* count
+expenses* 1,000.00 and *Deferred income* 400.00. 2029 has the expense and the income, and the statistics of *Holiday camp 2029* count
 the 1,000.00 as accommodation. In this example the period 2029 was created on 5 January 2029: creating it moved the deposits at once,
 dated 1 January. Created in advance (e.g. in November 2028), the nightly run moves them on 1 January.
 
@@ -1354,7 +1354,7 @@ account. Nothing is typed in on the two system accounts – Kasmin keeps them.
 - **Only with an event:** the event must exist when the deposit is booked – create the event of the year after next early, as a
   draft. A deposit booked without the event is an expense of its year.
 - **Cash basis (since 0.42):** the income and expenditure account counts money when it moves: the deposit is money that left in 2027,
-  so it is **expenditure of 2027** on the account it goes into the result on (*Accommodation*, cost centre *Summer camp*) – a deposit
+  so it is **expenditure of 2027** on the account it goes into the result on (*Accommodation*, cost centre *Holiday camp*) – a deposit
   received is income of the year it comes in. The deferral stays in the balance sheet, the statement of assets, the journal and the
   statistics of the event; see [Deposits on a cash basis](#deposits-on-a-cash-basis).
 - **Dates of periods:** if the dates of a period are changed after Kasmin moved deposits into it, the move keeps its day.
@@ -1596,9 +1596,9 @@ The total of all cost centres does not change; closed periods stay as they were 
 ```text
  1 Mar 2027  invoice camp 2027: 400.00 (cost centres off: "General")
  4 Mar       paid 300.00; food 100.00 paid in cash
- 4 Mar       cost centres switched on, "Summer camp" for the series ── the lines move: Income 400.00, Food 100.00
+ 4 Mar       cost centres switched on, "Holiday camp" for the series ── the lines move: Income 400.00, Food 100.00
  1 Apr       paid 100.00
- Income and expenditure 2027, cost centre "Summer camp":  Income from events 400.00 (300.00 + 100.00), Food 100.00
+ Income and expenditure 2027, cost centre "Holiday camp":  Income from events 400.00 (300.00 + 100.00), Food 100.00
  Income and expenditure 2027, cost centre "General":      only what has no event (e.g. insurance 50.00)
 ```
 
@@ -1609,7 +1609,7 @@ A small association, period 1 January – 31 December 2027:
 1. 1 January: 1,000.00 on the bank from before the start (opening booking).
 2. 1 February: insurance of 120.00 paid from the bank.
 3. 10 March: three membership fees of 50.00 invoiced; two are paid on 20 March, one is still open at the end of the year.
-4. 1 April: the summer camp, 450.00 with a sibling discount of 50.00 – invoice of 400.00, paid on 15 April.
+4. 1 April: the holiday camp, 450.00 with a sibling discount of 50.00 – invoice of 400.00, paid on 15 April.
 5. 1 June: an advance of 300.00 by transfer for the food of the camp; 20 August: receipts for 250.00, 50.00 come back in cash.
 6. 10 July: a donation of 200.00.
 7. 1 December: an expense claim for material of 80.00 is approved; it is paid back on 15 January 2028.
@@ -1650,21 +1650,21 @@ both views are always there:
 
 | View | Deposit of 1,000.00 paid in 2027 for the camp of 2029 |
 |---|---|
-| Income and expenditure account 2027 | *Accommodation* (Summer camp) 1,000.00 expenditure |
+| Income and expenditure account 2027 | *Accommodation* (Holiday camp) 1,000.00 expenditure |
 | Income and expenditure account 2029 | nothing – no money moves when Kasmin moves the deposit into its period |
 | Balance sheet / statement of assets 31.12.2027 and 2028 | *Prepaid expenses* 1,000.00 |
 | Income statement 2027 / 2029 | – / *Accommodation* 1,000.00 |
 | Journal | the deposit on *Prepaid expenses → Accommodation*, the move on 1 January 2029 |
-| Statistics of *Summer camp 2029* | *Accommodation* 1,000.00 |
+| Statistics of *Holiday camp 2029* | *Accommodation* 1,000.00 |
 
 The example of [Deposits for later events](#the-example-a-deposit-of-100000-two-years-ahead-a-test-of-kasmin), with 200.00 of food
 for 2029 paid in cash on 1 April 2027 and the invoice of 400.00 paid on 20 November 2027:
 
 ```text
  Income and expenditure account 2027                     Income statement 2027
-   Income from events (Summer camp)      400.00            Income from events          –
-   Accommodation (Summer camp)        −1,000.00            Accommodation               –
-   Food (Summer camp)                   −200.00            Food                        –
+   Income from events (Holiday camp)      400.00            Income from events          –
+   Accommodation (Holiday camp)        −1,000.00            Accommodation               –
+   Food (Holiday camp)                   −200.00            Food                        –
    surplus or deficit                   −800.00            result                    0.00
                                                          Statement of assets 31.12.2027
                                                            Prepaid expenses       1,200.00
@@ -1677,7 +1677,7 @@ for 2029 paid in cash on 1 April 2027 and the invoice of 400.00 paid on 20 Novem
 
 Over the years both views come to the same sum (−800.00); they only put it into different years. Chosen with a cost centre, the
 income and expenditure account shows the deposits on the cost centre of their series: a move in the period they were paid in takes
-them along (PR5, [above](#income-and-expenditure-per-cost-centre-follows-the-moves)); paid in an earlier period, they stay there. A refund of a deposit (e.g. the camp house
+them along (PR5, [above](#income-and-expenditure-per-cost-centre-follows-the-moves)); paid in an earlier period, they stay there. A refund of a deposit (e.g. the accommodation
 pays it back after a cancellation) is money that comes back: it reduces the expenditure of the year it comes in.
 
 **Have your tax adviser confirm this treatment** when checking the export (see [Export for the tax adviser](#export-for-the-tax-adviser)):
@@ -1741,9 +1741,9 @@ your organisation needs (see the table above).
   Income and expenditure account 2026/27:  Income from events 200.00, Membership fees 50.00   (income, not "other receipts")
   ```
 
-  With 100.00 of a camp invoice of 300.00 paid in September, the payment of the remaining 200.00 in November is income of 200.00 –
+  With 100.00 of an event invoice of 300.00 paid in September, the payment of the remaining 200.00 in November is income of 200.00 –
   the 100.00 belong to the time before. The same when the 100.00 of September are only recorded later (e.g. an old bank statement
-  imported after the start): they are added to the opening and settle the camp invoice, not the other open items of the person.
+  imported after the start): they are added to the opening and settle the event invoice, not the other open items of the person.
   **Have your tax adviser confirm this treatment** when checking the export (it follows the
   cash principle: income in the year it is received).
 - **Expense claims from before the start (cash basis, package 08, BH3):** a claim with a receipt from before the start that is still
@@ -1822,8 +1822,8 @@ camp*, with the account numbers 5000 for food and 2700 for cash, material withou
 
 ```text
 Date;Booking number;Receipt;Account number;Account;Counter account number;Counter account;Debit;Credit;Cost centre;Fund;Person;Text;Note of the line;Kind;Reverses booking;Event
-2027-03-01;1;S-17;5000;Food;2700;Cash;30.00;;Summer camp;;;Shop;;Typed in;;
-2027-03-01;1;S-17;;Material;2700;Cash;12.50;;Summer camp;;;Shop;;Typed in;;
+2027-03-01;1;S-17;5000;Food;2700;Cash;30.00;;Holiday camp;;;Shop;;Typed in;;
+2027-03-01;1;S-17;;Material;2700;Cash;12.50;;Holiday camp;;;Shop;;Typed in;;
 2027-03-01;1;S-17;2700;Cash;;;;42.50;;;;Shop;;Typed in;;
 ```
 
@@ -1857,8 +1857,8 @@ The file is in **Windows-1252 (ANSI)** with Windows line ends, as these programs
 
 ```text
 Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);BU-Schlüssel;Belegdatum;Belegfeld 1;Buchungstext;KOST1 - Kostenstelle;…
-30,00;S;EUR;5000;2700;;01.03.2027;S-17;Shop;Summer camp;…
-12,50;S;EUR;Material;2700;;01.03.2027;S-17;Shop;Summer camp;…
+30,00;S;EUR;5000;2700;;01.03.2027;S-17;Shop;Holiday camp;…
+12,50;S;EUR;Material;2700;;01.03.2027;S-17;Shop;Holiday camp;…
 ```
 
 **Limits – please agree on the import with your tax adviser; we could not test it against these programs:**

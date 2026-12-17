@@ -198,7 +198,7 @@ the button):
    text holds data of one child).
 6. **By e-mail** and **By post** – both on (default): a mail, else a letter; only e-mail: who has no address or is by
    post is left out; only post: everybody with a complete postal address gets a letter. A newsletter goes only by e-mail.
-7. The **preview** says in words who gets the mailing (*Goes to: members of "Choir" and people registered for "Summer camp"
+7. The **preview** says in words who gets the mailing (*Goes to: members of "Choir" and people registered for "Holiday camp"
    (Confirmed); for children to their legal guardians.*) and counts mails, letters and people left out while you change the
    form.
 

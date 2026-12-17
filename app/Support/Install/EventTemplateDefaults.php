@@ -31,7 +31,7 @@ class EventTemplateDefaults
     /** The camp: children, junior counsellors and staff by age, a deposit and the balance, the sibling discount. */
     public function installCamp(bool $de): EventTemplate
     {
-        $camp = self::maker()($de ? 'Lager (Kinder, mit Übernachtung)' : 'Camp (children, overnight)', ['sibling_mode' => 'staggered', 'sibling_amount_cents' => 0, 'sibling_cap_position' => 3]);
+        $camp = self::maker()($de ? 'Ferienlager (Kinder, mit Übernachtung)' : 'Camp (children, overnight)', ['sibling_mode' => 'staggered', 'sibling_amount_cents' => 0, 'sibling_cap_position' => 3]);
         $camp->roles()->createMany([
             ['role_key' => 'child', 'capacity' => 30, 'min_age' => 8, 'max_age' => 13],
             ['role_key' => 'junior_counsellor', 'capacity' => 5, 'min_age' => 14, 'max_age' => 15],

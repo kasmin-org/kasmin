@@ -244,9 +244,9 @@ return [
         'body' => 'we cordially invite you to our general meeting. You will find the agenda enclosed. Please let us know by the end of the month whether you can come.',
         'closing' => 'Kind regards',
         'enclosure' => 'Agenda.pdf',
-        'line_1' => 'Summer camp – Robin Example',
+        'line_1' => 'Holiday camp – Robin Example',
         'line_2' => 'Bus trip – Robin Example',
         'discount' => 'Sibling discount',
-        'event' => 'Summer camp',
+        'event' => 'Holiday camp',
     ],
 ];

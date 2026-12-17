@@ -27,7 +27,7 @@ Package N10: feedback on the installer (set-up script and `/install`).
   number, membership types, event types and automations of a club); the box *With children* adds the safety sheet with its
   mail templates, *General information*, the children's membership types and automations and the camp with sibling discount.
   New installations no longer get the form *Emergency contact and health*; the role `camp_leader` is named *Leader* there
-  (existing installations keep their names). The roles are always created, also without standard content; the hints say so
+  (the update renames it where it is still *Lagerleitung*/*Camp leader*, see below). The roles are always created, also without standard content; the hints say so
   ([Templates](docs/operations/installation.md#templates)).
 - **Create children content later:** *Global settings* has the action *Create children content* below the switch for children;
   it creates only what is missing ([Families](docs/admin/families.md#switch-use-children-and-legal-guardians)).
@@ -37,6 +37,16 @@ Package N10: feedback on the installer (set-up script and `/install`).
   `/install` no longer asks again for the table prefix it set.
 - **Step 7:** the disclaimer confirmed in the set-up script is only shown small with its date; the hint on the accounting is
   shorter.
+
+- **"Ferienlager" instead of "Lager" (glossary B9).** The German texts, standard content and documentation say *Ferienlager*;
+  compounds in general terms: *Mappe der Veranstaltung* (before *Lagermappe*), *Leitung* (*Lagerleitung*), *Unterkunft*
+  (*Lagerhaus*), *Teilnahmebeitrag* (*Lagerbeitrag*), *Rechnung der Veranstaltung* (*Lagerrechnung*); the example *Sommerlager
+  2027* is *Ferienlager 2027*. In English: *event folder* (before *camp folder*), *leader* (*camp leader*), *accommodation*
+  (*camp house*), *participation fee* (*camp fee*), *Holiday camp 2027* (*Summer camp 2027*). The update renames the standard
+  names of existing installations only where they are unchanged: the role `camp_leader` *Lagerleitung* → *Leitung* (*Camp
+  leader* → *Leader*) and the event type *Lager (Kinder, mit Übernachtung)* → *Ferienlager (Kinder, mit Übernachtung)*. Keys,
+  addresses and the API (`camp_leader`, `camp-folder`, `start_camp_folder`) stay
+  ([glossary](docs/development/guidelines.md#terms-glossary)).
 
 ### Fixed (N10)
 
@@ -2104,7 +2114,7 @@ zone of the settings, which can now be changed at any time.
 - **Camp folders in the background** (item 8, review 0.49 / 7B, 8B, 9B): a job keeps the ids of its people only while it is
   made, then only their number (a migration clears jobs that ended before); *Make it again* deletes the file of the folder
   before as soon as the new one is ready; deleting an event deletes the files of its camp folders at once
-  ([lists.md](docs/admin/lists.md#camp-folder)).
+  ([lists.md](docs/admin/lists.md#event-folder)).
 - **Saving the key of the installation is on the page *Backups*** (item 9), next to what it is needed for: a backup opens
   safety sheets, IBANs and the passwords of the settings only together with the key. Permissions, the confirmation (second
   factor or code by mail) and the audit log are unchanged; its form posts to `/admin/system/backups/key` (before

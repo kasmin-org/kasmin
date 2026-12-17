@@ -131,7 +131,7 @@ Passwörtern. Eine Sicherung beginnt jetzt mit der Zeile `-- Table prefix: kasmi
 wieder packen (`gzip sicherung.sql`) und unter *Sicherungen → Wiederherstellen* hochladen. Oder die ganze Datei beim Hoster
 in eine neue, leere Datenbank einspielen (phpMyAdmin → *Importieren*) und dort entnehmen, was gebraucht wird.
 
-**Beispiel.** Ein Lagerverein nutzt die einzige Datenbank seines Webhosting-Pakets `web123_db1` für seine Website
+**Beispiel.** Ein Verein nutzt die einzige Datenbank seines Webhosting-Pakets `web123_db1` für seine Website
 (WordPress, Präfix `wp_`) und für Kasmin (Präfix `kasmin_`). In der Nacht auf Dienstag schreibt Kasmin seine tägliche
 Sicherung: 105 Tabellen `kasmin_…`, keine Tabelle `wp_…`. Am Dienstag löscht eine Helferin versehentlich eine
 Veranstaltung; eine Person mit Administrationsrechten stellt die Sicherung im Browser wieder her. Die 105 Tabellen von

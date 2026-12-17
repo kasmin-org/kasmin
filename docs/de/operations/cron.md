@@ -31,7 +31,7 @@ der Cronjob. Ohne ihn:
   anmelden), nicht die Bestätigungen von Anmeldungen, Rechnungen, Mahnungen, Newsletter oder die Mails von
   Automatisierungen; sie warten alle in der Warteschlange;
 - **bleibt lange Arbeit auf halbem Weg stehen:** ein Import von Personen, dessen Seite geschlossen wurde, Briefe-PDFs mit mehr
-  als 40 Briefen, Lagermappen mit mehr als 30 Kindern, Nummern eines automatischen Feldes für viele Personen;
+  als 40 Briefen, Mappen der Veranstaltung mit mehr als 30 Kindern, Nummern eines automatischen Feldes für viele Personen;
 - **geschieht nichts rechtzeitig:** Anmeldungen öffnen und schließen nicht von selbst (Status der Veranstaltungen), Gruppen mit
   Regeln bleiben, wie sie sind, Automatisierungen und Erinnerungen laufen nicht, Antworten und Rückläufer werden nicht abgeholt,
   Webhooks nicht zugestellt;
@@ -59,7 +59,7 @@ Jeder Aufruf führt Kasmins eigene Ablaufsteuerung einmal aus. Sie sieht auf die
 | `kasmin:book-documents` | bucht fällige Belege (Buchhaltung) | täglich ab 3:15 |
 | `kasmin:automations:run` | Automatisierungen, deren Zeit gekommen ist (Erinnerungen vor einer Veranstaltung …) | stündlich |
 | `kasmin:webhooks:deliver` | stellt wartende Webhooks zu | bei jedem Aufruf |
-| `kasmin:continue` | lange Arbeit in Blöcken: Importe von Personen, Nummern automatischer Felder, Briefe-PDFs und Lagermappen (0.49); löscht ihre Dateien nach 24 Stunden | bei jedem Aufruf, im Budget (mindestens ein Block) |
+| `kasmin:continue` | lange Arbeit in Blöcken: Importe von Personen, Nummern automatischer Felder, Briefe-PDFs und Mappen der Veranstaltung (0.49); löscht ihre Dateien nach 24 Stunden | bei jedem Aufruf, im Budget (mindestens ein Block) |
 | `kasmin:privacy:retention` | löscht oder anonymisiert Daten, deren Aufbewahrungsfrist um ist | täglich ab 3:30 |
 | `kasmin:accounting:retention` | Aufbewahrung der Buchhaltungsdaten und Belege | täglich ab 3:40 |
 | `kasmin:person-fields:remind` | Erinnerungen an Daten von Stammdatenfeldern (z. B. ein Nachweis, der abläuft) | täglich ab 6:45 |
@@ -104,7 +104,7 @@ Aufruf des Cronjobs (alle 5 Minuten)
   Dateien ersetzt, laufen die anderen Aufgaben im nächsten Aufruf, mit dem neuen Code. Solange ein Upgrade der Datenbank wartet
   (Dateien einer neuen Version hochgeladen, Upgrade noch nicht ausgeführt), laufen nur diese beiden; die anderen warten, bis das
   Upgrade fertig ist ([system.md](../admin/system.md#die-umstellung-auf-utc-update-auf-paket-11)).
-- **Im Budget:** Die Mail-Warteschlange, die Importe, die Nummern und die PDFs im Hintergrund (Briefe, Lagermappen) arbeiten, solange das Budget reicht, und
+- **Im Budget:** Die Mail-Warteschlange, die Importe, die Nummern und die PDFs im Hintergrund (Briefe, Mappen der Veranstaltung) arbeiten, solange das Budget reicht, und
   hören nach der Mail bzw. dem Block auf, in dem es aufgebraucht wurde; ein begonnener Block wird fertig (ein Importblock dauert
   1–2 s, ein Block von 40 Briefen etwa 8 s). Dafür sind die 10 % der Messung da.
 
@@ -277,7 +277,7 @@ wartet.
 
 Alle 5 Minuten reichen für alles, was Kasmin von selbst tut. Jede Minute ist schneller, wo Sie auf etwas warten: Mails (ein
 Anmeldecode kommt innerhalb einer Minute statt bis zu fünf), lange Importe bei geschlossener Seite (ein Block je Minute statt
-je fünf Minuten) und Briefe-PDFs mit mehr als 40 Briefen oder Lagermappen mit mehr als 30 Kindern bei geschlossener Seite. Wenn Ihr Paket es erlaubt, wählen Sie jede Minute; nichts
+je fünf Minuten) und Briefe-PDFs mit mehr als 40 Briefen oder Mappen der Veranstaltung mit mehr als 30 Kindern bei geschlossener Seite. Wenn Ihr Paket es erlaubt, wählen Sie jede Minute; nichts
 läuft doppelt.
 
 ## Typische Fehler

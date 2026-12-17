@@ -31,7 +31,7 @@ class Defaults
         'treasurer' => ['de' => 'Finanzen', 'en' => 'Treasurer', 'admin' => true],
         'safety_officer' => ['de' => 'Sicherheitsdaten', 'en' => 'Safety officer', 'admin' => true],
         // Sees the changes of the registrations of its events in the timeline of a person (P40); never the audit log page.
-        // N10 (17): generic names for new installations ("Leitung", before "Lagerleitung"); the key stays, existing names are kept.
+        // N10 (17, 19): generic names ("Leitung", before "Lagerleitung"); the key stays. The update renames unchanged old names.
         'camp_leader' => ['de' => 'Leitung', 'en' => 'Leader', 'admin' => true, 'own' => true, 'audit' => ['events']],
         'counsellor' => ['de' => 'Betreuung', 'en' => 'Counsellor', 'admin' => false, 'own' => true],
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],

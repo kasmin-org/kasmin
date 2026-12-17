@@ -102,14 +102,14 @@ description and amount. Like every line of a single invoice ([Invoices](invoices
 
 Only active income accounts can be chosen, not *Discounts given*. What the form does not show is not in effect: without the accounting
 the draft is booked on *Other income*, without cost centres on the standard cost centre of the account. The dry run names both, e.g.
-`Create invoice draft: T-shirt 15 € (T-shirts · Summer camp)`.
+`Create invoice draft: T-shirt 15 € (T-shirts · Holiday camp)`.
 
 Example: the automation *T-shirts* (participants of an event, by button) creates for 12 participants a draft of 15.00 each on the own
-income account *T-shirts* and the cost centre *Summer camp*. After the approval there are 12 drafts of 180.00 in all; each is checked and
+income account *T-shirts* and the cost centre *Holiday camp*. After the approval there are 12 drafts of 180.00 in all; each is checked and
 issued as usual, and once issued the camp shows 180.00 income on *T-shirts*:
 
 ```text
-automation "T-shirts" ──► 12 × draft "T-shirt 15.00" ──► check, issue ──► booking: Receivables 15.00 / T-shirts 15.00 [Summer camp]
+automation "T-shirts" ──► 12 × draft "T-shirt 15.00" ──► check, issue ──► booking: Receivables 15.00 / T-shirts 15.00 [Holiday camp]
 ```
 
 The draft is made when the step runs: an account switched off or a cost centre deleted since then **stops the step with an error** (the
@@ -198,7 +198,7 @@ Standard automation "Deposit invoices", setting Instalment
 Own automations with an invoice run always stay as they are.
 ```
 
-Example: the summer camp has the payment plan *First payment* 100.00, *Second payment* 100.00 and *Rest*. Before the
+Example: the holiday camp has the payment plan *First payment* 100.00, *Second payment* 100.00 and *Rest*. Before the
 update *Deposit invoices* (`deposit`) and *Balance invoices* (`balance`) found no instalment of this plan. After the update
 they invoice *First payment* and *Rest*.
 

@@ -9,8 +9,8 @@ Anmeldeformular – in drei Schritten. Jeder Schritt verweist auf die ausführli
 
 ## Was Kasmin ist
 
-Kasmin ist eine Open-Source-**Vereinsverwaltung für Organisationen mit Veranstaltungen**, besonders Kinder- und
-Jugendlager:
+Kasmin ist eine Open-Source-**Vereinsverwaltung für Organisationen mit Veranstaltungen**, besonders Ferienlager für Kinder
+und Jugendliche:
 
 - **Personen**: Mitglieder, Erziehungsberechtigte und ihre Kinder, Team, mit eigenen Feldern und Gruppen;
 - **Mitgliedschaften** mit Jahresbeiträgen;

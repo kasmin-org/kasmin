@@ -15,8 +15,8 @@ recipients of a mailing. Only the last one chooses several people; there the fie
 ```text
  field opened, nothing typed                       typing "ma"
  ┌─────────────────────────────────────┐           ┌──────────────────────────────────────────┐
- │ EVENTS (choosing several only)      │           │ Event: Summer camp 2027 · 48 participants│
- │  Summer camp 2027 · 48 participants ▸│           │ Ben _Ma_ier · Board, Counsellors         │
+ │ EVENTS (choosing several only)      │           │ Event: Holiday camp 2027 · 48 participants│
+ │  Holiday camp 2027 · 48 participants ▸│           │ Ben _Ma_ier · Board, Counsellors         │
  │ Board                 choose all 7  │           │ _Ma_ra Ash                               │
  │  ✓ Ben Maier                        │           └──────────────────────────────────────────┘
  │    Ann Zed                          │             every person once, groups in grey,

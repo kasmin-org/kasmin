@@ -6,6 +6,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security
+
+- Security updates: Symfony components 7.4.27 (http-foundation, http-kernel, mime, mailer, routing, validator,
+  html-sanitizer, error-handler and others), Guzzle 8.8.1 and nette/php-generator 4.2.5 (published advisories).
+  `composer audit` reports no advisories again.
+
 ## [0.65.3] - 2026-12-12
 
 ### Security

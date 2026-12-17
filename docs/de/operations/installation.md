@@ -148,20 +148,34 @@ bekommt sie mit dem nächsten Update. Um den Ordner ganz von vorn einzurichten, 
 - **4 Organisation:** Name und öffentliche Adresse (mit der Adresse der Seite vorausgefüllt, zum Bestätigen) und die Sprache.
   Eine kompakte Zeile zeigt die Prüfung des Servers noch einmal (PHP, Erweiterungen, Ordner, Datenbank mit Version und InnoDB;
   die Einzelheiten klappen per Klick auf).
-- **5 Mailserver:** siehe [Mailserver](#mailserver) – Port neben dem Server (anfangs 25), Vorschläge zum Anklicken, eine gelbe
-  Warnung ohne Verschlüsselung, der Absender vorgeschlagen. *Prüfen und weiter* meldet sich am Server an; mit einer Adresse in
-  *Testmail senden an* schickt es auch eine Testmail. Einen Mailserver, den das Setup-Skript oder ein Container schon
-  mitgebracht hat, zeigt der Schritt nur (*So übernehmen* / *Ändern*) – er wird nie ein zweites Mal gefragt.
+- **5 Mailserver:** siehe [Mailserver](#mailserver) – Port neben dem Server (anfangs 587), Vorschläge mit Herkunft, ein
+  Hinweis ohne Verschlüsselung, Absender zum Anklicken. *Prüfen* meldet sich am Server an (mit einer Adresse in *Testmail
+  senden an* auch mit einer Testmail) und zeigt das Ergebnis im Schritt; *Weiter* übernimmt geprüfte Daten, ungeprüfte erst
+  nach einer Rückfrage (*Ohne Prüfung weiter*). Einen Mailserver, den das Setup-Skript oder ein Container schon mitgebracht
+  hat, zeigt der Schritt nur (*So übernehmen* / *Ändern*) – er wird nie ein zweites Mal gefragt.
 - **6 Administrator:in:** Name und E-Mail-Adresse der ersten Person mit Administrationsrechten – einmal gefragt.
-- **7 Standardinhalte und Buchhaltung:** *mit Kindern* (Kinder- und Jugendlager) oder *ohne Kinder* (Verein; **kein
-  Sicherheitsblatt** in den Standardinhalten), Standardinhalte ja/nein und die Buchhaltung: **„Nein, nur Rechnungen“ ist
-  vorausgewählt**; Budgets, Kostenstellen und Fonds klappen erst bei *Ja* auf. Dann *Installieren*.
+- **7 Standardinhalte und Buchhaltung:** Standardinhalte ja/nein, das Häkchen **Mit Kindern** (siehe [Vorlagen](#vorlagen))
+  und die Buchhaltung: **„Nein, nur Rechnungen“ ist vorausgewählt**; Budgets, Kostenstellen und Fonds klappen erst bei *Ja*
+  auf. Das Tabellen-Präfix zeigt der Schritt nur, wenn es nicht schon das Setup-Skript gesetzt hat; der schon bestätigte
+  Haftungsausschluss steht nur noch klein mit Datum da. Dann *Installieren*.
+
+**In Etappen (N10).** *Installieren* legt die Datenbank nicht mehr in einem einzigen Aufruf an (auf Webhosting dauerte das
+Minuten, und Proxys wie Cloudflare brechen einen Aufruf nach 100 Sekunden ab). Die Seite schickt wie Schritt 3 des
+Setup-Skripts kurze Aufrufe an `/install/run`: jeder führt einige Sekunden Migrationen aus (*Datenbank einrichten 57/153*),
+der letzte legt die Inhalte in einer Transaktion an (Einstellungen, Rollen, Standardinhalte, die erste Person mit
+Administrationsrechten, das Mailkonto). Die Antworten des Assistenten liegen bis dahin in
+`storage/app/private/install-running.json` (das Passwort des Mailservers verschlüsselt); solange die Datei besteht, gilt die
+Datenbank als nicht installiert, `/install` bleibt offen. Neu laden, ein anderer Browser (mit dem Token) oder ein
+abgebrochener Aufruf gehen dort weiter, wo es stand; eine Sperrdatei lässt nur eine Etappe gleichzeitig laufen. Ohne
+JavaScript schickt sich die Seite per Knopf selbst weiter.
 
 **Ein Installations-Dienst:** Der Web-Installer, `php artisan kasmin:install` und der Start eines Containers sammeln nur die
 Angaben; `App\Support\Install\Installer::complete()` prüft Voraussetzungen und Datenbankserver und Tabellen, die im Weg sind,
 installiert, speichert die öffentliche Adresse und den Haftungsausschluss, entfernt das Einmal-Token und die Zeilen des
 Setup-Skripts aus `.env` und legt – auf Webhosting – das Token des Web-Crons an. Die letzte Seite zeigt die **fertigen Befehle
-des Cronjobs** dieser Installation mit Kopier-Knopf ([Cronjob](cron.md#die-fertigen-befehle-dieser-installation)).
+des Cronjobs** dieser Installation mit Kopier-Knopf ([Cronjob](cron.md#die-fertigen-befehle-dieser-installation)). Der
+Web-Installer ruft dieselben Teile in Etappen auf: `prepare()` (die Prüfungen) bei *Installieren*, dann die Migrationen und
+`setUp()` über `App\Support\Install\StagedInstallation`, zuletzt `conclude()`.
 
 ### Die neueste Version des Setup-Skripts
 
@@ -325,19 +339,23 @@ bis 0.47.0 verliert sie mit ihrem nächsten Update). Für all das ist keine Shel
 
 **Seit N2** (Schritt 5 des Assistenten, gleich unter *Einstellungen → Mail*):
 
-- **Port neben dem Server**, anfangs 25; ein Wechsel der Verschlüsselung setzt den üblichen Port, solange das Feld einen solchen
-  enthält.
-- **Verschlüsselung:** *SSL/TLS* (meist Port 465), *STARTTLS* (meist 25 oder 587, nie zurück auf unverschlüsselt) oder **keine
-  Verschlüsselung** – nur für einen Mailserver des Hostings auf demselben Rechner oder im internen Netz (z. B. Port 25 auf
+- **Port neben dem Server**, anfangs 587 mit STARTTLS; ein Wechsel der Verschlüsselung setzt den üblichen Port (465, 587, 25),
+  solange das Feld einen solchen enthält. Passt ein eingetippter Port nicht zur Verschlüsselung, sagt ein Hinweis welcher
+  üblich wäre.
+- **Verschlüsselung:** *STARTTLS* (meist Port 587, auch 25, nie zurück auf unverschlüsselt), *SSL/TLS* (meist Port 465) oder
+  **keine Verschlüsselung** – nur für einen Mailserver auf demselben Rechner oder im internen Netz (z. B. Port 25 auf
   `localhost`), wo es kein Zertifikat zu prüfen gibt.
-- **Vorschläge zum Anklicken** neben dem Feld: `mail.<domäne>` (die registrierbare Domäne der öffentlichen Adresse –
-  `lager.verein.or.at` ergibt `verein.or.at`; eine Liste der üblichen Endungen zweiter Ebene wie `.co.at`, `.or.at`, `.co.uk`
-  entscheidet) und der **Name der Adresse dieser Installation im DNS rückwärts** (PTR) – bei vielen Hostern der Name des
-  Servers, der auch Mails verschickt. Abgefragt wird nur die eigene öffentliche Adresse, einmal am Tag, nie ein eingetippter
-  Name.
-- Eine **gelbe Warnung** „Verschlüsselung dringend empfohlen“, wenn *keine Verschlüsselung* für einen Server gewählt ist, der
-  nicht dieser ist (nicht `localhost`, `127.0.0.1`, `::1`, der öffentliche Name, sein PTR-Name oder eine Adresse dieses Servers).
-- **Absender vorgeschlagen:** `kasmin@<domäne>` und „Organisation via Kasmin“.
+- **Vorschläge mit Herkunft** unter dem Feld (N10): der **Mailserver der Domain** (MX-Eintrag der Domain der öffentlichen
+  Adresse, sonst der übergeordneten Domain – `lager.verein.or.at`, dann `verein.or.at`) und der **Name dieses Servers** (die
+  Adressen des Servers im DNS rückwärts, PTR). Ein MX von Microsoft 365 (`*.mail.protection.outlook.com`) wird zu
+  `smtp.office365.com`, einer von Google (`aspmx.l.google.com`, `*.google.com`) zu `smtp.gmail.com`, beide Port 587 mit
+  STARTTLS. Vorgeschlagen werden nur Namen, die sich auflösen lassen; der erste füllt das Feld vor. Abgefragt werden nur die
+  eigene Domain und die eigenen Adressen, nie ein eingetippter Name.
+- Ein **Hinweis** „Verschlüsselung dringend empfohlen“, wenn *keine Verschlüsselung* für einen Server gewählt ist, der nicht
+  dieser ist (nicht `localhost`, `127.0.0.1`, `::1`, und keine Adresse dieses Servers – auch ein eingetippter Name wird dafür
+  aufgelöst; der MX der Domain zeigt oft auf denselben Server).
+- **Absender zum Anklicken:** `kasmin@<domäne>`, `no-reply@<domäne>` und der Benutzername, wenn er eine Mailadresse ist; der
+  Name „Organisation via Kasmin“.
 
 
 Bei Kasmin melden Sie sich mit einem Link oder Code per Mail an – auch die erste Person mit Administrationsrechten, gleich nach
@@ -350,32 +368,33 @@ Passwort verschlüsselt mit dem Schlüssel der Installation.
 | Feld | Beispiel | Hinweis |
 |---|---|---|
 | Server (Host) | `smtp.example.org` | ein Hostname, ohne `https://` und ohne Port |
-| Verschlüsselung | *TLS (SSL), meist Port 465*, *STARTTLS, meist Port 25 oder 587* oder *keine Verschlüsselung* | mit Verschlüsselung wird das Zertifikat geprüft, ohne Rückfall auf unverschlüsselt; *keine Verschlüsselung* nur für einen Mailserver des Hostings auf diesem Rechner oder in seinem internen Netz (sonst eine gelbe Warnung) |
-| Port | `25` | anfangs 25; leer: 465 bei TLS, 25 bei STARTTLS und ohne Verschlüsselung |
+| Verschlüsselung | *STARTTLS, meist Port 587 (auch 25)*, *TLS (SSL), meist Port 465* oder *keine Verschlüsselung* | mit Verschlüsselung wird das Zertifikat geprüft, ohne Rückfall auf unverschlüsselt; *keine Verschlüsselung* nur für einen Mailserver des Hostings auf diesem Rechner oder in seinem internen Netz (sonst eine gelbe Warnung) |
+| Port | `587` | anfangs 587; leer: 465 bei TLS, 587 bei STARTTLS, 25 ohne Verschlüsselung |
 | Benutzername | `lager@example.org` | oft die Mailadresse; leer, wenn der Server keine Anmeldung braucht |
 | Passwort | | wird verschlüsselt gespeichert; nach einem Fehler erneut eingeben (das Formular behält es nie) |
 | Absenderadresse | `lager@example.org` | viele Server senden nur mit der Adresse des Postfachs |
 | Absendername | `Beispiel-Lager` | leer: der Name der Organisation |
 
-**Die Prüfung.** Bei *Installieren* verbindet sich Kasmin mit dem Server (höchstens 10 Sekunden), meldet sich an und schickt
-eine **Testmail an die Adresse der ersten Person mit Administrationsrechten**. Erst dann wird etwas installiert:
+**Die Prüfung.** *Prüfen* in Schritt 5 verbindet sich mit dem Server (höchstens 10 Sekunden), meldet sich an und schickt –
+mit einer Adresse in *Testmail senden an* – eine **Testmail**. Das Ergebnis steht im Schritt; erst *Weiter* geht zu Schritt 6:
 
 ```text
-/install ── Installieren ──▶ verbinden + verschlüsseln ──▶ anmelden ──▶ Testmail an die erste Admin-Person ──▶ installieren
-                                    │                          │                 │                             „Die Testmail an
-                                    ▼                          ▼                 ▼                              admin@… wurde verschickt."
-                     „hat die Verbindung oder die Anmeldung    „hat die Testmail an admin@… abgelehnt:
-                      nicht angenommen: 535 5.7.8 …"            550 5.7.1 Sender address rejected"
-                                    └────────── das Formular kommt zurück: korrigieren und erneut versuchen ──────────┘
+Schritt 5 ── Prüfen ──▶ verbinden + verschlüsseln ──▶ anmelden ──▶ Testmail (optional) ──▶ „✓ geprüft" ── Weiter ──▶ Schritt 6
+                              │                          │                │
+                              ▼                          ▼                ▼
+               „hat die Verbindung oder die Anmeldung    „hat die Testmail an … abgelehnt:
+                nicht angenommen: 535 5.7.8 …"            550 5.7.1 Sender address rejected"
+                              └──────────── der Schritt zeigt den Fehler: korrigieren und erneut prüfen ────────────┘
 ```
 
 - Eine fehlgeschlagene Prüfung nennt den Schritt und die Antwort des Servers (z. B. *535 5.7.8 Authentication failed*:
   Benutzer oder Passwort falsch; *Connection could not be established*: Server, Port oder Verschlüsselung falsch, oder das
-  Hosting sperrt den Port; *Sender address rejected*: die Adresse des Postfachs als Absender verwenden). Es wird nichts
-  installiert, das Formular behält die Eingaben – außer dem Passwort.
-- **Ohne Prüfung installieren** (ein Häkchen unter den Feldern): nur, wenn Sie sicher sind, dass die Daten stimmen, z. B. wenn
-  der Server den Webserver nicht hereinlässt, für andere aber funktioniert. Die Seite nach der Installation warnt dann, dass
-  die Anmeldemail womöglich nicht ankommt.
+  Hosting sperrt den Port; *Sender address rejected*: die Adresse des Postfachs als Absender verwenden). Das Formular behält
+  die Eingaben – außer dem Passwort.
+- Geprüfte Daten bleiben geprüft, auch nach *Zurück*; das Passwort-Feld darf dann leer bleiben. Wer ein Feld ändert, prüft neu.
+- **Ohne Prüfung weiter:** *Weiter* mit ungeprüften Daten fragt einmal nach; nur, wenn Sie sicher sind, dass die Daten
+  stimmen, z. B. wenn der Server den Webserver nicht hereinlässt, für andere aber funktioniert. Die Seite nach der Installation
+  warnt dann, dass die Anmeldemail womöglich nicht ankommt.
 - **Jetzt keinen Mailserver:** Die zweite Wahl installiert ohne. Auf Webhosting geht die Anmeldemail dann nirgendwohin – die
   Seite nach der Installation sagt das; siehe *Danach* unten.
 - **Direkter Versand** (ohne SMTP, an den Mailserver jeder Empfängerin und jedes Empfängers) ist eine Einstellung unter
@@ -564,34 +583,36 @@ Upgrades: siehe [upgrading.md](../admin/upgrading.md).
 
 ## Vorlagen
 
-Kasmin ist eine Vereinsverwaltung mit Schwerpunkt Veranstaltungen; Kinder- und Jugendlager sind seine Stärke. Der Installer
-fragt, wofür die Standardinhalte gemacht sind:
+Kasmin ist eine Vereinsverwaltung mit Schwerpunkt Veranstaltungen; Kinder- und Jugendlager sind seine Stärke. Seit N10
+legen die Standardinhalte immer eine **Grundausstattung für Erwachsene** an; das Häkchen **Mit Kindern** fügt die Inhalte für
+Kinder hinzu:
 
-| | Kinder- und Jugendlager | Verein ohne Kinder |
+| | Grundausstattung (immer) | dazu mit Kindern |
 |---|---|---|
-| Kinder und Erziehungsberechtigte | an | **aus** ([Schalter](../admin/families.md#schalter-kinder-und-erziehungsberechtigte-verwenden)) |
-| Personenformulare | *Sicherheitsblatt* (für alle bis 16, von den Erziehungsberechtigten ausgefüllt) und *Allgemeine Angaben* | *Notfallkontakt und Gesundheit* (für Erwachsene, von der Person selbst ausgefüllt, jährlich bestätigt) |
-| Stammdatenfelder | – | *Mitgliedsnummer* (`M-0001`, mit der ersten unbefristeten Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* |
-| Mitgliedsarten | Kind (außerordentliches Mitglied), Nachwuchs-Betreuung, Ordentliches Mitglied (Team, Vorstand), Ehemaliges Mitglied | Ordentliches Mitglied, Unterstützendes Mitglied, Ehrenmitglied, Ehemaliges Mitglied |
-| Veranstaltungsarten | Lager mit den Rollen Kind, Nachwuchs-Betreuung und Team und gestaffeltem Geschwisterrabatt; Ehemaligen-/Team-Veranstaltung; Treffen gratis | Veranstaltung mit Anmeldung (Rollen *Teilnahme* und *Team*, Preis); Treffen gratis; Generalversammlung (Rolle *Mitglied*) |
-| Automationen (alle ausgeschaltet) | alle Standard-Automationen | ohne *Saison starten* und *Hinweis: Kind wird 14*; die Erinnerungen gelten *Notfallkontakt und Gesundheit*, die Informationen vor der Veranstaltung gehen an die Person |
-| Rollen der Verwaltung | … *Lagerleitung*, *Betreuung* … | dieselben Rechte, genannt *Veranstaltungsleitung* und *Team* |
-| Mailvorlagen, Kontenplan, Registrierungsformular | dieselben | dieselben |
+| Kinder und Erziehungsberechtigte | **aus** ([Schalter](../admin/families.md#schalter-kinder-und-erziehungsberechtigte-verwenden)) | an |
+| Personenformulare | – | *Sicherheitsblatt* (für alle bis 16, von den Erziehungsberechtigten ausgefüllt, mit seinen vier Mailvorlagen) und *Allgemeine Angaben* |
+| Stammdatenfelder | *Mitgliedsnummer* (`M-0001`, mit der ersten unbefristeten Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* | – |
+| Mitgliedsarten | Ordentliches Mitglied, Unterstützendes Mitglied, Ehrenmitglied, Ehemaliges Mitglied | Kind (außerordentliches Mitglied), Nachwuchs-Betreuung |
+| Veranstaltungsarten | Veranstaltung mit Anmeldung (Rollen *Teilnahme* und *Team*, Preis); Treffen gratis; Generalversammlung (Rolle *Mitglied*) | Lager mit den Rollen Kind, Nachwuchs-Betreuung und Team und gestaffeltem Geschwisterrabatt |
+| Automationen (alle ausgeschaltet) | alle Standard-Automationen ohne die für Kinder | *Saison starten* und *Hinweis: Kind wird 14* |
+| Rollen der Verwaltung | immer angelegt, auch ohne Standardinhalte: *Administration*, *Vorstand*, *Finanzen*, *Leitung*, *Betreuung* (ohne Kinder *Team*) … | – |
+| Mailvorlagen, Kontenplan, Registrierungsformular | ja | die Mailvorlagen des Sicherheitsblatts |
 
-Mit *Keine Standardinhalte* setzt die Vorlage nur den Schalter für Kinder. Die Demo-Daten bleiben ein Lager.
+Ein Formular *Notfallkontakt und Gesundheit* für Erwachsene legen neue Installationen nicht mehr an (Installationen von 0.34
+bis N10 behalten es). Mit *Keine Standardinhalte* setzt das Häkchen nur den Schalter für Kinder; die Rollen entstehen
+trotzdem. Die Demo-Daten bleiben ein Lager. Neue Installationen nennen die Rolle `camp_leader` *Leitung* (vorher
+*Lagerleitung*); bestehende Installationen behalten ihre Namen.
 
 **Beides lässt sich später ändern** – die Vorlage ist kein Modus, alles, was sie anlegt, ist eine normale Einstellung oder
 ein normaler Datensatz:
 
-- *Vom Lager zum Verein:* *Administration → Globale Einstellungen → Kinder und Erziehungsberechtigte verwenden* aus (nur,
-  solange niemand eine laufende erziehungsberechtigte Person hat); unter *Formulare* das Sicherheitsblatt auf *Für:
-  Erwachsene* (oder alle) stellen und *Gilt bis zum Alter* leeren, oder ein neues Formular anlegen; die nötigen
-  Stammdatenfelder anlegen (*Personen → Stammdatenfelder*); die Automationen für Kinder ausschalten; Veranstaltungsarten und
-  Mitgliedsarten lassen sich umbenennen oder löschen.
-- *Vom Verein zum Lager:* Kinder und Erziehungsberechtigte einschalten (geht immer); ein Formular *Für: Kinder* anlegen
-  (z. B. ein Sicherheitsblatt, als Datei aus einer anderen Installation importiert, siehe
-  [Formulare](../admin/forms.md#export-und-import)); den Veranstaltungsarten die Rollen *Kind* und *Nachwuchs-Betreuung* und den
-  Geschwisterrabatt hinzufügen.
+- *Kinder-Inhalte nachträglich anlegen:* Kinder und Erziehungsberechtigte einschalten (*Administration → Globale
+  Einstellungen*, geht immer), dann darunter **Kinder-Inhalte anlegen**: legt an, was mit Kindern installiert worden wäre und
+  noch fehlt (Sicherheitsblatt mit Mailvorlagen, *Allgemeine Angaben*, Mitgliedsarten, Automationen, Lager mit
+  Geschwisterrabatt) – nie doppelt, Bestehendes bleibt, wie es ist; die Automationen bleiben ausgeschaltet.
+- *Ohne Kinder weiter:* *Kinder und Erziehungsberechtigte verwenden* aus (nur, solange niemand eine laufende
+  erziehungsberechtigte Person hat); die Automationen für Kinder ausschalten; Veranstaltungsarten, Formulare und Mitgliedsarten
+  lassen sich umbenennen oder löschen.
 
 Die Vorlage wird mit der Installation gespeichert (`installed_template`, `KASMIN_TEMPLATE` in einem [Container](../admin/docker.md)).
 

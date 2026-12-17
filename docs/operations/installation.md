@@ -141,20 +141,33 @@ next update. To set up the folder again from the start, delete `.env` and the ma
 - **4 Organisation:** the name and the public address (filled in with the address of the page, to be confirmed) and the language.
   A compact line shows the check of the server once more (PHP, extensions, folders, database with version and InnoDB; the
   details open with a click).
-- **5 Mail server:** see [Mail server](#mail-server) – port next to the server (25 to begin with), proposals to click, a yellow
-  warning without encryption, the sender proposed. *Check and continue* logs in at the server; with an address in *Send a
-  test mail to* it also sends a test mail. A mail server that the set-up script or a container already gave is only shown
+- **5 Mail server:** see [Mail server](#mail-server) – port next to the server (587 to begin with), proposals with their
+  origin, a note without encryption, senders to click. *Check* logs in at the server (with an address in *Send a test mail
+  to* also with a test mail) and shows the result in the step; *Continue* takes checked data, unchecked data only after a
+  question (*Continue without a check*). A mail server that the set-up script or a container already gave is only shown
   (*Take it like this* / *Change*), never asked again.
 - **6 Administrator:** name and e-mail address of the first person with administration rights – asked once.
-- **7 Standard content and accounting:** *with children* (children's and youth camp) or *without children* (club; **no safety
-  sheet** in the standard content), the standard content yes/no, and the accounting: **"No, invoices only" is chosen to begin
-  with**; budgets, cost centres and funds only open under *Yes*. Then *Install*.
+- **7 Standard content and accounting:** the standard content yes/no, the box **With children** (see [Templates](#templates))
+  and the accounting: **"No, invoices only" is chosen to begin with**; budgets, cost centres and funds only open under *Yes*.
+  The step shows the table prefix only when the set-up script has not set it already; the disclaimer confirmed before is only
+  shown small with its date. Then *Install*.
+
+**In stages (N10).** *Install* no longer sets up the database in one single request (on web hosting that took minutes, and
+proxies such as Cloudflare stop a request after 100 seconds). Like step 3 of the set-up script the page sends short requests
+to `/install/run`: each runs migrations for a few seconds (*Setting up the database 57/153*), the last one creates the content
+in one transaction (settings, roles, standard content, the first administrator, the mail account). Until then the answers of
+the wizard are kept in `storage/app/private/install-running.json` (the password of the mail server encrypted); while the file
+exists the database counts as not installed and `/install` stays open. A reload, another browser (with the token) or a
+request that was stopped go on where it was; a lock file lets only one stage run at a time. Without JavaScript the page sends
+itself on with a button.
 
 **One installation service:** the web installer, `php artisan kasmin:install` and the start of a container only collect the
 answers; `App\Support\Install\Installer::complete()` checks the requirements and the database server, the tables in the way,
 installs, stores the public address and the disclaimer, removes the one-time token and the lines of the set-up script from
 `.env` and – on web hosting – creates the token of the web cron. The last page shows the **ready commands of the cron job** of
-this installation with a copy button ([Cron job](cron.md#the-ready-commands-of-this-installation)).
+this installation with a copy button ([Cron job](cron.md#the-ready-commands-of-this-installation)). The web installer calls
+the same parts in stages: `prepare()` (the checks) on *Install*, then the migrations and `setUp()` through
+`App\Support\Install\StagedInstallation`, last `conclude()`.
 
 ### The newest version of the set-up script
 
@@ -316,17 +329,22 @@ the right token the form opens; the token stays valid until the installation is 
 
 **Since N2** (step 5 of the wizard, and the same in *Settings → Mail*):
 
-- **Port next to the server**, 25 to begin with; changing the encryption sets the usual port as long as the field holds one.
-- **Encryption:** *SSL/TLS* (usually port 465), *STARTTLS* (usually 25 or 587, never falls back to unencrypted) or **no
-  encryption** – only for a mail server of the hoster on the same machine or in its internal network (e.g. port 25 on
-  `localhost`), where there is no certificate to check.
-- **Proposals to click** next to the field: `mail.<domain>` (the registrable domain of the public address – `lager.verein.or.at`
-  gives `verein.or.at`; a list of the common second-level suffixes such as `.co.at`, `.or.at`, `.co.uk` decides) and the **name
-  of the address of this installation in the DNS backwards** (PTR) – at many hosters the name of the server that also sends
-  mail. Only the own public address is ever looked up, once a day, never a name somebody typed.
-- A **yellow warning** "Encryption strongly recommended" when *no encryption* is chosen for a server that is not this one
-  (not `localhost`, `127.0.0.1`, `::1`, the public name, its PTR name or an address of this server).
-- **Sender proposed:** `kasmin@<domain>` and *"Organisation via Kasmin"*.
+- **Port next to the server**, 587 with STARTTLS to begin with; changing the encryption sets the usual port (465, 587, 25) as
+  long as the field holds one. When a typed port does not fit the encryption, a note says which one is usual.
+- **Encryption:** *STARTTLS* (usually port 587, also 25, never falls back to unencrypted), *SSL/TLS* (usually port 465) or **no
+  encryption** – only for a mail server on the same machine or in its internal network (e.g. port 25 on `localhost`), where
+  there is no certificate to check.
+- **Proposals with their origin** below the field (N10): the **mail server of the domain** (MX record of the domain of the
+  public address, else of the parent domain – `lager.verein.or.at`, then `verein.or.at`) and the **name of this server** (the
+  addresses of the server in the DNS backwards, PTR). An MX of Microsoft 365 (`*.mail.protection.outlook.com`) becomes
+  `smtp.office365.com`, one of Google (`aspmx.l.google.com`, `*.google.com`) `smtp.gmail.com`, both port 587 with STARTTLS.
+  Only names that resolve are proposed; the first fills in the field. Only the own domain and the own addresses are looked
+  up, never a name somebody typed.
+- A **note** "Encryption strongly recommended" when *no encryption* is chosen for a server that is not this one (not
+  `localhost`, `127.0.0.1`, `::1`, and no address of this server – a typed name is resolved for this; the MX of the domain
+  often points to the same server).
+- **Senders to click:** `kasmin@<domain>`, `no-reply@<domain>` and the user name when it is a mail address; the name
+  *"Organisation via Kasmin"*.
 
 
 You log in to Kasmin with a link or a code by mail – the first administrator too, right after the installation. On web
@@ -339,32 +357,32 @@ the installation.
 | Field | Example | Note |
 |---|---|---|
 | Server (host) | `smtp.example.org` | a host name, without `https://` and without a port |
-| Encryption | *TLS (SSL), usually port 465*, *STARTTLS, usually port 25 or 587* or *no encryption* | with encryption the certificate is checked and there is no fallback to unencrypted; *no encryption* only for a mail server of the hoster on this machine or in its internal network (a yellow warning otherwise) |
-| Port | `25` | 25 to begin with; empty: 465 for TLS, 25 for STARTTLS and without encryption |
+| Encryption | *STARTTLS, usually port 587 (also 25)*, *TLS (SSL), usually port 465* or *no encryption* | with encryption the certificate is checked and there is no fallback to unencrypted; *no encryption* only for a mail server of the hoster on this machine or in its internal network (a yellow warning otherwise) |
+| Port | `587` | 587 to begin with; empty: 465 for TLS, 587 for STARTTLS, 25 without encryption |
 | User name | `camp@example.org` | often the mail address; empty if the server needs no login |
 | Password | | stored encrypted; after an error enter it again (it is never kept in the form) |
 | Sender address | `camp@example.org` | many servers send only from the address of the mailbox |
 | Sender name | `Example Camp` | empty: the name of the organisation |
 
-**The test.** On *Install* Kasmin connects to the server (at most 10 seconds), logs in and sends a **test mail to the address
-of the first administrator**. Only then is anything installed:
+**The test.** *Check* in step 5 connects to the server (at most 10 seconds), logs in and – with an address in *Send a test
+mail to* – sends a **test mail**. The result is shown in the step; only *Continue* goes on to step 6:
 
 ```text
-/install ── Install ──▶ connect + encrypt ──▶ log in ──▶ test mail to the first administrator ──▶ install
-                              │                   │                  │                           "The test mail to
-                              ▼                   ▼                  ▼                            admin@… was sent."
-                        "did not accept the connection    "refused the test mail to admin@…:
-                         or the login: 535 5.7.8 …"        550 5.7.1 Sender address rejected"
-                              └──────────── the form comes back: correct and try again ────────────┘
+step 5 ── Check ──▶ connect + encrypt ──▶ log in ──▶ test mail (optional) ──▶ "✓ checked" ── Continue ──▶ step 6
+                          │                   │                │
+                          ▼                   ▼                ▼
+                   "did not accept the connection    "refused the test mail to …:
+                    or the login: 535 5.7.8 …"        550 5.7.1 Sender address rejected"
+                          └──────────── the step shows the error: correct and check again ────────────┘
 ```
 
-- A failed test names the step and the answer of the server (e.g. *535 5.7.8 Authentication failed*: user or password
+- A failed check names the step and the answer of the server (e.g. *535 5.7.8 Authentication failed*: user or password
   wrong; *Connection could not be established*: server, port or encryption wrong, or the hoster blocks the port; *Sender
-  address rejected*: use the address of the mailbox as sender). Nothing is installed, the form keeps what was entered –
-  except the password.
-- **Install without the test** (a box below the fields): only if you are sure the data are right, e.g. when the server does
-  not let the web server in but works for others. The page after the installation then warns that the login mail may not
-  arrive.
+  address rejected*: use the address of the mailbox as sender). The form keeps what was entered – except the password.
+- Checked data stay checked, also after *Back*; the password field may then stay empty. Changing a field needs a new check.
+- **Continue without a check:** *Continue* with unchecked data asks once; only if you are sure the data are right, e.g. when
+  the server does not let the web server in but works for others. The page after the installation then warns that the login
+  mail may not arrive.
 - **No mail server now:** the second choice installs without one. On web hosting the login mail then goes nowhere – the page
   after the installation says so; see *Afterwards* below.
 - **Direct delivery** (without SMTP, to the mail server of each recipient) is a setting of *E-mail sending*, not of the
@@ -547,31 +565,33 @@ Upgrades: see [upgrading.md](../admin/upgrading.md).
 
 ## Templates
 
-Kasmin is an association management for organisations with events; children's and youth camps are its strength. The
-installer asks what the standard content is made for:
+Kasmin is an association management for organisations with events; children's and youth camps are its strength. Since N10
+the standard content always creates a **base set for adults**; the box **With children** adds the content for children:
 
-| | Children's and youth camp | Club without children |
+| | Base set (always) | added with children |
 |---|---|---|
-| Children and legal guardians | on | **off** ([switch](../admin/families.md#switch-use-children-and-legal-guardians)) |
-| Person forms | *Safety sheet* (for everybody until 16, filled in by the legal guardians) and *General information* | *Emergency contact and health* (for adults, filled in by the person itself, confirmed every year) |
-| Custom fields | – | *Member number* (`M-0001`, with the first open-ended membership, shown in the portal) and *Member since* |
-| Membership types | Child (associate member), Junior counsellor, Regular member (team, board), Former member | Regular member, Supporting member, Honorary member, Former member |
-| Event types | camp with the roles child, junior counsellor and staff and the staggered sibling discount; alumni/team event; free meeting | event with registration (roles *Participant* and *Team*, price); free meeting; general meeting (role *Member*) |
-| Automations (all switched off) | all standard automations | without *Start season* and *Notice: child turns 14*; the reminders are for *Emergency contact and health*, event information goes to the person |
-| Roles of the admin interface | … *Camp leader*, *Counsellor* … | the same rights, named *Event leader* and *Team* |
-| Mail templates, chart of accounts, sign-up form | the same | the same |
+| Children and legal guardians | **off** ([switch](../admin/families.md#switch-use-children-and-legal-guardians)) | on |
+| Person forms | – | *Safety sheet* (for everybody until 16, filled in by the legal guardians, with its four mail templates) and *General information* |
+| Custom fields | *Member number* (`M-0001`, with the first open-ended membership, shown in the portal) and *Member since* | – |
+| Membership types | Regular member, Supporting member, Honorary member, Former member | Child (associate member), Junior counsellor |
+| Event types | event with registration (roles *Participant* and *Team*, price); free meeting; general meeting (role *Member*) | camp with the roles child, junior counsellor and staff and the staggered sibling discount |
+| Automations (all switched off) | all standard automations except those for children | *Start season* and *Notice: child turns 14* |
+| Roles of the admin interface | always created, also without standard content: *Administrator*, *Board*, *Treasurer*, *Leader*, *Counsellor* (without children *Team*) … | – |
+| Mail templates, chart of accounts, sign-up form | yes | the mail templates of the safety sheet |
 
-With *No defaults* the template only sets the switch for children. The demo data stay a camp.
+New installations no longer create a form *Emergency contact and health* for adults (installations from 0.34 until N10 keep
+it). With *No defaults* the box only sets the switch for children; the roles are created all the same. The demo data stay a
+camp. New installations name the role `camp_leader` *Leader* (*Leitung*; before *Camp leader*); existing installations keep
+their names.
 
 **Both can be changed later** – the template is not a mode, everything it makes is an ordinary setting or record:
 
-- *From camp to club:* *Administration → Global settings → Use children and legal guardians* off (only while nobody has a
-  running legal guardian); under *Forms* set the safety sheet to *For: adults* (or everybody) and empty *Applies until
-  age*, or create a new form; create the custom fields you need (*People → Custom fields*); switch off the automations for
-  children; event types and membership types can be renamed or deleted.
-- *From club to camp:* switch children and legal guardians on (always possible); create a form *For: children* (e.g. a
-  safety sheet imported as a file from another installation, see [Forms](../admin/forms.md#export-and-import)); add the roles
-  *Child* and *Junior counsellor* and the sibling discount to the event types.
+- *Add the children content later:* switch children and legal guardians on (*Administration → Global settings*, always
+  possible), then below it **Create children content**: creates what an installation with children would have and is still
+  missing (safety sheet with mail templates, *General information*, membership types, automations, camp with sibling
+  discount) – never twice, what exists stays as it is; the automations stay switched off.
+- *Go on without children:* *Use children and legal guardians* off (only while nobody has a running legal guardian); switch
+  off the automations for children; event types, forms and membership types can be renamed or deleted.
 
 The template is stored with the installation (`installed_template`, `KASMIN_TEMPLATE` in a [container](../admin/docker.md)).
 

@@ -246,8 +246,10 @@ longer matters.
 ## Switch "Use children and legal guardians"
 
 *Administration → Global settings → Children and legal guardians* (administrators only), **on** by default. The installation
-[template](../operations/installation.md#templates) *Club without children* switches it off. For a club
-without children (e.g. historical re-enactment, allotment garden) Kasmin then is a plain club management.
+installation without the box *With children* ([templates](../operations/installation.md#templates)) switches it off. For a
+club without children (e.g. historical re-enactment, allotment garden) Kasmin then is a plain club management. While it is
+on, **Create children content** below it creates the safety sheet, membership types, automations and the camp with sibling
+discount that an installation with children would have – only what is still missing.
 
 | Area | While the switch is off |
 |---|---|

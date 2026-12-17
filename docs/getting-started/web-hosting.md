@@ -45,13 +45,16 @@ The name of your organisation, the address of Kasmin (filled in, check it) and t
 
 Kasmin sends the login link by e-mail, so enter the outgoing mail server (SMTP) of the mailbox Kasmin sends from:
 
-- **Server** – or click a proposal next to the field (e.g. `mail.example.org`, or the name of your hoster's server); **port**
-  next to it (25 to begin with).
-- **Encryption:** SSL/TLS (usually 465), STARTTLS (usually 25 or 587), or none – only for the mail server of your hoster on the
-  same server; a yellow note warns otherwise.
-- User name, password, sender (proposed: `kasmin@` and your domain, *"Organisation via Kasmin"*).
+- **Server** – filled in with the mail server of your domain (MX record) or another proposal below the field (with its origin,
+  e.g. *mail server of the domain* or *name of this server*); for Microsoft 365 and Google Kasmin proposes
+  `smtp.office365.com` or `smtp.gmail.com` straight away. The **port** next to it (587 to begin with).
+- **Encryption:** STARTTLS (usually port 587, also 25), SSL/TLS (usually 465) or none – only for the mail server on the same
+  server; a note warns otherwise. Changing the encryption sets the matching port.
+- User name, password, sender (proposals to click, e.g. `kasmin@` or `no-reply@` and your domain).
 
-**Check and continue** logs in to the server; with an address in *Send a test mail to* it also sends a test mail.
+**Check** logs in to the server (with an address in *Send a test mail to* also with a test mail) and shows the result; then
+**Continue**. Without a check the step asks once (*Continue without a check*). *Set up later* works as well – see
+[Mail server](../operations/installation.md#mail-server).
 
 ## 6. First administrator
 
@@ -59,8 +62,10 @@ Your name and e-mail address – the login link goes there. **Continue.**
 
 ## 7. Standard content and accounting
 
-With or without children, standard content (recommended) and the accounting (*No, invoices only* is chosen; *Yes* shows
-budgets, cost centres and funds). Click **Install**.
+Standard content (recommended), the box **With children** (for children's and youth camps: safety sheet, roles for children,
+sibling discount …) and the accounting (*No, invoices only* is chosen; *Yes* shows budgets, cost centres and funds). Click
+**Install**: the page sets up the database in stages (*Setting up the database 57/153*, then *Creating the content*) – please
+keep it open until *Kasmin is installed* appears. If something stops, reloading the page goes on where it was.
 
 ## Set up the cron job
 

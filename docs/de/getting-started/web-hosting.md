@@ -49,13 +49,16 @@ Der Name Ihrer Organisation, die Adresse von Kasmin (vorausgefüllt, bitte prüf
 Kasmin schickt den Anmeldelink per E-Mail, tragen Sie also den Postausgangsserver (SMTP) des Postfachs ein, von dem Kasmin
 sendet:
 
-- **Server** – oder klicken Sie einen Vorschlag neben dem Feld an (z. B. `mail.example.org` oder den Namen des Servers Ihres
-  Hostings); der **Port** daneben (anfangs 25).
-- **Verschlüsselung:** SSL/TLS (meist 465), STARTTLS (meist 25 oder 587) oder keine – nur für den Mailserver Ihres Hostings auf
-  demselben Server; sonst warnt ein gelber Hinweis.
-- Benutzername, Passwort, Absender (vorgeschlagen: `kasmin@` und Ihre Domain, „Organisation via Kasmin“).
+- **Server** – vorausgefüllt mit dem Mailserver Ihrer Domain (MX-Eintrag) oder einem anderen Vorschlag unter dem Feld (mit
+  Herkunft, z. B. *Mailserver der Domain* oder *Name dieses Servers*); bei Microsoft 365 und Google schlägt Kasmin gleich
+  `smtp.office365.com` bzw. `smtp.gmail.com` vor. Der **Port** daneben (anfangs 587).
+- **Verschlüsselung:** STARTTLS (meist Port 587, auch 25), SSL/TLS (meist 465) oder keine – nur für den Mailserver auf
+  demselben Server; sonst warnt ein Hinweis. Ein Wechsel der Verschlüsselung setzt den passenden Port.
+- Benutzername, Passwort, Absender (Vorschläge zum Anklicken, z. B. `kasmin@` oder `no-reply@` und Ihre Domain).
 
-**Prüfen und weiter** meldet sich am Server an; mit einer Adresse in *Testmail senden an* schickt es auch eine Testmail.
+**Prüfen** meldet sich am Server an (mit einer Adresse in *Testmail senden an* auch mit einer Testmail) und zeigt das Ergebnis;
+dann **Weiter**. Ohne Prüfung fragt der Schritt einmal nach (*Ohne Prüfung weiter*). *Später einrichten* geht auch – siehe
+[Mailserver](../operations/installation.md#mailserver).
 
 ## 6. Erste Person mit Administrationsrechten
 
@@ -63,8 +66,11 @@ Ihr Name und Ihre E-Mail-Adresse – dorthin geht der Anmeldelink. **Weiter.**
 
 ## 7. Standardinhalte und Buchhaltung
 
-Mit oder ohne Kinder, Standardinhalte (empfohlen) und die Buchhaltung (*Nein, nur Rechnungen* ist gewählt; *Ja* zeigt Budgets,
-Kostenstellen und Fonds). Klicken Sie **Installieren**.
+Standardinhalte (empfohlen), das Häkchen **Mit Kindern** (für Kinder- und Jugendlager: Sicherheitsblatt, Rollen für Kinder,
+Geschwisterrabatt …) und die Buchhaltung (*Nein, nur Rechnungen* ist gewählt; *Ja* zeigt Budgets, Kostenstellen und Fonds).
+Klicken Sie **Installieren**: Die Seite richtet die Datenbank in Etappen ein (*Datenbank einrichten 57/153*, dann *Inhalte
+anlegen*) – bitte lassen Sie sie offen, bis *Kasmin ist installiert* erscheint. Bricht etwas ab, geht ein Neuladen der Seite
+dort weiter, wo es stand.
 
 ## Den Cronjob einrichten
 

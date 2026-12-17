@@ -6,6 +6,43 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+<!-- N10 -->
+
+Package N10: feedback on the installer (set-up script and `/install`).
+
+### Changed (N10)
+
+- **The database is set up in stages.** *Install* in step 7 no longer runs all migrations in one request (minutes on web
+  hosting; Cloudflare stops a request after 100 seconds): the page shows *Setting up the database 57/153*, then *Creating the
+  content*, a few seconds per request, and goes on after a reload or in another browser with the token; one stage at a time
+  ([Installation](docs/operations/installation.md#steps-47-in-install)).
+- **Mail server (step 5).** Proposals with their origin: the MX of the domain of the public address (else of its parent domain),
+  turned into `smtp.office365.com` or `smtp.gmail.com` for Microsoft 365 and Google, and the names of this server's addresses
+  (PTR); only names that resolve; the first fills in the field. Port 587 with STARTTLS to begin with; changing the encryption
+  sets its port, a note names the usual port when a typed one does not fit. *Check* shows the result in the step, *Continue*
+  goes on (unchecked data after one question); checked data stay checked after *Back*. The sender is no longer filled in by
+  itself – `kasmin@`, `no-reply@` and the user name are proposed. The warning about no encryption also knows a typed name that
+  points to this server ([Mail server](docs/operations/installation.md#mail-server)).
+- **Standard content: a base set and "With children".** The standard content always creates a base set for adults (member
+  number, membership types, event types and automations of a club); the box *With children* adds the safety sheet with its
+  mail templates, *General information*, the children's membership types and automations and the camp with sibling discount.
+  New installations no longer get the form *Emergency contact and health*; the role `camp_leader` is named *Leader* there
+  (existing installations keep their names). The roles are always created, also without standard content; the hints say so
+  ([Templates](docs/operations/installation.md#templates)).
+- **Create children content later:** *Global settings* has the action *Create children content* below the switch for children;
+  it creates only what is missing ([Families](docs/admin/families.md#switch-use-children-and-legal-guardians)).
+- **Set-up script:** a step bar that shows what is done; neutral colours; links to the sections of the documentation; a
+  development build without signature needs a confirmation (*Checksum ✓, signature: none (development version)*); a mail
+  server on this server is recognised by the addresses of its network interfaces. It writes `KASMIN_SETUP=script` to `.env`, so
+  `/install` no longer asks again for the table prefix it set.
+- **Step 7:** the disclaimer confirmed in the set-up script is only shown small with its date; the hint on the accounting is
+  shorter.
+
+### Fixed (N10)
+
+- `/install` read settings of the set-up script only through `getenv()`; on hosting where `putenv()` is disabled it now also
+  reads `$_ENV`/`$_SERVER` (the confirmed disclaimer was asked again).
+
 <!-- N9c -->
 
 Package N9c (GUI review 12/2026, part 3 of 3): lists, phones and accessibility of the administration (findings G16–G18, G28–G30,

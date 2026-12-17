@@ -1944,24 +1944,44 @@ function ks_step_bar(int $current, array $done, string $lang, bool $locked = fal
 }
 
 /**
- * N10 (5, 7): the styles of the bar of the steps. Contrast (WCAG 2.2 AA) against white: dark text #1c1917 17:1, grey text of a
- * step not reached #57534e 7.6:1, white on the button green #187f22 5.1:1; the underlay of a reached step (#e7f3e8) keeps the
- * dark text at 15:1, its hover (#cfe8d1) at 13:1. Focus: a ring of 2 px (#14501c, 9:1).
+ * N10 (colours, variant 1 "green stays, clean"): the palette of both parts of the installer – this script and the web
+ * installer (/install, resources/views/install/show.blade.php) – as CSS custom properties, one place for the values. The same
+ * values as the tokens of the app (resources/css/app.css, --color-kasmin-*). Contrast (WCAG 2.2 AA) against white: text #18241a
+ * 16.1:1, grey text #4d5a4f 7.3:1, borders of fields and open steps #6f7a70 4.5:1 (>= 3:1), white on the button #187f22 5.1:1
+ * and on its hover #0e5216 9.4:1 (hover against normal 1.8:1), links #0e5216 9.4:1, focus ring #0b3d10 12.4:1. The green of the
+ * logo #1da029 is never text or a button. Hints have a coloured edge on the left (>= 3:1 against their background).
+ */
+function ks_palette_css(): string
+{
+    return ':root{--ks-primary:#187f22;--ks-primary-hover:#0e5216;--ks-on-primary:#fff;--ks-page:#f4f5f4;--ks-surface:#fff;'
+        .'--ks-line:#d5dad5;--ks-field:#6f7a70;--ks-text:#18241a;--ks-muted:#4d5a4f;--ks-link:#0e5216;--ks-focus:#0b3d10;'
+        .'--ks-success-bg:#eef7ef;--ks-success-text:#14501c;--ks-success-edge:#2f8a38;'
+        .'--ks-info-bg:#edf3fa;--ks-info-text:#1e3a5f;--ks-info-edge:#2f6db5;'
+        .'--ks-warning-bg:#fff7e0;--ks-warning-text:#6b4a00;--ks-warning-edge:#b7791f;'
+        .'--ks-error-bg:#fdeeee;--ks-error-text:#8a1c1c;--ks-error-edge:#c53030;'
+        .'--ks-step-done:#187f22;--ks-step-current:#0e5216;--ks-step-current-bg:#e8f2e9}';
+}
+
+/**
+ * N10 (5, 7; colours variant 1): the styles of the bar of the steps, with the palette of ks_palette_css(). A done step: a filled
+ * circle (#187f22, white number 5.1:1) and a green line; the current step: a darker filled circle with a ring (#0e5216, 9.4:1),
+ * bold, on a light green underlay (text 14:1); a step not reached: a white circle with a border #6f7a70 (4.5:1) and grey text
+ * #4d5a4f (7.3:1). A reached step that can be opened gets the underlay on hover. Focus: the shared ring (3 px, 2 px gap).
  */
 function ks_step_bar_css(): string
 {
     return '.steps{display:flex;list-style:none;padding:0;margin:0 0 1.25rem;gap:.25rem;overflow-x:auto}'
         .'.steps li{flex:1 1 0;min-width:2.4rem;text-align:center;font-size:.8rem}'
         .'.steps .l{display:block;overflow-wrap:anywhere;hyphens:auto;line-height:1.2;margin-top:.2rem}'
-        .'.steps li>*{display:block;box-sizing:border-box;height:100%;padding:.45rem .2rem;border-radius:.5rem;color:#57534e;text-decoration:none;border-bottom:3px solid #e7e5e4}'
-        .'.steps .n{display:inline-block;width:1.5rem;height:1.5rem;line-height:1.5rem;border-radius:50%;background:#e7e5e4;color:#1c1917;font-weight:700}'
-        .'.steps li.done>*{color:#1c1917;border-bottom-color:#187f22}'
-        .'.steps li.reached>*{color:#1c1917;background:#e7f3e8;border-bottom-color:#187f22;cursor:pointer}'
-        .'.steps li.reached>a:hover{background:#cfe8d1}.steps li.reached>a:hover .l{text-decoration:underline}'
-        .'.steps li.reached>a:focus-visible{outline:2px solid #14501c;outline-offset:2px}'
-        .'.steps li.done .n,.steps li.reached .n{background:#187f22;color:#fff}'
-        .'.steps li.current>*{color:#fff;background:#187f22;font-weight:700;border-bottom-color:#14501c}'
-        .'.steps li.current .n{background:#fff;color:#14501c}'
+        .'.steps li>*{display:block;box-sizing:border-box;height:100%;padding:.45rem .2rem;border-radius:.5rem .5rem .25rem .25rem;color:var(--ks-muted);text-decoration:none;border-bottom:3px solid var(--ks-line)}'
+        .'.steps .n{display:inline-block;box-sizing:border-box;width:1.5rem;height:1.5rem;line-height:calc(1.5rem - 4px);border-radius:50%;background:var(--ks-surface);border:2px solid var(--ks-field);color:var(--ks-text);font-weight:700}'
+        .'.steps li.done>*,.steps li.reached>*{color:var(--ks-text);border-bottom-color:var(--ks-step-done)}'
+        .'.steps li.reached>*{cursor:pointer}'
+        .'.steps li.reached>a:hover{background:var(--ks-step-current-bg)}.steps li.reached>a:hover .l{text-decoration:underline}'
+        .'.steps li.reached>a:focus-visible{outline:3px solid var(--ks-focus);outline-offset:2px}'
+        .'.steps li.done .n,.steps li.reached .n{background:var(--ks-step-done);border-color:var(--ks-step-done);color:var(--ks-on-primary)}'
+        .'.steps li.current>*{color:var(--ks-text);background:var(--ks-step-current-bg);font-weight:700;border-bottom-color:var(--ks-step-current)}'
+        .'.steps li.current .n{background:var(--ks-step-current);border-color:var(--ks-step-current);color:var(--ks-on-primary);box-shadow:0 0 0 2px var(--ks-surface),0 0 0 4px var(--ks-step-current)}'
         .'@media (max-width:40rem){.steps .l{display:none}.steps li.current .l{display:block}}';
 }
 
@@ -3004,39 +3024,42 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
     <noscript><meta http-equiv="refresh" content="1;url=?step=3&amp;work=<?= $h($newNonce) ?>"></noscript>
     <?php } ?>
     <style>
-        /* N10 (6, 7): neutral background, dark text, the green of Kasmin for buttons, bars and edges only. Contrast (WCAG 2.2 AA)
-           against white: text #1c1917 17:1, hints #57534e 7.6:1, borders of fields #78716c 4.8:1 (>= 3:1), white on #187f22 5.1:1,
-           on the hover #14501c 9:1; the focus ring #14501c 9:1. */
-        body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem 1rem; background: #f5f5f4; color: #1c1917; line-height: 1.45; }
-        main { max-width: 42rem; margin: 0 auto; background: #fff; border: 1px solid #e7e5e4; border-radius: 1rem; padding: 1.25rem 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
-        a { color: #14501c; text-underline-offset: .15em; }
+        /* N10 (6, 7; colours variant 1): neutral background, dark text, the green of Kasmin for buttons, links and active elements
+           only; the values and their contrast in ks_palette_css(), the same in the web installer (/install). */
+        <?= ks_palette_css() ?>
+
+        body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem 1rem; background: var(--ks-page); color: var(--ks-text); line-height: 1.45; }
+        main { max-width: 42rem; margin: 0 auto; background: var(--ks-surface); border: 1px solid var(--ks-line); border-radius: 1rem; padding: 1.25rem 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+        a { color: var(--ks-link); text-underline-offset: .15em; }
         a:hover { text-decoration-thickness: 2px; }
-        a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #14501c; outline-offset: 2px; }
+        a:focus-visible, button:focus-visible, .button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
         label { display: block; margin: .75rem 0 .25rem; font-weight: 600; }
-        input, select { width: 100%; box-sizing: border-box; padding: .6rem; border: 1px solid #78716c; border-radius: .5rem; font-size: 1rem; background: #fff; color: #1c1917; }
-        input[type=checkbox] { width: 1.25rem; height: 1.25rem; flex-shrink: 0; accent-color: #187f22; }
-        button, .button { display: inline-block; box-sizing: border-box; min-height: 2.75rem; margin-top: 1.25rem; padding: .75rem 1.2rem; border: 2px solid #187f22; border-radius: .5rem; background: #187f22; color: #fff; font-size: 1rem; font-weight: 600; text-decoration: none; cursor: pointer; }
-        button:hover:not(:disabled), .button:hover { background: #14501c; border-color: #14501c; text-decoration: underline; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+        input, select { width: 100%; box-sizing: border-box; padding: .6rem; border: 1px solid var(--ks-field); border-radius: .5rem; font-size: 1rem; background: var(--ks-surface); color: var(--ks-text); }
+        input[type=checkbox] { width: 1.25rem; height: 1.25rem; flex-shrink: 0; accent-color: var(--ks-primary); }
+        button, .button { display: inline-block; box-sizing: border-box; min-height: 2.75rem; margin-top: 1.25rem; padding: .75rem 1.2rem; border: 2px solid var(--ks-primary); border-radius: .5rem; background: var(--ks-primary); color: var(--ks-on-primary); font-size: 1rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+        button:hover:not(:disabled), .button:hover { background: var(--ks-primary-hover); border-color: var(--ks-primary-hover); }
         button:disabled { opacity: .55; cursor: not-allowed; }
-        button.secondary, .button.secondary { background: #fff; color: #1c1917; border: 2px solid #78716c; }
-        button.secondary:hover, .button.secondary:hover { background: #f5f5f4; color: #1c1917; border-color: #1c1917; box-shadow: none; }
+        button.secondary, .button.secondary { background: var(--ks-surface); color: var(--ks-text); border: 2px solid var(--ks-field); }
+        button.secondary:hover:not(:disabled), .button.secondary:hover { background: var(--ks-page); color: var(--ks-text); border-color: var(--ks-text); }
         .actions { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
-        .error { background: #fef2f2; color: #991b1b; border-left: 4px solid #b91c1c; padding: .75rem; border-radius: .5rem; white-space: pre-line; }
-        .notice { background: #fffbeb; color: #1c1917; border-left: 4px solid #b45309; padding: .25rem .75rem; border-radius: .5rem; margin: .75rem 0; }
-        .ok { background: #fff; border: 1px solid #187f22; border-left-width: 4px; padding: .75rem; border-radius: .5rem; }
-        .red { background: #fef2f2; color: #991b1b; border-left: 4px solid #b91c1c; padding: .5rem .75rem; border-radius: .5rem; margin-top: .5rem; }
+        .error, .red { background: var(--ks-error-bg); color: var(--ks-error-text); border-left: 4px solid var(--ks-error-edge); padding: .75rem; border-radius: .5rem; }
+        .error { white-space: pre-line; }
+        .red { padding: .5rem .75rem; margin-top: .5rem; }
+        .notice { background: var(--ks-warning-bg); color: var(--ks-warning-text); border-left: 4px solid var(--ks-warning-edge); padding: .25rem .75rem; border-radius: .5rem; margin: .75rem 0; }
+        .ok { background: var(--ks-success-bg); color: var(--ks-success-text); border-left: 4px solid var(--ks-success-edge); padding: .75rem; border-radius: .5rem; }
+        .explain { background: var(--ks-info-bg); color: var(--ks-info-text); border-left: 4px solid var(--ks-info-edge); border-radius: .5rem; padding: .25rem .75rem; margin: .5rem 0 1rem; font-size: .95rem; }
+        .error a, .red a, .notice a, .ok a, .explain a { color: inherit; }
         .row { display: flex; gap: .5rem; align-items: center; }
         .row label { margin: 0; }
         .grid { display: grid; grid-template-columns: 1fr 7rem; gap: .5rem; }
         .grid label { margin-top: .75rem; }
-        small, .hint { color: #57534e; }
-        .explain { background: #fafaf9; border: 1px solid #e7e5e4; border-left: 4px solid #187f22; border-radius: .5rem; padding: .25rem .75rem; margin: .5rem 0 1rem; font-size: .95rem; }
+        small, .hint { color: var(--ks-muted); }
         .checks { list-style: none; padding: 0; }
-        .checks li { padding: .35rem 0; border-bottom: 1px solid #e7e5e4; }
-        .checks .bad { color: #991b1b; font-weight: 600; }
+        .checks li { padding: .35rem 0; border-bottom: 1px solid var(--ks-line); }
+        .checks .bad { color: var(--ks-error-text); font-weight: 600; }
         details summary { cursor: pointer; }
-        .bar { height: 1.2rem; background: #e7e5e4; border-radius: .6rem; overflow: hidden; }
-        .bar > div { height: 100%; background: #187f22; transition: width .3s; }
+        .bar { height: 1.2rem; background: var(--ks-step-current-bg); border: 1px solid var(--ks-field); border-radius: .6rem; overflow: hidden; }
+        .bar > div { height: 100%; background: var(--ks-primary); transition: width .3s; }
         .verified { font-weight: 600; }
         pre { white-space: pre-wrap; font-size: .85rem; }
     </style>

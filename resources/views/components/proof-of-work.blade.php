@@ -1,7 +1,7 @@
 @if (\App\Support\Auth\ProofOfWork::enabled())
     <input type="hidden" name="pow" data-challenge="{{ \App\Support\Auth\ProofOfWork::challenge() }}">
-    <noscript><p class="rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ __('public.needs_javascript') }}</p></noscript>
-    <p class="hidden text-sm text-kasmin-700" data-pow-wait role="status">{{ __('public.checking') }}</p>
+    <noscript><p class="rounded-lg notice-error p-3 text-sm">{{ __('public.needs_javascript') }}</p></noscript>
+    <p class="hidden text-sm text-kasmin-muted" data-pow-wait role="status">{{ __('public.checking') }}</p>
     <script>
         (() => {
             const input = document.querySelector('input[name=pow]'), form = input.form, wait = form.querySelector('[data-pow-wait]');

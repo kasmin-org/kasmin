@@ -4,6 +4,6 @@
 --}}
 <div @isset($wrapper) class="{{ $wrapper }}" @endisset>
     <label class="block"><span class="mb-1 block text-sm font-medium">{{ $label }}@if ($required)<x-required-mark />@endif</span>
-        <input id="{{ $name }}" name="{{ $name }}" type="{{ $type ?? 'text' }}" @required($required) @isset($max) maxlength="{{ $max }}" @endisset value="{{ old($name) }}" @isset($autocomplete) autocomplete="{{ $autocomplete }}" @endisset aria-describedby="{{ $name }}-error" @error($name) aria-invalid="true" @enderror class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+        <input id="{{ $name }}" name="{{ $name }}" type="{{ $type ?? 'text' }}" @required($required) @isset($max) maxlength="{{ $max }}" @endisset value="{{ old($name) }}" @isset($autocomplete) autocomplete="{{ $autocomplete }}" @endisset aria-describedby="{{ $name }}-error" @error($name) aria-invalid="true" @enderror class="w-full rounded-lg border border-kasmin-field px-3 py-3"></label>
     @include('public.field-error', ['id' => $name, 'keys' => $name])
 </div>

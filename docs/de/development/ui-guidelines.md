@@ -127,7 +127,20 @@ Am Ende steht eine [Checkliste](#checkliste-vor-jedem-commit), die vor jedem Com
 ## 10. Barrierefreiheit
 
 - Ziel WCAG 2.2 AA für Portal, öffentliche Formulare und Anmeldung; die Verwaltung so weit wie möglich.
-- Sichtbarer Fokus: Ring von 2 px (`:focus-visible`) für Links, Menüs, Knöpfe und Tabellenzeilen.
+- Sichtbarer Fokus: ein Ring von 3 px mit 2 px Abstand in der Fokusfarbe (`:focus-visible`) für Links, Menüs, Knöpfe,
+  Tabellenzeilen und Felder – in der Verwaltung, im Portal, in den öffentlichen Formularen und im Installer.
+- Farben: die benannten Tokens aus `resources/css/app.css` (Installer: `ks_palette_css()`, Verwaltung: die Stufen von
+  `primary`), keine Farbwerte in Views. Das Kasmin-Grün `#1da029` ist nur für das Logo, nie Schrift oder Knopf.
+
+  | Rolle | Token | Wert |
+  |---|---|---|
+  | Knopf / Hover | `bg-kasmin-600` / `hover:bg-kasmin-700` | `#187f22` / `#0e5216` |
+  | Seite / Fläche | `bg-kasmin-page` / `bg-white` | `#f4f5f4` / `#ffffff` |
+  | Text / grauer Text | `text-kasmin-text` / `text-kasmin-muted` | `#18241a` / `#4d5a4f` |
+  | Link | `text-kasmin-link` | `#0e5216` |
+  | Feldrahmen (3:1) / dekorative Linie | `border-kasmin-field` / `border-kasmin-line` | `#6f7a70` / `#d5dad5` |
+  | Fokusring | `--color-kasmin-focus` | `#0b3d10` |
+  | Hinweise mit Kante links | `notice-success`, `notice-info`, `notice-warning`, `notice-error` | |
 - Kontrast: Text und Platzhalter mindestens 4,5:1, Bedienelemente und Fokus mindestens 3:1.
 - Jedes Feld hat eine sichtbare Beschriftung; Information nie nur über Farbe oder Symbol (Bildschirmleser und Export
   bekommen den Text, z. B. „Nein“).

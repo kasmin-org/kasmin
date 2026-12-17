@@ -26,7 +26,7 @@
         <input type="hidden" name="lang" value="{{ app()->getLocale() }}">
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('install.token.label') }}</span>
-            <input name="token" required autocomplete="off" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
+            <input name="token" required autocomplete="off" class="w-full rounded-lg border border-kasmin-field px-3 py-2">
         </label>
         <button type="submit" class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white hover:bg-kasmin-700">{{ __('install.token.submit') }}</button>
     </form>

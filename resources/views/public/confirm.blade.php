@@ -7,7 +7,7 @@
     @else
         <h1 class="mb-4 text-2xl font-semibold">{{ $form->titleText() }}</h1>
         <form method="post" action="{{ route('public.confirm.store', $token) }}">@csrf
-            <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('public.confirm') }}</button>
+            <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('public.confirm') }}</button>
         </form>
     @endif
 @endsection

@@ -55,12 +55,13 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            // The Kasmin palette of resources/css/app.css, given shade by shade: a palette generated from one colour puts the
-            // green at fixed lightness, so no shade carries white text at WCAG 2.2 AA (4.5:1) and Filament falls back to
-            // pale buttons. Here 600 = #187f22 (5.1:1) and 700 = #166b1f (6.7:1).
+            // The Kasmin palette of resources/css/app.css (N10 colours, variant 1), given shade by shade: a palette generated from
+            // one colour puts the green at fixed lightness, so no shade carries white text at WCAG 2.2 AA (4.5:1) and Filament
+            // falls back to pale buttons. Buttons are 600 = #187f22 (5.1:1), their hover 700 = #0e5216 (9.4:1, clearly darker:
+            // 1.8:1 against 600); 500 is the logo green #1da029, never text or a button.
             ->colors(['primary' => array_map(Color::convertToOklch(...), [
-                50 => '#f3faf3', 100 => '#dcf1dd', 200 => '#b6e3b9', 300 => '#86d08b', 400 => '#4fbf58', 500 => '#1da029',
-                600 => '#187f22', 700 => '#166b1f', 800 => '#155a1d', 900 => '#14501c', 950 => '#0a2e0f',
+                50 => '#f1f8f2', 100 => '#dcefde', 200 => '#b6deba', 300 => '#86c88c', 400 => '#4fae58', 500 => '#1da029',
+                600 => '#187f22', 700 => '#0e5216', 800 => '#0b4211', 900 => '#18241a', 950 => '#06260a',
             ])])
             // 02d: the logo is the way to the dashboard (it has no entry among the areas), its text says so.
             ->brandLogo(fn () => view('filament.brand', ['dark' => false]))

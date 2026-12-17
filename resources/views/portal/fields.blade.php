@@ -12,17 +12,17 @@
             @endif
             @php($f = $item['field'])
             @php($id = 'pf_'.$f->id)
-            <div class="rounded-xl border border-kasmin-100 p-4">
+            <div class="rounded-xl border border-kasmin-line p-4">
                 @if (! $item['editable'])
-                    <p class="text-sm text-kasmin-700">{{ $f->name }}</p>
+                    <p class="text-sm text-kasmin-muted">{{ $f->name }}</p>
                     <p class="font-medium" data-field-value="{{ $f->id }}">{{ $item['text'] !== '' ? $item['text'] : '–' }}</p>
                 @else
                     <label for="{{ $id }}" class="mb-1 block font-medium">{{ $f->name }}@if ($f->required)<span class="text-red-700"> *</span>@endif</label>
-                    @if ($f->help)<p class="mb-2 text-sm text-kasmin-700">{{ $f->help }}</p>@endif
+                    @if ($f->help)<p class="mb-2 text-sm text-kasmin-muted">{{ $f->help }}</p>@endif
                     @php($old = old('fields.'.$f->id, $item['value']))
                     @switch($f->type)
                         @case('choice')
-                            <select id="{{ $id }}" name="fields[{{ $f->id }}]" class="w-full rounded-lg border border-kasmin-200 bg-white px-3 py-3">
+                            <select id="{{ $id }}" name="fields[{{ $f->id }}]" class="w-full rounded-lg border border-kasmin-field bg-white px-3 py-3">
                                 <option value="">–</option>
                                 @foreach ($f->choiceList() as $choice)<option value="{{ $choice }}" @selected(is_scalar($old) && mb_strtolower((string) $old) === mb_strtolower($choice))>{{ $choice }}</option>@endforeach
                             </select>
@@ -34,20 +34,20 @@
                             @endforeach
                             @break
                         @case('date')
-                            <input id="{{ $id }}" type="date" name="fields[{{ $f->id }}]" value="{{ is_scalar($old) ? $old : '' }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3">
+                            <input id="{{ $id }}" type="date" name="fields[{{ $f->id }}]" value="{{ is_scalar($old) ? $old : '' }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
                             @break
                         @case('number')
-                            <input id="{{ $id }}" inputmode="decimal" name="fields[{{ $f->id }}]" value="{{ is_scalar($old) ? $old : '' }}" maxlength="30" class="w-full rounded-lg border border-kasmin-200 px-3 py-3">
+                            <input id="{{ $id }}" inputmode="decimal" name="fields[{{ $f->id }}]" value="{{ is_scalar($old) ? $old : '' }}" maxlength="30" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
                             @break
                         @default
-                            <input id="{{ $id }}" name="fields[{{ $f->id }}]" value="{{ is_scalar($old) ? $old : '' }}" maxlength="255" class="w-full rounded-lg border border-kasmin-200 px-3 py-3">
+                            <input id="{{ $id }}" name="fields[{{ $f->id }}]" value="{{ is_scalar($old) ? $old : '' }}" maxlength="255" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
                     @endswitch
                     @error('fields.'.$f->id)<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
                 @endif
             </div>
         @endforeach
         @if ($editable)
-            <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
+            <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
         </form>
         @endif
     </section>

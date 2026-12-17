@@ -7,17 +7,44 @@
     --font-sans: 'Lexend', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
-    /* Kasmin brand colours (resources/brand/README.md). The Kasmin green #1da029 is for the logo and decoration only:
-       white text on it has a contrast of 3.4:1, WCAG 2.2 AA needs 4.5:1 (axe-core, tests/e2e/accessibility.spec.ts).
-       Buttons (bg-kasmin-600, white text) therefore use a darker green: 600 = 5.1:1, 700 (hover) = 6.7:1. Borders that mark
-       a control (WCAG 1.4.11, 3:1 against white) use 600 as well: 500 has only 2.7:1 and is for decoration (package 09). */
-    --color-kasmin-50: #f3faf3;
-    --color-kasmin-100: #dcf1dd;
-    --color-kasmin-200: #b6e3b9;
-    --color-kasmin-500: #26b533;
+    /* Kasmin colours, variant 1 "green stays, clean" (N10, docs/development/ui-guidelines.md, Colours). The same values as the
+       primary colour of the admin panel (AdminPanelProvider) and the installer (ks_palette_css() in installer/kasmin-setup.php).
+       The Kasmin green #1da029 (500) is for the logo and decoration only: white text on it has 3.4:1, WCAG 2.2 AA needs 4.5:1.
+       Buttons are bg-kasmin-600 (white text 5.1:1) with hover:bg-kasmin-700 (9.4:1; 1.8:1 against the normal state). */
+    --color-kasmin-50: #f1f8f2;
+    --color-kasmin-100: #dcefde;
+    --color-kasmin-200: #b6deba;
+    --color-kasmin-300: #86c88c;
+    --color-kasmin-400: #4fae58;
+    --color-kasmin-500: #1da029;
     --color-kasmin-600: #187f22;
-    --color-kasmin-700: #166b1f;
-    --color-kasmin-900: #14501c;
+    --color-kasmin-700: #0e5216;
+    --color-kasmin-800: #0b4211;
+    --color-kasmin-900: #18241a;
+    --color-kasmin-950: #06260a;
+
+    /* Named roles – use these instead of a shade where the role is meant. Contrast against white (surface): */
+    --color-kasmin-page: #f4f5f4; /* page background; text 14.7:1, grey text 6.6:1 */
+    --color-kasmin-line: #d5dad5; /* decorative lines: dividers, frames of cards (no contrast needed) */
+    --color-kasmin-field: #6f7a70; /* frames of fields, secondary buttons, open steps: 4.5:1 (WCAG 1.4.11: 3:1) */
+    --color-kasmin-text: #18241a; /* text 16.1:1 */
+    --color-kasmin-muted: #4d5a4f; /* grey text: hints, help texts 7.3:1 */
+    --color-kasmin-link: #0e5216; /* links (underlined) 9.4:1 */
+    --color-kasmin-focus: #0b3d10; /* the focus ring (3 px, 2 px gap) 12.4:1 */
+
+    /* Hints: background, text, edge on the left (4 px). Text >= 4.5:1 and edge >= 3:1 against the background. */
+    --color-notice-success-bg: #eef7ef;
+    --color-notice-success-text: #14501c; /* 8.7:1 */
+    --color-notice-success-edge: #2f8a38; /* 4.0:1 */
+    --color-notice-info-bg: #edf3fa;
+    --color-notice-info-text: #1e3a5f; /* 10.3:1 */
+    --color-notice-info-edge: #2f6db5; /* 4.7:1 */
+    --color-notice-warning-bg: #fff7e0;
+    --color-notice-warning-text: #6b4a00; /* 7.5:1 */
+    --color-notice-warning-edge: #b7791f; /* 3.4:1 */
+    --color-notice-error-bg: #fdeeee;
+    --color-notice-error-text: #8a1c1c; /* 8.2:1 */
+    --color-notice-error-edge: #c53030; /* 4.9:1 */
     --color-summer-500: #f5a524;
 }
 
@@ -47,8 +74,45 @@
         box-shadow: 0 0 0 1px #b91c1c;
     }
 
+    /* N10 (colours): one focus ring for links, buttons and fields – 3 px in the focus colour with a gap of 2 px, only for the
+       keyboard (:focus-visible). Links get a thicker underline on hover. */
+    :is(a, button, summary, input, select, textarea, [role='button'], [tabindex]:not([tabindex='-1'])):focus-visible {
+        outline: 3px solid var(--color-kasmin-focus);
+        outline-offset: 2px;
+    }
+
+    a:hover {
+        text-decoration-thickness: 2px;
+    }
+
     summary {
         min-height: 2.75rem;
         padding-block: 0.625rem;
     }
+}
+
+/* N10 (colours): hints with a coloured edge on the left – class="notice-success" (also "done", "saved"), notice-info,
+   notice-warning, notice-error; padding and rounding stay in the view. Links in a hint take its text colour. */
+@utility notice-success {
+    background-color: var(--color-notice-success-bg);
+    color: var(--color-notice-success-text);
+    border-inline-start: 4px solid var(--color-notice-success-edge);
+}
+
+@utility notice-info {
+    background-color: var(--color-notice-info-bg);
+    color: var(--color-notice-info-text);
+    border-inline-start: 4px solid var(--color-notice-info-edge);
+}
+
+@utility notice-warning {
+    background-color: var(--color-notice-warning-bg);
+    color: var(--color-notice-warning-text);
+    border-inline-start: 4px solid var(--color-notice-warning-edge);
+}
+
+@utility notice-error {
+    background-color: var(--color-notice-error-bg);
+    color: var(--color-notice-error-text);
+    border-inline-start: 4px solid var(--color-notice-error-edge);
 }

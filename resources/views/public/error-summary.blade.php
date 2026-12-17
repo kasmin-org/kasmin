@@ -6,7 +6,7 @@
 @php($own = collect($errors->getMessages())->only(['pow', 'website']))
 @php($atFields = collect($errors->getMessages())->except(['pow', 'website', 'preview']))
 @if ($own->isNotEmpty() || $atFields->isNotEmpty())
-    <div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-error-summary>
+    <div class="mb-4 rounded-lg notice-error p-3 text-sm" role="alert" data-error-summary>
         @if ($atFields->isNotEmpty())<p class="font-semibold">{{ __('public.errors_summary') }}</p>@endif
         @foreach ($own->flatten() as $message)<p>{{ $message }}</p>@endforeach
     </div>

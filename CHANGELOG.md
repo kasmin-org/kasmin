@@ -37,6 +37,15 @@ Package N10: feedback on the installer (set-up script and `/install`).
   `/install` no longer asks again for the table prefix it set.
 - **Step 7:** the disclaimer confirmed in the set-up script is only shown small with its date; the hint on the accounting is
   shorter.
+- **Colours (WCAG 2.2 AA).** The Kasmin green stays the main colour, but only for buttons, links and active elements; pages
+  are neutral light grey and white with almost black text. Buttons `#187f22` (white text 5.1:1) get clearly darker on hover
+  (`#0e5216`, 9.4:1) – also in the admin interface, where the primary buttons were light green with dark text. One focus ring
+  everywhere: 3 px dark green (`#0b3d10`) with a gap of 2 px. Fields, check boxes and secondary buttons have a frame with
+  4.5:1 (was 1.4:1). Hints have a coloured edge on the left: success green, info blue, warning amber, error red. In the step
+  bar of the installer a done step is a filled green circle, the current one darker with a ring, an open one a white circle
+  with a grey frame. The set-up script and `/install` take their colours from one place (`ks_palette_css()`), the portal and
+  the public forms from named tokens in `resources/css/app.css` (`kasmin-page`, `kasmin-field`, `kasmin-muted`, `notice-*`,
+  …) ([UI guidelines](docs/development/ui-guidelines.md#10-accessibility)).
 
 - **"Ferienlager" instead of "Lager" (glossary B9).** The German texts, standard content and documentation say *Ferienlager*;
   compounds in general terms: *Mappe der Veranstaltung* (before *Lagermappe*), *Leitung* (*Lagerleitung*), *Unterkunft*

@@ -6,7 +6,7 @@
         {{-- N2 (3): one stage per request – the page asks for the next one until the files are swapped. --}}
         <div wire:poll.750ms="advance" data-update-progress style="max-width:32rem">
             <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress['percent'] }}" style="height:1rem;border-radius:.5rem;background:rgba(128,128,128,.2);overflow:hidden">
-                <div style="height:100%;width:{{ $progress['percent'] }}%;background:#1DA029;transition:width .3s"></div>
+                <div style="height:100%;width:{{ $progress['percent'] }}%;background:#187f22;transition:width .3s"></div>
             </div>
             <p class="mt-1" role="status">{{ $progress['text'] }}</p>
         </div>

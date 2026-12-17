@@ -6,5 +6,5 @@
         <p class="mt-4 text-sm"><a class="underline" href="{{ route('login') }}">{{ __('public.to_login') }}</a></p>
     @else
         @isset($intro)<p class="mb-4" data-confirm-intro style="overflow-wrap:anywhere">{{ $intro }}</p>@endisset
-        <form method="post" action="{{ $action }}">@csrf<button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('public.confirm') }}</button></form>@endif
+        <form method="post" action="{{ $action }}">@csrf<button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('public.confirm') }}</button></form>@endif
 @endsection

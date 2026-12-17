@@ -186,16 +186,41 @@
 }
 
 /*
- * G28: a clear focus ring for the keyboard on links, buttons, menus, tabs and check boxes – 2 px in the primary colour with a
- * gap of 2 px. Fields keep the ring of their frame (Filament). Only :focus-visible: a click with the mouse shows no ring.
+ * N10 (colours, variant 1): the colours of the admin area that are not a shade of "primary" (AdminPanelProvider) – the same
+ * values as --color-kasmin-focus and --color-kasmin-field of resources/css/app.css. The focus ring #0b3d10 has 12.4:1 against
+ * white; in the dark mode the ring is primary-400 (#4fae58, 7:1 on gray-900).
+ */
+:root {
+    --kasmin-focus: #0b3d10;
+    --kasmin-field: #6f7a70;
+}
+
+.dark {
+    --kasmin-focus: var(--primary-400);
+}
+
+/*
+ * G28, N10: one focus ring for the keyboard on links, buttons, menus, tabs, check boxes and fields – 3 px in the focus colour
+ * with a gap of 2 px (as in the portal, the public forms and the installer). Links, buttons: only :focus-visible, a click with
+ * the mouse shows no ring; a field shows it while one types in it (its frame turns green as before).
  */
 :is(a, button, summary, [role='button'], [role='tab'], [role='menuitem'], [role='option'], [tabindex]:not([tabindex='-1']), input[type='checkbox'], input[type='radio']):focus-visible {
-    outline: 2px solid var(--primary-600) !important;
+    outline: 3px solid var(--kasmin-focus) !important;
     outline-offset: 2px !important;
 }
 
-.dark :is(a, button, summary, [role='button'], [role='tab'], [role='menuitem'], [role='option'], [tabindex]:not([tabindex='-1']), input[type='checkbox'], input[type='radio']):focus-visible {
-    outline-color: var(--primary-400) !important;
+.fi-input-wrp:not(.fi-disabled):focus-within:not(:has(.fi-input-wrp-actions :focus)) {
+    outline: 3px solid var(--kasmin-focus);
+    outline-offset: 2px;
+}
+
+/*
+ * N10: the frame of a field, a check box and a radio button has 3:1 against white (WCAG 1.4.11; Filament's gray-950/10 has
+ * about 1.3:1): #6f7a70, 4.5:1. Only in the light mode, and not while the field has the focus or is marked wrong.
+ */
+:root:not(.dark) .fi-input-wrp:not(.fi-invalid):not(.fi-disabled):not(:focus-within),
+:root:not(.dark) :is(.fi-checkbox-input, .fi-radio-input):not(:checked):not(:disabled):not(.fi-invalid) {
+    --tw-ring-color: var(--kasmin-field);
 }
 
 /* G29: placeholders readable – gray-500 on white (about 4.8:1), gray-400 on the dark background, instead of about 2.6:1. */

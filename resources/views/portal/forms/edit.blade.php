@@ -3,7 +3,7 @@
 @section('content')
     <p class="mb-4 text-sm"><a class="underline" href="{{ route('portal.child', $child->public_id) }}">← {{ $child->fullName() }}</a></p>
     <h1 class="text-2xl font-semibold">{{ $form->label() }}</h1>
-    <p class="mb-2 text-sm text-kasmin-700">{{ $child->fullName() }} · {{ __('forms.status.'.$status) }}@if ($current?->confirmed_at) · {{ __('forms.confirmed_on', ['date' => $current->confirmed_at->isoFormat('LL')]) }}@endif</p>
+    <p class="mb-2 text-sm text-kasmin-muted">{{ $child->fullName() }} · {{ __('forms.status.'.$status) }}@if ($current?->confirmed_at) · {{ __('forms.confirmed_on', ['date' => $current->confirmed_at->isoFormat('LL')]) }}@endif</p>
     @if ($form->descriptionText())<p class="mb-4">{{ $form->descriptionText() }}</p>@endif
     {{-- Package 02c: no confirmation with one click; the form is prefilled and confirmed at the bottom after a look at everything. --}}
     <p class="mb-6 rounded-xl bg-summer-500/15 p-4 font-medium" data-form-intro>{{ __($current ? 'forms.prefilled_intro' : 'forms.fill_in_intro') }}</p>
@@ -17,7 +17,7 @@
             @include('portal.forms.field', ['field' => $field, 'values' => $values])
         @endforeach
         @include('portal.forms.summary', ['id' => 'save'])
-        <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white" data-confirm-form>{{ __('forms.save_confirm') }}</button>
+        <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white" data-confirm-form>{{ __('forms.save_confirm') }}</button>
     </form>
 
     @if ($history->isNotEmpty())

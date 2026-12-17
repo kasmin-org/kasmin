@@ -1,6 +1,6 @@
 {{-- The address of a person (R2): the own one in the profile, a child's one on its page. N7 (204A): required and the country as
      set on the page of the fields. --}}
-@php($input = 'w-full rounded-lg border border-kasmin-200 px-3 py-3')
+@php($input = 'w-full rounded-lg border border-kasmin-field px-3 py-3')
 @php($addressRequired = \App\Support\People\CoreFields::required('address'))
 <form method="post" action="{{ $action }}" class="mb-6 space-y-2" data-address-form>@csrf
     <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.street') }}</span><input name="street" value="{{ old('street', $subject->street) }}" maxlength="200" @required($addressRequired) autocomplete="street-address" class="{{ $input }}"></label>
@@ -13,5 +13,5 @@
                 @include('public.country-select', ['selected' => old('country', $subject->country), 'empty' => '–', 'class' => $input])</label>
         @endif
     </div>
-    <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
+    <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
 </form>

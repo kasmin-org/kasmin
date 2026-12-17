@@ -127,7 +127,20 @@ user interface.
 ## 10. Accessibility
 
 - Goal WCAG 2.2 AA for the portal, public forms and login; the administration as far as possible.
-- Visible focus: a ring of 2 px (`:focus-visible`) for links, menus, buttons and table rows.
+- Visible focus: one ring of 3 px with a gap of 2 px in the focus colour (`:focus-visible`) for links, menus, buttons, table
+  rows and fields – in the admin interface, the portal, the public forms and the installer.
+- Colours: the named tokens of `resources/css/app.css` (the installer: `ks_palette_css()`, the admin interface: the shades
+  of `primary`), no colour values in views. The Kasmin green `#1da029` is for the logo only, never text or a button.
+
+  | Role | Token | Value |
+  |---|---|---|
+  | Button / hover | `bg-kasmin-600` / `hover:bg-kasmin-700` | `#187f22` / `#0e5216` |
+  | Page / surface | `bg-kasmin-page` / `bg-white` | `#f4f5f4` / `#ffffff` |
+  | Text / grey text | `text-kasmin-text` / `text-kasmin-muted` | `#18241a` / `#4d5a4f` |
+  | Link | `text-kasmin-link` | `#0e5216` |
+  | Frame of a field (3:1) / decorative line | `border-kasmin-field` / `border-kasmin-line` | `#6f7a70` / `#d5dad5` |
+  | Focus ring | `--color-kasmin-focus` | `#0b3d10` |
+  | Hints with an edge on the left | `notice-success`, `notice-info`, `notice-warning`, `notice-error` | |
 - Contrast: text and placeholders at least 4.5:1, controls and focus at least 3:1.
 - Every field has a visible label; information never only by colour or icon (screen readers and the export get the text,
   e.g. "Nein").

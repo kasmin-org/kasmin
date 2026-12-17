@@ -3,8 +3,8 @@
 @section('title', __('install.title'))
 {{-- N10 (4, 7): as wide as the set-up script (42rem), on a neutral background with dark text. --}}
 @section('width', 'max-w-2xl')
-@section('body_class', 'bg-stone-100 text-stone-900')
-@section('card', 'ring-stone-200')
+@section('body_class', 'bg-kasmin-page text-kasmin-text')
+@section('card', 'ring-kasmin-line')
 
 @section('content')
     @php
@@ -14,32 +14,34 @@
         $installDocs = \App\Support\System\Docs::url('operations/installation');
         $mailAnchor = app()->getLocale() === 'de' ? 'mailserver' : 'mail-server';
     @endphp
-    {{-- N10 (5, 6, 7): the bar of the steps brings its styles (ks_step_bar_css(), the same as in kasmin-setup.php). Contrast
-         (WCAG 2.2 AA) against white: text #1c1917 17:1, hints #57534e 7.6:1, borders of fields and secondary buttons #78716c
-         4.8:1, white on the button green #187f22 5.1:1 and on its hover #14501c 9:1; focus ring #14501c 9:1. --}}
+    {{-- N10 (5, 6, 7; colours variant 1): the bar of the steps brings its styles (ks_step_bar_css()), the palette and its contrast
+         come from ks_palette_css() – both in kasmin-setup.php, so that both parts of the installer look the same. --}}
     <style>
-        .ki-input { width: 100%; border: 1px solid #78716c; border-radius: .5rem; padding: .5rem .75rem; background: #fff; color: #1c1917; }
-        .ki-hint { color: #57534e; }
+        {{ \ks_palette_css() }}
+        .ki-input { width: 100%; border: 1px solid var(--ks-field); border-radius: .5rem; padding: .5rem .75rem; background: var(--ks-surface); color: var(--ks-text); }
+        .ki-hint { color: var(--ks-muted); }
         .ki-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.75rem; padding: .65rem 1.1rem; border-radius: .5rem;
-            border: 2px solid #187f22; background: #187f22; color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; }
-        .ki-btn:hover:not(:disabled) { background: #14501c; border-color: #14501c; text-decoration: underline; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+            border: 2px solid var(--ks-primary); background: var(--ks-primary); color: var(--ks-on-primary); font-weight: 600; cursor: pointer; text-decoration: none; }
+        .ki-btn:hover:not(:disabled) { background: var(--ks-primary-hover); border-color: var(--ks-primary-hover); }
         .ki-btn:disabled { opacity: .55; cursor: not-allowed; }
-        .ki-btn.ki-secondary { background: #fff; color: #1c1917; border-color: #78716c; }
-        .ki-btn.ki-secondary:hover:not(:disabled) { background: #f5f5f4; color: #1c1917; border-color: #1c1917; box-shadow: none; }
-        .ki-chip { border: 1px solid #78716c; border-radius: .375rem; padding: .15rem .5rem; background: #fff; color: #1c1917; cursor: pointer; }
-        .ki-chip:hover { background: #f5f5f4; border-color: #1c1917; }
-        .ki-install a { color: #14501c; text-decoration: underline; text-underline-offset: .15em; }
-        .ki-install a.ki-btn { color: inherit; }
+        .ki-btn.ki-secondary { background: var(--ks-surface); color: var(--ks-text); border-color: var(--ks-field); }
+        .ki-btn.ki-secondary:hover:not(:disabled) { background: var(--ks-page); color: var(--ks-text); border-color: var(--ks-text); }
+        .ki-chip { border: 1px solid var(--ks-field); border-radius: .375rem; padding: .15rem .5rem; background: var(--ks-surface); color: var(--ks-text); cursor: pointer; }
+        .ki-chip:hover { background: var(--ks-page); border-color: var(--ks-text); }
+        .ki-install a { color: var(--ks-link); text-decoration: underline; text-underline-offset: .15em; }
+        .ki-install a.ki-btn { color: var(--ks-on-primary); text-decoration: none; }
+        .ki-install a.ki-btn.ki-secondary { color: var(--ks-text); }
         .ki-install a:hover { text-decoration-thickness: 2px; }
-        .ki-install a:focus-visible, .ki-install button:focus-visible, .ki-install input:focus-visible, .ki-install select:focus-visible, .ki-install summary:focus-visible {
-            outline: 2px solid #14501c; outline-offset: 2px; }
-        .ki-explain { background: #fafaf9; border: 1px solid #e7e5e4; border-left: 4px solid #187f22; border-radius: .5rem; padding: .75rem; color: #1c1917; }
-        .ki-warning { background: #fffbeb; color: #1c1917; border: 1px solid #fcd34d; border-left: 4px solid #b45309; border-radius: .5rem; padding: .75rem; }
-        .ki-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-left: 4px solid #b91c1c; border-radius: .5rem; padding: .75rem; }
-        .ki-ok { background: #fff; color: #1c1917; border: 1px solid #187f22; border-left-width: 4px; border-radius: .5rem; padding: .75rem; }
-        .ki-box { border: 1px solid #d6d3d1; border-radius: .5rem; padding: .75rem; }
-        .ki-bar { height: 1.2rem; background: #e7e5e4; border-radius: .6rem; overflow: hidden; }
-        .ki-bar > div { height: 100%; background: #187f22; transition: width .3s; }
+        .ki-install a:focus-visible, .ki-install button:focus-visible, .ki-install input:focus-visible, .ki-install select:focus-visible, .ki-install textarea:focus-visible, .ki-install summary:focus-visible {
+            outline: 3px solid var(--ks-focus); outline-offset: 2px; }
+        .ki-explain { background: var(--ks-info-bg); color: var(--ks-info-text); border-left: 4px solid var(--ks-info-edge); border-radius: .5rem; padding: .75rem; }
+        .ki-warning { background: var(--ks-warning-bg); color: var(--ks-warning-text); border-left: 4px solid var(--ks-warning-edge); border-radius: .5rem; padding: .75rem; }
+        .ki-error { background: var(--ks-error-bg); color: var(--ks-error-text); border-left: 4px solid var(--ks-error-edge); border-radius: .5rem; padding: .75rem; }
+        .ki-ok { background: var(--ks-success-bg); color: var(--ks-success-text); border-left: 4px solid var(--ks-success-edge); border-radius: .5rem; padding: .75rem; }
+        :is(.ki-explain, .ki-warning, .ki-error, .ki-ok) a:not(.ki-btn) { color: inherit; }
+        .ki-box { border: 1px solid var(--ks-line); border-radius: .5rem; padding: .75rem; }
+        .ki-bar { height: 1.2rem; background: var(--ks-step-current-bg); border: 1px solid var(--ks-field); border-radius: .6rem; overflow: hidden; }
+        .ki-bar > div { height: 100%; background: var(--ks-primary); transition: width .3s; }
         [hidden] { display: none !important; }
     </style>
     <div class="ki-install">
@@ -178,7 +180,7 @@
                         <span>{{ $label }}</span>
                     </label>
                 @endforeach
-                <div class="space-y-3 border-l-2 border-stone-300 pl-3" data-smtp @if ($mail['mail'] === 'later') hidden @endif>
+                <div class="space-y-3 border-l-2 border-kasmin-line pl-3" data-smtp @if ($mail['mail'] === 'later') hidden @endif>
                     <div style="display:grid;grid-template-columns:minmax(0,1fr) 6.5rem;gap:.75rem">
                         <label class="block">
                             <span class="mb-1 block text-sm font-medium">{{ __('install.mail.host') }}</span>
@@ -366,7 +368,7 @@
                         <span>{{ $label }}</span>
                     </label>
                 @endforeach
-                <div class="ml-6 mt-1 border-l-2 border-stone-300 pl-3" data-accounting-parts @if ($accounting !== 'yes') hidden @endif>
+                <div class="ml-6 mt-1 border-l-2 border-kasmin-line pl-3" data-accounting-parts @if ($accounting !== 'yes') hidden @endif>
                     <p class="ki-hint mb-1 text-sm">{{ __('install.wizard.accounting_parts') }}</p>
                     @foreach (['budgets', 'cost_centers', 'funds'] as $part)
                         <label class="flex items-start gap-2 py-1">

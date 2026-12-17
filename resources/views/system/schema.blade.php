@@ -7,10 +7,10 @@
     <title>Kasmin – {{ __('system.schema.title.'.$status->value) }}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <style>
-        body { font-family: system-ui, sans-serif; margin: 0; padding: 2rem 1rem; color: #14501C; background: #f6faf6; }
+        body { font-family: system-ui, sans-serif; margin: 0; padding: 2rem 1rem; color: #18241a; background: #f4f5f4; }
         main { max-width: 36rem; margin: 0 auto; background: #fff; border-radius: 1rem; padding: 1.5rem; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
         img { height: 2.5rem; }
-        code { background: #eef5ee; padding: .1rem .3rem; border-radius: .25rem; word-break: break-all; }
+        code { background: #e8ebe8; padding: .1rem .3rem; border-radius: .25rem; word-break: break-all; }
     </style>
 </head>
 <body>

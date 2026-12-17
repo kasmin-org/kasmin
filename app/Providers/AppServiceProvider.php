@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Filament\Support\ListDefaults;
+use App\Filament\Support\PrimaryButtons;
 use App\Filament\Support\Switches\TimedNotification;
 use App\Filament\Support\Uploads;
 use App\Http\Middleware\RequiresAccounting;
@@ -44,6 +45,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Facades\FilamentTimezone;
+use Filament\Support\View\Components\ButtonComponent;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiter;
@@ -86,6 +88,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(RuleGroupRefresh::class);
         // N5: "Saved" for about five seconds, errors until they are closed (TimedNotification).
         $this->app->bind(Notification::class, TimedNotification::class);
+        // N10 (colours): filled primary buttons dark green with white text, darker on hover (PrimaryButtons).
+        $this->app->bind(ButtonComponent::class, PrimaryButtons::class);
         // Package 11: points in time go to the database in UTC, whatever time zone the Carbon has (BindsTimesInUtc).
         Connection::resolverFor('mysql', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MySqlConnection($pdo, $database, $prefix, $config));
         Connection::resolverFor('mariadb', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MariaDbConnection($pdo, $database, $prefix, $config));

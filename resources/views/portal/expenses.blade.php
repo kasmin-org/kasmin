@@ -3,10 +3,10 @@
 @section('content')
     <p class="mb-4 text-sm"><a class="underline" href="{{ route('portal') }}">← {{ __('portal.title') }}</a></p>
     <h1 class="mb-2 text-2xl font-semibold">{{ __('accounting.expenses.portal.title') }}</h1>
-    <p class="mb-4 text-sm text-kasmin-700">{{ __('accounting.expenses.portal.intro') }}</p>
-    @if (session('status'))<div class="mb-4 rounded-lg bg-kasmin-100 p-3 text-sm" role="status">{{ session('status') }}</div>@endif
-    @if ($errors->any())<div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{{ $errors->first() }}</div>@endif
-    @php($input = 'w-full rounded-lg border border-kasmin-200 bg-white px-3 py-3')
+    <p class="mb-4 text-sm text-kasmin-muted">{{ __('accounting.expenses.portal.intro') }}</p>
+    @if (session('status'))<div class="mb-4 rounded-lg notice-success p-3 text-sm" role="status">{{ session('status') }}</div>@endif
+    @if ($errors->any())<div class="mb-4 rounded-lg notice-error p-3 text-sm" role="alert">{{ $errors->first() }}</div>@endif
+    @php($input = 'w-full rounded-lg border border-kasmin-field bg-white px-3 py-3')
     @php($label = 'mb-1 block text-sm font-medium')
 
     <section class="mb-8" aria-labelledby="submit">
@@ -50,10 +50,10 @@
             </div>
             <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.receipt') }}</span>
                 {{-- No "capture": phones then offer the camera and the files. --}}
-                <input type="file" name="receipt" accept="image/*,application/pdf" required class="block w-full rounded-lg border border-kasmin-200 bg-white px-3 py-3 text-sm">
-                <span class="mt-1 block text-xs text-kasmin-700">{{ __('accounting.expenses.portal.receipt_hint') }}</span></label>
+                <input type="file" name="receipt" accept="image/*,application/pdf" required class="block w-full rounded-lg border border-kasmin-field bg-white px-3 py-3 text-sm">
+                <span class="mt-1 block text-xs text-kasmin-muted">{{ __('accounting.expenses.portal.receipt_hint') }}</span></label>
             <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="waived" value="1" @checked(old('waived')) class="mt-1 h-5 w-5"> <span>{{ __('accounting.expenses.portal.waive_label') }}</span></label>
-            <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('accounting.expenses.portal.submit') }}</button>
+            <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('accounting.expenses.portal.submit') }}</button>
         </form>
     </section>
 
@@ -62,14 +62,14 @@
         @if ($claims->isEmpty())
             <p class="text-sm">{{ __('accounting.expenses.portal.none_yet') }}</p>
         @else
-            <ul class="divide-y divide-kasmin-100 text-sm" data-claims>
+            <ul class="divide-y divide-kasmin-line text-sm" data-claims>
                 @foreach ($claims as $claim)
                     <li class="flex flex-wrap items-baseline justify-between gap-2 py-3">
                         <span class="min-w-0">
                             <span class="block font-medium">{{ $claim->purpose }}</span>
-                            <span class="text-kasmin-700">{{ $claim->date->isoFormat('L') }}@if ($claim->event) · {{ $claim->event->title }}@endif</span>
-                            @if ($claim->receipt_path)<a class="ml-1 underline" href="{{ route('portal.expenses.receipt', $claim->id) }}">{{ __('accounting.expenses.portal.show_receipt') }}</a>@elseif ($claim->receipt_deleted_at)<span class="block text-kasmin-700" data-receipt-deleted>{{ __('accounting.retention.deleted', ['date' => $claim->receipt_deleted_at->isoFormat('L')]) }}</span>@endif
-                            @if ($claim->waived && $claim->status === 'submitted')<span class="block text-kasmin-700" data-waived>{{ __('accounting.expenses.portal.waive_label') }}</span>@endif
+                            <span class="text-kasmin-muted">{{ $claim->date->isoFormat('L') }}@if ($claim->event) · {{ $claim->event->title }}@endif</span>
+                            @if ($claim->receipt_path)<a class="ml-1 underline" href="{{ route('portal.expenses.receipt', $claim->id) }}">{{ __('accounting.expenses.portal.show_receipt') }}</a>@elseif ($claim->receipt_deleted_at)<span class="block text-kasmin-muted" data-receipt-deleted>{{ __('accounting.retention.deleted', ['date' => $claim->receipt_deleted_at->isoFormat('L')]) }}</span>@endif
+                            @if ($claim->waived && $claim->status === 'submitted')<span class="block text-kasmin-muted" data-waived>{{ __('accounting.expenses.portal.waive_label') }}</span>@endif
                             @if ($claim->status === 'rejected' && $claim->reason)<span class="block text-red-800">{{ __('accounting.expenses.mail.reason') }} {{ $claim->reason }}</span>@endif
                         </span>
                         <span class="text-right">
@@ -89,17 +89,17 @@
     @if ($advances->isNotEmpty())
         <section class="mb-8" aria-labelledby="advances">
             <h2 id="advances" class="mb-2 text-lg font-semibold">{{ __('accounting.expenses.portal.advances') }}</h2>
-            <ul class="divide-y divide-kasmin-100 text-sm">
+            <ul class="divide-y divide-kasmin-line text-sm">
                 @foreach ($advances as $advance)
                     @php($money = fn (int $cents) => \App\Support\Accounting\Money::format($cents))
                     <li class="flex flex-wrap items-baseline justify-between gap-2 py-2" data-advance>
                         <span class="min-w-0">{{ $advance->paid_on->isoFormat('L') }}@if ($advance->purpose) · {{ $advance->purpose }}@endif
                             {{-- What happened to the advance (R37): receipts, returns in parts, a rest written off. --}}
-                            <span class="block text-xs text-kasmin-700">{{ __('accounting.expenses.portal.advance_receipts', ['amount' => $money($advance->receiptsCents())]) }}@if ($advance->returned_cents > 0) · {{ __('accounting.expenses.portal.advance_returned', ['amount' => $money($advance->returned_cents)]) }}@endif</span>
-                            @if ($advance->written_off_cents > 0)<span class="block text-xs text-kasmin-700" data-written-off>{{ __('accounting.expenses.portal.advance_written_off', ['amount' => $money($advance->written_off_cents), 'reason' => (string) $advance->write_off_reason]) }}</span>@endif
+                            <span class="block text-xs text-kasmin-muted">{{ __('accounting.expenses.portal.advance_receipts', ['amount' => $money($advance->receiptsCents())]) }}@if ($advance->returned_cents > 0) · {{ __('accounting.expenses.portal.advance_returned', ['amount' => $money($advance->returned_cents)]) }}@endif</span>
+                            @if ($advance->written_off_cents > 0)<span class="block text-xs text-kasmin-muted" data-written-off>{{ __('accounting.expenses.portal.advance_written_off', ['amount' => $money($advance->written_off_cents), 'reason' => (string) $advance->write_off_reason]) }}</span>@endif
                         </span>
                         <span class="text-right">{{ $money($advance->amount_cents) }}
-                            <span class="block text-xs text-kasmin-700">{{ $advance->isSettled() ? __('accounting.expenses.portal.settled', ['date' => $advance->settled_on?->isoFormat('L')]) : __('accounting.expenses.portal.open', ['amount' => $money($advance->openCents())]) }}</span></span>
+                            <span class="block text-xs text-kasmin-muted">{{ $advance->isSettled() ? __('accounting.expenses.portal.settled', ['date' => $advance->settled_on?->isoFormat('L')]) : __('accounting.expenses.portal.open', ['amount' => $money($advance->openCents())]) }}</span></span>
                     </li>
                 @endforeach
             </ul>
@@ -111,8 +111,8 @@
         <p class="mb-2 text-sm" data-iban>{{ $iban !== null ? __('accounting.expenses.portal.iban_current', ['iban' => $iban]) : __('accounting.expenses.portal.iban_none') }}</p>
         <form method="post" action="{{ route('portal.expenses.iban') }}" class="space-y-2">@csrf
             <input name="iban" maxlength="42" autocomplete="off" spellcheck="false" placeholder="AT.." aria-label="IBAN" class="{{ $input }} font-mono uppercase">
-            <p class="text-xs text-kasmin-700">{{ __('accounting.expenses.portal.iban_hint') }}</p>
-            <button class="rounded-lg bg-white px-4 py-2 font-semibold ring-1 ring-kasmin-200">{{ __('accounting.expenses.portal.iban_save') }}</button>
+            <p class="text-xs text-kasmin-muted">{{ __('accounting.expenses.portal.iban_hint') }}</p>
+            <button class="rounded-lg bg-white px-4 py-2 font-semibold ring-1 ring-kasmin-field">{{ __('accounting.expenses.portal.iban_save') }}</button>
         </form>
     </section>
 

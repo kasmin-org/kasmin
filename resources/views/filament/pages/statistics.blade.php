@@ -43,7 +43,7 @@
                             <p class="font-medium" style="margin:.6rem 0 .35rem">{{ __('reports.export_as') }}</p>
                             <div style="display:flex;flex-wrap:wrap;gap:.4rem">
                                 @foreach (['xlsx' => 'Excel', 'csv' => 'CSV', 'pdf' => 'PDF'] as $format => $label)
-                                    <button type="submit" formaction="{{ route('admin.reports.age-groups', ['event' => $model->id, 'format' => $format]) }}" data-export-format="{{ $format }}" style="border:1px solid #1da029;color:#14501c;background:#eaf7ec;border-radius:.5rem;padding:.4rem .8rem;font-weight:600">{{ $label }}</button>
+                                    <button type="submit" formaction="{{ route('admin.reports.age-groups', ['event' => $model->id, 'format' => $format]) }}" data-export-format="{{ $format }}" style="border:1px solid #187f22;color:#0e5216;background:#f1f8f2;border-radius:.5rem;padding:.4rem .8rem;font-weight:600">{{ $label }}</button>
                                 @endforeach
                             </div>
                             <p class="text-gray-500" style="margin-top:.5rem;font-size:.75rem">{{ __('reports.export_note') }}</p>
@@ -136,6 +136,6 @@
         .kasmin-hint{position:relative;display:inline-flex;align-items:center;justify-content:center;width:1.15rem;height:1.15rem;border-radius:999px;border:1px solid currentColor;font-size:.75rem;font-weight:600;cursor:help;opacity:.75;vertical-align:middle;user-select:none}
         .kasmin-hint-text{display:none;position:absolute;right:0;top:1.5rem;z-index:20;width:min(20rem,75vw);padding:.6rem .75rem;border-radius:.5rem;background:#1f2937;color:#fff;font-weight:400;font-size:.8rem;line-height:1.35;text-align:left;white-space:normal;box-shadow:0 4px 12px rgba(0,0,0,.25)}
         .kasmin-hint:hover .kasmin-hint-text,.kasmin-hint:focus .kasmin-hint-text{display:block}
-        .kasmin-hint:focus{outline:2px solid #1da029;outline-offset:2px}
+        .kasmin-hint:focus{outline:3px solid var(--kasmin-focus);outline-offset:2px}
     </style>
 </x-filament-panels::page>

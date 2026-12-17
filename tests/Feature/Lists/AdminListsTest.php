@@ -210,8 +210,9 @@ class AdminListsTest extends TestCase
     public function test_the_theme_has_the_focus_ring_readable_placeholders_and_large_touch_targets(): void
     {
         $css = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
-        // G28
-        $this->assertMatchesRegularExpression('/:focus-visible\s*\{\s*outline:\s*2px solid var\(--primary-600\)/', $css);
+        // G28, N10: one focus ring of 3 px in the focus colour, also around a field.
+        $this->assertMatchesRegularExpression('/:focus-visible\s*\{\s*outline:\s*3px solid var\(--kasmin-focus\)/', $css);
+        $this->assertMatchesRegularExpression('/\.fi-input-wrp[^{]*:focus-within[^{]*\{\s*outline:\s*3px solid var\(--kasmin-focus\)/', $css);
         $this->assertStringContainsString('outline-offset: 2px', $css);
         // G29: gray-500 on white is about 4.8:1.
         $this->assertMatchesRegularExpression('/::placeholder[^{]*\{\s*color:\s*var\(--color-gray-500\)/', $css);

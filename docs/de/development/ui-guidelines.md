@@ -141,6 +141,7 @@ Am Ende steht eine [Checkliste](#checkliste-vor-jedem-commit), die vor jedem Com
   | Feldrahmen (3:1) / dekorative Linie | `border-kasmin-field` / `border-kasmin-line` | `#6f7a70` / `#d5dad5` |
   | Fokusring | `--color-kasmin-focus` | `#0b3d10` |
   | Hinweise mit Kante links | `notice-success`, `notice-info`, `notice-warning`, `notice-error` | |
+
 - Kontrast: Text und Platzhalter mindestens 4,5:1, Bedienelemente und Fokus mindestens 3:1.
 - Jedes Feld hat eine sichtbare Beschriftung; Information nie nur über Farbe oder Symbol (Bildschirmleser und Export
   bekommen den Text, z. B. „Nein“).

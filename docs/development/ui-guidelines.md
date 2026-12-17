@@ -141,6 +141,7 @@ user interface.
   | Frame of a field (3:1) / decorative line | `border-kasmin-field` / `border-kasmin-line` | `#6f7a70` / `#d5dad5` |
   | Focus ring | `--color-kasmin-focus` | `#0b3d10` |
   | Hints with an edge on the left | `notice-success`, `notice-info`, `notice-warning`, `notice-error` | |
+
 - Contrast: text and placeholders at least 4.5:1, controls and focus at least 3:1.
 - Every field has a visible label; information never only by colour or icon (screen readers and the export get the text,
   e.g. "Nein").

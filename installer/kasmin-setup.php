@@ -125,7 +125,6 @@ const KASMIN_MANIFEST = 'installer/files.sha256';
 // Review of N2: written with .env – while it is there the copy public/setup.php opens nothing, also when .env went missing later
 // (e.g. a move of the web space by FTP without hidden files): Kasmin is set up in this folder.
 const KASMIN_CONFIGURED_MARKER = 'storage/app/private/kasmin-configured.txt';
-const KASMIN_DOCS = 'https://www.kasmin.org/docs/latest/';
 // N2 (2, D): built into the script of a release by installer/build-setup.php from requirements.json and lang/*/setup.php; null in
 // the repository and in the package (public/setup.php reads the files of the code). Keep each on one line.
 const KASMIN_BUILT_REQUIREMENTS = null;
@@ -369,6 +368,39 @@ function ks_unsigned_allowed(string $tag): bool
 function ks_never_signed(string $tag): bool
 {
     return preg_match('/^(dev-[0-9A-Za-z._-]+|v\d+\.\d+\.\d+-[0-9A-Za-z.-]+)$/', $tag) === 1;
+}
+
+/**
+ * N10 (3): how the package of a release is checked – "signed" (checksum and signature), or why it is the checksum only:
+ * "development" (a development build dev-<branch>), "prerelease" (vX.Y.Z-suffix), "older" (a release from before the signatures)
+ * or "nokey" (this script holds no public key yet, KASMIN_RELEASE_KEYS). The page names it before the download and in the result
+ * of step 3.
+ *
+ * @param  array{tag: string, sig?: ?string}  $release
+ */
+function ks_signature_kind(array $release): string
+{
+    $tag = $release['tag'];
+    if (str_starts_with($tag, 'dev-')) {
+        return 'development';
+    }
+    if (ks_never_signed($tag)) {
+        return 'prerelease';
+    }
+    if (KASMIN_RELEASE_KEYS === []) {
+        return 'nokey';
+    }
+
+    return ($release['sig'] ?? null) !== null ? 'signed' : 'older';
+}
+
+/**
+ * N10 (3): whether a package of this kind (ks_signature_kind()) is installed only after the person confirmed that it is not
+ * signed – a development build, a pre-release or an older release; never silently.
+ */
+function ks_needs_unsigned_confirmation(string $kind): bool
+{
+    return in_array($kind, ['development', 'prerelease', 'older'], true);
 }
 
 /**
@@ -729,6 +761,9 @@ function ks_write_env(string $target, array $db, string $appUrl, bool $disclaime
         'LOG_DAILY_DAYS' => '14',
         'LOG_LEVEL' => 'warning',
     ];
+    // N10 (20): Kasmin was set up by this script (the prefix of the tables was chosen here, /install does not show it again);
+    // removed after the installation with the other lines of the script (InstallMail::forgetEnv()).
+    $values['KASMIN_SETUP'] = 'script';
     // N2: the disclaimer was confirmed in step 1 of the page – /install stores it with the first administrator.
     if ($disclaimer) {
         $values['KASMIN_DISCLAIMER_ACCEPTED'] = (string) time();
@@ -1339,11 +1374,15 @@ function ks_resolve(string $host): array
  * to a database of their own would have made that database "own" on a server that answers for any host name (a VPS, a
  * default virtual host).
  *
+ * N10 (10): also the addresses of the network interfaces of this computer (ks_interface_addresses()) – a web server behind a
+ * proxy or with several addresses sees only one of them in SERVER_ADDR.
+ *
  * @param  array<string, mixed>  $server  $_SERVER
  * @param  (callable(string): list<string>)|null  $resolve  ks_resolve(); for tests
+ * @param  (callable(): mixed)|null  $interfaces  net_get_interfaces(); for tests
  * @return list<string>
  */
-function ks_own_addresses(array $server, ?callable $resolve = null, ?string $hostname = null): array
+function ks_own_addresses(array $server, ?callable $resolve = null, ?string $hostname = null, ?callable $interfaces = null): array
 {
     $resolve ??= 'ks_resolve';
     $own = [];
@@ -1356,8 +1395,71 @@ function ks_own_addresses(array $server, ?callable $resolve = null, ?string $hos
     if ($hostname !== '') {
         $own = array_merge($own, $resolve($hostname));
     }
+    $own = array_merge($own, ks_interface_addresses($interfaces));
 
     return array_values(array_unique($own));
+}
+
+/**
+ * N10 (10): the IPv4 and IPv6 addresses of the network interfaces of this computer (net_get_interfaces(), PHP 7.3+). Many
+ * hosters switch the function off (disable_functions) – then, and on any error, the list is empty and only SERVER_ADDR and the
+ * name of the computer count.
+ *
+ * @param  (callable(): mixed)|null  $interfaces  for tests; the answer has the form of net_get_interfaces()
+ * @return list<string>
+ */
+function ks_interface_addresses(?callable $interfaces = null): array
+{
+    if ($interfaces === null) {
+        if (! function_exists('net_get_interfaces')) {
+            return [];
+        }
+        $interfaces = 'net_get_interfaces';
+    }
+    try {
+        $answer = @$interfaces();
+    } catch (Throwable) {
+        return [];
+    }
+    $addresses = [];
+    foreach (is_array($answer) ? $answer : [] as $interface) {
+        foreach (is_array($interface) && is_array($interface['unicast'] ?? null) ? $interface['unicast'] : [] as $unicast) {
+            $address = is_array($unicast) ? ($unicast['address'] ?? null) : null;
+            if (is_string($address) && ks_address_class($address) !== null) {
+                $addresses[] = ks_normal_address($address);
+            }
+        }
+    }
+
+    return array_values(array_unique($addresses));
+}
+
+/**
+ * N10 (10): whether a host name or an address is this computer – localhost, a loopback address (127.0.0.0/8, ::1) or an address
+ * of $own (ks_own_addresses()); a name only when it resolves and every one of its addresses is. A name behind a proxy (e.g. the
+ * domain of the site behind Cloudflare) resolves to the proxy, not to this computer, and so is not this server.
+ *
+ * @param  list<string>  $own
+ * @param  (callable(string): list<string>)|null  $resolve  ks_resolve(); for tests
+ */
+function ks_is_this_server(string $host, array $own, ?callable $resolve = null): bool
+{
+    $host = strtolower(rtrim(trim($host, " []\t"), '.'));
+    if ($host === '') {
+        return false;
+    }
+    if ($host === 'localhost' || str_ends_with($host, '.localhost')) {
+        return true;
+    }
+    $addresses = ks_address_class($host) !== null ? [$host] : ($resolve ?? 'ks_resolve')($host);
+    $own = array_map('ks_normal_address', $own);
+    foreach ($addresses as $address) {
+        if (ks_address_class($address) !== 'loopback' && ! in_array(ks_normal_address($address), $own, true)) {
+            return false;
+        }
+    }
+
+    return $addresses !== [];
 }
 
 /**
@@ -1609,6 +1711,20 @@ function ks_t(string $key, string $lang, array $replace = []): string
 }
 
 /**
+ * N10 (8): a page of the documentation on the website (kasmin.org), in the language of the page and of the chosen version – X.Y.Z
+ * for a release vX.Y.Z, "dev" for a development build or a pre-release, "latest" (the newest release) before a version is chosen.
+ */
+function ks_docs_url(string $page, string $lang, ?string $tag = null): string
+{
+    $version = 'latest';
+    if ($tag !== null && $tag !== '') {
+        $version = preg_match('/^v(\d+\.\d+\.\d+)$/', $tag, $m) === 1 ? $m[1] : 'dev';
+    }
+
+    return 'https://www.kasmin.org/'.($lang === 'de' ? 'de/' : '').'docs/'.$version.'/'.trim($page, '/').'/';
+}
+
+/**
  * N2 (2): what this version of Kasmin needs from the server – one source, requirements.json in the root of the code. Built into
  * the script of a release (KASMIN_BUILT_REQUIREMENTS), read from the code otherwise; the values of before as the last resort.
  *
@@ -1802,7 +1918,12 @@ function ks_current_step(?int $wanted, array $done): int
 
 /**
  * The bar of the steps over the set-up script and the web installer (App\Http\Controllers\InstallController uses it as well):
- * done steps that may be opened are links, the others plain text (a step that is not unlocked yet cannot be clicked).
+ * steps that may be opened are links, the others plain text (a step that is not unlocked yet cannot be clicked).
+ *
+ * N10 (5): four looks – the current step highlighted; a step that was reached and can be opened (also one after the current
+ * step, after "Back") lightly underlaid and clearly clickable; a done step that cannot be opened (1–3 seen from /install) dark
+ * with its number filled; only a step never reached is grey. The styles come with the bar (ks_step_bar_css()), the same in both
+ * parts of the installer.
  *
  * @param  list<int>  $done
  * @param  list<int>|null  $links  the steps that may be links (null: the steps 1–3 of this script that may be opened)
@@ -1813,13 +1934,35 @@ function ks_step_bar(int $current, array $done, string $lang, bool $locked = fal
     $items = '';
     for ($i = 1; $i <= 7; $i++) {
         $label = '<span class="n">'.$i.'</span> <span class="l">'.$h(ks_t('steps.'.$i, $lang)).'</span>';
-        $state = $i === $current ? 'current' : (in_array($i, $done, true) ? 'done' : 'todo');
         $link = ! $locked && $i !== $current && ($links === null ? $i <= 3 && ks_step_allowed($i, $done) : in_array($i, $links, true));
+        $state = $i === $current ? 'current' : ($link ? 'reached' : (in_array($i, $done, true) ? 'done' : 'todo'));
         $items .= '<li class="'.$state.'"'.($i === $current ? ' aria-current="step"' : '').' data-step="'.$i.'">'
             .($link ? '<a href="'.$h($href.$i).'">'.$label.'</a>' : '<span'.($links === null && $i > 3 ? ' title="'.$h(ks_t('steps.later', $lang)).'"' : '').'>'.$label.'</span>').'</li>';
     }
 
-    return '<nav aria-label="'.$h(ks_t('steps.label', $lang)).'"><ol class="steps">'.$items.'</ol></nav>';
+    return '<style>'.ks_step_bar_css().'</style><nav aria-label="'.$h(ks_t('steps.label', $lang)).'"><ol class="steps">'.$items.'</ol></nav>';
+}
+
+/**
+ * N10 (5, 7): the styles of the bar of the steps. Contrast (WCAG 2.2 AA) against white: dark text #1c1917 17:1, grey text of a
+ * step not reached #57534e 7.6:1, white on the button green #187f22 5.1:1; the underlay of a reached step (#e7f3e8) keeps the
+ * dark text at 15:1, its hover (#cfe8d1) at 13:1. Focus: a ring of 2 px (#14501c, 9:1).
+ */
+function ks_step_bar_css(): string
+{
+    return '.steps{display:flex;list-style:none;padding:0;margin:0 0 1.25rem;gap:.25rem;overflow-x:auto}'
+        .'.steps li{flex:1 1 0;min-width:2.4rem;text-align:center;font-size:.8rem}'
+        .'.steps .l{display:block;overflow-wrap:anywhere;hyphens:auto;line-height:1.2;margin-top:.2rem}'
+        .'.steps li>*{display:block;box-sizing:border-box;height:100%;padding:.45rem .2rem;border-radius:.5rem;color:#57534e;text-decoration:none;border-bottom:3px solid #e7e5e4}'
+        .'.steps .n{display:inline-block;width:1.5rem;height:1.5rem;line-height:1.5rem;border-radius:50%;background:#e7e5e4;color:#1c1917;font-weight:700}'
+        .'.steps li.done>*{color:#1c1917;border-bottom-color:#187f22}'
+        .'.steps li.reached>*{color:#1c1917;background:#e7f3e8;border-bottom-color:#187f22;cursor:pointer}'
+        .'.steps li.reached>a:hover{background:#cfe8d1}.steps li.reached>a:hover .l{text-decoration:underline}'
+        .'.steps li.reached>a:focus-visible{outline:2px solid #14501c;outline-offset:2px}'
+        .'.steps li.done .n,.steps li.reached .n{background:#187f22;color:#fff}'
+        .'.steps li.current>*{color:#fff;background:#187f22;font-weight:700;border-bottom-color:#14501c}'
+        .'.steps li.current .n{background:#fff;color:#14501c}'
+        .'@media (max-width:40rem){.steps .l{display:none}.steps li.current .l{display:block}}';
 }
 
 /**
@@ -2330,7 +2473,7 @@ function ks_code_file_page(): string
         .'<body style="font-family:system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem">'
         .'<p lang="de"><strong>Diese Datei ist nur per FTP abrufbar.</strong> Sie enthält den Zugangscode des Setup-Skripts. Laden Sie sie mit einem FTP(S)-Programm oder dem Dateimanager Ihres Hostings herunter und öffnen Sie sie dort – im Browser zeigt sie den Code aus Sicherheitsgründen nicht.</p>'
         .'<p lang="en"><strong>This file can only be read via FTP.</strong> It holds the access code of the set-up script. Download it with an FTP(S) program or the file manager of your hoster and open it there – in the browser it never shows the code, for security.</p>'
-        .'<p><a href="'.KASMIN_DOCS.'getting-started/web-hosting/#access-code">Dokumentation / documentation</a></p></body></html>';
+        .'<p><a href="'.ks_docs_url('getting-started/web-hosting', 'en').'#access-code" target="_blank" rel="noopener">Dokumentation / documentation</a></p></body></html>';
 }
 
 /**
@@ -2486,7 +2629,9 @@ $_SESSION['lang'] = $lang;
 $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES);
 $tt = static fn (string $key, array $replace = []): string => htmlspecialchars(ks_t($key, $lang, $replace), ENT_QUOTES);
 $paragraphs = static fn (string $text): string => '<p>'.implode('</p><p>', array_map($h, explode("\n\n", $text))).'</p>';
-$docs = KASMIN_DOCS.'getting-started/web-hosting/';
+$docs = ks_docs_url('getting-started/web-hosting', $lang);
+// N10 (8): every reference to the documentation is a link (new tab) to its section, in the language of the page.
+$docsAt = static fn (string $page, string $anchor, ?string $tag = null): string => ks_docs_url($page, $lang, $tag).'#'.ks_t('anchors.'.$anchor, $lang);
 
 // N2 (A): once Kasmin is configured (.env written, or the mark of ks_write_env() in storage/) the copy in the package opens nothing
 // any more – an installed Kasmin keeps public/setup.php (updates bring it back), so it must never set anything up again. In a
@@ -2699,12 +2844,17 @@ if ($post && $error === null && $step === 3 && ($_POST['action'] ?? '') === 'nex
             }
             // Package 10: a release without a signature only after the warning in the form, and only one from before the signatures.
             $allowUnsigned = ! empty($_POST['allow_unsigned']) && ks_unsigned_allowed($release['tag']);
-            if (KASMIN_RELEASE_KEYS !== [] && $release['sig'] === null && ! $allowUnsigned) {
+            if (KASMIN_RELEASE_KEYS !== [] && $release['sig'] === null && ! ks_unsigned_allowed($release['tag'])) {
                 throw new RuntimeException('The package has no signature, so nobody can tell whether it comes from the Kasmin project. Nothing was installed. / Das Paket hat keine Signatur, daher lässt sich nicht prüfen, ob es vom Kasmin-Projekt stammt. Es wurde nichts installiert.');
+            }
+            // N10 (3): a development build, a pre-release or an older release only after the box "Not signed" was ticked – never silently.
+            $signature = ks_signature_kind($release);
+            if (ks_needs_unsigned_confirmation($signature) && ! $allowUnsigned) {
+                throw new RuntimeException(ks_t('step3.unsigned_required', $lang, ['version' => $release['name']]));
             }
             ks_check_target($target, [basename($scriptFile)]);
             $job = ks_job_new($target.'/'.KASMIN_WORK_PREFIX.bin2hex(random_bytes(8)), ['zip' => $release['zip'], 'sha' => $release['sha'], 'sig' => $release['sig'],
-                'name' => ks_package_name($release['tag']), 'allow_unsigned' => $allowUnsigned]) + ['target' => $target, 'keep' => [basename($scriptFile)], 'version' => $release['name']];
+                'name' => ks_package_name($release['tag']), 'allow_unsigned' => $allowUnsigned]) + ['target' => $target, 'keep' => [basename($scriptFile)], 'version' => $release['name'], 'signature' => $signature];
         }
         if (is_array($state['job'] ?? null)) {
             ks_job_drop($state['job']);
@@ -2732,9 +2882,20 @@ if ($post && $error === null && $step === 3 && ($_POST['action'] ?? '') === 'can
  * the address of the automatic reload with the one-time value of the last answer. Only one at a time (a lock on the state file).
  * At the end the files are moved into the folder, .env is written, the script deletes itself and hands over to /install.
  *
- * @return array{phase: string, percent: int, text: string, nonce: string, error?: string, handover?: string, left?: list<string>}
+ * @return array{phase: string, percent: int, text: string, nonce: string, error?: string, handover?: string, left?: list<string>, verified?: string, unsigned?: bool}
  */
-$runStep = static function () use (&$state, $dir, $target, $scriptFile, $packaged, $lang, $done, $owned, $databaseChecked): array {
+/**
+ * N10 (3): the result of the check of the package, once it is checked – "Checksum ✓, signature ✓" or why there is no signature
+ * (ks_signature_kind()); "" while it is being downloaded or for the files of the ZIP way.
+ *
+ * @param  array<string, mixed>  $job
+ */
+$verified = static function (array $job) use ($lang): string {
+    $kind = $job['signature'] ?? null;
+
+    return is_string($kind) && in_array($job['phase'] ?? '', ['extract', 'unpacked'], true) ? ks_t('progress.verified_'.$kind, $lang) : '';
+};
+$runStep = static function () use (&$state, $dir, $target, $scriptFile, $packaged, $lang, $done, $owned, $databaseChecked, $verified): array {
     if (! in_array(2, $done, true) || ! $owned || ! $databaseChecked || ! is_array($state['job'] ?? null)) {
         throw new RuntimeException(ks_t('steps.locked', $lang));
     }
@@ -2771,7 +2932,7 @@ $runStep = static function () use (&$state, $dir, $target, $scriptFile, $package
                 default => ks_t('progress.check', $lang, ['done' => (int) $job['index'], 'total' => (int) $job['count']]),
             };
 
-            return ['phase' => (string) $job['phase'], 'percent' => ks_job_percent($job), 'text' => $text, 'nonce' => (string) $_SESSION['kasmin_nonce']];
+            return ['phase' => (string) $job['phase'], 'percent' => ks_job_percent($job), 'text' => $text, 'nonce' => (string) $_SESSION['kasmin_nonce'], 'verified' => $verified($job)];
         }
         if ($job['phase'] === 'checked' && $job['bad'] !== []) {
             unset($state['job']);
@@ -2787,7 +2948,8 @@ $runStep = static function () use (&$state, $dir, $target, $scriptFile, $package
         @unlink($dir.'/'.KASMIN_WORK_PREFIX.'lock');
         $left = ks_cleanup($dir, $packaged ? $dir.'/'.KASMIN_STATE_FILE : $scriptFile);
 
-        return ['phase' => 'done', 'percent' => 100, 'text' => ks_t('progress.done', $lang), 'nonce' => '', 'handover' => ks_handover_form((string) $state['app_url'], $token, $lang), 'left' => $left];
+        return ['phase' => 'done', 'percent' => 100, 'text' => ks_t('progress.done', $lang), 'nonce' => '', 'handover' => ks_handover_form((string) $state['app_url'], $token, $lang), 'left' => $left,
+            'verified' => $verified($job), 'unsigned' => ($job['signature'] ?? 'signed') !== 'signed'];
     } finally {
         flock($lock, LOCK_UN);
         fclose($lock);
@@ -2842,38 +3004,40 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
     <noscript><meta http-equiv="refresh" content="1;url=?step=3&amp;work=<?= $h($newNonce) ?>"></noscript>
     <?php } ?>
     <style>
-        body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem 1rem; background: #f3faf3; color: #14501C; }
-        main { max-width: 44rem; margin: 0 auto; background: #fff; border-radius: 1rem; padding: 1.25rem; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+        /* N10 (6, 7): neutral background, dark text, the green of Kasmin for buttons, bars and edges only. Contrast (WCAG 2.2 AA)
+           against white: text #1c1917 17:1, hints #57534e 7.6:1, borders of fields #78716c 4.8:1 (>= 3:1), white on #187f22 5.1:1,
+           on the hover #14501c 9:1; the focus ring #14501c 9:1. */
+        body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem 1rem; background: #f5f5f4; color: #1c1917; line-height: 1.45; }
+        main { max-width: 42rem; margin: 0 auto; background: #fff; border: 1px solid #e7e5e4; border-radius: 1rem; padding: 1.25rem 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+        a { color: #14501c; text-underline-offset: .15em; }
+        a:hover { text-decoration-thickness: 2px; }
+        a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #14501c; outline-offset: 2px; }
         label { display: block; margin: .75rem 0 .25rem; font-weight: 600; }
-        input, select { width: 100%; box-sizing: border-box; padding: .6rem; border: 1px solid #b6e3b9; border-radius: .5rem; font-size: 1rem; }
-        input[type=checkbox] { width: auto; }
-        button, .button { display: inline-block; box-sizing: border-box; margin-top: 1.25rem; padding: .8rem 1.2rem; border: 0; border-radius: .5rem; background: #1DA029; color: #fff; font-size: 1rem; font-weight: 600; text-decoration: none; cursor: pointer; }
-        button.secondary, .button.secondary { background: #e3f4e4; color: #14501C; }
+        input, select { width: 100%; box-sizing: border-box; padding: .6rem; border: 1px solid #78716c; border-radius: .5rem; font-size: 1rem; background: #fff; color: #1c1917; }
+        input[type=checkbox] { width: 1.25rem; height: 1.25rem; flex-shrink: 0; accent-color: #187f22; }
+        button, .button { display: inline-block; box-sizing: border-box; min-height: 2.75rem; margin-top: 1.25rem; padding: .75rem 1.2rem; border: 2px solid #187f22; border-radius: .5rem; background: #187f22; color: #fff; font-size: 1rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+        button:hover:not(:disabled), .button:hover { background: #14501c; border-color: #14501c; text-decoration: underline; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+        button:disabled { opacity: .55; cursor: not-allowed; }
+        button.secondary, .button.secondary { background: #fff; color: #1c1917; border: 2px solid #78716c; }
+        button.secondary:hover, .button.secondary:hover { background: #f5f5f4; color: #1c1917; border-color: #1c1917; box-shadow: none; }
         .actions { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
-        .error { background: #fdecec; color: #8a1c1c; padding: .75rem; border-radius: .5rem; white-space: pre-line; }
-        .notice { background: #fff6e0; color: #6b4a00; padding: .25rem .75rem; border-radius: .5rem; margin: .75rem 0; }
-        .ok { background: #dcf1dd; padding: .75rem; border-radius: .5rem; }
-        .red { background: #fdecec; color: #8a1c1c; padding: .5rem .75rem; border-radius: .5rem; margin-top: .5rem; }
+        .error { background: #fef2f2; color: #991b1b; border-left: 4px solid #b91c1c; padding: .75rem; border-radius: .5rem; white-space: pre-line; }
+        .notice { background: #fffbeb; color: #1c1917; border-left: 4px solid #b45309; padding: .25rem .75rem; border-radius: .5rem; margin: .75rem 0; }
+        .ok { background: #fff; border: 1px solid #187f22; border-left-width: 4px; padding: .75rem; border-radius: .5rem; }
+        .red { background: #fef2f2; color: #991b1b; border-left: 4px solid #b91c1c; padding: .5rem .75rem; border-radius: .5rem; margin-top: .5rem; }
         .row { display: flex; gap: .5rem; align-items: center; }
+        .row label { margin: 0; }
         .grid { display: grid; grid-template-columns: 1fr 7rem; gap: .5rem; }
         .grid label { margin-top: .75rem; }
-        small, .hint { color: #187f22; }
-        .explain { background: #f3faf3; border-radius: .5rem; padding: .25rem .75rem; margin: .5rem 0 1rem; font-size: .95rem; }
+        small, .hint { color: #57534e; }
+        .explain { background: #fafaf9; border: 1px solid #e7e5e4; border-left: 4px solid #187f22; border-radius: .5rem; padding: .25rem .75rem; margin: .5rem 0 1rem; font-size: .95rem; }
         .checks { list-style: none; padding: 0; }
-        .checks li { padding: .35rem 0; border-bottom: 1px solid #e3f4e4; }
-        .checks .bad { color: #8a1c1c; font-weight: 600; }
+        .checks li { padding: .35rem 0; border-bottom: 1px solid #e7e5e4; }
+        .checks .bad { color: #991b1b; font-weight: 600; }
         details summary { cursor: pointer; }
-        .steps { display: flex; list-style: none; padding: 0; margin: 0 0 1rem; gap: .25rem; overflow-x: auto; }
-        .steps li { flex: 1 1 0; min-width: 2.2rem; text-align: center; font-size: .75rem; }
-        .steps .l { display: block; overflow-wrap: anywhere; hyphens: auto; line-height: 1.2; margin-top: .15rem; }
-        .steps li > * { display: block; padding: .4rem .2rem; border-radius: .5rem; color: #8aa88d; text-decoration: none; border-bottom: 3px solid #e3f4e4; }
-        .steps li.done > * { color: #14501C; border-bottom-color: #1DA029; }
-        .steps li.current > * { color: #14501C; font-weight: 700; border-bottom-color: #14501C; background: #e3f4e4; }
-        .steps .n { display: inline-block; width: 1.4rem; height: 1.4rem; line-height: 1.4rem; border-radius: 50%; background: #e3f4e4; font-weight: 700; }
-        .steps li.current .n, .steps li.done .n { background: #1DA029; color: #fff; }
-        @media (max-width: 40rem) { .steps .l { display: none; } .steps li.current .l { display: block; } }
-        .bar { height: 1.2rem; background: #e3f4e4; border-radius: .6rem; overflow: hidden; }
-        .bar > div { height: 100%; background: #1DA029; transition: width .3s; }
+        .bar { height: 1.2rem; background: #e7e5e4; border-radius: .6rem; overflow: hidden; }
+        .bar > div { height: 100%; background: #187f22; transition: width .3s; }
+        .verified { font-weight: 600; }
         pre { white-space: pre-wrap; font-size: .85rem; }
     </style>
 </head>
@@ -2885,6 +3049,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
     <?php if ($error && ! $running) { ?><p class="error" role="alert"><?= $h($error) ?></p><?php } ?>
     <?php if ($result !== null && $result['phase'] === 'done') { ?>
         <div class="ok" data-handover>
+            <?php if (($result['verified'] ?? '') !== '') { ?><p class="verified" data-verified><?= $h((string) $result['verified']) ?></p><?php } ?>
             <p><?= $tt($packaged ? 'done.text_packaged' : 'done.text') ?></p>
             <?php if (($result['left'] ?? []) !== []) { ?><p class="error"><?= $tt('done.left') ?> <code><?= $h(implode(', ', $result['left'])) ?></code></p><?php } ?>
             <?= (string) $result['handover'] ?>
@@ -2912,6 +3077,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
             <input type="hidden" name="action" value="next">
             <?php if ($ignoresHtaccess) { ?>
                 <div class="error" role="alert" data-htaccess><?= $paragraphs(ks_t('step1.htaccess', $lang, ['server' => (string) ($_SERVER['SERVER_SOFTWARE'] ?? ''), 'public' => $target.'/public'])) ?>
+                    <p><a href="<?= $h($docsAt('admin/installation-problems', 'htaccess')) ?>" target="_blank" rel="noopener" data-htaccess-docs><?= $tt('step1.htaccess_docs') ?></a></p>
                     <div class="row"><input type="checkbox" id="server_configured" name="server_configured" value="1"><label for="server_configured" style="margin:0"><?= $tt('step1.htaccess_done') ?></label></div>
                 </div>
             <?php } ?>
@@ -2922,7 +3088,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
         </form>
     <?php } elseif ($showStep === 2) { ?>
         <h2><?= $tt('step2.title') ?></h2>
-        <div class="explain"><?= $paragraphs(ks_t('step2.explain', $lang)) ?><p><a href="<?= $h($docs) ?>#database" target="_blank" rel="noopener"><?= $tt('common.docs') ?></a></p></div>
+        <div class="explain"><?= $paragraphs(ks_t('step2.explain', $lang)) ?><p><a href="<?= $h($docsAt('getting-started/web-hosting', 'database')) ?>" target="_blank" rel="noopener"><?= $tt('common.docs') ?></a></p></div>
         <?php if (! $unlocked && $window > 0 && $needCode === null) { ?>
             <div class="notice" data-window><p><?= $tt('step2.window', ['minutes' => max(1, (int) ceil($window / 60))]) ?></p></div>
         <?php } ?>
@@ -2935,7 +3101,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                     <?= $needCode !== null ? $paragraphs($needCode) : ($window === 0 ? $paragraphs(ks_window_message($lang, @filemtime($scriptFile) ?: null)) : '') ?>
                     <h3><?= $tt('code.title') ?></h3>
                     <?= $paragraphs(ks_t('code.explain', $lang, ['file' => KASMIN_CODE_FILE])) ?>
-                    <p><a href="<?= $h($docs) ?>#access-code" target="_blank" rel="noopener"><?= $tt('code.docs') ?></a></p>
+                    <p><a href="<?= $h($docsAt('operations/installation', 'access_code')) ?>" target="_blank" rel="noopener"><?= $tt('code.docs') ?></a></p>
                     <label for="code"><?= $tt('code.label') ?></label>
                     <input id="code" name="code" autocomplete="off" <?= $window === 0 ? 'required' : '' ?>>
                 </div>
@@ -2975,12 +3141,13 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
         <script>(function () { var s = document.getElementById('db_tls'), b = document.getElementById('db_ca_box'); if (s && b) { s.addEventListener('change', function () { b.hidden = s.value !== 'tls'; }); } })();</script>
     <?php } else { ?>
         <h2><?= $tt('step3.title') ?></h2>
-        <div class="explain"><?= $paragraphs(ks_t($unpacked !== null ? 'step3.explain_unpacked' : 'step3.explain', $lang)) ?><p><a href="<?= $h($docs) ?>" target="_blank" rel="noopener"><?= $tt('common.docs') ?></a></p></div>
+        <div class="explain"><?= $paragraphs(ks_t($unpacked !== null ? 'step3.explain_unpacked' : 'step3.explain', $lang)) ?><p><a href="<?= $h($docsAt('getting-started/web-hosting', 'version', $current['tag'] ?? null)) ?>" target="_blank" rel="noopener"><?= $tt('common.docs') ?></a></p></div>
         <?php if ($running) { ?>
             <div id="progress" data-progress>
                 <p><strong><?= $h(isset($job['version']) ? ks_t('progress.title', $lang, ['version' => (string) $job['version']]) : ks_t('progress.title_check', $lang, ['version' => (string) $unpacked])) ?></strong></p>
                 <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) ($result['percent'] ?? ks_job_percent($job)) ?>"><div id="bar" style="width:<?= (int) ($result['percent'] ?? ks_job_percent($job)) ?>%"></div></div>
                 <p id="status" role="status"><?= $h((string) ($result['text'] ?? ks_t('progress.resume', $lang))) ?></p>
+                <p id="verified" class="ok verified" role="status" data-verified <?= $verified($job) === '' ? 'hidden' : '' ?>><?= $h($verified($job)) ?></p>
                 <p id="problem" class="error" role="alert" hidden></p>
                 <form method="post" action="?step=3" id="work">
                     <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
@@ -2997,7 +3164,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
             </div>
             <script>
             (function () {
-                var form = document.getElementById('work'), bar = document.getElementById('bar'), status = document.getElementById('status'), problem = document.getElementById('problem'), failures = 0;
+                var form = document.getElementById('work'), bar = document.getElementById('bar'), status = document.getElementById('status'), problem = document.getElementById('problem'), verified = document.getElementById('verified'), failures = 0;
                 if (!window.fetch || !window.FormData) { form.submit(); return; } // the fallback: the form sends itself, piece by piece
                 function next() {
                     fetch(location.pathname + '?step=3', { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
@@ -3008,9 +3175,12 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                             bar.parentNode.setAttribute('aria-valuenow', j.percent);
                             if (j.text) { status.textContent = j.text; }
                             if (j.error) { problem.textContent = j.error; problem.hidden = false; setTimeout(function () { location.href = '?step=3'; }, 6000); return; }
+                            if (j.verified) { verified.textContent = j.verified; verified.hidden = false; }
                             if (j.handover) {
+                                // N10 (3): the result of the check stays in view; an unsigned package a few seconds longer before /install opens.
                                 document.getElementById('progress').innerHTML = j.handover;
-                                document.getElementById('handover').submit();
+                                document.getElementById('progress').insertAdjacentElement('afterbegin', verified);
+                                setTimeout(function () { document.getElementById('handover').submit(); }, j.unsigned ? 4000 : 0);
                                 return;
                             }
                             setTimeout(next, j.phase === 'busy' ? 2000 : 50);
@@ -3037,24 +3207,29 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                 <?php // Test review (December 2026): development builds only while GitHub lists one (or the mode is switched on).
                 if ($development || ($githubReleases !== null && ks_release_list(true, null, $githubReleases) !== [])) { ?>
                 <div class="row" style="margin-top:1rem">
-                    <input type="checkbox" id="dev" name="development" value="1" <?= $development ? 'checked' : '' ?> onchange="location.search='?step=3&development='+(this.checked?1:'')">
-                    <label for="dev" style="margin:0"><?= $tt('step3.development') ?></label>
+                    <input type="checkbox" id="dev" name="development" value="1" <?= $development ? 'checked' : '' ?> aria-describedby="dev_hint" onchange="location.search='?step=3&development='+(this.checked?1:'')">
+                    <label for="dev"><?= $tt('step3.development') ?></label>
                 </div>
+                <p><small id="dev_hint" data-development-hint><?= $tt('step3.development_hint') ?></small></p>
                 <?php } ?>
                 <label for="release"><?= $development ? $tt('step3.branch') : $tt('step3.version') ?></label>
                 <select id="release" name="release" required onchange="location.search='?step=3&release='+encodeURIComponent(this.value)<?= $development ? "+'&development=1'" : '' ?>">
                     <?php foreach ($releases as $r) { ?>
-                        <option value="<?= $h($r['tag']) ?>" <?= $current !== null && $current['tag'] === $r['tag'] ? 'selected' : '' ?>><?= $h($r['name']) ?> (<?= $h($r['date']) ?>)<?= KASMIN_RELEASE_KEYS !== [] && $r['sig'] === null ? ' – '.$tt('step3.unsigned_mark') : '' ?></option>
+                        <option value="<?= $h($r['tag']) ?>" <?= $current !== null && $current['tag'] === $r['tag'] ? 'selected' : '' ?>><?= $h($r['name']) ?> (<?= $h($r['date']) ?>)<?= ks_needs_unsigned_confirmation(ks_signature_kind($r)) ? ' – '.$tt('step3.unsigned_mark') : '' ?></option>
                     <?php } ?>
                 </select>
                 <?php if ($currentProblems !== []) { ?>
                     <div class="red" role="alert" data-release-problems><?= $paragraphs(ks_t('version.red', $lang, ['version' => (string) $current['name']])."\n\n".implode("\n\n", $currentProblems)) ?></div>
                 <?php } ?>
-                <small><?php foreach (array_slice($releases, 0, KASMIN_MAX_RELEASES) as $r) { ?><a href="<?= $h($r['url']) ?>" target="_blank" rel="noopener"><?= $h($r['name']) ?></a> · <?php } ?><?= $tt('step3.changes') ?></small>
-                <?php if (KASMIN_RELEASE_KEYS !== [] && array_filter($releases, fn ($r) => $r['sig'] === null && ks_unsigned_allowed($r['tag'])) !== []) { // package 10?>
-                    <div class="row" style="margin-top:.5rem" data-allow-unsigned>
-                        <input type="checkbox" id="unsigned" name="allow_unsigned" value="1">
-                        <label for="unsigned" style="margin:0;font-weight:400"><?= $tt('step3.unsigned') ?></label>
+                <?php if ($releases !== []) { // N10 (2): a label in front of the links, in both modes?>
+                    <p data-changes><small><?= $tt('step3.changes') ?> <?= implode(' · ', array_map(static fn (array $r): string => '<a href="'.$h($r['url']).'" target="_blank" rel="noopener">'.$h($r['name']).'</a>', array_slice($releases, 0, KASMIN_MAX_RELEASES))) ?></small></p>
+                <?php } ?>
+                <?php if ($current !== null && ks_needs_unsigned_confirmation($kind = ks_signature_kind($current)) && ks_unsigned_allowed($current['tag'])) { // package 10, N10 (3)?>
+                    <div class="notice" role="alert" data-allow-unsigned>
+                        <p><strong><?= $tt('step3.unsigned_title') ?></strong></p>
+                        <p><?= $tt('step3.unsigned_'.$kind, ['version' => (string) $current['name']]) ?></p>
+                        <div class="row"><input type="checkbox" id="unsigned" name="allow_unsigned" value="1" required><label for="unsigned" style="font-weight:400"><?= $tt('step3.unsigned_confirm') ?></label></div>
+                        <p><a href="<?= $h($docsAt('operations/installation', 'signature')) ?>" target="_blank" rel="noopener"><?= $tt('step3.signature_docs') ?></a></p>
                     </div>
                 <?php } ?>
                 <p><small><?= $tt('step3.folder') ?> <code><?= $h($target) ?></code></small></p>

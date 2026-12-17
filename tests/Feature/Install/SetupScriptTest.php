@@ -416,6 +416,8 @@ class SetupScriptTest extends TestCase
         $this->assertStringContainsString("\nLOG_LEVEL=warning\n", $env);
         $this->assertStringContainsString("\nAPP_DEBUG=false\n", $env);
         $this->assertStringContainsString("\nAPP_ENV=production\n", $env);
+        // N10 (20): /install knows that the set-up script wrote the configuration (and with it the prefix of the tables).
+        $this->assertMatchesRegularExpression('/^KASMIN_SETUP=script$/m', $env);
     }
 
     public function test_a_password_with_backslashes_or_dollars_is_written_so_that_kasmin_reads_it(): void

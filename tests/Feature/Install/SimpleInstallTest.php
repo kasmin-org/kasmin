@@ -172,17 +172,17 @@ class SimpleInstallTest extends TestCase
     public function test_the_own_addresses_of_the_web_server(): void
     {
         $resolve = self::resolve(...);
-        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20'], $resolve, 'unknown.host'));
-        $this->assertSame(['198.51.100.20'], \ks_own_addresses([], $resolve, 'webserver.local'), 'the name of the computer');
-        $this->assertSame(['10.1.1.1', '198.51.100.20'], \ks_own_addresses(['LOCAL_ADDR' => '10.1.1.1'], $resolve, 'webserver.local'));
+        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20'], $resolve, 'unknown.host', fn () => []));
+        $this->assertSame(['198.51.100.20'], \ks_own_addresses([], $resolve, 'webserver.local', fn () => []), 'the name of the computer');
+        $this->assertSame(['10.1.1.1', '198.51.100.20'], \ks_own_addresses(['LOCAL_ADDR' => '10.1.1.1'], $resolve, 'webserver.local', fn () => []));
         // The Host header proves nothing (review before 0.52): whoever calls the page chooses it, also a name of their own.
-        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'Camp.Example.org:443'], $resolve, ''));
-        $this->assertSame([], \ks_own_addresses(['HTTP_HOST' => 'camp.example.org'], $resolve, ''), 'without an address of the server itself, the Host header proves nothing');
-        $this->assertSame(['2001:db8::77'], \ks_own_addresses(['SERVER_ADDR' => '2001:0DB8:0:0::77'], $resolve, ''), 'one spelling of IPv6');
+        $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'Camp.Example.org:443'], $resolve, '', fn () => []));
+        $this->assertSame([], \ks_own_addresses(['HTTP_HOST' => 'camp.example.org'], $resolve, '', fn () => []), 'without an address of the server itself, the Host header proves nothing');
+        $this->assertSame(['2001:db8::77'], \ks_own_addresses(['SERVER_ADDR' => '2001:0DB8:0:0::77'], $resolve, '', fn () => []), 'one spelling of IPv6');
 
         // The attack: a name of the caller that leads to this server AND to their database, sent as Host header to a server that
         // answers for any host name (a VPS, a default virtual host). Their database must never count as an address of this server.
-        $own = \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil-mixed.example'], $resolve, '');
+        $own = \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'evil-mixed.example'], $resolve, '', fn () => []);
         $this->assertSame(['198.51.100.20'], $own);
         $this->assertFalse(\ks_database_locality('203.0.113.66', $own, $resolve)['local']);
         $this->assertFalse(\ks_database_locality('evil-mixed.example', $own, $resolve)['local']);

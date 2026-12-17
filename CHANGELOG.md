@@ -6,6 +6,14 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.65.4] - 2026-12-17
+
+### Security
+
+- Security updates: Symfony components 7.4.27 (http-foundation, http-kernel, mime, mailer, routing, validator,
+  html-sanitizer, error-handler and others), Guzzle 8.8.1 and nette/php-generator 4.2.5 (published advisories).
+  `composer audit` reports no advisories again.
+
 ## [0.65.3] - 2026-12-12
 
 ### Security
@@ -3813,7 +3821,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.3...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.65.4...develop
+[0.65.4]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.4
 [0.65.3]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.3
 [0.65.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.2
 [0.65.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.65.1

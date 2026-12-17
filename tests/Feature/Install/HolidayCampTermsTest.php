@@ -65,7 +65,9 @@ class HolidayCampTermsTest extends TestCase
 
     public function test_the_german_texts_say_ferienlager(): void
     {
-        foreach ((array) glob(lang_path('de/*.php')) as $file) {
+        $files = glob(lang_path('de/*.php'));
+        $this->assertNotFalse($files);
+        foreach ($files as $file) {
             $text = (string) json_encode(require $file, JSON_UNESCAPED_UNICODE);
             // "lager.example.org" is an address, not a term.
             preg_match_all('/[\p{L}-]*Lager[\p{L}]*/u', $text, $found);

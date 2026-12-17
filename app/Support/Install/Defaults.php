@@ -2,7 +2,6 @@
 
 namespace App\Support\Install;
 
-use App\Models\MembershipType;
 use App\Models\PublicForm;
 use App\Models\Role;
 use App\Support\Accounting\AccountingDefaults;
@@ -15,6 +14,13 @@ use Illuminate\Support\Facades\DB;
 /**
  * Default content chosen in the installer (H01). Built-in roles are always created, because at least one
  * administrator must exist; everything else only with "German defaults" or "English defaults".
+ *
+ * N10 (17, 18): what is always created (also without standard content): the roles, the sign-up form for legal guardians
+ * (switched off), the chart of accounts and the templates of invoices and letters; "with children" switches children and legal
+ * guardians on, without them off. The standard content is a base for adults (ClubDefaults: membership types, fields, mail
+ * templates, automations, event types) and, with children, the children content on top of it (ChildrenDefaults: the form with
+ * the safety information of the child, the membership types and event roles of children, the sibling discount, the automations
+ * of a camp) – which "Create children content" in the global settings adds later as well.
  */
 class Defaults
 {
@@ -25,21 +31,14 @@ class Defaults
         'treasurer' => ['de' => 'Finanzen', 'en' => 'Treasurer', 'admin' => true],
         'safety_officer' => ['de' => 'Sicherheitsdaten', 'en' => 'Safety officer', 'admin' => true],
         // Sees the changes of the registrations of its events in the timeline of a person (P40); never the audit log page.
-        'camp_leader' => ['de' => 'Lagerleitung', 'en' => 'Camp leader', 'admin' => true, 'own' => true, 'audit' => ['events']],
+        // N10 (17): generic names for new installations ("Leitung", before "Lagerleitung"); the key stays, existing names are kept.
+        'camp_leader' => ['de' => 'Leitung', 'en' => 'Leader', 'admin' => true, 'own' => true, 'audit' => ['events']],
         'counsellor' => ['de' => 'Betreuung', 'en' => 'Counsellor', 'admin' => false, 'own' => true],
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],
         // The auditor with the part of the audit log about the accounting (Q6): its permission "Audit log" counts for that category only.
         'auditor_with_log' => ['de' => 'Rechnungsprüfung mit Protokoll', 'en' => 'Auditor with audit log', 'admin' => true, 'audit' => ['finance']],
         // Enters own events and edits only these, with itself as organiser (V14).
         'event_organiser' => ['de' => 'Veranstalter:in', 'en' => 'Event organiser', 'admin' => true, 'own' => true, 'create' => true],
-    ];
-
-    /** @var array<string, array{de: string, en: string, fee: bool}> */
-    public const MEMBERSHIP_TYPES = [
-        'child' => ['de' => 'Kind (außerordentliches Mitglied)', 'en' => 'Child (associate member)', 'fee' => true],
-        'junior_counsellor' => ['de' => 'Nachwuchs-Betreuung', 'en' => 'Junior counsellor', 'fee' => true],
-        'regular' => ['de' => 'Ordentliches Mitglied (Team, Vorstand)', 'en' => 'Regular member (team, board)', 'fee' => false],
-        'former' => ['de' => 'Ehemaliges Mitglied', 'en' => 'Former member', 'fee' => false],
     ];
 
     /**
@@ -79,12 +78,14 @@ class Defaults
         }
     }
 
-    /** Installation templates (V8): children's and youth camp (as before 0.34), or a club without children. */
+    /**
+     * Installation templates (V8): "camp" is with children (N10: the base and the children content), "club" without children
+     * (the base only). The web installer asks with one box "With children"; KASMIN_TEMPLATE and kasmin:install keep the names.
+     */
     public const TEMPLATES = ['camp', 'club'];
 
-    /** Roles named differently in a club without children. */
+    /** Roles named differently without children. */
     private const array CLUB_ROLES = [
-        'camp_leader' => ['de' => 'Veranstaltungsleitung', 'en' => 'Event leader'],
         'counsellor' => ['de' => 'Team', 'en' => 'Team'],
     ];
 
@@ -113,6 +114,7 @@ class Defaults
 
     private function installAll(string $defaults, string $template): void
     {
+        $children = $template === 'camp';
         $this->installRoles($template);
         $this->installSignUpForm();
         // The chart of accounts was made by the migration before the language was chosen.
@@ -120,30 +122,16 @@ class Defaults
         AccountingDefaults::rename();
         // Package 20: the standard templates of invoices and letters, in the language just chosen (the migration made them before).
         DocumentTemplates::installStandard();
-        if ($template === 'club') {
-            Settings::set(Children::SETTING, '0'); // a normal setting: it can be switched on again
-        }
+        Settings::set(Children::SETTING, $children ? '1' : '0'); // a normal setting: it can be switched later
         if ($defaults === 'none') {
             return;
         }
-        if ($template === 'club') {
-            app(ClubDefaults::class)->install(app()->getLocale() === 'en' ? 'en' : 'de');
-            app(MailTemplateDefaults::class)->install('club');
-
-            return;
-        }
-        app(FormDefaults::class)->install();
-        app(MailTemplateDefaults::class)->install('camp');
-        app(AutomationDefaults::class)->install();
-        app(EventTemplateDefaults::class)->install($defaults);
-
-        $sort = 0;
-        foreach (self::MEMBERSHIP_TYPES as $key => $type) {
-            MembershipType::query()->firstOrCreate(['key' => $key], [
-                'name' => ['de' => $type['de'], 'en' => $type['en']],
-                'pays_fee' => $type['fee'],
-                'sort' => $sort += 10,
-            ]);
+        $locale = app()->getLocale() === 'en' ? 'en' : 'de';
+        // N10 (17): the base for adults, then with children what children need on top of it.
+        app(ClubDefaults::class)->install($locale, $children);
+        app(MailTemplateDefaults::class)->install($template, except: $children ? [] : MailTemplateDefaults::CHILDREN);
+        if ($children) {
+            app(ChildrenDefaults::class)->install($locale);
         }
     }
 

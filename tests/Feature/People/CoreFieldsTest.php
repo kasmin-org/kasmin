@@ -32,6 +32,7 @@ class CoreFieldsTest extends TestCase
     {
         parent::setUp();
         app(Defaults::class)->install('en');
+        PersonField::query()->delete(); // N10: the fields of the standard content (member number …); these tests make their own
         app()->setLocale('en');
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);

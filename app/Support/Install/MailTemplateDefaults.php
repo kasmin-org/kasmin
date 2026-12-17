@@ -17,14 +17,23 @@ class MailTemplateDefaults
     public const VERSION = 11;
 
     /**
+     * N10 (17): the mail templates of the form with the safety information of a child – part of the children content
+     * (ChildrenDefaults), not of the base for adults.
+     */
+    public const array CHILDREN = ['safety_sheet_request', 'safety_sheet_confirm', 'safety_sheet_thanks', 'safety_sheet_reminder'];
+
+    /**
      * @param  string|null  $template  the installation template (ClubDefaults::current() when not given): "club" gets the
      *                                 texts of the form "Emergency contact and health" instead of the safety sheet (P20)
+     * @param  list<string>|null  $only  only these templates (N10: the children content)
+     * @param  list<string>  $except  not these templates (N10: the base for adults without CHILDREN)
+     * @return int the number of templates created
      */
-    public function install(?string $template = null): void
+    public function install(?string $template = null, ?array $only = null, array $except = []): int
     {
         $created = [];
         foreach ($this->templates($template) as $key => [$category, $audience, $name, $de, $en]) {
-            if (MailTemplate::query()->where('key', $key)->exists()) {
+            if (($only !== null && ! in_array($key, $only, true)) || in_array($key, $except, true) || MailTemplate::query()->where('key', $key)->exists()) {
                 continue;
             }
             $created[$key] = true;
@@ -39,6 +48,8 @@ class MailTemplateDefaults
             }
         }
         $this->linkSafetySheet($created);
+
+        return count($created);
     }
 
     /**

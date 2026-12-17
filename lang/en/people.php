@@ -14,6 +14,15 @@ return [
         'has_links' => '{1} One person still has a legal guardian. End this guardianship first.|[2,*] :count links child – legal guardian still exist. End them first (person page or REST/MCP).',
         'off' => 'Children and legal guardians are not used (global settings).',
     ],
+    // N10 (18): create the children content later (the same as "With children" in the installer).
+    'children_content' => [
+        'action' => 'Create children content',
+        'confirm' => 'Creates what Kasmin creates when it is installed with children and is still missing here: the form with the safety information of the child (e.g. insurance number, allergies, vaccinations) and its mail templates, the form "General information", the membership types for children and junior counsellors, the automations for children (start the season, notice about the age) and an event template with roles by age and a discount for siblings. What exists stays as it is; nothing is created twice.',
+        'submit' => 'Create',
+        'done_title' => 'Children content created',
+        'done' => 'New: :forms forms, :mail_templates mail templates, :membership_types membership types, :automations automations, :event_templates event templates. Automations are switched off – please review and switch them on.',
+        'nothing' => 'The children content is complete already; nothing was created.',
+    ],
     'guardianship' => [
         'title' => 'Legal guardian', 'since' => 'since',
         'self' => 'A person cannot be its own legal guardian.', 'not_yourself' => 'Only administrators can make themselves the legal guardian of a child.', 'too_old' => 'The person is too old for a legal guardian.',

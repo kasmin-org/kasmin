@@ -38,6 +38,7 @@ class TypeChangeJoiningFeeTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-15 10:00'));
         app()->setLocale('en');
         app(Defaults::class)->install('en');
+        MembershipType::query()->whereIn('key', ['supporting', 'honorary'])->delete(); // N10: of the standard content; these tests make their own
         Mail::fake();
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->member = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 4000, 'joining_fee_cents' => 3000]);

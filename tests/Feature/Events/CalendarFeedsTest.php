@@ -160,7 +160,7 @@ class CalendarFeedsTest extends TestCase
         $this->assertStringContainsString('Registration of Kit Example: Confirmed', $ics);
         $this->assertStringContainsString('SUMMARY:Hike', $ics);
         $this->assertStringContainsString('You organise this event.', $ics);
-        $this->assertStringContainsString('Your role: Camp leader', $ics);
+        $this->assertStringContainsString('Your role: Leader', $ics);
         $this->assertMatchesRegularExpression('/SUMMARY:Full evening\r\nSTATUS:TENTATIVE/', $ics);
         $this->assertStringNotContainsString('Somebody else', $ics);
         $this->assertStringNotContainsString('Draft I organise', $ics);

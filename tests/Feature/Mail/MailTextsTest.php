@@ -5,7 +5,9 @@ namespace Tests\Feature\Mail;
 use App\Mail\ConfirmSignUpMail;
 use App\Models\Event;
 use App\Models\Person;
+use App\Support\Install\ClubDefaults;
 use App\Support\Install\Defaults;
+use App\Support\Install\MailTemplateDefaults;
 use App\Support\Mail\Composer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -78,6 +80,9 @@ class MailTextsTest extends TestCase
     public function test_the_club_names_its_form_in_the_safety_sheet_mails(): void
     {
         app(Defaults::class)->install('en', 'club');
+        // N10: the form and its mails are no longer part of the standard content; installations from 0.34 until N10 have them.
+        app(MailTemplateDefaults::class)->install('club', only: MailTemplateDefaults::CHILDREN);
+        app(ClubDefaults::class)->form(false);
         $event = Event::query()->create(['title' => 'Hike', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-01 16:00', 'status' => 'open']);
         $adult = $this->guardian();
         $adult->update(['locale' => 'en']);

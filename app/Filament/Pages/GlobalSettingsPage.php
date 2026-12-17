@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Auth\Permissions;
 use App\Support\Backup\RemoteBackup;
+use App\Support\Install\ChildrenDefaults;
 use App\Support\Language;
 use App\Support\People\Children;
 use App\Support\Proxy\CloudflareIps;
@@ -19,11 +20,13 @@ use App\Support\System\PublicUrl;
 use App\Support\System\SystemNotifications;
 use App\Support\System\Updater;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Support\Icons\Heroicon;
@@ -89,6 +92,24 @@ class GlobalSettingsPage extends SettingsPage
         ];
     }
 
+    /**
+     * N10 (18): "Create children content" – what the installer adds with "With children" (ChildrenDefaults): only what is
+     * missing, nothing is changed or created twice.
+     */
+    public static function childrenContentAction(): Action
+    {
+        return Action::make('children_content')->label(__('people.children_content.action'))->icon('heroicon-o-plus-circle')->color('gray')
+            ->requiresConfirmation()->modalHeading(__('people.children_content.action'))->modalDescription(__('people.children_content.confirm'))
+            ->modalSubmitActionLabel(__('people.children_content.submit'))
+            ->visible(fn () => Permissions::administrator() && Children::used())
+            ->action(function (): void {
+                $created = app(ChildrenDefaults::class)->install(Settings::get('default_locale') === 'en' ? 'en' : 'de');
+                $total = array_sum($created);
+                Notification::make()->success()->title(__('people.children_content.done_title'))
+                    ->body($total === 0 ? __('people.children_content.nothing') : __('people.children_content.done', $created))->send();
+            });
+    }
+
     protected function sections(): array
     {
         $hint = fn (string $key) => self::hint($key);
@@ -96,6 +117,8 @@ class GlobalSettingsPage extends SettingsPage
         return [
             $this->switchesSection([
                 Toggle::make(Children::SETTING)->label(__('people.children_switch.use'))->helperText(__('people.children_switch.use_hint')),
+                // N10 (18): switched on after an installation without children – the children content can be added at any time.
+                Actions::make([self::childrenContentAction()])->key('children-content')->visible(fn () => Children::used()),
                 Toggle::make('auto_update')->label(__('system.auto_update.enabled'))
                     ->helperText(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.auto_update.docker')),
                 Toggle::make(Proxy::ENABLED)->label(__('proxy.enabled'))->helperText(__('proxy.section_hint')),

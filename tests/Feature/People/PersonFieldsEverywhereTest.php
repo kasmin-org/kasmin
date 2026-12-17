@@ -54,6 +54,7 @@ class PersonFieldsEverywhereTest extends TestCase
         parent::setUp();
         $this->travelTo(Carbon::parse('2027-03-01 10:00'));
         app(Defaults::class)->install('en');
+        PersonField::query()->delete(); // N10: the fields of the standard content (member number …); these tests make their own
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
     }

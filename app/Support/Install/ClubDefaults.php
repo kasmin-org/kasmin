@@ -10,32 +10,38 @@ use App\Models\PersonField;
 use App\Support\Settings;
 
 /**
- * Standard content of the installation template "Club without children" (V8, 0.34): no children and legal guardians,
- * no sibling discount, no automations for children; instead of the safety sheet a form "Emergency contact and health"
- * that adults fill in themselves, example custom fields (member number, member since), membership types of a club and
- * event types without children's roles. Everything is an ordinary record afterwards and can be changed or deleted; the
- * template "Children's and youth camp" stays what Kasmin installed before (FormDefaults, EventTemplateDefaults …).
- * Texts in the language of the installation, never twice.
+ * N10 (17): the base of the standard content, for adults – what every installation with standard content gets, with or without
+ * children (before N10 the installation template "Club without children", V8): example custom fields (member number, member
+ * since), membership types of a club, the standard automations (without the ones of children) and event types without
+ * children's roles. With children ChildrenDefaults adds what children need. Everything is an ordinary record afterwards and can
+ * be changed or deleted. Texts in the language of the installation, never twice.
+ *
+ * N10 (16): no form "Emergency contact and health" any more – few clubs ask adults for it. form() stays for the installations
+ * and tests that have it (the form is FORM).
  */
 class ClubDefaults
 {
     /** Standard automations that only make sense with children (V6). */
     public const WITHOUT = ['start_season', 'age_notice'];
 
-    /** The form instead of the safety sheet. */
+    /** The form instead of the safety sheet (installations from 0.34 to N10). */
     public const FORM = 'emergency_health';
 
-    public function install(string $locale): void
+    /**
+     * @param  bool  $children  N10: with children the automations get the texts of a camp (families, legal guardians) and
+     *                          ChildrenDefaults adds the rest
+     */
+    public function install(string $locale, bool $children = false): void
     {
         $de = $locale === 'de';
-        $this->form($de);
         $this->fields($de);
-        $this->automations($de);
+        $this->automations($de, $children);
         $this->eventTemplates($de);
         $this->membershipTypes($de);
     }
 
-    private function form(bool $de): void
+    /** The form "Emergency contact and health" for adults (0.34 to N10; no longer part of the standard content). */
+    public function form(bool $de): void
     {
         if (Form::query()->where('key', self::FORM)->exists()) {
             return;
@@ -82,14 +88,12 @@ class ClubDefaults
         }
     }
 
-    private function automations(bool $de): void
+    private function automations(bool $de, bool $children): void
     {
-        $changed = [
+        $changed = $children ? [] : [
             'safety_sheet_reminders' => [
-                'name' => $de ? 'Erinnerungen Notfallkontakt und Gesundheit' : 'Emergency contact and health reminders',
-                'description' => $de ? 'Erinnert Teilnehmende ohne ausgefülltes oder bestätigtes Formular „Notfallkontakt und Gesundheit“ alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.'
-                    : 'Reminds participants without a filled in or confirmed form "Emergency contact and health" every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.',
-                'config' => ['form' => self::FORM, 'interval_days' => 7, 'max' => 4, 'window_days' => 60],
+                'description' => $de ? 'Erinnert Teilnehmende ohne ausgefülltes oder bestätigtes Formular (jedes Formular mit „Erinnerungen schicken“) alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.'
+                    : 'Reminds participants without a filled in or confirmed form (every form with "Send reminders") every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.',
             ],
             'waitlist_positions' => ['description' => $de ? 'Informiert Personen auf der Warteliste, wenn sie vorgerückt sind.' : 'Tells people on the waitlist that they have moved up.'],
             'event_information' => [
@@ -100,7 +104,7 @@ class ClubDefaults
         ];
         foreach (AutomationDefaults::definitions() as $key => $definition) {
             if (in_array($key, self::WITHOUT, true)) {
-                continue;
+                continue; // with children: ChildrenDefaults
             }
             $definition = array_merge($definition, $changed[$key] ?? []);
             foreach (['name', 'description'] as $text) {

@@ -14,14 +14,14 @@ member of the group has the role **while they are a member**. This suits teams t
 ```
  group "Team holiday camp 2027" (kept by hand)          roles of the group
  ┌──────────────────────────────────────┐            ┌─────────────────────────────────────────┐
- │ Alex   member since 2027-03-01       │  ───────▶  │ Counsellor – only for "Holiday camp 2027"│
+ │ Alex   member since 2027-03-01       │  ───────▶  │ Team – only for "Holiday camp 2027"      │
  │ Bo     member since 2027-04-12       │            │ Leader – only for "Holiday camp 2027"│ (if given)
  │ Cleo   left on 2027-08-20 ✗          │            └─────────────────────────────────────────┘
  └──────────────────────────────────────┘
  Alex and Bo have the roles today; Cleo lost them at the end of 2027-08-19 (the day before leaving counts as last day).
 ```
 
-- **Optionally for one event**, as for a person: a role that counts for the own events (leader, counsellor) can be given for
+- **Optionally for one event**, as for a person: a role that counts for the own events (Leader, Team) can be given for
   one event; without an event it counts for the events the person takes part in as team member.
 - **Leaving the group ends the role at once**: a member removed today is no longer a member today, and every check of rights reads
   the memberships of today – there is nothing to recalculate. An open session in the admin interface loses its access with the
@@ -39,7 +39,7 @@ member of the group has the role **while they are a member**. This suits teams t
 - Members who get a role for the admin interface log in with their e-mail address, as with an assignment to a person.
 - The roles through groups count everywhere a role counts: rights in the admin interface, the second factor, own events, approvers
   of automations, the four-eyes principle of expense claims, the group rule *Role*. The person page shows them below its own roles
-  (*Through groups: Counsellor · Holiday camp 2027 (Team holiday camp 2027)*).
+  (*Through groups: Team · Holiday camp 2027 (Team holiday camp 2027)*).
 - **Audit log**: giving and taking a role of a group (*GroupRoleAssignment.created/deleted*) and every member who joins or leaves
   such a group (*role.group_member_joined/left*, with the group and its roles).
 
@@ -57,18 +57,18 @@ its members get its roles, not those of the group above it. Nor do members of th
 **Example "Team" / "Team holiday camp":**
 
 ```
- Team                      (kept by hand)   roles: Counsellor
+ Team                      (kept by hand)   roles: Team
  └─ Team holiday camp       (kept by hand)   roles: Leader – only for "Holiday camp 2027"
 
  person   member of                    roles today                                 why
  ───────  ───────────────────────────  ──────────────────────────────────────────  ──────────────────────────────────
- Alex     Team, Team holiday camp       Counsellor + Leader (Holiday camp 2027)  both groups, added up
- Bo       Team holiday camp             Leader (Holiday camp 2027)              subgroup only: NOT Counsellor
- Cleo     Team                         Counsellor                                  NOT Leader of the subgroup
- Dana     Team; own role Treasurer     Counsellor + Treasurer                      group and own roles, added up
+ Alex     Team, Team holiday camp       Team + Leader (Holiday camp 2027)        both groups, added up
+ Bo       Team holiday camp             Leader (Holiday camp 2027)              subgroup only: NOT role Team
+ Cleo     Team                         Team                                        NOT Leader of the subgroup
+ Dana     Team; own role Treasurer     Team + Treasurer                            group and own roles, added up
 ```
 
-If Bo shall be a counsellor too: add Bo to *Team* as well, or give *Team holiday camp* the role *Counsellor* too. Why no
+If Bo shall have the role *Team* too: add Bo to the group *Team* as well, or give *Team holiday camp* the role *Team* too. Why no
 inheritance: rights must be visible where they are given. With inheritance, moving a group under another one (or creating a
 subgroup for a project) would quietly hand out rights – e.g. the right to see health data of the parent group *Safety* to
 every member of a subgroup. The person page lists every role with the group it comes from (*Through groups: …*), so it is
@@ -198,8 +198,8 @@ log in cannot be locked ([Login](login.md#emergency-lock)).
 
 ## Own events only
 
-A role can count for **everything** or for **own events only** (*Administration → Roles → Counts for*). Leaders and counsellors
-are set to own events, also in existing installations; an administrator can change it.
+A role can count for **everything** or for **own events only** (*Administration → Roles → Counts for*). The roles *Leader* and
+*Team* are set to own events, also in existing installations; an administrator can change it.
 
 Own events are events
 

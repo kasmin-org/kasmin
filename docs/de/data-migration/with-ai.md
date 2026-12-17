@@ -88,7 +88,7 @@ Kopieren Sie sie mit den Dateien in den Assistenten und passen Sie die Teile in 
 ```text
 Du hilfst mir, unsere Mitglieder nach Kasmin zu übernehmen. Kasmin ist als MCP-Server verbunden; verwende nur seine Tools.
 
-Dateien: <mitglieder.xlsx> (Blatt „Mitglieder“), <lager.csv> (frühere Ferienlager).
+Dateien: <mitglieder.xlsx> (Blatt „Mitglieder“), <ferienlager.csv> (frühere Ferienlager).
 
 1. Ruf whoami auf und nenne mir die Berechtigungen des Tokens. Hat es mehr als import:write, people:read und events:read,
    hör auf.

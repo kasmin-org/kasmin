@@ -10,12 +10,16 @@ use Illuminate\Support\Facades\Schema;
  * A name the organisation changed stays as it is. A second run changes nothing (the old texts are gone then).
  *
  * - the role `camp_leader`: "Lagerleitung" → "Leitung", "Camp leader" → "Leader" (also in the texts per language up to 0.27);
+ * - the role `counsellor` (N10, 17): "Betreuung" → "Team", "Counsellor" → "Team" – as without children;
  * - the event type of the camp: "Lager (Kinder, mit Übernachtung)" → "Ferienlager (Kinder, mit Übernachtung)".
  */
 return new class extends Migration
 {
-    /** Old standard name => new standard name of the role camp_leader. */
-    private const array ROLE = ['Lagerleitung' => 'Leitung', 'Camp leader' => 'Leader'];
+    /** Per role key: old standard name => new standard name. */
+    private const array ROLES = [
+        'camp_leader' => ['Lagerleitung' => 'Leitung', 'Camp leader' => 'Leader'],
+        'counsellor' => ['Betreuung' => 'Team', 'Counsellor' => 'Team'],
+    ];
 
     /** Old standard title => new standard title of the event type of the camp. */
     private const array EVENT_TYPE = ['Lager (Kinder, mit Übernachtung)' => 'Ferienlager (Kinder, mit Übernachtung)'];
@@ -23,10 +27,12 @@ return new class extends Migration
     public function up(): void
     {
         if (Schema::hasTable('roles')) {
-            foreach (DB::table('roles')->where('key', 'camp_leader')->get(['id', 'name']) as $role) {
-                $name = is_string($role->name) ? $this->renamed($role->name) : null;
-                if ($name !== null) {
-                    DB::table('roles')->where('id', $role->id)->update(['name' => $name]);
+            foreach (self::ROLES as $key => $names) {
+                foreach (DB::table('roles')->where('key', $key)->get(['id', 'name']) as $role) {
+                    $name = is_string($role->name) ? $this->renamed($role->name, $names) : null;
+                    if ($name !== null) {
+                        DB::table('roles')->where('id', $role->id)->update(['name' => $name]);
+                    }
                 }
             }
         }
@@ -42,15 +48,20 @@ return new class extends Migration
         }
     }
 
-    /** The stored name with the new standard name, or null if it is not an old standard name (OneText: JSON text, texts per language or plain text). */
-    private function renamed(string $stored): ?string
+    /**
+     * The stored name with the new standard name, or null if it is not an old standard name (OneText: JSON text, texts per
+     * language or plain text).
+     *
+     * @param  array<string, string>  $names  old standard name => new standard name
+     */
+    private function renamed(string $stored, array $names): ?string
     {
         $decoded = json_decode($stored, true);
         if (is_array($decoded)) {
             $changed = false;
             foreach ($decoded as $locale => $text) {
-                if (is_string($text) && isset(self::ROLE[$text])) {
-                    $decoded[$locale] = self::ROLE[$text];
+                if (is_string($text) && isset($names[$text])) {
+                    $decoded[$locale] = $names[$text];
                     $changed = true;
                 }
             }
@@ -59,7 +70,7 @@ return new class extends Migration
         }
         $text = is_string($decoded) ? $decoded : $stored;
 
-        return isset(self::ROLE[$text]) ? $this->encode(self::ROLE[$text]) : null;
+        return isset($names[$text]) ? $this->encode($names[$text]) : null;
     }
 
     /** @param  string|array<array-key, mixed>  $value */

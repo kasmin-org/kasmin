@@ -45,15 +45,15 @@ Signatur unter dem Namen des Hosters; die drei Wege oben sind das, was Kasmin un
   Direkte Zustellung:  Kasmin ──signiert (s=kasmin202612)──────────────────────── Port 25 ──► Empfänger
 ```
 
-**Relay oder direkte Zustellung einrichten**, z. B. für den Absender `office@lager.example`:
+**Relay oder direkte Zustellung einrichten**, z. B. für den Absender `office@ferienlager.example`:
 
 1. *Versand über: SMTP-Relay ohne Signatur* (oder *direkte Zustellung*) wählen, speichern.
 2. *DKIM-Schlüssel erzeugen* (oben auf der Seite) erzeugt einen RSA-Schlüssel mit 2048 Bit, setzt den Selektor auf `kasmin`
    mit Jahr und Monat (z. B. `kasmin202612`), wenn das Feld leer ist, und zeigt den Eintrag:
-   `kasmin202612._domainkey.lager.example TXT "v=DKIM1; k=rsa; p=MIIBIjAN…"`. Der private Schlüssel wird mit dem Schlüssel
+   `kasmin202612._domainkey.ferienlager.example TXT "v=DKIM1; k=rsa; p=MIIBIjAN…"`. Der private Schlüssel wird mit dem Schlüssel
    der Installation verschlüsselt gespeichert.
 3. Setzen Sie den Eintrag bei Ihrer Domain. Das Feld *DKIM-Domain* brauchen Sie nur, wenn sie von der Domain der
-   Absenderadresse abweicht (z. B. `mail.lager.example`).
+   Absenderadresse abweicht (z. B. `mail.ferienlager.example`).
 4. *System → Systemstatus → Mail: DNS-Einträge* zeigt die DKIM-Zeile grün, sobald der Eintrag genau diesen Schlüssel enthält.
    Ein neuer Schlüssel ersetzt den alten sofort: Die Zeile ist rot, bis der neue Eintrag gesetzt ist.
 

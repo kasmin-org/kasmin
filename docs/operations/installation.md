@@ -576,7 +576,7 @@ the standard content always creates a **base set for adults**; the box **With ch
 | Membership types | Regular member, Supporting member, Honorary member, Former member | Child (associate member), Junior counsellor |
 | Event types | event with registration (roles *Participant* and *Team*, price); free meeting; general meeting (role *Member*) | camp with the roles child, junior counsellor and staff and the staggered sibling discount |
 | Automations (all switched off) | all standard automations except those for children | *Start season* and *Notice: child turns 14* |
-| Roles of the admin interface | always created, also without standard content: *Administrator*, *Board*, *Treasurer*, *Leader*, *Counsellor* (without children *Team*) … | – |
+| Roles of the admin interface | always created, also without standard content: *Administrator*, *Board*, *Treasurer*, *Leader*, *Team* … | – |
 | Mail templates, chart of accounts, sign-up form | yes | the mail templates of the safety sheet |
 
 New installations no longer create a form *Emergency contact and health* for adults (installations from 0.34 until N10 keep

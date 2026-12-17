@@ -17,12 +17,12 @@ in den Versionen der Vorlage erhalten.
 ## Öffentliche Adresse
 
 *Administration → Globale Einstellungen → System → Öffentliche Adresse* ist die Adresse der Installation, z. B.
-`https://lager.example.org`. **Jeder Link in einer E-Mail** führt dorthin – Anmeldelinks und -codes, das Portal, Freigaben,
+`https://ferienlager.example.org`. **Jeder Link in einer E-Mail** führt dorthin – Anmeldelinks und -codes, das Portal, Freigaben,
 Abmelden, die Einstellungen für E-Mails –, ebenso die Links des Cronjobs und von Befehlen. Seit Paket 02e ist sie
 **Pflicht**:
 
 - Sie muss mit `https://` beginnen; `http://` nur für `localhost`, `127.x.x.x`, `[::1]` und `*.localhost` (Entwicklung auf dem
-  eigenen Computer). Ein Port ist erlaubt (`https://lager.example.org:8443`), ein Ordner auch (`https://example.org/lager`,
+  eigenen Computer). Ein Port ist erlaubt (`https://ferienlager.example.org:8443`), ein Ordner auch (`https://example.org/ferienlager`,
   für Docker hinter einem Proxy); ein Schrägstrich am Ende wird entfernt.
 - Nicht erlaubt: Benutzer oder Passwort, `?…`, `#…`, Leerzeichen und die Adresse einer Seite oder des Ordners `public/` statt
   der Installation (`…/admin`, `…/install`, `…/login`, `…/portal`, `…/public`, `…/index.php`) – das Feld sagt, warum.
@@ -52,10 +52,10 @@ Vorschlag = Adresse, mit der eine Administratorin oder ein Administrator die Ver
 
 Bis zur Bestätigung verwenden die Links der E-Mails den Vorschlag (Befehle und der Web-Cronjob) – E-Mails gehen also nie still
 mit einer Adresse hinaus, die niemand geprüft hat: Der Systemstatus ist rot, und die Administration wurde benachrichtigt.
-Beispiel: Die Administration öffnet die Installation unter `https://lager.example.org`, in `.env` steht noch
-`APP_URL=http://localhost`: Der Vorschlag ist `https://lager.example.org`; Speichern der globalen Einstellungen bestätigt ihn.
+Beispiel: Die Administration öffnet die Installation unter `https://ferienlager.example.org`, in `.env` steht noch
+`APP_URL=http://localhost`: Der Vorschlag ist `https://ferienlager.example.org`; Speichern der globalen Einstellungen bestätigt ihn.
 
-Eine vor 02e gespeicherte Adresse, die die Regeln ablehnen (z. B. `http://lager.example.org`), wird weiter verwendet, aber der
+Eine vor 02e gespeicherte Adresse, die die Regeln ablehnen (z. B. `http://ferienlager.example.org`), wird weiter verwendet, aber der
 Systemstatus ist rot, bis sie korrigiert ist. Seiten der Verwaltung verwenden immer die Adresse, mit der sie geöffnet wurden;
 der Web-Cronjob (`/system/cron`) bildet seine Links mit der öffentlichen Adresse, nicht mit der Adresse, die der Cron-Dienst
 aufgerufen hat.

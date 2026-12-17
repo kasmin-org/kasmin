@@ -1,7 +1,7 @@
 # Öffentliche Formulare
 
 Manches geht **ohne Anmeldung**: Ihre Organisation veröffentlicht Formulare mit einer Adresse wie
-`https://lager.example.org/f/sommerlager`, verlinkt sie auf ihrer Website oder schickt den Link per Mail. Auch die
+`https://ferienlager.example.org/f/sommerlager`, verlinkt sie auf ihrer Website oder schickt den Link per Mail. Auch die
 Startseite von Kasmin zeigt die Formulare, die Ihre Organisation dort zeigen will.
 
 ## Die Arten von Formularen

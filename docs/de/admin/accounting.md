@@ -919,18 +919,18 @@ behält ihren alten Namen, und es bleibt keine neue Kostenstelle zurück.
 **Von einer Kostenstelle auf eine andere** (Paket 12c, 73B): Eine Reihe, die **schon** eine Kostenstelle hat und eine andere bekommt,
 macht dasselbe – ihre Zeilen mit Veranstaltung in offenen Perioden auf der **alten** Kostenstelle werden auf die neue umgebucht, nach
 derselben Vorschau und demselben Häkchen (vor 12c wurde nichts umgebucht). Zeilen ohne Veranstaltung, abgeschlossene Perioden und Zeilen
-ihrer Veranstaltungen auf einer dritten Kostenstelle bleiben. Beispiel: *Ferienlager* bucht auf *Ferienlager* und wechselt auf
-*Freizeiten*; im offenen 2027 hat es Erträge 400,00, Verpflegung 100,00 und eine Anzahlung von 200,00 für 2028:
+ihrer Veranstaltungen auf einer dritten Kostenstelle bleiben. Beispiel: *Sommerlager* bucht auf *Sommerlager* und wechselt auf
+*Ferienlager*; im offenen 2027 hat es Erträge 400,00, Verpflegung 100,00 und eine Anzahlung von 200,00 für 2028:
 
 ```text
-Veranstaltungsreihe „Ferienlager“ → Bearbeiten → Kostenstelle: „Freizeiten“
-  Diese Reihe bucht bisher auf die Kostenstelle „Ferienlager“. Mit der Kostenstelle „Freizeiten“ werden 3 Buchungszeilen ihrer
-  3 Veranstaltungen in offenen Perioden von „Ferienlager“ darauf umgebucht (Erträge 400,00, Aufwände 100,00, noch abgegrenzte
+Veranstaltungsreihe „Sommerlager“ → Bearbeiten → Kostenstelle: „Ferienlager“
+  Diese Reihe bucht bisher auf die Kostenstelle „Sommerlager“. Mit der Kostenstelle „Ferienlager“ werden 3 Buchungszeilen ihrer
+  3 Veranstaltungen in offenen Perioden von „Sommerlager“ darauf umgebucht (Erträge 400,00, Aufwände 100,00, noch abgegrenzte
   Anzahlungen 200,00). Zeilen auf anderen Kostenstellen und abgeschlossene Perioden bleiben, wie sie sind.
-  [x] Ja, 3 Buchungszeilen auf „Freizeiten“ umbuchen   ── Speichern ──►  eine Buchung „Auf andere Kostenstelle umgebucht“ in 2027:
-        Einnahmen aus Veranst.  Ferienlager +400,00 / Freizeiten −400,00
-        Verpflegung             Ferienlager −100,00 / Freizeiten +100,00
-        Geleistete Anzahlungen  Ferienlager −200,00 / Freizeiten +200,00   (die Anzahlung kommt 2028 auf Freizeiten in das Ergebnis)
+  [x] Ja, 3 Buchungszeilen auf „Ferienlager“ umbuchen   ── Speichern ──►  eine Buchung „Auf andere Kostenstelle umgebucht“ in 2027:
+        Einnahmen aus Veranst.  Sommerlager +400,00 / Ferienlager −400,00
+        Verpflegung             Sommerlager −100,00 / Ferienlager +100,00
+        Geleistete Anzahlungen  Sommerlager −200,00 / Ferienlager +200,00   (die Anzahlung kommt 2028 auf Ferienlager in das Ergebnis)
 ```
 
 Dieselbe Kostenstelle noch einmal bucht nichts um. *Neue Kostenstelle mit dem Namen der Reihe* nimmt die mit diesem Namen, wenn es sie

@@ -894,18 +894,19 @@ meanwhile), nothing is saved: the series keeps its old name and no new cost cent
 
 **From one cost centre to another** (package 12c, 73B): a series that **has** a cost centre and gets another one does the same – its
 lines with an event in open periods on the **old** cost centre move onto the new one, after the same preview and box (before 12c
-nothing moved). Lines without an event, closed periods and lines of its events on a third cost centre stay. Example: *Holiday camp*
-books on *Holiday camp* and moves to *Camps*; in the open 2027 it has income 400.00, food 100.00 and a deposit of 200.00 for 2028:
+nothing moved). Lines without an event, closed periods and lines of its events on a third cost centre stay. Example: *Summer
+camp* books on *Summer camp* and moves to *Holiday camp*; in the open 2027 it has income 400.00, food 100.00 and a deposit of 200.00
+for 2028:
 
 ```text
-Event series "Holiday camp" → Edit → Cost centre: "Camps"
-  This series books on the cost centre "Holiday camp" so far. With the cost centre "Camps", 3 booking lines of its 3 events in open
-  periods move from "Holiday camp" onto it (income 400.00, expenses 100.00, deposits still deferred 200.00). Lines on other cost
-  centres and closed periods stay as they are.
-  [x] Yes, move 3 booking lines onto "Camps"   ── Save ──►  one booking "Moved to another cost centre" in 2027:
-        Income from events  Holiday camp +400.00 / Camps −400.00
-        Food                Holiday camp −100.00 / Camps +100.00
-        Prepaid expenses    Holiday camp −200.00 / Camps +200.00   (the deposit goes into the result of 2028 on Camps)
+Event series "Summer camp" → Edit → Cost centre: "Holiday camp"
+  This series books on the cost centre "Summer camp" so far. With the cost centre "Holiday camp", 3 booking lines of its 3 events
+  in open periods move from "Summer camp" onto it (income 400.00, expenses 100.00, deposits still deferred 200.00). Lines on other
+  cost centres and closed periods stay as they are.
+  [x] Yes, move 3 booking lines onto "Holiday camp"   ── Save ──►  one booking "Moved to another cost centre" in 2027:
+        Income from events  Summer camp +400.00 / Holiday camp −400.00
+        Food                Summer camp −100.00 / Holiday camp +100.00
+        Prepaid expenses    Summer camp −200.00 / Holiday camp +200.00   (the deposit goes into the result of 2028 on Holiday camp)
 ```
 
 The same cost centre again moves nothing. *A new cost centre with the name of the series* takes the one of that name if it exists

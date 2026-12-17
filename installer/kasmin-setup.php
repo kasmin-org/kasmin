@@ -1617,7 +1617,7 @@ function ks_public_url_problem(string $url, string $lang): ?string
         || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment']) || str_contains($url, '#') || ($parts['path'] ?? '') !== ''
         || preg_match('/^(\[[0-9a-f:]+\]|[a-z0-9.-]+)$/i', $parts['host']) !== 1) {
         return $lang === 'en' ? 'Enter the address of the installation, e.g. https://camp.example.org – without a folder, user, ? or #.'
-            : 'Geben Sie die Adresse der Installation ein, z. B. https://lager.example.org – ohne Ordner, Benutzer, ? oder #.';
+            : 'Geben Sie die Adresse der Installation ein, z. B. https://ferienlager.example.org – ohne Ordner, Benutzer, ? oder #.';
     }
     if (strtolower($parts['scheme']) !== 'https' && preg_match('/^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|[a-z0-9.-]+\.localhost)$/i', $parts['host']) !== 1) {
         return $lang === 'en' ? 'The address must start with https:// (http:// only for localhost). Set up a certificate for the domain at your hoster first (e.g. Let\'s Encrypt), then open this page with https://.'

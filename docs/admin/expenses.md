@@ -6,7 +6,7 @@ by bank transfer or in cash and books every step in the [accounting](accounting.
 makes a donation. A **flat rate** (e.g. mileage per km) belongs to an event and is assigned by the administration, with a
 quantity, instead of a receipt. An **advance** is money handed out before; it is settled with the receipts.
 
-Who can use it: in the portal every person with a role in the team (e.g. *Counsellor*) and everybody who already has a
+Who can use it: in the portal every person with a role in the team (e.g. *Team*) and everybody who already has a
 claim or an advance – each person sees only their own. In the admin interface *Finance → Expense claims & advances → Expense claims* and
 *Advances* for the roles with the right *Finance* (*Administrator*, *Board*, *Treasurer*; *Auditors* only read). The
 accounting needs a first period (*Finance → Periods*). With *Use accounting* switched off there are no expense claims,

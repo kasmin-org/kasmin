@@ -7,7 +7,7 @@ verzichtet, spendet. Eine **Pauschale** (z. B. Kilometergeld je km) gehört zu e
 Belegs von der Verwaltung mit einer Menge zugewiesen. Ein **Vorschuss** ist Geld, das vorher ausgegeben wird; er wird mit den
 Belegen abgerechnet.
 
-Wer es nutzen kann: im Portal jede Person mit einer Rolle im Team (z. B. *Betreuung*) und alle, die schon eine Auslage
+Wer es nutzen kann: im Portal jede Person mit einer Rolle im Team (z. B. *Team*) und alle, die schon eine Auslage
 oder einen Vorschuss haben – jede Person sieht nur ihre eigenen. In der Verwaltung *Finanzen → Auslagen & Vorschüsse → Auslagen* und
 *Vorschüsse* für die Rollen mit dem Recht *Finanzen* (*Administration*, *Vorstand*, *Finanzen*; die
 *Rechnungsprüfung* nur lesend). Die Buchhaltung braucht eine erste Periode (*Finanzen → Perioden*). Ist

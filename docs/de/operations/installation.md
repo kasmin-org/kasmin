@@ -346,7 +346,7 @@ bis 0.47.0 verliert sie mit ihrem nächsten Update). Für all das ist keine Shel
   **keine Verschlüsselung** – nur für einen Mailserver auf demselben Rechner oder im internen Netz (z. B. Port 25 auf
   `localhost`), wo es kein Zertifikat zu prüfen gibt.
 - **Vorschläge mit Herkunft** unter dem Feld (N10): der **Mailserver der Domain** (MX-Eintrag der Domain der öffentlichen
-  Adresse, sonst der übergeordneten Domain – `lager.verein.or.at`, dann `verein.or.at`) und der **Name dieses Servers** (die
+  Adresse, sonst der übergeordneten Domain – `ferienlager.verein.or.at`, dann `verein.or.at`) und der **Name dieses Servers** (die
   Adressen des Servers im DNS rückwärts, PTR). Ein MX von Microsoft 365 (`*.mail.protection.outlook.com`) wird zu
   `smtp.office365.com`, einer von Google (`aspmx.l.google.com`, `*.google.com`) zu `smtp.gmail.com`, beide Port 587 mit
   STARTTLS. Vorgeschlagen werden nur Namen, die sich auflösen lassen; der erste füllt das Feld vor. Abgefragt werden nur die
@@ -370,9 +370,9 @@ Passwort verschlüsselt mit dem Schlüssel der Installation.
 | Server (Host) | `smtp.example.org` | ein Hostname, ohne `https://` und ohne Port |
 | Verschlüsselung | *STARTTLS, meist Port 587 (auch 25)*, *TLS (SSL), meist Port 465* oder *keine Verschlüsselung* | mit Verschlüsselung wird das Zertifikat geprüft, ohne Rückfall auf unverschlüsselt; *keine Verschlüsselung* nur für einen Mailserver des Hostings auf diesem Rechner oder in seinem internen Netz (sonst eine gelbe Warnung) |
 | Port | `587` | anfangs 587; leer: 465 bei TLS, 587 bei STARTTLS, 25 ohne Verschlüsselung |
-| Benutzername | `lager@example.org` | oft die Mailadresse; leer, wenn der Server keine Anmeldung braucht |
+| Benutzername | `ferienlager@example.org` | oft die Mailadresse; leer, wenn der Server keine Anmeldung braucht |
 | Passwort | | wird verschlüsselt gespeichert; nach einem Fehler erneut eingeben (das Formular behält es nie) |
-| Absenderadresse | `lager@example.org` | viele Server senden nur mit der Adresse des Postfachs |
+| Absenderadresse | `ferienlager@example.org` | viele Server senden nur mit der Adresse des Postfachs |
 | Absendername | `Beispiel-Ferienlager` | leer: der Name der Organisation |
 
 **Die Prüfung.** *Prüfen* in Schritt 5 verbindet sich mit dem Server (höchstens 10 Sekunden), meldet sich an und schickt –
@@ -420,9 +420,9 @@ niemand anmelden:
   MAIL_SCHEME=smtps
   MAIL_HOST=smtp.example.org
   MAIL_PORT=465
-  MAIL_USERNAME=lager@example.org
+  MAIL_USERNAME=ferienlager@example.org
   MAIL_PASSWORD="das Passwort"
-  MAIL_FROM_ADDRESS=lager@example.org
+  MAIL_FROM_ADDRESS=ferienlager@example.org
   MAIL_FROM_NAME="Beispiel-Ferienlager"
   ```
 
@@ -595,7 +595,7 @@ Kinder hinzu:
 | Mitgliedsarten | Ordentliches Mitglied, Unterstützendes Mitglied, Ehrenmitglied, Ehemaliges Mitglied | Kind (außerordentliches Mitglied), Nachwuchs-Betreuung |
 | Veranstaltungsarten | Veranstaltung mit Anmeldung (Rollen *Teilnahme* und *Team*, Preis); Treffen gratis; Generalversammlung (Rolle *Mitglied*) | Ferienlager mit den Rollen Kind, Nachwuchs-Betreuung und Team und gestaffeltem Geschwisterrabatt |
 | Automationen (alle ausgeschaltet) | alle Standard-Automationen ohne die für Kinder | *Saison starten* und *Hinweis: Kind wird 14* |
-| Rollen der Verwaltung | immer angelegt, auch ohne Standardinhalte: *Administration*, *Vorstand*, *Finanzen*, *Leitung*, *Betreuung* (ohne Kinder *Team*) … | – |
+| Rollen der Verwaltung | immer angelegt, auch ohne Standardinhalte: *Administration*, *Vorstand*, *Finanzen*, *Leitung*, *Team* … | – |
 | Mailvorlagen, Kontenplan, Registrierungsformular | ja | die Mailvorlagen des Sicherheitsblatts |
 
 Ein Formular *Notfallkontakt und Gesundheit* für Erwachsene legen neue Installationen nicht mehr an (Installationen von 0.34

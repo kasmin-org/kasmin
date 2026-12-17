@@ -80,7 +80,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame(4, EventTemplate::query()->count(), 'three of the base and the camp');
         $this->assertSame(2, PersonField::query()->count());
         $this->assertSame('Leader', Role::query()->where('key', 'camp_leader')->firstOrFail()->label(), 'N10: a generic name');
-        $this->assertSame('Counsellor', Role::query()->where('key', 'counsellor')->firstOrFail()->label());
+        $this->assertSame('Team', Role::query()->where('key', 'counsellor')->firstOrFail()->label(), 'N10 (17): as without children');
         $this->assertTrue(MailTemplate::query()->where('key', 'safety_sheet_request')->exists());
     }
 

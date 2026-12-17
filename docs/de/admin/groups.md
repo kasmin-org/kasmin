@@ -136,21 +136,21 @@ für jedes ihrer Mitglieder, egal in welchen Gruppen es sonst noch ist:
 | die Regel *Mitglied der Gruppe* einer anderen Gruppe oder einer Automation | passt, wenn die Person in dieser Gruppe ist | passt nicht |
 | **Aussendungen** an die Gruppe | eine Mail je Person, auch wenn sie in mehreren der Gruppen ist | **eingeschlossen** – eine Aussendung an eine Gruppe geht auch an ihre Untergruppen |
 
-**Beispiel:** Die Gruppe *Team* (von Hand gepflegt) gibt die Rolle *Betreuung*; ihre Untergruppe *Team Ferienlager* (von Hand
+**Beispiel:** Die Gruppe *Team* (von Hand gepflegt) gibt die Rolle *Team*; ihre Untergruppe *Team Ferienlager* (von Hand
 gepflegt) gibt die Rolle *Leitung – nur für „Ferienlager 2027“*:
 
 ```
- Team                         ── Rolle Betreuung
+ Team                         ── Rolle Team
  └─ Team Ferienlager          ── Rolle Leitung (Ferienlager 2027)
 
             Mitglied von                     Rollen                                     Aussendung an „Team“ erreicht
- Alex       Team, Team Ferienlager           Betreuung + Leitung (Ferienlager)     ja
- Bo         Team Ferienlager                 Leitung (Ferienlager) – NICHT Betreuung ja (Untergruppe)
- Cleo       Team                             Betreuung                                  ja
+ Alex       Team, Team Ferienlager           Team + Leitung (Ferienlager)          ja
+ Bo         Team Ferienlager                 Leitung (Ferienlager) – NICHT Rolle Team ja (Untergruppe)
+ Cleo       Team                             Team                                       ja
 ```
 
-Bo ist nur in der Untergruppe und bekommt deshalb nur ihre Rolle. Soll Bo auch Betreuung sein, nehmen Sie Bo zusätzlich in *Team*
-auf (oder geben Sie auch *Team Ferienlager* die Rolle *Betreuung*). Das ist Absicht: Wer welche Rechte bekommt, steht immer bei der
+Bo ist nur in der Untergruppe und bekommt deshalb nur ihre Rolle. Soll Bo auch die Rolle *Team* haben, nehmen Sie Bo zusätzlich in die
+Gruppe *Team* auf (oder geben Sie auch *Team Ferienlager* die Rolle *Team*). Das ist Absicht: Wer welche Rechte bekommt, steht immer bei der
 Gruppe, die sie gibt, und eine Gruppe unter eine andere zu verschieben, verteilt nie von selbst Rechte.
 
 ## Gruppe löschen

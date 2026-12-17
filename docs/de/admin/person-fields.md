@@ -41,7 +41,7 @@ Ein Ferienlager hat Kinder und ein Team. Mit zwei **Regelgruppen** bekommen beid
 im Portal und in den Listen:
 
 - Gruppe *Kinder*: Regel *Alter* bis 17;
-- Gruppe *Betreuer:innen*: Regel *Rolle* ist *Betreuung* (auch über eine Gruppe).
+- Gruppe *Betreuer:innen*: Regel *Rolle* ist *Team* (auch über eine Gruppe).
 
 | Feld / Formular | Gilt für | Feldgruppe |
 |---|---|---|
@@ -193,7 +193,7 @@ Der Filter (*Filter → Regel hinzufügen*) hat eine Bedingung je Feld in der Gr
 
 Bedingungen lassen sich mit *und*, *oder* und *nicht* verbinden, auch mit allen anderen Bedingungen (Alter, Gruppen,
 Mitgliedschaften, Veranstaltungen). **Beispiel:** „Team-Mitglieder, deren Erste-Hilfe-Kurs vor dem Ferienlager abläuft“ =
-*Rolle ist Betreuung* **und** *Erste-Hilfe-Kurs bis vor 01.07.2027*. Das Ergebnis geht mit der Sammelaktion
+*Rolle ist Team* **und** *Erste-Hilfe-Kurs bis vor 01.07.2027*. Das Ergebnis geht mit der Sammelaktion
 *Aussendung* in eine Aussendung.
 
 ## 4. Automatische Nummern (Mitgliedsnummer)

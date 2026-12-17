@@ -27,7 +27,9 @@ Package N10: feedback on the installer (set-up script and `/install`).
   number, membership types, event types and automations of a club); the box *With children* adds the safety sheet with its
   mail templates, *General information*, the children's membership types and automations and the camp with sibling discount.
   New installations no longer get the form *Emergency contact and health*; the role `camp_leader` is named *Leader* there
-  (the update renames it where it is still *Lagerleitung*/*Camp leader*, see below). The roles are always created, also without standard content; the hints say so
+  (the update renames it where it is still *Lagerleitung*/*Camp leader*, see below). The role `counsellor` is named *Team*
+  with and without children (before *Betreuung*/*Counsellor* with children; the update renames it where it is unchanged). The
+  roles are always created, also without standard content; the hints say so
   ([Templates](docs/operations/installation.md#templates)).
 - **Create children content later:** *Global settings* has the action *Create children content* below the switch for children;
   it creates only what is missing ([Families](docs/admin/families.md#switch-use-children-and-legal-guardians)).
@@ -53,8 +55,10 @@ Package N10: feedback on the installer (set-up script and `/install`).
   2027* is *Ferienlager 2027*. In English: *event folder* (before *camp folder*), *leader* (*camp leader*), *accommodation*
   (*camp house*), *participation fee* (*camp fee*), *Holiday camp 2027* (*Summer camp 2027*). The update renames the standard
   names of existing installations only where they are unchanged: the role `camp_leader` *Lagerleitung* → *Leitung* (*Camp
-  leader* → *Leader*) and the event type *Lager (Kinder, mit Übernachtung)* → *Ferienlager (Kinder, mit Übernachtung)*. Keys,
-  addresses and the API (`camp_leader`, `camp-folder`, `start_camp_folder`) stay
+  leader* → *Leader*), the role `counsellor` *Betreuung* → *Team* (*Counsellor* → *Team*) and the event type *Lager (Kinder,
+  mit Übernachtung)* → *Ferienlager (Kinder, mit Übernachtung)*. The German example addresses are `ferienlager.example.org`
+  and `ferienlager@example.org` (before `lager.…`). Keys, addresses and the API (`camp_leader`, `camp-folder`,
+  `start_camp_folder`) stay
   ([glossary](docs/development/guidelines.md#terms-glossary)).
 
 ### Fixed (N10)

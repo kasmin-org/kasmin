@@ -41,7 +41,7 @@ A camp has children and a team. With two **groups by rules** both get exactly wh
 the portal and in the lists:
 
 - group *Children*: rule *Age* up to 17;
-- group *Counsellors*: rule *Role* is *Counsellor* (also through a group).
+- group *Counsellors*: rule *Role* is *Team* (also through a group).
 
 | Field / form | For whom | Section |
 |---|---|---|
@@ -185,7 +185,7 @@ The filter (*Filter → Add rule*) has one condition per field in the group *Cus
 | Choice | is one of the chosen options |
 
 Conditions combine with *and*, *or* and *not* and with all other conditions (age, groups, memberships, events).
-**Example:** "members of the team whose first aid course expires before the holiday camp" = *Role is Counsellor*
+**Example:** "members of the team whose first aid course expires before the holiday camp" = *Role is Team*
 **and** *First aid course until before 01.07.2027*. The result goes to a mailing with the bulk action *Mailing*.
 
 ## 4. Automatic numbers (member number)

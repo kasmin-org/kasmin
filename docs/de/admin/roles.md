@@ -16,7 +16,7 @@ jedes Jahr wechseln:
 ```
  Gruppe „Team Ferienlager 2027“ (von Hand gepflegt)    Rollen der Gruppe
  ┌──────────────────────────────────────┐            ┌──────────────────────────────────────────┐
- │ Alex   Mitglied seit 2027-03-01      │  ───────▶  │ Betreuung – nur für „Ferienlager 2027“   │
+ │ Alex   Mitglied seit 2027-03-01      │  ───────▶  │ Team – nur für „Ferienlager 2027“        │
  │ Bo     Mitglied seit 2027-04-12      │            │ Leitung – nur für „Ferienlager 2027“│ (falls vergeben)
  │ Cleo   ausgetreten am 2027-08-20 ✗   │            └──────────────────────────────────────────┘
  └──────────────────────────────────────┘
@@ -24,7 +24,7 @@ jedes Jahr wechseln:
 ```
 
 - **Optional für eine Veranstaltung**, wie bei einer Person: Eine Rolle, die für die eigenen Veranstaltungen gilt (Leitung,
-  Betreuung), lässt sich für eine Veranstaltung vergeben; ohne Veranstaltung gilt sie für die Veranstaltungen, an denen die Person im
+  Team), lässt sich für eine Veranstaltung vergeben; ohne Veranstaltung gilt sie für die Veranstaltungen, an denen die Person im
   Team teilnimmt.
 - **Wer die Gruppe verlässt, verliert die Rolle sofort**: Wer heute entfernt wird, ist heute kein Mitglied mehr, und jede
   Rechteprüfung liest die Mitgliedschaften von heute – es gibt nichts nachzurechnen. Eine offene Sitzung in der Verwaltung verliert
@@ -45,7 +45,7 @@ jedes Jahr wechseln:
   Person.
 - Rollen über Gruppen gelten überall, wo eine Rolle gilt: Rechte in der Verwaltung, zweiter Faktor, eigene Veranstaltungen,
   Freigebende von Automationen, Vier-Augen-Prinzip bei Auslagen, die Gruppenregel *Rolle*. Die Personenseite zeigt sie unter den
-  eigenen Rollen (*Über Gruppen: Betreuung · Ferienlager 2027 (Team Ferienlager 2027)*).
+  eigenen Rollen (*Über Gruppen: Team · Ferienlager 2027 (Team Ferienlager 2027)*).
 - **Protokoll**: Vergeben und Entziehen einer Rolle einer Gruppe (*GroupRoleAssignment.created/deleted*) und jedes Mitglied, das
   einer solchen Gruppe beitritt oder sie verlässt (*role.group_member_joined/left*, mit Gruppe und ihren Rollen).
 
@@ -65,18 +65,18 @@ bekommen Mitglieder der Gruppe darüber nicht die Rollen der Untergruppe.
 **Beispiel „Team“ / „Team Ferienlager“:**
 
 ```
- Team                      (von Hand)   Rollen: Betreuung
+ Team                      (von Hand)   Rollen: Team
  └─ Team Ferienlager       (von Hand)   Rollen: Leitung – nur für „Ferienlager 2027“
 
  Person   Mitglied von                 Rollen heute                                 warum
  ───────  ───────────────────────────  ───────────────────────────────────────────  ─────────────────────────────────
- Alex     Team, Team Ferienlager       Betreuung + Leitung (Ferienlager 2027)  beide Gruppen, zusammengezählt
- Bo       Team Ferienlager             Leitung (Ferienlager 2027)              nur Untergruppe: NICHT Betreuung
- Cleo     Team                         Betreuung                                    NICHT Leitung der Untergruppe
- Dana     Team; eigene Rolle Finanzen  Betreuung + Finanzen                         Gruppe und eigene Rollen zusammen
+ Alex     Team, Team Ferienlager       Team + Leitung (Ferienlager 2027)       beide Gruppen, zusammengezählt
+ Bo       Team Ferienlager             Leitung (Ferienlager 2027)              nur Untergruppe: NICHT Rolle Team
+ Cleo     Team                         Team                                         NICHT Leitung der Untergruppe
+ Dana     Team; eigene Rolle Finanzen  Team + Finanzen                              Gruppe und eigene Rollen zusammen
 ```
 
-Soll Bo auch Betreuung sein: Bo zusätzlich in *Team* aufnehmen oder auch *Team Ferienlager* die Rolle *Betreuung* geben. Warum
+Soll Bo auch die Rolle *Team* haben: Bo zusätzlich in die Gruppe *Team* aufnehmen oder auch *Team Ferienlager* die Rolle *Team* geben. Warum
 kein Vererben: Rechte müssen dort sichtbar sein, wo sie vergeben werden. Mit Vererbung würde das Verschieben einer Gruppe unter eine
 andere (oder eine Untergruppe für ein Projekt) still Rechte verteilen – z. B. das Recht, Gesundheitsdaten zu sehen, der
 übergeordneten Gruppe *Sicherheit* an jedes Mitglied einer Untergruppe. Die Personenseite führt jede Rolle mit der Gruppe an, von
@@ -211,8 +211,8 @@ Administratorin oder der letzte Administrator, die oder der sich anmelden kann, 
 
 ## Nur eigene Veranstaltungen
 
-Eine Rolle kann für **Alles** gelten oder **Nur eigene Veranstaltungen** (*Administration → Rollen → Gilt für*). Leitung und
-Betreuung sind auf eigene Veranstaltungen eingestellt, auch in bestehenden Installationen; eine Administratorin oder ein
+Eine Rolle kann für **Alles** gelten oder **Nur eigene Veranstaltungen** (*Administration → Rollen → Gilt für*). Die Rollen
+*Leitung* und *Team* sind auf eigene Veranstaltungen eingestellt, auch in bestehenden Installationen; eine Administratorin oder ein
 Administrator kann das ändern.
 
 Eigene Veranstaltungen sind Veranstaltungen,

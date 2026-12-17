@@ -9,7 +9,7 @@ return [
     'locale' => 'Sprache',
     'locale_hint' => 'Kasmin arbeitet in einer Sprache: Oberfläche, Mails und Dokumente. In den Einstellungen kann die Administration sie später ändern; was bis dahin eingegeben wurde, bleibt, wie es ist.',
     'public_url' => 'Öffentliche Adresse dieser Installation',
-    'public_url_hint' => 'Jeder Link in einer E-Mail (Anmeldung, Portal, Freigaben) führt hierher. Ausgefüllt mit der Adresse dieser Seite – prüfen Sie sie und ändern Sie sie nur, wenn Kasmin unter einer anderen Adresse erreichbar ist (z. B. https://lager.example.org). Später: Globale Einstellungen → System.',
+    'public_url_hint' => 'Jeder Link in einer E-Mail (Anmeldung, Portal, Freigaben) führt hierher. Ausgefüllt mit der Adresse dieser Seite – prüfen Sie sie und ändern Sie sie nur, wenn Kasmin unter einer anderen Adresse erreichbar ist (z. B. https://ferienlager.example.org). Später: Globale Einstellungen → System.',
     'defaults' => 'Standardinhalte',
     'defaults_hint' => 'Mitgliedsarten, Stammdatenfelder, Mailvorlagen, Automationen und Veranstaltungsvorlagen für den Start; Rollen legt Kasmin immer an.',
     'defaults_yes' => 'Standardinhalte in der gewählten Sprache einrichten',

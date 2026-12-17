@@ -54,10 +54,10 @@ class PublicUrlInstallTest extends TestCase
     public function test_the_confirmed_address_is_stored_and_wins_over_app_url(): void
     {
         config(['app.url' => 'http://localhost']);
-        $this->post('https://camp.example.org/install', $this->form() + ['public_url' => 'https://lager.example.org/'])->assertOk()->assertSee('Kasmin is installed');
+        $this->post('https://camp.example.org/install', $this->form() + ['public_url' => 'https://ferienlager.example.org/'])->assertOk()->assertSee('Kasmin is installed');
         Settings::flush();
-        $this->assertSame('https://lager.example.org', Settings::get('public_url'));
-        $this->assertSame('https://lager.example.org', PublicUrl::get());
+        $this->assertSame('https://ferienlager.example.org', Settings::get('public_url'));
+        $this->assertSame('https://ferienlager.example.org', PublicUrl::get());
         $this->assertSame('ok', PublicUrl::check()['status']);
     }
 

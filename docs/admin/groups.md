@@ -134,21 +134,21 @@ members, whatever other groups they are in:
 | the rule *Member of group* of another group or of an automation | fits when the person is in that group | does not fit |
 | **mailings** to the group | one mail per person, even when it is in several of the groups | **included** – a mailing to a group also goes to its subgroups |
 
-**Example:** the group *Team* (kept by hand) gives the role *Counsellor*; its subgroup *Team holiday camp* (kept by hand) gives
+**Example:** the group *Team* (kept by hand) gives the role *Team*; its subgroup *Team holiday camp* (kept by hand) gives
 the role *Leader – only for "Holiday camp 2027"*:
 
 ```
- Team                         ── role Counsellor
+ Team                         ── role Team
  └─ Team holiday camp          ── role Leader (Holiday camp 2027)
 
             member of                        roles                                    a mailing to "Team" reaches
- Alex       Team, Team holiday camp           Counsellor + Leader (holiday camp)   yes
- Bo         Team holiday camp                 Leader (holiday camp) – NOT Counsellor yes (subgroup)
- Cleo       Team                             Counsellor                               yes
+ Alex       Team, Team holiday camp           Team + Leader (holiday camp)         yes
+ Bo         Team holiday camp                 Leader (holiday camp) – NOT role Team yes (subgroup)
+ Cleo       Team                             Team                                     yes
 ```
 
-Bo is only in the subgroup and therefore gets only its role. If Bo shall be a counsellor too, add Bo to *Team* as well (or give
-*Team holiday camp* the role *Counsellor* too). This is on purpose: who gets which rights is always visible on the group that
+Bo is only in the subgroup and therefore gets only its role. If Bo shall have the role *Team* too, add Bo to the group *Team* as
+well (or give *Team holiday camp* the role *Team* too). This is on purpose: who gets which rights is always visible on the group that
 gives them, and moving a group under another one never hands out rights by itself.
 
 ## Deleting a group

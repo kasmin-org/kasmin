@@ -14,7 +14,7 @@ eingerichtet*:
   `artisan` nicht ausführen kann; Kasmin nennt dann das `php` derselben Version daneben (`php8.4` vor `php`, `PHP_BINDIR` – auf
   einem Server mit mehreren PHP-Versionen ist einfaches `php` oft eine ältere), sonst einfach `php`
   (`App\Support\System\CronCommands`).
-- **Web-Cron:** `https://lager.example.org/system/cron?token=…` – die Adresse mit dem Token des Web-Crons `KASMIN_CRON_TOKEN`.
+- **Web-Cron:** `https://ferienlager.example.org/system/cron?token=…` – die Adresse mit dem Token des Web-Crons `KASMIN_CRON_TOKEN`.
   Der Installer schreibt auf Webhosting ein zufälliges Token mit 48 Zeichen in `.env`, wenn keines gesetzt ist. Es öffnet
   **nur** den Web-Cron: Die Adresse geht an einen Cron-Dienst, der damit keine Updates starten darf (`KASMIN_HOOK_TOKEN`, das der
   Web-Cron ebenfalls annimmt, öffnet die Hooks für Updates; der Installer schreibt es nie – Prüfung von N2). Die Adresse ist
@@ -186,7 +186,7 @@ oft mitten in der Arbeit abgebrochen, und Mails, Importe und PDFs gehen nur in s
 zeigt dann eine rote Zeile **Cronjob: Hoster bricht Aufrufe zu früh ab**, und alle Administrator:innen bekommen eine
 Systembenachrichtigung (Glocke und Mail). Beide enthalten einen Text zum Weiterleiten an den Hoster, zum Beispiel:
 
-> Guten Tag, unsere Webanwendung Kasmin ruft als Cronjob alle 5 Minuten die Adresse https://lager.example.org/system/cron auf
+> Guten Tag, unsere Webanwendung Kasmin ruft als Cronjob alle 5 Minuten die Adresse https://ferienlager.example.org/system/cron auf
 > (HTTP-GET). Der Server bricht diese Aufrufe nach etwa 14 Sekunden ab. Die Anwendung braucht mindestens 30 Sekunden je Aufruf
 > (max_execution_time von PHP und das Zeitlimit des Webservers bzw. von PHP-FPM, z. B. request_terminate_timeout). Könnten Sie
 > das Limit für diese Adresse auf mindestens 30 Sekunden erhöhen oder uns sagen, welches Paket das bietet? Vielen Dank.

@@ -33,7 +33,8 @@ class Defaults
         // Sees the changes of the registrations of its events in the timeline of a person (P40); never the audit log page.
         // N10 (17, 19): generic names ("Leitung", before "Lagerleitung"); the key stays. The update renames unchanged old names.
         'camp_leader' => ['de' => 'Leitung', 'en' => 'Leader', 'admin' => true, 'own' => true, 'audit' => ['events']],
-        'counsellor' => ['de' => 'Betreuung', 'en' => 'Counsellor', 'admin' => false, 'own' => true],
+        // N10 (17): "Team" with and without children (before "Betreuung"/"Counsellor" with children).
+        'counsellor' => ['de' => 'Team', 'en' => 'Team', 'admin' => false, 'own' => true],
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],
         // The auditor with the part of the audit log about the accounting (Q6): its permission "Audit log" counts for that category only.
         'auditor_with_log' => ['de' => 'Rechnungsprüfung mit Protokoll', 'en' => 'Auditor with audit log', 'admin' => true, 'audit' => ['finance']],
@@ -63,12 +64,11 @@ class Defaults
         }
     }
 
-    public function installRoles(string $template = 'camp'): void
+    public function installRoles(): void
     {
         foreach (self::ROLES as $key => $role) {
-            $names = $template === 'club' ? (self::CLUB_ROLES[$key] ?? $role) : $role;
             Role::query()->firstOrCreate(['key' => $key], [
-                'name' => ['de' => $names['de'], 'en' => $names['en']],
+                'name' => ['de' => $role['de'], 'en' => $role['en']],
                 'is_admin' => $role['admin'],
                 'requires_second_factor' => $role['admin'],
                 'scope' => ($role['own'] ?? false) ? 'own' : 'all',
@@ -83,11 +83,6 @@ class Defaults
      * (the base only). The web installer asks with one box "With children"; KASMIN_TEMPLATE and kasmin:install keep the names.
      */
     public const TEMPLATES = ['camp', 'club'];
-
-    /** Roles named differently without children. */
-    private const array CLUB_ROLES = [
-        'counsellor' => ['de' => 'Team', 'en' => 'Team'],
-    ];
 
     /**
      * @param  string  $defaults  'de' or 'en': the standard content in this language (an installation has one language,
@@ -115,7 +110,7 @@ class Defaults
     private function installAll(string $defaults, string $template): void
     {
         $children = $template === 'camp';
-        $this->installRoles($template);
+        $this->installRoles();
         $this->installSignUpForm();
         // The chart of accounts was made by the migration before the language was chosen.
         AccountingDefaults::install();

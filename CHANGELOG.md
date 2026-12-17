@@ -59,6 +59,8 @@ G32–G34).
 - Updated Laravel 13.47, Filament 5.12.6, Livewire 4.4.13, laravel/mcp 1.4.0, ImapEngine 1.28.0, Larastan 3.16.0,
   Rector 2.9.4, Vite 8.4.2 and Playwright 1.66.0 (minor and patch updates, no security fixes). Larastan 3.16 knows the
   types better: the PHPStan baseline shrank accordingly.
+- Security updates: Symfony components 7.4.27 (http-foundation, http-kernel, mime, mailer, routing, validator,
+  html-sanitizer, error-handler and others), Guzzle 8.8.1 and nette/php-generator 4.2.5 (published advisories).
 
 ### Changed (N9c)
 

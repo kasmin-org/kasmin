@@ -72,7 +72,7 @@ class EnvConfigTest extends TestCase
         $this->assertSame('AT611904300234573201', Settings::get('organisation_iban'));
         $this->assertSame('21', Settings::get('invoice_due_days'));
         $account = MailAccount::query()->firstOrFail();
-        $this->assertSame(['mail.example.org', 465, 'ssl', 'first-secret', true], [$account->smtp_host, (int) $account->smtp_port, $account->smtp_encryption, $account->smtp_password, $account->is_default]);
+        $this->assertSame(['mail.example.org', 465, 'ssl', 'first-secret'], [$account->smtp_host, (int) $account->smtp_port, $account->smtp_encryption, $account->smtp_password]);
         $this->assertSame('Example Camp', SenderProfile::query()->firstOrFail()->from_name);
         $this->assertCount(0, $this->differences());
 

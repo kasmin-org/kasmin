@@ -134,7 +134,7 @@ Rolle ohne Platzgrenze.
 
 **Reserveplätze** vergibt das System nicht: Die Warteliste beginnt früher (buchbare Plätze = Plätze −
 Reserveplätze). Nur das Team vergibt einen Reserveplatz an jemanden auf der Warteliste, mit einem internen Grund
-(z. B. besondere Bedürfnisse). Die Reihung der anderen ändert sich dadurch nicht, und das Portal zeigt keine Reserveplätze.
+(z. B. Kind einer Person aus dem Team). Die Reihung der anderen ändert sich dadurch nicht, und das Portal zeigt keine Reserveplätze.
 
 Freie Reserveplätze können dort für die Warteliste **freigegeben** werden, mit Begründung.
 
@@ -142,7 +142,9 @@ Freie Reserveplätze können dort für die Warteliste **freigegeben** werden, mi
 
 Ein Platz lässt sich jemandem bis zu einem Tag **anbieten**: der nächsten Person auf der Warteliste oder außer der Reihe mit einem
 Grund. Die Erziehungsberechtigten (oder die Person selbst) bekommen eine Mail und nehmen im Portal an oder sagen ab; bis dahin ist
-der Platz vergeben. Nach dem Tag endet das Angebot, und der Platz ist wieder frei.
+der Platz vergeben. Nach dem Tag endet das Angebot, und der Platz ist wieder frei. Der Grund ist nur für das Team und das
+Audit-Protokoll, nie in der Mail – bitte keine Gesundheitsdaten. Dasselbe gilt für den Grund eines Reserveplatzes und fürs
+Überspringen.
 
 - **Eine Person:** *Anmeldungen → Platz anbieten* oder *Platz anbieten* im Menü einer Zeile der Warteliste.
 - **Mehrere Personen:** in *Personen* (oder bei den Anmeldungen einer Veranstaltung) auswählen, dann *Aktionen für … Personen → Platz

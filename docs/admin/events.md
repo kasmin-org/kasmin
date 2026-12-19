@@ -130,7 +130,7 @@ gives the places – e.g. first to the people of last year, then to the waitlist
 
 **Reserve places** are not given out by the system: the waitlist starts earlier (bookable places = places −
 reserve places). Only the team assigns a reserve place to someone on the waitlist, with an internal reason
-(e.g. special needs). The waitlist order of the others is not affected, and the portal does not show reserve places.
+(e.g. the child of somebody in the team). The waitlist order of the others is not affected, and the portal does not show reserve places.
 
 Free reserve places can be **released** to the waitlist there, with a reason.
 
@@ -138,7 +138,8 @@ Free reserve places can be **released** to the waitlist there, with a reason.
 
 A place can be **offered** to somebody until a day: to the next on the waitlist, or out of turn with a reason. The legal guardians
 (or the person itself) get a mail and accept or decline in the portal; until then the place is taken. After the day the offer ends
-and the place is free again.
+and the place is free again. The reason is only for the team and the audit log, never in the mail – please no health data. The same
+goes for the reason of a reserve place and for skipping somebody.
 
 - **One person:** *Registrations → Offer a place*, or *Offer a place* in the menu of a row of the waitlist.
 - **Several people:** select them in *People* (or in the registrations of an event), then *Actions for … people → Offer a place*: choose

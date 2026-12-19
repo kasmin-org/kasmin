@@ -43,7 +43,7 @@ class SearchPeople extends ApiTool
             'events_kind' => $schema->string()->enum(['participant', 'team'])->description('count only events as a participant or in the team'),
             'newsletter' => $schema->string()->enum(['subscribed', 'not', 'only'])->description('subscribed to the newsletter, not subscribed, or only: subscribed and nothing else (never a member, never registered, no role, no family)'),
             'field' => $schema->string()->description('id or exact name of a custom field, see list_person_fields'),
-            'field_value' => $schema->string()->description('with field: equal to this value (text without regard to case; with several choices: has this one)'),
+            'field_value' => $schema->string()->description('with field: equal to this value (text without regard to case; a choice by its id or label: has this one)'),
             'field_from' => $schema->string()->description('with field: number or date (YYYY-MM-DD) at least this'),
             'field_to' => $schema->string()->description('with field: number or date (YYYY-MM-DD) at most this, e.g. passports that expire before a date'),
             'page' => $schema->integer()->description('page number'),

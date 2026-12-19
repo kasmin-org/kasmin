@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\PublicFormController;
 use App\Models\Event;
 use App\Models\EventRole;
+use App\Models\FieldChoice;
 use App\Models\FormField;
 use App\Models\PublicForm;
 use App\Support\Auth\ProofOfWork;
@@ -56,8 +57,10 @@ class PublicController extends Controller
         $form = $this->find($slug);
 
         return response()->json(['data' => ['slug' => $form->slug, 'kind' => $form->kind, 'title' => $form->title, 'intro' => $form->intro, 'state' => $form->state(), 'challenge' => ProofOfWork::enabled() ? ProofOfWork::challenge() : null,
-            // A question on a custom field is described like a question of its type (V8).
-            'fields' => ($this->forms->questions($form)->fields ?? collect())->map(fn (FormField $f) => $f->asAsked())->map(fn (FormField $f) => ['key' => $f->key, 'type' => $f->type, 'label' => $f->label, 'help' => $f->help, 'required' => $f->required, 'choices' => $f->choices()])->values()->all(),
+            // A question on a custom field is described like a question of its type (V8). Only the choices that are offered, with their ids; an answer
+            // names one by its id or label, with its text as {"option": …, "text": …} (N11, 47).
+            'fields' => ($this->forms->questions($form)->fields ?? collect())->map(fn (FormField $f) => $f->asAsked())->map(fn (FormField $f) => ['key' => $f->key, 'type' => $f->type, 'label' => $f->label, 'help' => $f->help, 'required' => $f->required,
+                'multiple' => $f->isMultiple(), 'choices' => $f->choices->where('active', true)->map(fn (FieldChoice $c) => $c->only(['id', 'label', 'with_text']))->values()->all()])->values()->all(),
             // V3: the text of the required consent (membership_consent) when the role makes people members for the duration.
             'membership_consent' => $this->consent($form),
             // V9: the address (no, optional, required: street, postal_code, city, country).

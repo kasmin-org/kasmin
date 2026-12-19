@@ -31,7 +31,7 @@ class SaveFormDefinition extends ApiTool
     {
         return [
             'form' => $schema->string()->description('id or exact name of the form; a new form is created when no form has this name')->required(),
-            'definition' => $schema->object()->description('definition as returned by get_form_definition')->required(),
+            'definition' => $schema->object()->description('definition as returned by get_form_definition. choices of a field: the whole list, each a label or {id, label, with_text, means_none}; give the id to rename a choice, so that the answers stay; what is left out is deleted, or only no longer offered once there are answers')->required(),
         ];
     }
 }

@@ -28,8 +28,9 @@ class CreatePersonField extends ApiTool
     {
         return [
             'name' => $schema->string()->description('name, unique among the custom fields')->required(),
-            'type' => $schema->string()->enum(['text', 'number', 'date', 'choice', 'choices', 'auto_number'])->description('text, number, date, choice (one), choices (several) or auto_number (member number); cannot change while people have a value')->required(),
-            'choices' => $schema->array()->items($schema->string())->description('the options of choice and choices, in their order; an option people have chosen cannot be removed'),
+            'type' => $schema->string()->enum(['text', 'number', 'date', 'choice', 'auto_number'])->description('text, number, date, choice or auto_number (member number); cannot change while people have a value')->required(),
+            'multiple' => $schema->boolean()->description('choice: several at once; back to one only while nobody has more than one'),
+            'choices' => $schema->array()->description('choice: the whole list in its order, each a label or an object {id, label, with_text (asks for a text, e.g. "Yes, namely:"), means_none (answered, but nothing to report, e.g. "None")}. Give the id to rename a choice: no value changes. What is left out is deleted, or only no longer offered while people have it'),
             'help' => $schema->string()->description('help text shown below the field'),
             'required' => $schema->boolean()->description('cannot be left empty on the person page and via the API'),
             'unique' => $schema->boolean()->description('text and number: no two people have the same value'),

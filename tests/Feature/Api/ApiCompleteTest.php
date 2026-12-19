@@ -23,10 +23,12 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 class ApiCompleteTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Person $user;
@@ -78,20 +80,21 @@ class ApiCompleteTest extends TestCase
     {
         $child = Person::factory()->create(['birth_date' => now()->subYears(10)->toDateString()]);
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        app(Forms::class)->save($sheet, $child, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save($sheet, $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $url = "/api/v1/people/{$child->public_id}/forms/{$sheet->id}";
         $normal = $this->withToken($this->token(['people:read', 'people:write']))->getJson($url)->assertOk();
         $this->assertStringNotContainsString('Nuts', (string) $normal->getContent());
-        $normal->assertJsonPath('data.values.swimmer', 'yes');
+        $normal->assertJsonPath('data.values.swimmer.label', 'Yes');
         $this->assertNotContains('allergies', (array) $normal->json('data.versions.0.changed_fields'));
         $this->assertSame(0, AuditEvent::query()->where('action', 'form.viewed')->count());
-        $this->withToken($this->token(['people:read', 'health:read']))->getJson($url)->assertJsonPath('data.values.allergies', 'Nuts');
+        $this->withToken($this->token(['people:read', 'health:read']))->getJson($url)->assertJsonPath('data.values.allergies.text', 'Nuts');
         $this->assertSame(1, AuditEvent::query()->where('action', 'form.viewed')->count());
 
-        $this->withToken($this->token(['people:write', 'health:read']))->patchJson($url, ['values' => ['allergies' => 'Wasps']])->assertForbidden();
+        $this->withToken($this->token(['people:write', 'health:read']))->patchJson($url, ['values' => ['allergies' => self::yes('Wasps')]])->assertForbidden();
         $this->withToken($this->token(['people:write']))->patchJson($url, ['values' => ['swimmer' => 'maybe']])->assertUnprocessable();
-        $this->withToken($this->token(['people:write', 'health:write']))->patchJson($url, ['values' => ['allergies' => 'Wasps']])->assertOk()->assertJsonPath('data.status', 'missing');
-        $this->assertSame(['allergies' => 'Wasps', 'swimmer' => 'yes'], collect(app(Forms::class)->current($sheet, $child)?->values)->sortKeys()->all());
+        $this->withToken($this->token(['people:write', 'health:write']))->patchJson($url, ['values' => ['allergies' => self::yes('Wasps')]])->assertOk()->assertJsonPath('data.status', 'missing');
+        [$allergies, $swimmer] = [$sheet->fields()->where('key', 'allergies')->sole(), $sheet->fields()->where('key', 'swimmer')->sole()];
+        $this->assertSame(['allergies' => self::chosen($allergies, 'Yes, namely:', 'Wasps'), 'swimmer' => self::chosen($swimmer, 'Yes')], collect(app(Forms::class)->current($sheet, $child)?->values)->sortKeys()->all());
         $this->assertStringNotContainsString('Wasps', (string) AuditEvent::query()->get()->toJson());
 
         $child->update(['birth_date' => now()->subYears(17)->toDateString()]);

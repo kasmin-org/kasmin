@@ -9,6 +9,7 @@ use App\Models\PersonField;
 use App\Models\PersonFieldSection;
 use App\Models\PersonFieldValue;
 use App\Support\Auth\Permissions;
+use App\Support\Fields\ChoiceList;
 use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
 use App\Support\Records\Records;
@@ -80,8 +81,9 @@ class PersonFieldsController extends ApiController
 
     /** Creates a custom field (V8). */
     #[BodyParameter('name', 'Name of the field (unique, at most 150 characters).', required: true, type: 'string')]
-    #[BodyParameter('type', 'text, number, date, choice (one), choices (several) or auto_number; not changeable once the field has values.', required: true, type: 'string')]
-    #[BodyParameter('choices', 'The choices of a choice field (up to 200 texts).', type: 'array')]
+    #[BodyParameter('type', 'text, number, date, choice or auto_number; not changeable once the field has values.', required: true, type: 'string')]
+    #[BodyParameter('multiple', 'Choice: several at once. Back to one only while nobody has more than one.', type: 'boolean')]
+    #[BodyParameter('choices', 'Choice: the whole list (up to 200), each a label or {id, label, with_text, means_none}. An id renames that choice and changes no value; without an id the choice with this label is meant, else it is new; what is left out is deleted, or only no longer offered while people have it.', type: 'array')]
     #[BodyParameter('help', 'Help text below the field.', type: 'string')]
     #[BodyParameter('required', 'Required on the person page and in the API.', type: 'boolean')]
     #[BodyParameter('unique', 'No two people have the same value.', type: 'boolean')]
@@ -114,8 +116,9 @@ class PersonFieldsController extends ApiController
 
     /** Changes a custom field; only the fields given change. */
     #[BodyParameter('name', 'Name of the field (unique, at most 150 characters).', required: false, type: 'string')]
-    #[BodyParameter('type', 'text, number, date, choice (one), choices (several) or auto_number; not changeable once the field has values.', required: false, type: 'string')]
-    #[BodyParameter('choices', 'The choices of a choice field (up to 200 texts).', type: 'array')]
+    #[BodyParameter('type', 'text, number, date, choice or auto_number; not changeable once the field has values.', required: false, type: 'string')]
+    #[BodyParameter('multiple', 'Choice: several at once. Back to one only while nobody has more than one.', type: 'boolean')]
+    #[BodyParameter('choices', 'Choice: the whole list (up to 200), each a label or {id, label, with_text, means_none}. An id renames that choice and changes no value; without an id the choice with this label is meant, else it is new; what is left out is deleted, or only no longer offered while people have it.', type: 'array')]
     #[BodyParameter('help', 'Help text below the field.', type: 'string')]
     #[BodyParameter('required', 'Required on the person page and in the API.', type: 'boolean')]
     #[BodyParameter('unique', 'No two people have the same value.', type: 'boolean')]
@@ -186,7 +189,7 @@ class PersonFieldsController extends ApiController
         return response()->json(['data' => ['assigned' => $result['assigned'], 'remaining' => $result['remaining'], 'next_number' => (int) $model->refresh()->next_number]]);
     }
 
-    /** The values of a person: only the fields the token may see. */
+    /** The values of a person: only the fields the token may see. A choice is {"option": id, "label": …} with its "text", several are a list of them. */
     public function values(string $person): JsonResponse
     {
         $this->scope('people:read');
@@ -195,8 +198,9 @@ class PersonFieldsController extends ApiController
     }
 
     /**
-     * Sets values: {"values": {"<id or name>": value}}; null or "" empties a field (not a required one); several choices
-     * as a list. All values are checked first; nothing is stored when one is wrong. A field only for some groups refuses
+     * Sets values: {"values": {"<id or name>": value}}; null or "" empties a field (not a required one). A choice is named by its
+     * id (a number) or its exact label, with its text as {"option": …, "text": …}; several as a list. All values are checked first; nothing is
+     * stored when one is wrong. A field only for some groups refuses
      * a value for a person who is in none of them (422); emptying it is allowed.
      */
     public function setValues(Request $request, string $person): JsonResponse
@@ -296,7 +300,7 @@ class PersonFieldsController extends ApiController
         $data = $request->validate([
             'name' => [$need, 'string', 'max:150', new UniqueName(PersonField::query(), $model?->getKey())],
             'type' => [$need, Rule::in(PersonField::TYPES)],
-            'choices' => ['sometimes', 'nullable', 'array', 'max:200'], 'choices.*' => ['string', 'max:255'],
+            'multiple' => ['sometimes', 'boolean'], 'choices' => ['sometimes', 'nullable', 'array'], // its entries: ChoiceList::errors()
             'help' => ['sometimes', 'nullable', 'string', 'max:255'],
             'required' => ['sometimes', 'boolean'], 'unique' => ['sometimes', 'boolean'], 'active' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'integer', 'min:0', 'max:100000'],
@@ -325,21 +329,35 @@ class PersonFieldsController extends ApiController
             throw ValidationException::withMessages(['type' => (string) __('person_fields.type_locked')]);
         }
         $type = (string) ($data['type'] ?? $model?->type);
-        $merged = $data + ($model?->only(['choices', 'number_format', 'auto_assign', 'required', 'is_unique', 'reminder_days', 'portal']) ?? []);
+        $merged = $data + ($model?->only(['multiple', 'number_format', 'auto_assign', 'required', 'is_unique', 'reminder_days', 'portal']) ?? []);
         $clean = PersonFieldResource::clean(['type' => $type] + $merged, $model);
-        if (in_array($type, ['choice', 'choices'], true) && ($clean['choices'] ?? []) === []) {
-            throw ValidationException::withMessages(['choices' => (string) __('person_fields.choices_needed')]);
-        }
-        if ($model !== null && in_array($type, ['choice', 'choices'], true)) {
-            $kept = array_map(mb_strtolower(...), (array) $clean['choices']);
-            foreach (PersonFieldValue::query()->where('person_field_id', $model->id)->distinct()->pluck('text_value') as $used) {
-                if (! in_array(mb_strtolower((string) $used), $kept, true)) {
-                    throw ValidationException::withMessages(['choices' => (string) __('person_fields.choice_in_use', ['choice' => (string) $used])]);
-                }
-            }
+        if ($type === 'choice') {
+            $this->checkChoices($clean, $model);
         }
 
-        return array_intersect_key($clean, array_flip(['name', 'type', 'choices', 'help', 'required', 'is_unique', 'active', 'sort', 'view_area', 'edit_area', 'reminder_days', 'number_format', 'next_number', 'auto_assign', 'portal', 'section_id']));
+        return array_intersect_key($clean, array_flip(['name', 'type', 'multiple', 'choices', 'help', 'required', 'is_unique', 'active', 'sort', 'view_area', 'edit_area', 'reminder_days', 'number_format', 'next_number', 'auto_assign', 'portal', 'section_id']));
+    }
+
+    /**
+     * The choices as ChoiceList takes them (its rules hold for every way), at least one of them offered, and one choice only while nobody has several.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException
+     */
+    private function checkChoices(array $data, ?PersonField $model): void
+    {
+        $given = $data['choices'] ?? null;
+        $errors = is_array($given) ? ChoiceList::errors($given, $model?->choices) : [];
+        $offered = is_array($given) ? array_filter($given, fn (mixed $choice): bool => ! is_array($choice) || ($choice['active'] ?? true) !== false) : $model?->choices->where('active', true)->all();
+        if ($offered === null || $offered === []) {
+            $errors += ['choices' => (string) __('fields.errors.needed')];
+        }
+        $several = $model === null ? null : PersonFieldResource::severalProblem($model, (bool) ($data['multiple'] ?? false));
+        $errors += $several === null ? [] : ['multiple' => $several];
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     /**
@@ -368,7 +386,7 @@ class PersonFieldsController extends ApiController
     private function present(PersonField $f): array
     {
         return [
-            'id' => $f->id, 'name' => $f->name, 'type' => $f->type, 'choices' => $f->choiceList() ?: null, 'help' => $f->help,
+            'id' => $f->id, 'name' => $f->name, 'type' => $f->type, 'multiple' => $f->isMultiple(), 'choices' => $f->takesChoices() ? ChoiceList::present($f->choices) : null, 'help' => $f->help,
             'required' => $f->required, 'unique' => $f->isUnique(), 'active' => $f->active, 'sort' => $f->sort,
             'view_area' => $f->view_area, 'edit_area' => $f->edit_area,
             'scopes' => ['read' => PersonFields::apiScope($f->view_area), 'write' => PersonFields::apiScope($f->edit_area, 'edit')],

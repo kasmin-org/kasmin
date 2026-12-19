@@ -36,6 +36,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\AnswersChoices;
 use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
@@ -45,6 +46,7 @@ use Tests\TestCase;
  */
 class ApiParityTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
     use WholeAccounting;
 
@@ -336,7 +338,7 @@ class ApiParityTest extends TestCase
         $event = $this->event();
         $ann = $this->person('Ann', 'Ash');
         $this->participation($event, $ann);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $ann, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $ann, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $url = "/api/v1/events/{$event->public_id}/lists";
         $normal = $this->token(['events:read']);
         $keys = array_column($this->withToken($normal)->getJson($url)->assertOk()->json('data'), 'key');
@@ -671,7 +673,7 @@ class ApiParityTest extends TestCase
         AuditEvent::query()->where('action', 'privacy.data_exported')->latest('id')->limit(1)->delete();
         $child = $this->person('Cleo', 'Ash');
         DB::table('guardianships')->insert(['guardian_id' => $ann->id, 'child_id' => $child->id, 'created_at' => now(), 'updated_at' => now()]);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $child, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $refused = $this->withToken($read)->getJson($url)->assertForbidden();
         $this->assertStringNotContainsString('Nuts', (string) $refused->getContent());
         $this->assertSame(1, AuditEvent::query()->where('action', 'privacy.data_exported')->count());

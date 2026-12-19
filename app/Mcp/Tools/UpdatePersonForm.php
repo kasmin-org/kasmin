@@ -29,7 +29,7 @@ class UpdatePersonForm extends ApiTool
         return [
             'id' => $schema->string()->description('person id')->required(),
             'form' => $schema->string()->description('id or exact name of the form, see list_forms')->required(),
-            'values' => $schema->object()->description('field => value; a field is named by its key or its id from list_forms')->required(),
+            'values' => $schema->object()->description('field => value; a field is named by its key or its id from list_forms. A choice: its id (a number) or exact label, with its text as {option, text}, several as a list; a year since birth: 2019 or a choice')->required(),
         ];
     }
 }

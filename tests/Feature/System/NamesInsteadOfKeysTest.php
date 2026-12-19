@@ -187,7 +187,7 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->assertSame(['id', 'key', 'type', 'label'], array_slice(array_keys($field), 0, 4));
         $this->withToken($token)->patchJson("/api/v1/people/{$ann->public_id}/forms/".rawurlencode('general INFORMATION'), ['values' => [(string) $field['id'] => 'M']])->assertOk()
             ->assertJsonPath('data.form', $sheet['id'])->assertJsonPath('data.name', 'General information');
-        $this->withToken($token)->getJson("/api/v1/people/{$ann->public_id}/forms/{$sheet['id']}")->assertOk()->assertJsonPath('data.values.'.$field['key'], 'M');
+        $this->withToken($token)->getJson("/api/v1/people/{$ann->public_id}/forms/{$sheet['id']}")->assertOk()->assertJsonPath('data.values.'.$field['key'].'.label', 'M');
     }
 
     public function test_a_number_is_a_name_when_no_record_has_that_id_and_accents_make_another_name(): void

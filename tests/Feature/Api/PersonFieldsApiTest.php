@@ -13,6 +13,7 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
@@ -21,6 +22,7 @@ use Tests\TestCase;
  */
 class PersonFieldsApiTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Person $user;
@@ -75,7 +77,7 @@ class PersonFieldsApiTest extends TestCase
             ->assertCreated()->assertJsonPath('data.number_format', 'M-{number:3}')->assertJsonPath('data.unique', true)->json('data.id');
         $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Badge', 'type' => 'date', 'view_area' => 'safety', 'edit_area' => 'safety', 'reminder_days' => 14])
             ->assertCreated()->assertJsonPath('data.scopes', ['read' => 'health:read', 'write' => 'health:write']);
-        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Duties', 'type' => 'choices', 'choices' => ['Kitchen', 'Tents']])->assertCreated();
+        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Duties', 'type' => 'choice', 'multiple' => true, 'choices' => ['Kitchen', 'Tents']])->assertCreated()->assertJsonPath('data.multiple', true)->assertJsonPath('data.choices.1.label', 'Tents');
         $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'duties', 'type' => 'text'])->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Rank', 'type' => 'choice'])->assertUnprocessable()->assertJsonValidationErrors('choices');
         $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Locker', 'type' => 'auto_number', 'number_format' => 'L'])->assertUnprocessable()->assertJsonValidationErrors('number_format');
@@ -95,7 +97,7 @@ class PersonFieldsApiTest extends TestCase
     {
         $spirit = PersonField::query()->create(['name' => 'Spirit name', 'type' => 'text']);
         $badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'date', 'view_area' => 'safety', 'edit_area' => 'safety']);
-        $duties = PersonField::query()->create(['name' => 'Duties', 'type' => 'choices', 'choices' => ['Kitchen', 'Tents']]);
+        $duties = PersonField::query()->create(['name' => 'Duties', 'type' => 'choice', 'multiple' => true, 'choices' => ['Kitchen', 'Tents']]);
         $person = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash']);
         $people = $this->token(['people:read', 'people:write']);
         $health = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
@@ -105,7 +107,7 @@ class PersonFieldsApiTest extends TestCase
         $this->assertSame(0, PersonFieldValue::query()->count(), 'nothing stored when one field is not allowed');
 
         $this->withToken($people)->patchJson("/api/v1/people/{$person->public_id}/fields", ['values' => [$spirit->id => 'Owl', 'duties' => ['Tents', 'kitchen']]])->assertOk()
-            ->assertJsonPath('data.0.value', 'Owl')->assertJsonPath('data.1.value', ['Kitchen', 'Tents'])->assertJsonPath('data.1.text', 'Kitchen, Tents')->assertJsonCount(2, 'data');
+            ->assertJsonPath('data.0.value', 'Owl')->assertJsonPath('data.1.value', [self::chosen($duties, 'Kitchen') + ['label' => 'Kitchen'], self::chosen($duties, 'Tents') + ['label' => 'Tents']])->assertJsonPath('data.1.text', 'Kitchen; Tents')->assertJsonCount(2, 'data');
         $this->withToken($people)->patchJson("/api/v1/people/{$person->public_id}/fields", ['values' => ['Duties' => ['Cooking']]])->assertUnprocessable()->assertJsonValidationErrors('values.Duties');
         $this->withToken($people)->patchJson("/api/v1/people/{$person->public_id}/fields", ['values' => ['Nope' => 1]])->assertUnprocessable()->assertJsonValidationErrors('values.Nope');
         $this->withToken($health)->patchJson("/api/v1/people/{$person->public_id}/fields", ['values' => ['Badge' => '2027-06-30']])->assertOk()->assertJsonCount(3, 'data');
@@ -128,7 +130,7 @@ class PersonFieldsApiTest extends TestCase
     {
         PersonField::query()->create(['name' => 'Spirit name', 'type' => 'text']);
         PersonField::query()->create(['name' => 'Badge', 'type' => 'date', 'view_area' => 'safety', 'edit_area' => 'safety']);
-        PersonField::query()->create(['name' => 'Duties', 'type' => 'choices', 'choices' => ['Kitchen', 'Tents']]);
+        PersonField::query()->create(['name' => 'Duties', 'type' => 'choice', 'multiple' => true, 'choices' => ['Kitchen', 'Tents']]);
         $people = $this->token(['people:read', 'people:write']);
 
         $created = $this->withToken($people)->postJson('/api/v1/people', ['first_name' => 'Kim', 'last_name' => 'Ash', 'country' => 'at',
@@ -136,7 +138,7 @@ class PersonFieldsApiTest extends TestCase
         $kim = Person::query()->where('public_id', $created->json('data.id'))->sole();
         $this->assertSame('AT', $kim->country);
         $this->withToken($people)->getJson("/api/v1/people/{$kim->public_id}/fields")->assertOk()
-            ->assertJsonPath('data.0.value', 'Owl')->assertJsonPath('data.1.value', ['Tents']);
+            ->assertJsonPath('data.0.value', 'Owl')->assertJsonPath('data.1.value.0.label', 'Tents')->assertJsonCount(1, 'data.1.value');
 
         // Checked as PATCH checks them: nothing is created for a wrong field, value, right or country.
         $before = Person::query()->count();
@@ -175,7 +177,7 @@ class PersonFieldsApiTest extends TestCase
         $rank->update(['active' => false]);
         $this->withToken($token)->getJson('/api/v1/people?field='.$rank->id.'&field_value=corporal')->assertUnprocessable();
         $this->withToken($this->token(['people:read', 'people:write']))->patchJson("/api/v1/people/{$ann->public_id}/fields", ['values' => [$rank->id => 'Corporal']])->assertUnprocessable();
-        $this->assertSame('Private', app(PersonFields::class)->values($ann)[$rank->id] ?? null);
+        $this->assertSame(self::chosen($rank, 'Private'), app(PersonFields::class)->values($ann)[$rank->id] ?? null);
     }
 
     public function test_numbers_and_deleting_a_field(): void

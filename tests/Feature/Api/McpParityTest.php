@@ -17,6 +17,7 @@ use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventDocument;
 use App\Models\Form;
+use App\Models\FormField;
 use App\Models\Invoice;
 use App\Models\MailAccount;
 use App\Models\MailTemplate;
@@ -33,6 +34,7 @@ use App\Models\Webhook;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
+use App\Support\Forms\FormValue;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
@@ -48,6 +50,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use ReflectionClass;
+use Tests\Support\AnswersChoices;
 use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
@@ -58,6 +61,7 @@ use Tests\TestCase;
  */
 class McpParityTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
     use WholeAccounting;
 
@@ -950,30 +954,31 @@ class McpParityTest extends TestCase
 
         $ann = $this->person('Ann', 'Ash');
         $form = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        app(Forms::class)->save($form, $ann, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save($form, $ann, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $arguments = ['id' => $ann->public_id, 'form' => 'Safety sheet'];
 
         // "Non-confidential data": the health scopes of the token do not count via MCP.
         $read = $this->callTool($token, 'get_person_form', $arguments)->assertOk();
         $this->assertStringNotContainsString('Nuts', (string) $read->getContent());
         $shown = (array) json_decode((string) $read->json('result.content.0.text'), true);
-        $this->assertSame('yes', $shown['data']['values']['swimmer'] ?? null);
+        $this->assertSame('Yes', data_get($shown, 'data.values.swimmer.label'));
         $this->assertContains('allergies', $shown['data']['hidden']);
         $this->assertArrayNotHasKey('allergies', $shown['data']['values']);
-        $saved = $this->tool($token, 'update_person_form', $arguments + ['values' => ['swimmer' => 'no']]);
+        $saved = $this->tool($token, 'update_person_form', $arguments + ['values' => ['swimmer' => 'No']]);
         $this->assertSame([$form->id, $form->label()], [$saved['data']['form'] ?? null, $saved['data']['name'] ?? null]);
         $error = $this->refused($token, 'update_person_form', $arguments + ['values' => ['allergies' => 'None']], 'health data cannot be written');
         $this->assertStringContainsString('HTTP 403', $error);
         $current = app(Forms::class)->current($form, $ann);
-        $this->assertSame(['Nuts', 'no'], [$current->values['allergies'] ?? null, $current->values['swimmer'] ?? null], 'values that are not sent stay');
+        $texts = $form->fields->whereIn('key', ['allergies', 'swimmer'])->mapWithKeys(fn (FormField $f) => [$f->key => FormValue::text($f, $current->values[$f->key] ?? null)])->all();
+        $this->assertSame(['allergies' => 'Yes, namely: Nuts', 'swimmer' => 'No'], $texts, 'values that are not sent stay');
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_person_form', $arguments + ['values' => ['shoe_size' => 38]], 'unknown field'));
 
         // "All data": with the scopes, and every read is recorded.
         Settings::set('ai_processing', 'all');
         $views = AuditEvent::query()->where('action', 'like', 'form.%view%')->count();
-        $this->assertSame('Nuts', $this->tool($token, 'get_person_form', $arguments)['data']['values']['allergies'] ?? null);
+        $this->assertSame('Nuts', data_get($this->tool($token, 'get_person_form', $arguments), 'data.values.allergies.text'));
         $this->assertGreaterThan($views, AuditEvent::query()->where('action', 'like', 'form.%view%')->count());
-        $this->tool($token, 'update_person_form', $arguments + ['values' => ['allergies' => 'Nuts, pollen']]);
+        $this->tool($token, 'update_person_form', $arguments + ['values' => ['allergies' => self::yes('Nuts, pollen')]]);
         // Without the health scopes, "all data" changes nothing.
         $plain = $this->token(['people:read', 'people:write']);
         $this->assertStringNotContainsString('pollen', (string) $this->callTool($plain, 'get_person_form', $arguments)->getContent());
@@ -985,7 +990,7 @@ class McpParityTest extends TestCase
         $event = $this->event();
         $ann = $this->person('Ann', 'Ash');
         $this->participation($event, $ann);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $ann, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $ann, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $token = $this->token(['events:read', 'health:read']);
         $id = $event->public_id;
 
@@ -1106,7 +1111,7 @@ class McpParityTest extends TestCase
         // Answers to confidential questions of a child the person is a legal guardian of.
         $child = $this->person('Cleo', 'Ash');
         $child->guardians()->attach($ann->id);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $child, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $child, ['allergies' => self::yes('Nuts'), 'swimmer' => 'Yes'], null);
         $refused = $this->callTool($read, 'export_person_data', $arguments);
         $this->assertTrue((bool) $refused->json('result.isError'));
         $this->assertStringContainsString('HTTP 403', (string) $refused->json('result.content.0.text'));

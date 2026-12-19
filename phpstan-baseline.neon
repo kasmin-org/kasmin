@@ -361,12 +361,6 @@ parameters:
 			path: app/Filament/Pages/OrganisationSettingsPage.php
 
 		-
-			message: '#^Property App\\Filament\\Pages\\SeasonWizardPage\:\:\$source \(int\|null\) does not accept mixed\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Pages/SeasonWizardPage.php
-
-		-
 			message: '#^Casting to string something that''s already string\.$#'
 			identifier: cast.useless
 			count: 1
@@ -4390,12 +4384,6 @@ parameters:
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
-			path: app/Mcp/Tools/SetParticipationTravel.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
 			path: app/Mcp/Tools/UpdateAutomation.php
 
 		-
@@ -6161,12 +6149,6 @@ parameters:
 			identifier: cast.string
 			count: 2
 			path: app/Support/Automations/Actions/SendTemplate.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 4
-			path: app/Support/Automations/Actions/StartSeason.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'

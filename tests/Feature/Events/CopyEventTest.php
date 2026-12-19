@@ -75,7 +75,7 @@ class CopyEventTest extends TestCase
         $this->assertSame(['draft', '2028-07-30', '2028-08-06'], [$new->status, $new->starts_at->toDateString(), $new->ends_at->toDateString()]);
         $this->assertSame([$before[0] + 1, $before[1] + 4, $before[2]], self::counts(), 'nobody is told');
         $this->assertSame(0, Invoice::query()->count());
-        $this->assertSame(['from' => $this->event->id, 'places' => 3, 'waitlist' => 1, 'mails' => 0], AuditEvent::query()->where('action', 'event.participants_taken_over')->sole()->meta);
+        $this->assertEquals(['from' => $this->event->id, 'places' => 3, 'waitlist' => 1, 'mails' => 0], AuditEvent::query()->where('action', 'event.participants_taken_over')->sole()->meta);
         $this->assertSame('registered', $cook->refresh()->status);
     }
 

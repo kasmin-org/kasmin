@@ -38,6 +38,35 @@ by an old address, and it says why it is not there. An empty list says why it is
 - From the age limit of the safety sheet on, people no longer appear on these lists.
 - Every view and export of a confidential list is logged (without the values).
 
+### Own lists
+
+What the built-in lists do not show, you put together yourself: **New own list** in the tab *Lists*, e.g. *Driving licence*, *Instruments* or *Borrowed
+equipment*. Every event has the list from then on, each with its own participants. *Edit list* and *Delete list* (under *More actions*) are there while the list is
+chosen. It needs the right *Settings: edit*.
+
+- **Columns** in your order (drag them, or move them with the arrows): details of the person and its legal guardian, role, status, group or room, emergency
+  contacts, [custom fields](person-fields.md) and the questions of your forms. A question of a registration appears only at events that ask it; a custom field with a
+  right of its own is seen only by who has that right.
+- **Who is on the list**: everybody, only participants or only the team.
+- **Only people with something to report**: who chose *Nothing to report* everywhere (e.g. *None*) or leaves a voluntary question empty is not on it. Who has **not
+  answered yet** stays on the list with *Still missing* (["None" is not "no answer"](forms.md#none-is-not-no-answer)).
+- A list is **confidential** by itself as soon as a column is (health, identity or insurance numbers, emergency contacts); the dialog names the reason. Otherwise the
+  tick decides. Only who may see health data sees a confidential list, and every view is in the audit log. When a question becomes confidential later, this counts for
+  the list at once.
+
+Below the list it says how many people have not answered everything yet, and how many are not on the list because none of the questions is for them:
+
+```text
+ Kitchen (only people with something to report)
+ First name   Last name   Diet              Allergies
+ Ann          Ash         No restrictions   Yes, namely: nuts
+ Ben          Birch       Still missing     Still missing          ← has not answered yet: please ask
+ One person has not answered everything yet (“Still missing”).
+ 8 people are not on the list: none of these questions is for them.   ← e.g. the team: not asked, not "nothing"
+```
+
+REST and MCP: [Lists of an event](api.md#lists-of-an-event).
+
 ### Choosing the list and the role (searchable)
 
 The two fields at the top are **searchable selects**: click or tab into the field, the

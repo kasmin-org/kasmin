@@ -36,6 +36,7 @@
     </tbody>
 </table>
 @endforeach
+@foreach ($list->notes as $note)<p class="sub">{{ $note }}</p>@endforeach
 @if ($list->marks !== [])<p class="sub"><span class="changed">{{ __('lists.changed') }}</span></p>@endif
 </body>
 </html>

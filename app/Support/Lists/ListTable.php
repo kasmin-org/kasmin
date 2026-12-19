@@ -12,6 +12,7 @@ class ListTable
      * @param  list<list<string>>  $rows
      * @param  array<string, true>  $marks  "row:column"
      * @param  string|null  $empty  why there are no rows, instead of "No entries."
+     * @param  list<string>  $notes  what stands below the list, e.g. how many have not answered yet
      */
     public function __construct(
         public readonly string $title,
@@ -20,6 +21,7 @@ class ListTable
         public readonly bool $confidential = false,
         public readonly array $marks = [],
         private ?string $empty = null,
+        public readonly array $notes = [],
     ) {}
 
     /** The same list with another reason for having no rows. */

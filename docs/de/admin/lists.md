@@ -39,6 +39,35 @@ mit dem Bus*.
 - Ab der Altersgrenze des Sicherheitsblatts erscheinen Personen nicht mehr auf diesen Listen.
 - Jede Ansicht und jeder Export einer vertraulichen Liste wird protokolliert (ohne die Werte).
 
+### Eigene Listen
+
+Was die eingebauten Listen nicht zeigen, stellen Sie selbst zusammen: **Eigene Liste anlegen** im Reiter *Listen*, z. B. *Führerschein*, *Instrumente* oder
+*Leihausrüstung*. Die Liste gibt es danach bei jeder Veranstaltung, jeweils mit deren Teilnehmenden. *Liste bearbeiten* und *Liste löschen* (unter *Weitere
+Aktionen*) stehen dort, solange die Liste gewählt ist. Dafür braucht es das Recht *Einstellungen: Bearbeiten*.
+
+- **Spalten** in Ihrer Reihenfolge (ziehen oder mit den Pfeilen verschieben): Angaben der Person und ihrer erziehungsberechtigten Person, Rolle, Status,
+  Gruppe oder Zimmer, Notfallkontakte, [Stammdatenfelder](person-fields.md) und die Fragen Ihrer Formulare. Eine Frage der Anmeldung erscheint nur bei
+  Veranstaltungen, die sie stellen; ein Stammdatenfeld mit eigenem Leserecht sieht nur, wer das Recht hat.
+- **Wer auf der Liste steht**: alle, nur Teilnehmende oder nur das Team.
+- **Nur Personen mit Angabe**: Wer überall *Nichts zu melden* gewählt hat (z. B. *Keine*) oder eine freiwillige Frage leer lässt, fehlt. Wer **noch nicht
+  geantwortet** hat, bleibt mit *Fehlt noch* auf der Liste ([„Keine“ ist nicht „keine Antwort“](forms.md#keine-ist-nicht-keine-antwort)).
+- **Vertraulich** ist eine Liste von selbst, sobald eine Spalte vertraulich ist (Gesundheit, Ausweis- oder Versicherungsnummern, Notfallkontakte); der Dialog nennt
+  den Grund. Sonst entscheidet das Häkchen. Eine vertrauliche Liste sieht nur, wer Gesundheitsdaten sehen darf, und jede Ansicht steht im Protokoll. Wird eine
+  Frage später vertraulich, gilt das sofort auch für die Liste.
+
+Unter der Liste steht, bei wie vielen Personen noch Angaben fehlen und wie viele nicht auf der Liste stehen, weil keine der Fragen sie betrifft:
+
+```text
+ Küche (nur Personen mit Angabe)
+ Vorname   Nachname   Ernährung            Allergien
+ Anna      Berger     Keine Einschränkung  Ja, und zwar: Nüsse
+ Ben       Huber      Fehlt noch           Fehlt noch             ← hat noch nicht geantwortet: bitte nachfragen
+ Eine Person hat noch nicht alles angegeben („Fehlt noch“).
+ 8 Personen stehen nicht auf der Liste: Keine dieser Fragen gilt für sie.   ← z. B. das Team: nicht gefragt, nicht „nichts“
+```
+
+REST und MCP: [Listen einer Veranstaltung](api.md#listen-einer-veranstaltung).
+
 ### Liste und Rolle wählen (durchsuchbar)
 
 Die beiden Felder oben sind **durchsuchbare Auswahllisten**: Ein Klick oder die Tab-Taste ins

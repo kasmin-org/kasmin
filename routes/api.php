@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\NewsletterController;
 use App\Http\Controllers\Api\OpeningBalanceController;
 use App\Http\Controllers\Api\OrganisationsController;
 use App\Http\Controllers\Api\OutgoingPaymentsController;
+use App\Http\Controllers\Api\OwnListsController;
 use App\Http\Controllers\Api\PeopleController;
 use App\Http\Controllers\Api\PeriodsController;
 use App\Http\Controllers\Api\PersonFieldsController;
@@ -167,8 +168,12 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/people/{person}/calendar-link', [CalendarController::class, 'show']);
     Route::delete('/people/{person}/calendar-link', [CalendarController::class, 'destroy']);
     Route::get('/events/{event}/lists', [EventListsController::class, 'index']);
-    Route::get('/events/{event}/lists/{key}', [EventListsController::class, 'show'])->where('key', '[a-z_]+');
-    Route::get('/events/{event}/lists/{key}/export', [EventListsController::class, 'export'])->where('key', '[a-z_]+');
+    Route::get('/events/{event}/lists/{key}', [EventListsController::class, 'show']);
+    Route::get('/events/{event}/lists/{key}/export', [EventListsController::class, 'export']);
+    Route::get('/own-lists', [OwnListsController::class, 'index']);
+    Route::post('/own-lists', [OwnListsController::class, 'store']);
+    Route::patch('/own-lists/{list}', [OwnListsController::class, 'update']);
+    Route::delete('/own-lists/{list}', [OwnListsController::class, 'destroy']);
     Route::get('/events/{event}/camp-folder', [EventListsController::class, 'campFolder']);
     // 0.49: the camp folder of a larger camp in the background, in blocks of 30 participants, joined into one file.
     Route::post('/events/{event}/camp-folder/jobs', [EventListsController::class, 'startCampFolder']);

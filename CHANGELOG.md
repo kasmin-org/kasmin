@@ -26,6 +26,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   the list of events, or at the top of an event, opens them. Who may see only the health data of an event finds it in the list of events as well,
   with its lists and nothing else. The dashboard leads from the number of missing forms to the names. The actions of a row in the list of
   events are no longer cut off on a laptop, and a tap on the row always opens a page you may see ([Lists](docs/admin/lists.md)).
+- **Own lists**: *New own list* in the tab *Lists* of an event puts together what you need – e.g. *Driving licence* or *Instruments* – from the details of
+  a person, custom fields and the questions of your forms, in your order; every event has it, with its own participants. *Only people with something to
+  report* leaves out who chose *None*, never who has not answered yet: *Still missing* stays on the list and is counted below it. With a confidential
+  column a list is confidential by itself, with the reason, also when a question becomes confidential later. REST: `/own-lists`, and `own` lists with their id
+  among the lists of an event; MCP: `list_own_lists`, `create_own_list`, `update_own_list`, `delete_own_list` ([Own lists](docs/admin/lists.md#own-lists)).
 - **Lists appear only where there is something to show**: the bus lists with a booked bus, *Groups, rooms, duties* once the event is divided, *Answers*
   with questions, *Forms still missing* with a form that is asked for for events, *Emergency contacts* when they are asked for or somebody has some,
   *Changes since the last event* when somebody was at an earlier one. Who opens another one all the same – an old link, REST, MCP – is told why it is

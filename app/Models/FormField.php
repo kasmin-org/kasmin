@@ -134,6 +134,15 @@ class FormField extends BaseModel
 
     private PersonField|false|null $custom = false;
 
+    /** A question that stands for a custom field, so that a list shows and judges the field like a question (FormValue). */
+    public static function asking(PersonField $field): self
+    {
+        $question = new self(['type' => 'person_field', 'label' => $field->name, 'required' => $field->required, 'options' => ['person_field' => $field->key]]);
+        $question->custom = $field;
+
+        return $question;
+    }
+
     /**
      * The custom field of a question that writes into one (V8, type person_field), also one that is switched off – its answers can still be read;
      * null when it is gone. Read once per question, with its choices: the lists of an event ask for every person.

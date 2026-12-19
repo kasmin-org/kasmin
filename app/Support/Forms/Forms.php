@@ -37,12 +37,12 @@ class Forms
      * For a list of many people: what is asked about them is read at once, not once per person. Only for the moment – it does not see what is saved
      * later.
      *
-     * @param  iterable<Person>  $people
+     * @param  FormsOfPeople|iterable<Person>  $people
      */
-    public function forPeople(iterable $people): self
+    public function forPeople(FormsOfPeople|iterable $people): self
     {
         $forms = clone $this;
-        $forms->people = new FormsOfPeople($people);
+        $forms->people = $people instanceof FormsOfPeople ? $people : new FormsOfPeople($people);
 
         return $forms;
     }

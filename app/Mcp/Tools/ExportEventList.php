@@ -34,7 +34,7 @@ class ExportEventList extends ApiTool
     {
         return [
             'id' => $schema->string()->description('event id')->required(),
-            'key' => $schema->string()->description('key of the list from list_event_lists, e.g. participants or bus')->required(),
+            'key' => $schema->string()->description('key of the list from list_event_lists, e.g. participants or bus; an own list by its id or exact name')->required(),
             'format' => $schema->string()->enum(['pdf', 'xlsx', 'csv'])->description('pdf, xlsx or csv (csv comes as text)')->required(),
             'role' => $schema->string()->description('only this role of the event: its id or exact name'),
             'fields' => $schema->array()->items($schema->string())->description('list of participants only: custom fields (ids or names, see list_person_fields) as further columns; fields the token may not see are refused'),

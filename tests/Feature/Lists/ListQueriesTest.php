@@ -7,6 +7,7 @@ use App\Models\Form;
 use App\Models\Group;
 use App\Models\Membership;
 use App\Models\MembershipType;
+use App\Models\OwnList;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonField;
@@ -18,6 +19,7 @@ use App\Support\Lists\AttendanceList;
 use App\Support\Lists\CampFolder;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\MissingSheets;
+use App\Support\Lists\OwnLists;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
@@ -71,6 +73,11 @@ class ListQueriesTest extends TestCase
         $travel->update(['applies_to' => 'groups']);
         $this->number = PersonField::query()->create(['name' => 'Number', 'type' => 'text']);
         app(Divisions::class)->create($this->event, 'Groups', 'groups', 3);
+        // Own lists with every column there is, confidential and not.
+        $columns = array_keys(array_merge(...array_values(OwnLists::choices())));
+        foreach (array_chunk($columns, OwnLists::MAX_COLUMNS) as $i => $some) {
+            OwnLists::save(null, ['name' => 'Part '.($i + 1), 'columns' => $some, 'only_filled' => $i === 0]);
+        }
     }
 
     /** @param  array<string, mixed>  $more */
@@ -129,6 +136,9 @@ class ListQueriesTest extends TestCase
             $build[$key] = fn (): mixed => app(EventLists::class)->build($event(), $key, null, $key === 'participants' ? [$this->number->id] : []);
         }
         $attendance = app(AttendanceList::class);
+        foreach (OwnList::query()->get() as $own) {
+            $build['own list '.$own->name] = fn (): mixed => app(EventLists::class)->build($event(), (string) $own->id);
+        }
 
         return $build + [
             'attendance with every column' => fn (): mixed => $attendance->build($event(), null, ['columns' => array_keys($attendance->columns($this->event)), 'groups' => [$this->group->id], 'members' => true]),

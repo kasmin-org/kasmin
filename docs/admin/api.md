@@ -527,9 +527,14 @@ Scopes `events:read` / `events:write`.
 
 ### Lists of an event
 
-- `GET /events/{id}/lists` – the lists the token may read, with titles.
-- `GET /events/{id}/lists/{key}` (`role` optional: the id or exact name of a role of the event) – `headers` and `rows` as on
-  the page *Lists*. `events:read` is enough for `participants`, `figures`, `contacts`, `bus`, `not_on_bus`, `groups`, `birthdays`, `answers` and `missing`. A list without a basis in the event is neither offered nor found (`404`): the two of the bus without a booked bus.
+- `GET /events/{id}/lists` – the lists the token may read, with `key`, `title`, `own` and `confidential`: the built-in ones, and the
+  [own lists](lists.md#own-lists) of the organisation with their id as key.
+- `GET /events/{id}/lists/{key}` (`role` optional: the id or exact name of a role of the event) – `headers` and `rows` as in the tab *Lists*;
+  an own list also by its exact name. `events:read` is enough for `participants`, `attendance`, `figures`, `contacts`, `bus`, `not_on_bus`, `groups`,
+  `birthdays`, `answers`, `missing` and `event_members`, and for own lists that are not confidential. A list without a basis in the event is
+  not offered and answers `404` with the reason, e.g. the bus list without a booked bus. `marks` names the cells that changed since the last
+  event; `notes` says how many people have not answered yet, and how many are not on the list because nothing of it is asked of them; `empty` says
+  why there are no rows. *Still missing* in a cell means that there is no answer yet, never that there is nothing to report.
 - `fields` (ids or names of custom fields, `fields=Size,Rank` or `fields[]=…`) adds them as columns of `participants`.
   Each needs the scope of its area as well (*People* → `people:read`, *Safety* → `health:read` …): `403` otherwise,
   `422` for an unknown field or another list.
@@ -538,6 +543,13 @@ Scopes `events:read` / `events:write`.
   audit log (`list.viewed`), as in the admin interface.
 - The attendance list (`attendance`, V12, [details](lists.md#attendance-list-to-sign)) takes `columns` (the keys are in
   `columns` of the answer), `groups` and `members` (with `people:read`, else 403) and `blank`; its parts are in `sections`.
+- **Own lists** – how they are made up: `GET /own-lists` (`events:read`) gives them with their columns, and in `columns` everything that can
+  be chosen as one, with its key: `first_name`, `phone`, `role` …, `field:<id>` for a custom field, `question:<form>:<key>` for a question of a form.
+  `POST /own-lists`, `PATCH|DELETE /own-lists/{id}` (`settings:write`): `name`, `columns` (always the whole list, in its order), `kind` (`all`,
+  `participant`, `team`), `only_filled`, `confidential`. With a confidential column a list is confidential in any case (`confidential_because`
+  names it): then it needs `health:read` with the switch *Health and safety data* of the token, and every read is logged. Answers of a form with
+  health data come onto a list that is not confidential only with a token that has `health:read`. MCP: `list_own_lists`, `create_own_list`,
+  `update_own_list`, `delete_own_list`.
 - `GET /events/{id}/lists/{key}/export?format=pdf` (or `xlsx`, `csv`) – the list as a file, with the same choices (also `role`
   as id or name); logged as `list.exported`.
 - `GET /events/{id}/camp-folder` (`events:read` and `health:read`) – the event folder as PDF, one page per
@@ -1202,7 +1214,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Documents of events | `list_event_documents`, `download_event_document` / `delete_event_document` | `events:read` / `events:write` |
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_bus`, `offer_places`, `assign_reserve_place`, `release_reserve_places` / `set_reduced_place` | `events:read` / `events:write` / `events:write` **and** `finance:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
-| Lists and reports | `list_event_lists`, `get_event_list`, `export_event_list` (the file: PDF, XLSX or CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
+| Lists and reports | `list_own_lists`, `create_own_list`, `update_own_list`, `delete_own_list` (the last three: `settings:write`), `list_event_lists`, `get_event_list`, `export_event_list` (the file: PDF, XLSX or CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
 | Event folder | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |
 | Invoices | `list_invoices`, `get_invoice`, `download_invoice_pdf`, `list_document_templates`, `get_document_template`, `preview_document_template` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `import_bank_statement`, `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |

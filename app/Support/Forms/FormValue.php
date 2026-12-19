@@ -33,20 +33,28 @@ class FormValue
             Choices::entries($value) !== [] => Choices::text($custom->choices ?? $field->choices, $value),
             $custom !== null && is_scalar($value) && ! is_bool($value) => self::orNull(PersonFields::display($custom, $value)),
             $field->type === 'person' && is_array($value) => self::person($value, $names),
-            is_array($value) => self::orNull(implode('; ', array_map(fn (mixed $row): string => implode(' · ', array_filter(array_map(fn (mixed $cell): string => is_scalar($cell) ? (string) $cell : '', is_array($row) ? $row : [$row]), fn (string $cell): bool => $cell !== '')), $value))),
+            is_array($value) => self::rows($value, '; '),
             default => is_scalar($value) ? (string) $value : null,
         };
     }
 
+    /** @param  array<array-key, mixed>  $rows  the entries of a repeatable group */
+    private static function rows(array $rows, string $between): ?string
+    {
+        $texts = array_map(fn (mixed $row): string => implode(' · ', array_filter(array_map(fn (mixed $cell): string => is_scalar($cell) ? (string) $cell : '', is_array($row) ? $row : [$row]), fn (string $cell): bool => $cell !== '')), $rows);
+
+        return self::orNull(implode($between, array_filter($texts, fn (string $text): bool => $text !== '')));
+    }
+
     /**
      * The answer in a list: "Still missing" where an answer is expected – never to be taken for "nothing to report" –, "–" where the question may
-     * stay empty.
+     * stay empty. The entries of a repeatable group, e.g. medicines, stand one below the other.
      *
      * @param  array<string, string>  $names
      */
     public static function cell(FormField $field, mixed $value, ?Person $person = null, array $names = []): string
     {
-        return self::text($field, $value, $person, $names) ?? (self::missing($field, $value) ? (string) __('forms.status.missing') : '–');
+        return ($field->type === 'repeater' && is_array($value) ? self::rows($value, "\n") : self::text($field, $value, $person, $names)) ?? (self::missing($field, $value) ? (string) __('forms.status.missing') : '–');
     }
 
     /** Whether the question has no answer but expects one. */

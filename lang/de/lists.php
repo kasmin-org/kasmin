@@ -22,6 +22,26 @@ return [
         'insurance' => 'Versicherung', 'swimmers' => 'Schwimmen', 'consents' => 'Einwilligungen', 'changes' => 'Änderungen seit der letzten Veranstaltung',
         'event_members' => 'Mitglieder für die Dauer der Veranstaltung', // V3: who became a member for the duration and who consented when
     ],
+    // N11 (S1): lists an organisation puts together itself, for every event
+    'own' => [
+        'create' => 'Eigene Liste anlegen', 'edit' => 'Liste bearbeiten', 'edit_heading' => '„:name“ bearbeiten', 'delete' => 'Liste löschen', 'delete_heading' => '„:name“ löschen',
+        'delete_hint' => 'Die Liste verschwindet bei allen Veranstaltungen. Felder und Antworten bleiben.',
+        'intro' => 'Die Liste gibt es danach bei jeder Veranstaltung, jeweils mit deren Teilnehmenden.',
+        'name' => 'Name der Liste', 'name_example' => 'z. B. Führerschein, Instrumente, Küche',
+        'columns' => 'Spalten', 'columns_hint' => 'In dieser Reihenfolge; ziehen Sie eine Spalte an ihren Platz. Fragen einer Anmeldung erscheinen nur bei Veranstaltungen, die sie stellen.',
+        'column' => 'Spalte', 'choose_column' => 'Spalte wählen', 'add_column' => 'Spalte hinzufügen', 'unknown' => 'Die Spalte „:column“ gibt es nicht (mehr).',
+        'guardian_phone' => 'Telefon der erziehungsberechtigten Person',
+        'groups' => ['person' => 'Person', 'registration' => 'Teilnahme', 'fields' => 'Stammdatenfelder', 'form_person' => 'Formular „:form“', 'form_registration' => 'Fragen der Anmeldung „:form“', 'off' => 'Derzeit ausgeschaltet'],
+        'kind' => 'Wer auf der Liste steht', 'kinds' => ['all' => 'Alle, die teilnehmen', 'participant' => 'Nur Teilnehmende', 'team' => 'Nur das Team'],
+        'only_filled' => 'Nur Personen mit Angabe', 'only_filled_hint' => 'Wer nichts zu melden hat, fehlt auf der Liste. Wer noch nicht geantwortet hat, bleibt mit „Fehlt noch“ darauf.',
+        'confidential' => 'Vertraulich', 'confidential_hint' => 'Nur wer Gesundheitsdaten sehen darf, sieht die Liste; jede Ansicht und jeder Export steht im Protokoll.',
+        'confidential_because' => 'Automatisch vertraulich, wegen: :columns.',
+        'must_be_confidential' => 'Antworten aus einem Formular mit Gesundheitsdaten sieht nur, wer Gesundheitsdaten sehen darf. Haken Sie „Vertraulich“ an.',
+        'created' => 'Die Liste „:name“ ist angelegt.', 'not_for_you' => 'Sie ist vertraulich: Sie sehen sie nur mit dem Recht auf Gesundheitsdaten.', 'deleted' => 'Die Liste „:name“ ist gelöscht.',
+        'nothing_asked' => 'Nach nichts davon wird bei dieser Veranstaltung gefragt.', 'nothing_to_report' => 'Niemand hat etwas zu melden.',
+        'open' => '{1} Eine Person hat noch nicht alles angegeben („Fehlt noch“).|[2,*] :count Personen haben noch nicht alles angegeben („Fehlt noch“).',
+        'not_asked' => '{1} Eine Person steht nicht auf der Liste: Keine dieser Fragen gilt für sie.|[2,*] :count Personen stehen nicht auf der Liste: Keine dieser Fragen gilt für sie.',
+    ],
     // N11: a list without a basis in the event, and one without rows, say why.
     'not_here' => ['bus' => 'Für diese Veranstaltung ist kein Bus gebucht.', 'groups' => 'Diese Veranstaltung ist nicht in Gruppen, Zimmer oder Dienste eingeteilt.', 'answers' => 'Niemand wird etwas gefragt: Die Anmeldung hat keine Fragen, und es gibt kein Formular ohne Gesundheitsdaten.', 'missing' => 'Für Veranstaltungen wird kein Formular verlangt.', 'emergency' => 'Niemand wird nach Notfallkontakten gefragt, und niemand hat welche.', 'changes' => 'Niemand war schon bei einer früheren Veranstaltung dabei, oder es gibt kein Formular mit Gesundheitsdaten.', 'event_members' => 'Keine Rolle dieser Veranstaltung macht jemanden für die Dauer zum Mitglied.'],
     'nothing' => ['bus' => 'Niemand fährt mit dem Bus.', 'not_on_bus' => 'Alle fahren mit dem Bus.', 'groups' => 'Noch ist niemand eingeteilt.', 'birthdays' => 'Niemand hat während der Veranstaltung Geburtstag, soweit das Geburtsdatum bekannt ist.', 'missing' => 'Kein Formular fehlt.', 'changes' => 'Keine Antwort hat sich seit der letzten Veranstaltung geändert.', 'event_members' => 'Niemand nimmt in so einer Rolle teil.'],

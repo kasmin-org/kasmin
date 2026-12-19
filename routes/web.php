@@ -161,7 +161,7 @@ Route::middleware('auth')->group(function () {
     // 0.46: a letters PDF made in the background (private file, only for who may see all its letters).
     Route::get('/admin/print-jobs/{job}/download', [PrintJobController::class, 'download'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('job')->name('admin.print-jobs.download');
     Route::middleware([RequireSecondFactor::class, RequireFullLogin::class])->group(function () {
-        Route::get('/admin/events/{event}/lists/{key}.{format}', [EventListController::class, 'list'])->whereNumber('event')->where('key', '[a-z_]+')->where('format', 'pdf|xlsx|csv')->name('admin.lists.export');
+        Route::get('/admin/events/{event}/lists/{key}.{format}', [EventListController::class, 'list'])->whereNumber('event')->where('key', '[a-z_]+|\d+')->where('format', 'pdf|xlsx|csv')->name('admin.lists.export');
         Route::get('/admin/reports/events/{event}/age-groups.{format}', [StatisticsExportController::class, 'ageGroups'])->whereNumber('event')->where('format', 'pdf|xlsx|csv')->name('admin.reports.age-groups');
         Route::get('/admin/events/{event}/camp-folder/{person?}', [EventListController::class, 'folder'])->whereNumber(['event', 'person'])->name('admin.lists.folder');
         // 0.49: the camp folder made in the background (private file, only for who may see the safety data of its event).

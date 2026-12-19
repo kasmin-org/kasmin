@@ -60,6 +60,7 @@ class KasminServer extends Server
         Tools\OfferPlaces::class, Tools\AssignReservePlace::class, Tools\ReleaseReservePlaces::class,
         Tools\ListDivisions::class, Tools\CreateDivision::class, Tools\DeleteDivision::class, Tools\ProposeDivision::class, Tools\MoveDivisionMember::class,
         Tools\AddDivisionUnit::class, Tools\UpdateDivisionUnit::class, Tools\DeleteDivisionUnit::class,
+        Tools\ListOwnLists::class, Tools\CreateOwnList::class, Tools\UpdateOwnList::class, Tools\DeleteOwnList::class, // how own lists are made up (N11)
         Tools\ListEventLists::class, Tools\GetEventList::class, Tools\ExportEventList::class, Tools\GetStatistics::class, Tools\GetAgeGroupMembers::class, Tools\GetDashboard::class,
         Tools\DownloadEventCampFolder::class, Tools\StartCampFolder::class, Tools\GetCampFolder::class, Tools\ContinueCampFolder::class, Tools\DownloadCampFolder::class, // 0.49: camp folder in the background; the files over MCP (package 05)
         // Finance

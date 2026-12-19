@@ -388,8 +388,14 @@ class RetentionTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         Settings::set('ai_processing', 'non_confidential');
         $mcp = ApiToken::issue(self::loginAddress($admin->id, 'ada@example.org'), 'assistant', ['settings:write'], true)['plain'];
-        $tools = collect((array) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
-            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools'));
+        $tools = collect();
+        $cursor = null;
+        do { // tools/list comes in pages
+            $page = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+                ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => $cursor !== null ? ['cursor' => $cursor] : (object) []])->assertOk();
+            $tools = $tools->merge((array) $page->json('result.tools'));
+            $cursor = $page->json('result.nextCursor');
+        } while (is_string($cursor));
         $this->assertStringContainsString('bank statement confirms the payout', (string) data_get($tools->firstWhere('name', 'get_settings'), 'description'));
         $this->assertArrayNotHasKey('retention_iban_days', (array) data_get($tools->firstWhere('name', 'update_settings'), 'inputSchema.properties'));
     }

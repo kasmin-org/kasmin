@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\Events\Pages;
 
 use App\Filament\Resources\Events\EventResource;
+use App\Filament\Support\OwnListActions;
 use App\Models\Event;
 use App\Models\EventRole;
+use App\Models\OwnList;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Audit\Audit;
@@ -15,9 +17,12 @@ use App\Support\Lists\CampFolderJobs;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListTable;
 use App\Support\Lists\MissingSheets;
+use App\Support\Lists\OwnLists;
 use App\Support\People\GroupTree;
 use App\Support\People\PersonFields;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
@@ -106,6 +111,22 @@ class EventListsPage extends Page
         return EventLists::events()->findOrFail($key);
     }
 
+    /** @return array<Action|ActionGroup> */
+    protected function getHeaderActions(): array
+    {
+        return OwnListActions::make($this->event(), fn (): ?OwnList => $this->ownList(), function (?OwnList $list): void {
+            $this->list = (string) $list?->id;
+        });
+    }
+
+    /** The own list that is shown, if it is one and the person may see it. */
+    private function ownList(): ?OwnList
+    {
+        $person = auth()->user();
+
+        return $person instanceof Person && EventLists::mayView($person, $this->list, $this->event()->id) ? OwnLists::find($this->list) : null;
+    }
+
     public function updatedRole(): void
     {
         // Only existing entries can be chosen (feedback round 02e).
@@ -132,15 +153,15 @@ class EventListsPage extends Page
         /** @var Person $person */
         $person = auth()->user();
         $event = $this->event();
-        $keys = EventLists::keysFor($person, $event);
+        $lists = EventLists::offered($person, $event);
         // A list without a basis in this event, opened by its address, says why there is none; any other that is not there leads to the first one.
-        $why = ! in_array($this->list, $keys, true) && EventLists::mayView($person, $this->list, $event->id) ? EventLists::whyNot($this->list, $event) : null;
-        $key = $this->list = $why !== null || in_array($this->list, $keys, true) ? $this->list : ($keys[0] ?? '');
+        $why = ! isset($lists[$this->list]) && EventLists::mayView($person, $this->list, $event->id) ? EventLists::whyNot($this->list, $event) : null;
+        $key = $this->list = $why !== null || isset($lists[$this->list]) ? $this->list : (string) array_key_first($lists);
         $table = $key === '' || $why !== null ? null : $this->table($event, $key);
         $safety = EventLists::mayViewSafety($person, $event->id);
 
         return [
-            'model' => $event, 'keys' => $why === null ? $keys : [$key, ...$keys], 'key' => $key, 'why' => $why, 'roleOptions' => EventRole::optionsOf($event->id), 'table' => $table,
+            'model' => $event, 'lists' => $why === null ? $lists : [$key => EventLists::title($key)] + $lists, 'key' => $key, 'why' => $why, 'roleOptions' => EventRole::optionsOf($event->id), 'table' => $table,
             'attendance' => $key === 'attendance' ? ['columns' => app(AttendanceList::class)->columns($event),
                 'groups' => Permissions::current('people') ? GroupTree::options() : [], 'query' => $this->attendanceQuery()] : null,
             'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person, $f, $event->id))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],
@@ -158,7 +179,7 @@ class EventListsPage extends Page
             : app(EventLists::class)->build($event, $key, $role, $key === 'participants' ? $this->chosenFields() : []);
         $view = $table->confidential ? $key.'|'.$role : '';
         if ($view !== '' && $view !== $this->logged) {
-            Audit::record('list.viewed', $event, null, ['list' => $key]);
+            Audit::record('list.viewed', $event, null, EventLists::named($key, $table));
         }
         $this->logged = $view;
 

@@ -60,7 +60,7 @@ final class AuditCategories
         'Person' => 'people', 'ContactPoint' => 'people', 'Membership' => 'people', 'MembershipType' => 'people', 'Group' => 'people',
         'GroupWaitlistEntry' => 'people', 'PersonField' => 'people', 'PersonFieldSection' => 'people',
         'Event' => 'events', 'EventSeries' => 'events', 'EventRole' => 'events', 'EventPrice' => 'events', 'EventInstallment' => 'events',
-        'EventDocument' => 'events', 'EventTemplate' => 'events', 'Participation' => 'events', 'EventRecurrence' => 'events',
+        'EventDocument' => 'events', 'EventTemplate' => 'events', 'Participation' => 'events', 'EventRecurrence' => 'events', 'OwnList' => 'events',
         'Form' => 'forms', 'FormField' => 'forms', 'PublicForm' => 'forms',
         'EmergencyContact' => 'safety',
         'Invoice' => 'finance', 'Payment' => 'finance', 'Refund' => 'finance', 'Account' => 'finance', 'AccountGroup' => 'finance', 'Budget' => 'finance', 'CostCenter' => 'finance',

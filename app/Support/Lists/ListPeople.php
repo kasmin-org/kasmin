@@ -3,16 +3,19 @@
 namespace App\Support\Lists;
 
 use App\Models\Event;
+use App\Models\EventDivision;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Forms\Forms;
+use App\Support\Forms\FormsOfPeople;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\People\PersonFields;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The people of a list of an event with what a list shows of them: their forms, their answers to the questions of the event, their own fields. Each is
@@ -22,6 +25,8 @@ final class ListPeople
 {
     /** Their forms (App\Support\Forms\Forms), read together. */
     public readonly Forms $forms;
+
+    private readonly FormsOfPeople $read;
 
     /** @var array<int, Person> by id */
     private array $people = [];
@@ -34,6 +39,9 @@ final class ListPeople
 
     /** @var array<int, array<int, mixed>> field id => person id => value */
     private array $values = [];
+
+    /** @var array<int, string>|null id of the participation => its groups, rooms and duties */
+    private ?array $units = null;
 
     /** @var array<string, array<string, string>> the names in the answers to a question for a person */
     private array $names = [];
@@ -49,7 +57,8 @@ final class ListPeople
                 $this->people[$person->id] = $person;
             }
         }
-        $this->forms = app(Forms::class)->forPeople($this->people);
+        $this->read = new FormsOfPeople($this->people);
+        $this->forms = app(Forms::class)->forPeople($this->read);
     }
 
     /** @return list<string> the roles of the people on the list */
@@ -81,12 +90,39 @@ final class ListPeople
         return $this->answers[$participation->id] ?? [];
     }
 
+    /** @return list<int> ids of the groups the person is a member of today */
+    public function groups(Person $person): array
+    {
+        return $this->read->groups($person);
+    }
+
     /** The value of the person in an own field; null without one, also when the field is not for the person (P8). */
     public function value(PersonField $field, Person $person): mixed
     {
         $this->values[$field->id] ??= array_map(fn (array $values): mixed => $values[$field->id] ?? null, app(PersonFields::class)->valuesOfMany(array_keys($this->people), collect([$field])));
 
         return $this->values[$field->id][$person->id] ?? null;
+    }
+
+    /**
+     * The groups, rooms and duties the participant has a place in: "Red" – with several divisions one per line, each with its name ("Rooms: Room 3").
+     */
+    public function units(Participation $participation): string
+    {
+        if ($this->units === null) {
+            $places = [];
+            $rows = DB::table('event_unit_members')->join('event_units', 'event_units.id', '=', 'event_unit_members.event_unit_id')
+                ->join('event_divisions', 'event_divisions.id', '=', 'event_unit_members.event_division_id')->where('event_divisions.event_id', $this->event->id)
+                ->orderBy('event_divisions.sort')->orderBy('event_divisions.id')->get(['event_unit_members.participation_id', 'event_units.name as unit', 'event_divisions.name as division']);
+            $several = EventDivision::query()->where('event_id', $this->event->id)->count() > 1;
+            foreach ($rows as $row) {
+                $unit = is_string($row->unit) ? $row->unit : '';
+                $places[is_numeric($row->participation_id) ? (int) $row->participation_id : 0][] = $several && is_string($row->division) ? $row->division.': '.$unit : $unit;
+            }
+            $this->units = array_map(fn (array $names): string => implode("\n", $names), $places);
+        }
+
+        return $this->units[$participation->id] ?? '';
     }
 
     /** The answer of somebody to a question of a person form, for a list: "Still missing" also while there is no answer to the form at all. */

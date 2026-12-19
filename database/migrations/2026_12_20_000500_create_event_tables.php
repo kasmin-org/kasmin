@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /*
  * Events: series and recurrences, roles with places, ages and prices, instalments, registrations, divisions into units
  * and documents; membership types, roles and groups, which events refer to, and forms with their fields. The choices of the fields of
- * forms and people, and the values of people, which refer to them.
+ * forms and people, and the values of people, which refer to them. The own lists of events with their columns.
  */
 return new class extends Migration
 {
@@ -112,6 +112,25 @@ return new class extends Migration
                 $table->index(['person_field_id', 'choice_id']);
                 $table->unique(['person_field_id', 'unique_value']);
                 $table->index(['person_id', 'person_field_id']);
+            });
+
+            Schema::create('own_lists', function (Blueprint $table) {
+                $table->id();
+                $table->string('name', 100)->unique();
+                $table->string('kind', 16)->default('all'); // who is on it: all, participant, team
+                $table->boolean('only_filled')->default(false); // only people with something to report
+                $table->boolean('confidential')->default(false); // ticked; with a confidential column it is confidential in any case
+                $table->datetimes();
+            });
+
+            Schema::create('own_list_columns', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('own_list_id')->constrained()->cascadeOnDelete();
+                $table->string('field', 32)->nullable(); // exactly one of the three: first_name, phone, role …
+                $table->foreignId('person_field_id')->nullable()->constrained()->cascadeOnDelete();
+                $table->foreignId('form_field_id')->nullable()->constrained()->cascadeOnDelete();
+                $table->unsignedInteger('sort')->default(0);
+                $table->datetimes();
             });
 
             Schema::create('event_series', function (Blueprint $table) {

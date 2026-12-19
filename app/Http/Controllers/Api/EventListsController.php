@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\EventListController;
 use App\Models\Event;
 use App\Models\EventRole;
+use App\Models\OwnList;
 use App\Models\PrintJob;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
@@ -15,8 +16,10 @@ use App\Support\Lists\CampFolderJobs;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
+use App\Support\Lists\OwnLists;
 use App\Support\Mail\PrintJobs;
 use App\Support\People\PersonFields;
+use App\Support\Records\Records;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,9 +29,9 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Lists of an event (participants, contacts, bus, groups, kitchen …) as headers and rows. Scope: events:read. The
- * lists made from the safety sheet (emergency, kitchen, medical, medication, insurance, swimmers, consents,
- * changes) are confidential: they need health:read in addition, and every read is recorded in the audit log. The camp
+ * Lists of an event (participants, contacts, bus, groups … and the own lists of the organisation) as headers and rows. Scope: events:read.
+ * Confidential lists – emergency contacts, changes, and every own list with a confidential column or the tick – need health:read in addition, and
+ * every read is recorded in the audit log. The camp
  * folder of a larger camp is made in the background (0.49, CampFolderJobs).
  */
 class EventListsController extends ApiController
@@ -61,22 +64,30 @@ class EventListsController extends ApiController
         return filled($ref) ? EventRole::requireIn($event, $ref)->role_key : null;
     }
 
-    /** The event, when it has the list and the token may read it; a list without a basis answers 404 with the reason. */
-    private function list(string $event, string $key): Event
+    /**
+     * The event and the key of the list, when the event has it and the token may read it. A list is named by its key – for an own list its id – or by the
+     * exact name of an own list; one without a basis answers 404 with the reason.
+     *
+     * @return array{Event, string}
+     */
+    private function list(string $event, string $ref): array
     {
         $this->scope('events:read');
         $model = $this->event($event);
-        abort_unless(array_key_exists($key, EventLists::LISTS), 404);
-        if (EventLists::LISTS[$key]) {
+        $key = array_key_exists($ref, EventLists::LISTS) ? $ref : (string) Records::findOrFail(OwnList::query(), $ref, 'list')->id;
+        if (EventLists::confidential($key) !== false) {
             $this->scope('health:read');
         }
         $why = EventLists::whyNot($key, $model);
         abort_if($why !== null, 404, (string) $why);
 
-        return $model;
+        return [$model, $key];
     }
 
-    /** The lists of the event this token may read, with their titles: only those with a basis, e.g. the bus list only with a booked bus. */
+    /**
+     * The lists of the event this token may read, with their titles: only those with a basis, e.g. the bus list only with a booked bus. The own lists of the
+     * organisation have their id as key ("own": true); how they are made up: GET /own-lists.
+     */
     public function index(string $event): JsonResponse
     {
         $this->scope('events:read');
@@ -85,7 +96,12 @@ class EventListsController extends ApiController
         $lists = [];
         foreach (EventLists::LISTS as $key => $confidential) {
             if ((! $confidential || $health) && EventLists::applies($key, $model)) {
-                $lists[] = ['key' => $key, 'title' => (string) __('lists.titles.'.$key), 'confidential' => $confidential];
+                $lists[] = ['key' => $key, 'title' => EventLists::title($key), 'own' => false, 'confidential' => $confidential];
+            }
+        }
+        foreach (OwnLists::all() as $own) {
+            if ((! $own->isConfidential() || $health) && OwnLists::whyNot($own, $model) === null) {
+                $lists[] = ['key' => (string) $own->id, 'title' => $own->name, 'own' => true, 'confidential' => $own->isConfidential()];
             }
         }
 
@@ -94,7 +110,7 @@ class EventListsController extends ApiController
 
     /**
      * One list; role limits it to one role of the event. marks names the cells (row, column) that changed since the last
-     * event. fields (ids or names of custom fields, comma-separated or a list) adds them as columns of the list of
+     * event. notes say what the rows do not, e.g. how many people have not answered yet; empty says why there are no rows. fields (ids or names of custom fields, comma-separated or a list) adds them as columns of the list of
      * participants – only those the token may see (V8).
      */
     #[QueryParameter('columns', description: 'attendance list (V12): the columns, keys as in "columns" of the answer, comma-separated or a list; empty = the role and the questions marked for it', type: 'string')]
@@ -103,20 +119,20 @@ class EventListsController extends ApiController
     #[QueryParameter('blank', description: 'attendance list: empty rows for people who come unannounced, 0 to 50', type: 'integer')]
     public function show(Request $request, string $event, string $key): JsonResponse
     {
-        $model = $this->list($event, $key);
+        [$model, $key] = $this->list($event, $key);
         $data = $request->validate(['role' => ['sometimes', 'nullable', 'string', 'max:100'], 'fields' => ['sometimes', 'nullable']]);
         $role = $this->role($model, $data['role'] ?? null);
         $fields = $this->fields($request, $key);
         $list = $this->build($request, $model, $key, $role, $fields);
-        if (EventLists::LISTS[$key]) {
-            Audit::record('list.viewed', $model, null, ['list' => $key]);
+        if ($list->confidential) {
+            Audit::record('list.viewed', $model, null, EventLists::named($key, $list));
         }
         $marks = array_map(fn (string $mark) => array_map(intval(...), explode(':', $mark)), array_keys($list->marks));
 
         return response()->json(['data' => [
             'key' => $key, 'title' => $list->title, 'confidential' => $list->confidential, 'headers' => $list->headers, 'rows' => $list->rows,
             'marks' => array_map(fn (array $m) => ['row' => $m[0], 'column' => $m[1] ?? 0], $marks),
-        ] + ($list->rows === [] ? ['empty' => $list->emptyText()] : []) + ($list instanceof AttendanceTable ? ['columns' => app(AttendanceList::class)->columns($model), 'sections' => $list->sections] : [])]);
+        ] + ($list->rows === [] ? ['empty' => $list->emptyText()] : []) + ($list->notes === [] ? [] : ['notes' => $list->notes]) + ($list instanceof AttendanceTable ? ['columns' => app(AttendanceList::class)->columns($model), 'sections' => $list->sections] : [])]);
     }
 
     /**
@@ -129,11 +145,11 @@ class EventListsController extends ApiController
     #[QueryParameter('blank', description: 'attendance list: empty rows for people who come unannounced, 0 to 50', type: 'integer')]
     public function export(Request $request, string $event, string $key): Response
     {
-        $model = $this->list($event, $key);
+        [$model, $key] = $this->list($event, $key);
         $data = $request->validate(['format' => ['required', Rule::in(ListExport::FORMATS)], 'role' => ['sometimes', 'nullable', 'string', 'max:100']]);
         $role = $this->role($model, $data['role'] ?? null);
         $list = $this->build($request, $model, $key, $role, $key === 'participants' ? $this->fields($request, $key) : []);
-        Audit::record('list.exported', $model, null, ['list' => $key, 'format' => $data['format'], 'role' => $role, 'confidential' => $list->confidential, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
+        Audit::record('list.exported', $model, null, EventLists::named($key, $list) + ['format' => $data['format'], 'role' => $role, 'confidential' => $list->confidential, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
         $name = ListExport::fileName(str($model->title.'-'.$list->title)->ascii()->toString(), (string) $data['format']);
 
         return response(app(ListExport::class)->render($list, (string) $data['format'], $model->title), 200, [

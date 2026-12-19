@@ -33,7 +33,7 @@ class EventListController extends Controller
         $fields = array_values(array_map(fn ($id) => (string) $id, array_filter((array) $request->input('fields', []), fn ($id) => is_int($id) || is_string($id))));
         $list = $key === 'attendance' ? app(AttendanceList::class)->build($event, $role, self::attendance($request, Permissions::allows($user, 'people')))
             : app(EventLists::class)->build($event, $key, $role, $key === 'participants' ? $fields : []);
-        Audit::record('list.exported', $event, null, ['list' => $key, 'format' => $format, 'role' => $role, 'confidential' => $list->confidential]);
+        Audit::record('list.exported', $event, null, EventLists::named($key, $list) + ['format' => $format, 'role' => $role, 'confidential' => $list->confidential]);
 
         return $this->file(app(ListExport::class)->render($list, $format, $event->title), $event->title.'-'.$list->title, $format);
     }

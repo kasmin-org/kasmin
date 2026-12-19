@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end">
         {{-- Feedback round 02e: searchable selects – typing filters, only existing entries can be chosen. --}}
-        <x-combobox wire:model.live="list" :options="collect($keys)->mapWithKeys(fn ($k) => [$k => __('lists.titles.'.$k)])->all()" :current="$key" :label="__('lists.list')" />
+        <x-combobox wire:model.live="list" :options="$lists" :current="$key" :label="__('lists.list')" />
         <x-combobox wire:model.live="role" :options="['' => __('reports.all_roles')] + $roleOptions" :current="$this->role" :label="__('reports.role')" />
         @if ($attendance)
             {{-- The attendance list (V12): columns, one part per group, members not registered, empty rows. --}}
@@ -32,7 +32,7 @@
     </div>
 
     @if ($table === null)
-        <x-filament::section :heading="$why !== null ? __('lists.titles.'.$key) : null"><p class="text-sm" data-why-not>{{ $why ?? __('lists.none') }}</p></x-filament::section>
+        <x-filament::section :heading="$why !== null ? $lists[$key] : null"><p class="text-sm" data-why-not>{{ $why ?? __('lists.none') }}</p></x-filament::section>
     @else
         <x-filament::section :heading="$table->title.' ('.count($table->rows).')'" :description="$table->confidential ? __('lists.confidential_hint') : null">
             <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
@@ -70,6 +70,7 @@
                     </tbody>
                 </table>
             </div>
+            @foreach ($table->notes as $note)<p class="mt-2 text-sm" data-list-note>{{ $note }}</p>@endforeach
             @if ($table->marks !== [])<p class="mt-2 text-sm"><span style="background:#fff2b3;color:#222;padding:0 .3rem">{{ __('lists.changed') }}</span></p>@endif
         </x-filament::section>
     @endif

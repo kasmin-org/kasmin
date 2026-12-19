@@ -16,7 +16,6 @@ use App\Support\Auth\Permissions;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
 use App\Support\Forms\FormValue;
-use App\Support\People\Children;
 use App\Support\People\CoreFields;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\EventMemberships;
@@ -43,14 +42,39 @@ class EventLists
     /** Participants that take part. */
     public const STATUSES = ['registered', 'confirmed', 'attended'];
 
+    /** Whether the list is confidential – an own list (by its id) as its columns are now –; null when there is no such list. */
+    public static function confidential(string $key): ?bool
+    {
+        return self::LISTS[$key] ?? OwnLists::find($key)?->isConfidential();
+    }
+
+    /** The name of the list, built in or own. */
+    public static function title(string $key): string
+    {
+        return isset(self::LISTS[$key]) ? (string) __('lists.titles.'.$key) : (OwnLists::find($key)->name ?? $key);
+    }
+
+    /**
+     * The list as the audit log names it: an own list with its name, which still says something when the list is gone.
+     *
+     * @return array<string, string>
+     */
+    public static function named(string $key, ListTable $list): array
+    {
+        return ['list' => $key] + (isset(self::LISTS[$key]) ? [] : ['name' => $list->title]);
+    }
+
     /** Without an event: whether there is any event for which the list may be seen. */
     public static function mayView(Person $user, string $key, ?int $eventId = null): bool
     {
-        if (! array_key_exists($key, self::LISTS)) {
-            return false;
-        }
+        $confidential = self::confidential($key);
 
-        $area = self::LISTS[$key] ? 'safety' : 'events';
+        return $confidential !== null && self::mayViewArea($user, $confidential ? 'safety' : 'events', $eventId);
+    }
+
+    /** Health data for the confidential lists, events for the others. */
+    private static function mayViewArea(Person $user, string $area, ?int $eventId): bool
+    {
         if (Permissions::allows($user, $area)) {
             return true;
         }
@@ -92,6 +116,10 @@ class EventLists
     /** Why the event has no such list, for who asks for it all the same (an old link, REST, MCP); null when it has one. */
     public static function whyNot(string $key, Event $event): ?string
     {
+        $own = OwnLists::find($key);
+        if ($own !== null) {
+            return OwnLists::whyNot($own, $event);
+        }
         $has = match ($key) {
             'bus', 'not_on_bus' => Bus::booked($event),
             'groups' => EventDivision::query()->where('event_id', $event->id)->exists(),
@@ -121,10 +149,36 @@ class EventLists
                 ->orWhereIn('id', $event->roles->pluck('registration_form_id')->filter()->all())))->exists();
     }
 
-    /** @return list<string> the lists the person may see; of one event only those that apply to it */
+    /** @return list<string> the keys of the lists the person may see; of one event only those that apply to it */
     public static function keysFor(Person $user, ?Event $event = null): array
     {
-        return array_values(array_filter(array_keys(self::LISTS), fn (string $key) => self::mayView($user, $key, $event?->id) && ($event === null || self::applies($key, $event))));
+        return array_map(strval(...), array_keys(self::offered($user, $event)));
+    }
+
+    /**
+     * The lists the person may see, the built-in ones first, then the own ones by name; of one event only those that apply to it.
+     *
+     * @return array<array-key, string> key => name
+     */
+    public static function offered(Person $user, ?Event $event = null): array
+    {
+        $may = [];
+        foreach (['events' => false, 'safety' => true] as $area => $confidential) {
+            $may[(int) $confidential] = self::mayViewArea($user, $area, $event?->id);
+        }
+        $lists = [];
+        foreach (self::LISTS as $key => $confidential) {
+            if ($may[(int) $confidential] && ($event === null || self::applies($key, $event))) {
+                $lists[$key] = (string) __('lists.titles.'.$key);
+            }
+        }
+        foreach ($may === [false, false] ? [] : OwnLists::all() as $own) {
+            if ($may[(int) $own->isConfidential()] && ($event === null || OwnLists::whyNot($own, $event) === null)) {
+                $lists[$own->id] = $own->name;
+            }
+        }
+
+        return $lists;
     }
 
     /**
@@ -133,6 +187,11 @@ class EventLists
      */
     public function build(Event $event, string $key, ?string $role = null, array $fields = []): ListTable
     {
+        $role = $role === '' ? null : $role;
+        $own = OwnLists::find($key);
+        if ($own !== null) {
+            return app(OwnLists::class)->build($event, $own, $role);
+        }
         $participants = $this->participants($event, $role);
         $people = new ListPeople($event, $participants);
         $list = match ($key) {
@@ -157,7 +216,7 @@ class EventLists
             default => throw new InvalidArgumentException('Unknown list '.$key),
         };
 
-        return $participants->isEmpty() ? $list->because((string) __($role === null || $role === '' ? 'lists.nobody' : 'lists.nobody_in_role')) : $list;
+        return $participants->isEmpty() ? $list->because((string) __($role === null ? 'lists.nobody' : 'lists.nobody_in_role')) : $list;
     }
 
     /**
@@ -402,8 +461,7 @@ class EventLists
     {
         $rows = [];
         foreach ($people->participations as $p) {
-            $contacts = array_map(fn (array $c) => trim($c['name'].($c['relation'] !== '' ? ' ('.$c['relation'].')' : '').' '.($c['phone'] !== '' ? $c['phone'] : $c['email'])), $people->forms->emergencyContacts($this->person($p)));
-            $rows[] = [$this->person($p)->fullName(), $this->date($this->person($p)->birth_date), implode("\n", $contacts)];
+            $rows[] = [$this->person($p)->fullName(), $this->date($this->person($p)->birth_date), ListColumns::text('emergency_contacts', $people, $this->person($p), $p)];
         }
 
         return $this->table('emergency', [__('lists.name'), CoreFields::label('birth_date'), __('forms.emergency_contacts')], $rows, fixed: [1 => 'birth_date']);
@@ -609,7 +667,7 @@ class EventLists
      */
     private function table(string $key, array $headers, array $rows, array $marks = [], array $fixed = []): ListTable
     {
-        $hidden = array_keys(array_filter($fixed, fn (string $field) => ! ($field === 'guardian' ? Children::used() : CoreFields::shownInAdmin($field))));
+        $hidden = array_keys(array_filter($fixed, fn (string $field) => ! ListColumns::fieldShown($field)));
         if ($hidden !== []) {
             $keep = array_values(array_diff(array_keys($headers), $hidden));
             $headers = array_map(fn (int $i) => $headers[$i], $keep);

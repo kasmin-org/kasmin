@@ -551,9 +551,15 @@ Scopes `events:read` / `events:write`.
 
 ### Listen einer Veranstaltung
 
-- `GET /events/{id}/lists` – die Listen, die das Token lesen darf, mit Titeln.
-- `GET /events/{id}/lists/{key}` (`role` optional: die ID oder der genaue Name einer Rolle der Veranstaltung) – `headers` und
-  `rows` wie auf der Seite *Listen*. `events:read` genügt für `participants`, `figures`, `contacts`, `bus`, `not_on_bus`, `groups`, `birthdays`, `answers` und `missing`. Eine Liste ohne Grundlage in der Veranstaltung wird nicht angeboten und nicht gefunden (`404`): die beiden zum Bus ohne gebuchten Bus.
+- `GET /events/{id}/lists` – die Listen, die das Token lesen darf, mit `key`, `title`, `own` und `confidential`: die eingebauten und die
+  [eigenen Listen](lists.md#eigene-listen) der Organisation mit ihrer ID als Schlüssel.
+- `GET /events/{id}/lists/{key}` (`role` optional: die ID oder der genaue Name einer Rolle der Veranstaltung) – `headers` und `rows` wie im Reiter
+  *Listen*; eine eigene Liste auch über ihren genauen Namen. `events:read` genügt für `participants`, `attendance`, `figures`, `contacts`, `bus`,
+  `not_on_bus`, `groups`, `birthdays`, `answers`, `missing` und `event_members` und für eigene Listen, die nicht vertraulich sind. Eine Liste ohne
+  Grundlage in der Veranstaltung wird nicht angeboten und antwortet mit `404` und dem Grund, z. B. die Busliste ohne gebuchten Bus. `marks` nennt die
+  Zellen, die sich seit der letzten Veranstaltung geändert haben; `notes` sagt, wie viele noch nicht geantwortet haben und wie viele nicht auf der Liste
+  stehen, weil nichts davon sie betrifft; `empty` sagt, warum es keine Zeilen gibt. *Fehlt noch* in einer Zelle heißt, dass es noch keine Antwort gibt,
+  nie, dass es nichts zu melden gibt.
 - `fields` (IDs oder Namen von Stammdatenfeldern, `fields=Größe,Dienstgrad` oder `fields[]=…`) fügt sie als Spalten von
   `participants` hinzu. Jedes braucht zusätzlich den Scope seines Bereichs (*Personen* → `people:read`, *Sicherheit* →
   `health:read` …): sonst `403`, `422` für ein unbekanntes Feld oder eine andere Liste.
@@ -563,6 +569,13 @@ Scopes `events:read` / `events:write`.
 - Die Anwesenheitsliste (`attendance`, V12, [Einzelheiten](lists.md#anwesenheitsliste-zum-unterschreiben)) nimmt `columns` (die
   Schlüssel stehen in `columns` der Antwort), `groups` und `members` (mit `people:read`, sonst 403) und `blank`; ihre Teile stehen
   in `sections`.
+- **Eigene Listen** – woraus sie bestehen: `GET /own-lists` (`events:read`) gibt sie mit ihren Spalten und in `columns` alles, was als Spalte wählbar
+  ist, mit seinem Schlüssel: `first_name`, `phone`, `role` …, `field:<id>` für ein Stammdatenfeld, `question:<form>:<key>` für eine Frage eines
+  Formulars. `POST /own-lists`, `PATCH|DELETE /own-lists/{id}` (`settings:write`): `name`, `columns` (immer die ganze Liste in ihrer Reihenfolge), `kind`
+  (`all`, `participant`, `team`), `only_filled`, `confidential`. Mit einer vertraulichen Spalte ist eine Liste in jedem Fall vertraulich
+  (`confidential_because` nennt sie): Dann braucht sie `health:read` mit dem Schalter *Gesundheits- und Sicherheitsdaten* des Tokens, und jeder
+  Lesezugriff steht im Protokoll. Antworten eines Formulars mit Gesundheitsdaten kommen nur mit einem Token mit `health:read` auf eine Liste, die nicht
+  vertraulich ist. MCP: `list_own_lists`, `create_own_list`, `update_own_list`, `delete_own_list`.
 - `GET /events/{id}/lists/{key}/export?format=pdf` (oder `xlsx`, `csv`) – die Liste als Datei, mit denselben Auswahlen (auch
   `role` als ID oder Name); im Protokoll als `list.exported`.
 - `GET /events/{id}/camp-folder` (`events:read` und `health:read`) – die Mappe der Veranstaltung als PDF, eine Seite je
@@ -1248,7 +1261,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Dokumente der Veranstaltungen | `list_event_documents`, `download_event_document` / `delete_event_document` | `events:read` / `events:write` |
 | Teilnehmende und Plätze | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_bus`, `offer_places`, `assign_reserve_place`, `release_reserve_places` / `set_reduced_place` | `events:read` / `events:write` / `events:write` **und** `finance:write` |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
-| Listen und Auswertungen | `list_event_lists`, `get_event_list`, `export_event_list` (die Datei: PDF, XLSX oder CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
+| Listen und Auswertungen | `list_own_lists`, `create_own_list`, `update_own_list`, `delete_own_list` (die letzten drei: `settings:write`), `list_event_lists`, `get_event_list`, `export_event_list` (die Datei: PDF, XLSX oder CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
 | Mappe der Veranstaltung | `download_event_camp_folder` (sofort, bis 30 Teilnehmende oder eine Person), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` und `health:read` |
 | Rechnungen | `list_invoices`, `get_invoice`, `download_invoice_pdf`, `list_document_templates`, `get_document_template`, `preview_document_template` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `import_bank_statement`, `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |

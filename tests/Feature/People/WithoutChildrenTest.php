@@ -88,8 +88,8 @@ class WithoutChildrenTest extends TestCase
      */
     private const array ALLOWED = ['/admin/settings/global' => '/^(Kinder und Erziehungsberechtigte verwenden|Aus ist Kasmin eine normale Vereinsverwaltung: .*)$/u'];
 
-    /** Pages whose words change with the packages N11-6a (form of an event) and 6b (lists): to be taken out with them. */
-    private const string LATER = '#^/admin/(events|event-templates|lists|automations)(/|$)#';
+    /** Pages whose words change with the package N11-6b (lists): to be taken out with it. */
+    private const string LATER = '#^/admin/lists(/|$)#';
 
     public function test_every_page_of_the_administration(): void
     {

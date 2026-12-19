@@ -101,6 +101,18 @@ Feld in der **Zeitzone der Einstellungen** (gespeichert in UTC, siehe [Einstellu
 ## 5. Dokumente und Anhänge
 
 - **Anhänge**: eigene Dateien (PDF, JPG, PNG; höchstens 5 mit 5 MB) nur für diese Aussendung.
+- **Etwas zur Anmeldung sagen.** Ist eine Veranstaltung gewählt, stehen auch die Vorlagen der Gruppe *Veranstaltung* zur Wahl. Sie
+  kennen die Veranstaltung (`{{ event.title }}`, `{{ event.starts_at }}` …) und die Anmeldung jeder empfangenden Person
+  (`{{ registration.status }}`, `{{ registration.waitlist_position }}` …), bei einem Kind die des Kindes:
+
+  ```
+   Vorlage                                                   Mail an Paula (Anna bestätigt, Ben auf der Warteliste)
+   {{ event.title }}: {{ registration.child }}               Ferienlager 2027: Anna Muster und Ben Muster
+   Status: {{ registration.status }}                         Status: Anna: Bestätigt, Ben: Warteliste
+  ```
+
+  Es zählen nur die Anmeldungen mit den gewählten Status. Wer die Aussendung bekommt, ohne angemeldet zu sein (Mitglied einer Gruppe,
+  einzelne Person), hat dort eine leere Stelle; `{% if registration %} … {% endif %}` (*Bedingung einfügen*) lässt den Satz weg.
 - **Dokumente einer Veranstaltung anhängen**: die Dateien, die bei einer Veranstaltung hochgeladen sind (Feld *Dokumente*). Die
   Dokumente der gewählten Veranstaltung stehen zuerst, die anderen folgen nach Veranstaltung. Ein Dokument dient vielen
   Aussendungen und der Veranstaltungsseite.

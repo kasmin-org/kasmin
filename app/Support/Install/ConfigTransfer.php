@@ -26,9 +26,9 @@ class ConfigTransfer
     {
         $data = ['format' => self::FORMAT, 'kasmin' => config('kasmin.version'), 'exported_at' => now()->toIso8601String()];
         if ($templates) {
-            $data['mail_templates'] = MailTemplate::query()->with('contents')->orderBy('key')->get()->map(fn (MailTemplate $t) => [
+            $data['mail_templates'] = MailTemplate::query()->orderBy('key')->get()->map(fn (MailTemplate $t) => [
                 'key' => $t->key, 'group' => $t->groupKey(), 'audience' => $t->audience, 'name' => $t->name,
-                'subject' => $t->content()?->subject, 'html' => $t->content()?->html, 'text' => $t->content()?->text,
+                'subject' => $t->subject, 'html' => $t->html, 'text' => $t->text,
             ])->values()->all();
         }
         if ($automations) {
@@ -99,8 +99,8 @@ class ConfigTransfer
                     continue;
                 }
                 $isNew = $template === null;
-                $template ??= MailTemplate::query()->create(['key' => $t['key'], 'group' => $t['group'], 'audience' => $t['audience'] ?? 'guardians', 'name' => $t['name'], 'is_standard' => false]);
-                $template->fill(['group' => $t['group'], 'audience' => $t['audience'] ?? $template->audience, 'name' => $t['name']])->save();
+                $template ??= new MailTemplate(['key' => $t['key'], 'is_standard' => false]);
+                $template->fill(['group' => $t['group'], 'audience' => $t['audience'] ?? $template->audience, 'name' => $t['name']]);
                 $template->setContent((string) ($t['subject'] ?? ''), (string) ($t['html'] ?? ''), $t['text'] ?? null);
                 if (! $isNew) {
                     $template->newVersion();

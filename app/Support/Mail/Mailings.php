@@ -6,6 +6,7 @@ use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Mailing;
+use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Automations\Engine;
@@ -94,7 +95,7 @@ class Mailings
      * Final recipients with what each mail is about and its way (mail or post); excluded people with the reason (MM04,
      * MM05, package 21); the number of families with two or more children among the recipients.
      *
-     * @return array{mails: list<array{to: Person, children: list<Person>, channel: 'mail'|'post'}>, excluded: list<array{person: Person, reason: string}>, families: int}
+     * @return array{mails: list<array{to: Person, children: list<Person>, subjects: list<int>, channel: 'mail'|'post'}>, excluded: list<array{person: Person, reason: string}>, families: int}
      */
     public function plan(Mailing $mailing): array
     {
@@ -174,7 +175,8 @@ class Mailings
         $perChild = ! $mailing->one_per_family && $subscribed === null && $families > 0;
         foreach ($deliveries as [$target, $subject, $channel]) {
             $key = $perChild ? 'p'.$target->id.'-'.$subject->id : 'p'.$target->id;
-            $mails[$key] ??= ['to' => $target, 'children' => [], 'channel' => $channel];
+            $mails[$key] ??= ['to' => $target, 'children' => [], 'subjects' => [], 'channel' => $channel];
+            $mails[$key]['subjects'][] = $subject->id;
             if ($target->id !== $subject->id) {
                 $mails[$key]['children'][] = $subject;
             }
@@ -248,8 +250,12 @@ class Mailings
             return 0;
         }
         $count = 0;
+        // B3 (N11): a mailing to an event is about the event and the registrations of its recipients.
+        $eventId = $mailing->recipients['event_id'] ?? null;
+        $event = $eventId === null ? null : Event::query()->whereKey($eventId)->first();
+        $registrations = $event === null ? [] : $this->registrations($event, $mailing, $template);
         foreach ($this->plan($mailing)['mails'] as $mail) {
-            $created = $this->composer->queue($template, $mail['to'], ['children' => $mail['children']],
+            $created = $this->composer->queue($template, $mail['to'], ['children' => $mail['children'], 'event' => $event, 'participations' => array_values(array_intersect_key($registrations, array_flip($mail['subjects'])))],
                 $mailing->is_newsletter ? 'newsletter' : 'mailing', 'held', $mailing->id, $this->attachments($mailing) ?: null, $mail['channel'] === 'post');
             if ($created !== null && $mailing->sender_profile_id !== null) {
                 $created->forceFill(['sender_profile_id' => $mailing->sender_profile_id])->save();
@@ -259,6 +265,27 @@ class Mailings
         $mailing->forceFill(['status' => 'prepared', 'prepared_at' => now()])->save();
 
         return $count;
+    }
+
+    /**
+     * The registration of each person for the event of the mailing, with the chosen statuses; of several the one that still counts,
+     * else the latest. Only for a template that can say something about it.
+     *
+     * @return array<int, Participation> by person
+     */
+    private function registrations(Event $event, Mailing $mailing, MailTemplate $template): array
+    {
+        if (! in_array('registration', MailTemplate::GROUP_FIELDS[$template->groupKey()], true)) {
+            return [];
+        }
+        $result = [];
+        $statuses = $mailing->recipients['statuses'] ?? [];
+        $all = Participation::query()->where('event_id', $event->id)->with(['person', 'event'])->orderBy('id')->when($statuses !== [], fn ($q) => $q->whereIn('status', $statuses))->get();
+        foreach ($all->sortBy(fn (Participation $p): int => in_array($p->status, ['cancelled', 'declined'], true) ? 0 : 1) as $participation) {
+            $result[$participation->person_id] = $participation; // the last one wins
+        }
+
+        return $result;
     }
 
     /** @return list<array{file?: string, name?: string, document_id?: int}> */

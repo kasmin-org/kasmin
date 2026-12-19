@@ -30,7 +30,7 @@ class ConfigTransferTest extends TestCase
 
         app(ConfigTransfer::class)->import($data);
         $shared = MailTemplate::query()->where('key', 'shared_info')->sole();
-        $this->assertSame(['Shared', 'newsletter', 'Hi {{ recipient.first_name }}'], [$shared->name, $shared->groupKey(), $shared->content()?->subject]);
+        $this->assertSame(['Shared', 'newsletter', 'Hi {{ recipient.first_name }}'], [$shared->name, $shared->groupKey(), $shared->subject]);
         $this->assertSame('confirm', Automation::query()->where('key', 'deposit_invoices')->value('mode'), 'existing entries untouched without update');
 
         app(ConfigTransfer::class)->import($data, true);

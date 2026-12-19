@@ -26,6 +26,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
   them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule
   ([Groups](docs/admin/groups.md#rules)).
+- **Mailings to an event know the event and the registrations**: templates of the group *Event* have the title and the dates, and for each
+  recipient the status and the place on the waitlist. Before, such a mailing could not be prepared at all. Brothers and sisters in one
+  mail are told apart ([Mailings](docs/operations/mailings.md)).
 - **Locked settings say why**: in the custom fields, the dialog and the switches name the reason. Without children the e-mail address
   can be made required ([Fixed fields](docs/operations/fixed-person-fields.md)).
 - *Street* is now called **Street and number**, with an example, in the administration, the portal and the public forms; the import

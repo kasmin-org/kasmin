@@ -30,8 +30,7 @@ class MailLogController extends ApiController
 
         return response()->json(['data' => $versions->map(fn (MailTemplateVersion $v): array => [
             'version' => $v->version, 'created_at' => $v->created_at->toIso8601String(), 'changed_by' => $v->changedBy?->fullName(),
-            'subject' => $v->text()['subject'] ?? null, 'html' => $v->text()['html'] ?? null, 'text' => $v->text()['text'] ?? null,
-        ])->values()]);
+        ] + $v->text())->values()]);
     }
 
     /** Makes the contents of an earlier version the current ones; this is a new version, nothing is lost. */
@@ -44,7 +43,7 @@ class MailLogController extends ApiController
 
         return response()->json(['data' => [
             'id' => (int) $model->getKey(), 'name' => $model->label(), 'version' => $model->version, 'restored' => $version,
-            'subject' => $model->contents()->value('subject'), 'html' => $model->contents()->value('html'), 'text' => $model->contents()->value('text'),
+            'subject' => $model->subject, 'html' => $model->html, 'text' => $model->text,
         ]]);
     }
 

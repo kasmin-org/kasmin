@@ -68,7 +68,7 @@ exist. A mail to everybody knows no invoice number:
 | Group | For | Placeholders in addition to the general ones |
 |---|---|---|
 | General | mail to everybody or to a group, newsletter, mails about the login | none |
-| Event | information about an event | event |
+| Event | information about an event, mailings to its participants | event, registration |
 | Forms | asking for a person form: request, yearly confirmation, reminder, thanks (the safety sheet and the general templates *Fill in a form* …) | event, form |
 | Registration and waitlist | confirmation, waitlist position, offer of a place, cancellation | event, registration |
 | Invoice and payment | invoice, payment reminder, overdue notice, payment confirmation | invoice, event |
@@ -100,7 +100,7 @@ available):
 | `{{ recipient.fields.member_number\|default('') }}`, `{{ children[0].fields.… }}` | a [custom field](person-fields.md#6-in-mails) of the recipient or of a child, listed by name under *Insert placeholder* |
 | `{{ children }}` | list of the children the mail is about (`{% for child in children %}{{ child.first_name }}{% endfor %}`) |
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | event |
-| `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | registration |
+| `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | registration; in one mail about two children what differs is said per child (*Ann: Confirmed, Ben: Waitlist*) |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | invoice (invoice, reminder and payment mails), see [Invoices](invoices.md) |
 | `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | form (group *Forms*): its name, its address in the portal (login needed) and the start of the event it is needed for – see [Form settings](../operations/forms.md#mail-templates-and-placeholders) |
 | `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | membership (template *Membership ended on non-payment*): the member, its type, first and last day, the unpaid invoice, the invoices cancelled with it (comma-separated) and whether it was never paid (ends on the day before its first day) – see [Memberships](memberships.md#ending-on-non-payment) |

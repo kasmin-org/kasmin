@@ -68,7 +68,7 @@ es gibt. Eine Mail an alle kennt keine Rechnungsnummer:
 | Gruppe | Wofür | Platzhalter zusätzlich zu den allgemeinen |
 |---|---|---|
 | Allgemein | Mail an alle oder an eine Gruppe, Newsletter, Mails zur Anmeldung | keine |
-| Veranstaltung | Infos zu einer Veranstaltung | Veranstaltung |
+| Veranstaltung | Informationen zu einer Veranstaltung, Aussendungen an ihre Teilnehmenden | Veranstaltung, Anmeldung |
 | Formulare | Bitte um ein Personenformular: Aufforderung, jährliche Bestätigung, Erinnerung, Dank (das Sicherheitsblatt und die allgemeinen Vorlagen *Formular ausfüllen* …) | Veranstaltung, Formular |
 | Anmeldung und Warteliste | Bestätigung, Wartelistenplatz, Platzangebot, Abmeldung | Veranstaltung, Anmeldung |
 | Rechnung und Zahlung | Rechnung, Zahlungserinnerung, Mahnung, Zahlungsbestätigung | Rechnung, Veranstaltung |
@@ -100,7 +100,7 @@ zur Verfügung):
 | `{{ recipient.fields.mitgliedsnummer\|default('') }}`, `{{ children[0].fields.… }}` | ein [Stammdatenfeld](person-fields.md#6-in-mails) der Empfänger:in oder eines Kindes, unter *Platzhalter einfügen* nach Namen angeführt |
 | `{{ children }}` | Liste der Kinder, um die es in der Mail geht (`{% for child in children %}{{ child.first_name }}{% endfor %}`) |
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | Veranstaltung |
-| `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | Anmeldung |
+| `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | Anmeldung; in einer Mail zu zwei Kindern steht je Kind, was verschieden ist (*Ann: Bestätigt, Ben: Warteliste*) |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | Rechnung (Mails zu Rechnung, Erinnerung und Zahlung), siehe [Rechnungen](invoices.md) |
 | `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | Formular (Gruppe *Formulare*): sein Name, seine Adresse im Portal (Anmeldung nötig) und der Beginn der Veranstaltung, für die es gebraucht wird – siehe [Einstellungen von Formularen](../operations/forms.md#mailvorlagen-und-platzhalter) |
 | `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | Mitgliedschaft (Vorlage *Mitgliedschaft wegen Nichtzahlung beendet*): das Mitglied, seine Art, erster und letzter Tag, die offene Rechnung, die mit ihr stornierten Rechnungen (mit Beistrich getrennt) und ob nie bezahlt wurde (endet mit dem Tag vor dem ersten Tag) – siehe [Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung) |

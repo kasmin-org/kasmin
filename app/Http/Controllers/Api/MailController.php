@@ -67,9 +67,9 @@ class MailController extends ApiController
     {
         $this->scope('mail:read');
         $data = $request->validate(['subject' => ['nullable', 'string', 'max:250'], 'html' => ['nullable', 'string', 'max:200000']]);
-        $content = $this->find($template)->content();
-        $subject = (string) ($data['subject'] ?? $content?->subject);
-        $html = (string) ($data['html'] ?? $content?->html);
+        $model = $this->find($template);
+        $subject = (string) ($data['subject'] ?? $model->subject);
+        $html = (string) ($data['html'] ?? $model->html);
         $errors = app(TemplateRenderer::class)->validate($subject, $html, null);
         if ($errors !== []) {
             return response()->json(['message' => $errors[0]], 422);
@@ -182,9 +182,7 @@ class MailController extends ApiController
     {
         $data = ['id' => (int) $t->getKey(), 'name' => $t->label(), 'group' => $t->groupKey(), 'audience' => $t->audience, 'version' => $t->version, 'active' => (bool) $t->getAttribute('active')];
 
-        $content = $contents ? $t->contents()->first() : null;
-
-        return $contents ? $data + ['subject' => $content?->subject, 'html' => $content?->html, 'text' => $content?->text] : $data;
+        return $contents ? $data + ['subject' => $t->subject, 'html' => $t->html, 'text' => $t->text] : $data;
     }
 
     /** @return array<string, mixed> */

@@ -31,7 +31,7 @@ class Placeholders
     public const ADULT_AGE = 18;
 
     /**
-     * @param  array{event?: Event|null, participation?: Participation|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null, membership?: Membership|null, membership_end?: array{invoice?: string, cancelled?: list<string>}, form?: Form|null}  $about
+     * @param  array{event?: Event|null, participation?: Participation|null, participations?: list<Participation>, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null, membership?: Membership|null, membership_end?: array{invoice?: string, cancelled?: list<string>}, form?: Form|null}  $about
      * @return array<string, mixed>
      */
     public function for(Person $recipient, string $locale, array $about = []): array
@@ -48,7 +48,7 @@ class Placeholders
             'organisation' => ['name' => self::organisationName()],
             'group' => isset($about['group']) ? ['name' => $about['group']->name, 'offer_until' => isset($about['offer_until']) ? $about['offer_until']->copy()->settings(['locale' => $locale])->isoFormat('LL') : ''] : null,
             'event' => isset($about['event']) ? $this->event($about['event'], $locale) : null,
-            'registration' => isset($about['participation']) ? $this->participation($about['participation'], $locale) : null,
+            'registration' => $this->registrations($about['participations'] ?? (isset($about['participation']) ? [$about['participation']] : []), $locale),
             'invoice' => isset($about['invoice']) ? $this->invoice($about['invoice'], $locale) : null,
             'membership' => isset($about['membership']) ? $this->membership($about['membership'], $about['membership_end'] ?? [], $locale) : null,
             'form' => isset($about['form']) ? $this->form($about['form'], $children[0] ?? $recipient, $about['event'] ?? null, $locale) : null,
@@ -276,6 +276,56 @@ class Placeholders
         }
 
         return $result;
+    }
+
+    /**
+     * The registrations a mail is about: one as it is. Of several children in one mail a value they share is said once, and one that
+     * differs per child – "Anna: confirmed, Ben: on the waitlist" (N11, B3) –, so a mail to a family with two children is right as well.
+     *
+     * @param  list<Participation>  $participations
+     * @return array<string, mixed>|null
+     */
+    private function registrations(array $participations, string $locale): ?array
+    {
+        $all = array_map(fn (Participation $p): array => $this->participation($p, $locale), $participations);
+        if (count($all) < 2) {
+            return $all[0] ?? null;
+        }
+        $names = array_map(fn (Participation $p): string => (string) $p->person?->first_name, $participations);
+        $full = array_map(fn (Participation $p): string => (string) $p->person?->fullName(), $participations);
+        $last = array_pop($full);
+        $result = ['child' => implode(', ', $full).' '.trans('mail.placeholders.and', [], $locale).' '.$last];
+        $given = [];
+        foreach (array_keys($all[0]) as $key) {
+            if ($key !== 'child' && $key !== 'answers') {
+                $result[$key] = self::perChild(array_column($all, $key), $names);
+            }
+        }
+        $answers = array_map(fn (array $one): array => is_array($one['answers']) ? $one['answers'] : [], $all);
+        foreach (array_keys(array_merge(...$answers)) as $question) {
+            $given[$question] = self::perChild(array_map(fn (array $one): mixed => $one[$question] ?? '', $answers), $names);
+        }
+
+        return ['answers' => $given] + $result;
+    }
+
+    /**
+     * @param  list<mixed>  $values
+     * @param  list<string>  $names
+     */
+    private static function perChild(array $values, array $names): mixed
+    {
+        if (count(array_unique($values, SORT_REGULAR)) === 1) {
+            return $values[0];
+        }
+        $parts = [];
+        foreach ($values as $i => $value) {
+            if (is_scalar($value) && $value !== '') {
+                $parts[] = $names[$i].': '.$value;
+            }
+        }
+
+        return implode(', ', $parts);
     }
 
     /** @return array<string, mixed> */

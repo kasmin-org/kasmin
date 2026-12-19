@@ -99,6 +99,18 @@ field in the **time zone of the settings** (stored in UTC, see [Settings](settin
 ## 5. Documents and attachments
 
 - **Attachments**: your own files (PDF, JPG, PNG; at most 5 with 5 MB) for this mailing only.
+- **Say something about the registration.** With an event chosen, the templates of the group *Event* are offered as well. They know the
+  event (`{{ event.title }}`, `{{ event.starts_at }}` …) and the registration of each recipient (`{{ registration.status }}`,
+  `{{ registration.waitlist_position }}` …), for a child that of the child:
+
+  ```
+   Template                                                  Mail to Paula (Anna confirmed, Ben on the waitlist)
+   {{ event.title }}: {{ registration.child }}               Holiday camp 2027: Anna Muster and Ben Muster
+   Status: {{ registration.status }}                         Status: Anna: Confirmed, Ben: Waitlist
+  ```
+
+  Only the registrations with the chosen statuses count. Who gets the mailing without being registered (a member of a group, a single
+  person) has an empty place there; `{% if registration %} … {% endif %}` (*Insert condition*) leaves the sentence out.
 - **Attach documents of an event**: the files uploaded with an event (field *Documents*). The documents of the chosen event
   come first, the others follow by event. One document serves many mailings and the event page.
 

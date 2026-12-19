@@ -51,6 +51,10 @@ return new class extends Migration
             $table->string('name', 200);
             $table->foreignId('sender_profile_id')->nullable()->constrained()->nullOnDelete();
             $table->string('audience', 16)->default('guardians'); // guardians, person, both
+            $table->string('locale', 5); // the language of the installation when the text was written
+            $table->string('subject');
+            $table->longText('html');
+            $table->longText('text')->nullable(); // made from the html when empty
             $table->boolean('is_standard')->default(false);
             $table->unsignedInteger('standard_version')->nullable(); // version of the shipped default it was copied from
             $table->unsignedInteger('version')->default(1);
@@ -58,16 +62,6 @@ return new class extends Migration
             $table->json('attachments')->nullable();
             $table->string('standard_hash', 64)->nullable(); // shipped text this template was compared with last
             $table->string('group', 32)->default('general')->index();
-            $table->datetimes();
-        });
-
-        Schema::create('mail_template_contents', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('mail_template_id')->unique()->constrained()->cascadeOnDelete(); // a template has one text
-            $table->string('locale', 5);
-            $table->string('subject');
-            $table->longText('html');
-            $table->longText('text')->nullable(); // generated from html when empty
             $table->datetimes();
         });
 

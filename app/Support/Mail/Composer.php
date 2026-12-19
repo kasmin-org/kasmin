@@ -25,12 +25,12 @@ class Composer
     public function __construct(private readonly TemplateRenderer $renderer, private readonly Placeholders $placeholders) {}
 
     /**
-     * @param  array{event?: Event|null, participation?: Participation|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null, membership?: Membership|null, membership_end?: array{invoice?: string, cancelled?: list<string>}, form?: Form|null}  $about
+     * @param  array{event?: Event|null, participation?: Participation|null, participations?: list<Participation>, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null, membership?: Membership|null, membership_end?: array{invoice?: string, cancelled?: list<string>}, form?: Form|null}  $about
      * @param  list<array<string, mixed>>|null  $attachments  generated attachments, e.g. [['invoice_id' => 1, 'paid' => false]] (MT08)
      */
     public function queue(string|MailTemplate $template, Person $recipient, array $about = [], string $kind = 'transactional', string $status = 'queued', ?int $mailingId = null, ?array $attachments = null, ?bool $letter = null): ?OutgoingMail
     {
-        $template = is_string($template) ? MailTemplate::query()->where('key', $template)->where('active', true)->with('contents')->first() : $template;
+        $template = is_string($template) ? MailTemplate::query()->where('key', $template)->where('active', true)->first() : $template;
         $address = $recipient->primaryEmail();
         // By post (V10): the mail becomes a letter of the print queue instead – also without an e-mail address. A newsletter is
         // never a letter (it is subscribed to with an address and unsubscribed by its link).
@@ -43,7 +43,7 @@ class Composer
         $attachments = [...$static, ...($attachments ?? [])] ?: null;
         $locale = Language::current();
         $context = $this->placeholders->for($recipient, $locale, $letter ? ['login' => false] + $about : $about); // no personal link on paper
-        $rendered = $this->renderer->render($template, $context);
+        $rendered = $this->renderer->render($template, $context, strict: $mailingId === null);
         if ($letter) {
             return $this->letter($template, $rendered, ['person_id' => $recipient->id, 'to_name' => $recipient->fullName(),
                 'event_id' => $about['event']->id ?? $about['participation']->event_id ?? $about['invoice']->event_id ?? null], $kind, $status, $mailingId, $attachments);
@@ -87,7 +87,7 @@ class Composer
      */
     public function queueToOrganisation(string $template, Organisation $recipient, array $about = [], ?array $attachments = null): ?OutgoingMail
     {
-        $model = MailTemplate::query()->where('key', $template)->where('active', true)->with('contents')->first();
+        $model = MailTemplate::query()->where('key', $template)->where('active', true)->first();
         $address = trim((string) $recipient->email);
         if ($model === null) {
             return null;

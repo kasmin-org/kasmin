@@ -59,14 +59,13 @@ class LocaleAndTimezoneTest extends TestCase
         $this->user();
         $form = Form::query()->where('key', 'safety_sheet')->firstOrFail();
         $name = $form->label();
-        $subject = MailTemplate::query()->where('key', 'invoice')->firstOrFail()->content()?->subject;
-        $this->assertSame(1, MailTemplate::query()->where('key', 'invoice')->firstOrFail()->contents()->count(), 'a template has one text');
+        $subject = MailTemplate::query()->where('key', 'invoice')->firstOrFail()->subject;
 
         Settings::set('default_locale', 'de');
         Language::apply();
         $this->assertSame('de', app()->getLocale());
         $this->assertSame($name, $form->fresh()?->label(), 'what was entered is not translated');
-        $this->assertSame($subject, MailTemplate::query()->where('key', 'invoice')->firstOrFail()->content()?->subject);
+        $this->assertSame($subject, MailTemplate::query()->where('key', 'invoice')->firstOrFail()->subject);
     }
 
     public function test_the_standard_content_is_written_in_the_language_of_the_installation(): void
@@ -79,8 +78,8 @@ class LocaleAndTimezoneTest extends TestCase
         $this->assertSame('Anzahlungsrechnungen', DB::table('automations')->where('key', 'deposit_invoices')->value('name'));
         $this->assertSame('Vorstand', DB::table('roles')->where('key', 'board')->value('name'));
         $invoice = MailTemplate::query()->where('key', 'invoice')->firstOrFail();
-        $this->assertSame(['Rechnung', 'de', 1], [$invoice->name, $invoice->content()?->locale, $invoice->contents()->count()]);
-        $this->assertStringStartsWith('Rechnung ', (string) $invoice->content()?->subject);
+        $this->assertSame(['Rechnung', 'de'], [$invoice->name, $invoice->locale]);
+        $this->assertStringStartsWith('Rechnung ', $invoice->subject);
     }
 
     public function test_time_zone_of_the_settings_is_applied(): void

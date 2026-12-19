@@ -43,10 +43,9 @@ class SendTemplate implements Action
         $sent = 0;
         foreach ($family['recipients'] as $recipient) {
             $children = Families::childrenFor($family, $recipient);
-            // The registration placeholders work when the mail is about one child: its participation.
-            $only = count($children) === 1 ? collect($family['participations'])->first(fn (Participation $p) => $p->person_id === $children[0]->id) : null;
+            $ids = array_map(fn (Person $child): int => $child->id, $children);
             $mail = app(Composer::class)->queue((string) $automation->setting('template', 'event_information'), $recipient, [
-                'event' => $event, 'children' => $children, 'participation' => $only,
+                'event' => $event, 'children' => $children, 'participations' => array_values(array_filter($family['participations'], fn (Participation $p): bool => in_array($p->person_id, $ids, true))),
             ]);
             $sent += $mail !== null ? 1 : 0;
         }

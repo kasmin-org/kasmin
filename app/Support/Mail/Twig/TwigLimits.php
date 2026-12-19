@@ -52,10 +52,11 @@ final class TwigLimits extends AbstractExtension
      * @param  array<string, string>  $templates
      * @param  list<string>  $tags
      * @param  list<string>  $filters
+     * @param  bool  $strict  false: what is not there is empty instead of an error
      */
-    public static function environment(array $templates, array $tags, array $filters): Environment
+    public static function environment(array $templates, array $tags, array $filters, bool $strict = true): Environment
     {
-        $twig = new Environment(new ArrayLoader($templates), ['autoescape' => 'html', 'strict_variables' => true, 'cache' => false]);
+        $twig = new Environment(new ArrayLoader($templates), ['autoescape' => 'html', 'strict_variables' => $strict, 'cache' => false]);
         $twig->addExtension(new SandboxExtension(new SecurityPolicy($tags, $filters, [], [], []), true));
         $twig->addExtension(new self);
 

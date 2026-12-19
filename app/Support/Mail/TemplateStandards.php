@@ -3,9 +3,7 @@
 namespace App\Support\Mail;
 
 use App\Models\MailTemplate;
-use App\Models\MailTemplateContent;
 use App\Support\Install\MailTemplateDefaults;
-use App\Support\Language;
 
 /**
  * Compares the mail templates of the organisation with the shipped ones (MT01, TP01): a new standard is only offered.
@@ -81,8 +79,7 @@ class TemplateStandards
         if ($all === null) {
             return null;
         }
-        $locale = $template->contents()->value('locale') ?? Language::current();
-        $locale = isset($all[$locale]) ? $locale : (string) array_key_first($all);
+        $locale = isset($all[$template->locale ?? '']) ? (string) $template->locale : (string) array_key_first($all);
 
         return [$locale => $all[$locale]];
     }
@@ -90,7 +87,7 @@ class TemplateStandards
     /** @return array<string, array{0: string, 1: string}> */
     private function current(MailTemplate $template): array
     {
-        return $template->contents()->get()->mapWithKeys(fn (MailTemplateContent $c) => [$c->locale => [$c->subject, $c->html]])->sortKeys()->all();
+        return [(string) $template->locale => [$template->subject, $template->html]];
     }
 
     /** @param  array<string, array{0: string, 1: string}>  $contents */

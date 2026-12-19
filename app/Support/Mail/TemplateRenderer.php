@@ -4,7 +4,6 @@ namespace App\Support\Mail;
 
 use App\Models\MailTemplate;
 use App\Support\Mail\Twig\TwigLimits;
-use Twig\Environment;
 use Twig\Error\Error as TwigError;
 
 /**
@@ -21,25 +20,26 @@ class TemplateRenderer
 
     /**
      * @param  array<string, mixed>  $context
+     * @param  bool  $strict  false for a mailing (N11, B3): whoever it has nothing to say about – no registration for the event – gets
+     *                        an empty place; the template itself was checked when it was saved
      * @return array{subject: string, html: string, text: string}
      */
-    public function render(MailTemplate $template, array $context): array
+    public function render(MailTemplate $template, array $context, bool $strict = true): array
     {
-        $content = $template->content();
-        if ($content === null) {
-            throw new MailException("Template {$template->key} has no content.");
+        if (trim($template->html) === '') {
+            throw new MailException("Template {$template->key} has no text.");
         }
 
-        return $this->renderStrings($content->subject, $content->html, $content->text, $context);
+        return $this->renderStrings($template->subject, $template->html, $template->text, $context, $strict);
     }
 
     /**
      * @param  array<string, mixed>  $context
      * @return array{subject: string, html: string, text: string}
      */
-    public function renderStrings(string $subject, string $html, ?string $text, array $context): array
+    public function renderStrings(string $subject, string $html, ?string $text, array $context, bool $strict = true): array
     {
-        $twig = $this->twig(['subject' => $subject, 'html' => $html, 'text' => (string) $text]);
+        $twig = TwigLimits::environment(['subject' => $subject, 'html' => $html, 'text' => (string) $text], self::TAGS, self::FILTERS, $strict);
         try {
             $renderedHtml = TwigLimits::render($twig, 'html', $context);
 
@@ -81,11 +81,5 @@ class TemplateRenderer
         $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5);
 
         return trim((string) preg_replace("/\n{3,}/", "\n\n", (string) preg_replace('/[ \t]+/', ' ', $text)));
-    }
-
-    /** @param array<string, string> $templates */
-    private function twig(array $templates): Environment
-    {
-        return TwigLimits::environment($templates, self::TAGS, self::FILTERS);
     }
 }

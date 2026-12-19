@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MailTemplates\Pages;
 
 use App\Filament\Resources\MailTemplates\MailTemplateResource;
+use App\Filament\Resources\MailTemplates\Schemas\MailTemplateForm;
 use App\Filament\Support\ReturnsToView;
 use App\Models\MailTemplate;
 use App\Models\MailTemplateVersion;
@@ -19,6 +20,16 @@ use Illuminate\Support\HtmlString;
 class EditMailTemplate extends EditRecord
 {
     use ReturnsToView;
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        return MailTemplateForm::filled($data);
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        return MailTemplateForm::cleaned($data);
+    }
 
     protected function beforeSave(): void
     {
@@ -55,13 +66,9 @@ class EditMailTemplate extends EditRecord
                     Select::make('version')->label(__('admin.form.version'))->required()->live()
                         ->options(fn () => $this->template()->versions()->with('changedBy')->get()->mapWithKeys(fn (MailTemplateVersion $v) => [$v->id => $v->version.' · '.$v->created_at->isoFormat('LLL').($v->changedBy !== null ? ' · '.$v->changedBy->fullName() : '')])->all()),
                     Placeholder::make('contents')->label(__('admin.mail.contents'))->content(function (Get $get): HtmlString {
-                        $version = $this->template()->versions()->whereKey($get('version'))->first();
-                        $frames = '';
-                        foreach ((array) ($version->snapshot['contents'] ?? []) as $content) {
-                            $frames .= '<p style="font-weight:600">'.e((string) $content['subject']).'</p>'.PreviewFrame::make((string) $content['html'], (string) $content['subject'], 220);
-                        }
+                        $text = $this->template()->versions()->whereKey($get('version'))->first()?->text();
 
-                        return new HtmlString($frames);
+                        return new HtmlString($text === null ? '' : '<p style="font-weight:600">'.e($text['subject']).'</p>'.PreviewFrame::make($text['html'], $text['subject'], 220));
                     })->visible(fn (Get $get) => filled($get('version'))),
                 ])
                 ->action(function (array $data) {

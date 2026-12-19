@@ -4,7 +4,6 @@ namespace App\Filament\Resources\MailTemplates\Schemas;
 
 use App\Filament\Resources\MailTemplates\TemplateInserts;
 use App\Models\MailTemplate;
-use App\Support\Language;
 use App\Support\Mail\MailImages;
 use App\Support\Mail\Mailings;
 use App\Support\Mail\TemplateHtml;
@@ -14,8 +13,6 @@ use App\Support\Records\UniqueName;
 use Closure;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -26,7 +23,7 @@ use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
- * Template editor (MT01–MT11): WYSIWYG per language, placeholders validated against the sandbox before saving.
+ * Template editor (MT01–MT11): WYSIWYG, placeholders validated against the sandbox before saving.
  */
 class MailTemplateForm
 {
@@ -46,36 +43,43 @@ class MailTemplateForm
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->helperText(__('admin.mail.attachments_hint'))->columnSpanFull(),
             ]),
             Section::make(__('admin.mail.contents'))->columnSpanFull()->description(__('admin.mail.placeholder_help'))->schema([
-                Repeater::make('contents')->relationship()->label(__('admin.mail.contents'))->hiddenLabel()->minItems(1)->maxItems(1)->defaultItems(1)->addable(false)->deletable(false)->reorderable(false)
-                    ->mutateRelationshipDataBeforeFillUsing(fn (array $data) => ['html' => TemplateHtml::toEditor((string) ($data['html'] ?? ''))] + $data)
-                    ->mutateRelationshipDataBeforeSaveUsing(fn (array $data) => self::clean($data))->mutateRelationshipDataBeforeCreateUsing(fn (array $data) => self::clean($data))
-                    ->schema([
-                        Hidden::make('locale')->default(fn () => Language::current()), // a template has one text
-                        TextInput::make('subject')->label(__('admin.mail.subject'))->required()->maxLength(250)->hintActions(TemplateInserts::fieldActions('subject', withCondition: false))
-                            ->rule(fn ($livewire) => self::templateRule('subject', $livewire)),
-                        RichEditor::make('html')->label(__('admin.mail.body'))->required()->visible(fn ($get) => ! $get('source'))->helperText(__('admin.mail.button_hint'))
-                            ->tools(TemplateInserts::tools())->registerActions(TemplateInserts::editorActions())
-                            ->toolbarButtons([[TemplateInserts::PLACEHOLDER, TemplateInserts::CONDITION], ['bold', 'italic', 'underline', 'link'], ['h2', 'h3'], ['bulletList', 'orderedList'], ['table', 'attachFiles'], ['undo', 'redo']])
-                            ->fileAttachmentsAcceptedFileTypes(MailImages::TYPES)->fileAttachmentsMaxSize(2048)
-                            ->saveUploadedFileAttachmentUsing(fn (TemporaryUploadedFile $file) => MailImages::store($file))
-                            ->getFileAttachmentUrlUsing(fn (mixed $file) => is_string($file) ? MailImages::url($file) : null)
-                            ->rule(fn ($livewire) => self::templateRule('html', $livewire)),
-                        Textarea::make('html_source')->label(__('admin.mail.source'))->rows(16)->required()->visible(fn ($get) => (bool) $get('source'))->extraInputAttributes(['style' => 'font-family:monospace', 'spellcheck' => 'false'])->hintActions(TemplateInserts::fieldActions('html_source'))
-                            ->rule(fn ($livewire) => self::templateRule('html', $livewire)),
-                        Checkbox::make('source')->label(__('admin.mail.source_view'))->live()->afterStateUpdated(function ($state, $get, $set) {
-                            $state ? $set('html_source', TemplateHtml::fromEditor($get('html'))) : $set('html', TemplateHtml::toEditor((string) $get('html_source')));
-                        }),
-                        Textarea::make('text')->label(__('admin.mail.text'))->rows(4)->helperText(__('admin.mail.text_hint'))->rule(fn ($livewire) => self::templateRule('text', $livewire)),
-                    ]),
+                TextInput::make('subject')->label(__('admin.mail.subject'))->required()->maxLength(250)->hintActions(TemplateInserts::fieldActions('subject', withCondition: false))
+                    ->rule(fn ($livewire) => self::templateRule('subject', $livewire)),
+                RichEditor::make('html')->label(__('admin.mail.body'))->required()->visible(fn ($get) => ! $get('source'))->helperText(__('admin.mail.button_hint'))
+                    ->tools(TemplateInserts::tools())->registerActions(TemplateInserts::editorActions())
+                    ->toolbarButtons([[TemplateInserts::PLACEHOLDER, TemplateInserts::CONDITION], ['bold', 'italic', 'underline', 'link'], ['h2', 'h3'], ['bulletList', 'orderedList'], ['table', 'attachFiles'], ['undo', 'redo']])
+                    ->fileAttachmentsAcceptedFileTypes(MailImages::TYPES)->fileAttachmentsMaxSize(2048)
+                    ->saveUploadedFileAttachmentUsing(fn (TemporaryUploadedFile $file) => MailImages::store($file))
+                    ->getFileAttachmentUrlUsing(fn (mixed $file) => is_string($file) ? MailImages::url($file) : null)
+                    ->rule(fn ($livewire) => self::templateRule('html', $livewire)),
+                Textarea::make('html_source')->label(__('admin.mail.source'))->rows(16)->required()->visible(fn ($get) => (bool) $get('source'))->extraInputAttributes(['style' => 'font-family:monospace', 'spellcheck' => 'false'])->hintActions(TemplateInserts::fieldActions('html_source'))
+                    ->rule(fn ($livewire) => self::templateRule('html', $livewire)),
+                Checkbox::make('source')->label(__('admin.mail.source_view'))->live()->afterStateUpdated(function ($state, $get, $set) {
+                    $state ? $set('html_source', TemplateHtml::fromEditor($get('html'))) : $set('html', TemplateHtml::toEditor((string) $get('html_source')));
+                }),
+                Textarea::make('text')->label(__('admin.mail.text'))->rows(4)->helperText(__('admin.mail.text_hint'))->rule(fn ($livewire) => self::templateRule('text', $livewire)),
             ]),
         ]);
     }
 
     /**
+     * The template as the form shows it: the text without what the layout adds to links.
+     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private static function clean(array $data): array
+    public static function filled(array $data): array
+    {
+        return ['html' => TemplateHtml::toEditor(is_string($data['html'] ?? null) ? $data['html'] : '')] + $data;
+    }
+
+    /**
+     * What is stored of the form: the text of the editor, or the HTML source as it was written.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function cleaned(array $data): array
     {
         if ($data['source'] ?? false) {
             $data['html'] = (string) ($data['html_source'] ?? '');

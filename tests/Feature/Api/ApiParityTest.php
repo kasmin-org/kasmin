@@ -569,7 +569,7 @@ class ApiParityTest extends TestCase
         $this->assertSame($this->user->fullName(), $versions[0]['changed_by']);
         $this->withToken($token)->postJson('/api/v1/mail-templates/invoice/versions/999/restore')->assertNotFound();
         $this->withToken($token)->postJson('/api/v1/mail-templates/invoice/versions/'.$versions[1]['version'].'/restore')->assertOk()->assertJsonPath('data.version', $versions[0]['version'] + 1);
-        $this->assertSame('First change', MailTemplate::query()->where('key', 'invoice')->firstOrFail()->content()?->subject);
+        $this->assertSame('First change', MailTemplate::query()->where('key', 'invoice')->firstOrFail()->subject);
 
         // The mail log holds mails as stored: the personal link is only made when a mail is sent.
         $ann = $this->person('Ann', 'Ash', 30);

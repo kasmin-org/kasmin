@@ -6,7 +6,6 @@ use App\Filament\Resources\MailTemplates\Pages\EditMailTemplate;
 use App\Filament\Resources\MailTemplates\Pages\ListMailTemplates;
 use App\Filament\Resources\MailTemplates\Pages\PreviewMailTemplate;
 use App\Models\MailTemplate;
-use App\Models\MailTemplateContent;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
@@ -54,9 +53,9 @@ class TemplateEditorTest extends TestCase
         return MailTemplate::query()->where('key', $key)->firstOrFail();
     }
 
-    private function html(MailTemplate $template, string $locale = 'en'): string
+    private function html(MailTemplate $template): string
     {
-        return (string) MailTemplateContent::query()->where('mail_template_id', $template->id)->where('locale', $locale)->value('html');
+        return $template->refresh()->html;
     }
 
     public function test_every_standard_template_survives_saving_in_the_editor(): void
@@ -88,11 +87,10 @@ class TemplateEditorTest extends TestCase
         $this->login();
         $template = $this->template();
         $page = Livewire::test(EditMailTemplate::class, ['record' => $template->id]);
-        $key = (string) array_key_first((array) $page->get('data.contents'));
-        $page->set("data.contents.{$key}.source", true);
-        $this->assertStringContainsString('{{ links.login }}', (string) $page->get("data.contents.{$key}.html_source"));
-        $page->set("data.contents.{$key}.html_source", '<p style="color:red">{{ unknown.value }}</p>')->call('save')->assertHasFormErrors(["contents.{$key}.html_source"]);
-        $page->set("data.contents.{$key}.html_source", '<p style="color:red">{{ salutation }}</p>')->call('save')->assertHasNoFormErrors();
+        $page->set('data.source', true);
+        $this->assertStringContainsString('{{ links.login }}', (string) $page->get('data.html_source'));
+        $page->set('data.html_source', '<p style="color:red">{{ unknown.value }}</p>')->call('save')->assertHasFormErrors(['html_source']);
+        $page->set('data.html_source', '<p style="color:red">{{ salutation }}</p>')->call('save')->assertHasNoFormErrors();
         $this->assertSame('<p style="color:red">{{ salutation }}</p>', $this->html($template));
     }
 
@@ -102,7 +100,7 @@ class TemplateEditorTest extends TestCase
         $template = $this->template();
         $original = $this->html($template);
         $template->keepFirstVersion();
-        $template->contents()->where('locale', 'en')->update(['html' => '<p>New</p>']);
+        $template->update(['html' => '<p>New</p>']);
         $template->newVersion();
         $first = $template->versions()->reorder('version')->firstOrFail();
         Livewire::test(EditMailTemplate::class, ['record' => $template->id])->callAction('versions', ['version' => $first->id])->assertHasNoActionErrors();
@@ -117,7 +115,7 @@ class TemplateEditorTest extends TestCase
         $template = $this->template();
         $this->assertFalse($standards->differs($template));
 
-        $template->contents()->where('locale', 'en')->update(['html' => '<p>{{ salutation }}</p><p>Our own text.</p>']);
+        $template->update(['html' => '<p>{{ salutation }}</p><p>Our own text.</p>']);
         $this->assertTrue($standards->differs($template));
         $this->assertFalse($standards->isNew($template), 'changed by the organisation, the standard is the same');
         $template->forceFill(['standard_hash' => str_repeat('0', 64)])->save(); // an update brought another standard
@@ -140,7 +138,7 @@ class TemplateEditorTest extends TestCase
         $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         self::loginAddress($person->id, 'robin@example.org');
         $template = $this->template();
-        $template->contents()->where('locale', 'en')->update(['html' => '<p>{{ recipient.full_name }}</p><script>alert(1)</script><p><a href="{{ links.login }}">x</a></p>']);
+        $template->update(['html' => '<p>{{ recipient.full_name }}</p><script>alert(1)</script><p><a href="{{ links.login }}">x</a></p>']);
         $html = Livewire::test(PreviewMailTemplate::class, ['record' => $template->id])->assertOk()->assertSee('Example, Robin')->assertSee('data-preview-person', false)->set('person', $person->id)->assertSee('Robin Example')->html();
         $this->assertStringContainsString('sandbox=""', $html);
         $this->assertStringNotContainsString('<script>alert(1)', $html);
@@ -259,8 +257,7 @@ class TemplateEditorTest extends TestCase
         $template = $this->template();
         $before = $this->html($template);
         $page = Livewire::test(EditMailTemplate::class, ['record' => $template->id]);
-        $key = (string) array_key_first((array) $page->get('data.contents'));
-        $page->set("data.contents.{$key}.subject", 'Camp {{ event.title')->call('save')->assertHasFormErrors(["contents.{$key}.subject"])->assertSee('is not closed with }}');
+        $page->set('data.subject', 'Camp {{ event.title')->call('save')->assertHasFormErrors(['subject'])->assertSee('is not closed with }}');
         $this->assertSame($before, $this->html($template), 'nothing is saved while there is a mistake');
         $page->assertSee('data-rich-editor-tool="insertPlaceholder"', false)->assertSee('data-rich-editor-tool="insertCondition"', false)->assertSee('Insert placeholder')->assertSee('Insert condition');
     }
@@ -270,8 +267,7 @@ class TemplateEditorTest extends TestCase
         $renderer = app(TemplateRenderer::class);
         foreach (MailTemplate::query()->where('is_standard', true)->get() as $template) {
             $this->assertSame(MailTemplate::STANDARD_GROUPS[$template->key] ?? null, $template->groupKey(), $template->key);
-            $content = $template->content();
-            $this->assertSame([], $renderer->validate((string) $content?->subject, (string) $content?->html, $content?->text, $template->groupKey()), $template->key);
+            $this->assertSame([], $renderer->validate($template->subject, $template->html, $template->text, $template->groupKey()), $template->key);
             $template->update(['group' => 'general']);
             $this->assertSame(MailTemplate::STANDARD_GROUPS[$template->key], $template->fresh()?->groupKey(), 'the group of a standard template cannot be changed');
         }
@@ -290,7 +286,8 @@ class TemplateEditorTest extends TestCase
         }
         $this->assertNotContains('{{ event.title }}', $keys('general'));
         $this->assertContains('{{ group.name }}', $keys('membership'));
-        $this->assertNotContains('{{ registration.status }}', $keys('event'));
+        $this->assertContains('{{ registration.status }}', $keys('event'), 'a mailing to an event knows the registrations (N11)');
+        $this->assertNotContains('{{ registration.status }}', $keys('form'));
         $this->assertArrayNotHasKey('invoice.number', array_merge(...array_values(TemplateCatalogue::fields('general'))));
 
         $renderer = app(TemplateRenderer::class);
@@ -311,11 +308,10 @@ class TemplateEditorTest extends TestCase
         $own->setContent('Note', '<p>{{ salutation }}</p>');
         $this->assertSame('general', $own->refresh()->groupKey());
         $page = Livewire::test(EditMailTemplate::class, ['record' => $own->id])->assertFormFieldIsEnabled('group');
-        $key = (string) array_key_first((array) $page->get('data.contents'));
-        $page->set("data.contents.{$key}.subject", 'Invoice {{ invoice.number }}')->call('save')->assertHasFormErrors(["contents.{$key}.subject"])->assertSee('does not exist in templates of the group');
+        $page->set('data.subject', 'Invoice {{ invoice.number }}')->call('save')->assertHasFormErrors(['subject'])->assertSee('does not exist in templates of the group');
         $page->set('data.group', 'invoice')->call('save')->assertHasNoFormErrors();
         $own->refresh();
-        $this->assertSame(['invoice', 'Invoice {{ invoice.number }}'], [$own->groupKey(), $own->content()?->subject]);
+        $this->assertSame(['invoice', 'Invoice {{ invoice.number }}'], [$own->groupKey(), $own->subject]);
         Livewire::test(EditMailTemplate::class, ['record' => $this->template('invoice')->id])->assertFormFieldIsDisabled('group')->assertSee('The group of a standard template is fixed.');
         Livewire::test(ListMailTemplates::class)->assertOk()->assertSee('Invoice and payment')->assertSee('Registration and waitlist');
     }

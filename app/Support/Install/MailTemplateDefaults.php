@@ -36,11 +36,11 @@ class MailTemplateDefaults
                 continue;
             }
             $created[$key] = true;
+            [$subject, $html] = $locale === 'de' ? $de : $en;
             $template = MailTemplate::query()->create([
                 'key' => $key, 'audience' => $audience, 'name' => $name[$locale], 'is_standard' => true, 'standard_version' => self::VERSION,
+                'locale' => $locale, 'subject' => $subject, 'html' => $html,
             ]);
-            [$subject, $html] = $locale === 'de' ? $de : $en;
-            $template->contents()->create(['locale' => $locale, 'subject' => $subject, 'html' => $html]);
             app(TemplateStandards::class)->keep($template);
         }
         $this->linkSafetySheet($created);

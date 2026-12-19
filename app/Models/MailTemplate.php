@@ -14,6 +14,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $name
  * @property int|null $sender_profile_id
  * @property string $audience
+ * @property string|null $locale the language of the installation when the text was written
+ * @property string $subject
+ * @property string $html
+ * @property string|null $text made from the HTML when empty
  * @property bool $is_standard
  * @property int|null $standard_version
  * @property string|null $standard_hash
@@ -33,7 +37,7 @@ class MailTemplate extends BaseModel
     public const GROUPS = ['general', 'newsletter', 'event', 'form', 'registration', 'invoice', 'membership'];
 
     /** Placeholders a group has in addition to the general ones. */
-    public const GROUP_FIELDS = ['general' => [], 'newsletter' => [], 'event' => ['event'], 'form' => ['event', 'form'], 'registration' => ['event', 'registration'], 'invoice' => ['invoice', 'event'], 'membership' => ['group', 'membership']];
+    public const GROUP_FIELDS = ['general' => [], 'newsletter' => [], 'event' => ['event', 'registration'], 'form' => ['event', 'form'], 'registration' => ['event', 'registration'], 'invoice' => ['invoice', 'event'], 'membership' => ['group', 'membership']];
 
     /** The group of the standard templates; it is fixed for them. */
     public const STANDARD_GROUPS = [
@@ -53,6 +57,7 @@ class MailTemplate extends BaseModel
     protected static function booted(): void
     {
         static::saving(function (MailTemplate $template): void {
+            $template->locale ??= Language::current();
             $group = $template->is_standard ? (self::STANDARD_GROUPS[$template->key] ?? null) : null;
             $template->setAttribute('group', $group ?? $template->groupKey());
         });
@@ -75,17 +80,14 @@ class MailTemplate extends BaseModel
         return self::query()->where('active', true)->whereIn('group', ['general', 'newsletter', ...($withEvent ? ['event'] : [])])->whereNotIn('key', self::ONLY_KASMIN);
     }
 
-    protected $attributes = ['version' => 1, 'audience' => 'guardians', 'active' => true];
+    protected $attributes = ['version' => 1, 'audience' => 'guardians', 'active' => true, 'subject' => '', 'html' => ''];
+
+    /** @var list<string> the versions keep the texts; the audit log only says that they changed */
+    protected array $auditRedacted = ['html', 'text'];
 
     protected function casts(): array
     {
         return ['attachments' => 'array', 'is_standard' => 'boolean', 'active' => 'boolean'];
-    }
-
-    /** @return HasMany<MailTemplateContent, $this> */
-    public function contents(): HasMany
-    {
-        return $this->hasMany(MailTemplateContent::class);
     }
 
     /** @return HasMany<MailTemplateVersion, $this> */
@@ -94,15 +96,10 @@ class MailTemplate extends BaseModel
         return $this->hasMany(MailTemplateVersion::class)->orderByDesc('version');
     }
 
-    /** Writes the one text of the template. */
-    public function setContent(string $subject, string $html, ?string $text = null): MailTemplateContent
+    /** Writes the text of the template, in the language the installation has now. */
+    public function setContent(string $subject, string $html, ?string $text = null): void
     {
-        $content = $this->contents()->first() ?? $this->contents()->make(['locale' => Language::current()]);
-        $content->fill(['subject' => $subject, 'html' => $html, 'text' => $text])->save();
-        $this->contents()->whereKeyNot($content->getKey())->delete();
-        $this->unsetRelation('contents');
-
-        return $content;
+        $this->fill(['subject' => $subject, 'html' => $html, 'text' => $text])->save();
     }
 
     /** Before the first change, so the original text can be restored, too. */
@@ -116,17 +113,15 @@ class MailTemplate extends BaseModel
     public function restoreVersion(MailTemplateVersion $version): void
     {
         $this->keepFirstVersion();
-        $content = $version->text();
-        if ($content !== null) {
-            $this->setContent($content['subject'], $content['html'], $content['text']);
-        }
+        ['subject' => $subject, 'html' => $html, 'text' => $text] = $version->text();
+        $this->setContent($subject, $html, $text);
         $this->newVersion();
     }
 
     /** @return array<string, mixed> */
     private function snapshot(): array
     {
-        return ['name' => $this->name, 'contents' => $this->contents()->get(['locale', 'subject', 'html', 'text'])->toArray()];
+        return $this->only(['name', 'locale', 'subject', 'html', 'text']);
     }
 
     /** Every change is a new version with a snapshot for restoring (MT07). */
@@ -149,11 +144,5 @@ class MailTemplate extends BaseModel
     public function label(): string
     {
         return $this->name ?: $this->key;
-    }
-
-    /** The text of the template. There is one; the language is that of the installation at the time it was written. */
-    public function content(): ?MailTemplateContent
-    {
-        return $this->contents->first();
     }
 }

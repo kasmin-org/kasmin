@@ -1,0 +1,115 @@
+<?php
+
+namespace Tests\Feature\Mail;
+
+use App\Models\Event;
+use App\Models\Group;
+use App\Models\Mailing;
+use App\Models\MailTemplate;
+use App\Models\OutgoingMail;
+use App\Models\Participation;
+use App\Models\Person;
+use App\Support\Mail\Mailings;
+use App\Support\People\GroupMembers;
+use App\Support\People\Guardianships;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** N11 (B3): a mailing to an event knows the event and the registrations of its recipients. */
+class MailingAboutEventTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Event $event;
+
+    private MailTemplate $template;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app()->setLocale('de');
+        $this->event = Event::query()->create(['title' => 'Ferienlager 2027', 'status' => 'open', 'starts_at' => '2027-07-03 08:00', 'ends_at' => '2027-07-10 10:00']);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Kind', 'capacity' => 1]);
+        $this->template = MailTemplate::query()->create(['key' => 'own_camp', 'group' => 'event', 'name' => 'Lager', 'subject' => '{{ event.title }}: {{ registration.child }}',
+            'html' => '<p>Status: {{ registration.status }}.{% if registration.waitlist_position %} Platz {{ registration.waitlist_position }}.{% endif %}{% if not registration %} Nicht angemeldet.{% endif %}</p>']);
+    }
+
+    private function child(string $name, Person $guardian, string $status, ?string $since = null): Person
+    {
+        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Muster', 'birth_date' => '2016-01-01']);
+        app(Guardianships::class)->add($child, $guardian, 'test');
+        Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => $status, 'registered_at' => $since ?? '2027-01-10 09:00', 'waitlisted_at' => $status === 'waitlist' ? ($since ?? '2027-01-10 09:00') : null]);
+
+        return $child;
+    }
+
+    private function guardian(string $name): Person
+    {
+        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Muster', 'birth_date' => '1985-01-01']);
+        $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
+
+        return $person;
+    }
+
+    /**
+     * @param  array<string, mixed>  $recipients
+     * @param  array<string, mixed>  $more
+     * @return array<string, array{string, string}> address => [subject, text]
+     */
+    private function mails(array $recipients, array $more = []): array
+    {
+        $mailing = Mailing::query()->create(['name' => 'Info', 'mail_template_id' => $this->template->id, 'recipients' => $recipients, 'routing' => 'guardians'] + $more);
+        app(Mailings::class)->prepare($mailing);
+        $result = [];
+        foreach ($mailing->mails()->orderBy('id')->get() as $mail) {
+            $result[$mail->to_address] = [$mail->subject, trim(explode("\n", $mail->text)[0])];
+            $this->assertSame($this->event->id, $mail->getAttribute('event_id'), 'the mail log knows the event');
+        }
+
+        return $result;
+    }
+
+    public function test_title_status_and_place_on_the_waitlist_are_those_of_each_recipient(): void
+    {
+        $this->child('Anna', $this->guardian('Paula'), 'confirmed');
+        $this->child('Ben', $this->guardian('Quinn'), 'waitlist', '2027-01-11 09:00');
+        $this->child('Cem', $this->guardian('Rosa'), 'waitlist', '2027-01-12 09:00');
+        $this->assertSame([
+            'paula@example.org' => ['Ferienlager 2027: Anna Muster', 'Status: Bestätigt.'],
+            'quinn@example.org' => ['Ferienlager 2027: Ben Muster', 'Status: Warteliste. Platz 1.'],
+            'rosa@example.org' => ['Ferienlager 2027: Cem Muster', 'Status: Warteliste. Platz 2.'],
+        ], $this->mails(['event_id' => $this->event->id]));
+        $this->assertSame(['quinn@example.org', 'rosa@example.org'], array_keys($this->mails(['event_id' => $this->event->id, 'statuses' => ['waitlist']])));
+    }
+
+    public function test_brothers_and_sisters_in_one_mail_are_told_apart(): void
+    {
+        $guardian = $this->guardian('Paula');
+        $this->child('Anna', $guardian, 'confirmed');
+        $this->child('Ben', $guardian, 'waitlist');
+        $this->assertSame(['paula@example.org' => ['Ferienlager 2027: Anna Muster und Ben Muster', 'Status: Anna: Bestätigt, Ben: Warteliste. Platz Ben: 1.']], $this->mails(['event_id' => $this->event->id]));
+        $this->assertSame(['paula@example.org' => ['Ferienlager 2027: Anna Muster', 'Status: Bestätigt.']], $this->mails(['event_id' => $this->event->id, 'statuses' => ['confirmed']]), 'only who is written about');
+        Participation::query()->update(['status' => 'confirmed']);
+        $this->assertSame('Status: Bestätigt.', $this->mails(['event_id' => $this->event->id])['paula@example.org'][1], 'the same for both: said once');
+        $this->mails(['event_id' => $this->event->id], ['one_per_family' => false]);
+        $this->assertSame(['Ferienlager 2027: Anna Muster', 'Ferienlager 2027: Ben Muster'], OutgoingMail::query()->latest('id')->limit(2)->pluck('subject')->reverse()->values()->all(), 'one mail per child, each about its child');
+    }
+
+    public function test_people_without_a_registration_and_a_cancelled_one_beside_a_new_one(): void
+    {
+        $group = Group::query()->create(['name' => 'Team', 'kind' => 'manual']);
+        GroupMembers::join($group, $this->guardian('Tom')->id, 'manual');
+        $anna = $this->child('Anna', $this->guardian('Paula'), 'confirmed');
+        Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $anna->id, 'role_key' => 'helper', 'status' => 'cancelled', 'registered_at' => '2027-01-01 09:00']);
+        $mails = $this->mails(['event_id' => $this->event->id, 'group_ids' => [$group->id]]);
+        $this->assertSame(['Ferienlager 2027:', 'Status: . Nicht angemeldet.'], $mails['tom@example.org']);
+        $this->assertSame('Status: Bestätigt.', $mails['paula@example.org'][1], 'the registration that still counts');
+    }
+
+    public function test_a_general_template_stays_as_it_was(): void
+    {
+        $this->child('Anna', $this->guardian('Paula'), 'confirmed');
+        $this->template->update(['group' => 'general', 'subject' => 'Hallo', 'html' => '<p>{{ children[0].first_name }}</p>']);
+        $this->assertSame(['paula@example.org' => ['Hallo', 'Anna']], $this->mails(['event_id' => $this->event->id]));
+    }
+}

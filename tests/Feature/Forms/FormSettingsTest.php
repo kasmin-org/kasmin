@@ -166,8 +166,7 @@ class FormSettingsTest extends TestCase
     public function test_the_automation_reminds_of_every_form_with_reminders_using_its_template(): void
     {
         $form = $this->ownForm();
-        $own = MailTemplate::query()->create(['key' => 'own_bike', 'group' => 'form', 'audience' => 'guardians', 'name' => 'Bike reminder']);
-        $own->contents()->create(['locale' => 'en', 'subject' => 'Bikes: {{ form.title }}', 'html' => '<p>{{ form.title }} for {{ event.title }}</p>']);
+        $own = MailTemplate::query()->create(['key' => 'own_bike', 'group' => 'form', 'audience' => 'guardians', 'name' => 'Bike reminder', 'subject' => 'Bikes: {{ form.title }}', 'html' => '<p>{{ form.title }} for {{ event.title }}</p>']);
         $form->update(['reminder_template_id' => $own->id, 'request_template_id' => $own->id]);
         $this->child('Cedar');
         $automation = Automation::query()->where('key', 'safety_sheet_reminders')->firstOrFail();

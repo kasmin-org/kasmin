@@ -9,6 +9,7 @@ use App\Models\GroupWaitlistEntry;
 use App\Models\Participation;
 use App\Support\People\Children;
 use App\Support\People\Families;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -23,9 +24,7 @@ class Waitlist
     /** @return list<Place> */
     public function ofEvent(Event $event, string $roleKey): array
     {
-        $waiting = Participation::query()->where('event_id', $event->id)->where('role_key', $roleKey)->where('status', 'waitlist')->with('person')->get();
-
-        return $this->sort($waiting->all(), fn (Participation $p) => $p->registered_at);
+        return $this->ordered(self::waiting($event, $roleKey)->with('person'));
     }
 
     /** @return list<Place> */
@@ -42,13 +41,28 @@ class Waitlist
         if ($event === null || $participation->status !== 'waitlist') {
             return null;
         }
-        foreach ($this->ofEvent($event, $participation->role_key) as $place) {
+        foreach ($this->ordered(self::waiting($event, $participation->role_key)) as $place) { // without the people: it is asked for each of them
             if ($place['entry']->id === $participation->id) {
                 return $place['position'];
             }
         }
 
         return null;
+    }
+
+    /** @return Builder<Participation> */
+    private static function waiting(Event $event, string $roleKey): Builder
+    {
+        return Participation::query()->where('event_id', $event->id)->where('role_key', $roleKey)->where('status', 'waitlist');
+    }
+
+    /**
+     * @param  Builder<Participation>  $waiting
+     * @return list<Place>
+     */
+    private function ordered(Builder $waiting): array
+    {
+        return $this->sort($waiting->get()->all(), fn (Participation $p) => $p->registered_at);
     }
 
     /**

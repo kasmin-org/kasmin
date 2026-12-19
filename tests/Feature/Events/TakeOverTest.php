@@ -17,6 +17,7 @@ use App\Support\Events\Waitlist;
 use App\Support\Privacy\Privacy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\TakesOver;
 use Tests\TestCase;
 
@@ -195,5 +196,26 @@ class TakeOverTest extends TestCase
         $new = app(TakeOver::class)->copy($this->event, 'Camp 2028', self::day(), [$sam->id, $ann->id])['event'];
         $this->assertTrue($new->participations()->where('person_id', $sam->person_id)->sole()->isOwn());
         $this->assertNull($new->participations()->where('person_id', $ann->person_id)->sole()->registered_by_id, 'registered by the team');
+    }
+
+    /** A web host gives a request 30 seconds: what is the same for everybody is loaded once, however many people come along. */
+    public function test_many_people_need_few_queries_each(): void
+    {
+        $this->event->roles()->where('role_key', 'child')->update(['capacity' => 100]);
+        $queries = function (int $people): int {
+            foreach (range(1, $people) as $n) {
+                $this->join('Kid '.$people.'-'.$n, '2017-01-01');
+            }
+            $chosen = array_slice($this->everybody(), 0, $people);
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->assertSame($people, app(TakeOver::class)->copy($this->event, 'Camp 2028', self::day(), $chosen, confirm: true)['mails']);
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+        [$few, $many] = [$queries(3), $queries(13)];
+        $this->assertLessThanOrEqual(22, ($many - $few) / 10, 'queries for each person, with the confirmation');
+        $this->assertSame('0', ini_get('max_execution_time'), 'a process without a limit (cron, command line) gets none');
     }
 }

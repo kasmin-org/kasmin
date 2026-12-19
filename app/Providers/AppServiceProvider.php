@@ -158,13 +158,13 @@ class AppServiceProvider extends ServiceProvider
         RuntimeSettings::apply();
 
         // Webhook events of participations and people (AD81).
-        Participation::created(fn (Participation $p) => app(Webhooks::class)->emit('participation.created', Presenter::participation($p->loadMissing('event', 'person'))));
+        Participation::created(fn (Participation $p) => app(Webhooks::class)->emit('participation.created', fn (): array => Presenter::participation($p->loadMissing('event', 'person'))));
         Participation::created(fn (Participation $p) => Triggers::status($p));
         Person::updated(fn (Person $p) => Triggers::personChanged($p));
         Participation::updated(function (Participation $p): void {
             if ($p->wasChanged('status')) {
                 Triggers::status($p);
-                app(Webhooks::class)->emit('participation.status_changed', Presenter::participation($p->loadMissing('event', 'person')) + ['previous_status' => $p->getOriginal('status')]);
+                app(Webhooks::class)->emit('participation.status_changed', fn (): array => Presenter::participation($p->loadMissing('event', 'person')) + ['previous_status' => $p->getOriginal('status')]);
             }
         });
         Person::created(fn (Person $p) => Triggers::personCreated($p));

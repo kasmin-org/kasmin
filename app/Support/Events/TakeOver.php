@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Automations\Triggers;
 use App\Support\People\Children;
+use App\Support\People\PersonFields;
 use App\Support\Privacy\Privacy;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
@@ -98,6 +99,10 @@ final readonly class TakeOver
      */
     public function copy(Event $source, string $title, Carbon $startsOn, array $chosen = [], bool $confirm = false, string $once = ''): array
     {
+        if ((int) ini_get('max_execution_time') > 0) {
+            @set_time_limit(120); // hundreds of people with a confirmation each; where the web host does not allow it, nothing is made in its time, not a part
+        }
+
         return Triggers::muted(fn (): array => DB::transaction(function () use ($source, $title, $startsOn, $chosen, $confirm, $once): array {
             Registrations::lock($source);
             Event::query()->whereKey($source->id)->lockForUpdate()->first(); // an event without roles has no places to lock
@@ -106,7 +111,7 @@ final readonly class TakeOver
             if ($made instanceof Event) {
                 return ['event' => $made, 'places' => 0, 'waitlist' => 0, 'mails' => 0, 'parts' => []];
             }
-            $event = $this->copier->copy($source, $title, $startsOn);
+            $event = $this->copier->copy($source, $title, $startsOn)->load('roles');
             $parts = $chosen !== [] ? $this->plan($source, $startsOn, $chosen) : [];
             $registered = [];
             foreach ($parts as $part) {
@@ -117,7 +122,7 @@ final readonly class TakeOver
                 }
             }
             $waitlist = count(array_filter($registered, fn (Participation $p) => $p->status === 'waitlist'));
-            $mails = $confirm ? array_sum(array_map(fn (Participation $p): int => $this->registrations->mailConfirmation($p), $registered)) : 0;
+            $mails = $confirm ? PersonFields::remembering(fn (): int => array_sum(array_map(fn (Participation $p): int => $this->registrations->mailConfirmation($p), $registered))) : 0;
             if ($registered !== []) {
                 Audit::record('event.participants_taken_over', $event, null, ['from' => $source->id, 'places' => count($registered) - $waitlist, 'waitlist' => $waitlist, 'mails' => $mails]);
             }
@@ -133,8 +138,7 @@ final readonly class TakeOver
     private function register(Event $event, Participation $old, string $result, bool $confirm): Participation
     {
         $waited = $old->status === 'waitlist';
-
-        return Participation::query()->create([
+        $new = new Participation([
             'event_id' => $event->id, 'person_id' => $old->person_id, 'role_key' => $old->role_key,
             'status' => $result === 'waitlist' ? 'waitlist' : ($event->registration_binding ? 'registered' : 'requested'),
             'registered_at' => $waited ? $old->registered_at : now(),
@@ -142,6 +146,10 @@ final readonly class TakeOver
             'priority' => $waited && $old->priority, 'waitlist_note' => $waited ? $old->waitlist_note : null,
             'quiet' => ! $confirm, // nobody was told: the portal shows it once the event is no draft any more
         ]);
+        // Known already: what follows a registration does not load them again for each of hundreds of people.
+        $new->setRelation('event', $event)->setRelation('person', $old->person)->save();
+
+        return $new;
     }
 
     /** Why somebody does not come along by itself, or null. */

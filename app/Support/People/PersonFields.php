@@ -65,6 +65,9 @@ class PersonFields
     /** @var array<int, list<int>> person id => automatic fields whose number was held back by withoutNumbers() */
     private static array $heldBack = [];
 
+    /** @var array<string, Collection<int, PersonField>>|null the fields during a run that writes many mails (remembering()) */
+    private static ?array $kept = null;
+
     /**
      * Runs the callback without giving out numbers of these automatic fields to people created meanwhile (or getting a
      * membership meanwhile). $heldBack gets the numbers that were held back: person id => field ids.
@@ -109,10 +112,35 @@ class PersonFields
         });
     }
 
+    /**
+     * Runs $run with the fields kept: it writes mails to many people, and each of them has the values of the same fields twice (the recipient and
+     * the child). Nothing in such a run changes a field.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $run
+     * @return T
+     */
+    public static function remembering(callable $run): mixed
+    {
+        $outer = self::$kept;
+        self::$kept ??= [];
+        try {
+            return $run();
+        } finally {
+            self::$kept = $outer;
+        }
+    }
+
     /** @return Collection<int, PersonField> in their order */
     public function fields(bool $withInactive = false): Collection
     {
-        return PersonField::query()->unless($withInactive, fn ($q) => $q->where('active', true))->with('groups', 'choices')->orderBy('sort')->orderBy('id')->get();
+        $load = fn (): Collection => PersonField::query()->unless($withInactive, fn ($q) => $q->where('active', true))->with('groups', 'choices')->orderBy('sort')->orderBy('id')->get();
+        if (self::$kept === null) {
+            return $load();
+        }
+
+        return self::$kept[$withInactive ? 'all' : 'active'] ??= $load();
     }
 
     /** The field with this id or exact name (B8), or null. */

@@ -2,15 +2,19 @@
 
 namespace Tests\Webhoster;
 
+use App\Filament\Resources\Events\Pages\ListEvents;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Models\Event;
+use App\Models\EventInstallment;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Events\TakeOver;
 use App\Support\Finance\Invoices;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -28,8 +32,53 @@ class CampOf400PeopleTest extends WebhosterTestCase
 {
     public function test_attendance_list_and_invoice_run(): void
     {
+        [$event, $balance] = $this->camp();
+        $size = self::campSize();
+        $families = self::families($size);
+        $this->measure("Attendance list PDF, {$size} participants, all standard columns", fn () => $this->get(route('admin.lists.export', [$event, 'attendance', 'pdf']))->assertOk());
+        $this->measure("Participant list PDF, {$size} participants", fn () => $this->get(route('admin.lists.export', [$event, 'participants', 'pdf']))->assertOk());
+
+        $created = $this->measure("Invoice run (drafts), {$size} participants, {$families} paying people", fn () => app(Invoices::class)->draftRun($event, $balance));
+        $this->assertSame($families, $created);
+        $drafts = Invoice::query()->where('status', 'draft')->get();
+        $this->measure("Issue and send {$families} drafts at once (bulk action)", fn () => Livewire::test(ListInvoices::class)->callTableBulkAction('issue_send', $drafts)->assertHasNoErrors());
+        $this->assertSame($families, OutgoingMail::query()->where('status', 'queued')->count());
+        $this->measure('Mail queue: one run of the cron with the invoice PDFs', fn () => Artisan::call('kasmin:mail:send'));
+        $this->assertGreaterThan(0, OutgoingMail::query()->where('status', 'sent')->count());
+    }
+
+    /** N11 (S12): everybody comes along into the copy for the next year – the dialog with all names, and the copy with a confirmation for each. */
+    public function test_copy_with_everybody_who_takes_part(): void
+    {
+        [$event] = $this->camp();
+        $size = self::campSize();
+        $page = $this->measure("Copy an event: the dialog with {$size} names to tick", fn () => Livewire::test(ListEvents::class)->mountTableAction('copy', $event)->set('mountedActions.0.data.roles', ['child']));
+        $chosen = $page->get('mountedActions.0.data.people.child');
+        $this->assertCount($size, is_array($chosen) ? $chosen : []);
+        $this->measure("Copy an event with {$size} participants, without mails", fn () => $page->callMountedTableAction()->assertHasNoTableActionErrors());
+        $copy = Event::query()->latest('id')->firstOrFail();
+        $this->assertSame([$size, 0], [$copy->participations()->where('status', 'registered')->count(), OutgoingMail::query()->count()]);
+
+        $chosen = array_values($event->participations()->pluck('id')->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)->all());
+        $done = $this->measure("Copy an event with {$size} participants and a confirmation for each", fn () => app(TakeOver::class)->copy($event, 'Summer camp 2029', Carbon::parse('2029-07-08'), $chosen, confirm: true));
+        $this->assertSame([$size, $size], [$done['places'], $done['mails']]);
+    }
+
+    private static function campSize(): int
+    {
         $size = (int) getenv('WEBHOSTER_CAMP_SIZE');
-        $size = $size > 0 ? $size : 400;
+
+        return $size > 0 ? $size : 400;
+    }
+
+    /**
+     * A camp with 400 children of 250 families, all registered, and an administrator who is logged in.
+     *
+     * @return array{Event, EventInstallment} the camp and its balance
+     */
+    private function camp(): array
+    {
+        $size = self::campSize();
         $families = self::families($size);
         Settings::set('organisation_iban', 'AT61 1904 3002 3457 3201');
         $this->admin();
@@ -55,16 +104,7 @@ class CampOf400PeopleTest extends WebhosterTestCase
             }
         });
 
-        $this->measure("Attendance list PDF, {$size} participants, all standard columns", fn () => $this->get(route('admin.lists.export', [$event, 'attendance', 'pdf']))->assertOk());
-        $this->measure("Participant list PDF, {$size} participants", fn () => $this->get(route('admin.lists.export', [$event, 'participants', 'pdf']))->assertOk());
-
-        $created = $this->measure("Invoice run (drafts), {$size} participants, {$families} paying people", fn () => app(Invoices::class)->draftRun($event, $balance));
-        $this->assertSame($families, $created);
-        $drafts = Invoice::query()->where('status', 'draft')->get();
-        $this->measure("Issue and send {$families} drafts at once (bulk action)", fn () => Livewire::test(ListInvoices::class)->callTableBulkAction('issue_send', $drafts)->assertHasNoErrors());
-        $this->assertSame($families, OutgoingMail::query()->where('status', 'queued')->count());
-        $this->measure('Mail queue: one run of the cron with the invoice PDFs', fn () => Artisan::call('kasmin:mail:send'));
-        $this->assertGreaterThan(0, OutgoingMail::query()->where('status', 'sent')->count());
+        return [$event, $balance];
     }
 
     /** Children in families of two (the first three quarters) and of one: 400 children in 250 families. */

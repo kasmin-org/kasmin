@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('offer_places')]
-#[Description('Offers one or several people a place of an event, until the end of a day, with a reason that is recorded (never in the mail). Each person gets an offer and a mail of its own (the legal guardians of a child) and accepts or declines in the portal. Answers for every person: offered, or skipped with the reason (already registered, an open offer, declined before, age, no place left). First with dry_run true: show the human who would get an offer, who is left out and how many places are free, and act only after their approval. more_than_free true only on the explicit wish of the human. search_people finds people by age and past events.')]
+#[Description('Offers one or several people a place of an event, until the end of a day, with a reason that is recorded (never in the mail). Each person gets an offer and a mail of its own (for a child its legal guardian) and accepts or declines in the portal. Answers for every person: offered, or skipped with the reason (already registered, an open offer, declined before, age, no place left). First with dry_run true: show the human who would get an offer, who is left out and how many places are free, and act only after their approval. more_than_free true only on the explicit wish of the human. search_people finds people by age and past events.')]
 class OfferPlaces extends ApiTool
 {
     public const ENDPOINT = ['POST', '/events/{event}/offers'];

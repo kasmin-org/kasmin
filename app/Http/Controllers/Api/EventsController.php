@@ -380,7 +380,7 @@ class EventsController extends ApiController
 
     /**
      * Offers places to one or several people, with a reason, until a date (end of that day). Each person gets an offer and a mail of
-     * its own (the legal guardians of a child) and accepts or declines in the portal. The answer says for every person whether it got
+     * its own (for a child its legal guardian) and accepts or declines in the portal. The answer says for every person whether it got
      * an offer (offered) or was left out (skipped) and why (reason: already, offered, declined, age, anonymised, no_place, not_open);
      * mail false means that nobody could be told by mail. With dry_run nothing happens: the same answer as a preview. More offers than
      * free places are refused (422) unless more_than_free is true.

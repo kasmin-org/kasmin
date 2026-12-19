@@ -10,6 +10,7 @@ use App\Models\ApiToken;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventFlatRate;
+use App\Models\EventRole;
 use App\Models\EventSeries;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
@@ -64,13 +65,14 @@ class FlatRatesTest extends TestCase
         $series = EventSeries::query()->create(['name' => 'Summer camp']);
         $series->forceFill(['cost_center_id' => $this->center->id])->save();
         $this->camp = Event::query()->create(['title' => 'Summer camp 2027', 'event_series_id' => $series->id, 'starts_at' => '2027-07-24 10:00', 'ends_at' => '2027-07-31 12:00', 'status' => 'open']);
+        $this->camp->roles()->create(EventRole::template('staff'));
         $this->treasurer = $this->login('treasurer', 'Toni');
         $this->kim = $this->person('Kim');
     }
 
     private function person(string $first): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1995-01-01']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'birth_date' => '1995-01-01']);
         $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
         return $person;

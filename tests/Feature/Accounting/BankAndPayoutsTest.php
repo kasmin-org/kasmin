@@ -76,10 +76,10 @@ class BankAndPayoutsTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->bank = app(BankReconciliation::class);
         $this->claims = app(ExpenseClaims::class);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
-        $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($admin->id, 'ada@example.org');
     }
@@ -99,7 +99,7 @@ class BankAndPayoutsTest extends TestCase
     private function claim(string $first = 'Kim', string $iban = 'AT483200000012345864', int $cents = 6170): ExpenseClaim
     {
         $person = Person::query()->where('first_name', $first)->first()
-            ?? self::loginAddress(Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01'])->id, strtolower($first).'@example.org');
+            ?? self::loginAddress(Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1990-01-01'])->id, strtolower($first).'@example.org');
         $this->claims->setIban($person, $iban);
 
         return $this->claims->approve($this->claims->submit($person, ['date' => '2027-06-20', 'amount_cents' => $cents, 'purpose' => 'Craft material']), $this->treasurer);

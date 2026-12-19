@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Participation;
 use App\Models\Payment;
+use App\Support\Language;
 use App\Support\People\EventMemberships;
 use App\Support\People\Families;
 use Illuminate\Support\Collection;
@@ -166,7 +167,7 @@ class Corrections
     /** @return list<array<string, mixed>> */
     private function expected(Event $event, EventInstallment $installment, Invoice $invoice): array
     {
-        $locale = $invoice->payer->locale ?? app()->getLocale();
+        $locale = Language::current();
         $all = $this->participations[$event->id] ?? null;
 
         return $this->billing->lines($event, $installment, $this->family($event, $installment, $invoice), $locale, $all?->whereIn('status', Billing::BILLED)->values()->toBase(), $all !== null ? $this->keysFor($event, $invoice) : null);
@@ -204,7 +205,7 @@ class Corrections
         // Loaded once per check of an event, not once per invoice.
         $all = $this->participations[$event->id] ?? Participation::query()->where('event_id', $event->id)->with('person')->get()->each(fn (Participation $p) => $p->setRelation('event', $event));
         $elsewhere = InvoiceLine::query()->whereNotNull('participation_id')->where('invoice_id', '!=', $invoice->id)
-            ->whereHas('invoice', fn ($q) => $q->forInstallment($installment)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']))
+            ->whereHas('invoice', fn ($q) => $q->where('installment_id', $installment->id)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']))
             ->pluck('participation_id')->map(fn ($id) => (int) $id)->all();
         $group = 'payer:'.($invoice->payer_id ?? -1);
         $of = fn (Participation $p): string => isset($this->participations[$p->event_id]) ? ($this->groups[$p->id] ??= Billing::groupKey($p)) : Billing::groupKey($p);

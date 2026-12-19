@@ -28,7 +28,7 @@ class Statistics
 {
     /**
      * The roles a choice of the statistics means (V4): "participants" (the default) the roles of the kind participant,
-     * "all" or empty every role, else one role of the event by its key, id or exact name.
+     * "all" or empty every role, else one role of the event: the page gives its internal key, the API its id or exact name.
      *
      * @return list<string> keys; empty = every role
      */
@@ -238,7 +238,7 @@ class Statistics
         $lines = InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_cents', '>', 0)->get();
         $sibling = [];
         foreach ($lines->where('discount_kind', 'sibling') as $line) {
-            $position = $line->discount_position ?? (preg_match('/(\d+)\./', $line->description, $m) === 1 ? (int) $m[1] : (preg_match('/no\. (\d+)/', $line->description, $m) === 1 ? (int) $m[1] : 0));
+            $position = (int) $line->discount_position;
             $sibling[$position]['count'] = ($sibling[$position]['count'] ?? 0) + 1;
             $sibling[$position]['cents'] = ($sibling[$position]['cents'] ?? 0) + $line->discount_cents;
         }

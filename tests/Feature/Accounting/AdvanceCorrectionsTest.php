@@ -62,12 +62,12 @@ class AdvanceCorrectionsTest extends TestCase
         $this->claims = app(ExpenseClaims::class);
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $this->treasurer = $this->login('treasurer', 'Toni');
-        $this->sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Stone', 'locale' => 'en']);
+        $this->sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Stone']);
     }
 
     private function login(string $role, string $first): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Teller', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Teller']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, strtolower($first).'@example.org');
@@ -251,7 +251,7 @@ class AdvanceCorrectionsTest extends TestCase
     /** F7: an advance handed out by mistake – here "paid too much" for the wrong person – is cancelled; the bank line is open again. */
     public function test_an_advance_handed_out_by_mistake_is_cancelled(): void
     {
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee']);
         $admin = $this->login('administrator', 'Ada');
         $line = OutgoingPayment::query()->create(['account_id' => Account::system('bank')->id, 'booked_on' => '2027-07-08', 'amount_cents' => 3000,
             'name' => 'Kim Lee', 'hash' => 'kim-1', 'status' => 'unmatched', 'auto_match' => true]);
@@ -350,7 +350,7 @@ class AdvanceCorrectionsTest extends TestCase
     public function test_money_paid_too_much_becomes_an_advance_from_the_bank_reconciliation(): void
     {
         // Kim's claim of 50.00 is paid out by bank – but 80.00 were typed into the online banking.
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee']);
         $kim->forceFill(['payout_iban' => 'AT611904300234573201'])->save();
         Settings::set('organisation_iban', 'AT611904300234573201');
         $claim = $this->claims->submit($kim, ['date' => '2027-07-05', 'amount_cents' => 5000, 'purpose' => 'Craft material', 'cost_center_id' => $this->camp->id]);
@@ -412,7 +412,7 @@ class AdvanceCorrectionsTest extends TestCase
     public function test_the_report_of_the_advances_open_on_a_day(): void
     {
         $advance = $this->advance(); // 300.00 on 1 July, receipts 227.50 approved on 10 July
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee']);
         $settled = $this->advances->handOut($kim, 2000, Account::system('cash'), '2027-07-02', 'Stamps', $this->treasurer);
         $this->travelTo('2027-07-20 10:00');
         $this->advances->giveBack($advance, 5000, Account::system('cash'), '2027-07-12', $this->treasurer);

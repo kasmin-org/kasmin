@@ -60,7 +60,7 @@ class BankImportBellTest extends TestCase
 
     private function administrator(string $name): Person
     {
-        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
 
         return self::loginAddress($person->id, strtolower($name).'@example.org');

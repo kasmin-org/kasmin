@@ -71,7 +71,7 @@ class CostCenterSwitchTest extends TestCase
         app()->setLocale('en');
         Settings::set('use_accounting', '1');
         Settings::set('use_cost_centers', '0');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         app(Periods::class)->create('2026', '2026-01-01', '2026-12-31');

@@ -231,7 +231,7 @@ class Payments
     /** After the payment, as configured in the payment plan: place confirmed, groups changed (PY07, A03). */
     private function followUps(Invoice $invoice): void
     {
-        $installment = $invoice->installmentOfPlan();
+        $installment = $invoice->installment;
         if ($installment === null) {
             return;
         }

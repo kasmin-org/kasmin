@@ -51,7 +51,7 @@ class AccountBudgetsTest extends TestCase
         Settings::set('use_budgets', '1'); // 0.39: budgets are optional
         Settings::set('ai_processing', 'non_confidential');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'admin@example.org');
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);

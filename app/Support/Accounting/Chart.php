@@ -69,9 +69,6 @@ final class Chart
      */
     public static function renumber(): void
     {
-        if (! AccountGroup::ready()) {
-            return;
-        }
         $groups = AccountGroup::query()->get(['id', 'type', 'sort'])
             ->sortBy(fn (AccountGroup $g) => [array_search($g->type, self::TYPES, true), $g->sort, $g->id])->values();
         $groupSort = [];

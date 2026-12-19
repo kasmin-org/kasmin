@@ -81,7 +81,7 @@ class AuditorTest extends TestCase
 
     private function user(string $role, string $name): Person
     {
-        $person = Person::factory()->create(['first_name' => $name, 'last_name' => ucfirst($role), 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $name, 'last_name' => ucfirst($role)]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $role.'@example.org');

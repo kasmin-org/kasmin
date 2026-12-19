@@ -7,6 +7,7 @@ use App\Models\InvoiceLine;
 use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\People\Guardianships;
 use App\Support\Schema\Tables;
@@ -406,7 +407,7 @@ class MembershipFees
         /** @var Membership $first */
         $first = $group->first();
         $payer = $first->person !== null ? $this->payer($first->person) : null;
-        $locale = $payer->locale ?? app()->getLocale();
+        $locale = Language::current();
 
         return DB::transaction(function () use ($group, $payer, $locale, $key, $lines) {
             if ($payer !== null) {

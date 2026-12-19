@@ -43,7 +43,7 @@ class FinanceMenuTest extends TestCase
 
     private function login(string $role): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $this->actingAs(self::loginAddress($person->id, $role.'@example.org'))->withSession(['two_factor_passed' => true]);
 

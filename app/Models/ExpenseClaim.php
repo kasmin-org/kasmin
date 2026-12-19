@@ -112,12 +112,6 @@ class ExpenseClaim extends BaseModel
         return $this->belongsTo(Event::class);
     }
 
-    /** @return BelongsTo<EventFlatRate, $this> */
-    public function flatRate(): BelongsTo
-    {
-        return $this->belongsTo(EventFlatRate::class, 'event_flat_rate_id');
-    }
-
     /** @return BelongsTo<Advance, $this> */
     public function advance(): BelongsTo
     {

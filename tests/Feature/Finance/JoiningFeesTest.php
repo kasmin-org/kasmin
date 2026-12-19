@@ -57,7 +57,7 @@ class JoiningFeesTest extends TestCase
 
     private function member(string $first, string $startsOn): Membership
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1980-01-01', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1980-01-01']);
         $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
         return Memberships::add($person, $this->type->fresh() ?? $this->type, $startsOn);
@@ -115,7 +115,7 @@ class JoiningFeesTest extends TestCase
     {
         $lifetime = MembershipType::query()->create(['name' => 'Lifetime', 'pays_fee' => true, 'fee_cents' => 0, 'joining_fee_cents' => 50000]);
         $tennis = MembershipType::query()->create(['name' => 'Tennis', 'pays_fee' => true, 'fee_cents' => 8000]);
-        $person = Person::factory()->create(['first_name' => 'Kai', 'last_name' => 'Example', 'birth_date' => '1980-01-01', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Kai', 'last_name' => 'Example', 'birth_date' => '1980-01-01']);
         Memberships::add($person, $lifetime, '2027-01-01');
         Memberships::add($person, $tennis, '2027-01-15');
         $this->assertSame([['joining_fee', 50000], [null, 8000]], array_map(fn (array $l) => [$l[0], $l[1]], $this->yearlyRun(2027)));
@@ -225,8 +225,8 @@ class JoiningFeesTest extends TestCase
         $this->assertSame([[null, 6000, 'Membership fee 2027 – Camper Example'], ['joining_fee', 10000, 'Joining fee – Camper Example']], $this->yearlyRun(2027));
         InvoiceLine::query()->whereNull('kind')->delete(); // as if only the joining fee had been invoiced
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
-        $event->installments()->create(['key' => 'fee', 'label' => ['en' => 'Fee'], 'kind' => 'member', 'membership_type_id' => $this->type->id, 'sort' => 0, 'discounts_apply' => false]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 45000]);
+        $event->installments()->create(['key' => 'fee', 'label' => 'Fee', 'kind' => 'member', 'membership_type_id' => $this->type->id, 'sort' => 0, 'discounts_apply' => false]);
         $p = Participation::query()->create(['event_id' => $event->id, 'person_id' => $membership->person_id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         $event = Event::query()->with('installments', 'roles', 'prices')->findOrFail($event->id);
         $lines = app(Billing::class)->lines($event, $event->installments->firstWhere('key', 'fee') ?? throw new RuntimeException, collect([$p]), 'en');

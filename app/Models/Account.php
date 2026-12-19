@@ -28,11 +28,7 @@ class Account extends BaseModel
 
     public const TYPES = ['asset', 'liability', 'equity', 'income', 'expense'];
 
-    /**
-     * Listed, not guarded: Laravel learns the columns of a guarded model once per process, and the migrations of an update create
-     * accounts before package 19 added the group (account_group_id would be dropped for the rest of that process).
-     */
-    protected $fillable = ['number', 'name', 'type', 'account_group_id', 'money', 'iban', 'default_cost_center_id', 'system_key', 'active', 'sort'];
+    protected $guarded = ['id'];
 
     protected function casts(): array
     {
@@ -44,9 +40,6 @@ class Account extends BaseModel
         // Package 19: every account is in a group of its type – the first one of the type unless another one is given, at its
         // end. A change of the type takes it into the first group of the new type; the chart is numbered again after it.
         static::saving(function (Account $account): void {
-            if (! AccountGroup::ready()) {
-                return; // a migration of an earlier version, before the groups
-            }
             $group = $account->account_group_id !== null ? AccountGroup::query()->find($account->account_group_id) : null;
             if ($group === null || $group->type !== $account->type) {
                 $group = AccountGroup::firstOf($account->type);
@@ -57,7 +50,7 @@ class Account extends BaseModel
             }
         });
         static::saved(function (Account $account): void {
-            if (AccountGroup::ready() && ! Chart::holding() && ($account->wasRecentlyCreated || $account->wasChanged(['account_group_id', 'type']))) {
+            if (! Chart::holding() && ($account->wasRecentlyCreated || $account->wasChanged(['account_group_id', 'type']))) {
                 Chart::renumber();
             }
         });

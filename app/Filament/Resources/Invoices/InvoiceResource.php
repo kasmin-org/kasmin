@@ -94,12 +94,12 @@ class InvoiceResource extends Resource
                         ->formatStateUsing(fn (InvoiceLine $record, $state) => self::lineText($record, (string) $state)),
                     // A credit note mirrors its invoice: the amount before the discount, the discount with the opposite sign (R5).
                     TextEntry::make('amount_cents')->hiddenLabel()->alignEnd()
-                        ->formatStateUsing(fn (InvoiceLine $record, $state) => $record->hasOwnDiscountLine() || $record->hasMemberDiscountLine()
+                        ->formatStateUsing(fn (InvoiceLine $record, $state) => $record->hasDiscountLine() || $record->hasMemberDiscountLine()
                             ? new HtmlString(e(Invoice::money($record->grossCents()))
-                                .($record->hasOwnDiscountLine() ? '<br><span class="text-gray-500">'.e($record->discountText()).'</span>' : '')
+                                .($record->hasDiscountLine() ? '<br><span class="text-gray-500">'.e($record->discountText()).'</span>' : '')
                                 // The member discount (V5), after the other discount.
                                 .($record->hasMemberDiscountLine() ? '<br><span class="text-gray-500">'.e((string) $record->member_discount_label).' '.e($record->memberDiscountText()).'</span>' : ''))
-                            : Invoice::money((int) $state).($record->discount_cents !== 0 ? ' ('.__('finance.discount').' '.$record->discountText().')' : '')),
+                            : Invoice::money((int) $state)),
                 ]),
             ]),
             Section::make(__('admin.finance.payments'))->columnSpanFull()->schema([
@@ -120,7 +120,7 @@ class InvoiceResource extends Resource
     private static function lineText(InvoiceLine $record, string $description): HtmlString|string
     {
         $below = [];
-        if ($record->hasOwnDiscountLine()) {
+        if ($record->hasDiscountLine()) {
             $below[] = e((string) $record->discount_label);
         }
         if ($record->revenue_account_id !== null && Accounting::used()) {

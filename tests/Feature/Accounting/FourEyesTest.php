@@ -41,7 +41,7 @@ class FourEyesTest extends TestCase
     /** @param  array<string, mixed>  $assignment */
     private function person(string $role, string $first, array $assignment = []): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'birth_date' => '1990-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')] + $assignment);
 
         return $person;

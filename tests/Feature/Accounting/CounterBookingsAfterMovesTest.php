@@ -92,7 +92,7 @@ class CounterBookingsAfterMovesTest extends TestCase
 
     private function user(string $role, string $first): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, strtolower($first).'@example.org');
@@ -239,7 +239,7 @@ class CounterBookingsAfterMovesTest extends TestCase
 
     public function test_a_donation_after_a_move_goes_onto_the_cost_centre_of_the_expense(): void
     {
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'birth_date' => '1990-01-01']);
         $claims = app(ExpenseClaims::class);
         $material = $this->account('Material');
         $claim = $claims->submit($kim, ['date' => '2027-07-02', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'event_id' => $this->camp->id, 'account_id' => $material->id], $this->toni);
@@ -257,7 +257,7 @@ class CounterBookingsAfterMovesTest extends TestCase
         // 95A: Kim's claim was entered while the series booked on A (the claim remembers A); the series changes to B before the
         // approval. Approved without a cost centre (the form proposes B, REST and MCP leave it out), it books on B; a cost
         // centre chosen by hand is booked as chosen.
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'birth_date' => '1990-01-01']);
         $claims = app(ExpenseClaims::class);
         $material = $this->account('Material');
         $submit = fn (int $cents) => $claims->submit($kim, ['date' => '2027-07-02', 'amount_cents' => $cents, 'purpose' => 'Craft material', 'event_id' => $this->camp->id, 'account_id' => $material->id], $this->toni);
@@ -283,7 +283,7 @@ class CounterBookingsAfterMovesTest extends TestCase
     {
         // 95A: the series changes from A to B at the very moment the approval starts. The approval reads the cost centre only
         // inside its transaction, after the lock of the series – it books on B, and A keeps nothing (the move found no line).
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'birth_date' => '1990-01-01']);
         $claims = app(ExpenseClaims::class);
         $material = $this->account('Material');
         $claim = $claims->submit($kim, ['date' => '2027-07-02', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'event_id' => $this->camp->id, 'account_id' => $material->id], $this->toni);
@@ -305,7 +305,7 @@ class CounterBookingsAfterMovesTest extends TestCase
         // 95A: the order of the locks of a change of the series (73B/76B, SeriesDeletion): the series first. An approval, taking
         // it back and a reversal read the series before the claim or the booking – two of them never wait for each other in a
         // circle. (SQLite has no row locks; the order of the queries shows the order of the locks on MariaDB/MySQL.)
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'birth_date' => '1990-01-01']);
         $claims = app(ExpenseClaims::class);
         $claim = $claims->submit($kim, ['date' => '2027-07-02', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'event_id' => $this->camp->id, 'account_id' => $this->account('Material')->id], $this->toni);
         $entry = $this->typed('2027-07-12', 12000);
@@ -453,7 +453,7 @@ class CounterBookingsAfterMovesTest extends TestCase
         // Review of package 15: Cancel approval forgot the cost centre of every claim of a series with a cost centre (78B), also of
         // a flat rate with a cost centre of its own (R39) – approved again, it went onto the cost centre of the series.
         $rate = $this->camp->flatRates()->create(['name' => 'Mileage', 'amount_cents' => 42, 'unit' => 'km', 'cost_center_id' => $this->c->id]);
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'birth_date' => '1990-01-01']);
         $claim = app(FlatRates::class)->assign($rate, $kim, 100, $this->toni, date: '2027-07-05');
         $claims = app(ExpenseClaims::class);
         if ($claim->status !== 'approved') {

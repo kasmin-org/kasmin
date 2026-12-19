@@ -56,7 +56,7 @@ class BookingDateFieldTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
@@ -109,7 +109,7 @@ class BookingDateFieldTest extends TestCase
         Livewire::test(ManageFunds::class)->callTableAction('transfer', Fund::default(), ['to' => $tents->id, 'amount' => '5.00', 'date' => '2026-06-01', 'text' => 'Board'])
             ->assertHasTableActionErrors(['date' => $this->closed()]);
 
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2027-12-01', 'amount_cents' => 1990, 'purpose' => 'Glue']);
         $page = Livewire::test(ManageExpenseClaims::class);
         $page->callTableAction('approve', $claim, ['date' => '2028-01-02'])->assertHasTableActionErrors(['date' => $this->afterLast('2028-01-02')]);
@@ -165,7 +165,7 @@ class BookingDateFieldTest extends TestCase
         $this->assertSame(__('accounting.periods.waits', ['reason' => $this->afterLast('2028-01-03')]), $waits?->getContent());
         $this->assertNull(BookingDate::refusal(null));
 
-        $payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
+        $payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
         $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($payer, [['description' => 'Camp', 'amount_cents' => 30000]]));
         $this->travelTo(Carbon::parse('2028-01-04 10:00'));
         Livewire::test(ViewInvoice::class, ['record' => $invoice->getRouteKey()])
@@ -188,7 +188,7 @@ class BookingDateFieldTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/accounting/booking-date')->assertJsonValidationErrors('date');
 
         // The approval takes a day and is refused with the same message.
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2027-12-01', 'amount_cents' => 1990, 'purpose' => 'Glue']);
         $this->withToken($token)->postJson("/api/v1/expense-claims/{$claim->id}/approve", ['date' => '2026-12-01'])->assertUnprocessable()->assertJsonPath('message', $this->closed());
         $this->withToken($token)->postJson("/api/v1/expense-claims/{$claim->id}/approve", ['date' => '2027-12-05'])->assertOk()->assertJsonPath('data.status', 'approved');

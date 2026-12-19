@@ -63,7 +63,7 @@ class DeferralsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('use_cost_centers', '1');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
@@ -401,9 +401,9 @@ class DeferralsTest extends TestCase
         $costs = app(Statistics::class)->costs($this->camp);
         $this->assertSame([0, 100000], [$costs['costs'], $costs['deferred']]);
         $this->get('/admin/reports')->assertOk()->assertSee('paid in advance for the event are deferred');
-        Livewire::test(DeferralsPage::class)->callAction('hold', arguments: ['event' => $this->camp->id]);
+        Livewire::test(DeferralsPage::class)->callAction('hold', arguments: ['event' => $this->camp->id, 'held' => true]);
         $this->assertTrue($this->camp->refresh()->deferrals_held);
-        Livewire::test(DeferralsPage::class)->callAction('hold', arguments: ['event' => $this->camp->id]);
+        Livewire::test(DeferralsPage::class)->callAction('hold', arguments: ['event' => $this->camp->id, 'held' => false]);
         $this->assertFalse($this->camp->refresh()->deferrals_held);
         // The button does what it said when the page was shown: "Hold" on a page shown before somebody else held it holds.
         $page = Livewire::test(DeferralsPage::class)->assertSee('Hold');

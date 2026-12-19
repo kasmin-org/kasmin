@@ -9,7 +9,6 @@ use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\CostCenter;
 use App\Models\EventSeries;
 use App\Models\Person;
-use App\Models\SystemNotification;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Chart;
 use App\Support\Accounting\CostCenterSwitch;
@@ -145,11 +144,7 @@ class AccountingSettingsPage extends SettingsPage
             $this->switchesSection([
                 Toggle::make('retention_receipts')->label(__('accounting.retention.receipts'))->helperText(__('accounting.retention.receipts_hint')),
                 Toggle::make('retention_ibans')->label(__('accounting.retention.ibans'))->helperText(__('accounting.retention.ibans_hint')),
-            ], __('accounting.retention.section'), fn () => __('accounting.retention.intro').' '.__('accounting.retention.current', ['what' => $this->dueNow()]), 'retention')->visible($used)
-                // R38: an installation that has not chosen yet (notification) confirms the periods as they are with one click.
-                ->footerActions([Action::make('keepRetention')->label(__('switches.retention.keep'))->color('gray')
-                    ->visible(fn () => SystemNotification::query()->where('key', Retention::CHOOSE)->whereNull('resolved_at')->exists())
-                    ->action(fn () => $this->keepRetention())]),
+            ], __('accounting.retention.section'), fn () => __('accounting.retention.intro').' '.__('accounting.retention.current', ['what' => $this->dueNow()]), 'retention')->visible($used),
         ];
     }
 
@@ -218,14 +213,6 @@ class AccountingSettingsPage extends SettingsPage
             throw new RuntimeException((string) __('accounting.errors.confirmation'));
         }
         $retention->store($years, $days, $due);
-    }
-
-    /** Confirms the saved periods as chosen (resolves the notification "choose the retention"); deletes nothing more. */
-    public function keepRetention(): void
-    {
-        abort_unless(static::canAccess() && Accounting::used(), 403);
-        app(Retention::class)->store(Retention::receiptYears(), Retention::ibanDays());
-        Notification::make()->title(__('admin.settings.saved'))->success()->send();
     }
 
     /** What the next nightly run deletes with the saved periods. */

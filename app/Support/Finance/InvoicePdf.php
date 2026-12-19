@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Support\Documents\DocumentContext;
 use App\Support\Documents\DocumentRenderer;
 use App\Support\Documents\DocumentTemplates;
+use App\Support\Language;
 use App\Support\Mail\Placeholders;
 use App\Support\Settings;
 use chillerlan\QRCode\Common\EccLevel;
@@ -45,7 +46,7 @@ class InvoicePdf
     private function inLocale(Invoice $invoice, callable $render): mixed
     {
         $invoice->loadMissing('lines', 'event', 'payer');
-        $locale = $invoice->payer->locale ?? app()->getLocale();
+        $locale = Language::current();
         $previous = app()->getLocale();
         app()->setLocale($locale);
         try {

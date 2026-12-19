@@ -61,7 +61,7 @@ class BankReconciliationTest extends TestCase
         Settings::set('organisation_iban', 'AT611904300234573201');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->bank = app(BankReconciliation::class);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
@@ -86,7 +86,7 @@ class BankReconciliationTest extends TestCase
 
     private function person(string $first, string $iban): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
         app(ExpenseClaims::class)->setIban($person, $iban);
 
         return $person;

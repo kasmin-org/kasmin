@@ -56,7 +56,7 @@ class CostCenterDeleteTest extends TestCase
     /** @return array{claim: ExpenseClaim, asset: FixedAsset, rate: EventFlatRate} documents on the old cost centre without a booking yet */
     private function documents(): array
     {
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim']);
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2027-02-20', 'amount_cents' => 1990, 'purpose' => 'Glue', 'cost_center_id' => $this->old->id]);
         $asset = app(FixedAssets::class)->register(['name' => 'Tent', 'acquired_on' => '2027-02-01', 'cost_cents' => 120000, 'useful_life_years' => 4, 'cost_center_id' => $this->old->id]);
         $series = EventSeries::query()->create(['name' => 'Tours']);
@@ -80,7 +80,7 @@ class CostCenterDeleteTest extends TestCase
         $this->assertSame($this->old->id, $docs['claim']->refresh()->cost_center_id);
 
         // Finished documents do not keep it: a rejected claim and an asset disposed of are left without one.
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $treasurer = self::loginAddress($person->id, 'toni@example.org');
         app(ExpenseClaims::class)->reject($docs['claim'], $treasurer, 'Twice');

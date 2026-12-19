@@ -42,13 +42,13 @@ class ExpenseClaimsAdminTest extends TestCase
         app(Periods::class)->create('This year', now()->subMonths(6)->toDateString(), now()->addMonths(6)->toDateString());
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->treasurer = $this->user('treasurer', 'Toni');
-        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'birth_date' => '1990-01-01']);
         $this->kim->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
     }
 
     private function user(string $role, string $name): Person
     {
-        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'User', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'User']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, strtolower($name).'@example.org');

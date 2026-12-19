@@ -4,8 +4,6 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\LocalTime;
-use App\Support\Settings;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -102,55 +100,20 @@ class Invoice extends BaseModel
     }
 
     /**
-     * The instalment of the payment plan the invoice is for: by its id; invoices of older versions whose instalment
-     * was removed and made again are found by the key (B8). Null for single invoices and membership fees.
-     */
-    public function installmentOfPlan(): ?EventInstallment
-    {
-        if ($this->event_id === null) {
-            return null;
-        }
-        if ($this->installment_id !== null) {
-            return $this->installment;
-        }
-
-        return $this->installment_key !== null ? EventInstallment::query()->where('event_id', $this->event_id)->where('key', $this->installment_key)->first() : null;
-    }
-
-    /**
-     * The same among instalments that are loaded already (the payment plan of the event).
+     * The instalment the invoice is for, among instalments that are loaded already (the payment plan of the event); null for
+     * single invoices and membership fees.
      *
      * @param  iterable<EventInstallment>  $installments
      */
     public function installmentAmong(iterable $installments): ?EventInstallment
     {
         foreach ($installments as $installment) {
-            if ($this->installment_id !== null ? $installment->getKey() === $this->installment_id : ($this->installment_key !== null && $installment->key === $this->installment_key)) {
+            if ($installment->getKey() === $this->installment_id) {
                 return $installment;
             }
         }
 
         return null;
-    }
-
-    /**
-     * Whether the invoice shows its discounts in a column of the line, as invoices did before discounts were their
-     * own position (B10): every invoice made before the update, with or without a discount – issued invoices never
-     * change their look. A credit note of such an invoice looks like it (R5).
-     */
-    public function showsDiscountsInLine(): bool
-    {
-        return $this->lines->contains(fn (InvoiceLine $line) => $line->discount_cents !== 0 && $line->discount_label === null)
-            || $this->id < Settings::int('invoice_discount_lines_from');
-    }
-
-    /**
-     * A credit note that mirrors the invoice it cancels (R5): it names that invoice and says that it cancels it, without
-     * the "paid" stamp of an invoice. Credit notes made before the update keep their look.
-     */
-    public function isMirroringCreditNote(): bool
-    {
-        return $this->type === 'credit_note' && $this->id >= Settings::int('credit_note_mirror_from');
     }
 
     /** @return BelongsTo<Invoice, $this> the invoice a credit note cancels */
@@ -165,20 +128,9 @@ class Invoice extends BaseModel
         if (preg_match('/^membership-(\d{4})$/', (string) $this->installment_key, $year) === 1) {
             return (string) __('finance.membership_fee', ['year' => $year[1]]);
         }
-        $installment = $this->event !== null && $this->event->relationLoaded('installments') ? $this->installmentAmong($this->event->installments) : $this->installmentOfPlan();
+        $installment = $this->event !== null && $this->event->relationLoaded('installments') ? $this->installmentAmong($this->event->installments) : $this->installment;
 
         return $installment?->labelText();
-    }
-
-    /**
-     * Invoices for this instalment; those of older versions without the id by its key.
-     *
-     * @param  Builder<Invoice>  $query
-     */
-    public function scopeForInstallment(Builder $query, EventInstallment $installment): void
-    {
-        $query->where('event_id', $installment->event_id)
-            ->where(fn (Builder $q) => $q->where('installment_id', $installment->getKey())->orWhere(fn (Builder $q) => $q->whereNull('installment_id')->where('installment_key', $installment->key)));
     }
 
     public function openCents(): int

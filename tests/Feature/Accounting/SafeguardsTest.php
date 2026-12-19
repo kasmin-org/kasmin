@@ -35,7 +35,7 @@ class SafeguardsTest extends TestCase
         parent::setUp();
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
     }

@@ -4,6 +4,7 @@ namespace App\Support\Finance;
 
 use App\Models\Event;
 use App\Models\Invoice;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
@@ -115,7 +116,7 @@ class Reminders
         if ($cents <= 0) {
             return null;
         }
-        $locale = $invoice->payer->locale ?? app()->getLocale();
+        $locale = Language::current();
 
         return DB::transaction(function () use ($invoice, $cents, $locale, $days) {
             $fee = Invoice::query()->create([

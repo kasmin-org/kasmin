@@ -72,7 +72,7 @@ class MembershipNonpaymentTest extends TestCase
 
     private function person(string $first, string $birth = '1980-01-01'): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => $birth, 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => $birth]);
         $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
         return $person;
@@ -521,15 +521,15 @@ class MembershipNonpaymentTest extends TestCase
 
         $rest = ApiToken::issue($user, 'rest', ['automations:read', 'automations:run'])['plain'];
         $decider = ApiToken::issue($user, 'decider', ['automations:read', 'approvals:decide'])['plain'];
-        $preview = $this->withToken($rest)->postJson('/api/v1/automations/membership_nonpayment/preview')->assertOk()->assertJsonCount(2, 'data')->json('data');
+        $preview = $this->withToken($rest)->postJson('/api/v1/automations/End%20memberships%20on%20non-payment/preview')->assertOk()->assertJsonCount(2, 'data')->json('data');
         Settings::set('ai_processing', 'non_confidential');
         $mcp = ApiToken::issue($user, 'assistant', ['automations:read', 'automations:run'], true)['plain'];
         $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
-            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'preview_automation', 'arguments' => ['automation' => 'membership_nonpayment']]])->assertOk();
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'preview_automation', 'arguments' => ['automation' => 'End memberships on non-payment']]])->assertOk();
         $this->assertEquals($preview, data_get(json_decode(is_string($t = $answer->json('result.content.0.text')) ? $t : '', true), 'data'), 'MCP passes the same list through');
 
         // Started over REST, the approvers decide; one membership is left out.
-        $run = $this->withToken($rest)->postJson('/api/v1/automations/membership_nonpayment/run')->assertCreated()->assertJsonPath('data.status', 'pending_approval')->json('data.id');
+        $run = $this->withToken($rest)->postJson('/api/v1/automations/End%20memberships%20on%20non-payment/run')->assertCreated()->assertJsonPath('data.status', 'pending_approval')->json('data.id');
         $this->assertIsInt($run);
         $this->withToken($decider)->postJson('/api/v1/automation-runs/'.$run.'/decision', ['decision' => 'approve', 'excluded' => ['membership:'.$lia->id.':2026-12-31']])
             ->assertOk()->assertJsonPath('data.status', 'done');
@@ -597,9 +597,9 @@ class MembershipNonpaymentTest extends TestCase
         $leaveOut();
         $read = ApiToken::issue($user, 'read', ['automations:read'])['plain'];
         $write = ApiToken::issue($user, 'write', ['automations:read', 'automations:write'])['plain'];
-        $this->withToken($read)->getJson('/api/v1/automations/membership_nonpayment')->assertOk()->assertJsonPath('data.left_out', 1);
-        $this->withToken($read)->postJson('/api/v1/automations/membership_nonpayment/left-out/propose-again')->assertForbidden();
-        $this->withToken($write)->postJson('/api/v1/automations/membership_nonpayment/left-out/propose-again')->assertOk()
+        $this->withToken($read)->getJson('/api/v1/automations/End%20memberships%20on%20non-payment')->assertOk()->assertJsonPath('data.left_out', 1);
+        $this->withToken($read)->postJson('/api/v1/automations/End%20memberships%20on%20non-payment/left-out/propose-again')->assertForbidden();
+        $this->withToken($write)->postJson('/api/v1/automations/End%20memberships%20on%20non-payment/left-out/propose-again')->assertOk()
             ->assertJsonPath('data.proposed_again', 1)->assertJsonPath('data.automation.left_out', 0);
 
         // MCP passes the same through.
@@ -608,7 +608,7 @@ class MembershipNonpaymentTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         $mcp = ApiToken::issue($user, 'assistant', ['automations:read', 'automations:write'], true)['plain'];
         $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
-            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'propose_left_out_again', 'arguments' => ['automation' => 'membership_nonpayment']]])->assertOk();
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'propose_left_out_again', 'arguments' => ['automation' => 'End memberships on non-payment']]])->assertOk();
         $this->assertSame(1, data_get(json_decode(is_string($t = $answer->json('result.content.0.text')) ? $t : '', true), 'data.proposed_again'));
         $this->assertSame(0, $engine->leftOutCount($automation));
     }

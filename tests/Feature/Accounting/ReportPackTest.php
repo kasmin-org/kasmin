@@ -41,7 +41,7 @@ class ReportPackTest extends TestCase
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
         Settings::set('organisation_name', 'Example Holiday Camps');
-        $person = Person::factory()->create(['first_name' => 'Audrey', 'last_name' => 'Auditor', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Audrey', 'last_name' => 'Auditor']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'auditor')->value('id')]);
         $this->auditor = self::loginAddress($person->id, 'audrey@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');

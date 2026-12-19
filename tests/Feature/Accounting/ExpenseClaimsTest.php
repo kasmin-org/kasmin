@@ -62,7 +62,7 @@ class ExpenseClaimsTest extends TestCase
 
     private function person(string $first, string $last, ?string $email = null): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => '1990-01-01']);
         if ($email !== null) {
             $person->contactPoints()->create(['type' => 'email', 'value' => $email]);
         }

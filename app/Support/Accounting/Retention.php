@@ -8,7 +8,6 @@ use App\Models\Period;
 use App\Support\Audit\Audit;
 use App\Support\LocalTime;
 use App\Support\Settings;
-use App\Support\System\SystemNotifications;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -39,9 +38,6 @@ final class Retention
 
     /** The folders of receipt files (expense claims, typed bookings): nothing outside them is ever deleted. */
     public const array FOLDERS = [ExpenseClaims::RECEIPTS, 'receipts'];
-
-    /** The system notification of an installation that had receipts before the retention existed. */
-    public const string CHOOSE = 'retention_choose';
 
     /** Whether a stored path lies in one of the folders of receipt files (no way out of them). */
     public static function inFolders(string $path): bool
@@ -210,7 +206,6 @@ final class Retention
             Audit::record('accounting.retention_changed', null, ['receipt_years' => ['old' => $before[0], 'new' => $years], 'iban_days' => ['old' => $before[1], 'new' => $days]],
                 $confirmed !== null ? ['confirmed' => ['receipt_files' => $confirmed['receipts'], 'iban_copies' => $confirmed['ibans']]] : null);
         }
-        app(SystemNotifications::class)->resolve(self::CHOOSE); // the periods are chosen now
     }
 
     /**

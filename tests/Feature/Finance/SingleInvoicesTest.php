@@ -49,9 +49,9 @@ class SingleInvoicesTest extends TestCase
         app()->setLocale('en');
         Settings::set('ai_processing', 'non_confidential');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en',
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01',
             'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT']);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
         // The example of docs/admin/invoices.md: an own income account "Sales" that belongs to the summer camp.

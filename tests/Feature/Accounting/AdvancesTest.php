@@ -53,10 +53,10 @@ class AdvancesTest extends TestCase
         $this->advances = app(Advances::class);
         $this->claims = app(ExpenseClaims::class);
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
-        $this->sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Stone', 'locale' => 'en']);
+        $this->sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Stone']);
     }
 
     private function balance(string $key): int
@@ -250,7 +250,7 @@ class AdvancesTest extends TestCase
 
     private function financeLogin(string $role, string $first): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, strtolower($first).'@example.org');

@@ -33,8 +33,6 @@ use RuntimeException;
  */
 class Custom implements Action
 {
-    public const SOURCES = ['subject', 'event', 'group', 'people'];
-
     public const STEPS = ['send_mail', 'add_group', 'remove_group', 'set_status', 'notify_team', 'webhook', 'invoice'];
 
     /** Statuses an automation may set; everything else has its own rules (places, waitlist, offers). */

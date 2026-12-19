@@ -46,7 +46,7 @@ class SupplierInvoicesAdminTest extends TestCase
 
     private function user(string $role, string $name): Person
     {
-        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'User', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'User']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, strtolower($name).'@example.org');

@@ -9,7 +9,6 @@ use App\Support\Finance\Invoices;
 use App\Support\Language;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 /**
@@ -86,16 +85,11 @@ final class DocumentTemplates
     }
 
     /**
-     * The standard templates of an installation (the invoice and the letter as Kasmin printed them before package 20), made
-     * once by the migration and by the installation, in the language of the installation; the settings "invoice" and
-     * "letter" point to them. Untouched ones (never saved by a person) are made again in the language now in use – the
-     * migration runs before the installer knows the language.
+     * The standard templates of an installation (the invoice and the letter), in the language of the installation; the settings
+     * "invoice" and "letter" point to them. Untouched ones (never saved by a person) are made again in the language now in use.
      */
     public static function installStandard(): void
     {
-        if (! Schema::hasTable('document_templates')) {
-            return;
-        }
         $previous = app()->getLocale();
         app()->setLocale(Language::current());
         try {

@@ -50,7 +50,7 @@ class OutgoingPaymentsAdminTest extends TestCase
 
     private function user(string $role, string $name): Person
     {
-        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'User', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'User']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, strtolower($name).'@example.org');
@@ -78,7 +78,7 @@ class OutgoingPaymentsAdminTest extends TestCase
 
     private function claim(string $first, string $iban, int $cents): ExpenseClaim
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
         app(ExpenseClaims::class)->setIban($person, $iban);
         $claim = app(ExpenseClaims::class)->submit($person, ['date' => '2027-06-20', 'amount_cents' => $cents, 'purpose' => 'Material']);
 

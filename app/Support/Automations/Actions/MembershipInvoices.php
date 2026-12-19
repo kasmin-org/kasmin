@@ -35,10 +35,9 @@ class MembershipInvoices implements Action
     {
         $key = substr($item['key'], 6);
         // Only the group of this item is computed again (not every member for every item): "type:3|payer:12" (150B, one invoice
-        // per membership type), or "payer:12" of a request made before package 17b – then every type of that paying person.
-        $payer = preg_match('/(?:^|\|)payer:(\d+)$/', $key, $m) === 1 ? (int) $m[1] : null;
-        $groups = $this->fees->pending($this->year($automation), $payer);
-        $groups = str_starts_with($key, 'type:') ? $groups->only([$key]) : $groups->filter(fn ($g, string $k) => str_ends_with($k, '|'.$key));
+        // per membership type).
+        $payer = preg_match('/\|payer:(\d+)$/', $key, $m) === 1 ? (int) $m[1] : null;
+        $groups = $this->fees->pending($this->year($automation), $payer)->only([$key]);
         $numbers = [];
         foreach ($groups as $group) {
             $draft = $this->fees->draft($this->year($automation), $group);

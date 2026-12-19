@@ -63,7 +63,7 @@ class MembershipFeeIntervalsTest extends TestCase
 
     private function member(string $first, MembershipType $type, string $startsOn, ?string $endsOn = null): Membership
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1980-01-01', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1980-01-01']);
         $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
         return Memberships::add($person, $type->fresh() ?? $type, $startsOn, $endsOn);
@@ -383,7 +383,7 @@ class MembershipFeeIntervalsTest extends TestCase
         $this->assertSame(1000, $preview['deferrals']['fees'][0]['deferred_income'] ?? null);
         $this->assertStringContainsString('Membership fees from 01/01/2028', view('filament.accounting.closing-preview', ['preview' => $preview])->render());
 
-        $admin = Person::factory()->create(['locale' => 'en']);
+        $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
@@ -515,7 +515,7 @@ class MembershipFeeIntervalsTest extends TestCase
     {
         $type = $this->type('Member', ['fee_cents' => 6000]);
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $event->installments()->create(['key' => 'fee', 'label' => ['en' => 'Fee'], 'kind' => 'member', 'membership_type_id' => $type->id, 'sort' => 0, 'discounts_apply' => false]);
+        $event->installments()->create(['key' => 'fee', 'label' => 'Fee', 'kind' => 'member', 'membership_type_id' => $type->id, 'sort' => 0, 'discounts_apply' => false]);
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'admin@example.org');

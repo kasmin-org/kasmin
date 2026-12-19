@@ -100,12 +100,11 @@ final class CashFlows
 
     /**
      * The movements of the money accounts from $from to $to (inclusive) and their balances at the start and the end.
-     * The start includes the opening bookings dated in the period. $depositsCashBasis: deposits count on their real account
-     * (Q37, 0.42) – false for a period closed before 0.42, whose report stays as it was presented.
+     * The start includes the opening bookings dated in the period.
      *
      * @return array{flows: list<Flow>, start: array<int, int>, end: array<int, int>}
      */
-    public function between(Carbon $from, Carbon $to, bool $depositsCashBasis = true): array
+    public function between(Carbon $from, Carbon $to): array
     {
         $this->pools = [];
         $this->known = [];
@@ -135,7 +134,7 @@ final class CashFlows
                 'journal_lines.account_id', 'journal_lines.debit_cents', 'journal_lines.credit_cents', 'journal_lines.cost_center_id', 'journal_lines.fund_id', 'journal_lines.person_id',
                 'journal_lines.deferred_account_id', 'journal_lines.event_id'])
             ->cursor();
-        $deferral = $depositsCashBasis ? array_flip(Deferrals::accountIds()) : [];
+        $deferral = array_flip(Deferrals::accountIds());
         $claimType = (new ExpenseClaim)->getMorphClass();
         foreach ($rows as $row) {
             $date = substr((string) $row->date, 0, 10);

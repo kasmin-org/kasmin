@@ -50,7 +50,7 @@ class FixedAssetsTest extends TestCase
         Settings::set('use_cost_centers', '1');
         $this->assets = app(FixedAssets::class);
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }

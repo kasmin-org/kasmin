@@ -38,7 +38,7 @@ class WaitingMovesTest extends TestCase
         $this->travelTo(Carbon::parse('2027-12-20 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
     }
 
@@ -148,7 +148,7 @@ class WaitingMovesTest extends TestCase
         $payment = $this->unclear();
         $this->travelTo(Carbon::parse('2028-01-05 09:00'));
         app(Payments::class)->assign($payment, $invoice);
-        $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $plain = ApiToken::issue(self::loginAddress($person->id, 'owner@example.org'), 'test', ['finance:read'])['plain'];
         $rows = collect((array) $this->withToken($plain)->getJson('/api/v1/payments')->assertOk()->json('data'));

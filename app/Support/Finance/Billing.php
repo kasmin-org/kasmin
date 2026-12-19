@@ -278,7 +278,7 @@ class Billing
     {
         return InvoiceLine::query()->where('participation_id', $p->id)
             ->when($kind === null, fn ($q) => $q->where(fn ($q) => $q->whereNull('kind')->orWhere('kind', '!=', 'event_membership')), fn ($q) => $q->where('kind', $kind))
-            ->whereHas('invoice', fn ($q) => $q->where('event_id', $event->id)->forInstallment($installment)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']))
+            ->whereHas('invoice', fn ($q) => $q->where('installment_id', $installment->id)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']))
             ->latest('id')->first();
     }
 

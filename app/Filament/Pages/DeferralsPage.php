@@ -65,12 +65,12 @@ class DeferralsPage extends Page
     }
 
     /**
-     * Holds or takes back the hold, as the button said when the page was shown (argument "held": the state wanted): a click never undoes what
-     * somebody else did in the meantime. Without the argument (an older page) it toggles the stored state.
+     * Holds or takes back the hold, as the button said when the page was shown (argument "held": the state wanted): a click never
+     * undoes what somebody else did in the meantime.
      */
     public function holdAction(): Action
     {
-        $hold = fn (array $arguments): bool => array_key_exists('held', $arguments) ? (bool) $arguments['held'] : ! $this->event($arguments)->deferrals_held;
+        $hold = fn (array $arguments): bool => (bool) ($arguments['held'] ?? false);
 
         return Action::make('hold')->label(fn (array $arguments) => $hold($arguments) ? __('accounting.deferrals.hold') : __('accounting.deferrals.resume'))
             ->color('gray')->size('sm')->requiresConfirmation()->visible(fn () => self::canEdit())

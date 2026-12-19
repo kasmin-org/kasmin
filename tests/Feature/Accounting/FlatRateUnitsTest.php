@@ -42,7 +42,7 @@ class FlatRateUnitsTest extends TestCase
         app(Periods::class)->create('2026/27', '2026-10-19', '2027-10-18');
         $this->rates = app(FlatRates::class);
         $this->camp = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-24 10:00', 'ends_at' => '2027-07-31 12:00', 'status' => 'open']);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Lee', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Lee']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }

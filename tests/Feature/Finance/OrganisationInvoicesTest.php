@@ -58,7 +58,7 @@ class OrganisationInvoicesTest extends TestCase
         app()->setLocale('en');
         Settings::set('ai_processing', 'non_confidential');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
         $this->town = app(Organisations::class)->create(['name' => 'Municipality of Hilltown', 'is_customer' => true, 'contact_person' => 'Robin Clerk',
@@ -270,7 +270,7 @@ class OrganisationInvoicesTest extends TestCase
         $this->get('/admin/organisations')->assertOk();
 
         // Who may only view finance sees the address book but changes nothing.
-        $viewer = Person::factory()->create(['locale' => 'en']);
+        $viewer = Person::factory()->create();
         $viewer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'auditor')->value('id')]);
         $this->actingAs(self::loginAddress($viewer->id, 'auditor@example.org'))->withSession(['two_factor_passed' => true]);
         $this->get('/admin/organisations')->assertOk()->assertDontSee('New organisation');

@@ -55,14 +55,14 @@ class ExpenseCorrectionsTest extends TestCase
         $this->travelTo('2027-07-15 10:00');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->claims = app(ExpenseClaims::class);
-        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en', 'birth_date' => '1990-01-01', 'payout_iban' => 'AT483200000012345864']);
+        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'birth_date' => '1990-01-01', 'payout_iban' => 'AT483200000012345864']);
         $this->toni = $this->user('treasurer', 'Toni');
         $this->bo = $this->user('board', 'Bo');
     }
 
     private function user(string $role, string $first): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, strtolower($first).'@example.org');

@@ -12,6 +12,7 @@ use App\Support\Documents\DocumentContext;
 use App\Support\Documents\DocumentRenderer;
 use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\InvoicePdf;
+use App\Support\Language;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -59,7 +60,7 @@ class DocumentTemplatesController extends ApiController
         if (is_numeric($data['invoice'] ?? null)) {
             $invoice = Invoice::query()->with('lines', 'event', 'corrects', 'payer')->findOrFail((int) $data['invoice']);
             Audit::record('invoice.pdf_downloaded', $invoice, null, ['number' => $invoice->number, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api', 'template' => $model->id]);
-            $locale = $invoice->payer->locale ?? app()->getLocale();
+            $locale = Language::current();
             $context = DocumentContext::invoice($invoice, Data::str($data, 'variant') === 'paid', $locale);
             $title = app(InvoicePdf::class)->title($invoice);
         } else {

@@ -52,10 +52,10 @@ class UseAccountingTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
     }
 
     private function invoice(int $cents, string $text = 'T-shirt'): Invoice
@@ -65,7 +65,7 @@ class UseAccountingTest extends TestCase
 
     public function test_it_is_on_by_default_and_off_only_invoices_work(): void
     {
-        $this->assertTrue(Accounting::used(), 'the behaviour of earlier versions');
+        $this->assertTrue(Accounting::used());
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         // N5: takes effect at once, after the dialog with the consequences.
         Livewire::test(AccountingSettingsPage::class)->assertFormSet(['use_accounting' => true])->set('data.use_accounting', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.saved_off'))->assertRedirect(AccountingSettingsPage::getUrl());

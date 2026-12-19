@@ -58,8 +58,8 @@ class AnnualReportsTest extends TestCase
         $this->travelTo(Carbon::parse('2027-01-01 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
-        $person = Person::factory()->create(['first_name' => 'Terry', 'last_name' => 'Treasurer', 'locale' => 'en']);
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Terry', 'last_name' => 'Treasurer']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'terry@example.org');
     }
@@ -488,7 +488,7 @@ class AnnualReportsTest extends TestCase
         $period = $this->year();
         $this->book('2027-01-01', ['bank' => 100000, 'funds' => -100000], 'opening');
         $this->book('2027-03-01', ['bank' => 5000, 'donations' => -5000]);
-        $admin = Person::factory()->create(['locale' => 'en']);
+        $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'admin@example.org');
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);

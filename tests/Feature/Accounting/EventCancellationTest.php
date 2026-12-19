@@ -58,7 +58,7 @@ class EventCancellationTest extends TestCase
         app()->setLocale('en');
         Settings::set('use_accounting', '1');
         Settings::set('use_cost_centers', '1');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
@@ -169,7 +169,7 @@ class EventCancellationTest extends TestCase
      */
     public function test_cancelling_can_cancel_the_registrations_and_the_open_invoices(): void
     {
-        $this->camp->roles()->create(['role_key' => 'child', 'capacity' => 1]);
+        $this->camp->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 1]);
         $kim = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '2016-01-01']);
         $lou = Person::factory()->create(['first_name' => 'Lou', 'birth_date' => '2016-01-01']);
         $registered = Participation::query()->create(['event_id' => $this->camp->id, 'person_id' => $kim->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
@@ -194,7 +194,7 @@ class EventCancellationTest extends TestCase
 
     public function test_without_the_option_registrations_and_invoices_stay(): void
     {
-        $this->camp->roles()->create(['role_key' => 'child', 'capacity' => 5]);
+        $this->camp->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 5]);
         $kim = Participation::query()->create(['event_id' => $this->camp->id, 'person_id' => Person::factory()->create()->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         $done = app(Cancellation::class)->cancel($this->camp);
         $this->assertSame([0, 0, 'registered', 'issued'], [$done['registrations_cancelled'], $done['invoices_cancelled'], $kim->refresh()->status,

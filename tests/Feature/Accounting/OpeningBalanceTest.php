@@ -45,7 +45,7 @@ class OpeningBalanceTest extends TestCase
         $this->travelTo(Carbon::parse('2027-02-01 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->admin = Person::factory()->create(['locale' => 'en']);
+        $this->admin = Person::factory()->create();
         $this->admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($this->admin->id, 'admin@example.org');
     }

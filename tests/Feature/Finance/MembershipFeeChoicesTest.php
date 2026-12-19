@@ -53,7 +53,7 @@ class MembershipFeeChoicesTest extends TestCase
 
     private function person(string $first, string $birth = '1980-01-01'): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => $birth, 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => $birth]);
         $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
         return $person;

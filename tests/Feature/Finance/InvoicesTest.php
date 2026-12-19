@@ -51,12 +51,12 @@ class InvoicesTest extends TestCase
             'title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(6), 'ends_at' => now()->addMonths(6)->addWeek(), 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3,
         ]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000, 'counts_as_sibling' => true]);
-        $this->event->roles()->create(['role_key' => 'junior_counsellor', 'capacity' => 6, 'price_cents' => 45000, 'role_discount_cents' => 15000, 'counts_as_sibling' => true]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
-        $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance', 'de' => 'Restbetrag'], 'kind' => 'rest', 'due_date' => now()->addMonths(4)->toDateString(), 'discounts_apply' => true]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 45000, 'counts_as_sibling' => true]);
+        $this->event->roles()->create(['role_key' => 'junior_counsellor', 'name' => 'Junior counsellor', 'kind' => 'care', 'capacity' => 6, 'price_cents' => 45000, 'role_discount_cents' => 15000, 'counts_as_sibling' => true]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
+        $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => now()->addMonths(4)->toDateString(), 'discounts_apply' => true]);
 
-        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1985-01-01', 'locale' => 'en',
+        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1985-01-01',
             'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna']);
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
     }
@@ -134,30 +134,13 @@ class InvoicesTest extends TestCase
         $this->assertStringNotContainsString('discount', strtolower($line->description));
         $this->assertSame([35000, 33000, 2000, 'sibling', 2], [$line->grossCents(), $line->amount_cents, $line->discount_cents, $line->discount_kind, $line->discount_position]);
         $this->assertSame(trans('finance.discount_sibling', ['position' => 2]), $line->discount_label);
-        $this->assertTrue($line->hasOwnDiscountLine());
+        $this->assertTrue($line->hasDiscountLine());
 
         $html = app(InvoicePdf::class)->html($balance);
         $this->assertStringContainsString('<tr class="discount">', $html);
         $this->assertStringContainsString(e((string) $line->discount_label), $html);
         $this->assertStringContainsString('−'.Invoice::money(2000), $html);
         $this->assertStringContainsString(Invoice::money(35000), $html);
-
-        // Lines of invoices made before keep their old look: discount in the same line.
-        $old = $balance->replicate(['number', 'reference']);
-        $old->save();
-        $old->lines()->create(['description' => 'Balance Ben – Sibling discount (2nd child)', 'amount_cents' => 33000, 'discount_cents' => 2000, 'discount_kind' => 'sibling', 'sort' => 0]);
-        $html = app(InvoicePdf::class)->html($old->refresh()->load('lines'));
-        $this->assertStringNotContainsString('<tr class="discount">', $html);
-        $this->assertStringContainsString(e(__('finance.discount')), $html);
-
-        // Also without any discount: every invoice made before the update keeps the column it was issued with.
-        $plain = $balance->replicate(['number', 'reference']);
-        $plain->save();
-        $plain->lines()->create(['description' => 'Balance Ann', 'amount_cents' => 35000, 'discount_cents' => 0, 'sort' => 0]);
-        $render = fn () => app(InvoicePdf::class)->html($plain->refresh()->load('lines'));
-        $this->assertStringNotContainsString('<th class="r">'.e(__('finance.discount')).'</th>', $render());
-        Settings::set('invoice_discount_lines_from', (string) ($plain->id + 1)); // as if the update came after it
-        $this->assertStringContainsString('<th class="r">'.e(__('finance.discount')).'</th>', $render());
     }
 
     public function test_the_confirmation_of_participation_counts_what_was_paid_after_the_discount(): void
@@ -378,7 +361,7 @@ class InvoicesTest extends TestCase
         $invoice = $this->issuedDeposit();
         $this->assertSame($this->guardian->id, $invoice->payer_id);
         // Ann gets another legal guardian afterwards (P38, by the administration): the issued invoice stays with its payer.
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1984-01-01', 'locale' => 'en']);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1984-01-01']);
         app(Guardianships::class)->change(Person::query()->findOrFail($ann->person_id), $robin, 'admin');
         $this->assertSame($this->guardian->id, $invoice->refresh()->payer_id);
         $user = self::loginAddress($this->guardian->id, 'alex@example.org');

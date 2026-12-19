@@ -66,13 +66,10 @@ class InvoiceLine extends BaseModel
         return ((int) $this->member_discount_cents > 0 ? '−' : '+').Invoice::money(abs((int) $this->member_discount_cents), $currency);
     }
 
-    /**
-     * The discount as its own position (B10); false for lines made before, which show it in the same line. A credit
-     * note has it too, with the opposite sign (R5); credit notes made before have none.
-     */
-    public function hasOwnDiscountLine(): bool
+    /** The discount as its own position (B10); a credit note has it too, with the opposite sign (R5). */
+    public function hasDiscountLine(): bool
     {
-        return $this->discount_cents !== 0 && $this->discount_label !== null;
+        return $this->discount_cents !== 0;
     }
 
     /** The discount as it is shown: −25,00 € on an invoice, +25,00 € on the credit note that cancels it. */

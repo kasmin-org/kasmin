@@ -51,22 +51,22 @@ class AccountGroupsTest extends TestCase
         $this->assertSame(['asset', 'liability', 'equity', 'income', 'expense'], Chart::groups()->pluck('type')->unique()->values()->all());
     }
 
-    public function test_an_update_puts_own_accounts_into_a_group_general_and_keeps_the_order(): void
+    public function test_a_system_account_that_is_missing_is_added_to_its_group_and_everything_else_stays(): void
     {
-        // As before package 19: no groups yet, an own account of the user.
-        Account::query()->update(['account_group_id' => null]);
-        AccountGroup::query()->delete();
-        DB::table('accounts')->insert(['name' => 'Rent of the hut', 'type' => 'expense', 'sort' => 5, 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        // A later version may bring a system account: an installation gets it, but no suggestion it has removed or renamed.
+        DB::table('accounts')->where('system_key', 'asset_sales')->delete();
+        DB::table('accounts')->where('name', 'Insurance')->delete();
+        Account::query()->where('name', 'Food')->update(['name' => 'Groceries']);
+        $count = Account::query()->count();
         AccountingDefaults::install();
-        $own = Account::query()->where('name', 'Rent of the hut')->firstOrFail();
-        $this->assertSame('General', $own->group?->name);
-        $this->assertSame('expense', $own->group->type);
-        $this->assertSame('Cash and bank', Account::system('bank')->group?->name);
-        $this->assertSame(0, Account::query()->whereNull('account_group_id')->count());
+        $this->assertSame($count + 1, Account::query()->count());
+        $this->assertSame('Further income', Account::query()->where('system_key', 'asset_sales')->firstOrFail()->group?->name);
+        $this->assertFalse(Account::query()->whereIn('name', ['Food', 'Insurance'])->exists());
         // A second run changes nothing.
-        $groups = AccountGroup::query()->count();
+        $state = fn (): array => Account::query()->orderBy('id')->get(['id', 'name', 'sort', 'account_group_id'])->toArray();
+        $before = $state();
         AccountingDefaults::install();
-        $this->assertSame($groups, AccountGroup::query()->count());
+        $this->assertSame($before, $state());
     }
 
     public function test_a_new_account_goes_to_the_end_of_its_group_or_the_first_group_of_its_type(): void
@@ -179,7 +179,7 @@ class AccountGroupsTest extends TestCase
         DB::table('outgoing_payments')->insert(['account_id' => $account->id, 'booked_on' => '2027-03-01', 'amount_cents' => 2500, 'hash' => str_repeat('a', 64),
             'status' => 'unmatched', 'created_at' => now(), 'updated_at' => now()]);
         $this->assertSame('The type cannot change while an outgoing line of a bank statement names this account.', Chart::whyTypeLocked($account));
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $token = ApiToken::issue(self::loginAddress($person->id, 'admin@example.org'), 'write', ['finance:read', 'finance:write'])['plain'];
         $this->withToken($token)->patchJson('/api/v1/accounting/accounts/'.$account->id, ['type' => 'expense'])->assertUnprocessable()
@@ -189,7 +189,7 @@ class AccountGroupsTest extends TestCase
 
     public function test_rest_and_mcp_read_create_change_and_delete_groups(): void
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $person = self::loginAddress($person->id, 'admin@example.org');
         $token = ApiToken::issue($person, 'test', ['finance:read', 'finance:write'])['plain'];

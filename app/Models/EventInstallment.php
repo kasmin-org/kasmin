@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,7 +47,7 @@ class EventInstallment extends BaseModel
 
     protected function casts(): array
     {
-        return ['label' => OneText::class, 'due_date' => 'date', 'refundable' => 'boolean', 'discounts_apply' => 'boolean', 'confirms_place' => 'boolean'];
+        return ['due_date' => 'date', 'refundable' => 'boolean', 'discounts_apply' => 'boolean', 'confirms_place' => 'boolean'];
     }
 
     /** @return BelongsTo<MembershipType, $this> */

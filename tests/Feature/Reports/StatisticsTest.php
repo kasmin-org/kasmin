@@ -30,7 +30,7 @@ class StatisticsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01', 'ends_at' => '2027-08-08', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 50]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 50]);
         foreach ([8, 8, 9, 10, 10, 11, 12, 13, 13, 13] as $i => $age) {
             $p = Person::factory()->create(['birth_date' => '2027-01-'.str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT)]);
             $p->forceFill(['birth_date' => now()->setDate(2027 - $age, 1, $i + 1)->toDateString()])->save();

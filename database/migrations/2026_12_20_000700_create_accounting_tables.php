@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('type', 16); // asset, liability, equity, income, expense
             $table->string('name', 120);
             $table->unsignedInteger('sort')->default(0);
-            $table->string('system_key', 32)->nullable(); // a standard group (never shown); "general" for own accounts of an update
+            $table->string('system_key', 32)->nullable(); // a standard group (never shown)
             $table->datetimes();
             $table->unique(['type', 'name']);
         });
@@ -65,7 +65,6 @@ return new class extends Migration
             $table->dateTime('closed_at')->nullable();
             $table->foreignId('closed_by_id')->nullable()->constrained('people')->nullOnDelete();
             $table->text('reopened_reason')->nullable();
-            $table->boolean('deposits_cash_basis')->default(true);
             $table->datetimes();
         });
 

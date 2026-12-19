@@ -19,6 +19,7 @@ use App\Support\Audit\Audit;
 use App\Support\Files\StoredFiles;
 use App\Support\Finance\Iban;
 use App\Support\Finance\InvoicePdf;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
@@ -901,7 +902,7 @@ class ExpenseClaims
         if ($address === null) {
             return;
         }
-        $locale = $person->locale;
+        $locale = Language::current();
         $values = ['date' => $claim->date->isoFormat('L'), 'amount' => $claim->amount(), 'purpose' => $claim->purpose,
             'way' => __('accounting.expenses.way.'.(Account::query()->whereKey($claim->paid_from_account_id)->value('money') ?? 'bank'), [], $locale), 'organisation' => Placeholders::organisationName()];
         $html = '<p>'.e(app(Placeholders::class)->salutation($person, $locale)).'</p><p>'.e(__('accounting.expenses.mail.'.$kind, $values, $locale)).'</p>'

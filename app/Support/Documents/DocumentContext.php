@@ -43,7 +43,7 @@ final class DocumentContext
         $context = [
             'kind' => 'invoice', 'locale' => $locale, 'org' => $org, 'invoice' => $invoice,
             // A credit note is not paid: it cancels its invoice (R5); those made before keep the stamp they had.
-            'paid' => ! $invoice->isMirroringCreditNote() && ($paid || $invoice->status === 'paid'),
+            'paid' => $invoice->type === 'invoice' && ($paid || $invoice->status === 'paid'),
             'qr' => null, 'recipient' => $recipient, 'letter' => null, 'sample' => $sample, 'vars' => [],
         ];
         if (! $paid) {

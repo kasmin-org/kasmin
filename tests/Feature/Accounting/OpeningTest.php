@@ -55,8 +55,8 @@ class OpeningTest extends TestCase
         $this->travelTo(Carbon::parse('2026-09-01 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer', 'locale' => 'en']);
+        $this->alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
@@ -220,7 +220,7 @@ class OpeningTest extends TestCase
     {
         $this->on('2026-10-01');
         $this->start(); // in advance: the opening comes on the start day
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claims = app(ExpenseClaims::class);
         $this->on('2026-10-05');
         $claim = $claims->submit($kim, ['date' => '2026-10-03', 'amount_cents' => 4200, 'purpose' => 'Craft material']);
@@ -250,7 +250,7 @@ class OpeningTest extends TestCase
      */
     public function test_a_rejected_claim_of_the_opening_corrects_the_general_fund_not_the_result(): void
     {
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claims = app(ExpenseClaims::class);
         $this->on('2026-10-05');
         $claim = $claims->submit($kim, ['date' => '2026-10-03', 'amount_cents' => 1500, 'purpose' => 'Snacks']);
@@ -274,7 +274,7 @@ class OpeningTest extends TestCase
     {
         $this->on('2026-10-01');
         $this->start();
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claims = app(ExpenseClaims::class);
         $claim = $claims->submit($kim, ['date' => '2026-09-30', 'amount_cents' => 2500, 'purpose' => 'Paint']);
         $claims->approve($claim, $this->treasurer);
@@ -300,7 +300,7 @@ class OpeningTest extends TestCase
     {
         $this->on('2026-10-19');
         $period = $this->start();
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $this->on('2026-11-10');
         $late = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-10-02', 'amount_cents' => 1990, 'purpose' => 'Train']);
         app(ExpenseClaims::class)->approve($late, $this->treasurer); // after the opening: booked as usual
@@ -321,7 +321,7 @@ class OpeningTest extends TestCase
     public function test_a_payout_before_the_start_recorded_after_the_opening_takes_the_claim_out_of_it(): void
     {
         $this->on('2026-10-10');
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-10-03', 'amount_cents' => 4200, 'purpose' => 'Paint']);
         $this->on('2026-10-19');
         $this->start();
@@ -338,7 +338,7 @@ class OpeningTest extends TestCase
     {
         $this->on('2026-10-01');
         $period = $this->start(); // starts on 19 October
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $this->on('2026-10-04');
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-10-03', 'amount_cents' => 2500, 'purpose' => 'Paint']);
         app(ExpenseClaims::class)->approve($claim, $this->treasurer);
@@ -356,7 +356,7 @@ class OpeningTest extends TestCase
     {
         $this->on('2026-09-15');
         $invoice = $this->invoice(12000);
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $this->on('2026-09-26');
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-09-25', 'amount_cents' => 4200, 'purpose' => 'Glue']);
         $payment = Payment::query()->create(['amount_cents' => 12000, 'paid_on' => '2026-09-20', 'method' => 'bank', 'match' => 'unmatched', 'payer_name' => 'Alex Ash']);
@@ -440,7 +440,7 @@ class OpeningTest extends TestCase
     {
         $this->on('2026-10-19');
         $this->start();
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $this->on('2026-11-10');
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-10-02', 'amount_cents' => 1990, 'purpose' => 'Train']);
         $this->assertFalse(app(ExpenseClaims::class)->fromBeforeStart($claim));

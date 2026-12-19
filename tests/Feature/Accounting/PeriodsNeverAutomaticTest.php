@@ -47,8 +47,8 @@ class PeriodsNeverAutomaticTest extends TestCase
         $this->travelTo(Carbon::parse('2027-12-20 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer', 'locale' => 'en']);
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
@@ -152,7 +152,7 @@ class PeriodsNeverAutomaticTest extends TestCase
     public function test_expense_claims_and_advances_are_refused_on_a_day_without_an_open_period(): void
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claims = app(ExpenseClaims::class);
         $this->travelTo(Carbon::parse('2027-12-29 10:00'));
         $claim = $claims->submit($kim, ['date' => '2027-12-28', 'amount_cents' => 4200, 'purpose' => 'Glue']);

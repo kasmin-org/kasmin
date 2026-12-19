@@ -67,8 +67,8 @@ class JournalEventsTest extends TestCase
         $series = EventSeries::query()->create(['name' => 'Summer camps', 'cost_center_id' => $this->center->id]);
         $this->camp = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-24 10:00', 'ends_at' => '2027-07-31 16:00', 'event_series_id' => $series->id, 'status' => 'open']);
         $this->weekend = Event::query()->create(['title' => 'Weekend', 'starts_at' => '2027-05-01 10:00', 'ends_at' => '2027-05-02 16:00', 'status' => 'open']);
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
     }

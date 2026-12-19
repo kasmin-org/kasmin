@@ -14,6 +14,7 @@ use App\Models\Person;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\People\EventMemberships;
 use App\Support\People\Families;
@@ -89,7 +90,7 @@ class Invoices
         $event->loadMissing('roles', 'installments');
         $participations = Participation::query()->where('event_id', $event->id)
             ->whereIn('status', Billing::BILLED)->with(['person.guardians'])->get()->each(fn (Participation $p) => $p->setRelation('event', $event));
-        $valid = Invoice::query()->forInstallment($installment)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']);
+        $valid = Invoice::query()->where('installment_id', $installment->id)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']);
         $billed = InvoiceLine::query()->whereIn('invoice_id', (clone $valid)->select('id'))->whereNotNull('participation_id')->pluck('participation_id')->map(fn ($id) => (int) $id)->all();
         $paying = (clone $valid)->whereNotNull('payer_id')->pluck('payer_id')->map(fn ($id) => (int) $id)->all();
         $keys = Families::keys($participations->pluck('person_id')->all(), $event->starts_at);
@@ -125,7 +126,7 @@ class Invoices
             if ($payer !== null) {
                 Person::query()->whereKey($payer->id)->lockForUpdate()->first();
             }
-            $valid = Invoice::query()->forInstallment($installment)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']);
+            $valid = Invoice::query()->where('installment_id', $installment->id)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']);
             if ($payer !== null && (clone $valid)->where('payer_id', $payer->id)->exists()) {
                 return null;
             }
@@ -141,7 +142,7 @@ class Invoices
             ]);
             $total = 0;
             $sort = 0;
-            $locale = $payer->locale ?? app()->getLocale();
+            $locale = Language::current();
             foreach ($this->billing->lines($event, $installment, $participations, $locale, $all, $keys) as $line) {
                 $invoice->lines()->create($line + ['sort' => $sort++]);
                 $total += $line['amount_cents'];
@@ -242,7 +243,7 @@ class Invoices
             Settings::set($range, (string) ($next + 1));
             $number = str_replace(['{number}', '{year}'], [(string) $next, LocalTime::now()->format('Y')], (string) Settings::get('invoice_number_format'));
 
-            $installment = $invoice->installmentOfPlan();
+            $installment = $invoice->installment;
             // Package 17: membership fees and joining fees by the days of their types (else the setting of the invoices).
             $fees = $invoice->event_id === null && ($invoice->installment_key === 'joining-fee' || str_starts_with((string) $invoice->installment_key, 'membership-')) ? MembershipFees::dueDays($invoice) : null;
             $due = $installment->due_date ?? LocalTime::today()->addDays($installment->due_days ?? $fees ?? Settings::int('invoice_due_days'));

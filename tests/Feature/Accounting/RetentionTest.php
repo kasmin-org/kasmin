@@ -57,14 +57,14 @@ class RetentionTest extends TestCase
         app(Periods::class)->create('2026/27', '2026-10-19', '2027-10-18');
         app(Periods::class)->create('2027/28', '2027-10-19', '2028-10-18');
         $this->claims = app(ExpenseClaims::class);
-        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
 
     private function person(string $first): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee']);
         $this->claims->setIban($person, 'AT483200000012345864');
 
         return $person;

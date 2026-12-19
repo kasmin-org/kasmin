@@ -47,10 +47,10 @@ class FinanceRulesTest extends TestCase
         app()->setLocale('en');
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
-        $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'discounts_apply' => true, 'sort' => 2]);
-        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 45000]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
+        $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'discounts_apply' => true, 'sort' => 2]);
+        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
     }
 
@@ -107,7 +107,7 @@ class FinanceRulesTest extends TestCase
     /** Found by the replay of two real years: the team got deposit invoices although it takes part for free. */
     public function test_who_takes_part_for_free_gets_no_invoice_and_free_places_no_invoice_over_zero(): void
     {
-        $this->event->roles()->create(['role_key' => 'staff', 'capacity' => null, 'registered_by' => 'admin', 'counts_as_sibling' => false]);
+        $this->event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => null, 'registered_by' => 'admin', 'counts_as_sibling' => false]);
         $team = Person::factory()->create(['first_name' => 'Toby', 'last_name' => 'Team', 'birth_date' => '1995-01-01']);
         $team->contactPoints()->create(['type' => 'email', 'value' => 'toby@example.org']);
         $staff = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $team->id, 'role_key' => 'staff', 'status' => 'registered', 'registered_at' => now()]);
@@ -304,7 +304,7 @@ class FinanceRulesTest extends TestCase
         $this->assertCount(1, $fees->pending(2028));
 
         // As deposit of an event of the same year it is not charged again, but counts for the balance.
-        $this->event->installments()->create(['key' => 'fee', 'label' => ['en' => 'Fee'], 'kind' => 'member', 'membership_type_id' => $type->id, 'sort' => 0, 'discounts_apply' => false]);
+        $this->event->installments()->create(['key' => 'fee', 'label' => 'Fee', 'kind' => 'member', 'membership_type_id' => $type->id, 'sort' => 0, 'discounts_apply' => false]);
         $event = Event::query()->with('installments', 'roles', 'prices')->findOrFail($this->event->id);
         $lines = app(Billing::class)->lines($event, $event->installments->firstWhere('key', 'fee') ?? throw new RuntimeException, collect([$ann, $ben]), 'en');
         $this->assertSame([], $lines);
@@ -320,7 +320,7 @@ class FinanceRulesTest extends TestCase
         Person::query()->findOrFail($ann->person_id)->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => '2027-01-01']);
         $fees = app(MembershipFees::class);
         $invoices = app(Invoices::class);
-        $this->event->installments()->create(['key' => 'fee', 'label' => ['en' => 'Fee'], 'kind' => 'member', 'membership_type_id' => $type->id, 'sort' => 0, 'discounts_apply' => false]);
+        $this->event->installments()->create(['key' => 'fee', 'label' => 'Fee', 'kind' => 'member', 'membership_type_id' => $type->id, 'sort' => 0, 'discounts_apply' => false]);
         $event = Event::query()->with('installments', 'roles', 'prices')->findOrFail($this->event->id);
         $installment = $event->installments->firstWhere('key', 'fee') ?? throw new RuntimeException;
 
@@ -360,7 +360,7 @@ class FinanceRulesTest extends TestCase
         $this->child('Kim', '2014-01-01');
         $sam = $this->child('Sam', '2015-01-01');
         $this->child('Lou', '2016-01-01');
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Ash', 'birth_date' => '1984-01-01', 'locale' => 'en']);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Ash', 'birth_date' => '1984-01-01']);
         $event = Event::query()->findOrFail($this->event->id);
         $balance = $event->installments()->where('key', 'balance')->firstOrFail();
         $sum = fn (Person $payer) => array_sum(array_column(app(Billing::class)->lines($event, $balance, app(Invoices::class)->pendingGroups($event, $balance)->get('payer:'.$payer->id) ?? throw new RuntimeException('no group'), 'en'), 'amount_cents'));
@@ -389,7 +389,7 @@ class FinanceRulesTest extends TestCase
 
     public function test_reminders_and_corrections_wait_for_approval(): void
     {
-        $board = Person::factory()->create(['locale' => 'en']);
+        $board = Person::factory()->create();
         $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $user = self::loginAddress($board->id, 'b@example.org');
         $ann = $this->child('Ann', '2014-01-01');

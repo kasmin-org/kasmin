@@ -55,12 +55,6 @@ class OutgoingPayment extends BaseModel
         return $this->belongsTo(Account::class);
     }
 
-    /** @return BelongsTo<BankImport, $this> */
-    public function bankImport(): BelongsTo
-    {
-        return $this->belongsTo(BankImport::class);
-    }
-
     /** @return BelongsToMany<JournalEntry, $this> the bookings this line confirms */
     public function entries(): BelongsToMany
     {

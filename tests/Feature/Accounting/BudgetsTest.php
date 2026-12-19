@@ -40,7 +40,7 @@ class BudgetsTest extends TestCase
         Settings::set('use_cost_centers', '1');
         Settings::set('use_budgets', '1'); // 0.39: budgets are optional
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'admin@example.org');
     }

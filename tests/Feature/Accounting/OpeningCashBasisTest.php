@@ -35,7 +35,7 @@ class OpeningCashBasisTest extends TestCase
         $this->travelTo(Carbon::parse('2026-09-01 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
+        $this->alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
     }
 
     /** @param  list<array{string, int}>  $lines  account name, amount */
@@ -124,8 +124,8 @@ class OpeningCashBasisTest extends TestCase
         // both are still owed when the accounting starts on 19 October. Paid out in November (the food is rejected after all),
         // the 61.70 is expenditure on "Material" in the year of the payout – not "Expenses to pay back from before the start".
         $claims = app(ExpenseClaims::class);
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
-        $treasurer = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
+        $treasurer = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller']);
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->travelTo(Carbon::parse('2026-09-25 10:00'));
         $craft = $claims->submit($kim, ['date' => '2026-09-10', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'account_id' => Account::query()->where('name', 'Material')->firstOrFail()->id], $treasurer);

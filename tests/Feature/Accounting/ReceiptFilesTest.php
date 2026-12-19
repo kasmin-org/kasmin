@@ -43,7 +43,7 @@ class ReceiptFilesTest extends TestCase
         Storage::fake('local');
         Storage::disk('local')->put('backups/kasmin.sql.gz', 'secret dump');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $this->treasurer = self::loginAddress($person->id, 'treasurer@example.org');
     }

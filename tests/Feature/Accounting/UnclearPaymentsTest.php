@@ -52,7 +52,7 @@ class UnclearPaymentsTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-10 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
@@ -60,7 +60,7 @@ class UnclearPaymentsTest extends TestCase
 
     private function invoice(string $first, string $last, int $cents): Invoice
     {
-        $payer = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'locale' => 'en']);
+        $payer = Person::factory()->create(['first_name' => $first, 'last_name' => $last]);
 
         return app(Invoices::class)->issue(app(Invoices::class)->single($payer, [['description' => 'Camp', 'amount_cents' => $cents]]));
     }
@@ -333,7 +333,7 @@ class UnclearPaymentsTest extends TestCase
     {
         $series = EventSeries::query()->create(['name' => 'Camps']);
         $camp = Event::query()->create(['title' => 'Camp 2028', 'event_series_id' => $series->id, 'starts_at' => '2028-07-23 10:00', 'ends_at' => '2028-07-30 12:00', 'status' => 'open']);
-        $payer = Person::factory()->create(['first_name' => 'Dana', 'last_name' => 'Dale', 'locale' => 'en']);
+        $payer = Person::factory()->create(['first_name' => 'Dana', 'last_name' => 'Dale']);
         $draft = app(Invoices::class)->single($payer, [['description' => 'Deposit camp 2028', 'amount_cents' => 30000, 'revenue_account_id' => Account::system('event_income')->id]]);
         $draft->update(['event_id' => $camp->id]);
         $invoice = app(Invoices::class)->issue($draft);

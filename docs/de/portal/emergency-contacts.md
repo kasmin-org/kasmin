@@ -18,6 +18,8 @@ auf einem Ausflug. Sie stehen auf dem Sicherheitsblatt.
 
 ## Kontakte eintragen
 
+Organisationen ohne Kinder zeigen Notfallkontakte nur, wenn eines ihrer Formulare danach fragt oder wenn Sie welche eingetragen haben.
+
 Die Seite **Notfallkontakte** öffnen Sie von der Übersicht (unter den Kindern) und von einem Sicherheitsblatt aus
 (**Notfallkontakte ändern**).
 

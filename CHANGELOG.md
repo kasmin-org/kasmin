@@ -26,6 +26,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
   them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule
   ([Groups](docs/admin/groups.md#rules)).
+- **Locked settings say why**: in the custom fields, the dialog and the switches name the reason. Without children the e-mail address
+  can be made required ([Fixed fields](docs/operations/fixed-person-fields.md)).
+- *Street* is now called **Street and number**, with an example, in the administration, the portal and the public forms; the import
+  also recognises the columns *Straße*, *Anschrift* and *Address*.
+- **Emergency contacts only where they are needed**: without children, the portal and the person page show them only when an active form
+  asks for them or the person has some.
 - **People who only get the newsletter** – subscribed, but never a member, never registered, without a role or family – are left out of
   the list of people, which says how many they are and shows them with a click. A search still finds them. New filter *Newsletter* in
   the list, in REST and MCP, and a rule for groups ([Newsletter](docs/admin/newsletter.md)).

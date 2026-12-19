@@ -31,6 +31,7 @@ return [
     'children' => [
         'on' => 'Kinder und Erziehungsberechtigte werden dann verwendet: Personen können Erziehungsberechtigte haben, das Portal zeigt die Kinder, die Einstellungen dazu erscheinen.',
         'off' => 'Jede Person meldet sich dann selbst an; die Seiten und Felder für Kinder und Erziehungsberechtigte verschwinden. Geht nur, solange niemand eine laufende erziehungsberechtigte Person hat.',
+        'email' => 'Die E-Mail-Adresse ist dann keine Pflicht mehr, weil Kinder oft keine eigene haben.',
     ],
     'retention' => [
         'after_years' => '{1} nach :count Jahr|[2,*] nach :count Jahren',

@@ -43,7 +43,7 @@ class CreatePerson extends ApiTool
             'guardian2_last_name' => $schema->string()->description('second legal guardian, last name'),
             'guardian2_email' => $schema->string()->description('second legal guardian, e-mail'),
             'guardian2_mobile' => $schema->string()->description('second legal guardian, phone number of the emergency contact'),
-            'street' => $schema->string()->description('street'),
+            'street' => $schema->string()->description('street and number'),
             'postal_code' => $schema->string()->description('postcode'),
             'city' => $schema->string()->description('city'),
             'country' => $schema->string()->description('country, a valid ISO 3166-1 alpha-2 code, e.g. AT'),

@@ -89,7 +89,7 @@ class PersonForm
             'gender' => [Select::make('gender')->label($label)->options(__('admin.genders'))->placeholder('–')->required($required)],
             // N3 (200B): one e-mail address and one mobile number, used for the login, information and invoices.
             'email' => [
-                CheckOnBlur::apply(TextInput::make('email'))->label($label)->email()->maxLength(254)
+                CheckOnBlur::apply(TextInput::make('email'))->label($label)->email()->maxLength(254)->required($required)
                     ->formatStateUsing(fn (?Person $record) => $record?->email)
                     ->disabled($locked)
                     ->helperText(__('admin.person.email_hint'))
@@ -104,7 +104,7 @@ class PersonForm
                 ->disabled($locked)],
             // Address of the person (R2): a child takes the one of its legal guardian when it is created.
             'address' => [Fieldset::make($label)->columnSpanFull()->columns(['default' => 1, 'md' => 4])->schema([
-                TextInput::make('street')->label(__('admin.person.street'))->maxLength(200)->columnSpan(['md' => 2])->required($required),
+                TextInput::make('street')->label(__('admin.person.street'))->placeholder(__('admin.person.street_example'))->maxLength(200)->columnSpan(['md' => 2])->required($required),
                 CheckOnBlur::apply(TextInput::make('postal_code'))->label(__('admin.person.postal_code'))->maxLength(16)->regex('/^[A-Za-z0-9 -]+$/')->required($required),
                 TextInput::make('city')->label(__('admin.person.city'))->maxLength(120)->required($required),
             ])],

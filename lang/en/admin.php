@@ -94,7 +94,7 @@ return [
         'email' => 'E-mail', 'phone' => 'Phone', 'purposes' => 'Used for', 'purposes_hint' => 'With an e-mail address used for "Login" the person logs in (one person per address).', 'primary' => 'Main contact',
         'filter_children' => 'Has a legal guardian', 'filter_guardians' => 'Is a legal guardian',
         'guardians' => 'Legal guardians', 'children' => 'Children', 'address' => 'Address',
-        'street' => 'Street', 'postal_code' => 'Postcode', 'city' => 'City', 'country' => 'Country',
+        'street' => 'Street and number', 'street_example' => 'Sample Street 12/3/5', 'postal_code' => 'Postcode', 'city' => 'City', 'country' => 'Country',
     ],
     'event' => [
         'empty_heading' => 'No event yet', 'empty_description' => 'An event is e.g. the holiday camp or a weekend: with roles, places, prices and registrations.',

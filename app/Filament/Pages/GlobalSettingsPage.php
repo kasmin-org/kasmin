@@ -12,6 +12,7 @@ use App\Support\Backup\RemoteBackup;
 use App\Support\Install\ChildrenDefaults;
 use App\Support\Language;
 use App\Support\People\Children;
+use App\Support\People\CoreFields;
 use App\Support\Proxy\CloudflareIps;
 use App\Support\Proxy\Proxy;
 use App\Support\Proxy\ProxyMonitor;
@@ -82,7 +83,7 @@ class GlobalSettingsPage extends SettingsPage
         return [
             // V6: "Use children and legal guardians"; off only while nobody has a running legal guardian (checked by Children::set).
             Children::SETTING => InstantSwitch::make(Children::SETTING, fn () => Children::used(), fn (bool $on) => Children::set($on, 'global'))
-                ->confirm(fn (bool $on) => __($on ? 'switches.children.on' : 'switches.children.off'))->allowed($admin)->reloads(),
+                ->confirm(fn (bool $on) => __($on ? 'switches.children.on' : 'switches.children.off').($on && CoreFields::required('email') ? ' '.__('switches.children.email') : ''))->allowed($admin)->reloads(),
             // 02g, N5: a switch with values – the kind of proxy and its addresses in a dialog.
             Proxy::ENABLED => InstantSwitch::make(Proxy::ENABLED, fn () => Settings::bool(Proxy::ENABLED), fn (bool $on, array $values) => $this->storeProxy($on, $values))
                 ->values(fn () => $this->proxyFields(), fn () => [Proxy::TYPE => Settings::get(Proxy::TYPE), Proxy::ADDRESSES => Settings::get(Proxy::ADDRESSES)],

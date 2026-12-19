@@ -3,6 +3,7 @@
 namespace App\Support\People;
 
 use App\Models\EmergencyContact;
+use App\Models\Form;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Input\EmailAddress;
@@ -17,6 +18,15 @@ use Illuminate\Validation\ValidationException;
  */
 class EmergencyContacts
 {
+    /**
+     * Whether the portal and the person page offer emergency contacts (N11): while children are used, when an active form shows them, or
+     * when the person has some already. A club of adults that never asks for them is not bothered.
+     */
+    public static function offered(Person $person): bool
+    {
+        return Children::used() || Form::query()->where('active', true)->where('family_emergency_contacts', true)->exists() || $person->emergencyContacts()->exists();
+    }
+
     /** At most this many further contacts per person. */
     public const MAX = 10;
 

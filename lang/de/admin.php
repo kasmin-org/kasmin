@@ -94,7 +94,7 @@ return [
         'email' => 'E-Mail', 'phone' => 'Telefon', 'purposes' => 'Verwendung', 'purposes_hint' => 'Mit einer E-Mail-Adresse mit „Anmeldung“ meldet sich die Person an (eine Person je Adresse).', 'primary' => 'Hauptkontakt',
         'filter_children' => 'Hat eine erziehungsberechtigte Person', 'filter_guardians' => 'Ist erziehungsberechtigt',
         'guardians' => 'Erziehungsberechtigte', 'children' => 'Kinder', 'address' => 'Adresse',
-        'street' => 'Straße', 'postal_code' => 'PLZ', 'city' => 'Ort', 'country' => 'Land',
+        'street' => 'Straße und Hausnummer', 'street_example' => 'Musterstraße 12/3/5', 'postal_code' => 'PLZ', 'city' => 'Ort', 'country' => 'Land',
     ],
     'event' => [
         'empty_heading' => 'Noch keine Veranstaltung', 'empty_description' => 'Eine Veranstaltung ist z. B. das Ferienlager oder ein Wochenende: mit Rollen, Plätzen, Preisen und Anmeldungen.',

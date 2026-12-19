@@ -33,7 +33,7 @@ class EmergencyContactsRelationManager extends RelationManager
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
-        return Permissions::current('safety');
+        return Permissions::current('safety') && $ownerRecord instanceof Person && EmergencyContacts::offered($ownerRecord);
     }
 
     public function isReadOnly(): bool

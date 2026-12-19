@@ -31,6 +31,7 @@ return [
     'children' => [
         'on' => 'Children and legal guardians are then used: people can have legal guardians, the portal shows the children, their settings appear.',
         'off' => 'Every person then signs up on their own; the pages and fields for children and legal guardians disappear. Possible only while nobody has a running legal guardian.',
+        'email' => 'The e-mail address is then no longer required, because children often have none of their own.',
     ],
     'retention' => [
         'after_years' => '{1} after :count year|[2,*] after :count years',

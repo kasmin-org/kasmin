@@ -40,7 +40,7 @@
                 @php($addressRequired = $askAddress === 'required')
                 <fieldset class="space-y-4">
                     <legend class="mb-1 text-sm font-medium">{{ \App\Support\People\CoreFields::label('address') }}@if ($askAddress === 'optional') <span class="font-normal text-kasmin-muted">({{ __('public_minors.optional') }})</span>@endif</legend>
-                    @include('public.input', ['name' => 'street', 'label' => __('admin.person.street'), 'required' => $addressRequired, 'max' => 200, 'autocomplete' => 'street-address'])
+                    @include('public.input', ['name' => 'street', 'label' => __('admin.person.street'), 'placeholder' => __('admin.person.street_example'), 'required' => $addressRequired, 'max' => 200, 'autocomplete' => 'street-address'])
                     <div class="grid gap-4 sm:grid-cols-3">
                         @include('public.input', ['name' => 'postal_code', 'label' => __('admin.person.postal_code'), 'required' => $addressRequired, 'max' => 16, 'autocomplete' => 'postal-code'])
                         @include('public.input', ['name' => 'city', 'label' => __('admin.person.city'), 'required' => $addressRequired, 'max' => 120, 'autocomplete' => 'address-level2', 'wrapper' => 'sm:col-span-2'])

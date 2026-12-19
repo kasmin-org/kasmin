@@ -1,9 +1,9 @@
 {{--
     A text field of a public form (G2, G9): its label with the red star when it is required, the message below it
-    (public.field-error, aria-describedby/aria-invalid). $name, $label, $required; optional $type, $max, $autocomplete, $wrapper.
+    (public.field-error, aria-describedby/aria-invalid). $name, $label, $required; optional $type, $max, $autocomplete, $placeholder, $wrapper.
 --}}
 <div @isset($wrapper) class="{{ $wrapper }}" @endisset>
     <label class="block"><span class="mb-1 block text-sm font-medium">{{ $label }}@if ($required)<x-required-mark />@endif</span>
-        <input id="{{ $name }}" name="{{ $name }}" type="{{ $type ?? 'text' }}" @required($required) @isset($max) maxlength="{{ $max }}" @endisset value="{{ old($name) }}" @isset($autocomplete) autocomplete="{{ $autocomplete }}" @endisset aria-describedby="{{ $name }}-error" @error($name) aria-invalid="true" @enderror class="w-full rounded-lg border border-kasmin-field px-3 py-3"></label>
+        <input id="{{ $name }}" name="{{ $name }}" type="{{ $type ?? 'text' }}" @required($required) @isset($max) maxlength="{{ $max }}" @endisset value="{{ old($name) }}" @isset($autocomplete) autocomplete="{{ $autocomplete }}" @endisset @isset($placeholder) placeholder="{{ $placeholder }}" @endisset aria-describedby="{{ $name }}-error" @error($name) aria-invalid="true" @enderror class="w-full rounded-lg border border-kasmin-field px-3 py-3"></label>
     @include('public.field-error', ['id' => $name, 'keys' => $name])
 </div>

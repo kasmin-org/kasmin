@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\Role;
 use App\Support\Install\Defaults;
+use App\Support\People\Children;
 use App\Support\People\CoreFields;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
@@ -128,6 +129,43 @@ class CoreFieldsTest extends TestCase
         $page->set('data.mobile', '')->call('save')->assertHasFormErrors(['mobile' => 'required']);
         $page->set('data.mobile', '+43 664 1')->set('data.last_name', 'Birch')->call('save')->assertHasNoFormErrors();
         $this->assertSame(['Birch', '2015-03-04', '+43 664 1'], [$person->fresh()?->last_name, $person->fresh()?->birth_date?->toDateString(), $person->fresh()?->mobile], 'a hidden field keeps its value');
+    }
+
+    /** N11 (31): what is locked says why, and without children the e-mail address can be required. */
+    public function test_locked_settings_say_why_and_the_email_address_can_be_required_without_children(): void
+    {
+        $this->actingAs($this->admin);
+        $why = 'Not required while “Use children and legal guardians” is on: children often have no address of their own.';
+        $page = Livewire::test(ManagePersonFields::class)->assertSeeHtml('Always required: without a name nobody can be told apart.')->mountTableAction('edit', $this->core('email'));
+        $page->assertSee($why)->assertSee('Always shown: the address is what people log in with.')->assertFormFieldDisabled('required')->assertFormFieldDisabled('active');
+        Livewire::test(ManagePersonFields::class)->mountTableAction('edit', $this->core('mobile'))->assertFormFieldEnabled('required')->assertFormFieldEnabled('active');
+
+        Children::set(false, 'test');
+        $this->assertFalse(CoreFields::required('email'), 'not required until somebody says so');
+        Livewire::test(ManagePersonFields::class)->callTableAction('edit', $this->core('email'), data: ['required' => true])->assertHasNoTableActionErrors();
+        $this->assertTrue(CoreFields::required('email'));
+        $person = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash']);
+        Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])->fillForm(['email' => null])->call('save')->assertHasFormErrors(['email' => 'required']);
+        $person->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
+        $this->withToken($this->token(['people:read', 'people:write']))->patchJson('/api/v1/people/'.$person->public_id, ['email' => null])->assertUnprocessable()->assertJsonValidationErrors(['email']);
+
+        // Children used again: not required any more; what was set is kept and changes nothing.
+        $this->actingAs($this->admin);
+        Children::set(true, 'test');
+        $this->assertFalse(CoreFields::required('email'));
+        CoreFields::update('email', ['name' => 'Mail']);
+        $this->assertTrue($this->core('email')->required);
+        $this->withToken($this->token(['people:read']))->getJson('/api/v1/person-core-fields')->assertJsonPath('data.4.required', false)->assertJsonPath('data.4.locked_because.required', $why);
+        Children::set(false, 'test');
+        $this->assertTrue(CoreFields::required('email'));
+    }
+
+    /** N11 (35): one line for the street with the number, named so everywhere. */
+    public function test_the_street_is_asked_with_its_number(): void
+    {
+        $this->actingAs($this->admin);
+        Livewire::test(EditPerson::class, ['record' => $this->admin->getRouteKey()])->assertSee('Street and number')->assertSeeHtml('placeholder="Sample Street 12/3/5"');
+        $this->get('/portal/profile')->assertOk()->assertSee('Street and number')->assertSeeHtml('placeholder="Sample Street 12/3/5"');
     }
 
     public function test_the_portal_asks_only_for_what_it_shows(): void

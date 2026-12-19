@@ -53,12 +53,19 @@ return [
     // N7 (204A): the fixed fields of Kasmin on the same page as the own fields.
     'core' => [
         'type' => 'Fest (Kasmin)',
-        'locked' => 'Festes Feld: Kasmin braucht es. Umbenennen, verschieben, ein- und ausblenden und Pflicht festlegen geht; der Typ bleibt, löschen geht nicht.',
+        'locked' => 'Festes Feld: Kasmin braucht es. Der Typ bleibt, und löschen geht nicht.',
         'name_hint' => 'Leer lassen für den Standardnamen „:default“.',
         'shown_admin' => 'In der Verwaltung angezeigt', 'shown_admin_hint' => 'Ausgeblendet fehlt das Feld im Personenformular und in der Ansicht einer Person; gespeicherte Werte bleiben und REST/MCP liefern sie weiter.',
         'portal' => 'Im Portal', 'portal_options' => ['visible' => 'angezeigt (wo Kasmin danach fragt)', 'hidden' => 'nicht angezeigt'],
         'portal_hint' => 'Wo das Portal danach fragt (eigene Daten, Kind anlegen, Seite des Kindes). Ausgeblendet fragt das Portal nicht danach und verlangt es dort auch nicht.',
         'required_hint' => 'Pflicht gilt überall, wo das Feld angezeigt wird: im Personenformular und im Portal. REST und MCP lehnen ab, ein Pflichtfeld zu leeren.',
+        'why' => [
+            'always_required' => 'Immer Pflicht: Ohne Namen lässt sich niemand zuordnen.',
+            'never_required' => 'Keine Pflicht, solange „Kinder und Erziehungsberechtigte verwenden“ eingeschaltet ist: Kinder haben oft keine eigene Adresse.',
+            'name_shown' => 'Immer angezeigt: Kasmin braucht den Namen in Listen, Mails und Rechnungen.',
+            'email_shown' => 'Immer angezeigt: Mit der Adresse meldet man sich an.',
+            'auto_number' => 'Nie Pflicht: Kasmin vergibt die Nummer selbst.',
+        ],
         'purpose_label' => 'Wofür Kasmin es braucht', 'dependencies_label' => 'Achtung beim Ausblenden',
         'purpose' => [
             'first_name' => 'Name in Listen, Mails, Rechnungen und Urkunden; Anrede im Portal.',
@@ -82,7 +89,7 @@ return [
         'errors' => [
             'always_shown' => '„:name“ braucht Kasmin überall; es lässt sich nicht ausblenden.',
             'always_required' => '„:name“ ist immer Pflicht.',
-            'never_required' => '„:name“ kann keine Pflicht sein (Kinder haben oft keine eigene).',
+            'never_required' => '„:name“ kann keine Pflicht sein, solange Kinder verwendet werden (sie haben oft keine eigene).',
             'required_hidden' => 'Ein Pflichtfeld muss in der Verwaltung oder im Portal angezeigt werden.',
             'not_deletable' => 'Ein festes Feld lässt sich nicht löschen.',
             'unknown' => 'Kein festes Feld: :key.',

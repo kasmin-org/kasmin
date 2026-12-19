@@ -19,7 +19,7 @@ use Throwable;
  * required. The type stays, it cannot be deleted. Rules that keep what Kasmin needs (guard(), for the interface, REST, MCP
  * and the switches of the list alike):
  * - first and last name and the e-mail address are always shown (admin and portal); the names are always required;
- * - the e-mail address is never required (children often have none of their own);
+ * - the e-mail address is never required while children are used (they often have none of their own); what is set counts without;
  * - a required field is shown somewhere – required counts only where the field is shown.
  * Hiding something Kasmin uses (date of birth → age limits, …) is allowed after a warning (dependencies()).
  */
@@ -36,8 +36,6 @@ final class CoreFields
     public const array ALWAYS_SHOWN = ['first_name', 'last_name', 'email'];
 
     public const array ALWAYS_REQUIRED = ['first_name', 'last_name'];
-
-    public const array NEVER_REQUIRED = ['email'];
 
     /** The columns of people behind each field (the address is three of them). */
     public const array COLUMNS = ['first_name' => ['first_name'], 'last_name' => ['last_name'], 'birth_date' => ['birth_date'], 'gender' => ['gender'],
@@ -155,7 +153,25 @@ final class CoreFields
     /** Required where it is shown. */
     public static function required(string $key): bool
     {
-        return in_array($key, self::ALWAYS_REQUIRED, true) || (! in_array($key, self::NEVER_REQUIRED, true) && self::field($key)->required);
+        return in_array($key, self::ALWAYS_REQUIRED, true) || (! self::neverRequired($key) && self::field($key)->required);
+    }
+
+    /** N11 (31): children often have no address of their own, so it is never required while they are used; the setting stays for later. */
+    private static function neverRequired(string $key): bool
+    {
+        return $key === 'email' && Children::used();
+    }
+
+    /** Why "required" or "shown" of a fixed field cannot be changed (N11, 31: said where the setting stands); null when it can. */
+    public static function whyLocked(string $key, string $setting): ?string
+    {
+        $why = match (true) {
+            $setting === 'required' => in_array($key, self::ALWAYS_REQUIRED, true) ? 'always_required' : (self::neverRequired($key) ? 'never_required' : null),
+            ! in_array($key, self::ALWAYS_SHOWN, true) => null,
+            default => $key === 'email' ? 'email_shown' : 'name_shown',
+        };
+
+        return $why === null ? null : (string) __('person_fields.core.why.'.$why);
     }
 
     public static function purpose(string $key): string
@@ -205,7 +221,7 @@ final class CoreFields
         if (in_array($key, self::ALWAYS_REQUIRED, true) && ! $field->required) {
             throw ValidationException::withMessages(['required' => __('person_fields.core.errors.always_required', ['name' => $name])]);
         }
-        if (in_array($key, self::NEVER_REQUIRED, true) && $field->required) {
+        if (self::neverRequired($key) && $field->required && $field->isDirty('required')) {
             throw ValidationException::withMessages(['required' => __('person_fields.core.errors.never_required', ['name' => $name])]);
         }
         if ($field->required && ! $field->active && $field->portal === 'hidden') {
@@ -294,7 +310,8 @@ final class CoreFields
         return ['key' => $key, 'name' => self::label($key), 'own_name' => trim($field->name) !== '' ? $field->name : null, 'standard_name' => self::defaultLabel($key),
             'type' => self::TYPE, 'sort' => $field->sort, 'section_id' => $field->section_id, 'shown_in_admin' => self::shownInAdmin($key), 'portal' => self::shownInPortal($key) ? 'visible' : 'hidden',
             'required' => self::required($key), 'columns' => self::COLUMNS[$key],
-            'locked' => ['hide' => in_array($key, self::ALWAYS_SHOWN, true), 'required' => in_array($key, [...self::ALWAYS_REQUIRED, ...self::NEVER_REQUIRED], true), 'type' => true, 'delete' => true],
+            'locked' => ['hide' => self::whyLocked($key, 'shown') !== null, 'required' => self::whyLocked($key, 'required') !== null, 'type' => true, 'delete' => true],
+            'locked_because' => ['hide' => self::whyLocked($key, 'shown'), 'required' => self::whyLocked($key, 'required')],
             'purpose' => self::purpose($key), 'dependencies' => self::dependencies($key) !== '' ? self::dependencies($key) : null];
     }
 }

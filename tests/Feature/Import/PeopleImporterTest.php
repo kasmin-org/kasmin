@@ -252,6 +252,19 @@ class PeopleImporterTest extends TestCase
     }
 
     /** 93B in the wizard: Webling as the source skips the group with a note; a file with the source name "webling" does not. */
+    /** N11 (35): the street is recognised under its usual names. */
+    public function test_the_wizard_recognises_the_column_of_the_street(): void
+    {
+        $person = Person::factory()->create();
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->actingAs(self::loginAddress($person->id, 'a@example.org'));
+        Storage::fake('local');
+        foreach (['Straße', 'Anschrift', 'Straße und Hausnummer', 'Address', 'street'] as $column) {
+            $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;{$column}\nAnn;Brook;Musterstraße 12/3/5\n");
+            Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])->call('read')->assertSet('data.mapping.street', mb_strtolower($column)); // the headings of a file are read in lower case
+        }
+    }
+
     public function test_the_wizard_skips_a_group_with_rules_only_for_webling(): void
     {
         $person = Person::factory()->create();

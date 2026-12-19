@@ -33,10 +33,14 @@ kommt ans Ende.
 
 ```text
   first_name, last_name   immer angezeigt (Verwaltung und Portal), immer Pflicht
-  email                   immer angezeigt (die Anmeldung), nie Pflicht (Kinder haben oft keine)
+  email                   immer angezeigt (die Anmeldung); keine Pflicht, solange Kinder verwendet werden (sie haben oft keine)
   required                verlangt, dass das Feld irgendwo angezeigt wird (Verwaltung oder Portal)
   type                    bleibt "core"; ein festes Feld wird nie gelöscht
 ```
+
+Wo eine Einstellung gesperrt ist, nennen der Dialog und der Schalter der Liste den Grund. Ohne Kinder (*Kinder und Erziehungsberechtigte
+verwenden* aus) lässt sich die E-Mail-Adresse zur Pflicht machen. Werden Kinder eingeschaltet, endet das; die Einstellung bleibt
+gespeichert und gilt ohne Kinder wieder.
 
 Pflicht gilt nur, wo das Feld angezeigt wird: Ein Geburtsdatum, das Pflicht, aber im Portal ausgeblendet ist, ist im
 Personenformular Pflicht und wird im Portal nicht gefragt. So hinterlässt Ausblenden nie ein Formular, das sich nicht absenden
@@ -64,7 +68,7 @@ Ein Feld auszublenden, das Kasmin verwendet, geht – nach einer Frage, die nenn
   Die Stammdatenfelder des Portals folgen nach den festen, in ihrer eigenen Reihenfolge.
 - **REST und MCP:** `GET /person-core-fields` (`people:read`) und `PATCH /person-core-fields/{key}` (`settings:write`) mit
   `name`, `sort`, `section`, `shown_in_admin`, `portal`, `required`; MCP `list_person_core_fields` und
-  `update_person_core_field` reichen sie durch. `PATCH /people/{id}` lehnt ab, ein Pflichtfeld zu leeren (422). Werte bleiben
+  `update_person_core_field` reichen sie durch; `locked_because` nennt, warum `hide` oder `required` gesperrt ist. `PATCH /people/{id}` lehnt ab, ein Pflichtfeld zu leeren (422). Werte bleiben
   über REST lesbar und schreibbar, egal was ausgeblendet ist: Eine Anbindung verliert keine Daten, weil ein Feld auf einer
   Seite fehlt.
 

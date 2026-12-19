@@ -31,10 +31,13 @@ required); custom fields come behind them. A new custom field goes to the end.
 
 ```text
   first_name, last_name   always shown (admin and portal), always required
-  email                   always shown (it is the login), never required (children often have none)
+  email                   always shown (it is the login); never required while children are used (they often have none)
   required                needs the field shown somewhere (admin or portal)
   type                    stays "core"; a fixed field is never deleted
 ```
+
+Where a setting is locked, the dialog and the switch of the list say why. Without children (*Use children and legal guardians* off)
+the e-mail address can be made required. Switching children on ends that; what was set is kept and counts again without them.
 
 Required counts only where the field is shown: a date of birth required but hidden in the portal is required in the person
 form and not asked in the portal. That way hiding never leaves a form that cannot be sent.
@@ -61,7 +64,7 @@ Hiding a field that Kasmin uses is allowed, after a question that names what sto
   the fixed ones, in their own order.
 - **REST and MCP:** `GET /person-core-fields` (`people:read`) and `PATCH /person-core-fields/{key}` (`settings:write`) with
   `name`, `sort`, `section`, `shown_in_admin`, `portal`, `required`; MCP `list_person_core_fields` and
-  `update_person_core_field` pass them through. `PATCH /people/{id}` refuses to empty a required fixed field (422). Values
+  `update_person_core_field` pass them through; `locked_because` says why `hide` or `required` is locked. `PATCH /people/{id}` refuses to empty a required fixed field (422). Values
   stay readable and writable over REST whatever is hidden: an integration does not lose data because a field is hidden on a
   page.
 

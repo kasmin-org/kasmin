@@ -158,8 +158,8 @@ class PersonFieldResource extends Resource
      */
     private static function coreForm(Schema $schema, string $key): Schema
     {
-        $shown = in_array($key, CoreFields::ALWAYS_SHOWN, true);
-        $requiredLocked = in_array($key, [...CoreFields::ALWAYS_REQUIRED, ...CoreFields::NEVER_REQUIRED], true);
+        $shown = CoreFields::whyLocked($key, 'shown');
+        $required = CoreFields::whyLocked($key, 'required');
         $dependencies = CoreFields::dependencies($key);
 
         return $schema->components(array_values(array_filter([
@@ -169,11 +169,22 @@ class PersonFieldResource extends Resource
                 ->placeholder(CoreFields::defaultLabel($key))->maxLength(150),
             Select::make('section_id')->searchable()->preload()->label(__('person_fields.section_field'))->helperText(__('person_fields.section_field_hint'))->placeholder(__('person_fields.section'))
                 ->options(fn () => PersonFieldSection::query()->orderBy('sort')->orderBy('id')->pluck('name', 'id')->all()),
-            Checkbox::make('active')->label(__('person_fields.core.shown_admin'))->helperText(__('person_fields.core.shown_admin_hint'))->disabled($shown),
-            Select::make('portal')->label(__('person_fields.core.portal'))->helperText(__('person_fields.core.portal_hint'))->options(__('person_fields.core.portal_options'))
-                ->required()->selectablePlaceholder(false)->disabled($shown),
-            Checkbox::make('required')->label(__('person_fields.required'))->helperText(__('person_fields.core.required_hint'))->disabled($requiredLocked),
+            Checkbox::make('active')->label(__('person_fields.core.shown_admin'))->helperText($shown ?? __('person_fields.core.shown_admin_hint'))->disabled($shown !== null),
+            Select::make('portal')->label(__('person_fields.core.portal'))->helperText($shown ?? __('person_fields.core.portal_hint'))->options(__('person_fields.core.portal_options'))
+                ->required()->selectablePlaceholder(false)->disabled($shown !== null),
+            Checkbox::make('required')->label(__('person_fields.required'))->helperText($required ?? __('person_fields.core.required_hint'))->disabled($required !== null)
+                ->formatStateUsing(fn (mixed $state): bool => $required === null ? (bool) $state : CoreFields::required($key)), // what counts, not what is kept for later
         ])))->columns(1);
+    }
+
+    /** Why a switch of the list cannot be flipped; null when it can. */
+    private static function whyLocked(PersonField $record, string $setting): ?string
+    {
+        if ($record->isCore()) {
+            return CoreFields::whyLocked(CoreFields::keyOf($record), $setting);
+        }
+
+        return $setting === 'required' && $record->type === 'auto_number' ? (string) __('person_fields.core.why.auto_number') : null;
     }
 
     /** The area and the portal of a field are changed only by who may change the field itself (PersonFields::guardArea). */
@@ -244,8 +255,9 @@ class PersonFieldResource extends Resource
                 ->description(fn (PersonField $record) => $record->isCore() ? CoreFields::purpose(CoreFields::keyOf($record)) : null),
             TextColumn::make('type')->label(__('person_fields.type'))->formatStateUsing(fn ($state) => $state === CoreFields::TYPE ? __('person_fields.core.type') : __('person_fields.types.'.$state)),
             // N5: one click each; automatic numbers are never required (Kasmin gives them); N7: fixed fields as CoreFields allows.
-            SwitchColumn::make('required', __('person_fields.required'), self::class, name: fn (PersonField $record) => $record->isCore() ? CoreFields::label(CoreFields::keyOf($record)) : $record->name, kind: 'required', allowed: fn (Model $record) => $record instanceof PersonField && $record->type !== 'auto_number'
-                && (! $record->isCore() || ! in_array(CoreFields::keyOf($record), [...CoreFields::ALWAYS_REQUIRED, ...CoreFields::NEVER_REQUIRED], true))),
+            SwitchColumn::make('required', __('person_fields.required'), self::class, name: fn (PersonField $record) => $record->isCore() ? CoreFields::label(CoreFields::keyOf($record)) : $record->name, kind: 'required', allowed: fn (Model $record) => $record instanceof PersonField && self::whyLocked($record, 'required') === null)
+                ->state(fn (PersonField $record): bool => $record->isCore() ? CoreFields::required(CoreFields::keyOf($record)) : $record->required)
+                ->tooltip(fn (PersonField $record): ?string => self::whyLocked($record, 'required')),
             TextColumn::make('view_area')->label(__('person_fields.view_area'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? '–' : (self::areas()[$state] ?? $state))->toggleable(),
             TextColumn::make('edit_area')->label(__('person_fields.edit_area'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? '–' : (self::areas()[$state] ?? $state))->toggleable(),
             TextColumn::make('portal')->label(__('person_fields.portal'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? __('person_fields.core.portal_options.'.($state === 'hidden' ? 'hidden' : 'visible')) : __('person_fields.portal_options.'.$state))->toggleable(),
@@ -260,7 +272,8 @@ class PersonFieldResource extends Resource
             SwitchColumn::make('active', __('person_fields.active'), self::class,
                 name: fn (PersonField $record) => $record->isCore() ? CoreFields::label(CoreFields::keyOf($record)) : $record->name,
                 confirm: fn (PersonField $record) => $record->isCore() && CoreFields::dependencies(CoreFields::keyOf($record)) !== '' ? CoreFields::dependencies(CoreFields::keyOf($record)) : null,
-                allowed: fn (Model $record) => ! ($record instanceof PersonField && $record->isCore() && in_array(CoreFields::keyOf($record), CoreFields::ALWAYS_SHOWN, true))),
+                allowed: fn (Model $record) => $record instanceof PersonField && self::whyLocked($record, 'shown') === null)
+                ->tooltip(fn (PersonField $record): ?string => self::whyLocked($record, 'shown')),
         ])->recordActions([
             EditAction::make()->mutateDataUsing(fn (array $data, PersonField $record) => $record->isCore() ? $data : self::clean($data, $record))
                 // N7: a fixed field changes through CoreFields (the same rules as REST and MCP).

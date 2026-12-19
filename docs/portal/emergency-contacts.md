@@ -18,6 +18,8 @@ They appear on the safety sheet.
 
 ## Entering contacts
 
+Organisations without children show emergency contacts only when one of their forms asks for them, or when you have entered some.
+
 The page **Emergency contacts** opens from the overview (below the children) and from a safety sheet (**Change the
 emergency contacts**).
 

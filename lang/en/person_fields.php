@@ -53,12 +53,19 @@ return [
     // N7 (204A): the fixed fields of Kasmin on the same page as the own fields.
     'core' => [
         'type' => 'Fixed (Kasmin)',
-        'locked' => 'Fixed field: Kasmin needs it. You can rename it, move it, show or hide it and make it required; its type stays and it cannot be deleted.',
+        'locked' => 'Fixed field: Kasmin needs it. Its type stays, and it cannot be deleted.',
         'name_hint' => 'Leave empty for the standard name “:default”.',
         'shown_admin' => 'Shown in the administration', 'shown_admin_hint' => 'Hidden, the field is missing in the form and the view of a person; stored values stay and REST/MCP still return them.',
         'portal' => 'In the portal', 'portal_options' => ['visible' => 'shown (where Kasmin asks for it)', 'hidden' => 'not shown'],
         'portal_hint' => 'Where the portal asks for it (own data, adding a child, the page of a child). Hidden, the portal does not ask for it and does not require it there.',
         'required_hint' => 'Required wherever the field is shown: the form of a person and the portal. REST and MCP refuse to empty a required field.',
+        'why' => [
+            'always_required' => 'Always required: without a name nobody can be told apart.',
+            'never_required' => 'Not required while “Use children and legal guardians” is on: children often have no address of their own.',
+            'name_shown' => 'Always shown: Kasmin needs the name in lists, mails and invoices.',
+            'email_shown' => 'Always shown: the address is what people log in with.',
+            'auto_number' => 'Never required: Kasmin gives the number itself.',
+        ],
         'purpose_label' => 'What Kasmin needs it for', 'dependencies_label' => 'Mind when hiding it',
         'purpose' => [
             'first_name' => 'Name in lists, mails, invoices and certificates; how the portal addresses the person.',
@@ -82,7 +89,7 @@ return [
         'errors' => [
             'always_shown' => 'Kasmin needs “:name” everywhere; it cannot be hidden.',
             'always_required' => '“:name” is always required.',
-            'never_required' => '“:name” cannot be required (children often have none of their own).',
+            'never_required' => '“:name” cannot be required while children are used (they often have none of their own).',
             'required_hidden' => 'A required field must be shown in the administration or in the portal.',
             'not_deletable' => 'A fixed field cannot be deleted.',
             'unknown' => 'No fixed field: :key.',

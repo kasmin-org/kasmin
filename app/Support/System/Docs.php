@@ -3,6 +3,7 @@
 namespace App\Support\System;
 
 use App\Support\Schema\SchemaGuard;
+use Filament\Pages\Page;
 
 /**
  * Links to the documentation of the installed version (H03, V04). The website publishes the documentation of every
@@ -103,6 +104,15 @@ class Docs
         $version ??= app(SchemaGuard::class)->codeVersion();
 
         return preg_match('/^\d+\.\d+\.\d+$/', $version) === 1 ? $version : 'dev';
+    }
+
+    /**
+     * The documentation page for an admin page by its class – not by the route of the request: that is the one of Livewire as soon as somebody sorts a
+     * table or opens a dialog, and the link "Help for this page" was gone.
+     */
+    public static function forPage(mixed $page): ?string
+    {
+        return is_string($page) && is_subclass_of($page, Page::class) ? self::forRoute($page::getRouteName()) : null;
     }
 
     /** The documentation page for an admin route, or null if there is none. */

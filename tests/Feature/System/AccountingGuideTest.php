@@ -3,6 +3,8 @@
 namespace Tests\Feature\System;
 
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\GlobalSettingsPage;
+use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\Periods\PeriodResource;
 use App\Filament\Support\AccountingGuide;
 use App\Filament\Support\Areas;
@@ -14,6 +16,7 @@ use App\Support\System\Docs;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -68,6 +71,16 @@ class AccountingGuideTest extends TestCase
                 ->assertDontSeeHtml('data-help-link')->assertDontSee('Help for this page');
         }
         $this->get('/admin/people')->assertOk()->assertDontSeeHtml('data-guide-button')->assertSeeHtml('data-help-link')->assertSee('Help for this page');
+    }
+
+    /** Sorting a table or opening a dialog draws the page again, with a request of Livewire: the link to the help is still that of the page. */
+    public function test_the_help_link_stays_when_the_page_is_drawn_again(): void
+    {
+        $this->actingAs($this->administrator('admin@example.org'))->withSession(['two_factor_passed' => true]);
+        $help = 'href="'.Docs::url('admin/registration').'"';
+        $this->get('/admin/people')->assertOk()->assertSeeHtml($help);
+        Livewire::test(ListPeople::class)->assertSeeHtml($help)->call('sortTable', 'last_name')->assertSeeHtml($help);
+        Livewire::test(GlobalSettingsPage::class)->assertSeeHtml('href="'.Docs::url('admin/system').'"');
     }
 
     public function test_the_guide_follows_the_language_of_the_installation(): void

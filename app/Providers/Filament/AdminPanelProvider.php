@@ -126,7 +126,7 @@ class AdminPanelProvider extends PanelProvider
             // whose button "Guide" leads to the matching section (146B, December 2026: one way to the documentation there).
             ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_AFTER, fn (array $scopes) => view('filament.page-intro', [
                 'explanation' => PageExplanation::forScopes($scopes),
-                'url' => AccountingGuide::forScopes($scopes) === null ? Docs::forRoute(request()->route()?->getName()) : null,
+                'url' => AccountingGuide::forScopes($scopes) === null ? Docs::forPage($scopes[0] ?? null) : null,
             ]))
             // Package 16 (4b): the button "Guide" at the top right of every page of the area Accounting.
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (array $scopes) => ($guide = AccountingGuide::forScopes($scopes)) !== null

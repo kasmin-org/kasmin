@@ -15,6 +15,8 @@ final readonly class InstallationRequest
      * @param  ?string  $publicUrl  the public address to confirm (null: none – a container sets it with KASMIN_PUBLIC_URL)
      * @param  ?string  $prefix  the prefix of the tables to write to .env first (null: the one of the configuration)
      * @param  ?string  $disclaimer  how the disclaimer was confirmed (Disclaimer::VIA), null: not yet
+     * @param  ?string  $country  the country of the organisation (AT), null: not said
+     * @param  ?string  $currency  EUR or CHF (Currency::CODES), null: the one of the country
      */
     public function __construct(
         public string $organisation,
@@ -28,5 +30,7 @@ final readonly class InstallationRequest
         public ?string $publicUrl = null,
         public ?string $prefix = null,
         public ?string $disclaimer = null,
+        public ?string $country = null,
+        public ?string $currency = null,
     ) {}
 }

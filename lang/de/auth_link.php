@@ -60,5 +60,10 @@ return [
     'step_up_intro' => 'Sie sind über einen Link in einer E-Mail gekommen. Für diese Seite brauchen wir eine frische Bestätigung: Wir senden einen neuen Link und einen Code an Ihre eigene E-Mail-Adresse.',
     'step_up_button' => 'Bestätigung senden',
     'step_up_back' => 'Zurück zum Portal',
-    'methods' => ['magic_link' => 'Anmeldelink', 'code' => 'Code aus der E-Mail', 'mail_link' => 'Link in einer E-Mail (eingeschränkter Zugang)', 'cli_link' => 'Link vom Server', 'sign_up_link' => 'Bestätigungslink der Registrierung', 'sign_up_code' => 'Code der Registrierung'],
+    // N11 (29): angemeldet, aber an die eigene Adresse ist noch keine Mail angekommen.
+    'unconfirmed_title' => 'Ihre E-Mail-Adresse ist noch nicht bestätigt',
+    'unconfirmed_text' => 'Öffnen Sie den Link in der Mail an :address. Kommt dort keine Mail an, können Sie sich nach dem Abmelden nicht mehr anmelden.',
+    'unconfirmed_send' => 'Mail noch einmal senden', 'unconfirmed_mail_accounts' => 'E-Mail-Versand prüfen', 'unconfirmed_sent' => 'Die Mail an :address ist unterwegs.',
+    'unconfirmed_mail' => 'Kasmin ist eingerichtet. Mit diesem Link bestätigen Sie Ihre E-Mail-Adresse: Über sie melden Sie sich künftig an.',
+    'methods' => ['installation' => 'Abschluss der Installation', 'magic_link' => 'Anmeldelink', 'code' => 'Code aus der E-Mail', 'mail_link' => 'Link in einer E-Mail (eingeschränkter Zugang)', 'cli_link' => 'Link vom Server', 'sign_up_link' => 'Bestätigungslink der Registrierung', 'sign_up_code' => 'Code der Registrierung'],
 ];

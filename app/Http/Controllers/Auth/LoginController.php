@@ -17,6 +17,7 @@ use App\Support\People\SignUps;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
+use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,6 +36,9 @@ use Illuminate\View\View;
  */
 class LoginController extends Controller
 {
+    /** The purpose of the one login that the web installer hands to the first administrator. */
+    public const string INSTALLATION = 'installation';
+
     public function __construct(private readonly LoginLinks $links, private readonly SchemaGuard $schema, private readonly SignUps $signUps) {}
 
     /** While an upgrade of the database is pending, only administrators log in (they run it). */
@@ -88,7 +92,12 @@ class LoginController extends Controller
         if ($current instanceof Person && $owner !== null) {
             if ($current->is($owner)) {
                 if ($this->enough($request, $model)) {
-                    return $this->home($request, $current); // already logged in as the person of the link: nothing to do
+                    // Already logged in as the person of the link: only that the mail arrived is new (after an installation, N11).
+                    if ($model->purpose === 'login') {
+                        Logins::confirmAddress($owner, $model->sent_to, 'magic_link');
+                    }
+
+                    return $this->home($request, $current);
                 }
             } else {
                 Audit::record('login.link_other_person_shown', $owner, null, ['token_id' => $model->id, 'purpose' => $model->purpose, 'logged_in' => $current->id], 'system');
@@ -186,6 +195,44 @@ class LoginController extends Controller
         return $used !== null ? $this->login($request, $used, $method) : to_route('login')->withErrors(['email' => __('auth_link.invalid')]);
     }
 
+    /**
+     * The button of the last page of the web installer (N11, 29): whoever installed Kasmin goes on as the first administrator, once and
+     * within an hour. It named the address of this person itself, so the login gives it nothing it did not have. The address is not
+     * confirmed by that: a login mail goes to it, and Kasmin reminds of it until it was opened (sendConfirmation()).
+     */
+    public function afterInstallation(Request $request, string $token): RedirectResponse
+    {
+        $model = $this->links->findByToken($token);
+        $used = $model?->purpose === self::INSTALLATION ? $this->links->consume($model) : null;
+        if ($used === null) {
+            return $request->user() instanceof Person ? $this->home($request, $request->user()) : to_route('login')->withErrors(['email' => __('auth_link.invalid')]);
+        }
+
+        return $this->login($request, $used, 'installation');
+    }
+
+    /** Sends the person that is logged in a login mail to its own address, which is not confirmed yet. */
+    public function sendConfirmation(Request $request): RedirectResponse
+    {
+        $person = $request->user();
+        $address = $person instanceof Person ? Logins::unconfirmed($person) : null;
+        if ($person instanceof Person && $address !== null) {
+            $this->askForConfirmation($person, $address);
+            Notification::make()->title(__('auth_link.unconfirmed_sent', ['address' => $address]))->success()->send();
+        }
+
+        return back();
+    }
+
+    private function askForConfirmation(Person $person, string $address): void
+    {
+        if ($this->links->mayMail($address)) {
+            ['token' => $token] = $this->links->issue($person, sentTo: $address);
+            Mail::to($address)->locale(Language::current())
+                ->send(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), null, LoginLinks::LINK_MINUTES, __('auth_link.unconfirmed_mail')));
+        }
+    }
+
     private function method(LoginToken $token): string
     {
         return match ($token->purpose) {
@@ -277,13 +324,19 @@ class LoginController extends Controller
         $this->remember($person, ['last_login_at' => now()]);
         // A code or the link of a login mail proves the address it went to (Logins); links in other mails do not.
         if ($token->purpose === 'login') {
-            Logins::confirmAddress($person, $token->getAttribute('sent_to'), $method);
+            Logins::confirmAddress($person, $token->sent_to, $method);
         }
 
         Audit::record('login.succeeded', $person, null, [
             'method' => $method, 'token_id' => $token->id, 'purpose' => $token->purpose, 'scope' => $token->scope,
         ], 'person', $person->id);
 
+        if ($token->purpose === self::INSTALLATION) {
+            // Nobody needs to be told about this login; a mail server that does not work must not stop it.
+            rescue(fn () => ($address = Logins::unconfirmed($person)) !== null ? $this->askForConfirmation($person, $address) : null);
+
+            return $person->requiresSecondFactor() ? to_route('two-factor') : redirect('/admin');
+        }
         // The notice uses tables that may still be upgraded.
         $pending ? rescue(fn () => app(AdminLoginNotice::class)->send($person, $request, $method), report: false) : app(AdminLoginNotice::class)->send($person, $request, $method);
         // 02g: the login of an administrator checks whether its request came through Cloudflare (ProxyMonitor); never stops the login.

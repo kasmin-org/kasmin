@@ -60,5 +60,10 @@ return [
     'step_up_intro' => 'You came in through a link in an e-mail. For this page we need a fresh confirmation: we send a new link and a code to your own e-mail address.',
     'step_up_button' => 'Send the confirmation',
     'step_up_back' => 'Back to the portal',
-    'methods' => ['magic_link' => 'Login link', 'code' => 'Code from the e-mail', 'mail_link' => 'Link in an e-mail (limited access)', 'cli_link' => 'Link created on the server', 'sign_up_link' => 'Confirmation link of the sign-up', 'sign_up_code' => 'Code of the sign-up'],
+    // N11 (29): logged in, but no mail has arrived at the own address yet.
+    'unconfirmed_title' => 'Your e-mail address is not confirmed yet',
+    'unconfirmed_text' => 'Open the link in the mail to :address. If no mail arrives there, you cannot log in any more after logging out.',
+    'unconfirmed_send' => 'Send the mail again', 'unconfirmed_mail_accounts' => 'Check the mail server', 'unconfirmed_sent' => 'The mail to :address is on its way.',
+    'unconfirmed_mail' => 'Kasmin is set up. With this link you confirm your e-mail address: it is the one you will log in with.',
+    'methods' => ['installation' => 'End of the installation', 'magic_link' => 'Login link', 'code' => 'Code from the e-mail', 'mail_link' => 'Link in an e-mail (limited access)', 'cli_link' => 'Link created on the server', 'sign_up_link' => 'Confirmation link of the sign-up', 'sign_up_code' => 'Code of the sign-up'],
 ];

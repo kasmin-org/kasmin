@@ -141,18 +141,18 @@ final class MailSuggestions
             fn (string $a) => filter_var($a, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false))), 0, self::MAX_REVERSE);
         foreach ($addresses as $address) {
             if (($ptr = $net->reverse($address)) !== null) {
-                $candidates[] = [$ptr, (string) __('install.mail.origin.server'), 'server'];
+                $candidates[] = [$ptr, (string) __('install.mail.origin.server', ['ip' => $address]), 'server'];
             }
         }
         $list = [];
-        $thisServer = (string) __('install.mail.origin.server');
+        $thisServer = (string) __('install.mail.origin.this');
         foreach ($candidates as [$name, $origin, $kind]) {
             $name = strtolower(rtrim(trim($name), '.'));
             if (isset($list[$name]) || preg_match('/^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/', $name) !== 1 || $net->addresses($name) === []) {
                 continue; // a full name that resolves, once
             }
             $local = $kind !== 'provider' && self::isThisServer($name, $own, $net);
-            $list[$name] = ['host' => $name, 'origin' => $local && $origin !== $thisServer ? $origin.', '.$thisServer : $origin, 'local' => $local,
+            $list[$name] = ['host' => $name, 'origin' => $local ? $origin.', '.$thisServer : $origin, 'local' => $local,
                 'port' => MailEncryption::DEFAULT_PORT, 'encryption' => MailEncryption::DEFAULT, 'kind' => $kind];
         }
 

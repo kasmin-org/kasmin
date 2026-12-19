@@ -137,13 +137,14 @@ To set up the folder again from the start, delete `.env` and the mark via FTP.
 
 ### Steps 4–7 in /install
 
-- **4 Organisation:** the name and the public address (filled in with the address of the page, to be confirmed) and the language.
+- **4 Organisation:** the name, the country and the [currency](../admin/invoices.md#the-currency) (the country comes from the language of
+  the browser, the currency from the country), the public address (filled in with the address of the page, to be confirmed) and the language.
   A compact line shows the check of the server once more (PHP, extensions, folders, database with version and InnoDB; the
   details open with a click).
 - **5 Mail server:** see [Mail server](#mail-server) – port next to the server (587 to begin with), proposals with their
   origin, a note without encryption, senders to click. *Check* logs in at the server (with an address in *Send a test mail
-  to* also with a test mail) and shows the result in the step; *Continue* takes checked data, unchecked data only after a
-  question (*Continue without a check*). A mail server that the set-up script or a container already gave is only shown
+  to* also with a test mail) and shows the result next to the buttons without loading the page again; *Continue* takes checked
+  data, unchecked data only after a question (*Check now* / *Continue without a check*). A mail server that the set-up script or a container already gave is only shown
   (*Take it like this* / *Change*), never asked again.
 - **6 Administrator:** name and e-mail address of the first person with administration rights – asked once.
 - **7 Standard content and accounting:** the standard content yes/no, the box **With children** (see [Templates](#templates))
@@ -158,6 +159,11 @@ the wizard are kept in `storage/app/private/install-running.json` (the password 
 exists the database counts as not installed and `/install` stays open. A reload, another browser (with the token) or a
 request that was stopped go on where it was; a lock file lets only one stage run at a time. Without JavaScript the page sends
 itself on with a button.
+
+**Logged in at once.** *Open Kasmin* on the last page leads into the administration as the first administrator – only in the browser that
+installed, once and for an hour. A second step of the login is not skipped, the device is not remembered. The address does not count
+as confirmed by that: Kasmin sends a mail there and reminds of it on every page until its link was opened. `kasmin:install` and a
+container log nobody in.
 
 **One installation service:** the web installer, `php artisan kasmin:install` and the start of a container only collect the
 answers; `App\Support\Install\Installer::complete()` checks the requirements and the database server, the tables in the way,
@@ -355,25 +361,29 @@ the installation.
 | Encryption | *STARTTLS, usually port 587 (also 25)*, *TLS (SSL), usually port 465* or *no encryption* | with encryption the certificate is checked and there is no fallback to unencrypted; *no encryption* only for a mail server of the hoster on this machine or in its internal network (a yellow warning otherwise) |
 | Port | `587` | 587 to begin with; empty: 465 for TLS, 587 for STARTTLS, 25 without encryption |
 | User name | `camp@example.org` | often the mail address; empty if the server needs no login |
-| Password | | stored encrypted; after an error enter it again (it is never kept in the form) |
+| Password | | stored encrypted and never sent back |
 | Sender address | `camp@example.org` | many servers send only from the address of the mailbox |
 | Sender name | `Example Camp` | empty: the name of the organisation |
 
-**The test.** *Check* in step 5 connects to the server (at most 10 seconds), logs in and – with an address in *Send a test
-mail to* – sends a **test mail**. The result is shown in the step; only *Continue* goes on to step 6:
+**The test.** *Check* in step 5 connects to the server, logs in and – with an address in *Send a test mail to* – sends a **test mail**.
+It takes at most 25 seconds (5 for the connection, 10 for each answer), also when a server answers slowly on purpose. The result
+stands next to the buttons; the page is not loaded again, and the password stays in its field.
 
-```text
-step 5 ── Check ──▶ connect + encrypt ──▶ log in ──▶ test mail (optional) ──▶ "✓ checked" ── Continue ──▶ step 6
-                          │                   │                │
-                          ▼                   ▼                ▼
-                   "did not accept the connection    "refused the test mail to …:
-                    or the login: 535 5.7.8 …"        550 5.7.1 Sender address rejected"
-                          └──────────── the step shows the error: correct and check again ────────────┘
-```
+If something is wrong, one sentence says what to do; what the server answered is under *Technical details*:
 
-- A failed check names the step and the answer of the server (e.g. *535 5.7.8 Authentication failed*: user or password
-  wrong; *Connection could not be established*: server, port or encryption wrong, or the hoster blocks the port; *Sender
-  address rejected*: use the address of the mailbox as sender). The form keeps what was entered – except the password.
+| Message | Mostly helps |
+|---|---|
+| There is no such server | the spelling |
+| No connection, no answer on the port | 587 with STARTTLS or 465 with SSL/TLS; else the hosting blocks the port |
+| Port and encryption do not fit, no STARTTLS | take the other pair |
+| The certificate is not for the name | the name that the hosting gives for the mail server |
+| User name or password is wrong (535) | the whole address as user name |
+| The provider does not allow the login | Microsoft 365: switch on *SMTP AUTH* for the mailbox; Google: an app password |
+| Sender or recipient refused | the address of the mailbox as sender; the address of the test mail |
+| Accepts nothing right now (4xx) | wait a few minutes |
+
+The *test mail* under *Administration → E-mail sending* makes the same check.
+
 - Checked data stay checked, also after *Back*; the password field may then stay empty. Changing a field needs a new check.
 - **Continue without a check:** *Continue* with unchecked data asks once; only if you are sure the data are right, e.g. when
   the server does not let the web server in but works for others. The page after the installation then warns that the login
@@ -415,7 +425,7 @@ nobody can log in yet:
 
 <a id="a-mail-server-stored-without-the-test-is-wrong"></a>
 **A mail server stored without the test is wrong – the way out.** The login link does not arrive, and nobody can log in to
-correct it under *E-mail sending*. The stored mail account counts **before** `.env`, so lines in `.env` alone change nothing. Three
+correct it under *E-mail sending*. (Whoever is still logged in after the installation simply corrects it there.) The stored mail account counts **before** `.env`, so lines in `.env` alone change nothing. Three
 ways, from the smallest:
 
 1. **Correct it in the database** – the database administration of your hoster (usually **phpMyAdmin**; the access is in the

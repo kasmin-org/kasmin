@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Http\Controllers\InstallController;
+use App\Support\Countries;
+use App\Support\Finance\Currency;
 use App\Support\Install\Defaults;
 use App\Support\Install\InstallationRefused;
 use App\Support\Install\InstallationRequest;
@@ -15,6 +17,7 @@ use App\Support\Mail\SmtpCheckFailed;
 use App\Support\Schema\Tables;
 use App\Support\System\Disclaimer;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 
 class InstallCommand extends Command
 {
@@ -23,6 +26,8 @@ class InstallCommand extends Command
         {--locale=de : Default language (de, en)}
         {--defaults=de : Default content to install: de, en or none (not recommended)}
         {--template= : Template of the default content: camp (children\'s and youth camp) or club (club without children); asked if not given}
+        {--country= : Country of the organisation, e.g. AT, DE or CH; proposed for new people and says which currency is used}
+        {--currency= : Currency of every amount: EUR or CHF (default: the one of the country)}
         {--admin-name= : Name of the first administrator}
         {--admin-email= : E-mail address of the first administrator}
         {--accept-disclaimer : Confirm the disclaimer (shown before installing) without being asked}
@@ -59,6 +64,13 @@ class InstallCommand extends Command
         }
         if ($installer->isInstalled()) {
             $this->error('Kasmin is already installed. Use kasmin:upgrade for upgrades.');
+
+            return self::FAILURE;
+        }
+        $country = Countries::normalise($this->option('country'));
+        $currency = is_string($this->option('currency')) ? Str::upper(trim($this->option('currency'))) : null;
+        if (($country !== null && ! Countries::valid($country)) || ($currency !== null && ! in_array($currency, Currency::CODES, true))) {
+            $this->error('--country must be the code of a country such as AT, --currency must be EUR or CHF.');
 
             return self::FAILURE;
         }
@@ -137,7 +149,7 @@ class InstallCommand extends Command
         // N2 (B): the same service as the web installer and the start of a container.
         try {
             $installer->complete(new InstallationRequest($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail === false ? null : $mail,
-                disclaimer: $accepted ? 'cli' : null));
+                disclaimer: $accepted ? 'cli' : null, country: $country, currency: $currency));
         } catch (InstallationRefused $e) {
             $this->error($e->getMessage());
 
@@ -202,7 +214,7 @@ class InstallCommand extends Command
 
                 return $smtp;
             } catch (SmtpCheckFailed $e) {
-                $message = InstallMail::failure($e, $adminEmail);
+                $message = $e->sentence().' ('.__('mail.technical_details').': '.$e->getMessage().')';
                 if (! $interactive) {
                     return $message.' (--skip-mail-test stores it without the test, --no-mail installs without a mail server.)';
                 }

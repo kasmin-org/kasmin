@@ -122,6 +122,9 @@ Route::middleware('guest')->group(function () {
 Route::get('/login/link/{token}', [LoginController::class, 'showLink'])->name('login.link');
 Route::post('/login/link/{token}', [LoginController::class, 'consumeLink'])->middleware('throttle:login-link')->name('login.link.consume');
 Route::post('/login/link/{token}/switch', [LoginController::class, 'switchLink'])->middleware('throttle:login-link')->name('login.link.switch');
+// N11 (29): from the last page of the web installer into Kasmin, once; and a login mail to the own address until it is confirmed.
+Route::get('/install/open/{token}', [LoginController::class, 'afterInstallation'])->middleware('throttle:login-link')->name('install.open');
+Route::post('/login/confirm-address', [LoginController::class, 'sendConfirmation'])->middleware(['auth', 'throttle:login-send'])->name('login.confirm_address');
 
 // Approval links of automations (AT03, AT04): the token is personal, one-time and expiring; GET only shows the plan.
 Route::get('/approvals/done', [ApprovalController::class, 'done'])->name('approvals.done');

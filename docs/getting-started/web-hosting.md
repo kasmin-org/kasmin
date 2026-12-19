@@ -39,7 +39,8 @@ downloading them.
 
 ## 4. Organisation
 
-The name of your organisation, the address of Kasmin (filled in, check it) and the language. **Continue.**
+The name of your organisation, its country, the currency (euro or franc, it follows the country), the address of Kasmin (filled in,
+check it) and the language. **Continue.**
 
 ## 5. Mail server
 
@@ -53,12 +54,13 @@ Kasmin sends the login link by e-mail, so enter the outgoing mail server (SMTP) 
 - User name, password, sender (proposals to click, e.g. `kasmin@` or `no-reply@` and your domain).
 
 **Check** logs in to the server (with an address in *Send a test mail to* also with a test mail) and shows the result; then
-**Continue**. Without a check the step asks once (*Continue without a check*). *Set up later* works as well – see
+**Continue**. If something is wrong, one sentence next to the buttons says what to do. Without a check *Continue* asks: *Check now* or
+*Continue without a check*. *Set up later* works as well – see
 [Mail server](../operations/installation.md#mail-server).
 
 ## 6. First administrator
 
-Your name and e-mail address – the login link goes there. **Continue.**
+Your name and e-mail address – you log in with it later. **Continue.**
 
 ## 7. Standard content and accounting
 
@@ -75,7 +77,8 @@ Kasmin.
 
 ## Next step
 
-Log in with the link from the mail: [First login](first-login.md). Something does not work:
+Click **Open Kasmin**: you are logged in at once. Then open the mail to your address, so that you can log in later as well:
+[First login](first-login.md). Something does not work:
 [Common installation problems](../admin/installation-problems.md).
 
 [Technical details →](../operations/installation.md)

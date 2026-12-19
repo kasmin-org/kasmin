@@ -2,8 +2,16 @@
 
 namespace Tests\Feature\Install;
 
+use App\Http\Controllers\Auth\LoginController;
+use App\Mail\LoginLinkMail;
+use App\Models\AuditEvent;
 use App\Models\MailAccount;
+use App\Models\OutgoingMail;
+use App\Models\Person;
+use App\Models\Role;
 use App\Models\SenderProfile;
+use App\Support\Auth\LoginLinks;
+use App\Support\Auth\Logins;
 use App\Support\Install\ConfiguredMarker;
 use App\Support\Install\InstallMail;
 use App\Support\Mail\SmtpCheck;
@@ -12,8 +20,12 @@ use App\Support\RuntimeSettings;
 use App\Support\System\EnvFile;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
@@ -92,7 +104,7 @@ class InstallMailTest extends TestCase
     public function test_a_tested_mail_server_is_stored_as_the_mail_account_of_the_installation(): void
     {
         $this->assertInstalled($this->installInSteps($this->smtp() + ['mail_test_to' => 'Office@Example.org', 'admin_email' => 'Admin@Example.org']),
-            'The test mail to office@example.org was sent.', 'The mail server is checked. The mail with your login link to admin@example.org');
+            'The test mail to office@example.org was sent.', 'The mail server is checked. When you open Kasmin, a mail goes to admin@example.org');
 
         $this->assertCount(1, self::$checks);
         $this->assertSame('office@example.org', self::$checks[0]['to']);
@@ -118,24 +130,119 @@ class InstallMailTest extends TestCase
 
     public function test_a_failed_check_brings_the_step_back_without_the_password(): void
     {
-        self::$failure = new SmtpCheckFailed('login', 'Failed to authenticate on SMTP server with username "camp@example.org": 535 5.7.8 Authentication failed');
+        $said = 'Failed to authenticate on SMTP server with username "camp@example.org": 535 5.7.8 Authentication failed';
+        self::$failure = new SmtpCheckFailed('login', $said);
 
-        $this->installInSteps($this->smtp())->assertRedirect('/install?step=5')->assertSessionHasErrors('mail');
-        $error = (string) session('errors')->first('mail');
-        $this->assertStringContainsString('535 5.7.8 Authentication failed', $error);
-        $this->assertStringContainsString('continue without a check', $error);
+        // Without JavaScript: back on the step, at the message – once, in plain words, with what the server said under the details.
+        $this->installInSteps($this->smtp())->assertRedirect('/install?step=5#mail-result')->assertSessionHasNoErrors();
         $this->assertSame('smtp.example.org', session()->getOldInput('smtp_host'));
         $this->assertNull(session()->getOldInput('smtp_password'), 'the password is never kept in the session');
+        $page = (string) $this->get('/install?step=5')->assertSee('User name or password is wrong.')->assertSee($said)->assertSee('Please enter it again')->getContent();
+        $this->assertSame(1, substr_count($page, 'User name or password is wrong.'));
+        $this->assertStringNotContainsString('data-errors', $page);
 
-        // The server refused the test mail: the message says so and names the address.
-        self::$failure = new SmtpCheckFailed('send', '550 5.7.1 Sender address rejected');
-        $this->installInSteps($this->smtp() + ['mail_test_to' => 'office@example.org'])->assertSessionHasErrors('mail');
-        $this->assertStringContainsString('refused the test mail to office@example.org', (string) session('errors')->first('mail'));
+        // The server refused the test mail: the message names the sender.
+        self::$failure = new SmtpCheckFailed('send', '550 5.7.1 Sender address rejected', ['from_address' => 'camp@example.org'], 'office@example.org');
+        $this->installInSteps($this->smtp() + ['mail_test_to' => 'office@example.org'])->assertSessionHas('mail_problem');
+        $this->get('/install?step=5')->assertSee('The server sends no mails from “camp@example.org”.');
 
         // Corrected: installed.
         self::$failure = null;
         $this->assertInstalled($this->installInSteps($this->smtp()));
         $this->assertCount(3, self::$checks);
+    }
+
+    public function test_the_page_checks_without_loading_again_and_keeps_the_password(): void
+    {
+        $this->wizardStep(5);
+        $check = fn (array $more = []) => $this->postJson('/install', ['step' => 5, 'action' => 'check', ...$more, ...$this->smtp()]);
+        self::$failure = new SmtpCheckFailed('login', '535 5.7.8 Authentication failed');
+        $answer = $check()->assertOk()->assertExactJson(['ok' => false, 'message' => 'User name or password is wrong. The user name is often the whole e-mail address.', 'details' => '535 5.7.8 Authentication failed']);
+        $this->assertStringNotContainsString('secret-Pass#1', (string) $answer->getContent());
+        $this->assertStringNotContainsString('secret-Pass#1', serialize(session()->all()), 'never in the session as clear text');
+        $this->postJson('/install', ['step' => 5, 'action' => 'check', 'mail' => 'smtp', 'smtp_host' => 'https://smtp.example.org'])->assertUnprocessable()->assertJsonValidationErrors(['smtp_host', 'mail_from_address']);
+
+        self::$failure = null;
+        $check(['mail_test_to' => 'office@example.org'])->assertOk()->assertExactJson(['ok' => true, 'message' => 'The check worked. The test mail to office@example.org was sent.']);
+        // The same fields go on; another password is not the one that was checked.
+        $this->post('/install', ['step' => 5, 'action' => 'next', 'smtp_password' => 'other'] + $this->smtp())->assertRedirect('/install?step=5#mail-result')->assertSessionHas('mail_unchecked');
+        $this->post('/install', ['step' => 5, 'action' => 'next'] + $this->smtp())->assertRedirect('/install?step=6');
+        $this->flushSession()->postJson('/install', ['step' => 5, 'action' => 'check'] + $this->smtp())->assertForbidden();
+    }
+
+    /**
+     * The button "Open Kasmin" of the last page.
+     *
+     * @param  TestResponse<Response>  $done
+     */
+    private static function openLink(TestResponse $done): string
+    {
+        $html = $done->json('html');
+        $found = preg_match('#href="(/install/open/[A-Za-z0-9]{48})"#', is_string($html) ? $html : '', $link);
+        self::assertSame(1, $found, 'the last page leads into Kasmin');
+
+        return $link[1];
+    }
+
+    public function test_whoever_installed_goes_on_logged_in_once_and_confirms_the_address_by_mail(): void
+    {
+        Mail::fake();
+        $done = $this->installInSteps();
+        $this->assertInstalled($done, 'Open Kasmin');
+        $open = self::openLink($done);
+        $this->assertGuest();
+
+        $session = session()->getId();
+        $this->get($open)->assertRedirect('/admin');
+        $admin = Person::query()->sole();
+        $this->assertAuthenticatedAs($admin);
+        $this->assertNotSame($session, session()->getId(), 'a new session');
+        $this->assertNull($admin->getRememberToken(), 'the device is not remembered');
+        $this->assertSame(['installation'], AuditEvent::query()->where('action', 'login.succeeded')->get()->map(fn (AuditEvent $e): mixed => data_get($e->meta, 'method'))->all());
+
+        // The address is not confirmed by that: a mail goes there, and Kasmin reminds of it on every page.
+        $this->assertSame('admin@example.org', Logins::unconfirmed($admin));
+        $url = '';
+        Mail::assertSent(LoginLinkMail::class, function (LoginLinkMail $mail) use (&$url): bool {
+            $url = $mail->url;
+
+            return $mail->hasTo('admin@example.org') && str_contains($mail->render(), 'confirm your e-mail address');
+        });
+        $this->assertSame(0, OutgoingMail::query()->count(), 'no notice about a login to whoever installed');
+        $this->get('/admin/people')->assertOk()->assertSeeHtml('data-unconfirmed-address')->assertSee('admin@example.org');
+        $this->post('/login/confirm-address')->assertRedirect();
+        Mail::assertSentCount(2);
+        $this->get($url)->assertRedirect('/admin'); // opened in the same browser: the mail arrived
+        $this->assertNull(Logins::unconfirmed($admin->refresh()));
+        $this->get('/admin/people')->assertOk()->assertDontSeeHtml('data-unconfirmed-address');
+        $this->post('/login/confirm-address');
+        Mail::assertSentCount(2);
+
+        // Once: the same address opens nothing in another browser.
+        Auth::logout();
+        $this->flushSession()->get($open)->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_the_login_after_the_installation_ends_after_an_hour_and_skips_no_second_factor(): void
+    {
+        Mail::fake();
+        $link = self::openLink($this->installInSteps());
+        $this->travel(61)->minutes();
+        $this->get($link)->assertRedirect('/login');
+        $this->assertGuest();
+
+        $admin = Person::query()->sole();
+        config(['kasmin.second_factor' => true]);
+        Role::query()->where('key', 'administrator')->update(['requires_second_factor' => true]);
+        $this->assertTrue($admin->requiresSecondFactor());
+        $token = app(LoginLinks::class)->issue($admin, LoginController::INSTALLATION, minutes: 60)['token'];
+        $this->get('/install/open/'.$token)->assertRedirect(route('two-factor'));
+        $this->get('/admin')->assertRedirect(route('two-factor'));
+        // Only the link of the installer opens this way, no link of a mail.
+        Auth::logout();
+        $this->flushSession()->get('/install/open/'.app(LoginLinks::class)->issue($admin)['token'])->assertRedirect('/login');
+        $this->assertGuest();
     }
 
     public function test_the_check_can_be_skipped_knowingly_with_a_warning(): void

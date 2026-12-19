@@ -128,7 +128,7 @@ class StagedInstallationTest extends TestCase
         {
             public static bool $fail = true;
 
-            public function setUp(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null): Person
+            public function setUp(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
             {
                 $person = parent::setUp($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail);
                 if (self::$fail) {

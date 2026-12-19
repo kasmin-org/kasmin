@@ -101,10 +101,10 @@ class InstallWizardTest extends TestCase
         $smtp = ['token' => self::INSTALL_TOKEN, 'step' => 5, 'action' => 'check', 'mail' => 'smtp', 'smtp_host' => 'w0123.webhost.example', 'smtp_port' => '25',
             'smtp_encryption' => 'none', 'smtp_username' => 'kasmin@camp.example.org', 'smtp_password' => 'pw-Secret#1', 'mail_from_address' => 'kasmin@example.org', 'mail_from_name' => ''];
         self::$failure = new SmtpCheckFailed('login', '535 Authentication failed');
-        $this->post('/install', $smtp)->assertRedirect('/install?step=5')->assertSessionHasErrors('mail');
+        $this->post('/install', $smtp)->assertRedirect('/install?step=5#mail-result')->assertSessionHas('mail_problem');
         $this->assertStringNotContainsString('pw-Secret#1', (string) json_encode(session()->all()), 'never the password in the session in plain text');
         self::$failure = null;
-        $this->post('/install', $smtp + ['mail_test_to' => 'Office@Example.org'])->assertRedirect('/install?step=5');
+        $this->post('/install', $smtp + ['mail_test_to' => 'Office@Example.org'])->assertRedirect('/install?step=5#mail-result');
         $this->assertSame(['mail', 'office@example.org', 'none', 25], [self::$checks[0]['what'], self::$checks[0]['to'], self::$checks[0]['smtp']['encryption'], self::$checks[0]['smtp']['port']]);
         $this->assertStringNotContainsString('pw-Secret#1', (string) json_encode(session()->all()));
         $checked = $this->get('/install?step=5&lang=en')->assertSee('The test mail to office@example.org was sent.')->assertSeeHtml('data-mail-checked');
@@ -115,7 +115,7 @@ class InstallWizardTest extends TestCase
         $this->assertCount(1, self::$checks, 'continued without a second check');
         // Back from step 6: the step shows the checked state; a changed field needs a new check (or "Continue without a check").
         $this->get('/install?step=5&lang=en')->assertSeeHtml('data-mail-checked')->assertSeeHtml('value="w0123.webhost.example"')->assertSee('Leave empty to keep the password');
-        $this->post('/install', ['smtp_port' => '587'] + $next)->assertRedirect('/install?step=5')->assertSessionHas('mail_unchecked');
+        $this->post('/install', ['smtp_port' => '587'] + $next)->assertRedirect('/install?step=5#mail-result')->assertSessionHas('mail_unchecked');
         $this->get('/install?step=5&lang=en')->assertSeeHtml('data-mail-unchecked')->assertDontSeeHtml('data-mail-checked>');
         $this->post('/install', $next)->assertRedirect('/install?step=6');
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 6, 'action' => 'next', 'admin_name' => 'Alex Example', 'admin_email' => 'Admin@Example.org'])->assertRedirect('/install?step=7');
@@ -228,7 +228,7 @@ class InstallWizardTest extends TestCase
         );
         $proposals = MailSuggestions::proposals('https://demo-dev.kasmin.org', $server, $net);
         $this->assertSame(['w0227623.kasserver.com', 'dd34520.kasserver.com'], array_column($proposals, 'host'), 'the MX first, then the PTR of the server; no PTR of an internal address');
-        $this->assertSame(['mail server (MX) of kasmin.org, this server', 'this server'], array_column($proposals, 'origin'));
+        $this->assertSame(['mail server (MX) of kasmin.org, this server', 'reverse lookup (PTR) of 85.13.157.89, this server'], array_column($proposals, 'origin'));
         $this->assertSame([true, true], array_column($proposals, 'local'));
         $this->assertSame([587, 'tls'], [$proposals[0]['port'], $proposals[0]['encryption']], 'STARTTLS on port 587 to begin with');
         // N10 (10): a name that resolves to SERVER_ADDR is this server – no warning without encryption; the domain behind the proxy is not.

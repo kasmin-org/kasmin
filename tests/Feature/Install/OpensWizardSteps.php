@@ -56,7 +56,7 @@ trait OpensWizardSteps
         if (($answers['mail'] ?? null) === 'smtp' && ! isset($answers['action'])) {
             $this->wizardStep(5, 'en', $answers, $token);
             $check = $this->post('/install', ['step' => 5, 'action' => 'check', ...$answers]);
-            if (session()->has('errors')) {
+            if (session()->has('errors') || session()->has('mail_problem')) {
                 return $check;
             }
         }

@@ -4,6 +4,8 @@ namespace App\Support\Install;
 
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Countries;
+use App\Support\Finance\Currency;
 use App\Support\Input\EmailAddress;
 use App\Support\LocalTime;
 use App\Support\Schema\SchemaGuard;
@@ -52,7 +54,7 @@ class Installer
      *                                           "use funds" (keys of ACCOUNTING; what is left out has its default)
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail  the mail server the installer tested (InstallMail), stored as the mail account of the installation; null: none yet (02b)
      */
-    public function install(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null): Person
+    public function install(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
     {
         if (! $this->databaseAnswers()) {
             throw new RuntimeException((string) __('system.schema.text.unreachable'));
@@ -63,7 +65,7 @@ class Installer
         self::validate($locale, $defaults, $template, $accounting);
         $this->migrate();
 
-        return $this->setUp($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail);
+        return $this->setUp($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail, $country, $currency);
     }
 
     /**
@@ -94,7 +96,7 @@ class Installer
      * @param  array<string, bool>  $accounting
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail
      */
-    public function setUp(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null): Person
+    public function setUp(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
     {
         self::validate($locale, $defaults, $template, $accounting);
         $switches = self::accountingSwitches($accounting);
@@ -111,6 +113,9 @@ class Installer
             'installed_template' => $template,
             'timezone' => $locale === 'de' ? 'Europe/Vienna' : 'Europe/London', // can be changed in the settings
             'installed_at' => now()->toIso8601String(),
+            // N11 (F37): the country of the organisation says which currency it uses, unless another one was chosen.
+            'organisation_country' => (string) Countries::normalise($country),
+            Currency::SETTING => $currency ?? Currency::ofCountry(Countries::normalise($country)),
             ...$switches,
         ] as $key => $value) {
             DB::table('system_meta')->updateOrInsert(['key' => $key], ['value' => $value, 'created_at' => now(), 'updated_at' => now()]);
@@ -149,7 +154,7 @@ class Installer
     public function complete(InstallationRequest $request): Person
     {
         $this->prepare($request);
-        $person = $this->install($request->organisation, $request->locale, $request->defaults, $request->adminName, $request->adminEmail, $request->template, $request->accounting, $request->mail);
+        $person = $this->install($request->organisation, $request->locale, $request->defaults, $request->adminName, $request->adminEmail, $request->template, $request->accounting, $request->mail, $request->country, $request->currency);
         $this->conclude($request);
 
         return $person;

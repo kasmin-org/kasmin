@@ -12,6 +12,12 @@ the administration go to `/admin`, everybody else to `/portal`. There is one log
 
 ## 1. Log in
 
+**Right after the installation on web hosting**, click **Open Kasmin** on the last page: you are logged in. Then open the link in the mail
+that Kasmin sends you – that confirms your address, and the yellow note goes. If no mail arrives, correct the mail server under
+*Administration → E-mail sending* **before** you log out.
+
+Later, and with Docker:
+
 1. Open `https://camp.example.org/admin`. You land on the page **Log in**.
 2. Enter the **e-mail address of the first administrator** that you gave in the installation, and press **Send login
    link**.
@@ -23,7 +29,7 @@ Administrators always log in with a fresh link (they are never remembered on a d
 administrative role is reported to all administrators by mail. The details: [Login](../admin/login.md).
 
 **No mail?** Look into the spam folder. If nothing arrives within a few minutes, the mail server is wrong: on web hosting
-check the `MAIL_` lines in `.env` ([step 6](web-hosting.md#5-mail-server)), in Docker the `KASMIN_MAIL_`
+[this way out](../operations/installation.md#a-mail-server-stored-without-the-test-is-wrong) helps, in Docker the `KASMIN_MAIL_`
 variables and `docker logs kasmin`. The login page says the same for every address on purpose, so it cannot tell you
 what went wrong.
 

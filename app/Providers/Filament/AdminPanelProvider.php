@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\NotificationsPage;
 use App\Filament\Pages\PrivacyPage;
+use App\Filament\Resources\MailAccounts\MailAccountResource;
 use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Support\AccountingGuide;
 use App\Filament\Support\Areas;
@@ -21,8 +22,10 @@ use App\Http\Middleware\SetLocale;
 use App\Livewire\NotificationBell;
 use App\Livewire\SystemNotificationsPopup;
 use App\Models\Period;
+use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ActivePeriod;
+use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Mail\Sender;
 use App\Support\Proxy\ProxyMonitor;
@@ -111,6 +114,9 @@ class AdminPanelProvider extends PanelProvider
             // the dashboard while the same notification stands there as a card.
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Permissions::administrator() && ($warnings = ProxyMonitor::band(request()->routeIs('filament.admin.pages.dashboard')))->isNotEmpty()
                 ? view('filament.proxy-warning', ['warnings' => $warnings, 'url' => ProxyMonitor::settingsUrl()]) : '')
+            // N11 (29): whoever is logged in without a mail that arrived may be locked out after the next logout.
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => ($person = auth()->user()) instanceof Person && ($address = Logins::unconfirmed($person)) !== null
+                ? view('filament.unconfirmed-address', ['address' => $address, 'mailAccounts' => MailAccountResource::canAccess() ? MailAccountResource::getUrl() : null]) : '')
             // 0.46: the bell with the notifications for the person itself (a letters PDF is ready), polling while one is made.
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => Livewire::mount(NotificationBell::class))
             // 02e: the search field of the settings pages; when the open page has no match, it shows matches on the other ones.

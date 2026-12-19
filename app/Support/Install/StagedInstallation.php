@@ -170,7 +170,7 @@ final class StagedInstallation
     private function content(InstallationRequest $request): Person
     {
         $person = DB::transaction(fn (): Person => $this->installer->setUp($request->organisation, $request->locale, $request->defaults, $request->adminName, $request->adminEmail,
-            $request->template, $request->accounting, $request->mail));
+            $request->template, $request->accounting, $request->mail, $request->country, $request->currency));
         $this->installer->conclude($request);
         self::forget();
 

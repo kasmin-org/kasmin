@@ -126,12 +126,6 @@ final readonly class InstallMail
         $this->check->login($smtp);
     }
 
-    /** The message for the person installing when the test failed: what failed, the answer of the server, and what to do. */
-    public static function failure(SmtpCheckFailed $e, string $to): string
-    {
-        return (string) __('install.mail.failed_'.($e->step === 'send' ? 'send' : 'login'), ['error' => $e->getMessage(), 'to' => $to]);
-    }
-
     /**
      * Stores the data as the mail account of the installation and its sender (Settings → Mail): the one that exists is
      * changed, otherwise it is created. The password is encrypted by the model.

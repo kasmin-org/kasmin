@@ -42,7 +42,8 @@ herunterzuladen.
 
 ## 4. Organisation
 
-Der Name Ihrer Organisation, die Adresse von Kasmin (vorausgefüllt, bitte prüfen) und die Sprache. **Weiter.**
+Der Name Ihrer Organisation, ihr Land, die Währung (Euro oder Franken, sie folgt dem Land), die Adresse von Kasmin (vorausgefüllt,
+bitte prüfen) und die Sprache. **Weiter.**
 
 ## 5. Mailserver
 
@@ -57,12 +58,13 @@ sendet:
 - Benutzername, Passwort, Absender (Vorschläge zum Anklicken, z. B. `kasmin@` oder `no-reply@` und Ihre Domain).
 
 **Prüfen** meldet sich am Server an (mit einer Adresse in *Testmail senden an* auch mit einer Testmail) und zeigt das Ergebnis;
-dann **Weiter**. Ohne Prüfung fragt der Schritt einmal nach (*Ohne Prüfung weiter*). *Später einrichten* geht auch – siehe
+dann **Weiter**. Stimmt etwas nicht, steht bei den Knöpfen in einem Satz, was zu tun ist. Ohne Prüfung fragt *Weiter* nach: *Jetzt
+prüfen* oder *Ohne Prüfung weiter*. *Später einrichten* geht auch – siehe
 [Mailserver](../operations/installation.md#mailserver).
 
 ## 6. Erste Person mit Administrationsrechten
 
-Ihr Name und Ihre E-Mail-Adresse – dorthin geht der Anmeldelink. **Weiter.**
+Ihr Name und Ihre E-Mail-Adresse – mit ihr melden Sie sich später an. **Weiter.**
 
 ## 7. Standardinhalte und Buchhaltung
 
@@ -80,7 +82,8 @@ verlässt keine Mail Kasmin.
 
 ## Nächster Schritt
 
-Melden Sie sich mit dem Link aus der Mail an: [Erste Anmeldung](first-login.md). Etwas klappt nicht:
+Klicken Sie **Kasmin öffnen**: Sie sind gleich angemeldet. Öffnen Sie dann die Mail an Ihre Adresse, damit Sie sich auch später
+anmelden können: [Erste Anmeldung](first-login.md). Etwas klappt nicht:
 [Typische Probleme bei der Installation](../admin/installation-problems.md).
 
 [Technische Details →](../operations/installation.md)

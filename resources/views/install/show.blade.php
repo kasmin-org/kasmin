@@ -40,6 +40,8 @@
         .ki-ok { background: var(--ks-success-bg); color: var(--ks-success-text); border-left: 4px solid var(--ks-success-edge); border-radius: .5rem; padding: .75rem; }
         :is(.ki-explain, .ki-warning, .ki-error, .ki-ok) a:not(.ki-btn) { color: inherit; }
         .ki-box { border: 1px solid var(--ks-line); border-radius: .5rem; padding: .75rem; }
+        .ki-dialog { width: min(32rem, calc(100vw - 2rem)); margin: auto; padding: 1.25rem; border: 1px solid var(--ks-line); border-radius: .75rem; background: var(--ks-surface); color: var(--ks-text); }
+        .ki-dialog::backdrop { background: rgb(0 0 0 / .5); }
         .ki-bar { height: 1.2rem; background: var(--ks-step-current-bg); border: 1px solid var(--ks-field); border-radius: .6rem; overflow: hidden; }
         .ki-bar > div { height: 100%; background: var(--ks-primary); transition: width .3s; }
         [hidden] { display: none !important; }
@@ -114,6 +116,8 @@
 
     <form method="post" action="{{ url('/install') }}" class="space-y-4" data-install-step="{{ $step }}">
         @csrf
+        {{-- The Enter key presses the first button of a form: without this one, that would be "Back". --}}
+        <button type="submit" name="action" value="next" class="sr-only" tabindex="-1" aria-hidden="true">{{ __('setup.common.next') }}</button>
         <input type="hidden" name="token" value="{{ session(\App\Support\Install\InstallToken::SESSION_KEY) }}">
         <input type="hidden" name="step" value="{{ $step }}">
 
@@ -144,6 +148,27 @@
                 <span class="mb-1 block text-sm font-medium">{{ __('install.organisation') }}</span>
                 <input name="organisation" required maxlength="200" value="{{ $old('organisation', $given['organisation'] ?? '') }}" class="{{ $input }}" autofocus>
             </label>
+            {{-- N11 (F37): the country says which currency is proposed; the currency stays once there are amounts. --}}
+            @php $country = old('country', $country); $currency = $old('currency', $given['currency'] ?? \App\Support\Finance\Currency::ofCountry($country)); @endphp
+            <div class="grid gap-3 sm:grid-cols-2">
+                <label class="block">
+                    <span class="mb-1 block text-sm font-medium">{{ __('admin.settings.country') }}</span>
+                    <select name="country" id="country" class="{{ $input }}">
+                        <option value="">–</option>
+                        @foreach (\App\Support\Countries::options(app()->getLocale()) as $code => $label)<option value="{{ $code }}" @selected($country === $code)>{{ $label }}</option>@endforeach
+                    </select>
+                    <span class="ki-hint mt-1 block text-sm">{{ __('admin.settings.country_hint') }}</span>
+                </label>
+                <label class="block">
+                    <span class="mb-1 block text-sm font-medium">{{ __('finance.currency.label') }}</span>
+                    <select name="currency" id="currency" class="{{ $input }}">
+                        @foreach (__('finance.currency.names') as $code => $label)<option value="{{ $code }}" @selected($currency === $code)>{{ $label }}</option>@endforeach
+                    </select>
+                    <span class="ki-hint mt-1 block text-sm">{{ __('finance.currency.hint') }}</span>
+                </label>
+            </div>
+            <script>(function () { var land = document.getElementById('country'), money = document.getElementById('currency'), own = false, uses = @js(['CH' => 'CHF', 'LI' => 'CHF']);
+                money.addEventListener('change', function () { own = true; }); land.addEventListener('change', function () { if (!own) { money.value = uses[land.value] || 'EUR'; } }); })();</script>
             {{-- 02e: the public address, detected from the address of this page and only to be confirmed. --}}
             <label class="block">
                 <span class="mb-1 block text-sm font-medium">{{ __('install.public_url') }}</span>
@@ -160,7 +185,6 @@
                 <span class="ki-hint mt-1 block text-sm">{{ __('install.locale_hint') }}</span>
             </label>
         @elseif ($step === 5)
-            @error('mail')<p class="ki-error text-sm" role="alert" data-mail-error>{{ $message }}</p>@enderror
             @if ($mailGiven && old('mail') === null)
                 {{-- N2: no second question – a mail server from the set-up script or the container is shown, taken or changed. --}}
                 <div class="ki-box text-sm" data-mail-given>
@@ -223,7 +247,7 @@
                         <label class="block">
                             <span class="mb-1 block text-sm font-medium">{{ __('install.mail.password') }}</span>
                             <input type="password" name="smtp_password" maxlength="255" autocomplete="new-password" class="{{ $input }}" data-mail-field>
-                            <span class="ki-hint mt-1 block text-sm">{{ $mailChecked ? __('install.mail.password_checked') : (isset($given['smtp_password_given']) ? __('install.mail.password_given') : __('install.mail.password_hint')) }}</span>
+                            <span class="ki-hint mt-1 block text-sm">{{ $mailChecked ? __('install.mail.password_checked') : (session()->has('mail_problem') || session('mail_unchecked') ? __('install.mail.password_again') : (isset($given['smtp_password_given']) ? __('install.mail.password_given') : __('install.mail.password_hint'))) }}</span>
                         </label>
                     </div>
                     <div class="grid gap-3 sm:grid-cols-2">
@@ -254,17 +278,6 @@
                         <input type="email" name="mail_test_to" maxlength="254" value="{{ $mail['mail_test_to'] }}" class="{{ $input }}">
                         <span class="ki-hint mt-1 block text-sm">{{ __('install.mail.test_to_hint') }}</span>
                     </label>
-                    {{-- N10 (13): the result of "Check", until a field changes. --}}
-                    @if ($mailChecked)
-                        <p class="ki-ok text-sm" role="status" data-mail-checked>✓ {{ session('mail_check') ?? __('install.mail.checked_kept') }}</p>
-                    @endif
-                    <p class="ki-warning text-sm" role="status" data-mail-changed hidden>{{ __('install.mail.check_again') }}</p>
-                    @if (session('mail_unchecked'))
-                        <div class="ki-warning text-sm" role="alert" data-mail-unchecked>
-                            <p>{{ __('install.mail.unchecked_warning') }}</p>
-                            <button type="submit" name="action" value="next_unchecked" class="ki-btn ki-secondary mt-2">{{ __('install.mail.continue_unchecked') }}</button>
-                        </div>
-                    @endif
                 </div>
                 <p class="ki-hint text-sm" data-mail-later @if ($mail['mail'] !== 'later') hidden @endif>{{ __('install.mail.later_hint') }}
                     {{-- N10 (8): the guide is a link. --}}
@@ -276,7 +289,6 @@
                 var user = document.getElementById('smtp_username'), from = document.getElementById('mail_from_address');
                 var warning = document.querySelector('[data-mail-warning]'), mismatch = document.querySelector('[data-port-mismatch]');
                 var own = (warning.dataset.own || '').split(' '), known = {}, usual = @js(\App\Support\Mail\MailEncryption::PORTS);
-                var check = document.querySelector('[data-check-mail]'), next = document.querySelector('[data-next]');
                 // N10 (11): the usual port follows the encryption as long as the port was not changed by hand.
                 var portByHand = port.value !== '' && String(usual[enc.value]) !== port.value;
                 function name() { return (host.value || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, ''); }
@@ -293,16 +305,8 @@
                     var p = parseInt(port.value, 10);
                     mismatch.hidden = !((enc.value === 'ssl' && (p === 25 || p === 587)) || (enc.value === 'tls' && p === 465));
                 }
-                // N10 (13): a change to a field that was checked asks for a new check – "Check" becomes the green button again.
-                var fields = document.querySelectorAll('[data-mail-field]'), first = {};
-                function changed() {
-                    var same = true, ok = document.querySelector('[data-mail-checked]');
-                    fields.forEach(function (f) { if (f.value !== first[f.name]) { same = false; } });
-                    if (!ok) { return; }
-                    ok.hidden = !same; document.querySelector('[data-mail-changed]').hidden = same;
-                    check.classList.toggle('ki-secondary', same); next.classList.toggle('ki-secondary', !same);
-                }
-                fields.forEach(function (f) { first[f.name] = f.value; f.addEventListener('input', changed); f.addEventListener('change', changed); });
+                function changed() { document.dispatchEvent(new Event('mail-changed')); } // the result next to the buttons (below)
+                document.querySelectorAll('[data-mail-field]').forEach(function (f) { f.addEventListener('input', changed); f.addEventListener('change', changed); });
                 document.querySelectorAll('[data-suggest]').forEach(function (b) { b.addEventListener('click', function () {
                     host.value = b.dataset.suggest;
                     if (b.dataset.local === '1') { known[name()] = true; }
@@ -318,9 +322,9 @@
                 enc.addEventListener('change', function () { if (!portByHand) { port.value = usual[enc.value]; changed(); } warn(); pair(); });
                 host.addEventListener('change', warn); host.addEventListener('input', function () { warning.hidden = true; });
                 document.querySelectorAll('[data-mail-choice]').forEach(function (r) { r.addEventListener('change', function () {
-                    var later = document.querySelector('[data-mail-choice][value=later]').checked, ok = document.querySelector('[data-mail-checked]:not([hidden])');
+                    var later = document.querySelector('[data-mail-choice][value=later]').checked;
                     document.querySelector('[data-smtp]').hidden = later; document.querySelector('[data-mail-later]').hidden = !later;
-                    check.hidden = later; next.classList.toggle('ki-secondary', !later && !ok);
+                    changed();
                 }); });
             })();
             </script>
@@ -429,24 +433,47 @@
             </script>
         @endif
 
+        @php $mailStep = $step === 5 && ! ($mailGiven && old('mail') === null); @endphp
+        @if ($mailStep)
+            {{-- N11 (26, 27): one result, right above the buttons: of "Check", or that nothing was checked yet. --}}
+            <div id="mail-result" tabindex="-1" data-mail-result @if ($mail['mail'] === 'later') hidden @endif>
+                @if (session('mail_problem'))
+                    <div class="ki-error text-sm" role="alert" data-mail-problem>
+                        <p>{{ session('mail_problem')['message'] }}</p>
+                        <details class="mt-1"><summary class="cursor-pointer">{{ __('mail.technical_details') }}</summary><p class="mt-1 font-mono text-xs" style="overflow-wrap:anywhere">{{ session('mail_problem')['details'] }}</p></details>
+                    </div>
+                @elseif (session('mail_unchecked'))
+                    <div class="ki-warning text-sm" role="alert" data-mail-unchecked>
+                        <p>{{ __('install.mail.unchecked_warning') }}</p>
+                        <button type="submit" name="action" value="next_unchecked" class="ki-btn ki-secondary mt-2">{{ __('install.mail.continue_unchecked') }}</button>
+                    </div>
+                @elseif ($mailChecked)
+                    <p class="ki-ok text-sm" role="status" data-mail-checked>✓ {{ session('mail_check') ?? __('install.mail.checked_kept') }}</p>
+                @endif
+            </div>
+        @endif
+
         <div class="flex flex-wrap justify-between gap-3 pt-2">
             @if ($step > 4)
                 <button type="submit" name="action" value="back" formnovalidate class="ki-btn ki-secondary" data-back>← {{ __('setup.common.back') }}</button>
             @else
                 <span></span>
             @endif
-            @unless ($step === 5 && $mailGiven && old('mail') === null)
+            @if ($step !== 5 || $mailStep)
                 <span class="flex flex-wrap gap-3">
-                    @if ($step === 5)
+                    @if ($mailStep)
                         {{-- N10 (13): "Check" is the green button until the check worked; then "Continue". --}}
-                        <button type="submit" name="action" value="check" class="ki-btn {{ $mailChecked ? 'ki-secondary' : '' }}" data-check-mail @if ($mail['mail'] === 'later') hidden @endif>{{ $mailChecked ? '✓ ' : '' }}{{ __('install.mail.check') }}</button>
+                        <button type="submit" name="action" value="check" class="ki-btn {{ $mailChecked ? 'ki-secondary' : '' }}" data-check-mail @if ($mail['mail'] === 'later') hidden @endif>{{ __('install.mail.check') }}</button>
                     @endif
                     <button type="submit" name="action" value="next" @disabled($step === 7 && ! $passes) class="ki-btn {{ $step === 5 && ! $mailChecked && $mail['mail'] !== 'later' ? 'ki-secondary' : '' }}" data-next>
                         {{ $step === 7 ? __('install.wizard.install') : __('setup.common.next') }}
                     </button>
                 </span>
-            @endunless
+            @endif
         </div>
+        @if ($mailStep)
+            @include('install.mail-check')
+        @endif
     </form>
     @endif
     </div>

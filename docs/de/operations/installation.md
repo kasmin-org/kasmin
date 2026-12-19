@@ -144,13 +144,14 @@ dem nächsten Update. Um den Ordner ganz von vorn einzurichten, löschen Sie `.e
 
 ### Schritte 4–7 in /install
 
-- **4 Organisation:** Name und öffentliche Adresse (mit der Adresse der Seite vorausgefüllt, zum Bestätigen) und die Sprache.
+- **4 Organisation:** Name, Land und [Währung](../admin/invoices.md#die-währung) (das Land kommt aus der Sprache des Browsers, die
+  Währung aus dem Land), öffentliche Adresse (mit der Adresse der Seite vorausgefüllt, zum Bestätigen) und die Sprache.
   Eine kompakte Zeile zeigt die Prüfung des Servers noch einmal (PHP, Erweiterungen, Ordner, Datenbank mit Version und InnoDB;
   die Einzelheiten klappen per Klick auf).
 - **5 Mailserver:** siehe [Mailserver](#mailserver) – Port neben dem Server (anfangs 587), Vorschläge mit Herkunft, ein
   Hinweis ohne Verschlüsselung, Absender zum Anklicken. *Prüfen* meldet sich am Server an (mit einer Adresse in *Testmail
-  senden an* auch mit einer Testmail) und zeigt das Ergebnis im Schritt; *Weiter* übernimmt geprüfte Daten, ungeprüfte erst
-  nach einer Rückfrage (*Ohne Prüfung weiter*). Einen Mailserver, den das Setup-Skript oder ein Container schon mitgebracht
+  senden an* auch mit einer Testmail) und zeigt das Ergebnis bei den Knöpfen, ohne die Seite neu zu laden; *Weiter* übernimmt
+  geprüfte Daten, ungeprüfte erst nach einer Rückfrage (*Jetzt prüfen* / *Ohne Prüfung weiter*). Einen Mailserver, den das Setup-Skript oder ein Container schon mitgebracht
   hat, zeigt der Schritt nur (*So übernehmen* / *Ändern*) – er wird nie ein zweites Mal gefragt.
 - **6 Administrator:in:** Name und E-Mail-Adresse der ersten Person mit Administrationsrechten – einmal gefragt.
 - **7 Standardinhalte und Buchhaltung:** Standardinhalte ja/nein, das Häkchen **Mit Kindern** (siehe [Vorlagen](#vorlagen))
@@ -166,6 +167,11 @@ Administrationsrechten, das Mailkonto). Die Antworten des Assistenten liegen bis
 Datenbank als nicht installiert, `/install` bleibt offen. Neu laden, ein anderer Browser (mit dem Token) oder ein
 abgebrochener Aufruf gehen dort weiter, wo es stand; eine Sperrdatei lässt nur eine Etappe gleichzeitig laufen. Ohne
 JavaScript schickt sich die Seite per Knopf selbst weiter.
+
+**Gleich angemeldet.** Die letzte Seite führt mit *Kasmin öffnen* als erste Person mit Administrationsrechten in die Verwaltung – nur
+in dem Browser, der installiert hat, einmal und eine Stunde lang. Eine zweite Stufe der Anmeldung wird dabei nicht übersprungen, das
+Gerät nicht gemerkt. Die Adresse gilt damit noch nicht als bestätigt: Kasmin schickt eine Mail dorthin und erinnert auf jeder Seite
+daran, bis ihr Link geöffnet wurde. `kasmin:install` und ein Container melden niemanden an.
 
 **Ein Installations-Dienst:** Der Web-Installer, `php artisan kasmin:install` und der Start eines Containers sammeln nur die
 Angaben; `App\Support\Install\Installer::complete()` prüft Voraussetzungen und Datenbankserver und Tabellen, die im Weg sind,
@@ -365,26 +371,29 @@ Passwort verschlüsselt mit dem Schlüssel der Installation.
 | Verschlüsselung | *STARTTLS, meist Port 587 (auch 25)*, *TLS (SSL), meist Port 465* oder *keine Verschlüsselung* | mit Verschlüsselung wird das Zertifikat geprüft, ohne Rückfall auf unverschlüsselt; *keine Verschlüsselung* nur für einen Mailserver des Hostings auf diesem Rechner oder in seinem internen Netz (sonst eine gelbe Warnung) |
 | Port | `587` | anfangs 587; leer: 465 bei TLS, 587 bei STARTTLS, 25 ohne Verschlüsselung |
 | Benutzername | `ferienlager@example.org` | oft die Mailadresse; leer, wenn der Server keine Anmeldung braucht |
-| Passwort | | wird verschlüsselt gespeichert; nach einem Fehler erneut eingeben (das Formular behält es nie) |
+| Passwort | | wird verschlüsselt gespeichert und nie zurückgeschickt |
 | Absenderadresse | `ferienlager@example.org` | viele Server senden nur mit der Adresse des Postfachs |
 | Absendername | `Beispiel-Ferienlager` | leer: der Name der Organisation |
 
-**Die Prüfung.** *Prüfen* in Schritt 5 verbindet sich mit dem Server (höchstens 10 Sekunden), meldet sich an und schickt –
-mit einer Adresse in *Testmail senden an* – eine **Testmail**. Das Ergebnis steht im Schritt; erst *Weiter* geht zu Schritt 6:
+**Die Prüfung.** *Prüfen* in Schritt 5 verbindet sich mit dem Server, meldet sich an und schickt – mit einer Adresse in *Testmail
+senden an* – eine **Testmail**. Das dauert höchstens 25 Sekunden (5 für die Verbindung, 10 je Antwort), auch wenn ein Server
+absichtlich langsam antwortet. Das Ergebnis steht bei den Knöpfen; die Seite lädt nicht neu, das Passwort bleibt im Feld.
 
-```text
-Schritt 5 ── Prüfen ──▶ verbinden + verschlüsseln ──▶ anmelden ──▶ Testmail (optional) ──▶ „✓ geprüft" ── Weiter ──▶ Schritt 6
-                              │                          │                │
-                              ▼                          ▼                ▼
-               „hat die Verbindung oder die Anmeldung    „hat die Testmail an … abgelehnt:
-                nicht angenommen: 535 5.7.8 …"            550 5.7.1 Sender address rejected"
-                              └──────────── der Schritt zeigt den Fehler: korrigieren und erneut prüfen ────────────┘
-```
+Stimmt etwas nicht, sagt ein Satz, was zu tun ist; was der Server geantwortet hat, steht unter *Technische Details*:
 
-- Eine fehlgeschlagene Prüfung nennt den Schritt und die Antwort des Servers (z. B. *535 5.7.8 Authentication failed*:
-  Benutzer oder Passwort falsch; *Connection could not be established*: Server, Port oder Verschlüsselung falsch, oder das
-  Hosting sperrt den Port; *Sender address rejected*: die Adresse des Postfachs als Absender verwenden). Das Formular behält
-  die Eingaben – außer dem Passwort.
+| Meldung | Meist hilft |
+|---|---|
+| Den Server gibt es nicht | die Schreibweise |
+| Keine Verbindung, keine Antwort auf dem Port | 587 mit STARTTLS oder 465 mit SSL/TLS; sonst sperrt das Hosting den Port |
+| Port und Verschlüsselung passen nicht zusammen, kein STARTTLS | das andere Paar nehmen |
+| Zertifikat gilt nicht für den Namen | der Name, den das Hosting für den Mailserver nennt |
+| Benutzername oder Passwort stimmt nicht (535) | als Benutzername die ganze Adresse |
+| Anbieter lässt die Anmeldung nicht zu | Microsoft 365: *SMTP AUTH* für das Postfach einschalten; Google: App-Passwort |
+| Absender oder Empfänger abgelehnt | die Adresse des Postfachs als Absender; die Adresse der Testmail |
+| Nimmt gerade nichts an (4xx) | einige Minuten warten |
+
+Dieselbe Prüfung macht die *Testmail* unter *Administration → E-Mail-Versand*.
+
 - Geprüfte Daten bleiben geprüft, auch nach *Zurück*; das Passwort-Feld darf dann leer bleiben. Wer ein Feld ändert, prüft neu.
 - **Ohne Prüfung weiter:** *Weiter* mit ungeprüften Daten fragt einmal nach; nur, wenn Sie sicher sind, dass die Daten
   stimmen, z. B. wenn der Server den Webserver nicht hereinlässt, für andere aber funktioniert. Die Seite nach der Installation
@@ -426,7 +435,7 @@ niemand anmelden:
 
 <a id="ein-ohne-prüfung-gespeicherter-mailserver-ist-falsch"></a>
 **Ein ohne Prüfung gespeicherter Mailserver ist falsch – der Ausweg.** Der Anmeldelink kommt nicht an, und niemand kann sich
-anmelden, um ihn unter *E-Mail-Versand* zu korrigieren. Das gespeicherte Mailkonto zählt **vor** `.env`, Zeilen in `.env` allein
+anmelden, um ihn unter *E-Mail-Versand* zu korrigieren. (Wer nach der Installation noch angemeldet ist, korrigiert ihn einfach dort.) Das gespeicherte Mailkonto zählt **vor** `.env`, Zeilen in `.env` allein
 ändern also nichts. Drei Wege, vom kleinsten an:
 
 1. **In der Datenbank korrigieren** – in der Datenbank-Verwaltung Ihres Hostings (meist **phpMyAdmin**; der Zugang steht im

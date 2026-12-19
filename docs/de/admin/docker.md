@@ -45,7 +45,8 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 | `KASMIN_TEMPLATE` (`camp`/`club`) | die [Vorlage](../operations/installation.md#vorlagen) der Standardinhalte: Ferienlager für Kinder und Jugendliche (Voreinstellung) oder Verein ohne Kinder |
 | `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | die [Buchhaltung](../operations/installation.md#buchhaltung): verwendet (Voreinstellung `true`), mit Budgets, Kostenstellen und Fonds (Voreinstellung `false`; Fonds brauchen Kostenstellen). Mit `KASMIN_ACCOUNTING=false` oder sobald die Buchhaltung ausgeschaltet ist, werden die drei anderen ignoriert – ohne Warnung |
 | `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_LEGAL_FOOTER` | Daten auf Rechnungen |
-| `KASMIN_CURRENCY` (`EUR`/`CHF`) | die [Währung](invoices.md#die-währung) aller Beträge (Voreinstellung Euro) |
+| `KASMIN_ORGANISATION_COUNTRY` | das Land der Organisation, z. B. `AT`: Vorschlag bei neuen Personen |
+| `KASMIN_CURRENCY` (`EUR`/`CHF`) | die [Währung](invoices.md#die-währung) aller Beträge (Voreinstellung: die des Landes, sonst Euro) |
 | `KASMIN_INVOICE_NUMBER_FORMAT`, `KASMIN_INVOICE_DUE_DAYS`, `KASMIN_INVOICE_ATTACH_PAID`, `KASMIN_INVOICE_REMINDER_DAYS_BEFORE`, `KASMIN_INVOICE_OVERDUE_DAYS` | [Rechnungen](invoices.md) |
 | `KASMIN_RETENTION_SAFETY_YEARS`, `KASMIN_RETENTION_INVOICE_YEARS` | [Aufbewahrung](privacy.md) |
 | `KASMIN_AI_PROCESSING` (`none`/`non_confidential`/`all`) | [KI-Assistenten](api.md) |

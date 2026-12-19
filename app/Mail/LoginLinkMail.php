@@ -17,7 +17,7 @@ class LoginLinkMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public string $name, public string $url, public ?string $code, public int $minutes) {}
+    public function __construct(public string $name, public string $url, public ?string $code, public int $minutes, public ?string $intro = null) {}
 
     /** The address the link opens, e.g. demo-de.kasmin.org. */
     public function host(): string
@@ -37,7 +37,7 @@ class LoginLinkMail extends Mailable
     public function content(): Content
     {
         return new Content(view: 'mail.simple', text: 'mail.simple-text', with: [
-            'text' => [__('auth_link.mail_greeting', ['name' => $this->name]), __('auth_link.mail_intro')], 'button' => __('auth_link.mail_button'), 'url' => $this->url,
+            'text' => [__('auth_link.mail_greeting', ['name' => $this->name]), $this->intro ?? __('auth_link.mail_intro')], 'button' => __('auth_link.mail_button'), 'url' => $this->url,
             'code' => $this->code, 'codeLabel' => __('auth_link.mail_code_label'), 'codeWhere' => __('auth_link.mail_code_where'),
             'note' => __('auth_link.mail_validity', ['minutes' => $this->minutes]),
         ]);

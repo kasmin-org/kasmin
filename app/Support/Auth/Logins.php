@@ -216,6 +216,17 @@ final class Logins
     }
 
     /**
+     * The login address of the person as long as nobody has opened a login mail there: after the installation (N11), or when somebody
+     * else changed it. Without a mail that arrives, the next login fails.
+     */
+    public static function unconfirmed(Person $person): ?string
+    {
+        $address = self::addressOf($person);
+
+        return $address !== null && ! in_array($address, self::confirmedAddresses($person), true) ? $address : null;
+    }
+
+    /**
      * @param  Builder<ContactPoint>  $query
      * @return Builder<ContactPoint>
      */

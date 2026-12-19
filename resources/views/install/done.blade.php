@@ -28,5 +28,6 @@
             <x-cron-commands />
         </section>
     @endif
-    <a href="{{ url('/') }}" class="inline-flex min-h-11 items-center rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white hover:bg-kasmin-700">{{ __('install.to_start') }}</a>
+    <a href="{{ $open }}" rel="nofollow" class="inline-flex min-h-11 items-center rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white hover:bg-kasmin-700" data-open-kasmin>{{ __('install.open_kasmin') }}</a>
+    <p class="mt-2 text-sm text-kasmin-muted">{{ __('install.open_hint') }}</p>
 @endsection

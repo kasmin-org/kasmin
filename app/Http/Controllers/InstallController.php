@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Auth\LoginController;
+use App\Support\Auth\LoginLinks;
+use App\Support\Countries;
+use App\Support\Finance\Currency;
 use App\Support\Input\EmailAddress;
 use App\Support\Install\EnvConfig;
 use App\Support\Install\InstallationRefused;
@@ -25,6 +29,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
@@ -89,6 +95,8 @@ class InstallController extends Controller
             'databaseTooOld' => $server !== null && ! DatabaseServer::isSupported($server) ? $this->databaseTooOld() : null,
             // 02e: the public address – the variable of a container, else the address this page was opened with.
             'publicUrl' => $publicUrl,
+            // N11 (F37): the country from the language of the browser (de-AT), only as a proposal.
+            'country' => self::text($data['country'] ?? $given['country'] ?? collect($request->getLanguages())->map(fn (string $l): string => Str::afterLast($l, '_'))->first(Countries::valid(...)) ?? ''),
             'publicUrlGiven' => isset($data['public_url']) || EnvConfig::value('KASMIN_PUBLIC_URL') !== null,
             // N2: the mail server – given already (only shown), proposals for the server, the sender, the warning.
             'mailGiven' => isset($given['smtp_host']) && ! $request->boolean('change_mail') && ! isset($data['mail_checked']),
@@ -185,10 +193,12 @@ class InstallController extends Controller
         };
         $answer = ['phase' => $result['phase'], 'done' => $result['done'], 'total' => $result['total'], 'text' => $text,
             'percent' => $result['total'] === 0 ? 100 : (int) floor(90 * $result['done'] / $result['total'])];
-        if ($result['phase'] === 'done') {
+        if ($result['phase'] === 'done' && isset($result['person'])) {
             $request->session()->forget([self::WIZARD, InstallToken::SESSION_KEY]);
             $answer['percent'] = 100;
-            $answer['html'] = view('install.done', self::donePage($data))->render();
+            // N11 (29): only the browser that installed gets this page, and with it one login as the first administrator.
+            $open = app(LoginLinks::class)->issue($result['person'], LoginController::INSTALLATION, minutes: 60)['token'];
+            $answer['html'] = view('install.done', ['open' => route('install.open', $open, false)] + self::donePage($data))->render();
         }
         if (! $request->expectsJson()) { // without JavaScript: the form of the page sends itself again
             return redirect('/install');
@@ -214,7 +224,7 @@ class InstallController extends Controller
         return response()->json(['local' => MailSuggestions::isThisServer($host, MailSuggestions::ownAddresses($request->server->all()))]);
     }
 
-    public function store(Request $request): View|RedirectResponse|Response
+    public function store(Request $request): View|RedirectResponse|Response|JsonResponse
     {
         if ($this->installer->isInstalled()) {
             return redirect('/');
@@ -231,7 +241,7 @@ class InstallController extends Controller
         if ($request->input('action') === 'back') {
             return redirect('/install?step='.max(4, $step - 1));
         }
-        // N10 (13): "Check" in step 5 checks the mail server and stays on the step.
+        // N10 (13): "Check" in step 5 checks the mail server and stays on the step (N11: without loading the page again).
         if ($step === 5 && $request->input('action') === 'check') {
             return $this->checkMail($request, $wizard);
         }
@@ -239,6 +249,7 @@ class InstallController extends Controller
             4 => $request->validate([
                 'locale' => ['required', 'in:de,en'],
                 'organisation' => ['required', 'string', 'max:200'],
+                'country' => ['nullable', 'string', Countries::rule()], 'currency' => ['nullable', Rule::in(Currency::CODES)],
                 // 02e: the public address the form shows for confirmation.
                 'public_url' => ['required', 'string', 'max:200', function (string $attribute, mixed $value, \Closure $fail) {
                     if (($problem = PublicUrl::problem(self::text($value))) !== null) {
@@ -295,24 +306,26 @@ class InstallController extends Controller
             return ['mail' => 'smtp', 'smtp' => self::sealed($smtp), 'mail_test' => 'passed', 'mail_test_to' => $wizard['data']['mail_test_to'] ?? $to];
         }
         if ($request->input('action') !== 'next_unchecked') {
-            return redirect('/install?step=5')->withInput($request->except('smtp_password'))->with('mail_unchecked', true);
+            return redirect('/install?step=5')->withFragment('mail-result')->withInput($request->except('smtp_password'))->with('mail_unchecked', true);
         }
 
         return ['mail' => 'smtp', 'smtp' => self::sealed($smtp), 'mail_test' => 'skipped', 'mail_test_to' => null, 'mail_checked' => null];
     }
 
     /**
-     * N10 (13): "Check" – logs in to the mail server (with an address: sends the test mail) and comes back to step 5 with the
-     * result; a check that worked is kept (with the fields that were checked) until a field changes.
+     * N10 (13): "Check" – logs in to the mail server (with an address: sends the test mail); a check that worked is kept (with the
+     * fields that were checked) until a field changes. The page asks for the result as JSON and shows it next to its buttons, with the
+     * password still in its field (N11); without JavaScript the step comes back with the result.
      *
      * @param  array{done: list<int>, data: array<string, mixed>}  $wizard
      */
-    private function checkMail(Request $request, array $wizard): RedirectResponse
+    private function checkMail(Request $request, array $wizard): RedirectResponse|JsonResponse
     {
         /** @var array<string, mixed> $data */
         $data = $request->validate(['mail' => ['required', 'in:smtp']] + InstallMail::rules(), ['smtp_host.regex' => __('install.mail.host_invalid')]);
         $smtp = InstallMail::settings(self::withCheckedPassword($data, $wizard['data']), self::text($wizard['data']['organisation'] ?? ''));
         $to = self::text($data['mail_test_to'] ?? '') !== '' ? EmailAddress::normalise(self::text($data['mail_test_to'])) : null;
+        $problem = null;
         try {
             if ($to !== null) {
                 app(InstallMail::class)->test($smtp, $to, app()->getLocale());
@@ -320,15 +333,18 @@ class InstallController extends Controller
                 app(InstallMail::class)->login($smtp);
             }
         } catch (SmtpCheckFailed $e) {
-            $wizard['data']['mail_checked'] = null;
-            $request->session()->put(self::WIZARD, $wizard);
-
-            return redirect('/install?step=5')->withInput($request->except('smtp_password'))->withErrors(['mail' => InstallMail::failure($e, $to ?? '–')]);
+            $problem = ['message' => $e->sentence(), 'details' => $e->getMessage()];
         }
-        $wizard['data'] = array_merge($wizard['data'], ['mail' => 'smtp', 'smtp' => self::sealed($smtp), 'mail_checked' => self::fingerprint($smtp), 'mail_test_to' => $to]);
+        $wizard['data'] = array_merge($wizard['data'], $problem !== null ? ['mail_checked' => null]
+            : ['mail' => 'smtp', 'smtp' => self::sealed($smtp), 'mail_checked' => self::fingerprint($smtp), 'mail_test_to' => $to]);
         $request->session()->put(self::WIZARD, $wizard);
+        $worked = implode(' ', [(string) __('install.mail.check_worked'), (string) __($to !== null ? 'install.mail.checked_mail' : 'install.mail.checked', ['to' => (string) $to])]);
+        if ($request->expectsJson()) {
+            return response()->json($problem !== null ? ['ok' => false] + $problem : ['ok' => true, 'message' => $worked]);
+        }
+        $back = redirect('/install?step=5')->withFragment('mail-result');
 
-        return redirect('/install?step=5')->with('mail_check', $to !== null ? __('install.mail.checked_mail', ['to' => $to]) : __('install.mail.checked'));
+        return $problem !== null ? $back->withInput($request->except('smtp_password'))->with('mail_problem', $problem) : $back->with('mail_check', $worked);
     }
 
     /**
@@ -417,6 +433,7 @@ class InstallController extends Controller
             adminName: self::text($data['admin_name'] ?? null), adminEmail: self::text($data['admin_email'] ?? null), template: self::text($data['template'] ?? 'club'),
             accounting: self::accounting($data), mail: self::unsealed($data['smtp'] ?? null), publicUrl: self::text($data['public_url'] ?? null), prefix: $prefix,
             disclaimer: EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED') !== null ? 'setup' : 'web',
+            country: self::text($data['country'] ?? null) !== '' ? self::text($data['country']) : null, currency: self::text($data['currency'] ?? null) !== '' ? self::text($data['currency']) : null,
         );
     }
 

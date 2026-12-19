@@ -90,7 +90,8 @@ class ContainerSetupCommand extends Command
             // N2 (B): the same service as the web installer and kasmin:install.
             try {
                 $installer->complete(new InstallationRequest($organisation, $locale, EnvConfig::value('KASMIN_DEFAULTS') ?? $locale, EnvConfig::value('KASMIN_ADMIN_NAME') ?? 'Administrator', $email,
-                    EnvConfig::value('KASMIN_TEMPLATE') ?? 'camp', EnvConfig::accounting(), publicUrl: EnvConfig::value('KASMIN_PUBLIC_URL')));
+                    EnvConfig::value('KASMIN_TEMPLATE') ?? 'camp', EnvConfig::accounting(), publicUrl: EnvConfig::value('KASMIN_PUBLIC_URL'),
+                    country: EnvConfig::value('KASMIN_ORGANISATION_COUNTRY'), currency: EnvConfig::value('KASMIN_CURRENCY')));
             } catch (InstallationRefused $e) {
                 $this->error('[kasmin] '.$e->getMessage());
 

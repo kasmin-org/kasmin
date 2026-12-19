@@ -12,6 +12,12 @@ in der Verwaltung nach `/admin`, alle anderen nach `/portal`. Für beides gibt e
 
 ## 1. Anmelden
 
+**Gleich nach der Installation auf Webhosting** klicken Sie auf der letzten Seite **Kasmin öffnen**: Sie sind angemeldet. Öffnen Sie
+danach den Link in der Mail, die Kasmin Ihnen schickt – damit ist Ihre Adresse bestätigt, und der gelbe Hinweis verschwindet. Kommt
+keine Mail an, korrigieren Sie den Mailserver unter *Administration → E-Mail-Versand*, **bevor** Sie sich abmelden.
+
+Später und bei Docker:
+
 1. Öffnen Sie `https://ferienlager.example.org/admin`. Sie landen auf der Seite **Anmelden**.
 2. Geben Sie die **E-Mail-Adresse der ersten Person mit Administrationsrechten** ein, die Sie bei der Installation
    angegeben haben, und tippen Sie auf **Anmeldelink senden**.
@@ -25,7 +31,7 @@ Anmeldung mit einer Verwaltungsrolle wird allen Administrierenden per Mail gemel
 [Anmeldung](../admin/login.md).
 
 **Keine Mail?** Sehen Sie im Spam-Ordner nach. Kommt in einigen Minuten nichts, stimmt der Mailserver nicht: beim
-Webhosting die Zeilen `MAIL_` in `.env` prüfen ([Schritt 6](web-hosting.md#5-mailserver)), bei
+Webhosting hilft [dieser Weg](../operations/installation.md#ein-ohne-prüfung-gespeicherter-mailserver-ist-falsch), bei
 Docker die Variablen `KASMIN_MAIL_` und `docker logs kasmin`. Die Anmeldeseite antwortet absichtlich bei jeder Adresse
 gleich, darum kann sie nicht sagen, was schiefging.
 

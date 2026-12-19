@@ -65,6 +65,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Mailings to an event know the event and the registrations**: templates of the group *Event* have the title and the dates, and for each
   recipient the status and the place on the waitlist. Before, such a mailing could not be prepared at all. Brothers and sisters in one
   mail are told apart ([Mailings](docs/operations/mailings.md)).
+- **Installer: the mail server is checked without loading the page again.** The password stays in its field, one plain sentence next to the
+  buttons says what is wrong (the answer of the server under *Technical details*), and the check ends after 25 seconds at the latest.
+  *Continue* without a check asks: *Check now* or *Continue without a check*. The test mail in the settings makes the same check.
+- **Installer: logged in at once.** *Open Kasmin* on the last page leads into the administration, once. Until a mail has arrived at the
+  address of the first administrator, Kasmin reminds of it on every page.
+- **Installer: country and currency** of the organisation are asked in step 4 (`--country`, `--currency`; `KASMIN_ORGANISATION_COUNTRY` for
+  Docker). The Enter key goes on to the next step instead of back.
 - **The button of a dialog says what happens** – *Create drafts*, *Offer a place*, *Cancel mailing* – instead of *Submit* or *Confirm*.
 - **Locked settings say why**: in the custom fields, the dialog and the switches name the reason. Without children the e-mail address
   can be made required ([Fixed fields](docs/operations/fixed-person-fields.md)).

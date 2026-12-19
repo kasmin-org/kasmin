@@ -102,8 +102,9 @@ test('portal: overview, a child, profile and emergency contacts', async ({ page 
 // opening balance sheet. Package 19b: the list of the bookings (origin symbols, debit and credit to unfold, "Record a booking"),
 // a section with tabs (Bank) and the booking period at the top of the menu. Package 20: the templates of invoices and letters
 // and the editor of the standard invoice (1, made by the migration): blocks with buttons to move them, the preview, its notes.
+// N11: the functions of the global settings, mails that wait for an approval, letters to print, expense claims.
 const ADMIN_PAGES = ['', '/people', '/people/create', '/events', '/invoices', '/settings/organisation', '/accounts', '/accounts/edit', '/accounting/opening-balance',
-    '/journal-entries', '/outgoing-payments', '/document-templates', '/document-templates/1/edit'];
+    '/journal-entries', '/outgoing-payments', '/document-templates', '/document-templates/1/edit', '/settings/global', '/held-mails', '/letters', '/expense-claims'];
 
 test('admin interface: dashboard, lists and forms', async ({ page }, testInfo) => {
     test.setTimeout(120_000);

@@ -29,6 +29,9 @@ use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListExport;
+use App\Support\Mail\Letters;
+use App\Support\Mail\Newsletter;
+use App\Support\People\Children;
 use App\Support\Settings;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -826,6 +829,10 @@ class TwoYearReplayTest extends TestCase
     /** Every page of the admin interface opens with the data of two years, also the pages of single records. */
     private function everyAdminPageOpens(): void
     {
+        // Every function is on, so that every page really opens; that a page of a switched-off one answers 403 is tested elsewhere.
+        foreach (['use_accounting', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Accounting::EXPENSES, Accounting::BALANCE_SHEET, Letters::SETTING, Children::SETTING, Newsletter::ENABLED] as $function) {
+            Settings::set($function, '1');
+        }
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
         foreach (Route::getRoutes()->getRoutes() as $route) {
             $name = (string) $route->getName();
@@ -842,10 +849,7 @@ class TwoYearReplayTest extends TestCase
             }
             $this->attempt('page /'.$uri, function () use ($uri): void {
                 $status = $this->get('/'.$uri)->getStatusCode();
-                // A page of a part that is switched off answers 403 on purpose (package N5): cost centres, funds.
-                $off = (str_starts_with($uri, 'admin/cost-centers') && ! Accounting::costCenters())
-                    || (str_starts_with($uri, 'admin/funds') && ! Accounting::funds());
-                $this->check(in_array($status, $off ? [403] : [200, 302], true), "page /{$uri} answers {$status}");
+                $this->check(in_array($status, [200, 302], true), "page /{$uri} answers {$status}");
             });
         }
     }

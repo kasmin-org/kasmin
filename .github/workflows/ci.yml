@@ -738,6 +738,8 @@ jobs:
         with: { node-version: "24" }
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      - name: Switch every function on
+        run: docker cp tests/e2e/functions-on.php kasmin:/tmp/functions-on.php && docker exec -u www-data kasmin php /tmp/functions-on.php
       - name: Login links for a demo legal guardian with invoices
         run: |
           email=$(docker exec -u www-data kasmin php -r '

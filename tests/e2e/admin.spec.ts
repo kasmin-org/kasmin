@@ -1,15 +1,18 @@
 import { test, expect } from '@playwright/test';
 
 // Needs one login link of an administrator per project (created by the CI job, which switches the second factor off in
-// its throwaway instance): KASMIN_ADMIN_DESKTOP and KASMIN_ADMIN_PHONE. Skipped when not set.
+// its throwaway instance): KASMIN_ADMIN_DESKTOP and KASMIN_ADMIN_PHONE. Skipped when not set. The job also switches every
+// function on (functions-on.php): the pages of one that is off answer 403.
 const pages = ['', '/reports', '/privacy', '/audit-events', '/consents', '/api-tokens', '/webhooks/create', '/import/people',
     '/people', '/events', '/invoices', '/payments', '/mailings', '/automations', '/automation-runs', '/settings/organisation', '/settings/invoices', '/settings/accounting', '/settings/global', '/system', '/backups', '/updates',
     '/lists', '/duplicates', '/notifications', '/mail-templates', '/outgoing-mails', '/bad-addresses', '/archived-invoices', '/refunds', '/groups', '/forms', '/roles', '/membership-types', '/season',
     '/journal-entries', '/periods', '/organisations', '/supplier-invoices', '/fixed-assets', '/outgoing-payments', '/accounting/reports', '/accounting/reports?report=cash',
+    '/cost-centers', '/funds', '/expense-claims', '/accounting/deposits', '/accounting/opening-balance', '/accounting/money', '/accounts',
+    '/letters', '/held-mails', '/settings/newsletter', '/public-forms', '/public-submissions', '/calendar', '/person-fields', '/event-series', '/document-templates', '/mail-accounts', '/import-batches', '/webhooks',
     '/accounting/reports?report=assets', '/accounting/reports?report=budget', '/accounting/reports?report=payables', '/accounting/reports?report=fixed_assets', '/accounting/reports?report=journal'];
 
 test('admin pages load without errors, styled and without horizontal scrolling', async ({ page }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const link = process.env[`KASMIN_ADMIN_${testInfo.project.name.toUpperCase()}`];
     test.skip(!link, 'no login link given');
     const errors: string[] = [];

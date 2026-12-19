@@ -1059,7 +1059,7 @@ parameters:
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 18
+			count: 6
 			path: app/Filament/Resources/Groups/Schemas/GroupForm.php
 
 		-
@@ -1321,24 +1321,6 @@ parameters:
 			path: app/Filament/Resources/MailAccounts/Schemas/MailAccountForm.php
 
 		-
-			message: '#^Cannot access offset ''html'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Filament/Resources/MailTemplates/Pages/EditMailTemplate.php
-
-		-
-			message: '#^Cannot access offset ''subject'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Filament/Resources/MailTemplates/Pages/EditMailTemplate.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/MailTemplates/Pages/EditMailTemplate.php
-
-		-
 			message: '#^Binary operation "\." between ''admin\.mail\.group…'' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
@@ -1347,7 +1329,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 7
+			count: 6
 			path: app/Filament/Resources/MailTemplates/Schemas/MailTemplateForm.php
 
 		-
@@ -1378,12 +1360,6 @@ parameters:
 			message: '#^Only booleans are allowed in an if condition, mixed given\.$#'
 			identifier: if.condNotBoolean
 			count: 1
-			path: app/Filament/Resources/MailTemplates/Schemas/MailTemplateForm.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\Filament\\Resources\\MailTemplates\\Schemas\\MailTemplateForm\:\:clean\(\) expects array\<string, mixed\>, array given\.$#'
-			identifier: argument.type
-			count: 2
 			path: app/Filament/Resources/MailTemplates/Schemas/MailTemplateForm.php
 
 		-
@@ -2133,13 +2109,13 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 4
+			count: 1
 			path: app/Filament/Support/BankImportAction.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 3
+			count: 1
 			path: app/Filament/Support/BankImportAction.php
 
 		-
@@ -3187,21 +3163,9 @@ parameters:
 			path: app/Http/Controllers/Api/GroupsController.php
 
 		-
-			message: '#^Cannot access offset ''rules'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Http/Controllers/Api/GroupsController.php
-
-		-
-			message: '#^Cannot access offset ''value'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Http/Controllers/Api/GroupsController.php
-
-		-
 			message: '#^Cannot access offset \(int\|string\) on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 1
 			path: app/Http/Controllers/Api/GroupsController.php
 
 		-
@@ -3219,12 +3183,6 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\Api\\GroupsController\:\:data\(\) should return array\<string, mixed\> but returns array\.$#'
 			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/Api/GroupsController.php
-
-		-
-			message: '#^Parameter \#1 \$rules of method App\\Support\\People\\GroupMembers\:\:checkFieldRules\(\) expects array\<int, mixed\>, array given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/GroupsController.php
 
@@ -3322,60 +3280,6 @@ parameters:
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 2
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Only booleans are allowed in &&, mixed given on the left side\.$#'
-			identifier: booleanAnd.leftNotBoolean
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\|bool\|float\|GMP\|int\|resource\|SimpleXMLElement\|string\|null, int\=\)\: int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Parameter \#1 \$subject of method App\\Models\\MailTemplate\:\:setContent\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Parameter \#1 \$subject of method App\\Support\\Mail\\TemplateRenderer\:\:validate\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_map expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Parameter \#2 \$html of method App\\Models\\MailTemplate\:\:setContent\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Parameter \#2 \$html of method App\\Support\\Mail\\TemplateRenderer\:\:validate\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Parameter \#3 \$text of method App\\Models\\MailTemplate\:\:setContent\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/MailController.php
-
-		-
-			message: '#^Parameter \#3 \$text of method App\\Support\\Mail\\TemplateRenderer\:\:validate\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Http/Controllers/Api/MailController.php
 
 		-
@@ -5839,31 +5743,13 @@ parameters:
 			path: app/Support/Api/AutomationInput.php
 
 		-
-			message: '#^Cannot access offset ''field'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Api/AutomationInput.php
-
-		-
 			message: '#^Cannot access offset ''group_id'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Support/Api/AutomationInput.php
 
 		-
-			message: '#^Cannot access offset ''match'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Api/AutomationInput.php
-
-		-
 			message: '#^Cannot access offset ''roles'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Api/AutomationInput.php
-
-		-
-			message: '#^Cannot access offset ''rules'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Support/Api/AutomationInput.php
@@ -5888,12 +5774,6 @@ parameters:
 
 		-
 			message: '#^Cannot access offset ''type'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Api/AutomationInput.php
-
-		-
-			message: '#^Cannot access offset ''value'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: app/Support/Api/AutomationInput.php
@@ -6320,12 +6200,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Support\\Automations\\Actions\\Custom\:\:people\(\) should return Illuminate\\Support\\Collection\<int, App\\Models\\Person\> but returns Illuminate\\Support\\Collection\<\(int\|string\), mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/Automations/Actions/Custom.php
-
-		-
-			message: '#^Method App\\Support\\Automations\\Actions\\Custom\:\:rules\(\) should return list\<array\<string, mixed\>\> but returns list\<non\-empty\-array\<mixed, mixed\>\>\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Support/Automations/Actions/Custom.php
@@ -7939,24 +7813,6 @@ parameters:
 			path: app/Support/Mail/TemplateProblems.php
 
 		-
-			message: '#^Method App\\Support\\Mail\\TemplateStandards\:\:standard\(\) should return array\<string, array\{string, string\}\>\|null but returns non\-empty\-array\<array\{string, string\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/Mail/TemplateStandards.php
-
-		-
-			message: '#^Possibly invalid array key type mixed\.$#'
-			identifier: array.invalidKey
-			count: 1
-			path: app/Support/Mail/TemplateStandards.php
-
-		-
-			message: '#^Possibly invalid array key type mixed\.$#'
-			identifier: offsetAccess.invalidOffset
-			count: 2
-			path: app/Support/Mail/TemplateStandards.php
-
-		-
 			message: '#^Method App\\Support\\People\\Addresses\:\:expire\(\) should return int but returns mixed\.$#'
 			identifier: return.type
 			count: 1
@@ -8185,33 +8041,9 @@ parameters:
 			path: app/Support/People/GroupMembers.php
 
 		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Support/People/GroupMembers.php
-
-		-
-			message: '#^Parameter \#1 \$rule of method App\\Support\\People\\GroupMembers\:\:ruleField\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Support/People/GroupMembers.php
-
-		-
-			message: '#^Parameter \#1 \$rules of method App\\Support\\People\\GroupMembers\:\:loadFieldValues\(\) expects list\<array\<string, mixed\>\>, non\-empty\-list\<non\-empty\-array\<mixed, mixed\>\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/People/GroupMembers.php
-
-		-
 			message: '#^Parameter \#1 \$time of static method Carbon\\Carbon\:\:parse\(\) expects Carbon\\Month\|Carbon\\WeekDay\|DateTimeInterface\|float\|int\|string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 2
-			path: app/Support/People/GroupMembers.php
-
-		-
-			message: '#^Parameter \#2 \$rules of method App\\Support\\People\\GroupMembers\:\:fitsAll\(\) expects list\<array\<string, mixed\>\>, non\-empty\-list\<non\-empty\-array\<mixed, mixed\>\> given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Support/People/GroupMembers.php
 
 		-
@@ -13413,7 +13245,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 2
+			count: 1
 			path: tests/Feature/Mail/TemplateEditorTest.php
 
 		-

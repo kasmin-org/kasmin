@@ -35,13 +35,14 @@
         @case('person')
             @php($ref = is_array($value) ? $value : [])
             @php($free = empty($ref['person']) && ! empty($ref['name']))
-            <select id="{{ $id }}" name="{{ $name }}[person]" aria-describedby="{{ $id }}-error" @if ($ariaInvalid) aria-invalid="true" @endif class="w-full rounded-lg border border-kasmin-field px-3 py-3" onchange="document.getElementById('{{ $id }}_other').hidden=this.value!=='{{ \App\Support\Forms\Forms::OTHER_PERSON }}';var n=document.getElementById('{{ $id }}_number'),v=this.selectedOptions[0].dataset.number;if(n&&v&&!n.value)n.value=v;">
+            <select id="{{ $id }}" name="{{ $name }}[person]" aria-describedby="{{ $id }}-error" @if ($ariaInvalid) aria-invalid="true" @endif class="w-full rounded-lg border border-kasmin-field px-3 py-3" onchange="document.getElementById('{{ $id }}_other').style.display=this.value==='{{ \App\Support\Forms\Forms::OTHER_PERSON }}'?'':'none';var n=document.getElementById('{{ $id }}_number'),v=this.selectedOptions[0].dataset.number;if(n&&v&&!n.value)n.value=v;">
                 <option value="">–</option>
                 @foreach ($persons[$field->key] ?? [] as $option)<option value="{{ $option['id'] }}" data-number="{{ $option['number'] }}" @selected(($ref['person'] ?? null) === $option['id'])>{{ $option['name'] }}</option>@endforeach
                 <option value="{{ \App\Support\Forms\Forms::OTHER_PERSON }}" @selected($free)>{{ __('forms.other_person') }}</option>
             </select>
-            <noscript><style>#{{ $id }}_other { display: block !important; margin-top: .5rem }</style></noscript>
-            <input id="{{ $id }}_other" @unless ($free) hidden @endunless name="other[{{ $field->key }}]" value="{{ $free ? $ref['name'] : '' }}" maxlength="200" placeholder="{{ __('forms.other_person_name') }}" aria-label="{{ $field->labelText() }}: {{ __('forms.other_person_name') }}" class="mt-2 w-full rounded-lg border border-kasmin-field px-3 py-3">
+            {{-- Hidden by a style, not by "hidden": Tailwind hides that with "!important" in a layer, which the rule for browsers without JavaScript cannot overrule. --}}
+            <noscript><style>#{{ $id }}_other { display: block !important }</style></noscript>
+            <input id="{{ $id }}_other" @unless ($free) style="display:none" @endunless name="other[{{ $field->key }}]" value="{{ $free ? $ref['name'] : '' }}" maxlength="200" placeholder="{{ __('forms.other_person_name') }}" aria-label="{{ $field->labelText() }}: {{ __('forms.other_person_name') }}" class="mt-2 w-full rounded-lg border border-kasmin-field px-3 py-3">
             @if ($field->options['number'] ?? false)<input id="{{ $id }}_number" name="{{ $name }}[number]" value="{{ $ref['number'] ?? '' }}" maxlength="60" placeholder="{{ __('forms.person_number') }}" aria-label="{{ $field->labelText() }}: {{ __('forms.person_number') }}" class="mt-2 w-full rounded-lg border border-kasmin-field px-3 py-3">@error('values.'.$field->key.'.number')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror @endif
             @break
         @case('number')

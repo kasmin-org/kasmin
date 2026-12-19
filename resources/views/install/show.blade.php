@@ -364,7 +364,7 @@
                         <span>{{ $label }}</span>
                     </label>
                 @endforeach
-                <div class="ml-6 mt-1 border-l-2 border-kasmin-line pl-3" data-accounting-parts @if ($accounting !== 'yes') hidden @endif>
+                <div class="ml-6 mt-1 border-l-2 border-kasmin-line pl-3" data-accounting-parts @if ($accounting !== 'yes') style="display:none" @endif>
                     <p class="ki-hint mb-1 text-sm">{{ __('install.wizard.accounting_parts') }}</p>
                     @foreach (['budgets', 'cost_centers', 'funds'] as $part)
                         <label class="flex items-start gap-2 py-1">
@@ -373,6 +373,7 @@
                         </label>
                     @endforeach
                 </div>
+                {{-- Hidden by a style above: the rule of Tailwind for "hidden" cannot be overruled here. --}}
                 <noscript><style>[data-accounting-parts] { display: block !important; }</style></noscript>
             </fieldset>
             {{-- 96A: the prefix of the tables; 83A: what the database holds already. N10 (20): a prefix the set-up script chose is not shown again. --}}
@@ -420,7 +421,7 @@
             <p class="ki-hint text-sm" data-install-duration>{{ __('install.run.hint') }}</p>
             <script>
             (function () {
-                document.querySelectorAll('[data-accounting-choice]').forEach(function (r) { r.addEventListener('change', function () { document.querySelector('[data-accounting-parts]').hidden = document.querySelector('[data-accounting-choice][value=yes]').checked === false; }); });
+                document.querySelectorAll('[data-accounting-choice]').forEach(function (r) { r.addEventListener('change', function () { document.querySelector('[data-accounting-parts]').style.display = document.querySelector('[data-accounting-choice][value=yes]').checked ? '' : 'none'; }); });
             })();
             </script>
         @endif

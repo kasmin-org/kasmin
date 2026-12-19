@@ -64,7 +64,7 @@ class AccountingChoiceTest extends TestCase
         // N2: step 7 – "No, invoices only" first and chosen, the parts only under "Yes".
         $page = $this->wizardStep(7)->assertOk()->assertSee('Use accounting?')->assertSee('No, only invoices')->assertSee('Budgets')->assertSee('Cost centres')->assertSee('Funds');
         $this->assertMatchesRegularExpression('/name="accounting" value="no" checked/', (string) $page->getContent());
-        $this->assertMatchesRegularExpression('/data-accounting-parts\s+hidden/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('/data-accounting-parts\s+style="display:none".*<noscript><style>\[data-accounting-parts\] \{ display: block !important; \}/s', (string) $page->getContent());
         $this->assertLessThan(strpos((string) $page->getContent(), 'name="accounting" value="yes"'), strpos((string) $page->getContent(), 'name="accounting" value="no"'));
         $this->wizardStep(7, 'de')->assertOk()->assertSee('Buchhaltung verwenden?')->assertSee('Kostenstellen');
         $this->assertInstalled($this->installInSteps(['accounting' => 'yes']));

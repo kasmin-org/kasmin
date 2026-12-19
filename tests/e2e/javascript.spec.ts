@@ -19,4 +19,26 @@ test.describe('without JavaScript', () => {
         await expect(page.locator('[data-needs-javascript-hint]')).toBeVisible();
         await expect(page.locator('input[name=email]')).toBeVisible();
     });
+
+    // What a script shows as soon as it is needed has to be there without one: the name of "another person" and the texts of choices.
+    test('a form of the portal has every field', async ({ page }, testInfo) => {
+        const link = process.env[`KASMIN_NOJS_${testInfo.project.name.toUpperCase()}`];
+        test.skip(!link, 'no login link given');
+        await page.goto(new URL(link as string).pathname);
+        await page.locator('form button').first().click();
+        await expect(page).toHaveURL(/\/portal/);
+        await page.goto((await page.locator('a[href*="/portal/children/"]').first().getAttribute('href')) as string);
+        const forms = await page.locator('a[href*="/forms/"]').evaluateAll((links) => [...new Set(links.map((a) => (a as HTMLAnchorElement).href))]);
+        expect(forms.length).toBeGreaterThan(0);
+        let persons = 0;
+        for (const url of forms) {
+            await page.goto(url);
+            for (const field of await page.locator('input[name^="other["], [data-choice-text] textarea').all()) {
+                await expect(field).toBeVisible();
+                await expect(field).toBeEnabled();
+                persons += (await field.getAttribute('name'))?.startsWith('other[') ? 1 : 0;
+            }
+        }
+        expect(persons).toBeGreaterThan(0);
+    });
 });

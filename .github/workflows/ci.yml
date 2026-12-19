@@ -753,6 +753,8 @@ jobs:
             echo "KASMIN_COMBOBOX_PHONE=$(link admin@example.org)"
             echo "KASMIN_A11Y_PORTAL_DESKTOP=$(link "$email")"
             echo "KASMIN_A11Y_PORTAL_PHONE=$(link "$email")"
+            echo "KASMIN_NOJS_DESKTOP=$(link "$email")"
+            echo "KASMIN_NOJS_PHONE=$(link "$email")"
             echo "KASMIN_A11Y_ADMIN_DESKTOP=$(link admin@example.org)"
             echo "KASMIN_A11Y_ADMIN_PHONE=$(link admin@example.org)"
             echo "KASMIN_APPROVAL_DESKTOP=$(echo "$links" | sed -n 1p)"

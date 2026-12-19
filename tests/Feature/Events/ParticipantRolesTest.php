@@ -328,9 +328,6 @@ class ParticipantRolesTest extends TestCase
         $this->withToken($token)->getJson($url.'/participations?role=Seekers')->assertOk()->assertJsonCount(0, 'data');
         $this->withToken($token)->patchJson($url, ['roles' => [['name' => 'Seekers']]])->assertUnprocessable()->assertJsonValidationErrors('roles');
         $this->withToken($token)->getJson($url.'/lists/participants?role=Supporters')->assertOk()->assertJsonCount(1, 'data.rows');
-        $this->withToken($token)->putJson($url.'/rounds', ['rounds' => [['role' => 'Seekers', 'kind' => 'open', 'opens_at' => '2027-01-01']]])->assertOk()
-            ->assertJsonPath('data.0.role', 'Seekers');
-        $this->withToken($token)->putJson($url.'/rounds', ['rounds' => [['role' => 'Cooks', 'kind' => 'open', 'opens_at' => '2027-01-01']]])->assertUnprocessable()->assertJsonValidationErrors('rounds.0.role');
     }
 
     public function test_automations_and_groups_name_roles_of_all_events(): void

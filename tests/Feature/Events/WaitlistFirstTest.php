@@ -170,7 +170,7 @@ class WaitlistFirstTest extends TestCase
         $first = $this->registers('First');
         $second = $this->registers('Second');
         $this->role()->update(['waitlist_first' => false]);
-        $this->assertNotNull(app(Offers::class)->offer($this->event, $first->person ?? $this->fail(), 'child', now()->addDays(5), null, 'waitlist_offer'));
+        app(Offers::class)->offer($this->event, $first->person ?? $this->fail(), 'child', now()->addDays(5), null);
         $this->assertSame('waitlist', $this->registers('During')->status, 'the place is reserved by the offer');
 
         Automation::query()->where('key', 'waitlist_offers')->sole()->update(['active' => true, 'mode' => 'automatic']);
@@ -254,7 +254,7 @@ class WaitlistFirstTest extends TestCase
         $child = $this->child('Portal');
         $guardian = $child->guardians()->firstOrFail();
         $waits = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $this->child('Waits')->id, 'role_key' => 'child', 'status' => 'waitlist', 'registered_at' => now()]);
-        $this->role()->update(['reserve_places' => 1]);
+        $this->role()->update(['capacity' => 4, 'reserve_places' => 1]);
 
         $first = [];
         $outermost = DB::transactionLevel() + 1; // the test itself runs in a transaction
@@ -272,7 +272,7 @@ class WaitlistFirstTest extends TestCase
             'portal' => fn () => $this->actingAs($guardian)->post('/portal/children/'.$child->public_id.'/register', ['event' => $this->event->public_id, 'role' => 'child'])->assertRedirect(),
             'public form' => fn () => app(PublicForms::class)->confirm($submission),
             'team' => fn () => app(Registrations::class)->register($this->event, $this->child('Team'), 'child'),
-            'offer' => fn () => app(Offers::class)->offer($this->event, $waits->person ?? $this->fail(), 'child', now()->addDay(), null, 'waitlist_offer'),
+            'offer' => fn () => app(Offers::class)->offer($this->event, $waits->person ?? $this->fail(), 'child', now()->addDay(), null),
             'reserve place' => fn () => app(Registrations::class)->assignReservePlace(Participation::query()->where('person_id', $child->id)->sole(), 'Special needs'),
         ];
         foreach ($ways as $way => $run) {
@@ -285,6 +285,6 @@ class WaitlistFirstTest extends TestCase
                 $this->assertStringContainsString('for update', $locks[0], $way);
             }
         }
-        $this->assertSame(2, $this->role()->occupied());
+        $this->assertSame([3, 1], [$this->role()->occupied(), $this->role()->waitlistLength()], 'team, offer and reserve place; the public form waits');
     }
 }

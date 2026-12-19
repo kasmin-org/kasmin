@@ -526,8 +526,7 @@ Whoever may log in sees in the portal:
 - the **newsletter** switch, while the newsletter is on – while it is off only to people who are still subscribed, to unsubscribe ([Newsletter](newsletter.md)).
 
 More comes from links, not from the login: **members** see their memberships (type, since, until – on the start page) and their
-invoices; **legal guardians** their children; members of a **group** get the offers of a registration round meant for that group
-([Event planning](event-planning.md#registration-rounds)). The admin interface opens **only through roles** ([Roles](roles.md)).
+invoices; **legal guardians** their children. The admin interface opens **only through roles** ([Roles](roles.md)).
 
 ## Anonymising and merging duplicates
 

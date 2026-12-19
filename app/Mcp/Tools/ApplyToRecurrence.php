@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('apply_to_recurrence')]
-#[Description('Carries details of one date over to the following dates (scope following) or to all dates (scope all): fields as get_event names them (title, location, description …; "time" for time of day and length) or ["*"] for all details; configuration true also copies roles, prices, payment plan, questions, rounds, documents and flat rates, only to dates nobody is registered for. Cancelled and finished dates stay. Change the date with update_event first; dry_run shows the dates.')]
+#[Description('Carries details of one date over to the following dates (scope following) or to all dates (scope all): fields as get_event names them (title, location, description …; "time" for time of day and length) or ["*"] for all details; configuration true also copies roles, prices, payment plan, questions, documents and flat rates, only to dates nobody is registered for. Cancelled and finished dates stay. Change the date with update_event first; dry_run shows the dates.')]
 class ApplyToRecurrence extends ApiTool
 {
     public const ENDPOINT = ['POST', '/recurrences/{recurrence}/apply'];
@@ -31,7 +31,7 @@ class ApplyToRecurrence extends ApiTool
             'event' => $schema->string()->description('id of the date whose details are carried over')->required(),
             'scope' => $schema->string()->description('following or all')->required(),
             'fields' => $schema->array()->items($schema->string())->description('the fields to carry over, or ["*"] for all details'),
-            'configuration' => $schema->boolean()->description('also roles, prices, payment plan, questions, rounds, documents and flat rates (dates without registrations only)'),
+            'configuration' => $schema->boolean()->description('also roles, prices, payment plan, questions, documents and flat rates (dates without registrations only)'),
             'dry_run' => $schema->boolean()->description('true: only show which dates would change'),
         ];
     }

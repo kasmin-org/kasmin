@@ -41,7 +41,6 @@ the role of the selection, …). Now the **kind** decides, whatever the name:
 | Divisions into **groups**: divided by default | ✓ | ✓ | – |
 | Divisions into **rooms** and **duties**: divided by default | ✓ | – | – |
 | Spread first in divisions (one per group before a second one) | – | ✓ | ✓ |
-| Counted as events in the series for the round *Selection* | ✓ | – | – |
 | Statistics: the default *All roles of the kind participant* | ✓ | – | – |
 
 Further properties of a role decide the rest:
@@ -50,7 +49,7 @@ Further properties of a role decide the rest:
 - **Who pays** – *Registered by*: who is registered by legal guardians and is a minor is paid for by its legal guardian;
   everybody else pays itself ([Children and their legal guardian](families.md)).
 - **Bus** – without a date of birth, who is registered by legal guardians counts as a minor.
-- **Registration rounds**, **waitlist**, **reserve places**, **questions** and **prices by age or date** belong to one role
+- **Waitlist**, **reserve places**, **questions** and **prices by age or date** belong to one role
   of the event, chosen by its name.
 
 ## The same role across a series
@@ -64,7 +63,7 @@ Vision quest 2027             copy / template            Vision quest 2028
   Supporters      ─────────── same role ───────────────▶   Supporters
 ```
 
-This is what the round *Returning participants* (who was in this role at the previous event of the series), the automation
+This is what the automation
 *Start season* (role and next role), the group rule *Number of past events* (in a role) and own automations (*roles*) use.
 A **new** role takes the key of a role with the **same name** in another event or template – or of a template (*Child*,
 *Team*, …) – so roles of the same name are the same role, also when they were added by hand.
@@ -95,13 +94,13 @@ and the roles of all events and event templates, each once with its newest name.
 registrations). Two roles of one name, an unknown `id` or a new role without a name
   answer 422.
 - Everywhere else a role is given by its **id or exact name** within the event – `role` of registrations, offers, released
-  reserve places, prices (`prices.*.role`, also a role of the same request), rounds, lists, divisions (`options.roles`) and the
-  statistics (there also `participants` and `all`). Participations, prices, rounds, divisions, public forms and the dashboard
+  reserve places, prices (`prices.*.role`, also a role of the same request), lists, divisions (`options.roles`) and the
+  statistics (there also `participants` and `all`). Participations, prices, divisions, public forms and the dashboard
   answer with `role` (the name) and `role_id`.
 - Automations (`trigger_config.roles`, `config.role`, `config.next_role`, `config.target.roles`) and groups (`filter.roles` of a
   group of an event – there the roles of its event –, the rule `events`) take roles by their exact name and answer with
 names.
 - MCP: the same fields in `create_event`, `update_event`, `register_participant`, `offer_place`, `release_reserve_places`,
-  `list_participants`, `get_event_list`, `save_registration_rounds`, `create_division`, `get_statistics` and
+  `list_participants`, `get_event_list`, `create_division`, `get_statistics` and
   `get_age_group_members`.
 - Webhooks (`participation.*`) name the role by its name as well.

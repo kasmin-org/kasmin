@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Recurring dates (V14). A recurrence is made from an event: every further date is a copy of it with everything that is
- * configured (roles, prices, payment plan, questions, registration rounds, documents, flat rates), its dates moved by the
+ * configured (roles, prices, payment plan, questions, documents, flat rates), its dates moved by the
  * same number of days. Each date stays an event of its own: it is moved, cancelled or changed alone, and has its own
  * registrations. What changes for more than one date:
  *
@@ -188,8 +188,8 @@ class Recurrences
     /**
      * Carries details of a date over to the following dates (scope "following", from its day on) or to all dates ("all"):
      * the columns named (or every detail with ['*']); the time of day and the length; dates such as "registration opens"
-     * moved with the day of each date. With $configuration also roles, prices, payment plan, questions, registration
-     * rounds, documents and flat rates – but only for dates nobody is registered for and that have no invoices (the others
+     * moved with the day of each date. With $configuration also roles, prices, payment plan, questions, documents and
+     * flat rates – but only for dates nobody is registered for and that have no invoices (the others
      * keep theirs: configuration_kept). Cancelled and finished dates are left alone, and so are dates the person may not edit.
      *
      * @param  list<string>  $fields

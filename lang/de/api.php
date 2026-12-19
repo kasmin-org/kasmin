@@ -12,7 +12,7 @@ return [
     'created' => 'Token erstellt', 'created_hint' => 'Jetzt kopieren – es wird nur dieses eine Mal angezeigt:',
     'scope_help' => [
         'people:read' => 'Personen, Erziehungsberechtigte, Rollen, doppelte Einträge und öffentliche Formulare lesen', 'people:write' => 'Personen, Erziehungsberechtigte und Mitgliedschaften anlegen und ändern, doppelte Einträge zusammenführen, Bewerbungen entscheiden',
-        'events:read' => 'Veranstaltungen und Teilnehmende lesen', 'events:write' => 'Veranstaltungen anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Preise, Runden, Dokumente, Vorlagen, Gruppen und Zimmer',
+        'events:read' => 'Veranstaltungen und Teilnehmende lesen', 'events:write' => 'Veranstaltungen anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Preise, Dokumente, Vorlagen, Gruppen und Zimmer',
         'finance:read' => 'Rechnungen, Zahlungen, Rückzahlungen und Rechnungsarchiv lesen', 'finance:write' => 'Zahlungen erfassen und zuordnen, Rechnungen ausstellen, senden und stornieren, Rückzahlungen erledigen, Kosten von Veranstaltungen (Geld freigeben braucht zusätzlich approvals:decide)',
         'finance:sepa' => 'SEPA-Dateien für Auszahlungen und Zahlungen an Lieferant:innen (mit finance:write und approvals:decide; Vorsicht)',
         'mail:read' => 'E-Mail-Vorlagen, Protokoll und Absenderprofile lesen', 'mail:write' => 'Vorlagen ändern, E-Mails senden',

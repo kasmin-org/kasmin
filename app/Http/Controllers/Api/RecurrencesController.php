@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Recurring dates (V14). Scopes: events:read, events:write. A recurrence is made from an event; every further date is a
- * copy of it (roles, prices, payment plan, questions, registration rounds, documents, flat rates) and an event of its own,
+ * copy of it (roles, prices, payment plan, questions, documents, flat rates) and an event of its own,
  * which is moved, cancelled (PATCH /events/{id} with status cancelled) or changed alone. Changes for several dates: apply
  * (details of a date to the following or all dates), PATCH (a new rule from a day on), DELETE (single events again).
  * Every change can be tried first with dry_run.
@@ -84,7 +84,7 @@ class RecurrencesController extends ApiController
      * Carries details of a date (event: its id) over to the following dates (scope following) or to all dates (scope
      * all): fields lists the columns as GET /events/{id} names them (title, location, description …, "time" for the time of
      * day and the length) or ["*"] for all details. configuration true also copies roles, prices, payment plan, questions,
-     * registration rounds, documents and flat rates – only to dates nobody is registered for and without invoices.
+     * documents and flat rates – only to dates nobody is registered for and without invoices.
      * Cancelled and finished dates stay as they are (skipped, with the reason). dry_run shows the dates only.
      */
     public function apply(Request $request, int $recurrence): JsonResponse

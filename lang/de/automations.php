@@ -18,7 +18,7 @@ return [
     'actions' => [
         'custom' => 'Eigene Schritte',
         'group_waitlist_offer' => 'Freie Plätze in Gruppen anbieten',
-        'waitlist_positions' => 'Neuer Platz auf der Warteliste', 'mailing_release' => 'Große Aussendungen freigeben', 'registration_rounds' => 'Anmelderunden', 'payment_reminders' => 'Zahlungserinnerungen', 'invoice_corrections' => 'Rechnungen korrigieren', 'payment_followup' => 'Unbezahlte Plätze freigeben', 'membership_invoices' => 'Rechnungen Mitgliedsbeitrag eines Jahres', 'membership_period_invoices' => 'Rechnungen Mitgliedsbeitrag je Zeitraum', 'joining_fee_invoices' => 'Rechnung Beitrittsgebühr', 'membership_nonpayment' => 'Mitgliedschaften bei Nichtzahlung beenden',
+        'waitlist_positions' => 'Neuer Platz auf der Warteliste', 'mailing_release' => 'Große Aussendungen freigeben', 'payment_reminders' => 'Zahlungserinnerungen', 'invoice_corrections' => 'Rechnungen korrigieren', 'payment_followup' => 'Unbezahlte Plätze freigeben', 'membership_invoices' => 'Rechnungen Mitgliedsbeitrag eines Jahres', 'membership_period_invoices' => 'Rechnungen Mitgliedsbeitrag je Zeitraum', 'joining_fee_invoices' => 'Rechnung Beitrittsgebühr', 'membership_nonpayment' => 'Mitgliedschaften bei Nichtzahlung beenden',
         'waitlist_offer' => 'Freie Plätze der Warteliste anbieten',
         'offer_expiry' => 'Unbeantwortete Angebote verfallen lassen',
         'invoice_run' => 'Rechnungen erstellen und senden',
@@ -59,7 +59,6 @@ return [
     'items' => [
         'season_waitlist' => ':name bleibt auf der Warteliste (Alter :age)', 'position' => ':name ist jetzt auf Platz :position (:event)',
         'mailing' => '„:name“ verschicken (:count Mails)',
-        'round' => 'Angebot an :names (:event)',
         'reminder_fee' => 'Spesen :amount',
         'reminder' => 'Erinnerung zu Rechnung :number (:name)', 'reminder_before_due' => ':days Tage vor Fälligkeit', 'reminder_overdue' => ':days Tage überfällig',
         'correction' => 'Rechnung :number korrigieren (:name)', 'release' => 'Platz freigeben: :name (:event)', 'release_reason' => 'Rechnung nicht bezahlt',
@@ -128,5 +127,5 @@ return [
     'step_to' => ['template' => 'wie in der Vorlage', 'guardians' => 'Erziehungsberechtigte', 'person' => 'Die Person'], 'task' => 'Aufgabe', 'webhook_name' => 'Name', 'invoice_rights' => 'Diesen Schritt können nur Personen hinzufügen, die Rechnungen erstellen dürfen.', 'by_automation' => 'durch eine Automatisierung',
     'invoice_account_hint' => 'Auf dieses Ertragskonto wird der Rechnungsentwurf gebucht, z. B. Spenden oder ein eigenes Konto für den Verkauf von T-Shirts. Vorgeschlagen und wenn leer: Sonstige Einnahmen. Sichtbar, solange die Buchhaltung verwendet wird.',
     'invoice_cost_center_hint' => 'Wofür der Rechnungsentwurf gebucht wird. Vorgeschlagen und wenn leer: die Standard-Kostenstelle des Ertragskontos, sonst die Standard-Kostenstelle. Sichtbar, solange Kostenstellen verwendet werden.',
-    'schedule' => ['title' => 'Zeitplan', 'announce' => 'Ankündigung', 'opens' => 'Anmeldung öffnet', 'closes' => 'Anmeldung schließt', 'answers' => 'Antworten änderbar bis', 'reserve' => 'Erinnerung: Reserveplätze', 'reserve_release' => 'Reserveplätze werden freigegeben', 'start' => 'Beginn', 'end' => 'Ende', 'round' => 'Anmelderunde', 'due' => 'Fällig', 'planned' => 'geplant', 'manual' => 'nur per Schaltfläche', 'off' => 'ausgeschaltet', 'day' => 'erster Tag', 'before' => ':days Tage vorher', 'after' => ':days Tage nach Beginn'],
+    'schedule' => ['title' => 'Zeitplan', 'announce' => 'Ankündigung', 'opens' => 'Anmeldung öffnet', 'closes' => 'Anmeldung schließt', 'answers' => 'Antworten änderbar bis', 'reserve' => 'Erinnerung: Reserveplätze', 'reserve_release' => 'Reserveplätze werden freigegeben', 'start' => 'Beginn', 'end' => 'Ende', 'due' => 'Fällig', 'planned' => 'geplant', 'manual' => 'nur per Schaltfläche', 'off' => 'ausgeschaltet', 'day' => 'erster Tag', 'before' => ':days Tage vorher', 'after' => ':days Tage nach Beginn'],
 ];

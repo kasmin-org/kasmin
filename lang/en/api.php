@@ -12,7 +12,7 @@ return [
     'created' => 'Token created', 'created_hint' => 'Copy it now – it is shown only this once:',
     'scope_help' => [
         'people:read' => 'read people, legal guardians, roles, duplicates and public forms', 'people:write' => 'create and change people, legal guardians and memberships, merge duplicates, decide applications',
-        'events:read' => 'read events and participants', 'events:write' => 'create and change events, register, change participations, offer places, prices, rounds, documents, templates, groups and rooms',
+        'events:read' => 'read events and participants', 'events:write' => 'create and change events, register, change participations, offer places, prices, documents, templates, groups and rooms',
         'finance:read' => 'read invoices, payments, refunds and the invoice archive', 'finance:write' => 'record and assign payments, issue, send and cancel invoices, settle refunds, costs of events (releasing money also needs approvals:decide)',
         'finance:sepa' => 'SEPA files of payouts and supplier payments (with finance:write and approvals:decide; careful)',
         'mail:read' => 'read mail templates, mail log and sender profiles', 'mail:write' => 'change templates, send mails',

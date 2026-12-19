@@ -276,20 +276,6 @@ return new class extends Migration
                 $table->unique(['event_id', 'key']);
             });
 
-            Schema::create('registration_rounds', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('event_id')->constrained()->cascadeOnDelete();
-                $table->string('role_key', 32);
-                $table->string('kind', 16); // returning, selection, waitlist, open
-                $table->string('mode', 16)->default('accept'); // accept, payment (RR02)
-                $table->dateTime('opens_at')->nullable();
-                $table->dateTime('closes_at')->nullable();
-                $table->unsignedTinyInteger('min_events')->default(0); // selection: events as a child in this series
-                $table->foreignId('group_id')->nullable()->constrained()->nullOnDelete();
-                $table->unsignedSmallInteger('sort')->default(0);
-                $table->datetimes();
-            });
-
             Schema::create('participations', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('event_id')->constrained()->cascadeOnDelete();
@@ -305,7 +291,6 @@ return new class extends Migration
                 $table->string('price_reason')->nullable();
                 $table->dateTime('cancelled_at')->nullable();
                 $table->string('cancel_reason')->nullable();
-                $table->string('offer_mode', 16)->nullable(); // payment: paying the invoice accepts the place
                 $table->string('offer_reason')->nullable(); // offered by an administrator (RR03)
                 $table->unsignedInteger('notified_position')->nullable();
                 $table->json('waitlist_flags')->nullable();

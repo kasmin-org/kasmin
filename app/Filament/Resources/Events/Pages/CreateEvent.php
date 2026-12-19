@@ -18,7 +18,7 @@ class CreateEvent extends CreateRecord
 
     /**
      * N4: with "Template (optional)" the new event gets what the template configures – roles, prices, payment plan,
-     * registration rounds, documents and flat rates, their dates moved to the new start – and its picture.
+     * documents and flat rates, their dates moved to the new start – and its picture.
      */
     protected function afterCreate(): void
     {

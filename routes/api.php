@@ -140,8 +140,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/event-templates', [EventsController::class, 'storeTemplate']);
     Route::patch('/event-templates/{template}', [EventsController::class, 'updateTemplate']);
     Route::delete('/event-templates/{template}', [EventsController::class, 'destroyTemplate']);
-    Route::get('/events/{event}/rounds', [EventPartsController::class, 'rounds']);
-    Route::put('/events/{event}/rounds', [EventPartsController::class, 'saveRounds']);
     // Flat rates make expense claims: only with the accounting (0.33).
     Route::middleware(RequiresAccounting::class)->group(function () {
         Route::get('/events/{event}/flat-rates', [FlatRatesController::class, 'index']);

@@ -16,8 +16,8 @@ use Tests\TestCase;
 
 /**
  * N7 (226B): the dates of a copy, of an event from a template and of a series move by local calendar days. An event that
- * starts between midnight and 2 o'clock local time lies on the day before in UTC – before, its prices, payment plan and
- * registration rounds were then a day off; and a time keeps its local time of day across a change of summer time.
+ * starts between midnight and 2 o'clock local time lies on the day before in UTC – before, its prices and payment plan
+ * were then a day off; and a time keeps its local time of day across a change of summer time.
  */
 class LocalDayShiftTest extends TestCase
 {
@@ -53,7 +53,6 @@ class LocalDayShiftTest extends TestCase
             'registration_opens_at' => LocalTime::parse('2027-03-01 08:00')]);
         $source->prices()->create(['role_key' => 'child', 'price_cents' => 1000, 'from_date' => '2027-03-01', 'until_date' => '2027-04-30']);
         $source->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 500, 'due_date' => '2027-05-01', 'sort' => 1]);
-        $source->rounds()->create(['role_key' => 'child', 'kind' => 'open', 'opens_at' => LocalTime::parse('2027-03-01 08:00'), 'closes_at' => LocalTime::parse('2027-03-15 20:00')]);
 
         // A copy on 1 July 2028: 366 local days later (29 February 2028 lies in between).
         $copy = app(EventCopier::class)->copy($source->refresh(), 'Night hike 2028', Carbon::parse('2028-07-01'));
@@ -67,8 +66,6 @@ class LocalDayShiftTest extends TestCase
         $price = $target->prices()->firstOrFail();
         $this->assertSame(['2027-03-08', '2027-05-07'], [$price->from_date?->toDateString(), $price->until_date?->toDateString()]);
         $this->assertSame('2027-05-08', $target->installments()->firstOrFail()->due_date?->toDateString());
-        $round = $target->rounds()->firstOrFail();
-        $this->assertSame(['2027-03-08 08:00', '2027-03-22 20:00'], [self::local($round->opens_at), self::local($round->closes_at)]);
     }
 
     public function test_the_dates_of_a_series_keep_their_local_time_across_summer_time(): void

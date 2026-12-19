@@ -66,11 +66,6 @@ class AutomationDefaults
                 'description' => ['de' => 'Aussendungen mit vielen Mails werden erst nach Freigabe verschickt (Einstellungen).', 'en' => 'Mailings with many mails are sent after an approval (settings).'],
                 'action' => 'mailing_release', 'trigger' => 'manual', 'mode' => 'confirm', 'active' => true,
             ],
-            'registration_rounds' => [
-                'name' => ['de' => 'Anmelderunden', 'en' => 'Registration rounds'],
-                'description' => ['de' => 'Bietet in den Runden einer Veranstaltung Plätze an (Wiederkehrende, Auswahl), nach Freigabe.', 'en' => 'Offers places in the rounds of an event (returning participants, selection), after approval.'],
-                'action' => 'registration_rounds', 'trigger' => 'daily', 'trigger_config' => ['time' => '08:30'], 'mode' => 'confirm', 'active' => true,
-            ],
             'payment_reminders' => [
                 'name' => ['de' => 'Zahlungserinnerungen', 'en' => 'Payment reminders'],
                 'description' => ['de' => 'Erinnert vor und nach der Fälligkeit an offene Rechnungen, nach Freigabe.', 'en' => 'Reminds of open invoices before and after the due date, after approval.'],

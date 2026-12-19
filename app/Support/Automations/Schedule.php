@@ -6,8 +6,6 @@ use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\EventInstallment;
-use App\Models\EventRole;
-use App\Models\RegistrationRound;
 use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 
@@ -36,10 +34,6 @@ class Schedule
         $add($event->reserve_reminder_on, (string) __($event->reserve_auto_release ? 'automations.schedule.reserve_release' : 'automations.schedule.reserve'));
         $add($event->starts_at, (string) __('automations.schedule.start'));
         $add($event->ends_at, (string) __('automations.schedule.end'));
-        foreach ($event->rounds()->get() as $round) {
-            /** @var RegistrationRound $round */
-            $add($round->opens_at, __('automations.schedule.round').': '.__('admin.event.round_kinds.'.$round->kind).' ('.EventRole::nameIn($event, $round->role_key).')');
-        }
         foreach ($event->installments()->get() as $installment) {
             /** @var EventInstallment $installment */
             $add($installment->due_date, __('automations.schedule.due').': '.$installment->labelText());

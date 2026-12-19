@@ -69,7 +69,7 @@ class EventsController extends ApiController
      * prices by age or date (prices) and the payment plan (installments). With "template" (id of an event
      * template) or "copy_of" (id of an event), "title" and "starts_at" the event is a copy with everything that is
      * configured, all dates moved – as "From a template" and "Copy" in the admin interface; change it with PATCH.
-     * Registration rounds, costs and documents have their own endpoints; the image is set in the admin interface.
+     * Documents have their own endpoints; the image is set in the admin interface.
      */
     public function store(Request $request): JsonResponse
     {
@@ -378,9 +378,10 @@ class EventsController extends ApiController
             'person' => ['required', 'string'], 'role' => ['required', 'max:100'],
             'until' => ['required', 'date', 'after_or_equal:'.LocalTime::today()->toDateString()], 'reason' => ['required', 'string', 'max:250'],
         ]);
-        $offered = app(Offers::class)->offer($model, $this->person($data['person']), EventRole::requireIn($model, $data['role'])->role_key, Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), $data['reason']);
-        if ($offered === null) {
-            return response()->json(['message' => (string) __('events.errors.no_place')], 422);
+        try {
+            $offered = app(Offers::class)->offer($model, $this->person($data['person']), EventRole::requireIn($model, $data['role'])->role_key, Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), $data['reason']);
+        } catch (RegistrationException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
         }
 
         return response()->json(['data' => Presenter::participation($offered->load('event', 'person'))], 201);

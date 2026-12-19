@@ -14,7 +14,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 | Scope | Allows |
 |---|---|
 | `people:read` / `people:write` | read / create and change people, contact data, the legal guardian, memberships, groups, membership types and the values of custom fields; read roles; list / merge duplicates; read / decide public submissions; whether a person has a personal calendar link / revoke it; address labels as PDF (labels of the letters also need `mail:read` or `finance:read`) |
-| `events:read` / `events:write` | read events, participants, rounds, documents, templates, recurring dates, the addresses of the calendar feeds, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan, cancelling), series, templates, recurring dates, rounds and documents, register, change participations, offer places, groups and rooms |
+| `events:read` / `events:write` | read events, participants, documents, templates, recurring dates, the addresses of the calendar feeds, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan, cancelling), series, templates, recurring dates and documents, register, change participations, offer places, groups and rooms |
 | `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement. Releasing money (approving and paying out expense claims, paying supplier invoices, also by booking an outgoing line as their payment) also needs `approvals:decide`, as does booking deposits into the result, handing out an advance, writing off its rest, marking a refund as done and booking money paid too much as an advance |
 | `finance:sepa` | SEPA files (pain.001) of payouts of expense claims and of supplier payments, in `sepa_xml`. Without it the payout is only recorded. Give it only to tokens a person controls |
 | `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, undeliverable addresses, sender profiles and the letters to print (incl. PDF) / change and restore templates, create, prepare and release mailings, mark letters as printed |
@@ -358,9 +358,6 @@ Scopes `events:read` / `events:write`.
   [Invoices – Bookings](invoices.md)). Send the id or the exact name; `null` empties the field. The answer has the name and
   the id (`cost_center_id`, `revenue_account_id`). An unknown name is refused (422). The event itself books on the cost
   centre of its **series**: `cost_center` of an event is only in the answer (sending it is refused, 422).
-- Registration rounds: `GET|PUT /events/{id}/rounds`. `PUT` sends `rounds` (`id` for an existing round, `role`,
-  `kind` = `returning`, `selection`, `waitlist` or `open`, `mode` = `accept` or `payment`, `opens_at`, `closes_at`,
-  `min_events`, `group`) and replaces the list; rounds that are not listed are removed.
 - Documents: `GET /events/{id}/documents`; `POST /events/{id}/documents` as `multipart/form-data` with `title`,
   `visibility` (`participants` or `public`) and `file` (PDF, JPEG or PNG, at most 10 MB, as in the form);
   `GET /event-documents/{number}/download` (`events:read`); `DELETE /event-documents/{number}`.
@@ -1103,7 +1100,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Event series and templates | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `preview_event_series_deletion`, `delete_event_series`, `cancel_event`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
 | Recurring dates | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
 | Calendars | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
-| Registration rounds, documents | `list_registration_rounds`, `list_event_documents`, `download_event_document` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
+| Documents of events | `list_event_documents`, `download_event_document` / `delete_event_document` | `events:read` / `events:write` |
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `export_event_list` (the file: PDF, XLSX or CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
@@ -1472,7 +1469,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Events: basic data, roles | yes | yes | yes | – |
 | Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `POST /events/{id}/reinstate`; a `PATCH /events/{id}` of the status to or from `cancelled` is refused) | yes (`cancel_event`, `reinstate_event`) | – |
 | Events: bus booked, seats | yes | yes | yes | – |
-| Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list, download and delete) | MCP: uploading documents |
+| Events: prices, instalments, documents | yes | yes (image in the interface) | part (documents: list, download and delete) | MCP: uploading documents |
 | Registration, participants, travel | yes | yes | yes | – |
 | Offers, reserve places, waitlist flags | yes | part (offers, reserve places) | part (as REST) | REST and MCP: waitlist flags and skipping |
 | Groups, rooms, duties of an event | yes | yes | yes | – |

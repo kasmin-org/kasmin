@@ -168,7 +168,7 @@ class Placeholders
             'organisation' => ['name' => 'Example Camp'],
             'group' => ['name' => 'Junior team', 'offer_until' => '01.06.2027'],
             'event' => ['title' => 'Summer camp', 'starts_at' => '15.08.2027', 'ends_at' => '22.08.2027', 'location' => 'Example place', 'meeting_point' => 'Station'],
-            'registration' => ['status' => 'Waitlist', 'waitlist_position' => 3, 'waitlist_total' => 9, 'child' => 'Kim Example', 'role' => 'Participant', 'answers' => array_map(fn (string $label) => '['.$label.']', self::answerFields()), 'by_payment' => false, 'offer_until' => '20.03.2027 23:59'],
+            'registration' => ['status' => 'Waitlist', 'waitlist_position' => 3, 'waitlist_total' => 9, 'child' => 'Kim Example', 'role' => 'Participant', 'answers' => array_map(fn (string $label) => '['.$label.']', self::answerFields()), 'offer_until' => '20.03.2027 23:59'],
             'invoice' => ['number' => 'R17', 'total' => '250,00 €', 'open' => '250,00 €', 'paid' => '0,00 €', 'due_on' => '01.06.2027', 'reference' => 'RF72R17', 'iban' => 'AT61 1904 3002 3457 3201', 'overdue' => false, 'children' => 'Kim Example'],
             'form' => ['title' => 'Safety sheet', 'link' => 'https://example.org/portal/children/x/forms/1', 'due' => '15.08.2027'],
             'membership' => ['member' => 'Kim Example', 'type' => 'Member', 'starts_on' => '01.01.2025', 'ends_on' => '31.12.2026', 'invoice' => 'R17', 'cancelled' => 'R17, R23', 'never_paid' => false],
@@ -290,7 +290,6 @@ class Placeholders
             'child' => $p->person?->fullName(),
             'role' => $p->roleName(), // the name of the role (V4)
             'answers' => $this->answers($p),
-            'by_payment' => $p->offer_mode === 'payment',
             'offer_until' => $p->offer_expires_at !== null ? $this->date($p->offer_expires_at, $locale, $locale === 'de' ? 'd.m.Y H:i' : 'j F Y, H:i') : '',
         ];
     }

@@ -79,9 +79,9 @@ class McpParityTest extends TestCase
         'people:write' => ['update_person', 'add_membership', 'update_membership', 'merge_duplicates', 'dismiss_duplicate', 'change_guardian', 'save_emergency_contacts',
             'update_group', 'update_person_form', 'accept_public_submission', 'reject_public_submission'],
         'roles:write,approvals:decide' => ['assign_role', 'remove_role'],
-        'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_registration_rounds', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'get_statistics', 'get_dashboard'],
+        'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'get_statistics', 'get_dashboard'],
         'events:write' => ['update_participation_status', 'assign_reserve_place', 'offer_place', 'release_reserve_places', 'create_event_series', 'update_event_series', 'create_event_template', 'update_event_template',
-            'delete_event_template', 'save_registration_rounds', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit',
+            'delete_event_template', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit',
             'cancel_event', 'preview_event_series_deletion', 'delete_event_series', 'reinstate_event'], // 0.42; 88B: reinstate_event
         'finance:read' => ['list_payments', 'list_refunds', 'list_archived_invoices'],
         'finance:write' => ['create_invoice', 'issue_invoice', 'send_invoice', 'cancel_invoice', 'assign_payment', 'keep_refund_as_credit'],
@@ -374,8 +374,8 @@ class McpParityTest extends TestCase
         }
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
-        $this->assertCount(90, $new);
-        $this->assertCount(290, $names); // N7: list_person_core_fields, update_person_core_field, list_update_history; N3: list_contact_points, add_contact_point and remove_contact_point gone (update_person); N1: propose_left_out_again; package 20: three of the templates of invoices and letters; package 19: four of the groups of the chart, two of the opening balance sheet; 88B: reinstate_event; package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group; package 05: eight of the files
+        $this->assertCount(88, $new);
+        $this->assertCount(288, $names); // N7: list_person_core_fields, update_person_core_field, list_update_history; N3: list_contact_points, add_contact_point and remove_contact_point gone (update_person); N1: propose_left_out_again; package 20: three of the templates of invoices and letters; package 19: four of the groups of the chart, two of the opening balance sheet; 88B: reinstate_event; package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group; package 05: eight of the files
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -571,7 +571,7 @@ class McpParityTest extends TestCase
         $this->withToken($rest)->postJson("/api/v1/people/{$robin->public_id}/roles", ['role' => 'treasurer'])->assertCreated();
     }
 
-    public function test_events_templates_rounds_costs_documents_and_places(): void
+    public function test_events_templates_documents_and_places(): void
     {
         $token = $this->token(['events:read', 'events:write', 'finance:read', 'finance:write']);
         $series = (int) ($this->tool($token, 'create_event_series', ['name' => 'Summer camps'])['data']['id'] ?? 0);
@@ -599,11 +599,7 @@ class McpParityTest extends TestCase
         $this->assertNotContains($templateId, array_column($this->tool($token, 'list_event_templates')['data'] ?? [], 'id'));
         $this->assertTrue(Event::query()->where('title', 'Camp next year')->exists(), 'events made from the template stay');
 
-        // Registration rounds, documents (the list of costs is gone since 0.33).
-        $rounds = $this->tool($token, 'save_registration_rounds', ['id' => $id, 'rounds' => [['role' => 'child', 'kind' => 'open', 'opens_at' => now()->subDay()->toIso8601String()]]]);
-        $this->assertCount(1, $rounds['data'] ?? []);
-        $this->assertSame('open', $this->tool($token, 'list_registration_rounds', ['id' => $id])['data'][0]['kind'] ?? null);
-        $this->assertSame([], $this->tool($token, 'save_registration_rounds', ['id' => $id, 'rounds' => []])['data'] ?? null);
+        // Documents (the list of costs is gone since 0.33).
         $this->refused($token, 'add_event_cost', ['id' => $id, 'label' => 'House'], 'the tools of the list of costs are gone');
         $document = EventDocument::query()->create(['event_id' => $event->id, 'title' => 'Packing list', 'visibility' => 'participants', 'path' => 'event-documents/a.pdf']);
         $this->assertSame('Packing list', $this->tool($token, 'list_event_documents', ['id' => $id])['data'][0]['title'] ?? null);

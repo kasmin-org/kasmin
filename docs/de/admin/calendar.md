@@ -120,7 +120,7 @@ angelegt wird. Beispiele, alle mit einer Veranstaltung am Dienstag, 5. Jänner 2
   **5 Jahre** im Voraus. Mehr nötig? Den letzten Termin *kopieren* (eine Kopie ist eine einzelne Veranstaltung) und die Kopie
   als neue Wiederholung wiederholen.
 - Jeder weitere Termin ist eine **Kopie** der Veranstaltung, wie *Kopieren* sie macht: Rollen, Preise, Zahlungsplan, Fragen,
-  Anmelderunden, Dokumente und Pauschalen, alle Daten (Anmeldung öffnet, schließt, Erinnerungen) um dieselbe Zahl an Tagen
+  Dokumente und Pauschalen, alle Daten (Anmeldung öffnet, schließt, Erinnerungen) um dieselbe Zahl an Tagen
   verschoben. Die Uhrzeit bleibt – 19:00 ist 19:00 im Winter wie im Sommer. Die [Rollen](participant-roles.md) behalten
   Namen, Art, Reihenfolge (und ihre verborgene Kennung, damit Wiederkehrende und Statistik in jedem
   Termin dieselbe Rolle sehen), ihren Mitgliederrabatt und ihre [Mitgliedschaft für die Dauer](event-memberships.md); ebenso
@@ -150,7 +150,7 @@ Jeder Termin ist eine eigene Veranstaltung. Ändern Sie ihn wie gewohnt in seine
 - **Was**: *was ich jetzt geändert habe* (z. B. nur den Ort) oder *alle Angaben dieses Termins* – Titel, Ort, Adresse,
   Treffpunkt, Kontakt, Beschreibung, Uhrzeit und Dauer, öffentliche Seite, Einstellungen der Anmeldung, Stornobedingungen. Der
   Tag jedes Termins bleibt; Daten wie *Anmeldung schließt* wandern mit dem Tag jedes Termins.
-- **Auch Rollen, Preise, Zahlungsplan, Fragen, Anmelderunden, Dokumente und Pauschalen**: in die Termine, für die noch niemand
+- **Auch Rollen, Preise, Zahlungsplan, Fragen, Dokumente und Pauschalen**: in die Termine, für die noch niemand
   angemeldet ist und die keine Rechnungen haben. Termine mit Anmeldungen behalten ihre – mit ihnen haben sich die Leute
   angemeldet. Ebenso Termine mit einer Pauschale, die jemand hat (eine zugewiesene Pauschale wird nie entfernt,
   auch wenn die Person nicht angemeldet ist, z. B. ein:e Fahrer:in mit *Kilometergeld*): Die Meldung nennt *Pauschalen sind

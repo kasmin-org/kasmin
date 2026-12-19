@@ -1,12 +1,12 @@
-# Templates, copies, dates, public pages and rounds
+# Templates, copies, dates and public pages
 
 ## Templates and copies
 
 - *Events → Event templates*: everything a new event starts with (roles, ages, prices, payment plan, cancellation rules,
-  questions, documents, rounds). Three types are installed with the defaults.
+  questions, documents). Three types are installed with the defaults.
 - *Events → Create event* (one button with a choice): *Start empty*, *From a template …* or *Use an existing event as
   the template …* (as *Copy*). The empty form also has *Template (optional)* on top: it fills the form, and roles, prices,
-  payment plan, rounds and documents come with the new event. *Copy* at an event makes the next one; *Save as template* keeps
+  payment plan and documents come with the new event. *Copy* at an event makes the next one; *Save as template* keeps
   it as a type.
 - All dates move by the same number of days – local calendar days, also for an event that starts after midnight; a time keeps
   its local time of day across summer time. People, invoices and bookings are never copied. A new event is a draft.
@@ -80,23 +80,3 @@ The public forms need no CSRF token (there is no login to misuse); the proof of 
 5 sendings per minute and address protect them, in a frame as anywhere else. A **sign-up form** (kind *sign-up*) continues
 with the page of the code, which needs the session: embedded, it is sent in the whole window (`target="_top"`), where Kasmin
 is the website itself. The registration of children also opens outside the frame, because it needs a login.
-
-## Registration rounds
-
-Without rounds, registration depends on the status only. With rounds for a role:
-
-| Round | What happens |
-|---|---|
-| Returning participants | people who were in this role at the previous event of the series get an offer (age must fit) |
-| Selection | people with at least *n* events in the series in a role of the kind *participant* (see [Participant roles](participant-roles.md)) get offers: previous year first, then number of events, then earliest registration; optionally only members of a group |
-| Waitlist | from its start on, free places are offered to the waitlist |
-| Open for all | places are taken directly; before that, new registrations go to the waitlist |
-
-The automation *Registration rounds* runs daily and **asks for approval** before anything is sent; every recipient gets one mail with
-its own children (and the invoices it pays, see below).
-
-- *Answer in the portal*: accept or decline until the round closes.
-- *Paying the first instalment*: the invoice is sent with the offer, paying it takes the place. Unpaid places are released three
-  days after the deadline, because transfers take time; the invoice is then proposed for correction.
-
-People who declined get no second offer. *Participants → Offer a place* offers out of turn, with a reason.

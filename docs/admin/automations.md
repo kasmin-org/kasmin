@@ -122,7 +122,7 @@ REST and MCP: in `config.steps` of `POST|PATCH /automations` (`create_automation
 
 ## Schedule
 
-*Events → Schedule* shows everything around an event: its dates, rounds, due dates, automations before and after it (also those that
+*Events → Schedule* shows everything around an event: its dates, due dates, automations before and after it (also those that
 are switched off) and the runs so far. The dashboard shows the runs of the next 14 days.
 
 ## New season
@@ -143,7 +143,7 @@ visible on the dashboard and under *Events → Automations → Runs and approval
 ## Standard automations
 
 Installed with the standard content, **switched off** except *Payment reminders*,
-*Correct invoices*, *Registration rounds* and *Membership fees per period* (they only propose, nothing is sent without approval) and
+*Correct invoices* and *Membership fees per period* (they only propose, nothing is sent without approval) and
 *Joining fee invoice* (it invoices the joining fee at once, as the switch of the membership type promises) and *End
 memberships on non-payment* (only proposes, always with approval) – review the settings and activate what you need.
 *Membership fees per period* only has something to do once a membership type invoices by itself, *End memberships on non-payment*
@@ -156,7 +156,6 @@ once a membership type has days for it.
 | Expire unanswered offers | after the deadline the offer is declined and the place goes to the next person | daily 07:30 · automatic |
 | Start season | children of the previous event of the same series are registered if their age still fits; those too old are proposed for the next role (e.g. junior counsellor) or for leaving – as a notice to the team. Children on the waitlist of the previous event stay on the waitlist of the new one, with the date of their first registration, so nobody loses the position | by button · manual |
 | Deposit invoices / Balance invoices | invoices of the first / last instalment of the payment plan per paying person, issued and sent ([Invoices](invoices.md)) | by button / 90 days before · approval |
-| Registration rounds | offers in the rounds of an event ([Event planning](event-planning.md)); **active** | daily · approval |
 | Payment reminders | reminders before and after the due date as set under *Invoice settings* ([Invoices](invoices.md)); **active** | daily · approval |
 | Correct invoices | credit note and new invoice where an issued invoice no longer fits; **active** | daily · approval |
 | Release places of unpaid invoices | cancels places still unpaid some days (default 14) after the last reminder | daily · approval |

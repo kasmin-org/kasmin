@@ -8,7 +8,6 @@ use App\Models\EventFlatRate;
 use App\Models\EventInstallment;
 use App\Models\EventPrice;
 use App\Models\EventRole;
-use App\Models\RegistrationRound;
 use App\Support\Audit\Audit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -48,8 +47,8 @@ class EventCopier
     }
 
     /**
-     * Replaces what is configured for an event – roles, prices, payment plan, registration rounds, documents and flat rates –
-     * by what another event has, its dates moved to the day of the event (V14, recurring dates). Only for an event nobody is
+     * Replaces what is configured for an event – roles, prices, payment plan, documents and flat rates – by
+     * what another event has, its dates moved to the day of the event (V14, recurring dates). Only for an event nobody is
      * registered for and without invoices: the caller checks that.
      */
     public function replaceParts(Event $source, Event $event): void
@@ -58,7 +57,7 @@ class EventCopier
         DB::transaction(function () use ($source, $event, $days) {
             // Documents go last: copies share the file, which is deleted with the last row that names it.
             $documents = $event->documents()->pluck('id')->all();
-            foreach ([$event->roles(), $event->prices(), $event->installments(), $event->rounds(), $event->flatRates()] as $relation) {
+            foreach ([$event->roles(), $event->prices(), $event->installments(), $event->flatRates()] as $relation) {
                 $relation->get()->each->delete();
             }
             $this->copyParts($source, $event, $days);
@@ -72,7 +71,6 @@ class EventCopier
         $source->roles()->get()->each(fn (EventRole $r) => $this->row($r, $event, []));
         $source->prices()->get()->each(fn (EventPrice $p) => $this->row($p, $event, ['from_date' => DayShift::column($p, 'from_date', $days), 'until_date' => DayShift::column($p, 'until_date', $days)]));
         $source->installments()->get()->each(fn (EventInstallment $i) => $this->row($i, $event, ['due_date' => DayShift::column($i, 'due_date', $days)]));
-        $source->rounds()->get()->each(fn (RegistrationRound $r) => $this->row($r, $event, ['opens_at' => DayShift::column($r, 'opens_at', $days), 'closes_at' => DayShift::column($r, 'closes_at', $days)]));
         $source->documents()->get()->each(fn (EventDocument $d) => $this->row($d, $event, []));
         $source->flatRates()->get()->each(fn (EventFlatRate $r) => $this->row($r, $event, [])); // the list, not who has a rate (R39)
     }

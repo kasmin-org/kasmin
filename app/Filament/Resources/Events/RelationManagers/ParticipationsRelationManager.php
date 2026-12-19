@@ -122,9 +122,11 @@ class ParticipationsRelationManager extends RelationManager
                         /** @var Event $event */
                         $event = $this->getOwnerRecord();
                         $person = Person::query()->whereKey((int) $data['person_id'])->firstOrFail();
-                        $offered = app(Offers::class)->offer($event, $person, (string) $data['role_key'], Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), (string) $data['reason']);
-                        if ($offered === null) {
-                            Notification::make()->title(__('events.errors.no_place'))->danger()->send();
+                        try {
+                            app(Offers::class)->offer($event, $person, (string) $data['role_key'], Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), (string) $data['reason']);
+                            Notification::make()->title(__('events.offered_to', ['name' => $person->fullName()]))->success()->send();
+                        } catch (RegistrationException $e) {
+                            Notification::make()->title($e->getMessage())->danger()->send();
                         }
                     }),
                 CreateAction::make()->visible(fn () => $this->mayEdit() && Permissions::current('people'))->label(__('admin.event.add_participant'))

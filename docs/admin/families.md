@@ -75,7 +75,6 @@ What uses the family:
 | Sibling discount | the children of the same legal guardian who take part in the event count – as the family was on the first day of the event (a guardianship that ends or changes later changes no invoice afterwards) |
 | Waitlist | with the criterion *priority*, whoever has a sibling (same legal guardian) taking part gets the priority *Sibling takes part* |
 | Group division | "siblings apart / together" treats the children of the same legal guardian as siblings |
-| Registration rounds | one offer per family, listing its children |
 | Questions "once per family" | answered for the first child of a legal guardian, not asked again for its other children in the event |
 | Mails to families | one mail per recipient listing its children (see [Mailings](mail.md#mailings)) |
 

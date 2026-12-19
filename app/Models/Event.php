@@ -202,12 +202,6 @@ class Event extends BaseModel
         return $this->hasMany(EventDocument::class)->orderBy('sort')->orderBy('id');
     }
 
-    /** @return HasMany<RegistrationRound, $this> */
-    public function rounds(): HasMany
-    {
-        return $this->hasMany(RegistrationRound::class)->orderBy('sort')->orderBy('id');
-    }
-
     /**
      * The cost centre the event books on: the one of its series – there is no cost centre per event (0.33). Null: the
      * next rule applies (the account's standard cost centre, else the standard cost centre).

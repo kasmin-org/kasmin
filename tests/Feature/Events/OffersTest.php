@@ -1,0 +1,177 @@
+<?php
+
+namespace Tests\Feature\Events;
+
+use App\Filament\Resources\Events\Pages\EditEvent;
+use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
+use App\Models\Automation;
+use App\Models\Event;
+use App\Models\OutgoingMail;
+use App\Models\Participation;
+use App\Models\Person;
+use App\Models\Role;
+use App\Support\Automations\Engine;
+use App\Support\Events\Offers;
+use App\Support\Events\RegistrationException;
+use App\Support\Events\Registrations;
+use App\Support\Finance\Billing;
+use App\Support\Finance\Invoices;
+use App\Support\Finance\Payments;
+use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Offering places (RR03, WL02, N11): out of turn with a reason, to who waits, with one mail per offer.
+ */
+class OffersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Event $event;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(Carbon::parse('2027-01-10 12:00'));
+        app()->setLocale('en');
+        app(Defaults::class)->install('en');
+        $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 2, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'confirms_place' => true, 'sort' => 1]);
+    }
+
+    private function child(string $name, string $born = '2016-01-01'): Person
+    {
+        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $born]);
+        $guardian = Person::factory()->create(['first_name' => 'Guardian '.$name, 'birth_date' => '1980-01-01']);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
+        app(Guardianships::class)->add($child, $guardian, 'test');
+
+        return $child;
+    }
+
+    private function join(Person $person, string $status): Participation
+    {
+        return Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $person->id, 'role_key' => 'child', 'status' => $status, 'registered_at' => now()]);
+    }
+
+    private function offer(Person $person, ?string $reason = 'Helped last year'): Participation
+    {
+        return app(Offers::class)->offer($this->event, $person, 'child', now()->addDays(7), $reason);
+    }
+
+    /** Why the offer is refused. */
+    private function refused(Person $person, ?string $reason = 'Helped last year'): string
+    {
+        try {
+            $this->offer($person, $reason);
+        } catch (RegistrationException $e) {
+            return $e->reason;
+        }
+
+        return 'offered';
+    }
+
+    private function mails(string $to): int
+    {
+        return OutgoingMail::query()->where('to_address', $to)->count();
+    }
+
+    public function test_an_offer_tells_the_legal_guardian_once_and_takes_the_place(): void
+    {
+        $ann = $this->child('Ann');
+        $offer = $this->offer($ann);
+        $this->assertSame(['offered', 'Helped last year'], [$offer->status, $offer->offer_reason]);
+        $mail = OutgoingMail::query()->where('to_address', 'ann@example.org')->sole();
+        $this->assertSame('Camp 2027: place for Ann', $mail->subject);
+        $this->assertStringContainsString('Please accept or decline the place in the portal', $mail->html);
+        $this->assertStringNotContainsString('Helped last year', $mail->html.$mail->text, 'the reason is internal');
+        $this->assertSame(1, $this->event->roles()->sole()->bookableLeft());
+
+        $this->assertSame('offered', $this->refused($ann), 'not a second offer');
+        $this->assertSame(1, $this->mails('ann@example.org'), 'and no second mail');
+
+        app(Registrations::class)->answerOffer($offer->refresh(), true);
+        $this->assertSame('registered', $offer->refresh()->status);
+        $this->assertSame('already', $this->refused($ann));
+    }
+
+    public function test_who_waits_gets_the_mail_of_the_waitlist_and_needs_no_reason(): void
+    {
+        $ann = $this->child('Ann');
+        $this->join($ann, 'waitlist');
+        $this->offer($ann, null);
+        $this->assertSame('A place is free: Camp 2027 for Ann Ash', OutgoingMail::query()->where('to_address', 'ann@example.org')->sole()->subject);
+        $this->assertSame('reason', $this->refused($this->child('Ben'), null), 'out of turn only with a reason');
+    }
+
+    public function test_why_somebody_gets_no_offer(): void
+    {
+        $this->assertSame('age', $this->refused($this->child('Old', '2012-01-01')));
+        $registered = $this->child('Registered');
+        $this->join($registered, 'confirmed');
+        $this->assertSame('already', $this->refused($registered));
+        $gone = $this->child('Gone');
+        $gone->forceFill(['anonymised_at' => now()])->save();
+        $this->assertSame('anonymised', $this->refused($gone));
+
+        // Declined before: only again on purpose, with a reason.
+        $declined = $this->child('Declined');
+        $entry = $this->join($declined, 'declined');
+        $this->assertSame('declined', $this->refused($declined, null));
+        $this->assertSame('offered', $this->offer($declined)->status);
+        $this->assertSame($entry->id, Participation::query()->where('person_id', $declined->id)->sole()->id);
+        $this->assertSame('no_place', $this->refused($this->child('Late')), 'the two places are taken');
+
+        foreach (['draft', 'cancelled', 'finished'] as $status) {
+            $this->event->forceFill(['status' => $status])->saveQuietly();
+            $this->assertSame('not_open', $this->refused($this->child('Nobody'.$status)), $status);
+        }
+    }
+
+    /** The payment plan still confirms the place, also of somebody who has an offer. */
+    public function test_paying_an_instalment_that_confirms_the_place_accepts_the_offer(): void
+    {
+        $ann = $this->child('Ann');
+        $offer = $this->offer($ann);
+        $installment = $this->event->installments()->sole();
+        $group = app(Invoices::class)->pendingGroups($this->event->refresh(), $installment)->get(Billing::groupKey($offer->load('person', 'event')));
+        $this->assertNotNull($group);
+        $draft = app(Invoices::class)->draftFor($this->event, $installment, $group);
+        $this->assertNotNull($draft);
+        $invoice = app(Invoices::class)->issue($draft);
+        $this->assertSame(10000, $invoice->total_cents);
+        app(Payments::class)->record($invoice, 10000, now());
+        $this->assertSame(['confirmed', null], [$offer->refresh()->status, $offer->offer_expires_at]);
+    }
+
+    public function test_an_offer_without_an_answer_ends_after_its_day(): void
+    {
+        $offer = $this->offer($this->child('Ann'));
+        $automation = Automation::query()->where('action', 'offer_expiry')->firstOrFail();
+        $this->assertSame([], app(Engine::class)->preview($automation, $this->event));
+        $this->travelTo(Carbon::parse('2027-01-18 08:00'));
+        $plan = app(Engine::class)->preview($automation, $this->event);
+        $this->assertCount(1, $plan);
+        $this->assertSame('expired', app(Engine::class)->action($automation)->execute($automation, $plan[0], $this->event));
+        $this->assertSame('declined', $offer->refresh()->status);
+    }
+
+    public function test_the_team_offers_out_of_turn_in_the_list_of_registrations(): void
+    {
+        $person = Person::factory()->create();
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->actingAs(self::loginAddress($person->id, 'a@example.org'));
+        $page = fn () => Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class]);
+        $one = $this->child('One');
+        $data = ['person_id' => $one->id, 'role_key' => 'child', 'until' => '2027-02-01', 'reason' => ''];
+        $page()->callTableAction('offer', data: $data)->assertHasTableActionErrors(['reason']);
+        $page()->callTableAction('offer', data: ['reason' => 'sibling'] + $data)->assertHasNoTableActionErrors()->assertNotified('A place was offered to One Ash.');
+        $this->assertSame(['offered', 'sibling'], array_values(Participation::query()->where('person_id', $one->id)->sole()->only(['status', 'offer_reason'])));
+        $page()->callTableAction('offer', data: ['reason' => 'again'] + $data)->assertNotified('This person already has an open offer for this event.');
+    }
+}

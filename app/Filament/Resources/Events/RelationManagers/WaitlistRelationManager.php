@@ -133,14 +133,13 @@ class WaitlistRelationManager extends RelationManager
                             Textarea::make('reason')->label(__('admin.finance.reason'))->required(fn (Participation $record) => ($this->places()[$record->id]['position'] ?? 1) > 1)->maxLength(250),
                         ])
                         ->action(function (Participation $record, array $data) {
-                            $person = Person::query()->find($record->person_id);
-                            $offered = $person !== null ? app(Offers::class)->offer($this->event(), $person, $record->role_key, Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), (string) ($data['reason'] ?? '') ?: null, 'waitlist_offer') : null;
-                            if ($offered === null) {
-                                Notification::make()->title(__('events.errors.no_place'))->danger()->send();
-
-                                return;
+                            $person = Person::query()->findOrFail($record->person_id);
+                            try {
+                                app(Offers::class)->offer($this->event(), $person, $record->role_key, Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), (string) ($data['reason'] ?? '') ?: null);
+                                Notification::make()->title(__('events.offered_to', ['name' => $person->fullName()]))->success()->send();
+                            } catch (RegistrationException $e) {
+                                Notification::make()->title($e->getMessage())->danger()->send();
                             }
-                            Notification::make()->title(__('events.offered_to', ['name' => $person->fullName()]))->success()->send();
                         }),
                     Action::make('reserve')->label(__('admin.event.assign_reserve'))->icon('heroicon-o-star')
                         ->visible(fn (Participation $record) => $this->mayEdit() && $record->status === 'waitlist')

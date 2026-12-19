@@ -46,13 +46,13 @@ class EventForm
 {
     public static function configure(Schema $schema): Schema
     {
-        // G8: the form in tabs – general, roles and places, prices and instalments, registration rounds; the registrations
+        // G8: the form in tabs – general, roles and places, prices and instalments; the registrations
         // have their own page (G26). The open tab stays in the address (?tab=…), Filament opens the tab of the first error.
         return $schema->components([
             Tabs::make(__('admin.event.singular'))->key('event-tabs', isInheritable: false)->columnSpanFull()->persistTabInQueryString()->tabs([
                 Tab::make(__('admin.event.tabs.general'))->key('general', isInheritable: false)->icon('heroicon-o-information-circle')->schema([
                     Section::make(__('admin.event.singular'))->disabled(fn (?Event $record) => ! self::mayEdit($record))->columnSpanFull()->columns(['md' => 2])->schema([
-                        // N4: "Template (optional)" prefills the new event; roles, prices, payment plan, rounds and documents are copied
+                        // N4: "Template (optional)" prefills the new event; roles, prices, payment plan and documents are copied
                         // when it is created (EventTemplates::fill(), CreateEvent).
                         Select::make('template')->label(__('admin.event.template_optional'))->placeholder(__('admin.event.placeholders.template'))->searchable()->columnSpanFull()->dehydrated(false)->live()
                             ->options(fn () => EventTemplate::query()->orderBy('title')->pluck('title', 'id')->all())
@@ -246,20 +246,6 @@ class EventForm
                             ]),
                     ]),
                 ]),
-                Tab::make(__('admin.event.tabs.rounds'))->key('rounds', isInheritable: false)->icon('heroicon-o-calendar')->schema([
-                    Section::make(__('admin.event.rounds'))->disabled(fn (?Event $record) => ! self::mayEdit($record))->columnSpanFull()->description(__('admin.event.rounds_hint'))->schema([
-                        Repeater::make('rounds')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.event.rounds'))->hiddenLabel()->columns(['md' => 3])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.event.add_round'))
-                            ->schema([
-                                Select::make('role_key')->label(__('admin.event.role'))->options(fn ($get) => self::formRoles($get))->required(),
-                                Select::make('kind')->label(__('admin.event.round_kind'))->options(__('admin.event.round_kinds'))->required()->live(),
-                                Select::make('mode')->label(__('admin.event.round_mode'))->options(__('admin.event.round_modes'))->default('accept')->required()->visible($offers = fn ($get) => in_array($get('kind'), ['returning', 'selection'], true)),
-                                DateTimePicker::make('opens_at')->label(__('public.opens_at'))->seconds(false)->required(),
-                                DateTimePicker::make('closes_at')->label(__('public.closes_at'))->seconds(false)->after('opens_at')->required($offers),
-                                TextInput::make('min_events')->label(__('admin.event.round_min_events'))->numeric()->minValue(0)->maxValue(20)->default(0)->visible(fn ($get) => $get('kind') === 'selection')->dehydrateStateUsing(fn ($state) => (int) $state),
-                                Select::make('group_id')->searchable()->label(__('admin.event.round_group'))->placeholder(__('admin.event.placeholders.group'))->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())->visible($offers),
-                            ]),
-                    ]),
-                ]),
             ]),
         ]);
     }
@@ -343,7 +329,7 @@ class EventForm
     }
 
     /**
-     * The roles of the form for the prices and rounds: key => name, also of roles not saved yet.
+     * The roles of the form for the prices: key => name, also of roles not saved yet.
      *
      * @return array<string, string>
      */

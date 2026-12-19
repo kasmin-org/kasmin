@@ -33,7 +33,6 @@ class Engine
         'group_waitlist_offer' => Actions\GroupWaitlistOffer::class,
         'waitlist_positions' => Actions\WaitlistPositions::class,
         'mailing_release' => Actions\MailingRelease::class,
-        'registration_rounds' => Actions\RegistrationRounds::class,
         'invoice_run' => Actions\InvoiceRun::class,
         'custom' => Actions\Custom::class,
         'send_template' => Actions\SendTemplate::class,

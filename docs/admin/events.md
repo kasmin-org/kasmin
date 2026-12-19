@@ -2,7 +2,7 @@
 
 Questions when registering, public forms and guests: [Registration](registration.md). Lists: [Lists](lists.md).
 
-Templates, dates, public pages and rounds: [Event planning](event-planning.md). Recurring dates, the organiser, calendar
+Templates, dates and public pages: [Event planning](event-planning.md). Recurring dates, the organiser, calendar
 feeds and the list of dates for the website: [Recurring dates, calendars and organisers](calendar.md).
 
 ## Event series and events
@@ -32,7 +32,7 @@ dashboard links them too.
 
 - **Registrations**: the list of registrations (register somebody, offer a place, change the status, bus, answers) and the
   waiting list in its order – no longer at the bottom of the form.
-- **Edit**: the form in tabs – *General*, *Roles & places*, *Prices & instalments*, *Registration rounds*. Under *General*
+- **Edit**: the form in tabs – *General*, *Roles & places*, *Prices & instalments*. Under *General*
   the section **More details** (address, map, return, contact, deadlines, reminders, safety sheet) is collapsed; a saved role
   is collapsed with its summary (*Child · 20 places · 8–13 years · 420,00 €*) and opens with a click. A field with an error
   opens its tab.

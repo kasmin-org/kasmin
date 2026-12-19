@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_event')]
-#[Description('Creates an event with the fields of the event form: basic data, bus, roles (capacity, ages, price), sibling discount, cancellation fee, prices by age or date and the payment plan. It starts as a draft unless a status is given. With template (id of an event template) or copy_of (id of an event), title and starts_at, the event is a copy with everything that is configured, all dates moved; change it with update_event. Registration rounds and costs have their own tools; documents and the image are set in the admin interface.')]
+#[Description('Creates an event with the fields of the event form: basic data, bus, roles (capacity, ages, price), sibling discount, cancellation fee, prices by age or date and the payment plan. It starts as a draft unless a status is given. With template (id of an event template) or copy_of (id of an event), title and starts_at, the event is a copy with everything that is configured, all dates moved; change it with update_event. Documents and the image are set in the admin interface.')]
 class CreateEvent extends ApiTool
 {
     public const ENDPOINT = ['POST', '/events'];

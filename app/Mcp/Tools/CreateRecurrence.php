@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_recurrence')]
-#[Description('Repeats an event by a rule (e.g. every first Tuesday of the month, every week on Monday and Thursday, until a day or for a number of dates): every further date is a copy of the event with roles, prices, payment plan, questions, rounds, documents and flat rates, at the same time of day, and an event of its own (moved or cancelled alone with update_event). Try it with dry_run and show the dates to the human first.')]
+#[Description('Repeats an event by a rule (e.g. every first Tuesday of the month, every week on Monday and Thursday, until a day or for a number of dates): every further date is a copy of the event with roles, prices, payment plan, questions, documents and flat rates, at the same time of day, and an event of its own (moved or cancelled alone with update_event). Try it with dry_run and show the dates to the human first.')]
 class CreateRecurrence extends ApiTool
 {
     public const ENDPOINT = ['POST', '/recurrences'];

@@ -81,7 +81,6 @@ Wofür die Familie verwendet wird:
 | Geschwisterrabatt | es zählen die Kinder derselben erziehungsberechtigten Person, die an der Veranstaltung teilnehmen – so, wie die Familie am ersten Tag der Veranstaltung war (eine Erziehungsberechtigung, die später endet oder wechselt, ändert keine Rechnung mehr) |
 | Warteliste | mit dem Kriterium *Vorrang* bekommt den Vorrang *Geschwister nimmt teil*, wessen Geschwister (gleiche erziehungsberechtigte Person) teilnimmt |
 | Gruppeneinteilung | „Geschwister trennen / zusammen“ behandelt die Kinder derselben erziehungsberechtigten Person als Geschwister |
-| Anmelderunden | ein Angebot je Familie, mit ihren Kindern |
 | Fragen „einmal pro Familie“ | für das erste Kind einer erziehungsberechtigten Person beantwortet, für ihre weiteren Kinder in der Veranstaltung nicht noch einmal gefragt |
 | Mails an Familien | eine Mail je Empfänger:in mit ihren Kindern (siehe [Aussendungen](mail.md#aussendungen)) |
 

@@ -2,7 +2,7 @@
 
 Fragen bei der Anmeldung, öffentliche Formulare und Gäste: [Anmeldung](registration.md). Listen: [Listen](lists.md).
 
-Vorlagen, Termine, öffentliche Seiten und Runden: [Veranstaltungen planen](event-planning.md). Wiederkehrende Termine, die
+Vorlagen, Termine und öffentliche Seiten: [Veranstaltungen planen](event-planning.md). Wiederkehrende Termine, die
 veranstaltende Person, Kalender-Feeds und die Terminliste für die Website: [Wiederkehrende Termine, Kalender und veranstaltende
 Personen](calendar.md).
 
@@ -33,7 +33,7 @@ Jede Veranstaltung hat oben vier Reiter: **Anmeldungen** · **Bearbeiten** · **
 
 - **Anmeldungen**: die Liste der Anmeldungen (Person anmelden, Platz anbieten, Status ändern, Bus, Antworten) und die
   Warteliste in ihrer Reihenfolge – nicht mehr ganz unten im Formular.
-- **Bearbeiten**: das Formular in Reitern – *Allgemein*, *Rollen & Plätze*, *Preise & Raten*, *Anmelderunden*. Unter
+- **Bearbeiten**: das Formular in Reitern – *Allgemein*, *Rollen & Plätze*, *Preise & Raten*. Unter
   *Allgemein* ist der Abschnitt **Weitere Angaben** (Adresse, Karte, Rückkehr, Kontakt, Fristen, Erinnerungen, Sicherheitsblatt)
   eingeklappt; eine gespeicherte Rolle ist mit ihrer Zusammenfassung eingeklappt (*Kind · 20 Plätze · 8–13 J. · 420,00 €*) und
   öffnet sich per Klick. Ein Feld mit Fehler öffnet seinen Reiter.

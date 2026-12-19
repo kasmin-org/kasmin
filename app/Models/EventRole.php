@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use App\Support\Events\Rounds;
 use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\Records\Records;
@@ -15,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * One participant role of an event (V4): a free name, its kind, price, places, reserve places and age rule (EE03, EE04,
- * WL04). The internal key is never shown: participations, prices and rounds refer to it, and copies and templates keep it,
+ * WL04). The internal key is never shown: participations and prices refer to it, and copies and templates keep it,
  * so the same role is recognised across the events of a series (returning participants, selection, statistics). A new
  * role takes the key of a role of the same name elsewhere, else one made from its name.
  *
@@ -74,7 +73,7 @@ class EventRole extends BaseModel
         static::saving(function (EventRole $role) {
             $role->name = trim((string) preg_replace('/\s+/u', ' ', (string) $role->getAttribute('name')));
         });
-        // Registrations, prices and rounds refer to the key: a role with registrations is never removed and keeps its key (V4),
+        // Registrations and prices refer to the key: a role with registrations is never removed and keeps its key (V4),
         // whatever the form or request sends.
         static::deleting(function (EventRole $role) {
             if ($role->hasRegistrations((string) $role->getOriginal('role_key'))) {
@@ -326,7 +325,7 @@ class EventRole extends BaseModel
      */
     public function directLeft(): ?int
     {
-        return $this->waitlist_first || $this->waitlistLength() > 0 || ($this->event !== null && ! Rounds::directRegistration($this->event, $this->role_key)) ? 0 : $this->bookableLeft();
+        return $this->waitlist_first || $this->waitlistLength() > 0 ? 0 : $this->bookableLeft();
     }
 
     public function reserveLeft(): int

@@ -125,7 +125,7 @@ REST und MCP: In `config.steps` von `POST|PATCH /automations` (`create_automatio
 
 ## Zeitplan
 
-*Veranstaltungen → Zeitplan* zeigt alles rund um eine Veranstaltung: ihre Termine, Runden, Fälligkeiten, Automatisierungen davor und danach (auch
+*Veranstaltungen → Zeitplan* zeigt alles rund um eine Veranstaltung: ihre Termine, Fälligkeiten, Automatisierungen davor und danach (auch
 ausgeschaltete) und die bisherigen Läufe. Das Dashboard zeigt die Läufe der nächsten 14 Tage.
 
 ## Neue Saison
@@ -146,7 +146,7 @@ auf dem Dashboard und unter *Veranstaltungen → Automatisierungen → Läufe un
 ## Standard-Automatisierungen
 
 Sie werden mit den Standardinhalten angelegt und sind **ausgeschaltet**, außer *Zahlungserinnerungen*,
-*Rechnungen korrigieren*, *Anmelderunden* und *Mitgliedsbeiträge je Zeitraum* (diese schlagen nur vor, nichts wird ohne Freigabe
+*Rechnungen korrigieren* und *Mitgliedsbeiträge je Zeitraum* (diese schlagen nur vor, nichts wird ohne Freigabe
 gesendet) und *Rechnung Beitrittsgebühr* (sie verrechnet die Beitrittsgebühr sofort, wie es der Schalter der Mitgliedsart
 verspricht) und *Mitgliedschaften bei Nichtzahlung beenden* (schlägt nur vor, immer mit Freigabe). Prüfen Sie die
 Einstellungen und schalten Sie ein, was Sie brauchen. *Mitgliedsbeiträge je Zeitraum* hat erst etwas zu tun, wenn eine Mitgliedsart
@@ -159,7 +159,6 @@ selbst verrechnet, *Mitgliedschaften bei Nichtzahlung beenden* erst, wenn eine M
 | Unbeantwortete Angebote verfallen lassen | nach der Frist gilt das Angebot als abgesagt, und der Platz geht an die nächste Person | täglich 07:30 · automatisch |
 | Saison starten | Kinder der vorigen Veranstaltung derselben Reihe werden angemeldet, wenn ihr Alter noch passt; wer zu alt ist, wird für die nächste Rolle (z. B. Nachwuchs-Betreuung) oder zum Ausscheiden vorgeschlagen – als Hinweis an das Team. Kinder auf der Warteliste der vorigen Veranstaltung bleiben auf der Warteliste der neuen, mit dem Datum ihrer ersten Anmeldung. So verliert niemand den Platz | per Schaltfläche · manuell |
 | Anzahlungsrechnungen / Restzahlungsrechnungen | Rechnungen der ersten / letzten Rate des Ratenplans pro zahlender Person, ausgestellt und gesendet ([Rechnungen](invoices.md)) | per Schaltfläche / 90 Tage davor · Freigabe |
-| Anmelderunden | Angebote in den Runden einer Veranstaltung ([Veranstaltungen planen](event-planning.md)); **aktiv** | täglich · Freigabe |
 | Zahlungserinnerungen | Erinnerungen vor und Mahnungen nach der Fälligkeit, wie unter *Rechnungseinstellungen* eingestellt ([Rechnungen](invoices.md)); **aktiv** | täglich · Freigabe |
 | Rechnungen korrigieren | Gutschrift und neue Rechnung, wo eine ausgestellte Rechnung nicht mehr passt; **aktiv** | täglich · Freigabe |
 | Plätze unbezahlter Rechnungen freigeben | storniert Plätze, die einige Tage (Voreinstellung 14) nach der letzten Mahnung noch unbezahlt sind | täglich · Freigabe |

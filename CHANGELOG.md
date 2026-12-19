@@ -58,6 +58,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **BREAKING: registration rounds are gone** – the tab of the event, the automation, `GET|PUT /events/{id}/rounds`, the MCP tools
+  `list_registration_rounds` and `save_registration_rounds`, and accepting an offer by paying (`registration.by_payment` in mail
+  templates). Instead: new registrations go to the waitlist, and the team offers places. An instalment with *Payment confirms the
+  place* still confirms it. The mail template *Place offered* has the key `place_offer`.
 - **BREAKING: emergency contacts are no longer linked to the person they name.** The copy of the data has no `emergency_contact_of`
   any more; anonymising a person deletes the contacts it entered, not those of other people.
 - The tables of a job queue and `QUEUE_CONNECTION` (Kasmin never used a queue worker), the developer tool `laravel/tinker`, 129

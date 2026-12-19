@@ -1,12 +1,12 @@
-# Vorlagen, Kopien, Termine, öffentliche Seiten und Runden
+# Vorlagen, Kopien, Termine und öffentliche Seiten
 
 ## Vorlagen und Kopien
 
 - *Veranstaltungen → Veranstaltungsvorlagen*: alles, womit eine neue Veranstaltung beginnt (Rollen, Altersgrenzen, Preise, Ratenplan,
-  Stornobedingungen, Fragen, Dokumente, Runden). Mit den Standardinhalten werden drei Arten angelegt.
+  Stornobedingungen, Fragen, Dokumente). Mit den Standardinhalten werden drei Arten angelegt.
 - *Veranstaltungen → Veranstaltung anlegen* (ein Knopf mit Auswahl): *Leer beginnen*, *Aus Vorlage …* oder *Bestehende
   Veranstaltung als Vorlage verwenden …* (wie *Kopieren*). Das leere Formular hat oben auch *Vorlage (optional)*: Sie füllt das
-  Formular vor, und Rollen, Preise, Ratenplan, Runden und Dokumente kommen mit der neuen Veranstaltung. *Kopieren* bei einer
+  Formular vor, und Rollen, Preise, Ratenplan und Dokumente kommen mit der neuen Veranstaltung. *Kopieren* bei einer
   Veranstaltung erstellt die nächste; *Als Vorlage speichern* behält sie als Art.
 - Alle Termine verschieben sich um gleich viele Tage – Kalendertage der eigenen Zeitzone, auch bei einer Veranstaltung, die nach
   Mitternacht beginnt; eine Uhrzeit bleibt über die Sommerzeit gleich. Personen, Rechnungen und Buchungen werden nie kopiert. Eine neue Veranstaltung ist
@@ -87,23 +87,3 @@ ein verstecktes Feld für Bots und die Grenze von 5 Sendungen pro Minute und Adr
 **Registrierungsformular** (Art *Registrierung*) geht mit der Seite des Codes weiter, die die Sitzung braucht: Eingebettet wird
 es im ganzen Fenster gesendet (`target="_top"`), wo Kasmin selbst die Website ist. Auch die Anmeldung von Kindern öffnet sich
 außerhalb des Frames, weil sie einen Zugang braucht.
-
-## Anmelderunden
-
-Ohne Runden hängt die Anmeldung nur vom Status ab. Mit Runden für eine Rolle:
-
-| Runde | Was passiert |
-|---|---|
-| Wiederkehrende | Personen, die bei der vorigen Veranstaltung der Reihe in dieser Rolle dabei waren, bekommen ein Angebot (das Alter muss passen) |
-| Auswahl | Personen mit mindestens *n* Teilnahmen in der Reihe in einer Rolle der Art *Teilnahme* (siehe [Teilnehmerrollen](participant-roles.md)) bekommen Angebote: zuerst das Vorjahr, dann die Anzahl der Teilnahmen, dann die früheste Anmeldung; auf Wunsch nur Mitglieder einer Gruppe |
-| Warteliste | ab ihrem Beginn werden freie Plätze der Warteliste angeboten |
-| Offen für alle | Plätze werden direkt vergeben; davor kommen neue Anmeldungen auf die Warteliste |
-
-Die Automatisierung *Anmelderunden* läuft täglich und **bittet um Freigabe**, bevor etwas gesendet wird; jede Empfängerin
-und jeder Empfänger bekommt eine Mail mit den eigenen Kindern (und den Rechnungen, die sie oder er zahlt, siehe unten).
-
-- *Antwort im Portal*: annehmen oder absagen, bis die Runde schließt.
-- *Bezahlung der ersten Rate*: Die Rechnung wird mit dem Angebot gesendet, die Zahlung nimmt den Platz an. Unbezahlte Plätze werden
-  drei Tage nach der Frist freigegeben, weil Überweisungen Zeit brauchen; die Rechnung wird dann zur Korrektur vorgeschlagen.
-
-Wer abgesagt hat, bekommt kein zweites Angebot. *Teilnehmende → Platz anbieten* bietet außer der Reihe an, mit Begründung.

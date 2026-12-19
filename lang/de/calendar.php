@@ -16,7 +16,7 @@ return [
     'recurrence' => [
         'title' => 'Wiederkehrende Termine',
         'repeat' => 'Als weitere Termine kopieren',
-        'repeat_hint' => 'Jeder weitere Termin ist eine Kopie dieser Veranstaltung mit allem, was eingestellt ist – Rollen, Preise, Zahlungsplan, Fragen, Anmelderunden, Dokumente, Pauschalen – zur selben Uhrzeit. Jeder Termin bleibt eine eigene Veranstaltung: Anmeldungen, Verschieben und Absagen gelten je Termin.',
+        'repeat_hint' => 'Jeder weitere Termin ist eine Kopie dieser Veranstaltung mit allem, was eingestellt ist – Rollen, Preise, Zahlungsplan, Fragen, Dokumente, Pauschalen – zur selben Uhrzeit. Jeder Termin bleibt eine eigene Veranstaltung: Anmeldungen, Verschieben und Absagen gelten je Termin.',
         'frequency' => 'Wiederholung', 'frequencies' => ['daily' => 'Alle … Tage', 'weekly' => 'Alle … Wochen', 'monthly' => 'Alle … Monate'],
         'interval' => 'Alle', 'interval_hint' => '1 = jeden Tag, jede Woche, jeden Monat; 2 = jeden zweiten …',
         'weekdays_label' => 'Am', 'monthly_by' => 'An welchem Tag', 'monthly_by_options' => ['weekday' => 'an einem Wochentag (z. B. dem ersten Dienstag)', 'day' => 'an einem Tag des Monats (z. B. dem 15.)'],
@@ -29,7 +29,7 @@ return [
         'apply' => 'Für weitere Termine speichern', 'apply_hint' => 'Speichert diesen Termin und übernimmt die Änderungen in die anderen Termine. Abgesagte und vergangene Termine bleiben, wie sie sind, ebenso Termine, die Sie nicht bearbeiten dürfen.',
         'scope' => 'Für', 'scopes' => ['following' => 'diesen und die folgenden Termine', 'all' => 'alle Termine der Wiederholung'],
         'what' => 'Was', 'whats' => ['changed' => 'was ich jetzt geändert habe', 'all' => 'alle Angaben dieses Termins (Titel, Ort, Zeiten, Texte, Einstellungen)'],
-        'configuration' => 'Auch Rollen, Preise, Zahlungsplan, Fragen, Anmelderunden, Dokumente und Pauschalen',
+        'configuration' => 'Auch Rollen, Preise, Zahlungsplan, Fragen, Dokumente und Pauschalen',
         'configuration_hint' => 'Nur für Termine, für die noch niemand angemeldet ist und die keine Rechnungen haben; die anderen behalten ihre und werden aufgezählt.',
         'applied' => '{0} Kein anderer Termin wurde geändert.|{1} Ein weiterer Termin wurde geändert.|[2,*] :count weitere Termine wurden geändert.',
         'skipped_list' => 'Unverändert: :list',

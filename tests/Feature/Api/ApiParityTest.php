@@ -40,7 +40,7 @@ use Tests\TestCase;
 
 /**
  * X01: what the admin interface can do is also available via REST – addresses, paying legal guardians and emergency contacts, memberships, duplicates, roles,
- * offers, prices and payment plan, rounds, documents, templates, groups and rooms, lists, finance, mail log, public forms, privacy, reports, own automations, webhooks.
+ * offers, prices and payment plan, documents, templates, groups and rooms, lists, finance, mail log, public forms, privacy, reports, own automations, webhooks.
  */
 class ApiParityTest extends TestCase
 {
@@ -115,7 +115,7 @@ class ApiParityTest extends TestCase
         // Reading is not enough to write.
         $read = $this->token(['people:read', 'events:read', 'finance:read', 'mail:read', 'automations:read', 'audit:read', 'health:read']);
         foreach ([['patch', "/people/$p"], ['put', "/people/$p/guardian"], ['put', "/people/$p/emergency-contacts"], ['post', "/people/$p/memberships"], ['post', '/duplicates/merge'],
-            ['post', "/people/$p/roles"], ['delete', "/people/$p/roles/1"], ['post', "/events/$e/offers"], ['post', '/event-series'], ['put', "/events/$e/rounds"], ['post', "/events/$e/documents"], ['post', '/event-templates'], ['delete', '/event-documents/1'], ['post', "/events/$e/divisions"], ['delete', '/units/1'],
+            ['post', "/people/$p/roles"], ['delete', "/people/$p/roles/1"], ['post', "/events/$e/offers"], ['post', '/event-series'], ['post', "/events/$e/documents"], ['post', '/event-templates'], ['delete', '/event-documents/1'], ['post', "/events/$e/divisions"], ['delete', '/units/1'],
             ['post', '/invoices/1/issue'], ['post', '/invoices/1/cancel'], ['post', '/payments/1/assign'], ['post', '/refunds/1/done'], ['post', '/mail-templates/invoice/versions/1/restore'],
             ['post', '/sender-profiles'], ['post', '/public-submissions/1/accept'], ['post', "/people/$p/anonymise"], ['post', '/automations'], ['delete', '/automations/deposit_invoices'],
             ['get', '/webhooks'], ['post', '/webhooks']] as [$method, $path]) {
@@ -166,6 +166,8 @@ class ApiParityTest extends TestCase
         $cleo = $this->person('Cleo', 'Cedar');
         $cleo->contactPoints()->create(['type' => 'email', 'value' => 'cleo@example.org']);
         $offer = ['person' => $cleo->public_id, 'role' => 'child', 'until' => now()->addWeek()->toDateString()];
+        $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Too early'])->assertUnprocessable(); // the event is still a draft
+        $event->update(['status' => 'announced']);
         $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer)->assertUnprocessable()->assertJsonValidationErrors('reason');
         $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Sibling of a counsellor'])->assertCreated()->assertJsonPath('data.status', 'offered')->assertJsonPath('data.person', $cleo->public_id);
         $this->assertSame('Sibling of a counsellor', Participation::query()->where('person_id', $cleo->id)->value('offer_reason'));
@@ -187,7 +189,7 @@ class ApiParityTest extends TestCase
         $this->assertNotEmpty(array_filter($schedule, fn (array $i) => $i['kind'] === 'automation' && is_int($i['automation'])));
     }
 
-    public function test_event_prices_payment_plan_rounds_documents_and_templates(): void
+    public function test_event_prices_payment_plan_documents_and_templates(): void
     {
         Storage::fake('local');
         $token = $this->token(['events:read', 'events:write']);
@@ -237,19 +239,6 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['id' => $plan['Deposit'], 'amount' => 150], ['id' => $plan['Balance'], 'label' => 'Rest']]])->assertOk()
             ->assertJsonPath('data.installments.0.amount', 150)->assertJsonPath('data.installments.1.label', 'Rest');
 
-        // Registration rounds.
-        $rounds = "/api/v1/events/$id/rounds";
-        $this->withToken($token)->putJson($rounds, [])->assertUnprocessable()->assertJsonValidationErrors('rounds');
-        $this->withToken($token)->putJson($rounds, ['rounds' => [['role' => 'child', 'kind' => 'returning', 'opens_at' => '2027-01-10 08:00']]])->assertUnprocessable()->assertJsonValidationErrors('rounds.0.closes_at');
-        $this->withToken($token)->putJson($rounds, ['rounds' => [['role' => 'child', 'kind' => 'open', 'opens_at' => '2027-02-01 08:00', 'closes_at' => '2027-01-01 08:00']]])->assertUnprocessable();
-        $this->withToken($token)->putJson($rounds, ['rounds' => [['id' => 999999, 'role' => 'child', 'kind' => 'open', 'opens_at' => '2027-02-01 08:00']]])->assertUnprocessable()->assertJsonValidationErrors('rounds.0.id');
-        $saved = $this->withToken($token)->putJson($rounds, ['rounds' => [
-            ['role' => 'child', 'kind' => 'returning', 'mode' => 'payment', 'opens_at' => '2027-01-10 08:00', 'closes_at' => '2027-01-24 20:00'],
-            ['role' => 'child', 'kind' => 'open', 'mode' => 'payment', 'min_events' => 3, 'opens_at' => '2027-02-01 08:00'],
-        ]])->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.mode', 'payment')->assertJsonPath('data.1.mode', 'accept')->assertJsonPath('data.1.min_events', 0)->json('data');
-        $this->withToken($token)->putJson($rounds, ['rounds' => [['id' => $saved[1]['id'], 'role' => 'child', 'kind' => 'open', 'opens_at' => '2027-02-02 08:00']]])->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $saved[1]['id']);
-        $this->withToken($token)->getJson($rounds)->assertOk()->assertJsonCount(1, 'data');
-
         // The list of costs is gone (0.33): the costs of an event come from its bookings.
         $finance = $this->token(['finance:read', 'finance:write']);
         $this->withToken($finance)->getJson("/api/v1/events/$id/costs")->assertNotFound();
@@ -287,7 +276,6 @@ class ApiParityTest extends TestCase
             ->assertJsonCount(2, 'data.installments')->assertJsonPath('data.roles.0.capacity', 20)->json('data');
         $this->assertStringStartsWith('2028-07-08', $next['starts_at']);
         $this->assertStringStartsWith('2028-07-15', $next['ends_at']);
-        $this->withToken($token)->getJson("/api/v1/events/{$next['id']}/rounds")->assertOk()->assertJsonCount(1, 'data');
         $this->withToken($token)->getJson("/api/v1/events/{$next['id']}/documents")->assertOk()->assertJsonCount(1, 'data');
         $this->withToken($token)->postJson('/api/v1/events', ['copy_of' => $id, 'title' => 'Autumn camp', 'starts_at' => '2027-10-01'])->assertCreated()->assertJsonPath('data.title', 'Autumn camp');
         $this->assertSame(3, AuditEvent::query()->where('action', 'event.copied')->where('actor_type', 'api')->count());

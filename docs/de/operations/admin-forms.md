@@ -92,8 +92,8 @@ nicht, wenn die Sitzung ablief, der Browser abstürzte oder der Akku des Handys 
   *Bearbeiten*, *Zeitplan*, *Gruppen, Zimmer, Dienste* und bei einem Termin einer Wiederholung *Wiederkehrende Termine*. Die
   Zeilenaktion *Anmeldungen* der Liste und das Dashboard führen dorthin. Eine eigene Übersichtsseite gibt es nicht: Die Kachel
   der Veranstaltung auf dem Dashboard ist die Übersicht.
-- **Reiter** im Formular (`Tabs`, `persistTabInQueryString`): *Allgemein*, *Rollen & Plätze*, *Preise & Raten*,
-  *Anmelderunden*. Die Felder behalten ihre Namen; REST, MCP und das Kopieren von Veranstaltungen bleiben gleich. Filament
+- **Reiter** im Formular (`Tabs`, `persistTabInQueryString`): *Allgemein*, *Rollen & Plätze*, *Preise & Raten*.
+  Die Felder behalten ihre Namen; REST, MCP und das Kopieren von Veranstaltungen bleiben gleich. Filament
   öffnet den Reiter des ersten Felds mit Fehler.
 - **Eingeklappt:** *Weitere Angaben* (13 seltene Felder) und jede gespeicherte Rolle (`EventForm::roleSummary()` als Titel).
 - **Weitere Aktionen** (`ActionGroup`): Absagen, Findet doch statt, Löschen – auch *Löschen* einer Person.

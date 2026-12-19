@@ -551,9 +551,8 @@ Wer sich anmelden darf, sieht im Portal:
 - den Schalter für den **Newsletter**, solange der Newsletter an ist – solange er aus ist, nur Personen, die noch eingetragen sind, zum Austragen ([Newsletter](newsletter.md)).
 
 Mehr kommt aus Verknüpfungen, nicht aus der Anmeldung: **Mitglieder** sehen ihre Mitgliedschaften (Art, seit, bis – auf der
-Startseite) und ihre Rechnungen; **Erziehungsberechtigte** ihre Kinder; Mitglieder einer **Gruppe** bekommen die Angebote einer
-Anmelderunde für diese Gruppe ([Anmelderunden](event-planning.md#anmelderunden)). Die Verwaltung öffnet sich **nur über
-Rollen** ([Rollen](roles.md)).
+Startseite) und ihre Rechnungen; **Erziehungsberechtigte** ihre Kinder. Die Verwaltung öffnet sich **nur über Rollen**
+([Rollen](roles.md)).
 
 ## Anonymisieren und doppelte Einträge
 

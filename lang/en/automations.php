@@ -18,7 +18,7 @@ return [
     'actions' => [
         'custom' => 'Own steps',
         'group_waitlist_offer' => 'Offer free places in groups',
-        'waitlist_positions' => 'New position on the waitlist', 'mailing_release' => 'Approve large mailings', 'registration_rounds' => 'Registration rounds', 'payment_reminders' => 'Payment reminders', 'invoice_corrections' => 'Correct invoices', 'payment_followup' => 'Release unpaid places', 'membership_invoices' => 'Membership fee invoices of a year', 'membership_period_invoices' => 'Membership fee invoices per period', 'joining_fee_invoices' => 'Joining fee invoice', 'membership_nonpayment' => 'End memberships on non-payment',
+        'waitlist_positions' => 'New position on the waitlist', 'mailing_release' => 'Approve large mailings', 'payment_reminders' => 'Payment reminders', 'invoice_corrections' => 'Correct invoices', 'payment_followup' => 'Release unpaid places', 'membership_invoices' => 'Membership fee invoices of a year', 'membership_period_invoices' => 'Membership fee invoices per period', 'joining_fee_invoices' => 'Joining fee invoice', 'membership_nonpayment' => 'End memberships on non-payment',
         'waitlist_offer' => 'Offer free places to the waitlist',
         'offer_expiry' => 'Expire unanswered offers',
         'invoice_run' => 'Create and send invoices',
@@ -59,7 +59,6 @@ return [
     'items' => [
         'season_waitlist' => ':name stays on the waitlist (age :age)', 'position' => ':name is now at position :position (:event)',
         'mailing' => 'Send ":name" (:count mails)',
-        'round' => 'Offer to :names (:event)',
         'reminder_fee' => 'fee :amount',
         'reminder' => 'Reminder for invoice :number (:name)', 'reminder_before_due' => ':days days before the due date', 'reminder_overdue' => ':days days overdue',
         'correction' => 'Correct invoice :number (:name)', 'release' => 'Release the place of :name (:event)', 'release_reason' => 'Invoice not paid',
@@ -128,5 +127,5 @@ return [
     'step_to' => ['template' => 'as in the template', 'guardians' => 'Legal guardians', 'person' => 'The person'], 'task' => 'Task', 'webhook_name' => 'Name', 'invoice_rights' => 'Only people with the right to make invoices can add this step.', 'by_automation' => 'by an automation',
     'invoice_account_hint' => 'The income account the invoice draft is booked on, e.g. Donations or an own account for the sale of T-shirts. Suggested and when empty: Other income. Shown while the accounting is used.',
     'invoice_cost_center_hint' => 'What the invoice draft is booked for. Suggested and when empty: the standard cost centre of the income account, otherwise the standard cost centre. Shown while cost centres are used.',
-    'schedule' => ['title' => 'Schedule', 'announce' => 'Announced', 'opens' => 'Registration opens', 'closes' => 'Registration closes', 'answers' => 'Answers can be changed until', 'reserve' => 'Reminder: reserve places', 'reserve_release' => 'Reserve places are released', 'start' => 'Start', 'end' => 'End', 'round' => 'Registration round', 'due' => 'Due', 'planned' => 'planned', 'manual' => 'only by button', 'off' => 'switched off', 'day' => 'first day', 'before' => ':days days before', 'after' => ':days days after the start'],
+    'schedule' => ['title' => 'Schedule', 'announce' => 'Announced', 'opens' => 'Registration opens', 'closes' => 'Registration closes', 'answers' => 'Answers can be changed until', 'reserve' => 'Reminder: reserve places', 'reserve_release' => 'Reserve places are released', 'start' => 'Start', 'end' => 'End', 'due' => 'Due', 'planned' => 'planned', 'manual' => 'only by button', 'off' => 'switched off', 'day' => 'first day', 'before' => ':days days before', 'after' => ':days days after the start'],
 ];
